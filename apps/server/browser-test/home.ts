@@ -62,11 +62,11 @@ export async function startTestHome({ plugins = [], isDevelopment = false }: Tes
   process.env.HOME_ASSISTANT_TOKEN = homeAssistant.token;
 
   const all = [...installedPlugins, ...plugins];
-  // Next to the one of `bun run dev`, which a developer may have running.
+  // Next to the one of `bun run dev`, which a developer may have running. The page needs a port of its own for the same reason.
   const preparedFolder = `${import.meta.dir}/../../web/node_modules/.vite-browser-test`;
   const uiFolder = plugins.length > 0 ? `${folder}/plugins` : undefined;
   async function start(port: number) {
-    if (isDevelopment) return startForDevelopment({ port, dataFolder, plugins: all, preparedFolder });
+    if (isDevelopment) return startForDevelopment({ port, dataFolder, plugins: all, preparedFolder, pagePort: 0 });
     return startServer({ port, dataFolder, ...(await finishFiles(all, uiFolder)) });
   }
   let server: Server = await start(0);

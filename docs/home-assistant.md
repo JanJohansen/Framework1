@@ -1,6 +1,6 @@
 # Home Assistant plugin design
 
-Status: approved by the project owner, 2026-12-23, and [tried on a real installation](research/home-assistant.md#trial). The entities are implemented in the [first working slice](../.scratch/first-working-slice/spec.md), and the devices follow there.
+Status: approved by the project owner, 2026-12-23, and [tried on a real installation](research/home-assistant.md#trial). It is implemented in the [first working slice](../.scratch/first-working-slice/spec.md), for reading only.
 
 The Home Assistant plugin shows everything in a Home Assistant installation as live objects. It only reads at first. The facts are in the [research](research/home-assistant.md). "Entity", "device" and "area" are Home Assistant's own words here.
 
@@ -109,9 +109,10 @@ Every device that is not disabled is an object too:
 }
 ```
 
+- **`integration` is where its entities come from**, together with what the device itself says. A device can therefore have several.
 - **The ID is Home Assistant's own ID of the device.** It cannot be read, but a device has no other that is unique. The name is what people see.
-- **Entities get the tag `device-id`** with the ID of the device object, so that a query finds everything that belongs to a device. Two devices can have the same name, so the tag `device` is not enough.
-- A child device has the tag `device-id` with the ID of its parent.
+- **Entities get the tag `device-id`** with the whole ID of the device object, `home-assistant/device/4f1c...`, so that a query finds everything that belongs to a device. Two devices can have the same name, so the tag `device` is not enough.
+- A child device has the tag `device-id` with the ID of its parent. Home Assistant calls it `parent_device_id`. That a device is connected through another, such as a bridge, is something else and is not shown.
 
 **This part must be easy to remove**, since it is not certain that it is useful. It is one module that makes the device objects and adds the tag `device-id`. Nothing else in the plugin, and nothing outside it, may depend on either. The tags `device` and `room` do not come from it, and stay.
 
@@ -124,7 +125,7 @@ Every device that is not disabled is an object too:
 | No connection to Home Assistant | The same on every object: "No connection to Home Assistant". The plugin's own object says why |
 | The value does not fit its value type | The output has no value, and `error` says what was received: `state: Home Assistant sent "broken", which is not a number` |
 | The entity is removed | The object is removed |
-| Entities are missing after Home Assistant has restarted | They are removed when it says that it has finished starting, not before |
+| Entities are missing after Home Assistant has restarted | They say "Home Assistant has no contact with it", and are removed when it says that it has finished starting, not before |
 
 **The plugin's own object** is `plugin/home-assistant`, which F1 owns. The plugin must still be able to say "No answer from 10.0.0.5" there. It may therefore [set the outputs of its own plugin object](protocol.md#inputs-calls-and-errors-on-objects).
 
@@ -133,7 +134,10 @@ Every device that is not disabled is an object too:
 - The address and the token are configuration of the plugin's object. The token is marked `secret`. Until the Explorer exists, they come from `HOME_ASSISTANT_ADDRESS` and `HOME_ASSISTANT_TOKEN` in `.env`.
 - **A user of its own in Home Assistant**, without administrator rights, is recommended. The plugin can then be shut out without affecting anything else.
 - **Only reading is guaranteed by the plugin**, because Home Assistant cannot limit a token. The code that sends commands has a fixed list of read commands. Switching will add to it, and only when the setting on the plugin's object is on.
-- When the connection is lost, the plugin tries again after 1, 2 and 4 seconds and so on, up to once a minute.
+- When the connection is lost, the plugin tries again after 1, 2 and 4 seconds and so on, up to once a minute. It keeps running, and F1 does not have to restart it.
+- **A connection can be lost without a word**, such as when the network fails. The plugin therefore sends a ping every 30 seconds, and gives up the connection if nothing has been heard since the one before.
+- **Wrong settings are not tried again.** Home Assistant can shut out a computer that fails to log in several times. The plugin's own object says what is wrong with the address or the token, and F1 must be restarted after `.env` has been changed.
+- **How it knows that Home Assistant has finished starting:** `get_config` says `RUNNING`. The plugin asks again each time it gets the event `core_config_updated`, because only an administrator may subscribe to the event `homeassistant_started`.
 - When entities, devices or areas change in Home Assistant, the plugin reads the three lists again, at most once a second, and sends only what is different.
 
 ## Tests

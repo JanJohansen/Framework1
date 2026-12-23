@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import type { Client } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { startFakeHomeAssistant, type FakeHomeAssistant } from "./fake-home-assistant.ts";
 import { waitUntil } from "./wait-until.ts";
@@ -8,7 +9,7 @@ let hub: TestHub;
 
 beforeEach(async () => {
   home = startFakeHomeAssistant({ entities: { "light.reading_lamp": { state: "on", attributes: {}, changed: 1700000000 } } });
-  hub = await startTestHub();
+  hub = await startTestHub({ plugins: ["home-assistant"] });
 });
 
 afterEach(async () => {
@@ -23,19 +24,31 @@ function run(settings: Record<string, string>) {
   return Bun.spawn([process.execPath, program], { cwd: import.meta.dir, env: environment, stdout: "pipe", stderr: "pipe" });
 }
 
-test("the plugin server runs as a program, and ends when Home Assistant is gone", async () => {
+/** Waits for the plugin to say something on its own object. */
+async function untilPluginSays(browser: Client, start: string) {
+  const error = browser.subscribe("plugin/home-assistant:outputs.error.value");
+  await waitUntil(() => (error.data as string[] | undefined)?.[0]?.startsWith(start) ?? false);
+}
+
+test("the plugin server runs as a program, and goes on when Home Assistant is gone", async () => {
   const program = run({ HOME_ASSISTANT_ADDRESS: home.address, HOME_ASSISTANT_TOKEN: home.token });
   const browser = await hub.connect("browser-1");
   const lamps = browser.subscribe({ type: "light@1" }, ["outputs.on"]);
   await waitUntil(() => lamps.data["home-assistant/light.reading_lamp"]?.outputs.on?.value === true);
   home.disconnect();
-  expect(await program.exited).toBe(1);
+  await untilPluginSays(browser, "The connection to Home Assistant has ended");
+  expect(program.exitCode).toBeNull();
+  program.kill();
+  await program.exited;
   expect(await program.stderr.text()).toBe("Home Assistant plugin: The connection to Home Assistant has ended\n");
 });
 
-test("the program says which setting is missing", async () => {
+test("the program says which setting is missing, and does not end, since a restart would not help", async () => {
   const program = run({ HOME_ASSISTANT_ADDRESS: home.address });
-  expect(await program.exited).toBe(1);
+  await untilPluginSays(await hub.connect("browser-1"), "HOME_ASSISTANT_TOKEN is missing");
+  expect(program.exitCode).toBeNull();
+  program.kill();
+  await program.exited;
   expect(await program.stderr.text()).toStartWith("Home Assistant plugin: HOME_ASSISTANT_TOKEN is missing");
 });
 

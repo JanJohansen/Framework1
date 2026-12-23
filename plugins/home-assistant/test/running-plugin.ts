@@ -1,6 +1,6 @@
 import type { Client, LiveObject } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
-import { startPluginServer } from "../src/plugin-server/plugin-server.ts";
+import { startPluginServer, type PluginTimes } from "../src/plugin-server/plugin-server.ts";
 import { startFakeHomeAssistant, type FakeHome, type FakeHomeAssistant } from "./fake-home-assistant.ts";
 import { waitUntil } from "./wait-until.ts";
 
@@ -24,13 +24,17 @@ export interface RunningPlugin {
   stop(): Promise<void>;
 }
 
+/** Short enough to wait for. */
+export const shortTimes: Partial<PluginTimes> = { retryAfter: 2, rereadAfter: 20 };
+
 /** Finished when the objects of the home are there. */
 export async function runPlugin(madeUp: FakeHome): Promise<RunningPlugin> {
   const hub = await startTestHub({ plugins: ["home-assistant"] });
   const browser = await hub.connect("browser-1");
   const home = startFakeHomeAssistant(madeUp);
   const f1 = await hub.connect("home-assistant");
-  const plugin = await startPluginServer({ f1, address: home.address, token: home.token });
+  const plugin = startPluginServer({ f1, address: home.address, token: home.token, times: shortTimes });
+  await plugin.ready;
   // The hub answers in order, so it has handled what was sent before.
   await f1.get("nobody/nothing").catch(() => {});
 

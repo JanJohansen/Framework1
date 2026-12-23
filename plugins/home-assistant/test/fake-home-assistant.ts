@@ -15,12 +15,15 @@ export interface FakeChange {
   updated?: number;
 }
 
-export interface FakeHome {
-  entities: Record<string, FakeEntity>;
-  /** The three lists, with only the fields that a test needs. */
+/** The three lists, with only the fields that a test needs. */
+export interface FakeLists {
   registry?: Record<string, unknown>[];
   devices?: Record<string, unknown>[];
   areas?: Record<string, unknown>[];
+}
+
+export interface FakeHome extends FakeLists {
+  entities: Record<string, FakeEntity>;
 }
 
 /**
@@ -36,9 +39,19 @@ export interface FakeHomeAssistant {
   add(entityId: string, entity: FakeEntity): void;
   change(entityId: string, change: FakeChange): void;
   remove(entityId: string): void;
+  /** Replaces the given lists, and tells about it as Home Assistant does. */
+  setLists(lists: FakeLists): void;
   /** Answers every command from now on with this error. */
   failWith(message: string): void;
   disconnect(): void;
+  /** Ends all connections and accepts no new ones. */
+  goDown(): void;
+  /** Accepts connections again. With entities, it has been restarted, has only these so far, and is still starting. */
+  comeBack(entities?: Record<string, FakeEntity>): void;
+  /** It has finished starting. */
+  finishStarting(): void;
+  /** Keeps the connections, but no longer answers. */
+  freeze(): void;
   stop(): Promise<void>;
 }
 
@@ -46,11 +59,19 @@ interface FakeSocket {
   isAccepted: boolean;
   /** The number of the command that subscribed to the entities. */
   subscription?: number;
+  /** The same for each type of event. */
+  eventSubscriptions: Map<string, number>;
 }
 
-export function startFakeHomeAssistant({ entities, registry = [], devices = [], areas = [] }: FakeHome): FakeHomeAssistant {
+/** The events that a user who is not an administrator may subscribe to, among those used here. */
+const allowedEvents = ["entity_registry_updated", "device_registry_updated", "area_registry_updated", "core_config_updated"];
+
+export function startFakeHomeAssistant({ entities: given, registry = [], devices = [], areas = [] }: FakeHome): FakeHomeAssistant {
   const token = "made-up-token-5f2a";
   const received: string[] = [];
+  let entities = { ...given };
+  let isDown = false;
+  let isFrozen = false;
   let failure: string | undefined;
   const sockets = new Set<Bun.ServerWebSocket<FakeSocket>>();
   const results: Record<string, unknown> = {
@@ -58,6 +79,8 @@ export function startFakeHomeAssistant({ entities, registry = [], devices = [], 
     "config/device_registry/list": devices,
     "config/area_registry/list": areas,
     subscribe_entities: null,
+    subscribe_events: null,
+    get_config: { state: "RUNNING" },
   };
 
   function sendEvent(event: object) {
@@ -67,12 +90,24 @@ export function startFakeHomeAssistant({ entities, registry = [], devices = [], 
     }
   }
 
+  function tell(eventType: string) {
+    for (const socket of sockets) {
+      const id = socket.data.eventSubscriptions.get(eventType);
+      if (id !== undefined) socket.send(JSON.stringify({ id, type: "event", event: { event_type: eventType, data: {} } }));
+    }
+  }
+
+  function disconnect() {
+    for (const socket of sockets) socket.close();
+  }
+
   const server = Bun.serve<FakeSocket>({
     hostname: "127.0.0.1",
     port: 0,
     fetch(request, server) {
       const isApi = new URL(request.url).pathname === "/api/websocket";
-      if (isApi && server.upgrade(request, { data: { isAccepted: false } })) return;
+      if (isDown) return new Response("Starting", { status: 503 });
+      if (isApi && server.upgrade(request, { data: { isAccepted: false, eventSubscriptions: new Map() } })) return;
       return new Response("Not found", { status: 404 });
     },
     websocket: {
@@ -84,8 +119,9 @@ export function startFakeHomeAssistant({ entities, registry = [], devices = [], 
         sockets.delete(socket);
       },
       message(socket, text) {
-        const { id, type, access_token } = JSON.parse(String(text));
+        const { id, type, access_token, event_type } = JSON.parse(String(text));
         received.push(type);
+        if (isFrozen) return;
         const answer = (message: object) => void socket.send(JSON.stringify(message));
         if (!socket.data.isAccepted) {
           if (type === "auth" && access_token === token) {
@@ -95,11 +131,13 @@ export function startFakeHomeAssistant({ entities, registry = [], devices = [], 
           answer({ type: "auth_invalid", message: `Invalid access token: ${access_token}` });
           return socket.close();
         }
-        const isKnown = Object.hasOwn(results, type);
+        if (type === "ping") return answer({ id, type: "pong" });
+        const isKnown = Object.hasOwn(results, type) && (type !== "subscribe_events" || allowedEvents.includes(event_type));
         if (failure !== undefined || !isKnown) {
           return answer({ id, type: "result", success: false, error: { code: "unknown_error", message: failure ?? "Unknown command" } });
         }
         answer({ id, type: "result", success: true, result: results[type] });
+        if (type === "subscribe_events") socket.data.eventSubscriptions.set(event_type, id);
         if (type !== "subscribe_entities") return;
         socket.data.subscription = id;
         const added = Object.entries(entities).map(([entityId, entity]) => [entityId, compressed(entity)]);
@@ -112,17 +150,50 @@ export function startFakeHomeAssistant({ entities, registry = [], devices = [], 
     address: `http://127.0.0.1:${server.port}`,
     token,
     received,
-    add: (entityId, entity) => sendEvent({ a: { [entityId]: compressed(entity) } }),
+    add(entityId, entity) {
+      entities[entityId] = entity;
+      sendEvent({ a: { [entityId]: compressed(entity) } });
+    },
     change(entityId, { removedAttributes, ...change }) {
+      const before = entities[entityId]!;
+      const attributes = { ...before.attributes, ...change.attributes };
+      for (const name of removedAttributes ?? []) delete attributes[name];
+      entities[entityId] = { ...before, ...change, attributes };
       const removed = removedAttributes && { "-": { a: removedAttributes } };
       sendEvent({ c: { [entityId]: { "+": compressed(change), ...removed } } });
     },
-    remove: (entityId) => sendEvent({ r: [entityId] }),
+    remove(entityId) {
+      delete entities[entityId];
+      sendEvent({ r: [entityId] });
+    },
+    setLists(lists) {
+      for (const [list, name] of [["registry", "entity"], ["devices", "device"], ["areas", "area"]] as const) {
+        if (!lists[list]) continue;
+        results[`config/${name}_registry/list`] = lists[list];
+        tell(`${name}_registry_updated`);
+      }
+    },
     failWith(message) {
       failure = message;
     },
-    disconnect() {
-      for (const socket of sockets) socket.close();
+    disconnect,
+    goDown() {
+      isDown = true;
+      disconnect();
+    },
+    comeBack(restarted) {
+      if (restarted) {
+        entities = { ...restarted };
+        results.get_config = { state: "STARTING" };
+      }
+      isDown = false;
+    },
+    finishStarting() {
+      results.get_config = { state: "RUNNING" };
+      tell("core_config_updated");
+    },
+    freeze() {
+      isFrozen = true;
     },
     async stop() {
       await server.stop(true);

@@ -1,20 +1,33 @@
-import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, expect, spyOn, test, type Mock } from "bun:test";
+import type { Client } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { connectToHomeAssistant } from "../src/plugin-server/home-assistant-connection.ts";
-import { startPluginServer } from "../src/plugin-server/plugin-server.ts";
+import { startPluginServer, type PluginServer, type PluginTimes } from "../src/plugin-server/plugin-server.ts";
 import { readSettings } from "../src/plugin-server/settings.ts";
 import { startFakeHomeAssistant, type FakeHomeAssistant } from "./fake-home-assistant.ts";
+import { shortTimes } from "./running-plugin.ts";
 import { waitUntil } from "./wait-until.ts";
 
 let home: FakeHomeAssistant;
 let hub: TestHub;
+let f1: Client;
+let plugin: PluginServer | undefined;
+let consoles: Mock<(...texts: unknown[]) => void>[];
+let written: string[];
 
 beforeEach(async () => {
   home = startFakeHomeAssistant({ entities: { "light.reading_lamp": { state: "on", attributes: { friendly_name: "Lamp" }, changed: 1700000000 } } });
-  hub = await startTestHub();
+  hub = await startTestHub({ plugins: ["home-assistant"] });
+  f1 = await hub.connect("home-assistant");
+  written = [];
+  consoles = (["log", "info", "warn", "error", "debug"] as const).map((method) => {
+    return spyOn(console, method).mockImplementation((...texts: unknown[]) => void written.push(texts.map(String).join(" ")));
+  });
 });
 
 afterEach(async () => {
+  for (const spy of consoles) spy.mockRestore();
+  plugin?.stop();
   await home.stop();
   await hub.stop();
 });
@@ -26,6 +39,16 @@ async function messageOf(failing: Promise<unknown>): Promise<string> {
   );
 }
 
+/** Starts the plugin, and returns how to wait for what it says on its own object. */
+async function start(settings: { address?: string; token?: string; times?: Partial<PluginTimes> } = {}) {
+  plugin?.stop();
+  plugin = startPluginServer({ f1, address: home.address, token: home.token, times: shortTimes, ...settings });
+  const browser = await hub.connect("browser-1");
+  const error = browser.subscribe("plugin/home-assistant:outputs.error.value");
+  await error.ready;
+  return (condition: (text: string) => boolean) => waitUntil(() => condition(String(error.data)));
+}
+
 test("the address and the token come from the environment, and the plugin says which of them is missing", () => {
   const address = "http://homeassistant.local:8123";
   expect(readSettings({ HOME_ASSISTANT_ADDRESS: address, HOME_ASSISTANT_TOKEN: "secret" })).toEqual({ address, token: "secret" });
@@ -35,7 +58,7 @@ test("the address and the token come from the environment, and the plugin says w
 });
 
 test("a command that does more than read is refused, and never sent", async () => {
-  const connection = await connectToHomeAssistant({ ...home, onEnd: () => {} });
+  const connection = await connectToHomeAssistant({ address: home.address, token: home.token, onEnd: () => {} });
   const writing = ["call_service", "config/entity_registry/update", "config/device_registry/remove_config_entry", "fire_event", "auth/long_lived_access_token"];
   for (const command of writing) expect(await messageOf(connection.command(command))).toContain("only reads");
   await connection.command("config/area_registry/list");
@@ -43,53 +66,86 @@ test("a command that does more than read is refused, and never sent", async () =
   connection.close();
 });
 
-test("the plugin says what is wrong when it cannot connect", async () => {
-  const f1 = await hub.connect("home-assistant");
-  expect(await messageOf(startPluginServer({ f1, address: home.address, token: "wrong" }))).toContain("HOME_ASSISTANT_TOKEN");
-  expect(await messageOf(startPluginServer({ f1, address: "homeassistant", token: "secret" }))).toContain("HOME_ASSISTANT_ADDRESS");
-  const stopped = startFakeHomeAssistant({ entities: {} });
-  await stopped.stop();
-  const { host } = new URL(stopped.address);
-  expect(await messageOf(startPluginServer({ f1, address: stopped.address, token: "secret" }))).toBe(`No answer from ${host}`);
+test("the plugin says on its own object why it cannot connect, and keeps trying", async () => {
+  home.goDown();
+  const { host } = new URL(home.address);
+  const pluginSays = await start();
+  await pluginSays((text) => text === `No answer from ${host}`);
+  expect(written).toEqual([`Home Assistant plugin: No answer from ${host}`]);
+  home.comeBack();
+  await plugin!.ready;
+  await pluginSays((text) => text === "");
+  expect(await f1.get("home-assistant/light.reading_lamp:outputs.on.value")).toBe(true);
 });
 
-test("the plugin tells when the connection has ended", async () => {
-  const f1 = await hub.connect("home-assistant");
-  const reasons: string[] = [];
-  await startPluginServer({ f1, ...home, onEnd: (reason) => reasons.push(reason) });
-  home.disconnect();
-  await waitUntil(() => reasons.length > 0);
-  expect(reasons).toEqual(["The connection to Home Assistant has ended"]);
+test("settings that cannot work are not tried again, since Home Assistant can shut out who fails to log in", async () => {
+  await (await start({ token: "wrong" }))((text) => text.includes("HOME_ASSISTANT_TOKEN"));
+  await Bun.sleep(30);
+  expect(home.received).toEqual(["auth"]);
+  await (await start({ address: "homeassistant" }))((text) => text.includes("HOME_ASSISTANT_ADDRESS"));
+});
+
+test("the plugin tries again after 1, 2 and 4 seconds and so on, up to once a minute", async () => {
+  const pauses: number[] = [];
+  const realSetTimeout = globalThis.setTimeout;
+  const answerWithin = 12_345;
+  const waiting = spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void, pause: number) => {
+    if (pause === answerWithin) return realSetTimeout(run, pause);
+    pauses.push(pause);
+    return realSetTimeout(run, 0);
+  }) as typeof setTimeout);
+  try {
+    home.goDown();
+    await start({ times: { answerWithin } });
+    await waitUntil(() => pauses.length >= 8);
+    expect(pauses.slice(0, 8)).toEqual([1000, 2000, 4000, 8000, 16_000, 32_000, 60_000, 60_000]);
+    home.comeBack();
+    await plugin!.ready;
+    pauses.length = 0;
+    home.disconnect();
+    await waitUntil(() => pauses.length > 0);
+    expect(pauses[0]).toBe(1000);
+  } finally {
+    waiting.mockRestore();
+  }
+});
+
+test("a Home Assistant that has stopped answering counts as a lost connection", async () => {
+  const pluginSays = await start({ times: { ...shortTimes, pingEvery: 20 } });
+  await plugin!.ready;
+  // It answers the pings, so the connection is not lost.
+  await waitUntil(() => home.received.filter((type) => type === "ping").length > 2);
+  expect(home.received.filter((type) => type === "auth")).toHaveLength(1);
+  home.freeze();
+  await pluginSays((text) => text.startsWith("No answer from"));
+});
+
+test("a Home Assistant that never answers is given up after a while", async () => {
+  home.freeze();
+  const pluginSays = await start({ times: { ...shortTimes, answerWithin: 20 } });
+  await pluginSays((text) => text.startsWith("No answer from"));
 });
 
 test("the token never appears in a log, an object or an error", async () => {
-  const written: unknown[] = [];
-  const consoles = (["log", "info", "warn", "error", "debug"] as const).map((method) => {
-    return spyOn(console, method).mockImplementation((...texts: unknown[]) => void written.push(texts.map(String)));
-  });
   const { token, address } = home;
-  const f1 = await hub.connect("home-assistant");
-  const errors = [
-    // The fake repeats the token in its refusal, which a real one could do too.
-    await messageOf(startPluginServer({ f1, address, token: `${token}-wrong` })),
-    // A token that has been pasted in the wrong place.
-    await messageOf(startPluginServer({ f1, address: token, token })),
-    await messageOf(startPluginServer({ f1, address: `${address}/?token=${token}`, token: "wrong" })),
-  ];
+  const seen: unknown[] = [];
+  const browser = await hub.connect("browser-2");
+  browser.subscribe("plugin/home-assistant").onChange((object) => seen.push(object));
+  // The fake repeats the token in its refusal, which a real one could do too.
+  await (await start({ token: `${token}-wrong` }))((text) => text.includes("did not accept"));
+  // A token that has been pasted in the wrong place.
+  await (await start({ address: token }))((text) => text.includes("not an address"));
+  await (await start({ address: `${address}/?token=${token}`, token: "wrong" }))((text) => text.includes("did not accept"));
 
-  const ended: string[] = [];
-  const plugin = await startPluginServer({ f1, address, token, onEnd: (reason) => ended.push(reason) });
-  await f1.get("nobody/nothing").catch(() => {});
-  const objects = await f1.get({ online: true });
-  const whole = await Promise.all(Object.keys(objects).map((id) => f1.get(id)));
-  expect(whole.length).toBeGreaterThan(0);
-
+  const pluginSays = await start();
+  await plugin!.ready;
+  await pluginSays((text) => text === "");
   home.failWith(`Something about ${token}`);
-  errors.push(await messageOf(startPluginServer({ f1, address, token })));
-  expect(errors.at(-1)).toContain("Something about");
   home.disconnect();
-  await waitUntil(() => ended.length > 0);
-  plugin.stop();
-  for (const spy of consoles) spy.mockRestore();
-  expect(JSON.stringify([written, errors, whole, ended])).not.toContain(token);
+  await pluginSays((text) => text.includes("Something about"));
+  const objects = Object.keys(await f1.get({ online: true }));
+  for (const id of objects) seen.push(await f1.get(id));
+  expect(objects).toContain("home-assistant/light.reading_lamp");
+  expect(JSON.stringify([written, seen])).not.toContain(token);
+  expect(JSON.stringify([written, seen])).toContain("Something about");
 });

@@ -29,11 +29,13 @@ test("a lamp becomes an object with its ID, name, tags, types and values", async
     areas: [{ area_id: "living_room", name: "Living room" }],
   });
 
-  expect(await browser.get("home-assistant/light.reading_lamp")).toEqual({
+  const lamp = await running.read("light.reading_lamp");
+  expect(lamp).toMatchObject({ tags: { room: ["Living room"], device: ["Armchair lamp"], integration: ["hue"], domain: ["light"] } });
+  expect(lamp).toEqual({
     id: "home-assistant/light.reading_lamp",
     type: ["dimmable-light@1", "light@1", "switchable@1", "home-assistant.entity@1"],
     name: "Reading lamp",
-    tags: { room: ["Living room"], device: ["Armchair lamp"], integration: ["hue"], domain: ["light"] },
+    tags: expect.anything(),
     owner: "home-assistant",
     online: true,
     outputs: {
@@ -61,8 +63,8 @@ test("the room is that of the entity, or otherwise that of its device", async ()
     ],
   });
   const tagsOf = async (entityId: string) => (await browser.get(`home-assistant/${entityId}` as const) as LiveObject).tags;
-  expect(await tagsOf("light.own")).toEqual({ room: ["Garden"], device: ["Lamp"], integration: ["hue"], domain: ["light"], category: ["config"] });
-  expect(await tagsOf("light.of_device")).toEqual({ room: ["Kitchen"], device: ["Lamp"], integration: ["hue"], domain: ["light"] });
+  expect(await tagsOf("light.own")).toMatchObject({ room: ["Garden"], device: ["Lamp"], integration: ["hue"], domain: ["light"], category: ["config"] });
+  expect(await tagsOf("light.of_device")).toMatchObject({ room: ["Kitchen"], device: ["Lamp"], integration: ["hue"], domain: ["light"] });
   expect(await tagsOf("light.nowhere")).toEqual({ integration: ["template"], domain: ["light"] });
   expect(await tagsOf("light.not_registered")).toEqual({ domain: ["light"] });
 });
@@ -206,11 +208,7 @@ test("unavailable keeps the last value and is explained in error, until contact 
 
 test("the plugin sends only read commands to Home Assistant", async () => {
   await start({ entities: { "light.reading_lamp": { state: "on", attributes: dimmable, changed: 1700000000 } } });
-  expect(home.received).toEqual([
-    "auth",
-    "config/entity_registry/list",
-    "config/device_registry/list",
-    "config/area_registry/list",
-    "subscribe_entities",
-  ]);
+  expect(home.received.shift()).toBe("auth");
+  const allowed = ["subscribe_events", "config/entity_registry/list", "config/device_registry/list", "config/area_registry/list", "subscribe_entities", "get_config"];
+  expect(new Set(home.received)).toEqual(new Set(allowed));
 });

@@ -8,7 +8,10 @@ const readCommands: ReadonlySet<string> = new Set([
   "config/entity_registry/list",
   "config/device_registry/list",
   "config/area_registry/list",
+  "get_config",
+  "ping",
   "subscribe_entities",
+  "subscribe_events",
 ]);
 
 /**
@@ -17,14 +20,29 @@ const readCommands: ReadonlySet<string> = new Set([
  * token.
  */
 export interface HomeAssistantConnection {
-  command(type: string, onEvent?: (event: unknown) => void): Promise<unknown>;
+  command(type: string, fields?: object, onEvent?: (event: unknown) => void): Promise<unknown>;
+  /** Nothing more is heard from it. */
   close(): void;
 }
+
+/** In milliseconds. Tests use shorter ones. */
+export interface ConnectionTimes {
+  /** How long to wait for Home Assistant to accept the plugin. */
+  answerWithin: number;
+  /** The time between two pings. The connection is lost if nothing has been heard since the one before. */
+  pingEvery: number;
+}
+
+const usualTimes: ConnectionTimes = { answerWithin: 10_000, pingEvery: 30_000 };
 
 export interface ConnectionOptions extends Settings {
   /** The connection has ended without `close` being called. */
   onEnd(reason: string): void;
+  times?: Partial<ConnectionTimes>;
 }
+
+/** Trying again does not help, because the user has to change something first. */
+export class WrongSettingsError extends Error {}
 
 /** The fields of a message from Home Assistant that are used here. */
 interface Message {
@@ -37,41 +55,62 @@ interface Message {
 }
 
 /** Finished when Home Assistant has accepted the token. */
-export function connectToHomeAssistant({ address, token, onEnd }: ConnectionOptions): Promise<HomeAssistantConnection> {
+export async function connectToHomeAssistant({ address, token, onEnd, times }: ConnectionOptions): Promise<HomeAssistantConnection> {
+  const { answerWithin, pingEvery } = { ...usualTimes, ...times };
   const url = webSocketAddress(address);
+  const noAnswer = `No answer from ${url.host}`;
   const socket = new WebSocket(url);
   const accepted = Promise.withResolvers<HomeAssistantConnection>();
   const waiting = new Map<number, PromiseWithResolvers<unknown>>();
   const listeners = new Map<number, (event: unknown) => void>();
   let lastId = 0;
   let isAccepted = false;
-  let isClosed = false;
+  let hasEnded = false;
+  let isSilent = false;
+  let pinging: Timer | undefined;
+  const givingUp = setTimeout(() => end(noAnswer), answerWithin);
 
   const connection: HomeAssistantConnection = {
-    async command(type, onEvent) {
+    async command(type, fields = {}, onEvent) {
       if (!readCommands.has(type)) throw new Error(`"${type}" was not sent, because the plugin only reads from Home Assistant`);
-      if (socket.readyState !== WebSocket.OPEN) throw new Error("The connection to Home Assistant has ended");
+      if (hasEnded) throw new Error("The connection to Home Assistant has ended");
       const id = ++lastId;
       if (onEvent) listeners.set(id, onEvent);
       const answer = Promise.withResolvers<unknown>();
       waiting.set(id, answer);
-      socket.send(JSON.stringify({ id, type }));
+      socket.send(JSON.stringify({ ...fields, id, type }));
       return answer.promise;
     },
-    close() {
-      isClosed = true;
-      socket.close();
-    },
+    close: () => end(),
   };
 
-  socket.onmessage = ({ data }) => receive(JSON.parse(String(data)) as Message);
-  socket.onclose = () => {
-    const reason = isAccepted ? "The connection to Home Assistant has ended" : `No answer from ${url.host}`;
-    accepted.reject(new Error(reason));
-    for (const { reject } of waiting.values()) reject(new Error(reason));
-    waiting.clear();
-    if (isAccepted && !isClosed) onEnd(reason);
+  socket.onmessage = ({ data }) => {
+    isSilent = false;
+    if (!hasEnded) receive(JSON.parse(String(data)) as Message);
   };
+  socket.onclose = () => end(isAccepted ? "The connection to Home Assistant has ended" : noAnswer);
+
+  /** Without a reason when the plugin itself ends it. */
+  function end(reason?: string) {
+    if (hasEnded) return;
+    hasEnded = true;
+    clearTimeout(givingUp);
+    clearInterval(pinging);
+    // A computer that has disappeared would never answer a polite goodbye.
+    socket.terminate();
+    const error = new Error(reason ?? "The connection to Home Assistant was closed");
+    accepted.reject(error);
+    for (const { reject } of waiting.values()) reject(error);
+    waiting.clear();
+    if (isAccepted && reason !== undefined) onEnd(reason);
+  }
+
+  /** A network fault does not always end the connection, and one that only listens would never notice. */
+  function ping() {
+    if (isSilent) return end(noAnswer);
+    isSilent = true;
+    connection.command("ping").catch(() => {});
+  }
 
   function receive(message: Message) {
     switch (message.type) {
@@ -79,11 +118,16 @@ export function connectToHomeAssistant({ address, token, onEnd }: ConnectionOpti
         return socket.send(JSON.stringify({ type: "auth", access_token: token }));
       case "auth_ok":
         isAccepted = true;
+        clearTimeout(givingUp);
+        pinging = setInterval(ping, pingEvery);
         return accepted.resolve(connection);
       case "auth_invalid":
-        return accepted.reject(new Error("Home Assistant did not accept the token in HOME_ASSISTANT_TOKEN"));
+        accepted.reject(new WrongSettingsError("Home Assistant did not accept the token in HOME_ASSISTANT_TOKEN"));
+        return end();
       case "event":
         return listeners.get(message.id!)?.(message.event);
+      case "pong":
+        return waiting.delete(message.id!);
       case "result": {
         const answer = waiting.get(message.id!);
         waiting.delete(message.id!);
@@ -101,7 +145,7 @@ export function connectToHomeAssistant({ address, token, onEnd }: ConnectionOpti
 function webSocketAddress(address: string): URL {
   const url = URL.canParse(address) ? new URL(address) : undefined;
   if (url?.protocol !== "http:" && url?.protocol !== "https:") {
-    throw new Error('HOME_ASSISTANT_ADDRESS is not an address. It looks like "http://homeassistant.local:8123"');
+    throw new WrongSettingsError('HOME_ASSISTANT_ADDRESS is not an address. It looks like "http://homeassistant.local:8123"');
   }
   const { pathname, host, protocol } = url;
   return new URL(`${protocol === "https:" ? "wss" : "ws"}://${host}${pathname.replace(/\/+$/, "")}/api/websocket`);

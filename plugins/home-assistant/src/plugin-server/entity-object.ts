@@ -1,21 +1,29 @@
 import { switchable, type Changes, type Client, type ObjectDefinition, type OwnedObject, type TypeReference } from "@f1/sdk";
 import { entity } from "../types/entity.ts";
-import { replacingPatch, visibleAttributes, type Attributes } from "./attributes.ts";
+import { visibleAttributes } from "./attributes.ts";
 import type { EntityState } from "./entity-states.ts";
 import { typesOfLight, valuesOfLight } from "./light.ts";
-import { domainOf } from "./registry.ts";
+import { replacingPatch, type PlainRecord } from "./patches.ts";
+import { domainOf, type Tags } from "./registry.ts";
 import { isSwitchable, onOff, readerFor, readState } from "./state-values.ts";
 
-/**
- * The live object of one entity. `announceEntity` makes it, and `update` is given each new state from Home
- * Assistant. It sends only what is different from what it sent before.
- */
-export interface EntityObject {
-  update(state: EntityState): void;
-  remove(): void;
+/** Everything that decides what the object looks like. */
+export interface KnownAboutEntity {
+  state: EntityState;
+  /** The tags that come from the lists in Home Assistant, and not from the state. */
+  registryTags: Tags;
+  /** Why the state may be outdated. It is shown instead of what the state itself says is wrong. */
+  trouble?: string;
 }
 
-type Tags = Record<string, string[]>;
+/**
+ * The live object of one entity. `announceEntity` makes it, and `update` is given what has changed of what
+ * is known. It sends only what is different from what it sent before.
+ */
+export interface EntityObject {
+  update(changes: Partial<KnownAboutEntity>): void;
+  remove(): void;
+}
 
 /** What the state of an entity says about its object. */
 interface Description {
@@ -33,22 +41,25 @@ interface Shown extends Pick<Description, "type" | "definition"> {
   tags: Tags;
   /** The timestamp of a value that is gone says when it went away, so that the next is not taken for an older one. */
   outputs: Record<string, { value?: unknown; ts: number }>;
-  attributes: Attributes;
-  error: string[];
+  attributes: PlainRecord;
+  error: { value: string[]; ts: number };
 }
 
-export function announceEntity(f1: Client, entityId: string, registryTags: Tags, state: EntityState): EntityObject {
-  let shown = show(entityId, registryTags, state);
-  let object = announce(shown, {}, state);
+export const noContact = "Home Assistant has no contact with it";
 
-  function announce(next: Shown, previousAttributes: Attributes, { updatedAt }: EntityState): OwnedObject {
+export function announceEntity(f1: Client, entityId: string, first: KnownAboutEntity): EntityObject {
+  let known = first;
+  let shown = show(entityId, known);
+  let object = announce(shown, {}, known.state);
+
+  function announce(next: Shown, previousAttributes: PlainRecord, { updatedAt }: EntityState): OwnedObject {
     const { type, definition, name, tags, outputs, attributes, error } = next;
     const announced: OwnedObject = f1.announce(entityId, {
       type: type as string[],
       name,
       tags,
       ...(definition && { definition }),
-      outputs: { ...outputs, attributes: { onDemand: true }, error: { value: error, ts: updatedAt } },
+      outputs: { ...outputs, attributes: { onDemand: true }, error },
     });
     // Those who already subscribe to the attributes keep what they have, and only a patch can remove a part of it.
     announced.patch({ outputs: { attributes: { value: replacingPatch(previousAttributes, attributes), ts: updatedAt } } });
@@ -56,14 +67,15 @@ export function announceEntity(f1: Client, entityId: string, registryTags: Tags,
   }
 
   return {
-    update(state) {
+    update(changes) {
       const previous = shown;
-      shown = show(entityId, registryTags, state, previous);
+      known = { ...known, ...changes };
+      shown = show(entityId, known, previous);
       const isDescribedAnew = !Bun.deepEquals([shown.type, shown.definition], [previous.type, previous.definition]);
-      if (isDescribedAnew) object = announce(shown, previous.attributes, state);
+      if (isDescribedAnew) object = announce(shown, previous.attributes, known.state);
       else {
-        const changes = differences(previous, shown, state);
-        if (Object.keys(changes).length > 0) object.patch(changes);
+        const different = differences(previous, shown, known.state);
+        if (Object.keys(different).length > 0) object.patch(different);
       }
     },
     remove: () => object.remove(),
@@ -91,35 +103,42 @@ function describe(entityId: string, state: EntityState): Description {
   };
 }
 
-function show(entityId: string, registryTags: Tags, state: EntityState, previous?: Shown): Shown {
-  const { friendly_name: name, device_class: deviceClass } = state.attributes;
-  const shared = {
-    name: typeof name === "string" ? name : undefined,
-    attributes: visibleAttributes(state.attributes),
-  };
+function show(entityId: string, { state, registryTags, trouble }: KnownAboutEntity, previous?: Shown): Shown {
+  const { friendly_name: name, device_class: currentClass } = state.attributes;
   const isUnavailable = state.state === "unavailable";
   // Home Assistant can leave out what it cannot reach, so what was there before is the best answer.
-  if (isUnavailable && previous) return { ...previous, ...shared, error: [noContact] };
-
-  const { type, definition, values, problem } = describe(entityId, state);
-  const outputs = { ...previous?.outputs };
-  for (const [output, value] of Object.entries(values)) {
-    if (!Bun.deepEquals(value, outputs[output]?.value)) outputs[output] = { value, ts: timeOf(output, state) };
-  }
-  for (const [output, { value }] of Object.entries(outputs)) {
-    if (value !== undefined && values[output] === undefined) outputs[output] = { ts: timeOf(output, state) };
-  }
+  const kept = isUnavailable ? previous : undefined;
+  const deviceClass = typeof currentClass === "string" ? [currentClass] : kept?.tags["device-class"];
+  const described = kept ? undefined : describe(entityId, state);
+  const problem = trouble ?? (isUnavailable ? noContact : described?.problem);
   return {
-    ...shared,
-    type,
-    definition,
-    tags: typeof deviceClass === "string" ? { ...registryTags, "device-class": [deviceClass] } : registryTags,
-    outputs,
-    error: isUnavailable ? [noContact] : problem ? [problem] : [],
+    type: kept?.type ?? described!.type,
+    definition: kept ? kept.definition : described!.definition,
+    name: typeof name === "string" ? name : undefined,
+    tags: deviceClass ? { ...registryTags, "device-class": deviceClass } : registryTags,
+    outputs: kept?.outputs ?? latestOutputs(described!.values, state, previous?.outputs),
+    attributes: visibleAttributes(state.attributes),
+    error: latestError(problem === undefined ? [] : [problem], trouble === undefined ? state.updatedAt : Date.now(), previous?.error),
   };
 }
 
-const noContact = "Home Assistant has no contact with it";
+function latestOutputs(values: Description["values"], state: EntityState, previous: Shown["outputs"] = {}): Shown["outputs"] {
+  const outputs = { ...previous };
+  for (const name of new Set([...Object.keys(previous), ...Object.keys(values)])) {
+    const value = values[name];
+    if (!Bun.deepEquals(value, previous[name]?.value)) outputs[name] = { value, ts: timeOf(name, state) };
+  }
+  return outputs;
+}
+
+/**
+ * The time comes from Home Assistant, except for what is wrong on this side of it. The state that solves
+ * that can be older than the error, but its time must not be, or F1 would keep the error as the newest.
+ */
+function latestError(value: string[], ts: number, previous?: Shown["error"]): Shown["error"] {
+  if (previous && Bun.deepEquals(value, previous.value)) return previous;
+  return { value, ts: Math.max(ts, previous?.ts ?? 0) };
+}
 
 function differences(previous: Shown, next: Shown, { updatedAt }: EntityState): Changes {
   const outputs: Changes["outputs"] = {};
@@ -129,7 +148,7 @@ function differences(previous: Shown, next: Shown, { updatedAt }: EntityState): 
   if (!Bun.deepEquals(next.attributes, previous.attributes)) {
     outputs.attributes = { value: replacingPatch(previous.attributes, next.attributes), ts: updatedAt };
   }
-  if (!Bun.deepEquals(next.error, previous.error)) outputs.error = { value: next.error, ts: updatedAt };
+  if (next.error !== previous.error) outputs.error = next.error;
 
   const changes: Changes = {};
   if (Object.keys(outputs).length > 0) changes.outputs = outputs;

@@ -283,19 +283,19 @@ f1.get("hue/sensor-1:outputs.temperature",
 
 ## Performance
 
-Targets on one ordinary computer, compared with a [prototype](research/core-db-performance.md) on a fast one:
+Targets on one ordinary computer, compared with a [prototype](research/core-db-performance.md) and the first version, both on a fast one:
 
-| | Target | Prototype |
-| --- | --- | --- |
-| Objects | 100,000 | 100,000 |
-| Different open queries | 1,000 | 1,000 |
-| Changes to objects and values per second | 10,000 | 145,000 |
-| Answering a new query with up to 1,000 matches | Within 10 ms | 0.1 ms, slowest 10 ms, with up to 146 matches |
-| From a change to the affected queries | Within 10 ms | Under 0.02 ms in 99% of cases, slowest 16 ms |
+| | Target | Prototype | First version |
+| --- | --- | --- | --- |
+| Objects | 100,000 | 100,000 | 100,000 |
+| Different open queries | 1,000 | 1,000 | 1,000 |
+| Changes to objects and values per second | 10,000 | 145,000 | 50,000 new rooms and names, or 285,000 new values |
+| Answering a new query with up to 1,000 matches | Within 10 ms | 0.1 ms, slowest 10 ms, with up to 146 matches | **Missed.** 6 ms with 1,000 matches, slowest 15 ms. 56 ms among 10,000 candidates, slowest 140 ms |
+| From a change to the affected queries | Within 10 ms | Under 0.02 ms in 99% of cases, slowest 16 ms | Under 0.07 ms in 99% of cases, slowest 6 ms |
 
 The prototype did not include the network, and its queries also searched values.
 
-**A benchmark** is written together with the first version. It is run when a feature of the Core DB is finished, and each result is saved in the repo with the date, the commit and the computer.
+**The benchmark is `bun run benchmark`.** It takes about half a minute, and is run when a feature of the Core DB is finished. Each [result](../packages/core-db/benchmark/results.md) is saved in the repo with the date, the commit and the computer, but not its name. Commit first, so that the result belongs to a commit. How to answer new queries within the target is [ticket 14](../.scratch/first-working-slice/issues/14-faster-new-queries.md).
 
 **Every query is registered under its rarest condition.** For "lamps in the kitchen", that is probably the kitchen. A change to an object is checked only against the queries registered under something the object has.
 

@@ -20,7 +20,7 @@ When one is finished, its answer is recorded where it belongs (the architecture 
 
 **The problem.** The flow editor offers slots, and plugins fill them with their own Vue components. Plugins are developed separately, so one may be built with an older version of Vue than the flow editor uses, and another with a newer one.
 
-**Result of the research.** The [report](research/vue-versions-across-plugins.md) recommends A as the normal case, with B for a plugin that cannot follow the version rule. The rule is that a plugin is built with the same major version of Vue as the page, and with the same or an older minor version. This is a recommendation, not yet a decision.
+**Result of the research.** The [report](research/vue-versions-across-plugins.md) recommends A as the normal case, with B for a plugin that cannot follow the version rule. The rule is that a plugin is built with the same major version of Vue as the page, and with the same or an older minor version. This is now decided in [ADR 0003](adr/0003-plugins-extend-ui-with-vue-slots.md).
 
 **Result of the prototype.** A [works](research/slots-across-plugins.md) with plugins built with Vue 3.4 and 3.6 on a page with 3.5. The greatest uncertainty, live updates when the page and the plugin each have their own Vite server, turned out to be solvable with a small addition to the Vite setup.
 

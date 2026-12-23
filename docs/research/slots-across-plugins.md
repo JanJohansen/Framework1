@@ -2,22 +2,22 @@
 
 Result of a prototype, 2026-12-23. The question was whether a plugin that is built separately can fill slots in another plugin with Vue's normal slot syntax, through a generic SDK.
 
-**Yes.** All 24 checks passed. The code is on the branch `prototype/vue-slots`, in `prototypes/vue-slots`.
+**Yes.** All 28 checks passed. The code is on the branch `prototype/vue-slots`, in `prototypes/vue-slots`.
 
 ## How it works
 
 The plugin writes one ordinary Vue component and fills named slots:
 
 ```vue
-<NodeFrame>
+<NodeTemplate>
   <template #title="{ selected }">Lamp: {{ object.name }}</template>
   <template #body><button @click="toggle">{{ object.on ? "On" : "Off" }}</button></template>
-</NodeFrame>
+</NodeTemplate>
 ```
 
-`NodeFrame` comes from the flow SDK and is almost empty. It has a name, `flow.node@1`. When it is shown, it finds the component that the installed flow editor has provided under that name, and passes all slots on to it. The flow editor decides where the title and the body go. Vue does the rest, so no template has to be taken apart.
+`NodeTemplate` comes from the flow SDK and is almost empty. It has a name, `flow.node@1`. When it is shown, it finds the component that the installed flow editor has provided under that name, and passes all slots on to it. The flow editor decides where the title and the body go. Vue does the rest, so no template has to be taken apart.
 
-The generic part is a single function of about 20 lines, `defineFrame("flow.node@1")`. It knows nothing about nodes or properties, so any plugin can use it to offer a frame of its own.
+The generic part is a single function of about 20 lines, `defineTemplate("flow.node@1")`. It knows nothing about nodes or properties, so any plugin can use it to offer a template of its own.
 
 ## What was tested
 
@@ -30,6 +30,7 @@ The page used Vue 3.5.48. The plugins were built separately, with Vue 3.4.38 and
 | A click in one slot changes another slot of the same component | Works, because it is one component |
 | A slot the plugin leaves out shows the default of the flow editor | Works |
 | A slot appears or disappears while running | Works |
+| A node replaces everything with one big button, and still places a port where it wants | Works |
 | The same plugin in another flow editor with a different layout | Works, without changing the plugin |
 | No flow editor is installed | Shows a message, and nothing crashes |
 | Property editor: the object UI replaces one field, and the others stay generic | Works |
@@ -43,7 +44,7 @@ The page used Vue 3.5.48. The plugins were built separately, with Vue 3.4.38 and
 
 - **All plugins must use the Vue copy of the page.** This confirms the recommendation in [Vue versions across plugins](vue-versions-across-plugins.md). The page must check it, because the failure is silent.
 - **The newer version worked, but that is not a promise.** The plugin used no feature that is new in 3.6. Vue does not guarantee this direction.
-- **The SDKs do not have to be shared.** Each plugin contained its own copy of them. They meet through the name of the frame, so a plugin does not depend on the SDK version of the page.
+- **The SDKs do not have to be shared.** Each plugin contained its own copy of them. They meet through the name of the template, so a plugin does not depend on the SDK version of the page.
 - **Live updates need two things:** a small addition to the Vite setup, which points `vue` to the page, and the development version of Vue in the page. The SDK should provide both.
 - **Vite must not build and serve in the same program.** Building switches the program to production mode, and live updates then silently disappear.
 
@@ -56,6 +57,6 @@ Vue's `<Teleport>` also places content somewhere else on the page. [According to
 - Styling, and whether the styles of plugins affect each other
 - Speed with many nodes, such as 200
 - A graph library, which must find connection points inside the plugin's part of a node
-- Several plugins that all want to fill the same frame for the same object
+- Several plugins that all want to fill the same template for the same object
 - Updating a plugin that is already loaded
 - A plugin in an empty area with its own Vue, the exception in the research report

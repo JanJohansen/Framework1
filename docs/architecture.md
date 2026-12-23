@@ -90,7 +90,7 @@ Points for that discussion:
 
 - Configuration is set by a user and must survive a restart, while state is published by the owner. The Core DB therefore has to store it permanently and hand it to the owner when the owner connects.
 - A type should describe its configuration fields just as it describes ports, so the generic property editor can show them.
-- When a field is enabled as an input and linked, there are two values: the stored one and the incoming one. See [question 5](#open-questions).
+- When a field is enabled as an input and linked, there are two values: the stored one and the incoming one. See [question 3](#open-questions).
 - The term for a single field is not settled. "Property" is a candidate, as the project owner uses that word for TypeScript objects.
 
 ## Types
@@ -198,7 +198,7 @@ The exact format is settled together with the object model.
 **Proposed.**
 
 - **A saved object exists before its owner does.** After a server restart it is present but offline until its owner connects.
-- **What a user has set must not disappear silently.** A user can tag or configure an object that is not marked. Either that is saved anyway, or the object becomes persistent at that moment. See [question 6](#open-questions).
+- **What a user has set must not disappear silently.** A user can tag or configure an object that is not marked. Either that is saved anyway, or the object becomes persistent at that moment. See [question 4](#open-questions).
 - **History is saved in SQLite too, but in a separate file**, because it grows far larger and is written far more often.
 
 ### Searchable state
@@ -360,7 +360,7 @@ A plugin should not be able to tell the difference, so the API is asynchronous a
 
 **The node UI** fills slots in a standard node. A plugin can change what a node looks like without building one from scratch.
 
-**The object UI** is used by the property editor, which is shown in both the flow editor and the Explorer. It belongs to the object and not to the flow, so an object that is in no flow can still be viewed and configured.
+**The object UI** is used by the property editor, which belongs to the Explorer and is also shown in the flow editor. It belongs to the object and not to the flow, so an object that is in no flow can still be viewed and configured.
 
 **Proposed.** A manifest gives the plugin's name and version and says which parts it has.
 
@@ -372,58 +372,72 @@ A plugin that others can build on therefore publishes a small **plugin SDK** nex
 
 | Package | Depends on |
 | --- | --- |
-| Flow SDK, property editor SDK | Framework SDK |
-| Flow plugin, Explorer | The framework SDK and the SDK of each plugin they use, such as the property editor |
-| Home Assistant plugin | The same: framework SDK, flow SDK and property editor SDK |
+| Flow SDK, Explorer SDK | Framework SDK |
+| Explorer | Framework SDK, Explorer SDK |
+| Flow plugin | Framework SDK, flow SDK, Explorer SDK |
+| Home Assistant plugin | Framework SDK, flow SDK, Explorer SDK |
 
 **How the UI meets.** A [prototype](research/slots-across-plugins.md) shows that this works, even when each plugin is built separately with its own version of Vue:
 
-1. The flow SDK defines a **frame**: a component with a name and a version, `flow.node@1`, and named slots such as `title`, `body` and `footer`. The frame in the SDK is almost empty.
-2. The Home Assistant plugin writes one normal Vue component for its lamp. It uses the frame and fills the slots it wants. It registers the component with F1: "for `flow.node@1` and the type `home-assistant.light@1`, use this".
-3. The flow editor provides the real frame, with borders, ports and default content.
+1. The flow SDK defines a **template with slots**: a component with a name and a version, `flow.node@1`, and named slots such as `title`, `body` and `footer`. The template in the SDK is almost empty.
+2. The Home Assistant plugin writes one normal Vue component for its lamp. It uses the template and fills the slots it wants. It registers the component with F1: "for `flow.node@1` and the type `home-assistant.light@1`, use this".
+3. The flow editor provides the real template, with borders, ports and default content.
 4. F1 only connects the names. It does not know what a node is.
 
 ```vue
-<NodeFrame>
+<NodeTemplate>
   <template #title="{ selected }">{{ object.name }}</template>
   <template #body><LampSwitch :object="object" /></template>
-</NodeFrame>
+</NodeTemplate>
 ```
 
-What follows from this:
+**A node can replace as much as it wants.** The template of the flow editor has default content for everything: heading, inputs, outputs, body and footer. A plugin can replace one of them, or everything, and show only one big button or one large text instead. It then decides itself where to place the ports that should still be visible, since a link needs a port to attach to. This has been tried and works.
+
+What follows from this ([ADR 0003](adr/0003-plugins-extend-ui-with-vue-slots.md)):
 
 - **A missing plugin does no harm.** Without the flow plugin, nobody asks for the component, and the Home Assistant plugin still works.
-- **The flow editor can be replaced.** Another one can provide the same frame, and existing node UI works in it.
-- **They can be tested apart.** The flow SDK can include a simple test frame.
+- **The flow editor can be replaced.** Another one can provide the same template, and existing node UI works in it.
+- **They can be tested apart.** The flow SDK can include a simple test template.
 - **All plugins share the page's copy of Vue.** If a plugin brings its own, values on the screen silently stop updating. The page must check this when it loads a plugin.
-- **There is a real cost.** A frame is a promise to other developers. Changing its slots means a new version, and the flow editor may have to support both for a while.
+- **There is a real cost.** A template is a promise to other developers. Changing its slots means a new version, and the flow editor may have to support both for a while.
 
 **Where common parts go** follows one rule: a common part belongs to whoever owns the concept.
 
 | Common part | Belongs in |
 | --- | --- |
-| Connecting, objects, types, subscriptions, and the function that defines a frame | Framework SDK |
+| Connecting, objects, types, subscriptions, and the function that defines a template | Framework SDK |
 | Slots of a node, server code of a node | Flow SDK |
-| Slots and fields of the property editor, used by the object UI | Property editor SDK. The property editor is a plugin of its own, used by both the flow editor and the Explorer |
+| Slots and fields of the property editor, used by the object UI | Explorer SDK |
+
+**The property editor is a part of the Explorer**, not a plugin of its own. The flow editor shows the same property editor for the selected node, through the Explorer SDK. If the Explorer is not installed, the flow editor still works, but its nodes cannot be configured there. The two are therefore installed together by default.
 
 ### Developing and deploying plugins separately
 
 **From the project owner.** Plugins must be both developed and deployed separately.
 
-**Proposed. Developing:**
+**Developing.** Two ways are supported:
 
-- A plugin can live in this repo or in one of its own. In its own repo, it installs the SDKs as normal packages.
-- The developer runs only the plugin and connects it to an F1 that is already running, on the same computer or elsewhere in the home. The plugin server is a client like any other. The UI comes from the plugin's own Vite server and updates while it is edited. The UI part has been [tried and works](research/slots-across-plugins.md).
-- While a plugin is being developed, it takes the place of the installed version with the same name.
+| | Only the plugin | With all of F1 |
+| --- | --- | --- |
+| Where the plugin is | In a repo of its own | In a copy of the F1 repo, under `plugins/` |
+| The SDKs | Installed as normal packages | The source code in the same repo |
+| F1 itself | One that is already running, on the same computer or elsewhere in the home | Started from the source code with `bun start` |
+| Suits | Someone who only makes a plugin | Work on F1, or on a plugin and an SDK at the same time |
 
-**Proposed. Deploying:**
+In the first way, the plugin server is a client like any other, and the UI comes from the plugin's own Vite server and updates while it is edited. The UI part has been [tried and works](research/slots-across-plugins.md). While a plugin is being developed, it takes the place of the installed version with the same name.
+
+The source code of a plugin is the same in both ways, so a plugin can be moved from one to the other.
+
+**Deploying.**
 
 - Every plugin has its own version and is released when it is ready, independently of F1 and of other plugins.
-- A finished plugin is one package with its manifest, its plugin server and its built UI. It contains neither Vue nor the core.
-- The manifest says what the plugin needs: the protocol version, the frames it uses, and the version of Vue it was built with. F1 checks this before it starts the plugin, and says clearly what is wrong if something does not fit.
+- A finished plugin is one package with its manifest, its plugin server, its built UI and **its own dependencies**. It can use any npm package it needs, and two plugins can use different versions of the same one. The only exceptions are Vue, which the page provides, and the core, which a plugin never contains.
+- The manifest says what the plugin needs: the protocol version, the templates it uses, and the version of Vue it was built with. F1 checks this before it starts the plugin, and says clearly what is wrong if something does not fit.
 - Installing, updating or removing a plugin starts or stops only that plugin server. Open pages can load the UI of a new plugin at once. After an update, an open page keeps the old UI until it is reloaded, so it should tell the user.
 
-What must stay stable for this to work is therefore small: the protocol, the framework SDK, and the names and versions of types and frames.
+**Proposed.** Libraries used in the UI are built into the plugin's UI. Libraries used by the plugin server are installed in the plugin's own folder. Some npm packages contain code for one operating system only, so installing must happen on the computer where the plugin runs.
+
+What must stay stable for this to work is therefore small: the protocol, the framework SDK, and the names and versions of types and templates.
 
 ### The Explorer
 ### The Explorer
@@ -458,7 +472,7 @@ What the drawings show:
 - **An input with a tip on its left side accepts events.** That is every call input and a normal state input.
 - **An empty port is an outline, and a linked port is filled.**
 - **While a link is drawn**, the inputs that can accept it light up, and the others are dimmed.
-- **A "combining" state input** has no tip and does not accept events. What it does is not yet described. See [question 4](#open-questions).
+- **A "combining" state input** has no tip and does not accept events. What it does is not yet described. See [question 2](#open-questions).
 
 ## User interface
 
@@ -477,7 +491,7 @@ What the drawings show:
 
 **Proposed.**
 
-- Clients, plugins and flows are announced as objects with their own types. The architecture view is then an ordinary client with no special access.
+- Clients, plugins and flows are announced as objects with their own types. The settings of a plugin are the configuration of its object, and are changed in the property editor like any other. The architecture view is then an ordinary client with no special access.
 - Subscriptions are **not** objects. Watching them would create more subscriptions, which would themselves have to be shown. The hub instead offers a call that lists them, and a counter of messages and bytes per connection.
 
 ## Monorepo
@@ -488,7 +502,7 @@ What the drawings show:
 - Shared libraries are in `packages/`.
 - Plugins are developed independently and build on an SDK provided by Framework1. What the SDK contains is a discussion of its own.
 - The flow plugin is a plugin like any other, not a part of Framework1.
-- The first real plugin connects to the Home Assistant server that is already running, and exposes its more than 200 entities as objects. Writing to them can be turned off.
+- The first real plugin connects to the Home Assistant server that is already running, and exposes its more than 200 entities as objects. It only reads at first. Writing is turned on with a setting on the object that represents the plugin.
 - Tests are in a `test` folder next to the `source` folder.
 - A plugin's tests can run alone. The tests of all plugins are run only when something shared has changed.
 
@@ -507,9 +521,8 @@ plugins/
   core-db/        Object store, indexes, queries, history
   flow/           Flow engine and flow editor
     sdk/          The flow SDK: what other plugins need to provide nodes
-  property-editor/ View and change the configuration of an object
-    sdk/          The property editor SDK: what other plugins need to provide object UI
-  explorer/       Browse all objects
+  explorer/       Browse all objects, and configure them in the property editor
+    sdk/          The Explorer SDK: what other plugins need to provide object UI
   home-assistant/ Everything in Home Assistant as objects
 ```
 
@@ -566,7 +579,8 @@ The name of a package is what other code writes to import it. The part before th
 | `packages/sdk` | `@f1/sdk` | `import { defineType } from "@f1/sdk"` |
 | `packages/protocol` | `@f1/protocol` | Used by the core and the framework SDK |
 | `plugins/flow` | `@f1/flow` | Listed as an installed plugin |
-| `plugins/flow/sdk` | `@f1/flow-sdk` | `import { NodeFrame } from "@f1/flow-sdk"` |
+| `plugins/explorer/sdk` | `@f1/explorer-sdk` | `import { PropertyEditor } from "@f1/explorer-sdk"` |
+| `plugins/flow/sdk` | `@f1/flow-sdk` | `import { NodeTemplate } from "@f1/flow-sdk"` |
 | Someone else's plugin | `@acme/hue` | Installed from outside this repo |
 
 The function `defineType` is only an example. Before anything is published for others, the name must be checked: `@f1` may already be taken on npm, and "F1" is a well-known trademark. Inside this repo it makes no difference.
@@ -575,7 +589,7 @@ The function `defineType` is only an example. Before anything is published for o
 
 Each step ends with something agreed or something that runs.
 
-**Current step: 1.** The terms, ports and links are mostly agreed. The monorepo structure and the way plugins build on each other are mostly agreed. After that comes the Core DB.
+**Current step: 2.** Step 1 is finished: the object model, the monorepo structure and the way plugins build on each other are agreed. The next session starts with the Core DB, using [Core DB](#core-db), [Performance and indexes](#performance-and-indexes) and the open questions for step 2.
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, searchable state, configuration and history. Result: a design document.
@@ -589,23 +603,21 @@ Each step ends with something agreed or something that runs.
 
 ## Open questions
 
-In the order they block progress.
+Questions for step 2 come first in the next session. The others wait for their step.
 
 | # | Question | Blocks step | Suggested answer |
 | --- | --- | --- | --- |
-| 1 | Is [developing and deploying plugins separately](#developing-and-deploying-plugins-separately) described right? | Now | Yes. |
-| 2 | May the Home Assistant plugin write from the beginning? | 4 | No, only read. Writing is turned on in its configuration, when reading works. |
-| 3 | What does the framework SDK contain? | 3 | A discussion of its own, after the Core DB and the investigation of [Vue versions](investigations.md#1-vue-versions-across-plugins). |
-| 4 | What is a combining state input, and how many links can an input have? | 3 | A normal state input has one link from a state. A combining input has several and joins their values by a rule, such as "any is on". |
-| 5 | What happens to the stored value when a configuration field is enabled as an input and linked? | 2 | The incoming value applies while linked. The stored value is kept and returns afterwards. |
-| 6 | What does `persist: true` save, and who sets it? | 2 | The object record, user's tags, configuration and latest states. The type sets it, and a user can change it for each object. |
-| 7 | Who decides what is recorded, and with which policy? | 2 | The type suggests, the user decides for each object. |
-| 8 | May a single recording be kept longer than the overall settings allow? | 2 | Only if a user exempts it explicitly. |
-| 9 | May trusted plugins run inside the server process? | 2 | Yes, with the same API. |
-| 10 | When is an offline object removed? | 2 | When its owner withdraws it or a user deletes it. |
-| 11 | Who may connect, and what may they do? | 3 | Start on a trusted network with a token per client. Design permissions before any wider use. |
-| 12 | Will there be more than one server? | 3 | One for now. |
-| 13 | Do flow edits take effect immediately or on an explicit deploy? | 6 | Explicit deploy. |
-| 14 | Can calls and streams be recorded too? | None | Decide after states and events work. |
-| 15 | Can two clients exchange stream data directly? | None | Decide when the server becomes a bottleneck. |
-| 16 | Which shared object types should exist, such as one for everything that can be switched? | None | Decide when there are concrete examples. |
+| 1 | What does the framework SDK contain? | 3 | A discussion of its own, after the Core DB and the investigation of [Vue versions](investigations.md#1-vue-versions-across-plugins). |
+| 2 | What is a combining state input, and how many links can an input have? | 3 | A normal state input has one link from a state. A combining input has several and joins their values by a rule, such as "any is on". |
+| 3 | What happens to the stored value when a configuration field is enabled as an input and linked? | 2 | The incoming value applies while linked. The stored value is kept and returns afterwards. |
+| 4 | What does `persist: true` save, and who sets it? | 2 | The object record, user's tags, configuration and latest states. The type sets it, and a user can change it for each object. |
+| 5 | Who decides what is recorded, and with which policy? | 2 | The type suggests, the user decides for each object. |
+| 6 | May a single recording be kept longer than the overall settings allow? | 2 | Only if a user exempts it explicitly. |
+| 7 | May trusted plugins run inside the server process? | 2 | Yes, with the same API. |
+| 8 | When is an offline object removed? | 2 | When its owner withdraws it or a user deletes it. |
+| 9 | Who may connect, and what may they do? | 3 | Start on a trusted network with a token per client. Design permissions before any wider use. |
+| 10 | Will there be more than one server? | 3 | One for now. |
+| 11 | Do flow edits take effect immediately or on an explicit deploy? | 6 | Explicit deploy. |
+| 12 | Can calls and streams be recorded too? | None | Decide after states and events work. |
+| 13 | Can two clients exchange stream data directly? | None | Decide when the server becomes a bottleneck. |
+| 14 | Which shared object types should exist, such as one for everything that can be switched? | None | Decide when there are concrete examples. |

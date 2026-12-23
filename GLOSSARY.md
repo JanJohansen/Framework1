@@ -79,6 +79,14 @@ _Avoid_: Backend, host
 The part of a plugin that runs in its own process, connects as a client and owns live objects.
 _Avoid_: Server, program, backend
 
+**Template**:
+A named component with slots that one plugin provides and other plugins can fill, such as `flow.node@1`. In full: a template with slots. The `<template>` in Vue code is always called a Vue template.
+_Avoid_: Frame, layout, skeleton
+
+**Property editor**:
+The part of the Explorer where the configuration of a live object is viewed and changed. The flow editor shows it too.
+_Avoid_: Property inspector, property panel
+
 **Plugin SDK**:
 A small package that a plugin publishes so that other plugins can build on it without depending on the plugin itself.
 _Avoid_: API package, library

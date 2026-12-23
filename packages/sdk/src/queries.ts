@@ -1,4 +1,4 @@
-import { applyPatch, F1Error, parseAddress, queryId, type LiveObject, type ObjectSummary, type OutputState } from "@f1/protocol";
+import { applyPatch, F1Error, parseAddress, queryId, type InputState, type LiveObject, type ObjectSummary, type OutputState } from "@f1/protocol";
 import type { State, TypeReference, ValueOf } from "./define.ts";
 import { callListener, type AddressSubscription, type Subscription } from "./subscriptions.ts";
 
@@ -14,10 +14,16 @@ export interface ObjectQuery<Types extends OneOrMore<TypeReference> = OneOrMore<
   online?: boolean;
 }
 
-/** The names of the outputs that the parts lead to, such as `on` for `outputs.on.value`. */
-type OutputsIn<Part> = Part extends `outputs.${infer Path}` ? (Path extends `${infer Name}.${string}` ? Name : Path) : Part extends "outputs" ? string : never;
+/** The names of the outputs or inputs that the parts lead to, such as `on` for `outputs.on.value`. */
+type PortsIn<Part, Side extends "inputs" | "outputs"> = Part extends `${Side}.${infer Path}`
+  ? Path extends `${infer Name}.${string}`
+    ? Name
+    : Path
+  : Part extends Side
+    ? string
+    : never;
 
-/** The value, if every type in the query says what it is. An object can otherwise have something else there. */
+/** The value of an output, if every type in the query says what it is. An object can otherwise have something else there. */
 type ValueIn<Type, Name> = Name extends "error"
   ? string[]
   : Type extends { readonly outputs: infer Outputs }
@@ -33,12 +39,13 @@ type TypeIn<Types> = Types extends readonly (infer Type)[] ? Type : Types;
 /** An object that matches a query, with the parts that were asked for. */
 export type Match<Types, Part extends string> = ObjectSummary &
   Pick<LiveObject, Extract<Part, "description" | "definition">> &
-  ([OutputsIn<Part>] extends [never] ? {} : { outputs: { [Name in OutputsIn<Part>]?: State<ValueIn<TypeIn<Types>, Name>> } });
+  ([PortsIn<Part, "inputs">] extends [never] ? {} : { inputs: { [Name in PortsIn<Part, "inputs">]?: InputState } }) &
+  ([PortsIn<Part, "outputs">] extends [never] ? {} : { outputs: { [Name in PortsIn<Part, "outputs">]?: State<ValueIn<TypeIn<Types>, Name>> } });
 
 /** The matches of a query, by their ID. `data` is empty until they have arrived. */
 export type QuerySubscription<Types, Part extends string> = Subscription<Record<string, Match<Types, Part>>, never>;
 
-type AnyMatch = ObjectSummary & { outputs?: Record<string, OutputState> };
+type AnyMatch = ObjectSummary & { inputs?: Record<string, InputState>; outputs?: Record<string, OutputState> };
 
 /** A match and the subscriptions to the parts of it. */
 interface Followed {
@@ -173,7 +180,9 @@ export function subscribeToQuery(
 }
 
 function assemble({ summary, parts }: Followed): AnyMatch {
-  let match: unknown = parts.some(({ path }) => path[0] === "outputs") ? { ...summary, outputs: {} } : summary;
+  // They are there also when the object has none of the ports that were asked for.
+  const sides = ["inputs", "outputs"].filter((side) => parts.some(({ path }) => path[0] === side));
+  let match: unknown = { ...summary, ...Object.fromEntries(sides.map((side) => [side, {}])) };
   for (const { path, subscription } of parts) {
     if (subscription.data === undefined) continue;
     match = applyPatch(match, path.reduceRight((inner, key) => ({ [key]: inner }), subscription.data));

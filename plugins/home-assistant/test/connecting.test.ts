@@ -57,12 +57,29 @@ test("the address and the token come from the environment, and the plugin says w
   expect(() => readSettings({})).toThrow(/^HOME_ASSISTANT_ADDRESS and HOME_ASSISTANT_TOKEN are missing/);
 });
 
-test("a command that does more than read is refused, and never sent", async () => {
+test("every command and service that is not on the list is refused, and never sent", async () => {
   const connection = await connectToHomeAssistant({ address: home.address, token: home.token, onEnd: () => {} });
-  const writing = ["call_service", "config/entity_registry/update", "config/device_registry/remove_config_entry", "fire_event", "auth/long_lived_access_token"];
-  for (const command of writing) expect(await messageOf(connection.command(command))).toContain("only reads");
+  const others = ["call_service", "config/entity_registry/update", "config/device_registry/remove_config_entry", "fire_event", "auth/long_lived_access_token"];
+  for (const command of others) expect(await messageOf(connection.command(command))).toContain("was not sent");
+  const lamp = "light.reading_lamp";
+  const calls = [
+    ["homeassistant.restart", lamp],
+    ["homeassistant.turn_off", lamp],
+    ["light.toggle", lamp],
+    ["lock.unlock", "lock.front_door"],
+    // Each command must be about one lamp. Home Assistant takes "all" as everything there is.
+    ["light.turn_off", "all"],
+    ["light.turn_off", ""],
+    ["light.turn_off", "light."],
+    ["light.turn_off", "light.reading_lamp,light.other"],
+    ["light.turn_off", "switch.freezer"],
+    ["light.turn_off", [lamp, "light.other"]],
+  ] as [string, string][];
+  for (const [service, entityId] of calls) expect(await messageOf(connection.callService(service, entityId))).toContain("was not sent");
   await connection.command("config/area_registry/list");
   expect(home.received).toEqual(["auth", "config/area_registry/list"]);
+  await connection.callService("light.turn_off", lamp);
+  expect(home.calls).toEqual([{ service: "light.turn_off", entityId: lamp }]);
   connection.close();
 });
 

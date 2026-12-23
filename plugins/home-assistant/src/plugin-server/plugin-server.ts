@@ -2,6 +2,7 @@ import type { Client } from "@f1/sdk";
 import { createDevices } from "./devices.ts";
 import { announceEntity, noContact, type EntityObject } from "./entity-object.ts";
 import type { EntityState } from "./entity-states.ts";
+import type { CallService } from "./light.ts";
 import { followHome } from "./follow-home.ts";
 import { connectToHomeAssistant, WrongSettingsError, type ConnectionTimes, type HomeAssistantConnection } from "./home-assistant-connection.ts";
 import { tagsOfEntity, type Registry } from "./registry.ts";
@@ -26,8 +27,8 @@ export interface PluginServerOptions extends Settings {
 
 /**
  * Shows everything in a Home Assistant installation as live objects, and follows it until `stop` is called.
- * It never changes anything in Home Assistant. When there is no connection, the objects stay, the plugin's
- * own object says why, and it tries again by itself.
+ * It switches a lamp when somebody asks for it, and never changes anything else. When there is no connection,
+ * the objects stay, the plugin's own object says why, and it tries again by itself.
  */
 export interface PluginServer {
   /** Finished when all objects have been announced for the first time. */
@@ -59,8 +60,14 @@ export function startPluginServer({ f1, address, token, times = {} }: PluginServ
     const object = objects.get(entityId);
     if (!state) remove(entityId);
     else if (object) object.update({ state, trouble: undefined });
-    else objects.set(entityId, announceEntity(f1, entityId, { state, registryTags: tagsOf(entityId) }));
+    else objects.set(entityId, announceEntity(f1, entityId, { state, registryTags: tagsOf(entityId) }, callService));
   }
+
+  /** The connection can be another one than when the lamp was announced. */
+  const callService: CallService = async (service, entityId) => {
+    if (!connection) throw new Error(noConnection);
+    return connection.callService(service, entityId);
+  };
 
   function remove(entityId: string) {
     objects.get(entityId)?.remove();

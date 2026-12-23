@@ -54,6 +54,19 @@ li {
   font-style: italic;
 }
 
+.progress {
+  color: light-dark(#666, #aaa);
+  font-style: italic;
+}
+
+li button {
+  align-self: center;
+  font: inherit;
+  /* Large enough for a finger, and as wide for both texts. */
+  min-height: 2.5rem;
+  min-width: 6rem;
+}
+
 .offline .name,
 .offline .state,
 .offline .brightness {

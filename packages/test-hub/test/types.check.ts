@@ -173,6 +173,8 @@ export function queries(f1: Client): void {
   const either = f1.subscribe({ type: [heatPump, switchable], online: true }, ["outputs.on"]).data["acme/pump"]?.outputs.on?.value;
   const byName = f1.subscribe({ type: "acme.heat-pump" }, ["outputs.power"]).data["acme/pump"]?.outputs.power?.value;
   console.log(power, mode, error);
+  const target: unknown = f1.subscribe({ type: heatPump }, ["inputs.target"]).data["acme/pump"]?.inputs.target?.value;
+  console.log(target);
 
   // @ts-expect-error: the power is a number
   const text: string | undefined = pump?.outputs.power?.value;
@@ -182,6 +184,8 @@ export function queries(f1: Client): void {
   const unknownPower: number | undefined = byName;
   // @ts-expect-error: this part was not asked for
   console.log(text, on, unknownPower, pump?.outputs.load);
+  // @ts-expect-error: the inputs were not asked for
+  console.log(pump?.inputs);
   // @ts-expect-error: a misspelled condition
   f1.subscribe({ typo: heatPump });
   // @ts-expect-error: without parts there are no outputs

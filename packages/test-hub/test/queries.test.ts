@@ -298,3 +298,17 @@ test("values of a type of the plugin's own are known in a query", async () => {
   const powers: (number | undefined)[] = Object.values(plugs.data).map(({ outputs }) => outputs.power?.value);
   expect(powers).toEqual([5]);
 });
+
+test("a query can ask for the inputs of each match, to know what can be set right now", async () => {
+  const plugin = await hub.connect("lamps");
+  const lamp = plugin.announce("1", { type: ["dimmer@1"], onInput: { on: () => {}, level: () => {} } });
+  plugin.announce("2", { type: ["dimmer@1"] });
+  const page = await hub.connect("page");
+  const lamps = page.subscribe({ type: "dimmer@1" }, ["inputs.on"]);
+  await lamps.ready;
+  expect(lamps.data["lamps/1"]?.inputs).toEqual({ on: {} });
+  expect(lamps.data["lamps/2"]?.inputs).toEqual({});
+  lamp.patch({ inputs: { on: null, level: null } });
+  await settle(plugin, page);
+  expect(lamps.data["lamps/1"]?.inputs).toEqual({});
+});

@@ -1,8 +1,8 @@
 import type { Settings } from "./settings.ts";
 
 /**
- * Everything that the plugin may ask of Home Assistant. A token gives all the rights of its user, so this
- * list is what guarantees that the plugin only reads.
+ * What the plugin may ask of Home Assistant without changing anything. A token gives all the rights of its
+ * user, so this list and the one below are what guarantees that the plugin does nothing else.
  */
 const readCommands: ReadonlySet<string> = new Set([
   "config/entity_registry/list",
@@ -15,12 +15,22 @@ const readCommands: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * Everything that the plugin may change. With the command `call_service` alone, it could do anything, such
+ * as restarting Home Assistant, so the list has both the domain and the name of each service.
+ */
+const services: ReadonlySet<string> = new Set(["light.turn_on", "light.turn_off"]);
+
+/** One lamp by its full name. Home Assistant would also accept `all`, or several names with a comma between. */
+const oneLamp = /^light\.[a-z0-9_]+$/;
+
+/**
  * The connection to Home Assistant, and the only place that sends anything to it. `command` asks for
- * something once. If the command subscribes, `onEvent` gets what comes later. Errors never contain the
- * token.
+ * something once. If the command subscribes, `onEvent` gets what comes later. `callService` changes one
+ * lamp, and is finished when Home Assistant has done it. Errors never contain the token.
  */
 export interface HomeAssistantConnection {
   command(type: string, fields?: object, onEvent?: (event: unknown) => void): Promise<unknown>;
+  callService(service: string, entityId: string): Promise<void>;
   /** Nothing more is heard from it. */
   close(): void;
 }
@@ -73,16 +83,28 @@ export async function connectToHomeAssistant({ address, token, onEnd, times }: C
   let pinging: Timer | undefined;
   const givingUp = setTimeout(() => end(noAnswer), answerWithin);
 
+  /** Whoever calls it has checked that the plugin may send this. */
+  async function send(type: string, fields: object, onEvent?: (event: unknown) => void): Promise<unknown> {
+    if (hasEnded) throw new Error("The connection to Home Assistant has ended");
+    const id = ++lastId;
+    if (onEvent) listeners.set(id, onEvent);
+    const answer = Promise.withResolvers<unknown>();
+    waiting.set(id, answer);
+    socket.send(JSON.stringify({ ...fields, id, type }));
+    return answer.promise;
+  }
+
   const connection: HomeAssistantConnection = {
     async command(type, fields = {}, onEvent) {
-      if (!readCommands.has(type)) throw new Error(`"${type}" was not sent, because the plugin only reads from Home Assistant`);
-      if (hasEnded) throw new Error("The connection to Home Assistant has ended");
-      const id = ++lastId;
-      if (onEvent) listeners.set(id, onEvent);
-      const answer = Promise.withResolvers<unknown>();
-      waiting.set(id, answer);
-      socket.send(JSON.stringify({ ...fields, id, type }));
-      return answer.promise;
+      if (!readCommands.has(type)) throw new Error(`"${type}" was not sent, because it is not on the list of what the plugin may read`);
+      return send(type, fields, onEvent);
+    },
+    async callService(service, entityId) {
+      if (!services.has(service) || typeof entityId !== "string" || !oneLamp.test(entityId)) {
+        throw new Error(`"${service}" for "${entityId}" was not sent, because the plugin may only switch one lamp at a time`);
+      }
+      const [domain, name] = service.split(".");
+      await send("call_service", { domain, service: name, target: { entity_id: entityId } });
     },
     close: () => end(),
   };

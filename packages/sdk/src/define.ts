@@ -192,8 +192,8 @@ type IfOpen<Types extends readonly TypeReference[], More, Otherwise> = [Extract<
 
 type Port<Outputs, Name extends keyof Outputs> = Outputs[Name] extends { readonly valueType: infer Type } ? ValueOf<Type> : undefined;
 
-/** Carries out what somebody has asked an input for. */
-export type InputListener<Value> = (value: Value) => void;
+/** Carries out what somebody has asked an input for. If it takes a while, it returns a promise. */
+export type InputListener<Value> = (value: Value) => unknown;
 
 /**
  * The functions that can be given to `announce`, one for each input that the object has. When nobody knows

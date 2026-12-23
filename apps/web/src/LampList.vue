@@ -3,10 +3,11 @@ import { computed, ref } from "vue";
 import { light } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import LampRow from "./LampRow.vue";
+import { lampParts } from "./lamp.ts";
 import { groupByRoom } from "./rooms.ts";
 
 const f1 = useF1();
-const lamps = f1.subscribe({ type: light }, ["outputs.on", "outputs.brightness", "outputs.error"]);
+const lamps = f1.subscribe({ type: light }, lampParts);
 const rooms = computed(() => groupByRoom(Object.values(lamps.data)));
 
 /** The lamps stay on the page without a connection, so it must say that nothing updates them. */

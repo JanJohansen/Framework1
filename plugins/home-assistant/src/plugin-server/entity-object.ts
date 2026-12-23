@@ -2,7 +2,7 @@ import { switchable, type Changes, type Client, type ObjectDefinition, type Owne
 import { entity } from "../types/entity.ts";
 import { visibleAttributes } from "./attributes.ts";
 import type { EntityState } from "./entity-states.ts";
-import { typesOfLight, valuesOfLight } from "./light.ts";
+import { inputsOfLight, typesOfLight, valuesOfLight, type CallService } from "./light.ts";
 import { replacingPatch, type PlainRecord } from "./patches.ts";
 import { domainOf, type Tags } from "./registry.ts";
 import { isSwitchable, onOff, readerFor, readState } from "./state-values.ts";
@@ -18,7 +18,8 @@ export interface KnownAboutEntity {
 
 /**
  * The live object of one entity. `announceEntity` makes it, and `update` is given what has changed of what
- * is known. It sends only what is different from what it sent before.
+ * is known. It sends only what is different from what it sent before. A lamp also has inputs, which lead to
+ * `callService`.
  */
 export interface EntityObject {
   update(changes: Partial<KnownAboutEntity>): void;
@@ -51,7 +52,7 @@ interface Shown extends Pick<Description, "type" | "definition"> {
 
 export const noContact = "Home Assistant has no contact with it";
 
-export function announceEntity(f1: Client, entityId: string, first: KnownAboutEntity): EntityObject {
+export function announceEntity(f1: Client, entityId: string, first: KnownAboutEntity, callService: CallService): EntityObject {
   let known = first;
   let shown = show(entityId, known);
   let object = announce(shown, {}, known.state);
@@ -63,6 +64,8 @@ export function announceEntity(f1: Client, entityId: string, first: KnownAboutEn
       name,
       tags,
       ...(definition && { definition }),
+      // Only lamps can be switched, although other entities have the type switchable@1 too.
+      ...(domainOf(entityId) === "light" && { onInput: inputsOfLight(entityId, callService) }),
       outputs: { ...outputs, attributes: { onDemand: true }, error: { value: error } },
     });
     // Those who already subscribe to the attributes keep what they have, and only a patch can remove a part of it.

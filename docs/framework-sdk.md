@@ -140,7 +140,7 @@ await f1.call("hue/lamp-3:calls.blink", { times: 3 });
 
 - `subscribe` takes an address or a query. Two that ask for the same thing share one subscription to the hub.
 - `data` is always the latest, and `await lamps.ready` waits for the first.
-- **A query can have a list of parts**, such as `["outputs.on", "description"]`, which the subscriber gets for every match. Without it, a match has only its [basic information](core-db.md#queries-and-index-objects). `data` of a query is empty until the first answer, and never `undefined`.
+- **A query can have a list of parts**, such as `["outputs.on", "description"]`, which the subscriber gets for every match. With `"inputs.on"`, a page knows whether to show a button. Without a list, a match has only its [basic information](core-db.md#queries-and-index-objects). `data` of a query is empty until the first answer, and never `undefined`.
 - **A match is shown when all its parts have arrived.** A value on its way is therefore not mistaken for one that is missing.
 - `get` takes a query too, but no parts.
 - With a type definition instead of a name, TypeScript knows the values. If a query lists several types, it knows a value only when all of them have that output.

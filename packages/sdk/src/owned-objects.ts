@@ -121,7 +121,9 @@ export function createOwnedObjects(): OwnedObjects {
       for (const [name, input] of Object.entries(inputs)) {
         const owned = objects.get(id);
         const isAvailable = readPath(owned?.latest, ["inputs", name]) !== undefined;
-        if (isAvailable && isRecord(input)) callAuthor(() => (owned!.onInput[name] as InputListener<unknown>)(input.value));
+        if (!isAvailable || !isRecord(input)) continue;
+        const run = async () => (owned!.onInput[name] as InputListener<unknown>)(input.value);
+        run().catch(console.error);
       }
     },
     startNeeded(id) {

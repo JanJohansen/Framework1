@@ -17,6 +17,7 @@ export const rgbColor = defineValueType({
 export const switchable = defineType({
   name: "switchable@1",
   description: "Anything that can be turned on and off",
+  inputs: { on: { portType: "state", valueType: "boolean@1", description: "Turns it on or off" } },
   outputs: { on: { portType: "state", valueType: "boolean@1", description: "Whether it is on" } },
 });
 

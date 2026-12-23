@@ -1,6 +1,7 @@
 import { colorLight, colorTemperatureLight, dimmableLight, light, switchable, type ValueOf } from "@f1/sdk";
 import { entity } from "../types/entity.ts";
 import type { EntityState } from "./entity-states.ts";
+import type { HomeAssistantConnection } from "./home-assistant-connection.ts";
 
 const colorModes = ["hs", "xy", "rgb", "rgbw", "rgbww"];
 
@@ -25,6 +26,16 @@ export interface LightValues {
   /** In K. */
   colorTemperature?: number;
   color?: ValueOf<(typeof colorLight)["outputs"]["color"]["valueType"]>;
+}
+
+/** Asks Home Assistant to do something with one lamp. */
+export type CallService = HomeAssistantConnection["callService"];
+
+/** What a lamp does when somebody asks for something. The values change only when Home Assistant reports it. */
+export function inputsOfLight(entityId: string, callService: CallService) {
+  return {
+    on: (value: boolean) => callService(value ? "light.turn_on" : "light.turn_off", entityId),
+  };
 }
 
 export function valuesOfLight({ attributes }: EntityState): LightValues {

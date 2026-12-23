@@ -26,6 +26,14 @@ export interface FakeHome extends FakeLists {
   entities: Record<string, FakeEntity>;
 }
 
+/** A command that asks for something to be done. */
+export interface FakeCall {
+  /** The domain and the name, such as `light.turn_on`. */
+  service: string;
+  entityId: unknown;
+  data?: { brightness?: number };
+}
+
 /**
  * A small Home Assistant with made-up entities, which speaks the messages described in
  * `docs/research/home-assistant.md`. Give its address and token to the plugin, change the entities, and
@@ -36,6 +44,10 @@ export interface FakeHomeAssistant {
   readonly token: string;
   /** The type of every message that has been received. */
   readonly received: string[];
+  /** Every command that asks for something to be done. */
+  readonly calls: FakeCall[];
+  /** The lamps still take commands, but from now on they change only when the test says so. */
+  holdLamps(): void;
   add(entityId: string, entity: FakeEntity): void;
   change(entityId: string, change: FakeChange): void;
   remove(entityId: string): void;
@@ -64,11 +76,15 @@ interface FakeSocket {
 }
 
 /** The events that a user who is not an administrator may subscribe to, among those used here. */
+const lampServices = ["light.turn_on", "light.turn_off"];
+
 const allowedEvents = ["entity_registry_updated", "device_registry_updated", "area_registry_updated", "core_config_updated"];
 
 export function startFakeHomeAssistant({ entities: given, registry = [], devices = [], areas = [] }: FakeHome): FakeHomeAssistant {
   const token = "made-up-token-5f2a";
   const received: string[] = [];
+  const calls: FakeCall[] = [];
+  let areLampsHeld = false;
   let entities = { ...given };
   let isDown = false;
   let isFrozen = false;
@@ -97,6 +113,25 @@ export function startFakeHomeAssistant({ entities: given, registry = [], devices
     }
   }
 
+  function change(entityId: string, { removedAttributes, ...change }: FakeChange) {
+    const before = entities[entityId]!;
+    const attributes = { ...before.attributes, ...change.attributes };
+    for (const name of removedAttributes ?? []) delete attributes[name];
+    entities[entityId] = { ...before, ...change, attributes };
+    const removed = removedAttributes && { "-": { a: removedAttributes } };
+    sendEvent({ c: { [entityId]: { "+": compressed(change), ...removed } } });
+  }
+
+  /** Home Assistant says nothing about a lamp that it has no contact with, and does nothing either. */
+  function carryOut({ service, entityId, data }: FakeCall) {
+    const lamp = entities[String(entityId)];
+    if (!lamp || lamp.state === "unavailable" || areLampsHeld) return;
+    const isOn = service === "light.turn_on" && data?.brightness !== 0;
+    const changed = Date.now() / 1000;
+    if (isOn) change(String(entityId), { state: "on", attributes: data ?? {}, changed });
+    else change(String(entityId), { state: "off", removedAttributes: ["brightness"], changed });
+  }
+
   function disconnect() {
     for (const socket of sockets) socket.close();
   }
@@ -119,8 +154,10 @@ export function startFakeHomeAssistant({ entities: given, registry = [], devices
         sockets.delete(socket);
       },
       message(socket, text) {
-        const { id, type, access_token, event_type } = JSON.parse(String(text));
+        const { id, type, access_token, event_type, domain, service, target, service_data } = JSON.parse(String(text));
         received.push(type);
+        const call: FakeCall = { service: `${domain}.${service}`, entityId: target?.entity_id, ...(service_data && { data: service_data }) };
+        if (type === "call_service") calls.push(call);
         if (isFrozen) return;
         const answer = (message: object) => void socket.send(JSON.stringify(message));
         if (!socket.data.isAccepted) {
@@ -132,10 +169,12 @@ export function startFakeHomeAssistant({ entities: given, registry = [], devices
           return socket.close();
         }
         if (type === "ping") return answer({ id, type: "pong" });
-        const isKnown = Object.hasOwn(results, type) && (type !== "subscribe_events" || allowedEvents.includes(event_type));
+        const isKnown = type === "call_service" ? lampServices.includes(call.service) : Object.hasOwn(results, type) && (type !== "subscribe_events" || allowedEvents.includes(event_type));
         if (failure !== undefined || !isKnown) {
           return answer({ id, type: "result", success: false, error: { code: "unknown_error", message: failure ?? "Unknown command" } });
         }
+        // The new state comes on its own, and often before the answer.
+        if (type === "call_service") carryOut(call);
         answer({ id, type: "result", success: true, result: results[type] });
         if (type === "subscribe_events") socket.data.eventSubscriptions.set(event_type, id);
         if (type !== "subscribe_entities") return;
@@ -150,18 +189,15 @@ export function startFakeHomeAssistant({ entities: given, registry = [], devices
     address: `http://127.0.0.1:${server.port}`,
     token,
     received,
+    calls,
+    holdLamps() {
+      areLampsHeld = true;
+    },
     add(entityId, entity) {
       entities[entityId] = entity;
       sendEvent({ a: { [entityId]: compressed(entity) } });
     },
-    change(entityId, { removedAttributes, ...change }) {
-      const before = entities[entityId]!;
-      const attributes = { ...before.attributes, ...change.attributes };
-      for (const name of removedAttributes ?? []) delete attributes[name];
-      entities[entityId] = { ...before, ...change, attributes };
-      const removed = removedAttributes && { "-": { a: removedAttributes } };
-      sendEvent({ c: { [entityId]: { "+": compressed(change), ...removed } } });
-    },
+    change,
     remove(entityId) {
       delete entities[entityId];
       sendEvent({ r: [entityId] });

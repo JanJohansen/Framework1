@@ -18,6 +18,7 @@
       "dependencies": {
         "@proto/flow-sdk": "workspace:*",
         "@proto/property-editor-sdk": "workspace:*",
+        "@proto/sdk": "workspace:*",
       },
       "devDependencies": {
         "@vitejs/plugin-vue": "6.1.2",

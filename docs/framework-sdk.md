@@ -149,6 +149,7 @@ await f1.call("hue/lamp-3:calls.blink", { times: 3 });
 - **A query can have a list of parts**, such as `["outputs.on", "description"]`, which the subscriber gets for every match. With `"inputs.on"` or `"calls"`, a page knows whether to show a button. Without a list, a match has only its [basic information](core-db.md#queries-and-index-objects). `data` of a query is empty until the first answer, and never `undefined`.
 - **A match is shown when all its parts have arrived.** A value on its way is therefore not mistaken for one that is missing.
 - `get` takes a query too, but no parts.
+- **`{ online: [true, false] }` finds every object.** A query must have a condition, and this one always fits.
 - With a type definition instead of a name, TypeScript knows the values. If a query lists several types, it knows a value only when all of them have that output.
 - **A call without a result gives `null`.** The argument `f1Timeout` is the longest time to wait, in milliseconds.
 - `get`, `patch` and `call` work as in the [Core DB design](core-db.md#operations). An error is thrown as an `F1Error` with the `code` from the protocol.
@@ -166,6 +167,9 @@ const { outputs, inputs, calls, callOuts, config } = await f1.describe("home-ass
 ```
 
 `describe` puts together what the object's types and its own [`definition`](architecture.md#definitions-on-objects) say. The look of a node, the property editor and the Explorer all use it.
+
+- An object that does not exist gives `not-found`. A type that is missing is left out, since the rest is still useful.
+- For the object of a type, such as `type/lamp@1`, it describes the type object itself, which has no ports.
 
 ## Sharing subscriptions
 

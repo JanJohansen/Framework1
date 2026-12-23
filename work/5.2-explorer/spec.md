@@ -1,8 +1,8 @@
 # Spec: the Explorer
 
-**Status:** not started. Waits for the approval of the project owner
+**Status:** not started. Approved by the project owner, 2026-12-23
 
-This is the second of the four parts of step 5 in the [plan](../../docs/plan.md#5-explorer-and-admin-plugin). A developer or an administrator can find everything that exists in Framework1, look at it, and see how it is connected. This part only reads. The [design](../../docs/explorer.md) is approved. This spec says what is built, and settles what the design left open. The choices that are new to the owner are [listed at the end](#choices-made-in-this-spec).
+This is the second of the four parts of step 5 in the [plan](../../docs/plan.md#5-explorer-and-admin-plugin). A developer or an administrator can find everything that exists in Framework1, look at it, and see how it is connected. This part only reads. The [design](../../docs/explorer.md) is approved. This spec says what is built, and settles what the design left open. The choices that were new to the owner are [listed at the end](#choices-made-in-this-spec).
 
 [Explorer design](../../docs/explorer.md) · [Seeing the running architecture](../../docs/architecture.md#seeing-the-running-architecture) · [Debug ports](../../docs/architecture.md#debug-ports) · [Protocol](../../docs/protocol.md#subscriptions) · [Framework SDK](../../docs/framework-sdk.md#using-the-objects-of-others) · [Main frame](../../docs/main-frame.md) · [Glossary](../../GLOSSARY.md)
 
@@ -247,7 +247,7 @@ One set of plain functions works this out from the objects and the three outputs
 
 ### Choices made in this spec
 
-These are new to the owner:
+These were new to the owner, who approved them with the spec:
 
 1. **F1 says what kind of client each one is**, and whether a plugin has a plugin server. The design groups the cards by it, but F1 does not tell today.
 2. **The Explorer is at the bottom of the navigation, next to Admin.** A new browser would otherwise open it first, since it comes before Lamps in the alphabet.
@@ -257,6 +257,10 @@ These are new to the owner:
 6. **Clients that wait for approval are not in Programs or Architecture.**
 7. **Tags with a different value for nearly every object get no filter.**
 8. **Following an event shows the latest 100**, and the search in the top bar the first 20.
+
+### Where the rules are
+
+The new rules are in the design documents since the approval: what F1 tells about a client in the [protocol](../../docs/protocol.md#what-f1-tells-about-a-client), `server` in the [architecture document](../../docs/architecture.md#disabling-a-plugin), `describe` and a query for everything in the [framework SDK](../../docs/framework-sdk.md#what-an-object-has), and the place in the navigation in the [main frame](../../docs/main-frame.md#decided-by-the-owner).
 
 ### Good to know
 

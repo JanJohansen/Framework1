@@ -127,6 +127,22 @@ It also has four calls, so the admin plugin needs nothing special in the core:
 - **The client object of an installed plugin refuses all four**, with `conflict`. [Its plugin is disabled instead](architecture.md#disabling-a-plugin).
 - Everything is saved before the caller gets the answer.
 
+### What F1 tells about a client
+
+Besides the outputs above, the client object has some that show what the client does. They are for the [Explorer](explorer.md), but any client can read them. F1 makes them, and neither the client nor a plugin can change them.
+
+| Output | Holds |
+| --- | --- |
+| `kind` | `plugin`, `browser` or `device`. An installed plugin is known, a browser always says which page it comes from, and everything else is a device. It is only for showing, and gives no access |
+| `_subscriptions` | A list of the addresses that the client subscribes to, queries included |
+| `_traffic` | Messages and bytes per second, from the client and to it |
+| `_requests` | A list of the inputs and calls that the client has used, each with its address and when it last did. Not the values |
+
+- **The last three are on-demand [debug ports](architecture.md#debug-ports).** The hub answers for them itself, by [the same rules](#subscriptions) as any other owner. Each changes at most once a second, and only when there is something new.
+- **All connections of a client count together**, since all tabs of a browser are one client. A client that is not connected has none of the three.
+- **Traffic is counted when the messages are written**, and only while somebody subscribes to it. Bytes are the length of the text of the messages.
+- **Requests are noted all the time**, when F1 has accepted them. One that F1 refuses is not noted. F1 keeps the 1,000 addresses that the client has used most recently, and forgets them when its last connection ends.
+
 ### Disabling and withdrawing a client
 
 Disabling shuts a client out for a while, and withdrawing forgets it. A client must be disabled before it can be withdrawn, because withdrawing cannot be undone.

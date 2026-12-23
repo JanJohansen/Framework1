@@ -71,7 +71,7 @@ Each client object, such as `client/kitchen-tablet`, gets three on-demand output
 - On-demand outputs on the objects of F1 itself. The hub can only ask a connected client for them today.
 - Counting messages and bytes in the hub.
 - A way in the SDK to ask for all objects. The hub can do it already, since a query for `online` accepts both values.
-- What kind of client each one is, and whether a plugin has a plugin server. F1 does not tell today. The [spec](../work/5.2-explorer/spec.md#what-f1-tells-about-its-clients) proposes how.
+- What kind of client each one is, and whether a plugin has a plugin server. F1 does not tell today. The outputs [`kind`](protocol.md#what-f1-tells-about-a-client) and [`server`](architecture.md#disabling-a-plugin) will.
 
 ## What the prototype showed
 

@@ -339,7 +339,8 @@ An administrator can disable a plugin that causes trouble, while everything else
 - **The admin plugin cannot be disabled.** The list of installed plugins says so in `neededFor`, such as "to approve new devices", and the hub does not know its name. Whoever tries is told the reason. The object does not have the call `setDisabled`, so a page can see beforehand that there is nothing to choose.
 - **What the plugin has said in `error` is removed**, and so is the reason if it had stopped by itself. A disabled plugin has not failed.
 - **`ui` tells the page where the finished UI is.** The address changes when the content does. It is missing for a plugin without UI and for one that could not be compiled, and `error` then says why. The same goes for one that needs something that the Vue of the page does not have, and the text then names it. The plugin server runs all the same.
-- **`disabled` and `ui` belong to F1.** A plugin may set the other outputs of its own object, as [before](protocol.md#inputs-calls-and-errors-on-objects).
+- **`server` says whether the plugin has a plugin server.** A plugin that has stopped can then be told from one that has only UI.
+- **`disabled`, `ui` and `server` belong to F1.** A plugin may set the other outputs of its own object, as [before](protocol.md#inputs-calls-and-errors-on-objects).
 
 ### What a plugin contains
 

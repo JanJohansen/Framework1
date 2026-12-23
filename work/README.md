@@ -9,8 +9,8 @@ A folder here is one part of a step: `5.1` is step 5, part 1. It holds a `spec.m
 | 1 to 3 | Design steps, without tickets. Their results are in [docs](../docs/plan.md#the-steps) | Done |
 | 4.1 | [First working slice](#41-first-working-slice) | Done |
 | 4.2 | [Switching lamps](#42-switching-lamps) | Done |
-| **5.1** | **[Main frame and admin plugin](#51-main-frame-and-admin-plugin)** | **In progress** |
-| 5.2 | [The Explorer](#52-the-explorer) | Not started, the spec is approved |
+| 5.1 | [Main frame and admin plugin](#51-main-frame-and-admin-plugin) | Done |
+| **5.2** | **[The Explorer](#52-the-explorer)** | **Next, the tickets are ready** |
 | 5.3 | The property editor | Not started, no spec yet |
 | 5.4 | Object UI from plugins | Not started, no spec yet |
 | 6 | Flows | Not started, no spec yet |
@@ -18,11 +18,28 @@ A folder here is one part of a step: `5.1` is step 5, part 1. It holds a `spec.m
 
 ## 5.2 The Explorer
 
-Not started. The [spec](5.2-explorer/spec.md) is approved, and is being split into tickets.
+Not started. The [spec](5.2-explorer/spec.md) and the tickets are approved.
+
+| Ticket | Status |
+| --- | --- |
+| 01 [Everything in one table](5.2-explorer/tickets/01-everything-in-one-table.md) | Not started |
+| 02 [Filters and search](5.2-explorer/tickets/02-filters-and-search.md) | Not started |
+| 03 [The selected object](5.2-explorer/tickets/03-the-selected-object.md) | Not started |
+| 04 [Following events and on-demand values](5.2-explorer/tickets/04-following.md) | Not started |
+| 05 [Links between objects](5.2-explorer/tickets/05-links-between-objects.md) | Not started |
+| 06 [Search from every view](5.2-explorer/tickets/06-search-from-every-view.md) | Not started |
+| 07 [Who uses an object](5.2-explorer/tickets/07-who-uses-an-object.md) | Not started |
+| 08 [Who asks for something](5.2-explorer/tickets/08-who-asks-for-something.md) | Not started |
+| 09 [What is running](5.2-explorer/tickets/09-what-is-running.md) | Not started |
+| 10 [How busy each one is](5.2-explorer/tickets/10-how-busy-each-one-is.md) | Not started |
+| 11 [Who uses whose objects](5.2-explorer/tickets/11-who-uses-whose-objects.md) | Not started |
+| 12 [Both directions](5.2-explorer/tickets/12-both-directions.md) | Not started |
+| 13 [Inside a program](5.2-explorer/tickets/13-inside-a-program.md) | Not started |
+| 14 [The path of an object](5.2-explorer/tickets/14-the-path-of-an-object.md) | Not started |
 
 ## 5.1 Main frame and admin plugin
 
-In progress. [Spec](5.1-main-frame-and-admin/spec.md)
+Done. [Spec](5.1-main-frame-and-admin/spec.md)
 
 | Ticket | Status |
 | --- | --- |
@@ -39,9 +56,9 @@ In progress. [Spec](5.1-main-frame-and-admin/spec.md)
 | 11 [The frame](5.1-main-frame-and-admin/tickets/11-the-frame.md) | Done |
 | 12 [The common look](5.1-main-frame-and-admin/tickets/12-the-common-look.md) | Done |
 | 13 [Panels](5.1-main-frame-and-admin/tickets/13-panels.md) | Done |
-| 14 [The selected lamp](5.1-main-frame-and-admin/tickets/14-the-selected-lamp.md) | Built, the owner tries it |
+| 14 [The selected lamp](5.1-main-frame-and-admin/tickets/14-the-selected-lamp.md) | Done |
 | 15 [Lamps from every view](5.1-main-frame-and-admin/tickets/15-lamps-from-every-view.md) | Done |
-| 16 [The admin plugin](5.1-main-frame-and-admin/tickets/16-the-admin-plugin.md) | Built, the owner tries it |
+| 16 [The admin plugin](5.1-main-frame-and-admin/tickets/16-the-admin-plugin.md) | Done |
 
 ## 4.2 Switching lamps
 

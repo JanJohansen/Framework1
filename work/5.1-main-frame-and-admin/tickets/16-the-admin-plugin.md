@@ -4,7 +4,7 @@
 
 **Blocked by:** 04, 10, 12
 
-**Status:** built, and waits for the owner to try it
+**Status:** done
 
 **Design:** [the admin plugin](../spec.md#the-admin-plugin)
 
@@ -16,9 +16,11 @@
 - [x] In a browser that is not an administrator, the lists can be read and nothing can be changed. The view says why
 - [x] A refused call shows its text where it was made
 - [x] The browser test approves a second browser, disables, enables and withdraws it, and disables a plugin
-- [ ] The owner has approved a second device from the page
+- [x] The owner has approved a second device from the page
 
 ## Comments
+
+The owner tried it on 2026-12-23, and it looks good.
 
 Built 2026-12-23. The part `admin` of the browser test uses the page as the owner would, with a second and a third browser that ask for approval. The functions that sort the clients, find the last administrator and read the plugins have tests of their own in `plugins/admin/test`.
 

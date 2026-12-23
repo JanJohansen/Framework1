@@ -1,6 +1,6 @@
 # Spec: main frame and admin plugin
 
-**Status:** all tickets are built. The owner has not tried the result yet. Approved by the project owner, 2026-12-23
+**Status:** done. Approved by the project owner, 2026-12-23
 
 This is the first of the four parts of step 5 in the [plan](../../docs/plan.md#5-explorer-and-admin-plugin). Plugins get a place on the page, and the owner can approve clients there instead of with a command. The layout and the look are decided. This spec says what is built now, and settles what the design left open. The choices that were new to the owner are [listed at the end](#choices-made-in-this-spec).
 

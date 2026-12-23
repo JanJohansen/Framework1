@@ -6,9 +6,9 @@ The tickets of each step, with their status, are in the [work list](../work/READ
 
 ## Where we are
 
-**Step 5, part 1: the main frame and the admin plugin.** All 16 tickets are built.
+**Step 5, part 2: the Explorer.** The owner has approved the [design](explorer.md), the [spec](../work/5.2-explorer/spec.md) and the split into 14 [tickets](../work/README.md#52-the-explorer). Nothing is built yet.
 
-**Next:** the owner tries it. Two things are left before the part is finished: to switch a lamp in the new lamps view, and to approve a second device from the page. Meanwhile, the owner has approved the [design](explorer.md) and the [spec](../work/5.2-explorer/spec.md) of the Explorer, part 5.2. It is being split into tickets, and is built when 5.1 is finished.
+**Next:** ticket 01, when the owner says that the building can start. Part 5.1, the main frame and the admin plugin, is finished: the owner tried it on 2026-12-23.
 
 The first browser is approved with the [administrator code](protocol.md#who-may-connect), and the others under Admin on the page.
 
@@ -49,8 +49,8 @@ The Explorer shows clients, plugins, objects and live subscriptions, and has an 
 
 The step is built in [four parts](main-frame.md#decided-by-the-owner), and the owner tries each one before the next starts:
 
-- **5.1 The [main frame](main-frame.md) and the admin plugin.** The owner approved the [spec](../work/5.1-main-frame-and-admin/spec.md) on 2026-12-23, and then its 16 tickets.
-- **5.2 The [Explorer](explorer.md)**, reading only, with the architecture view. The owner approved the design and then the [spec](../work/5.2-explorer/spec.md) on 2026-12-23.
+- **5.1 The [main frame](main-frame.md) and the admin plugin.** The owner approved the [spec](../work/5.1-main-frame-and-admin/spec.md) on 2026-12-23, and then its 16 tickets. Finished the same day.
+- **5.2 The [Explorer](explorer.md)**, reading only, with the architecture view. The owner approved the design and then the [spec](../work/5.2-explorer/spec.md) on 2026-12-23, and its 14 tickets.
 - **5.3 The property editor**: configuration, tags, inputs and calls.
 - **5.4 Object UI from plugins.**
 

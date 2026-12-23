@@ -4,7 +4,7 @@
 
 **Blocked by:** 12, 13
 
-**Status:** built, and waits for the owner to try it
+**Status:** done
 
 **Design:** [the lamps plugin](../spec.md#the-lamps-plugin)
 
@@ -12,9 +12,11 @@
 - [x] What is selected is a part of the web address, and a link opens it. An ID that does not exist gives a clear text
 - [x] A switch replaces the button. It shows what the lamp reports, and moves only when the lamp has changed
 - [x] What was kept from the old page still works: what is under way, errors, offline, and no controls on a lamp that cannot be switched
-- [ ] The owner has switched a lamp in the new view
+- [x] The owner has switched a lamp in the new view
 
 ## Comments
+
+The owner tried it on 2026-12-23, and it looks good.
 
 Built 2026-12-23. The part `selected` of the browser test tries all of the list above, except for the last one, which is for the owner. It also checks the contrast and the size of what can be touched in the lamps view, with the functions in `usable.ts` that the part `look` uses too.
 

@@ -29,7 +29,12 @@ export interface OwnedObjects {
   startNeeded(id: string): void;
   /** `undefined` when everything was held back. */
   patch<Data extends object>(id: string, changes: Data): Data | undefined;
+  /** Remembered until `removalDone` is called, or the object is announced again. */
   remove(id: string): void;
+  /** The IDs of the removed objects that F1 may still have. */
+  removed(): string[];
+  /** F1 does not have the object any more. */
+  removalDone(id: string): void;
   /** All objects as they are now, by ID, to be announced again. The hub has not asked for anything yet. */
   all(): [id: string, object: PlainRecord][];
   isNeeded(id: string, output: string): boolean;
@@ -43,6 +48,7 @@ export interface OwnedObjects {
 
 export function createOwnedObjects(): OwnedObjects {
   const objects = new Map<string, Owned>();
+  const removals = new Set<string>();
 
   function startProducing(owned: Owned, output: string) {
     if (owned.running.has(output)) return;
@@ -89,6 +95,7 @@ export function createOwnedObjects(): OwnedObjects {
       const latest = withChanges(undefined, object);
       const owned: Owned = { latest, whileNeeded, needed: previous?.needed ?? new Set(), running: new Map(), onDemand: new Map() };
       objects.set(id, owned);
+      removals.delete(id);
       return holdBack(owned, object);
     },
     startNeeded(id) {
@@ -105,9 +112,13 @@ export function createOwnedObjects(): OwnedObjects {
     },
     remove(id) {
       const owned = objects.get(id);
+      if (!owned) return;
       objects.delete(id);
-      if (owned) stopProducing(owned);
+      removals.add(id);
+      stopProducing(owned);
     },
+    removed: () => [...removals],
+    removalDone: (id) => void removals.delete(id),
     all: () => [...objects].map(([id, { latest }]) => [id, withoutOnDemandValues(latest)]),
     isNeeded: (id, output) => objects.get(id)?.needed.has(output) ?? false,
     start(address) {

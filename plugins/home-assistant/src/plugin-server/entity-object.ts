@@ -42,7 +42,11 @@ interface Shown extends Pick<Description, "type" | "definition"> {
   /** The timestamp of a value that is gone says when it went away, so that the next is not taken for an older one. */
   outputs: Record<string, { value?: unknown; ts: number }>;
   attributes: PlainRecord;
-  error: { value: string[]; ts: number };
+  /**
+   * Without a timestamp, so that the order of arrival decides. F1 can have a newer error from before the
+   * plugin was restarted, and the state that solves it can be older than that.
+   */
+  error: string[];
 }
 
 export const noContact = "Home Assistant has no contact with it";
@@ -59,7 +63,7 @@ export function announceEntity(f1: Client, entityId: string, first: KnownAboutEn
       name,
       tags,
       ...(definition && { definition }),
-      outputs: { ...outputs, attributes: { onDemand: true }, error },
+      outputs: { ...outputs, attributes: { onDemand: true }, error: { value: error } },
     });
     // Those who already subscribe to the attributes keep what they have, and only a patch can remove a part of it.
     announced.patch({ outputs: { attributes: { value: replacingPatch(previousAttributes, attributes), ts: updatedAt } } });
@@ -118,7 +122,7 @@ function show(entityId: string, { state, registryTags, trouble }: KnownAboutEnti
     tags: deviceClass ? { ...registryTags, "device-class": deviceClass } : registryTags,
     outputs: kept?.outputs ?? latestOutputs(described!.values, state, previous?.outputs),
     attributes: visibleAttributes(state.attributes),
-    error: latestError(problem === undefined ? [] : [problem], trouble === undefined ? state.updatedAt : Date.now(), previous?.error),
+    error: problem === undefined ? [] : [problem],
   };
 }
 
@@ -131,15 +135,6 @@ function latestOutputs(values: Description["values"], state: EntityState, previo
   return outputs;
 }
 
-/**
- * The time comes from Home Assistant, except for what is wrong on this side of it. The state that solves
- * that can be older than the error, but its time must not be, or F1 would keep the error as the newest.
- */
-function latestError(value: string[], ts: number, previous?: Shown["error"]): Shown["error"] {
-  if (previous && Bun.deepEquals(value, previous.value)) return previous;
-  return { value, ts: Math.max(ts, previous?.ts ?? 0) };
-}
-
 function differences(previous: Shown, next: Shown, { updatedAt }: EntityState): Changes {
   const outputs: Changes["outputs"] = {};
   for (const [name, output] of Object.entries(next.outputs)) {
@@ -148,7 +143,7 @@ function differences(previous: Shown, next: Shown, { updatedAt }: EntityState): 
   if (!Bun.deepEquals(next.attributes, previous.attributes)) {
     outputs.attributes = { value: replacingPatch(previous.attributes, next.attributes), ts: updatedAt };
   }
-  if (next.error !== previous.error) outputs.error = next.error;
+  if (!Bun.deepEquals(next.error, previous.error)) outputs.error = { value: next.error };
 
   const changes: Changes = {};
   if (Object.keys(outputs).length > 0) changes.outputs = outputs;

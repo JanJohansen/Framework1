@@ -1,4 +1,4 @@
-import { applyPatch, isRecord, type LiveObject, type OutputDefinition, type PlainRecord } from "@f1/protocol";
+import { applyPatch, isRecord, replacingPatch, type LiveObject, type OutputDefinition, type PlainRecord } from "@f1/protocol";
 
 /**
  * What the hub has asked the owners of objects to send. Most values are already in the Core DB, so an
@@ -25,8 +25,12 @@ export interface OwnerRequests<Owner> {
   hold(id: string, output: string, value: unknown): boolean;
   /** The latest on-demand value with its timestamp, or `undefined` if there is none. */
   held(id: string, output: string): PlainRecord | undefined;
-  /** The owner is about to give the whole value, so the next one replaces it and is not merged into it. */
-  forgetHeld(id: string, output: string): void;
+  /**
+   * The owner has answered with its whole value and timestamp, or with `undefined` if it has none. The next
+   * value then replaces the one held, and is not merged into it. Returns the patch for those who subscribe,
+   * which also removes what they still have from before the owner was away. `undefined` if there is none.
+   */
+  replaceHeld(id: string, output: string, whole: unknown): unknown;
   isAsked(id: string, output: string): boolean;
   /** The connection of the owner has ended. Returns the IDs of the objects it owned. */
   ownerGone(owner: Owner): Promise<string[]>;
@@ -54,6 +58,11 @@ export function createOwnerRequests<Owner>(messages: OwnerMessages<Owner>): Owne
   /** By the ID of the object, and then by the name of the output. */
   const objects = new Map<string, Map<string, Asked<Owner>>>();
   const requests = new Map<number, { id: string; output: string }>();
+  /**
+   * The on-demand values that subscribers can have, by ID and output. They keep them while the owner is
+   * away, so these are remembered for as long as somebody subscribes, unlike what is held.
+   */
+  const delivered = new Map<string, Map<string, unknown>>();
   let lastRequest = 0;
 
   function ask(id: string, output: string, owner: Owner) {
@@ -75,6 +84,12 @@ export function createOwnerRequests<Owner>(messages: OwnerMessages<Owner>): Owne
     for (const answer of waiting.splice(0)) await answer();
   }
 
+  function forgetDelivered(id: string, output: string) {
+    const outputs = delivered.get(id);
+    outputs?.delete(output);
+    if (outputs?.size === 0) delivered.delete(id);
+  }
+
   return {
     announced(id, owner) {
       owners.set(id, owner);
@@ -82,6 +97,7 @@ export function createOwnerRequests<Owner>(messages: OwnerMessages<Owner>): Owne
 
     removed(id) {
       owners.delete(id);
+      delivered.delete(id);
     },
 
     async review(id, wanted, object, described) {
@@ -91,6 +107,9 @@ export function createOwnerRequests<Owner>(messages: OwnerMessages<Owner>): Owne
         if (asked.owner === owner && isNeeded(output)) continue;
         messages.unsubscribe(asked.owner, addressOf(id, output));
         await forget(id, output, asked);
+      }
+      for (const output of delivered.get(id)?.keys() ?? []) {
+        if (!wanted.has(output)) forgetDelivered(id, output);
       }
       if (owner === undefined) return;
       for (const output of wanted) {
@@ -122,14 +141,25 @@ export function createOwnerRequests<Owner>(messages: OwnerMessages<Owner>): Owne
       const asked = objects.get(id)?.get(output);
       if (!asked || !isRecord(value) || isOlder(value, asked.held)) return false;
       asked.held = applyPatch(asked.held, value) as PlainRecord;
+      const outputs = delivered.getOrInsertComputed(id, () => new Map());
+      outputs.set(output, applyPatch(outputs.get(output), value));
       return true;
     },
 
     held: (id, output) => objects.get(id)?.get(output)?.held,
 
-    forgetHeld(id, output) {
+    replaceHeld(id, output, whole) {
       const asked = objects.get(id)?.get(output);
-      if (asked) asked.held = undefined;
+      const before = delivered.get(id)?.get(output);
+      if (whole !== undefined) {
+        if (asked) asked.held = undefined;
+        return replacingPatch(before, whole);
+      }
+      if (before === undefined) return undefined;
+      // The owner can have sent something since it was asked, and that still counts.
+      if (asked?.held) delivered.get(id)!.set(output, asked.held);
+      else forgetDelivered(id, output);
+      return replacingPatch(before, asked?.held ?? {});
     },
 
     isAsked: (id, output) => objects.get(id)?.has(output) ?? false,

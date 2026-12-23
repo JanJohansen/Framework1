@@ -8,6 +8,8 @@ export interface Relay {
   holdBack(): void;
   /** The same, and new connections are refused until `leadTo` is called. */
   refuse(): void;
+  /** The connections there are now stay open, but nothing gets through any more. New ones work. */
+  freeze(): void;
   /** From now on, clients reach this hub. Another one than before is as if F1 had been restarted. */
   leadTo(hubUrl: string): void;
   /** Sends something to all clients as if it came from the hub. */
@@ -22,6 +24,7 @@ export async function startRelay(firstHubUrl: string): Promise<Relay> {
   let release = (_: string) => {};
   let sent: unknown[] = [];
   const sockets = new Set<Bun.ServerWebSocket<{ hub: WebSocket }>>();
+  const frozen = new WeakSet<object>();
   const server = Bun.serve<{ hub: WebSocket }>({
     hostname: "127.0.0.1",
     port: 0,
@@ -35,10 +38,11 @@ export async function startRelay(firstHubUrl: string): Promise<Relay> {
     websocket: {
       open(socket) {
         sockets.add(socket);
-        socket.data.hub.onmessage = (event) => socket.send(event.data);
+        socket.data.hub.onmessage = (event) => void (frozen.has(socket) || socket.send(event.data));
         socket.data.hub.onclose = () => socket.close();
       },
       message(socket, text) {
+        if (frozen.has(socket)) return;
         const message = JSON.parse(String(text));
         if (message.address !== "nobody/nothing") sent.push(message);
         socket.data.hub.send(String(text));
@@ -71,6 +75,9 @@ export async function startRelay(firstHubUrl: string): Promise<Relay> {
     refuse() {
       hubUrl = Promise.resolve(undefined);
       disconnect();
+    },
+    freeze() {
+      for (const socket of sockets) frozen.add(socket);
     },
     leadTo(url) {
       release(url);

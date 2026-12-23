@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { createConnection } from "node:net";
 import { connect, type Client, type OwnedObject } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { settle } from "./helpers.ts";
@@ -153,6 +154,36 @@ test("a client that reads nothing for a long time is disconnected", async () => 
   // The others are still there.
   expect(await plugin.get("hue/lamp:outputs.level.value")).toBe(0);
 }, 20_000);
+
+test("a client that reads nothing is disconnected, also if it keeps sending", async () => {
+  await start({ times: { pingEvery: 50 } });
+  const { host, hostname, port } = new URL(hub.url);
+  // A WebSocket always reads, so this has to be done by hand.
+  const socket = createConnection(Number(port), hostname);
+  socket.on("error", () => {});
+  const headers = ["Upgrade: websocket", "Connection: Upgrade", "Sec-WebSocket-Version: 13", "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ=="];
+  socket.write(["GET / HTTP/1.1", `Host: ${host}`, ...headers, "", ""].join("\r\n"));
+  await new Promise((resolve) => socket.once("data", resolve));
+  socket.pause();
+  const send = (message: object) => socket.write(asFrame(JSON.stringify(message)));
+  send({ op: "hello", protocol: [1], name: "deaf" });
+  send({ op: "subscribe", request: 1, address: "hue/lamp:outputs.log" });
+  while (hub.subscriptions("hue/lamp:outputs.log").clients === 0) await Bun.sleep(1);
+
+  const sending = setInterval(() => send({ op: "get", request: 2, address: "hue/large" }), 5);
+  endings.push(() => {
+    clearInterval(sending);
+    socket.destroy();
+  });
+  while (hub.subscriptions("hue/lamp:outputs.log").clients > 0) await Bun.sleep(5);
+  // The others are still there.
+  expect(await plugin.get("hue/lamp:outputs.level.value")).toBe(0);
+});
+
+/** A short text as a client sends it over a WebSocket. The four zeros are the mask, which leaves it readable. */
+function asFrame(text: string): Buffer {
+  return Buffer.concat([Buffer.from([0x81, 0x80 | text.length, 0, 0, 0, 0]), Buffer.from(text)]);
+}
 
 test("the author is told about lost events on the subscription, and otherwise in the console", async () => {
   const relay = await startRelay(hub.url);

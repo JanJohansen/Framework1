@@ -1,5 +1,5 @@
-import { queryTerm, readQueryId, type LiveObject, type ObjectChange, type ObjectSummary, type PlainRecord } from "@f1/protocol";
-import { changedParts, replacingPatch } from "./changes.ts";
+import { queryTerm, readQueryId, replacingPatch, type LiveObject, type ObjectChange, type ObjectSummary, type PlainRecord } from "@f1/protocol";
+import { changedParts } from "./changes.ts";
 
 type Matches = Record<string, ObjectSummary>;
 

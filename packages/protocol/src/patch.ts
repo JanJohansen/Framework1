@@ -20,6 +20,17 @@ export function applyPatch(data: unknown, patch: unknown): unknown {
   return result;
 }
 
+/** A patch that turns the data into the replacement, by also removing what the replacement lacks. */
+export function replacingPatch(data: unknown, replacement: unknown): unknown {
+  if (!isRecord(data) || !isRecord(replacement)) return replacement;
+  const patch: PlainRecord = {};
+  for (const key of Object.keys(data)) patch[key] = null;
+  for (const [key, value] of Object.entries(replacement)) {
+    patch[key] = replacingPatch(readPath(data, [key]), value);
+  }
+  return patch;
+}
+
 /** `undefined` when there is nothing at the end of the path. */
 export function readPath(data: unknown, path: readonly string[]): unknown {
   let part = data;

@@ -12,14 +12,3 @@ export function changedParts(data: unknown, patch: unknown): unknown {
   }
   return Object.keys(changes).length > 0 ? changes : undefined;
 }
-
-/** A patch that turns the data into the replacement, by also removing what the replacement lacks. */
-export function replacingPatch(data: unknown, replacement: unknown): unknown {
-  if (!isRecord(data) || !isRecord(replacement)) return replacement;
-  const patch: PlainRecord = {};
-  for (const key of Object.keys(data)) patch[key] = null;
-  for (const [key, value] of Object.entries(replacement)) {
-    patch[key] = replacingPatch(readPath(data, [key]), value);
-  }
-  return patch;
-}

@@ -39,13 +39,14 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
     onSubscribe: owned.start,
     onUnsubscribe: owned.stop,
     onError: reportError,
-    onLost() {
+    onConnectionLost() {
       owned.stopAll();
       subscriptions.lost();
     },
     onReconnect() {
       definitions.sendAgain();
       for (const [id, object] of owned.all()) connection.send({ op: "set", address: id, data: object });
+      for (const id of owned.removed()) sendRemoval(id);
       ownPlugin.sendAgain();
       subscriptions.renew();
     },
@@ -90,6 +91,22 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
     return promise;
   }
 
+  /** Sent again when the connection is back, if it is lost before F1 has answered. */
+  function sendRemoval(id: string) {
+    connection.request(
+      { op: "patch", address: id, data: null },
+      {
+        resolve: () => owned.removalDone(id),
+        reject(error) {
+          if (error.code === "offline") return;
+          owned.removalDone(id);
+          // F1 has removed it already, or never heard of it.
+          if (error.code !== "not-found") reportError(error, { about: "patch", address: id });
+        },
+      },
+    );
+  }
+
   return createScope(
     {
       announce(objectName, { whileNeeded = {}, ...object }) {
@@ -107,7 +124,7 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
           },
           remove() {
             owned.remove(id);
-            connection.send({ op: "patch", address: id, data: null });
+            sendRemoval(id);
           },
         };
       },
@@ -117,8 +134,12 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
         return subscribeToQuery(subscriptions.subscribe, target, parts) as Subscription<unknown>;
       },
       async patch(id, changes) {
-        if (changes === null) owned.remove(id);
-        const data = changes === null ? null : owned.patch(id, changes);
+        if (changes === null) {
+          owned.remove(id);
+          await request({ op: "patch", address: id, data: null });
+          return owned.removalDone(id);
+        }
+        const data = owned.patch(id, changes);
         if (data !== undefined) await request({ op: "patch", address: id, data });
       },
       plugin: ownPlugin,

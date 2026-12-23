@@ -92,7 +92,7 @@ interface Connection {
   protocol: number;
   /** Whether the hub has ended the connection. What still arrives is ignored. */
   isEnded: boolean;
-  /** How many pings have been sent since the client last showed that it is there. */
+  /** How many pings have been sent since the client last showed that it reads. */
   silentPings: number;
   /** Everything to the client goes through this. */
   outbox?: Outbox;
@@ -158,7 +158,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
         socket.data.silentPings = 0;
       },
       message(socket, text) {
-        socket.data.silentPings = 0;
+        // Not a sign that it reads. One that only sends would otherwise get replies without end.
         inOrder(() => receive(socket, String(text)));
       },
       close(socket) {
@@ -229,6 +229,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
   }
 
   async function receiveWhileWaiting(socket: Socket, message: ClientMessage) {
+    if (message.op === "ping") return send(socket, { op: "reply", request: message.request, data: null });
     if (message.op !== "hello") throw new F1Error("not-allowed", "The client can do nothing until a user has approved it");
     if (message.adminCode === undefined) throw new F1Error("invalid", "The client is already waiting for approval");
     await clients.enterAdministratorCode(socket, message.adminCode);
@@ -257,6 +258,8 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     switch (message.op) {
       case "hello":
         throw new F1Error("invalid", "The client has already said hello");
+      case "ping":
+        return null;
       case "get": {
         const data = await read(message.address);
         if (data === undefined) throw new F1Error("not-found", `"${message.address}" does not exist`);
@@ -302,11 +305,12 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     if (!requested) return;
     const { id, output } = requested;
     try {
-      if ("data" in reply && reply.data !== null && reply.data !== undefined) {
-        ownerRequests.forgetHeld(id, output);
-        const patch = { outputs: { [output]: reply.data } };
-        await applied(id, await coreDb.patch({ id, data: patch, from: ownerOf(id) }));
-      }
+      const data = "data" in reply ? (reply.data ?? undefined) : undefined;
+      // Without a value, there is nothing to hold, and a timestamp alone could make a later value look old.
+      const whole = isRecord(data) && data.value === undefined ? undefined : data;
+      const patch = ownerRequests.replaceHeld(id, output, whole);
+      if (whole !== undefined) await applied(id, await coreDb.patch({ id, data: { outputs: { [output]: patch } }, from: ownerOf(id) }));
+      else if (patch !== undefined) subscriptions.distributeOnDemand(id, output, patch, sendPatch(id));
     } finally {
       // Those who wait get an answer also when the owner has sent something that is not accepted.
       await ownerRequests.finishAnswer(id, output);

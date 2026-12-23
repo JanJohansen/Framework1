@@ -10,6 +10,10 @@ export function readMessage(message: unknown): ClientMessage {
   if (request !== undefined && typeof request !== "number") throw invalid("request must be a number");
   if (op === "hello") return readHello(message);
   if (op === "reply") return readReply(message);
+  if (op === "ping") {
+    if (request === undefined) throw invalid('"ping" must have a request number');
+    return { op, request };
+  }
 
   if (typeof address !== "string") throw invalid(`"${op}" must have an address`);
   switch (op) {

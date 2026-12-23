@@ -4,7 +4,7 @@
 
 **Blocked by:** None
 
-**Status:** ready-for-agent. The last two points need a decision from the owner first
+**Status:** in-progress
 
 **Design:** [protocol](../../../docs/protocol.md), [framework SDK](../../../docs/framework-sdk.md), [Home Assistant plugin](../../../docs/home-assistant.md)
 

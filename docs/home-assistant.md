@@ -27,7 +27,7 @@ The Home Assistant plugin shows everything in a Home Assistant installation as l
 
 - **The ID is the entity ID**, because the user knows it and can read it. If it is changed in Home Assistant, the object gets a new ID, and what a user has set on the old one must be moved by hand. Home Assistant's internal ID would survive the change, but nobody can read it, and not every entity has one.
 - **`name` is the name in Home Assistant**, and is [shown instead of the ID](architecture.md#base-types).
-- **`ts` is when Home Assistant saw the change.** For the state it is the time when it last changed. A value that goes away also gets the time from Home Assistant, so that the next value is not taken for an older one if the two clocks differ.
+- **`ts` is when Home Assistant saw the change.** For the state it is the time when it last changed. A value that goes away also gets the time from Home Assistant, so that the next value is not taken for an older one if the two clocks differ. Only `error` has the time when F1 heard of it. What solves an error can be older than the error itself, and must still replace it, also after the plugin has been restarted.
 - **Only what is different is sent.** An output keeps its `ts` when something else on the entity has changed.
 - **Not persistent**, since the plugin announces the objects again.
 

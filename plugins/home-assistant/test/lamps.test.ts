@@ -188,7 +188,7 @@ test("unavailable keeps the last value and is explained in error, until contact 
   const lamp = await follow("light.reading_lamp");
   const noContact = ["Home Assistant has no contact with it"];
   const unplugged = (await browser.get("home-assistant/light.unplugged")) as LiveObject;
-  expect(unplugged.outputs).toEqual({ attributes: { onDemand: true }, error: { value: noContact, ts: 1700000000000 } });
+  expect(unplugged.outputs).toEqual({ attributes: { onDemand: true }, error: { value: noContact, ts: expect.any(Number) } });
   expect(unplugged.type).toContain("dimmable-light@1");
 
   home.change("light.reading_lamp", { state: "unavailable", removedAttributes: ["brightness", "supported_color_modes"], changed: 1700000010 });
@@ -198,7 +198,7 @@ test("unavailable keeps the last value and is explained in error, until contact 
     on: { value: true, ts: 1700000000000 },
     brightness: { value: 20, ts: 1700000000000 },
     attributes: { onDemand: true },
-    error: { value: noContact, ts: 1700000010000 },
+    error: { value: noContact, ts: expect.any(Number) },
   });
 
   home.change("light.reading_lamp", { state: "on", attributes: { ...dimmable, brightness: 51 }, changed: 1700000020 });

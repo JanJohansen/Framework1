@@ -135,3 +135,16 @@ test("what was removed while the connection was lost disappears, if Home Assista
   await waitUntil(() => Object.keys(lamps.data).length === 1);
   expect(Object.keys(lamps.data)).toEqual(["home-assistant/light.reading_lamp"]);
 });
+
+test("an error disappears when it is solved, also if the plugin has been restarted in the meantime", async () => {
+  const unplugged = { ...lamp, state: "unavailable" };
+  await start({ entities: { "light.reading_lamp": lamp, "light.unplugged": unplugged, "sensor.outside": sensor } });
+  const all = [await running.follow("light.reading_lamp"), await running.follow("light.unplugged"), await running.follow("sensor.outside")];
+  running.home.goDown();
+  await waitUntil(() => all.every((object) => Bun.deepEquals(errorOf(object), noConnection)));
+  const crashed = running.crash();
+  running.home.comeBack();
+  await crashed.start();
+  // The new process knows nothing about the errors, and the times of Home Assistant are older than they are.
+  await waitUntil(() => Bun.deepEquals(all.map(errorOf), [[], ["Home Assistant has no contact with it"], []]));
+});

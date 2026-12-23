@@ -157,6 +157,34 @@ test("an older on-demand value does not replace a newer one, and the answer of t
   expect(subscription.data).toEqual({ now: 2 });
 });
 
+test("what is gone from an on-demand value when its owner returns is also gone for those who subscribed all the time", async () => {
+  const announce = async (value?: object) => {
+    const owner = await hub.connect("sun");
+    owner.announce("panel", { type: ["panel@1"], outputs: { power: { onDemand: true, value } } });
+    await settle(owner, owner, browser);
+    return owner;
+  };
+  const first = await announce({ now: 1, details: { peak: 5, low: 1 }, unit: "W" });
+  const power = browser.subscribe("sun/panel:outputs.power");
+  const details = browser.subscribe("sun/panel:outputs.power.value.details");
+  await Promise.all([power.ready, details.ready]);
+  const seen: unknown[] = [];
+  power.onChange((data) => seen.push(data));
+
+  // In a new process, so the client library of the owner does not know what was sent before.
+  first.close();
+  const second = await announce({ now: 2, details: { peak: 5 } });
+  expect(power.data).toEqual({ onDemand: true, value: { now: 2, details: { peak: 5 } }, ts: expect.any(Number) });
+  expect(details.data).toEqual({ peak: 5 });
+  expect(seen).toHaveLength(1);
+  expect(await browser.get("sun/panel:outputs.power")).toEqual(power.data);
+
+  second.close();
+  await announce();
+  expect(power.data).toEqual({ onDemand: true });
+  expect(details.data).toBeUndefined();
+});
+
 test("an owner can turn a state into an on-demand state and back", async () => {
   const plug = plugin.announce("plug-1", { type: ["plug@1"], outputs: { power: { value: 5 } } });
   plug.patch({ outputs: { power: { onDemand: true } } });

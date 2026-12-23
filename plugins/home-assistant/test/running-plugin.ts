@@ -1,6 +1,6 @@
 import type { Client, LiveObject } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
-import { startPluginServer, type PluginTimes } from "../src/plugin-server/plugin-server.ts";
+import { startPluginServer, type PluginServer, type PluginTimes } from "../src/plugin-server/plugin-server.ts";
 import { startFakeHomeAssistant, type FakeHome, type FakeHomeAssistant } from "./fake-home-assistant.ts";
 import { waitUntil } from "./wait-until.ts";
 
@@ -15,12 +15,14 @@ export interface RunningPlugin {
   hub: TestHub;
   home: FakeHomeAssistant;
   /** The client that the plugin uses. */
-  f1: Client;
+  readonly f1: Client;
   browser: Client;
   /** The object as it is now. The ID is that of the entity. */
   read(entityId: string): Promise<LiveObject>;
   /** Follows an object, so that a test can wait for it to look a certain way. */
   follow(entityId: string): Promise<FollowedObject>;
+  /** The process of the plugin ends, and a new one has started when `start` is finished. */
+  crash(): { start(): Promise<void> };
   stop(): Promise<void>;
 }
 
@@ -32,16 +34,23 @@ export async function runPlugin(madeUp: FakeHome): Promise<RunningPlugin> {
   const hub = await startTestHub({ plugins: ["home-assistant"] });
   const browser = await hub.connect("browser-1");
   const home = startFakeHomeAssistant(madeUp);
-  const f1 = await hub.connect("home-assistant");
-  const plugin = startPluginServer({ f1, address: home.address, token: home.token, times: shortTimes });
-  await plugin.ready;
-  // The hub answers in order, so it has handled what was sent before.
-  await f1.get("nobody/nothing").catch(() => {});
+  let f1: Client;
+  let plugin: PluginServer;
+  async function start() {
+    f1 = await hub.connect("home-assistant");
+    plugin = startPluginServer({ f1, address: home.address, token: home.token, times: shortTimes });
+    await plugin.ready;
+    // The hub answers in order, so it has handled what was sent before.
+    await f1.get("nobody/nothing").catch(() => {});
+  }
+  await start();
 
   return {
     hub,
     home,
-    f1,
+    get f1() {
+      return f1;
+    },
     browser,
     read: (entityId) => browser.get(`home-assistant/${entityId}` as const) as Promise<LiveObject>,
     async follow(entityId) {
@@ -54,6 +63,11 @@ export async function runPlugin(madeUp: FakeHome): Promise<RunningPlugin> {
         },
         until: (condition) => waitUntil(() => condition(latest())),
       };
+    },
+    crash() {
+      plugin.stop();
+      f1.close();
+      return { start };
     },
     async stop() {
       plugin.stop();

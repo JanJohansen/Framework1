@@ -7,12 +7,13 @@ import {
   ownerOf,
   parseAddress,
   readPath,
+  replacingPatch,
   type LiveObject,
   type ObjectChange,
   type OutputDefinition,
   type PlainRecord,
 } from "@f1/protocol";
-import { changedParts, replacingPatch } from "./changes.ts";
+import { changedParts } from "./changes.ts";
 import { describedOutputs, readDefinition } from "./definitions.ts";
 import { splitOnDemand } from "./on-demand.ts";
 import { readOwnerParts, refuseUnbuiltParts } from "./owner-parts.ts";

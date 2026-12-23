@@ -15,7 +15,7 @@ Messages are JSON over WebSocket. Each one is an object with the operation in `o
 ```
 
 - **Full addresses, not short numbers.** Numbers would save bytes but hardly any time, and both sides would have to keep a table of them. They can be added later for slow networks.
-- **The sender decides whether there is a reply**, by including a `request` number, which it chooses itself. `get`, `subscribe`, `call` and `open` always have one. A change to configuration has one when the page wants to know that it was saved. A plugin that sends measurements leaves it out. An error is reported in any case.
+- **The sender decides whether there is a reply**, by including a `request` number, which it chooses itself. `get`, `subscribe`, `call`, `open` and `ping` always have one. A change to configuration has one when the page wants to know that it was saved. A plugin that sends measurements leaves it out. An error is reported in any case.
 - **Messages on one connection arrive in the order they were sent.** The exception is a slow receiver, for which [states are combined](#when-a-client-reads-too-slowly).
 
 ### All messages
@@ -33,6 +33,7 @@ Messages are JSON over WebSocket. Each one is an object with the operation in `o
 | `emit` | Both | `address`, `data`, `ts` or `age`, `from` | If asked for |
 | `call` | Client, and hub to owner | `address`, `data`, `from` | The result |
 | `open` | Client, and hub to owner | `address`, `formats`, `stream` | The format, and where to connect. See [streams](#streams) |
+| `ping` | Client | | Nothing, only that the hub is there |
 | `reply` | Both | `request`, and `data` or `error` | |
 | `error` | Hub | `about`, `address`, `error` | |
 | `lost` | Hub | `address`, `count` | |
@@ -92,7 +93,7 @@ A program reacts to `code`, and a person reads `message`.
 
 Every client must be approved by a user before it can do anything, from the first version:
 
-1. The first time, a client makes a long random secret and saves it. It connects with its name, a description, the secret and a short code, such as `482 913`. The hub answers `waiting`, and the connection stays open. Anything else it sends is answered with `not-allowed`.
+1. The first time, a client makes a long random secret and saves it. It connects with its name, a description, the secret and a short code, such as `482 913`. The hub answers `waiting`, and the connection stays open. Anything else it sends is answered with `not-allowed`, except `ping`.
 2. It is shown as waiting in the admin plugin. The code is also shown in the browser or in the log of the device, so that the user can see that it is the right one.
 3. The user approves it, and the hub sends `welcome`. From then on, the name works only with that secret.
 4. The user can withdraw the approval at any time, for example for a lost phone.
@@ -133,6 +134,7 @@ The log example from the [architecture document](architecture.md#subscriptions-a
 - **The owner is asked only when it matters:** for events and on-demand states. Everything else is already at the server. The hub asks once, however many clients subscribe.
 - **The hub asks for a whole output**, such as `outputs.power`, also when a client only wants `outputs.power.value`. It asks when the output is marked `onDemand`, and when the object does not have it but it can be an event, because its type says so or because nothing is known about it. If it turns out to be a state that is always sent, the hub cancels.
 - **The reply to the client waits until the owner has answered.** The owner answers with the latest value of an on-demand state, and with `null` for an event. If the owner disappears first, the client gets what is known. Messages from others are not delayed, and an event that arrives in the meantime is passed on.
+- **An answer from the owner is the whole value.** If the owner has been away, subscribers still have the value from before, so what is gone from it is removed for them too.
 - **`get` does not ask the owner.** It gives the value of an on-demand state only while somebody subscribes to it.
 - **A subscription to a whole object does not include its events or its on-demand values.** They have to be subscribed to by their own address. Otherwise, opening an object in the Explorer would start everything it can produce.
 - **Cancelling happens at once**, when the last one that needs the data is gone.
@@ -153,7 +155,7 @@ Bun drops messages without telling the client when its limit is reached, so the 
 - **The changes to one object are combined.** Usually that gives one patch. If a part was removed and then made again, it gives two, with the removal first, so that nothing old is left in the new part.
 - **A reply keeps its place.** It holds the data of its moment, so a change that comes after it is never combined with one from before it.
 - `lost` is sent just before the first event that is left. The program can therefore tell where the gap is, and the SDK [tells the author](framework-sdk.md#using-the-objects-of-others).
-- A client that reads slowly but steadily is not disconnected, even if it has not come to the ping yet.
+- A client that reads slowly but steadily is not disconnected, even if it has not come to the ping yet. One that only sends is, because that does not show that it reads.
 
 ## Inputs, calls and errors on objects
 
@@ -195,9 +197,10 @@ While there is no connection, the client library keeps up to 1,000 values and ev
 ### When a client fails
 
 - The hub sends a WebSocket ping to every client every 10 seconds, and disconnects it after 30 seconds without an answer. A plugin that hangs is not noticed in any other way.
+- **The client library also checks that the hub is there**, because a network can disappear without the connection being closed, such as when a phone loses its Wi-Fi, and a browser does not tell a page about the pings of the hub. It checks every 5 seconds, and sends the message `ping` when nothing has arrived since the check before. When three checks in a row have found nothing, after 15 to 20 seconds, the connection counts as lost.
 - F1 restarts the plugins it has started itself, and first stops one that hangs. It restarts at once, then after 1, 2 and 4 seconds and so on, up to once a minute. A plugin that has been connected for a minute starts from the beginning of that list the next time. The reason is shown in the `error` output of the plugin's object, and is removed when the plugin is connected again.
 - A plugin that F1 has started also counts as hanging when its process has been without a connection for 30 seconds.
-- Objects are marked offline after 2 seconds, so that a quick restart is not visible. This also applies to an object that the owner does not announce when it returns. Calls fail immediately in the meantime.
+- Objects are marked offline after 2 seconds, so that a quick restart is not visible. This also applies to an object that the owner does not announce when it returns. One that the owner removed in the meantime is removed when the connection is back, because the client library remembers it. Calls fail immediately in the meantime.
 
 ### Devices that sleep
 

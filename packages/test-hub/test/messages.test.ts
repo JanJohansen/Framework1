@@ -125,6 +125,17 @@ test("nothing that a refused client has sent is carried out", async () => {
   await expectError(browser.get("hue/lamp-3"), "not-found");
 });
 
+test("a ping is answered, also while the client waits for approval", async () => {
+  const strict = await startTestHub({ approveAll: false });
+  for (const { url } of [hub, strict]) {
+    const client = await connectRawClient(url, "page", "made-up");
+    client.send({ op: "ping", request: 1 });
+    expect(await client.next()).toEqual({ op: "reply", request: 1, data: null });
+    client.close();
+  }
+  await strict.stop();
+});
+
 test("an operation that is not built yet gives invalid, with a text that says so", async () => {
   const client = await connectRawClient(hub.url, "hue");
   client.send({ op: "set", address: "hue/lamp-3", data: { type: ["lamp@1"] } });

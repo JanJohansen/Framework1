@@ -25,6 +25,8 @@ export type ClientMessage =
   | { op: "set"; request?: number; address: string; data: unknown }
   | { op: "patch"; request?: number; address: string; data: unknown }
   | { op: "emit"; request?: number; address: string; data?: unknown; ts?: number }
+  /** Only asks for a reply, which shows that the hub is still there. */
+  | { op: "ping"; request: number }
   | Reply;
 
 export type Reply = { op: "reply"; request: number; data: unknown } | { op: "reply"; request: number; error: ErrorData };

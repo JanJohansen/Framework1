@@ -26,7 +26,7 @@ export type ConnectionState = "connecting" | "waiting" | "connected" | "closed";
  * each reply, and passes everything else from the hub to the `ConnectionEvents` it was opened with.
  * Messages leave when the running code has finished, in the order they were given.
  *
- * It opens a new WebSocket by itself when one is lost. Until then, messages are dropped and requests fail
+ * It opens a new WebSocket by itself when one is lost or has gone silent. Until then, messages are dropped and requests fail
  * with `offline`. Whoever has something to repeat does so when `onReconnect` is called.
  */
 export interface Connection extends Sender {
@@ -67,7 +67,7 @@ export interface ConnectionEvents {
   /** Something failed that nobody waits for a reply to. */
   onError(error: F1Error, source: ErrorSource): void;
   /** The connection is lost, and the hub has forgotten everything that this client asked for. */
-  onLost(): void;
+  onConnectionLost(): void;
   /** The connection is back after it was lost. */
   onReconnect(): void;
   /** There will be no more connection. The error says why, unless the program closed it itself. */
@@ -75,6 +75,14 @@ export interface ConnectionEvents {
   /** Called after everything else that the change leads to. */
   onState(state: ConnectionState): void;
 }
+
+/**
+ * How often the program makes sure that the hub is still there, in milliseconds, and how many times in a
+ * row it may have heard nothing. A network can disappear without the WebSocket being closed, and a browser
+ * does not tell a page about the pings of the hub.
+ */
+const checkEvery = 5000;
+const allowedSilentChecks = 3;
 
 /** The pauses before each attempt to connect again, in milliseconds. The last one is used from then on. */
 const pauses = [0, 1000, 2000, 4000, 5000];
@@ -93,6 +101,9 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
   let hasBeenWelcomed = false;
   let failedAttempts = 0;
   let nextAttempt: ReturnType<typeof setTimeout> | undefined;
+  let checking: ReturnType<typeof setInterval> | undefined;
+  /** How many checks there have been since something last arrived. */
+  let silentChecks = 0;
   /** What the hub said was wrong with the client, just before it closes the connection. */
   let refusal: F1Error | undefined;
   /** The administrator codes that the hub has not answered yet. */
@@ -159,8 +170,11 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
     const opened = openSocket(url);
     socket = opened;
     refusal = undefined;
+    silentChecks = 0;
+    checking = setInterval(checkHub, checkEvery);
     opened.onopen = () => opened.send(JSON.stringify(hello));
     opened.onmessage = (event) => {
+      silentChecks = 0;
       const received = JSON.parse(event.data) as HubMessage | HubMessage[];
       for (const message of Array.isArray(received) ? received : [received]) {
         // What an earlier message led to may have ended the connection.
@@ -172,7 +186,22 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
     };
   }
 
+  /** Also gives up an attempt to connect that gets no answer. */
+  function checkHub() {
+    if (silentChecks >= allowedSilentChecks) {
+      const silent = socket;
+      lose();
+      silent?.close();
+      return;
+    }
+    // As long as other messages arrive, there is no need to ask.
+    const canAsk = state === "connected" || state === "waiting";
+    if (silentChecks > 0 && canAsk) socket!.send(JSON.stringify({ op: "ping", request: ++lastRequest }));
+    silentChecks++;
+  }
+
   function lose() {
+    clearInterval(checking);
     socket = undefined;
     if (!hasBeenWelcomed) return giveUp(refusal ?? new F1Error("offline", `Could not connect to ${url}`));
     nextAttempt = setTimeout(open, pauses[Math.min(failedAttempts++, pauses.length - 1)]);
@@ -180,12 +209,13 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
     state = "connecting";
     failRequests();
     if (wasAlreadyLost) return;
-    events.onLost();
+    events.onConnectionLost();
     events.onState(state);
   }
 
   /** Before the first welcome, nobody has got the connection yet, so there is nobody else to tell. */
   function giveUp(reason: F1Error) {
+    clearInterval(checking);
     state = "closed";
     failRequests();
     firstWelcome.reject(reason);
@@ -195,6 +225,7 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
   function end(reason?: F1Error) {
     if (state === "closed") return;
     clearTimeout(nextAttempt);
+    clearInterval(checking);
     state = "closed";
     const closing = socket;
     socket = undefined;

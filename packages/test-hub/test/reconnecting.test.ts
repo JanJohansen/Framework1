@@ -77,6 +77,36 @@ test("a client connects again by itself, and announces its objects with their la
   expect(Object.keys(await page.get({ owner: "hue" })).sort()).toEqual(["hue/lamp-3", "hue/lamp-5"]);
 });
 
+test("an object that is removed without a connection disappears when the connection is back", async () => {
+  const errors: F1Error[] = [];
+  plugin.onError((error) => errors.push(error));
+  const [removed, returned] = ["removed", "returned"].map((name) => plugin.announce(name, { type: ["lamp@1"] }));
+  announceLamp();
+  await settle(plugin);
+  const lamps = browser.subscribe({ owner: "hue" });
+  await lamps.ready;
+  relay.holdBack();
+  await until(() => plugin.connection === "connecting");
+  removed!.remove();
+  returned!.remove();
+  plugin.announce("returned", { type: ["lamp@1"], name: "Back" });
+  await expectError(plugin.patch("hue/lamp-3", null), "offline");
+  // Never known to F1, so there is nothing to remove.
+  plugin.announce("unknown", { type: ["lamp@1"] }).remove();
+  relay.leadTo(hub.url);
+  await until(() => plugin.connection === "connected");
+  await settle(plugin, browser);
+  expect(Object.keys(lamps.data)).toEqual(["hue/returned"]);
+  expect(lamps.data["hue/returned"]).toMatchObject({ name: "Back", online: true });
+  expect(errors).toEqual([]);
+
+  // Once is enough.
+  relay.takeSent();
+  await interrupt(plugin);
+  await settle(plugin);
+  expect(relay.takeSent().filter((message) => (message as { op: string }).op === "patch")).toEqual([]);
+});
+
 test("subscriptions go on after a lost connection, and get what has changed in the meantime", async () => {
   const lamp = (await hub.connect("sonos")).announce("speaker", { type: ["speaker@1"], outputs: { volume: { value: 1 } } });
   const page = await connectThroughRelay("page");
@@ -302,6 +332,50 @@ test("a client that is no longer approved waits again, and one that is refused s
   await until(() => page.connection === "closed");
   expect(errors.map(({ code }) => code)).toEqual(["not-allowed"]);
   thief.close();
+});
+
+/** Checks the connection a thousand times as often. The timers of the hub stay as they are. */
+function checkOften() {
+  const realSetInterval = globalThis.setInterval;
+  const often = spyOn(globalThis, "setInterval").mockImplementation(((run: () => void, pause: number) => {
+    return realSetInterval(run, pause === 5000 ? 5 : pause);
+  }) as typeof setInterval);
+  endings.push(() => often.mockRestore());
+}
+
+test("a connection that goes silent without being closed is noticed, and made again", async () => {
+  checkOften();
+  const speaker = (await hub.connect("sonos")).announce("speaker", { type: ["speaker@1"], outputs: { volume: { value: 1 } } });
+  const page = await connectThroughRelay("page");
+  const volume = page.subscribe("sonos/speaker:outputs.volume.value");
+  await volume.ready;
+  const states: string[] = [];
+  page.onConnection((state) => states.push(state));
+  // That nothing happens does not mean that the connection is lost.
+  await Bun.sleep(100);
+  expect(states).toEqual([]);
+
+  relay.freeze();
+  speaker.patch({ outputs: { volume: { value: 2 } } });
+  await until(() => volume.data === 2);
+  expect(states).toEqual(["connecting", "connected"]);
+});
+
+test("an attempt to connect that gets no answer is given up, and so is waiting for approval at a hub that is gone", async () => {
+  checkOften();
+  const strict = await startHub({ approveAll: false });
+  relay.leadTo(strict.url);
+  const waiting = Promise.withResolvers<void>();
+  const page = connect({ url: relay.url, name: "page", secret: "made-up", onWaiting: () => waiting.resolve() });
+  const refused = expectError(page, "offline");
+  await waiting.promise;
+  await Bun.sleep(100);
+  expect(await Promise.race([refused, "still waiting"])).toBe("still waiting");
+  relay.freeze();
+  await refused;
+
+  relay.holdBack();
+  await expectError(connect({ url: relay.url, name: "page" }), "offline");
 });
 
 test("a client that hangs is disconnected, and one that is only quiet is not", async () => {

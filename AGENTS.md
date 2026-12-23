@@ -1,0 +1,74 @@
+# Framework1
+
+Shared instructions for every AI coding assistant in this repo.
+
+Framework1 is a plugin-based framework in a TypeScript monorepo: a Bun backend, a Vue frontend, and a small core that loads nearly everything else as plugins. Plugins and other clients can run in their own processes and share live, typed objects through a central registry.
+
+The project is in its design phase. [Notes.md](Notes.md) holds the owner's original ideas. Treat it as background, not as settled decisions.
+
+## Language
+
+Use English everywhere: chat replies, code, comments, docs and commit messages.
+
+## Code style
+
+- No formatter or linter has been chosen yet. Match the surrounding code, and leave the choice of tool to the user.
+- Vue components use the Composition API with `<script setup lang="ts">`. Do not use the Options API.
+- Use clear, unabbreviated names.
+- Write few comments. A comment explains why, not what. Do not leave commented-out code.
+
+## Module borders
+
+- Packages and plugins import each other only through their public entry point, never through internal files.
+- Core never depends on a plugin.
+
+## Ways of working
+
+### Design before code
+
+Before implementing a new package, protocol or public interface, agree on the design with the user and record it in `docs/`.
+
+- Architecture decisions go in `docs/adr/`, numbered `0001-slug.md`, `0002-slug.md` and so on.
+- Domain terms go in `GLOSSARY.md` in the root. Use those terms in code and docs.
+- Create these files when there is something to put in them. Read the relevant ones before you work in an area.
+
+### Test-first
+
+- Start every feature and bug fix with a failing test, then make it pass. Run tests with `bun test`.
+- Work is done when the tests and the type check pass. If you could not run them, say so.
+
+## Skills
+
+The project's skills are in `.claude/skills/<name>/SKILL.md`. If your tool does not load that folder by itself (Google Antigravity does not), use the skills like this:
+
+1. When a task matches a row in the first table, read that `SKILL.md` before you start, and follow it.
+2. Paths inside a skill are relative to that skill's folder.
+3. Where a skill says to call the Skill tool with a name, or writes `/<name>`, read `.claude/skills/<name>/SKILL.md` instead.
+4. Where a skill asks for sub-agents and you have none, do those steps yourself, one at a time.
+
+Use these when the task matches:
+
+| Skill | Use it when |
+| --- | --- |
+| `codebase-design` | Designing or improving a module's interface, or deciding where a seam goes |
+| `diagnosing-bugs` | Something is broken, failing or slow |
+| `domain-modeling` | Discussing terminology, or editing `GLOSSARY.md` or an ADR |
+| `grilling` | The user wants a plan or idea stress-tested |
+| `prototype` | A design question needs throwaway code to answer it |
+| `research` | A topic, API or set of docs needs investigating |
+| `standards-and-spec-review` | Reviewing a branch, a PR or work in progress |
+| `tdd` | Building a feature or fixing a bug test-first |
+
+Use these only when the user asks for them by name:
+
+| Skill | What it does |
+| --- | --- |
+| `grill-with-docs` | Interviews the user about a plan and records ADRs and glossary terms |
+| `handoff` | Summarises the conversation for another agent |
+| `improve-codebase-architecture` | Scans the codebase for design improvements and reports them |
+| `setup-matt-pocock-skills` | Sets up the issue tracker and docs layout that other skills use |
+| `to-spec` | Turns the conversation into a spec |
+| `to-tickets` | Splits a plan or spec into tickets |
+| `wayfinder` | Maps work too big for one session as decision tickets |
+
+When you add, rename or remove a skill, update these tables.

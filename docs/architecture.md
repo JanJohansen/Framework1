@@ -90,7 +90,7 @@ Points for that discussion:
 
 - Configuration is set by a user and must survive a restart, while state is published by the owner. The Core DB therefore has to store it permanently and hand it to the owner when the owner connects.
 - A type should describe its configuration fields just as it describes ports, so the generic property editor can show them.
-- When a field is enabled as an input and linked, there are two values: the stored one and the incoming one. See [question 4](#open-questions).
+- When a field is enabled as an input and linked, there are two values: the stored one and the incoming one. See [question 3](#open-questions).
 - The term for a single field is not settled. "Property" is a candidate, as the project owner uses that word for TypeScript objects.
 
 ## Types
@@ -198,7 +198,7 @@ The exact format is settled together with the object model.
 **Proposed.**
 
 - **A saved object exists before its owner does.** After a server restart it is present but offline until its owner connects.
-- **What a user has set must not disappear silently.** A user can tag or configure an object that is not marked. Either that is saved anyway, or the object becomes persistent at that moment. See [question 5](#open-questions).
+- **What a user has set must not disappear silently.** A user can tag or configure an object that is not marked. Either that is saved anyway, or the object becomes persistent at that moment. See [question 4](#open-questions).
 - **History is saved in SQLite too, but in a separate file**, because it grows far larger and is written far more often.
 
 ### Searchable state
@@ -409,7 +409,7 @@ What follows from this ([ADR 0003](adr/0003-plugins-extend-ui-with-vue-slots.md)
 - **A missing plugin does no harm.** Without the flow plugin, nobody asks for the component, and the Home Assistant plugin still works.
 - **The flow editor can be replaced.** Another one can provide the same template, and existing node UI works in it.
 - **They can be tested apart.** The flow SDK can include a simple test template.
-- **All plugins share the page's copy of Vue.** If a plugin brings its own, values on the screen silently stop updating. The page must check this when it loads a plugin.
+- **Plugins share the page's copy of Vue**, because F1 compiles them. Mixing two copies directly makes values on the screen silently stop updating. A plugin that F1 cannot compile runs in a [fallback](#developing-and-deploying-plugins-separately) that keeps the two copies apart.
 - **There is a real cost.** A template is a promise to other developers. Changing its slots means a new version, and the flow editor may have to support both for a while.
 
 **Where common parts go** follows one rule: a common part belongs to whoever owns the concept.
@@ -442,11 +442,11 @@ The source code of a plugin is the same in both ways, so a plugin can be moved f
 **Deploying.**
 
 - Every plugin has its own version and is released when it is ready, independently of F1 and of other plugins.
-- A finished plugin is one package with its manifest, its plugin server, its built UI and **its own dependencies**. It can use any npm package it needs, and two plugins can use different versions of the same one. The only exceptions are Vue, which the page provides, and the core, which a plugin never contains.
+- A finished plugin is one package with its manifest, its plugin server, the source code and a finished build of its UI, and **its own dependencies**. It can use any npm package it needs, and two plugins can use different versions of the same one. The only exceptions are the core, which a plugin never contains, and Vue, which the page provides unless the plugin runs in the fallback.
 - The manifest says what the plugin needs: the protocol version, the templates it uses, and the version of Vue it was built with. F1 checks this before it starts the plugin, and says clearly what is wrong if something does not fit.
 - Installing, updating or removing a plugin starts or stops only that plugin server. Open pages can load the UI of a new plugin at once. After an update, an open page keeps the old UI until it is reloaded, so it should tell the user.
 
-**Proposed by the project owner, not yet agreed: F1 compiles the UI of a plugin when it is installed.** The plugin contains the source code of its UI, and F1 builds it with its own version of Vue. This has been [tried and works](research/slots-across-plugins.md#compiling-at-installation).
+**F1 compiles the UI of a plugin when the plugin is installed, and again when F1 is updated** ([ADR 0003](adr/0003-plugins-extend-ui-with-vue-slots.md)). The plugin contains the source code of its UI, and F1 builds it with its own version of Vue. This has been [tried and works](research/slots-across-plugins.md#compiling-at-installation).
 
 - The compiler and the running Vue always have the same version, which removes the case that Vue makes no promises about.
 - A plugin can no longer bring its own Vue by mistake, because F1 controls the build.
@@ -455,7 +455,7 @@ The source code of a plugin is the same in both ways, so a plugin can be moved f
 
 F1 must contain the build tools for this, and everyone who installs a plugin can read its source code.
 
-**Proposed by the project owner, not yet agreed: a plugin also contains a finished build, as a fallback.** An update of F1 then does not have to wait until all plugins have been updated. The finished build contains the Vue that the plugin was written for. F1 uses it when it cannot compile the plugin itself. This has been [tried and works](research/slots-across-plugins.md#fallback-with-the-plugins-own-vue), and the plugin's source code is the same in both cases.
+**A plugin also contains a finished build, as a fallback.** An update of F1 then does not have to wait until all plugins have been updated. The finished build contains the Vue that the plugin was written for. F1 uses it when it cannot compile the plugin itself. This has been [tried and works](research/slots-across-plugins.md#fallback-with-the-plugins-own-vue), and the plugin's source code is the same in both cases.
 
 1. When F1 or a plugin is updated, F1 compiles the UI of the plugin with its own Vue.
 2. If that fails, or if a function is missing, F1 uses the finished build in the plugin.
@@ -507,7 +507,7 @@ What the drawings show:
 - **An input with a tip on its left side accepts events.** That is every call input and a normal state input.
 - **An empty port is an outline, and a linked port is filled.**
 - **While a link is drawn**, the inputs that can accept it light up, and the others are dimmed.
-- **A "combining" state input** has no tip and does not accept events. What it does is not yet described. See [question 3](#open-questions).
+- **A "combining" state input** has no tip and does not accept events. What it does is not yet described. See [question 2](#open-questions).
 
 ## User interface
 
@@ -642,18 +642,17 @@ Questions for step 2 come first in the next session. The others wait for their s
 
 | # | Question | Blocks step | Suggested answer |
 | --- | --- | --- | --- |
-| 1 | Does F1 [compile the UI of a plugin](#developing-and-deploying-plugins-separately) when it is installed, with a finished build in the plugin as the fallback? | Now | Yes, both. |
-| 2 | What does the framework SDK contain? | 3 | A discussion of its own, after the Core DB and the investigation of [Vue versions](investigations.md#1-vue-versions-across-plugins). |
-| 3 | What is a combining state input, and how many links can an input have? | 3 | A normal state input has one link from a state. A combining input has several and joins their values by a rule, such as "any is on". |
-| 4 | What happens to the stored value when a configuration field is enabled as an input and linked? | 2 | The incoming value applies while linked. The stored value is kept and returns afterwards. |
-| 5 | What does `persist: true` save, and who sets it? | 2 | The object record, user's tags, configuration and latest states. The type sets it, and a user can change it for each object. |
-| 6 | Who decides what is recorded, and with which policy? | 2 | The type suggests, the user decides for each object. |
-| 7 | May a single recording be kept longer than the overall settings allow? | 2 | Only if a user exempts it explicitly. |
-| 8 | May trusted plugins run inside the server process? | 2 | Yes, with the same API. |
-| 9 | When is an offline object removed? | 2 | When its owner withdraws it or a user deletes it. |
-| 10 | Who may connect, and what may they do? | 3 | Start on a trusted network with a token per client. Design permissions before any wider use. |
-| 11 | Will there be more than one server? | 3 | One for now. |
-| 12 | Do flow edits take effect immediately or on an explicit deploy? | 6 | Explicit deploy. |
-| 13 | Can calls and streams be recorded too? | None | Decide after states and events work. |
-| 14 | Can two clients exchange stream data directly? | None | Decide when the server becomes a bottleneck. |
-| 15 | Which shared object types should exist, such as one for everything that can be switched? | None | Decide when there are concrete examples. |
+| 1 | What does the framework SDK contain? | 3 | A discussion of its own, after the Core DB and the investigation of [Vue versions](investigations.md#1-vue-versions-across-plugins). |
+| 2 | What is a combining state input, and how many links can an input have? | 3 | A normal state input has one link from a state. A combining input has several and joins their values by a rule, such as "any is on". |
+| 3 | What happens to the stored value when a configuration field is enabled as an input and linked? | 2 | The incoming value applies while linked. The stored value is kept and returns afterwards. |
+| 4 | What does `persist: true` save, and who sets it? | 2 | The object record, user's tags, configuration and latest states. The type sets it, and a user can change it for each object. |
+| 5 | Who decides what is recorded, and with which policy? | 2 | The type suggests, the user decides for each object. |
+| 6 | May a single recording be kept longer than the overall settings allow? | 2 | Only if a user exempts it explicitly. |
+| 7 | May trusted plugins run inside the server process? | 2 | Yes, with the same API. |
+| 8 | When is an offline object removed? | 2 | When its owner withdraws it or a user deletes it. |
+| 9 | Who may connect, and what may they do? | 3 | Start on a trusted network with a token per client. Design permissions before any wider use. |
+| 10 | Will there be more than one server? | 3 | One for now. |
+| 11 | Do flow edits take effect immediately or on an explicit deploy? | 6 | Explicit deploy. |
+| 12 | Can calls and streams be recorded too? | None | Decide after states and events work. |
+| 13 | Can two clients exchange stream data directly? | None | Decide when the server becomes a bottleneck. |
+| 14 | Which shared object types should exist, such as one for everything that can be switched? | None | Decide when there are concrete examples. |

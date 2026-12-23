@@ -1,8 +1,10 @@
 # Protocol and subscriptions design
 
-Status: draft, 2026-12-23. Being discussed, and nothing here is implemented. It contains only what the project owner has agreed to. What is undecided is listed [at the end](#still-open).
+Status: complete draft, 2026-12-23, waiting for approval by the project owner. Nothing here is implemented.
 
 The protocol is how any client talks to the hub: a browser, a plugin server or a small device. It carries the operations of the [Core DB design](core-db.md#operations). Terms are defined in the [glossary](../GLOSSARY.md). The facts behind it are in [plugin processes and messages](research/plugin-processes-and-messages.md) and [small devices](research/small-devices.md).
+
+The draft follows the decisions of the project owner. [Details to check](#details-to-check) lists what has been filled in to make them complete.
 
 ## Messages
 
@@ -15,7 +17,55 @@ Messages are JSON over WebSocket. Each one is an object with the operation in `o
 ```
 
 - **Full addresses, not short numbers.** Numbers would save bytes but hardly any time, and both sides would have to keep a table of them. They can be added later for slow networks.
-- **The sender decides whether there is a reply**, by including a `request` number. `get`, `subscribe` and `call` always have one. A change to configuration has one when the page wants to know that it was saved. A plugin that sends measurements leaves it out. An error is reported in any case.
+- **The sender decides whether there is a reply**, by including a `request` number, which it chooses itself. `get`, `subscribe`, `call` and `open` always have one. A change to configuration has one when the page wants to know that it was saved. A plugin that sends measurements leaves it out. An error is reported in any case.
+- **Messages on one connection arrive in the order they were sent.** The exception is a slow receiver, for which [states are combined](#when-a-client-reads-too-slowly).
+
+### All messages
+
+| `op` | Sent by | Other fields | Reply |
+| --- | --- | --- | --- |
+| `hello` | Client | `protocol`, `name`, `description`, `secret`, `code`, `adminCode`, `maxMessage`, `wakesEvery` | `waiting` or `welcome` |
+| `waiting` | Hub | | |
+| `welcome` | Hub | `protocol`, `time`, `saved` | |
+| `get` | Client | `address`, `history` | The data |
+| `subscribe` | Client, and hub to owner | `address`, `history` | The current data |
+| `unsubscribe` | Client, and hub to owner | `address` | |
+| `set` | Owner | `address`, `data` | If asked for |
+| `patch` | Both | `address`, `data`, `from` | If asked for |
+| `emit` | Both | `address`, `data`, `ts` or `age`, `from` | If asked for |
+| `call` | Client, and hub to owner | `address`, `data`, `from` | The result |
+| `open` | Client, and hub to owner | `address`, `formats`, `stream` | The format, and where to connect. See [streams](#streams) |
+| `reply` | Both | `request`, and `data` or `error` | |
+| `error` | Hub | `about`, `address`, `error` | |
+| `lost` | Hub | `address`, `count` | |
+| `close` | Hub | `reason` | |
+
+- `from` is the name of the client that caused the message. The hub fills it in, so it cannot be faked.
+- `error` is sent when something failed that had no `request` number. `about` is the operation that failed.
+- `lost` tells how many events were dropped.
+- `close` says why the hub ends the connection.
+
+### Errors
+
+```json
+{ "op": "reply", "request": 9, "error": { "code": "offline", "message": "hue is not connected" } }
+```
+
+A program reacts to `code`, and a person reads `message`.
+
+| Code | Means |
+| --- | --- |
+| `not-found` | The object, or that part of it, does not exist |
+| `offline` | The owner is not connected |
+| `not-allowed` | The client may not do this |
+| `invalid` | The message has the wrong form |
+| `conflict` | It clashes with something that exists, such as a second link to a state input |
+| `not-linked` | A call-out has no link |
+| `failed` | The owner tried to carry out the call, and it failed |
+| `result-unknown` | The connection to the owner was lost during a call |
+| `busy` | Another client is already sending to this stream input |
+| `no-format` | No common format for a stream. The error lists what is offered |
+| `too-large` | A message is larger than the receiver's `maxMessage` |
 
 ## Start of a connection
 
@@ -24,81 +74,179 @@ Messages are JSON over WebSocket. Each one is an object with the operation in `o
 { "op": "welcome", "protocol": 2, "time": 1798034700000, "saved": { } }
 ```
 
-- The client lists the versions of the protocol it knows, and the server picks the newest one that both know. F1 supports the newest version and the one before it.
+- The client lists the versions of the protocol it knows, and the server picks the newest one that both know. F1 supports the newest version and the one before it. If there is no common version, the connection is closed with that reason.
 - A new optional field does not need a new version, because everyone ignores fields they do not know.
 - `saved` is [everything saved under the client's name](core-db.md#from-start-to-announced-objects).
-- A small device can set a limit for the size of messages with `maxMessage`.
+- The hub divides combined messages so that they fit within `maxMessage`.
 
-## Setting an input
+### Who may connect
 
-The sender learns only that the value was passed on. Whether it had an effect is seen on the object. The owner can correct the input, so that a thermostat shows 30 instead of the 90 that someone asked for.
+Every client must be approved by a user before it can do anything, from the first version:
 
-If the owner is not there, the sender gets an error. The value is not saved for later, because a lamp could then turn on hours after someone asked for it. A [link](#links) can exist before the object does, since it gives the input the current value when the object appears.
+1. The first time, a client makes a long random secret and saves it. It connects with its name, a description, the secret and a short code, such as `482 913`. The hub answers `waiting`, and the connection stays open.
+2. It is shown as waiting in the admin plugin. The code is also shown in the browser or in the log of the device, so that the user can see that it is the right one.
+3. The user approves it, and the hub sends `welcome`. From then on, the name works only with that secret.
+4. The user can withdraw the approval at any time, for example for a lost phone.
+
+- **A plugin that is installed in F1 needs no approval**, because installing it is the approval. A plugin that runs somewhere else asks like any other client.
+- **Only an administrator can approve others.** Otherwise a small approved sensor could let in new clients.
+- **The first administrator** is made with a command on the computer where F1 runs. It prints a code that is entered in the waiting browser, works once and expires after 10 minutes. The same command is the way back in if the only administrator is lost or the admin plugin does not work.
+- An approved client may do everything else, except act as the owner of someone else's objects. Finer permissions come later.
+- Encryption is optional, because it takes a large part of the memory of a small device. Without it, someone listening on the network could copy a secret.
+
+Each client is a persistent object, such as `client/kitchen-tablet`, with the type `client@1`. F1 owns it. It shows whether the client is waiting, whether it is an administrator and how many connections it has, and it has the calls `approve` and `withdraw`. The admin plugin therefore needs nothing special in the core. F1 saves only a hash of each secret.
+
+### Several connections with one name
+
+A client can connect several times with the same name and secret. All tabs in one browser are the same client, and nobody needs to tell them apart.
+
+Only one connection can own the objects of a name, because the hub must know where to send a call. It is the latest one that announced an object. The one before is closed with the reason `replaced`, and does not connect again by itself. A plugin that restarts can therefore take over at once, even if the old connection has not been closed yet.
 
 ## Subscriptions
 
-Updates belong to the object, not to the subscription. The hub combines everything a client wants from an object and sends each change once. The client library shares it out to the parts of the program that asked for it.
+**Updates belong to the object, not to the subscription.** The hub combines everything a client wants from an object and sends each change once, as a `patch` or an `emit` with the address of the object or event. The client library shares it out to the parts of the program that asked for it.
 
-## When a client reads too slowly
+The log example from the [architecture document](architecture.md#subscriptions-and-fan-out), as messages:
+
+```json
+{ "op": "subscribe", "request": 7, "address": "flow/script-1:outputs.log" }     browser to hub
+{ "op": "subscribe", "request": 31, "address": "flow/script-1:outputs.log" }    hub to owner
+{ "op": "emit", "address": "flow/script-1:outputs.log", "data": "Started" }     owner to hub, and hub to browser
+{ "op": "unsubscribe", "address": "flow/script-1:outputs.log" }                 when the last panel has closed
+```
+
+- **The owner is asked only when it matters:** for events and on-demand states. Everything else is already at the server. The hub asks once, however many clients subscribe.
+- **A subscription to a whole object does not include its events or its on-demand values.** They have to be subscribed to by their own address. Otherwise, opening an object in the Explorer would start everything it can produce.
+- **Cancelling waits two seconds**, in the client library and in the hub. Moving between two pages often closes a panel and opens the same one again.
+- **An object that disappears** is a patch with `"data": null`. The subscription stays, and the object is sent again if it returns.
+- **The client library keeps the latest value** of what it subscribes to, and gives it to a new part of the program at once.
+
+### When a client reads too slowly
 
 Bun drops messages without telling the client when its limit is reached, so the hub stops sending in time and decides itself what to keep:
 
 | | What is kept |
 | --- | --- |
 | State | Only the latest value |
-| Event | Up to 1,000 for each subscription. Then the oldest are dropped, and the client is told how many |
+| Event | Up to 1,000 for each subscription. Then the oldest are dropped, and the client is told how many with `lost` |
 | Reply, call | Everything. A client that has read nothing for 30 seconds is disconnected |
+
+## Inputs, calls and errors on objects
+
+**Setting an input.** The sender learns only that the value was passed on. Whether it had an effect is seen on the object. The owner can correct the input, so that a thermostat shows 30 instead of the 90 that someone asked for.
+
+If the owner is not there, the sender gets an error. The value is not saved for later, because a lamp could then turn on hours after someone asked for it. A [link](#links) can exist before the object does, since it gives the input the current value when the object appears.
+
+**Calling.** The hub passes the call on with a number of its own, and returns the result. It sets no time limit, because some calls take long. If the owner disappears, the caller gets `result-unknown`. The client library can stop waiting earlier. A call is never repeated automatically, because that could open a door twice.
+
+**The `error` output.** Every object has a state output called `error`. It is empty when nothing is wrong:
+
+```ts
+f1.patch("hue/lamp-3", { outputs: { error: { value: { message: "90 is above the highest value, 30", at: "inputs.brightness" } } } });
+f1.patch("hue/lamp-3", { outputs: { error: null } });   // solved
+```
+
+- It is a normal state. It can be recorded, shown, and linked to something that sends a notification.
+- `at` is optional and says which part of the object it is about, so that the property editor can show the message there.
+- It holds one error. If there are several, the owner chooses the most important one.
+- The name `error` is reserved, so a type cannot define an output with that name.
 
 ## When a connection is lost
 
 A client starts again from the beginning: it announces its objects, subscribes again and gets the current values. The server does not remember what the client missed. Missed events can be read from the [history](core-db.md#history) if they are recorded.
 
-A call that was not answered gives the error "result unknown". It is never repeated automatically, because that could open a door twice.
-
 While there is no connection, the client library keeps up to 1,000 values and events and sends them afterwards with their original time. They go into the history if they are recorded. An event older than 10 seconds does not trigger links, so that an old press of a doorbell does not start anything.
 
-## Devices that sleep
+### When a client fails
 
-A device on a battery can be without a connection nearly all the time, although nothing is wrong. It says how often it normally wakes up, such as every 10 minutes:
+- The hub sends a WebSocket ping to every client every 10 seconds, and disconnects it after 30 seconds without an answer. A plugin that hangs is not noticed in any other way.
+- F1 restarts the plugins it has started itself, and first stops one that hangs. It restarts at once, then after 1, 2 and 4 seconds and so on, up to once a minute. The reason is shown in the `error` output of the plugin's object.
+- Objects are marked offline after 2 seconds, so that a quick restart is not visible. Calls fail immediately in the meantime.
+
+### Devices that sleep
+
+A device on a battery can be without a connection nearly all the time, although nothing is wrong. It says in `hello` how often it normally wakes up, in milliseconds, such as `"wakesEvery": 600000`:
 
 - It counts as online until it has missed two of those times, and its objects are not removed while it sleeps.
 - The hub keeps the latest value of each of its inputs and delivers it when the device wakes up.
 - Calls give an error.
 
-## When a client fails
-
-- The server asks every client every 10 seconds whether it is there, and disconnects it after 30 seconds without an answer. A plugin that hangs is not noticed in any other way.
-- F1 restarts the plugins it has started itself: at once, then after 1, 2 and 4 seconds and so on, up to once a minute. The reason is shown in `problems` on the plugin's object.
-- Objects are marked offline after 2 seconds, so that a quick restart is not visible. Calls fail immediately in the meantime.
-
 ## Links
 
-A link is an object with the type `link@1`, a `from` and a `to`. The hub carries the data across every link, also between two objects with the same owner ([ADR 0005](adr/0005-links-are-objects-carried-by-the-hub.md)).
+A link is an object, and the hub carries the data across every link, also between two objects with the same owner ([ADR 0005](adr/0005-links-are-objects-carried-by-the-hub.md)).
+
+```ts
+{
+  id: "flow/link-17",
+  type: ["link@1"],
+  from: "hue/switch-1:outputs.pressed",
+  to: "hue/lamp-3:calls.blink",
+  tags: { links: ["hue/switch-1", "hue/lamp-3"] },
+  persist: true,
+}
+```
+
+- **The flow engine creates and owns the links of its flows.** They are the only place where the links are stored.
+- **The tag `links` holds the IDs of both objects**, so that a normal query finds everything that is linked to a lamp. The hub adds it.
+- **A link stays when one of its objects disappears.** The hub sets the `error` output of the link. This is an exception to the rule that only the owner sets outputs, because only the hub knows whether a link works.
+- **A link counts as a subscriber**, so the source sends events and on-demand values as long as the link exists.
 
 | Input | Links it can have |
 | --- | --- |
-| Normal state input | One from a state, or any number from events. The latest value applies |
-| Combining state input | Several from states, joined by a rule such as "any is on", "all are on", sum or highest |
+| State | One from a state, or any number from events. The latest value applies |
 | Call | Any number, from events and call-outs |
+| Stream | One |
 
-## Who may connect
+A call-out has exactly one link. A second one is refused with `conflict`.
 
-Every client must be approved by a user before it can do anything, from the first version:
+- If the source of a state goes offline, the input keeps its last value.
+- A linked input can also be set by hand. That value applies until the link delivers a new one.
+- An input does not combine values from several states. That is a job for nodes in a flow, such as "any", "all" and "sum", with one input for each source.
 
-1. The first time, a client makes a long random secret and saves it. It connects with its name, a description, the secret and a short code, such as `482 913`.
-2. It is shown as waiting in the management view, which is part of a plugin. The code is also shown in the browser or in the log of the device, so that the user can see that it is the right one.
-3. The user approves it. From then on, the name works only with that secret.
-4. The user can withdraw the approval at any time, for example for a lost phone.
+## Streams
 
-- **A plugin that is installed in F1 needs no approval**, because installing it is the approval. A plugin that runs somewhere else asks like any other client.
-- **Only a client marked as administrator can approve others.** Otherwise a small approved sensor could let in new clients.
-- **The first browser** is approved with a code that F1 writes in its own window at the first start. It becomes an administrator.
-- An approved client may do everything else, except act as the owner of someone else's objects. Finer permissions come later.
-- Encryption is optional, because it takes a large part of the memory of a small device. Without it, someone listening on the network could copy a secret.
+Every open stream has a WebSocket connection of its own, so that a slow video cannot delay a light switch. Data passes through the hub, but not through the Core DB.
 
-## Still open
+```json
+{ "op": "open", "request": 12, "address": "camera/door:outputs.video", "formats": [{ "video": "h264", "audio": "aac", "height": 720 }] }
+{ "op": "reply", "request": 12, "data": { "format": { "video": "h264", "audio": "aac", "height": 720 }, "stream": "/stream/8f3a..." } }
+```
 
-- How an object reports errors.
-- Several tabs in one browser.
-- Whether combining inputs are needed.
-- Streams and their formats.
+1. The receiver reads on the object which formats are offered, and sends the ones it can use, with the best first.
+2. The hub chooses the first one that the source offers. If the source is not already sending it, the hub sends `open` to the owner, with an address in `stream` where it should deliver the data.
+3. The receiver gets the chosen format and an address of its own. Each address works for one connection and expires after 10 seconds if it is not used.
+4. A receiver leaves by closing its connection. When the last one has left, the hub closes the connection to the owner, which then stops.
+
+- **Receivers with the same format share one stream from the source.** Another format is a separate stream.
+- **F1 never converts a stream.** A plugin can do it, with a stream input and a stream output. The hub only compares format descriptions, and does not understand them.
+- **Sound and picture that belong together are one stream**, and its format describes both. A camera that also offers the sound alone has a second output for it.
+- **If the source disappears**, the connection is closed, and the receiver opens the stream again when the object is back online.
+
+**Sending to an object** works the same way. A client opens `speaker/kitchen:inputs.audio` with the formats it can deliver, and gets an address to send to. A stream input has one sender at a time, and others get `busy`. Mixing sound is a job for a node or a plugin. On a link between two streams, the hub chooses the first format that the receiver accepts and the source offers.
+
+### Pieces of a stream
+
+Each binary message is one piece. It starts with 9 bytes, followed by the content:
+
+| Bytes | Contains |
+| --- | --- |
+| 1 | Marks: *can start here* (1) and *start data* (2) |
+| 8 | Timestamp in milliseconds since 1970, as a 64-bit floating-point number, big-endian |
+
+- **Can start here.** In a compressed video, most pictures only describe what has changed. A new receiver starts at a marked piece. For a slow receiver, the hub drops data until the next marked piece.
+- **Start data** is what a receiver needs before anything else, such as the settings of a decoder. The hub keeps it and sends it first to every new receiver.
+- **The timestamp** is when the piece was recorded. It shows how far behind a receiver is, and lets data from different sources be compared.
+- **A stream that must be complete**, such as a file, has `complete: true` in its format. A receiver that is too slow is then disconnected with an error, instead of getting a file with holes.
+
+## Details to check
+
+These were filled in while writing, and have not been discussed:
+
+1. A subscription to a whole object does not include its events and on-demand values.
+2. The latest connection that announces an object takes over from the one before.
+3. The `error` output holds one error, not a list.
+4. The hub, and not the owner, sets the `error` output of a link.
+5. The hub adds a tag to each link, so that the links of an object can be found.
+6. The hub sets no time limit for calls.
+7. Subscriptions are cancelled after two seconds.
+8. The administrator code works once and expires after 10 minutes.

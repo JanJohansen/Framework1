@@ -31,7 +31,7 @@ An object names its types and does not repeat their definitions. The part of the
 
 | Part | Changed by | What happens |
 | --- | --- | --- |
-| `type`, `name`, `description`, `tags`, `outputs`, `persist`, `problems` | The owner | Stored, and sent to subscribers |
+| `type`, `name`, `description`, `tags`, `outputs`, `persist` | The owner | Stored, and sent to subscribers |
 | `inputs` | Anyone | Passed on to the owner, who decides |
 | `config`, `userTags`, `recording` | Users | Saved before the reply. Kept when the owner announces the object again |
 | `owner`, `online` | F1 | |
@@ -44,7 +44,7 @@ An object ID is the name of the owner, `/`, and any text the owner chooses, such
 
 - An ID is unique within one installation and is the same after a restart.
 - The hub finds the owner from the ID, even before the owner has started. Everyone else treats the ID as one text.
-- A name can be used by one client at a time, except that a plugin in development takes the place of the installed one.
+- A name belongs to one client. It can have several connections, but [only one of them owns the objects](protocol.md#several-connections-with-one-name). A plugin in development takes the place of the installed one.
 - The text can contain more slashes. A gateway to another installation can later own IDs such as `gateway/hue/lamp-3`.
 - An object cannot move to another owner and keep its ID ([ADR 0004](adr/0004-object-ids-contain-their-owner.md)).
 
@@ -176,7 +176,7 @@ An offline object keeps its values, marked as possibly outdated. The Explorer li
 - A type describes the configuration fields with the same value types as ports, including default values.
 - The Core DB stores only what a user has changed. A better default in a new version then reaches everyone who has not changed the field.
 - Only the owner can judge whether a value is right, so the Core DB does not check it. The property editor and the SDK make simple checks from the type definition, such as ranges and choices.
-- When a value does not work, it is kept so that the user can correct it. The owner reports it in `problems`, such as "No answer from 10.0.0.5" at `config.address`.
+- When a value does not work, it is kept so that the user can correct it. The owner reports it in the [`error` output](protocol.md#inputs-calls-and-errors-on-objects), such as "No answer from 10.0.0.5" at `config.address`.
 - A user can enable a field as an input. While it is linked, the incoming value applies, and the last one is kept if the source goes offline. The stored value is not touched, and applies again when the link is removed.
 - A text can be marked `secret: true`. The value is sent only to the owner of the object, and for a plugin object to that plugin. Others see only whether it is set. It never appears in logs or history.
 

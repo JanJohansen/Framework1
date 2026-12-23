@@ -16,7 +16,7 @@
 <rect x="215" y="10" width="175" height="188" rx="6"/>
 </g>
 <path d="M130 60C180 60 170 38 215 38" style="fill:none;stroke:var(--event);stroke-width:2;stroke-dasharray:6 4"/>
-<path d="M130 60C180 60 170 126 215 126" style="fill:none;stroke:var(--event);stroke-width:2;stroke-dasharray:6 4"/>
+<path d="M130 60C180 60 170 104 215 104" style="fill:none;stroke:var(--event);stroke-width:2;stroke-dasharray:6 4"/>
 <path d="M130 148C180 148 170 170 215 170" style="fill:none;stroke:var(--stream);stroke-width:5"/>
 <path d="M130 51L139 60 130 69 121 60z" style="fill:var(--event);stroke:var(--event);stroke-width:2"/>
 <text x="114" y="64" text-anchor="end">Event output</text>
@@ -26,11 +26,7 @@
 <path d="M215 31A7 7 0 0 1 215 45L205 38z" stroke-linejoin="round" style="fill:var(--event);stroke:var(--event);stroke-width:2"/>
 <text x="233" y="42">State input</text>
 </g>
-<g opacity="1">
-<circle cx="215" cy="82" r="7" style="fill:var(--surface);stroke:var(--value);stroke-width:2"/>
-<text x="233" y="86">State input, combining</text>
-</g>
-<g opacity="1">
+<g opacity="1" transform="translate(0 -22)">
 <path d="M213 119H222V133H213L205 126z" stroke-linejoin="round" style="fill:var(--event);stroke:var(--event);stroke-width:2"/>
 <text x="233" y="130">Call input</text>
 </g>

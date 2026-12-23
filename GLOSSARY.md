@@ -73,6 +73,10 @@ _Avoid_: Data type, format
 A port type that always has a current value. The state of a tape deck is for example stopped, starting, playing or stopping.
 _Avoid_: Variable, attribute
 
+**Error**:
+What is wrong with a live object right now. It is a state that every object has, and it is empty when nothing is wrong.
+_Avoid_: Problem, fault, alarm
+
 **Event**:
 A port type for something that happens at a moment. It can carry data but has no current value. A tape deck has for example the events started, paused and stopped.
 _Avoid_: Message, signal, trigger
@@ -101,10 +105,6 @@ _Avoid_: Source, feed, channel
 A connection from an output of one live object to an input of another. It is a live object itself.
 _Avoid_: Connection, wire, edge
 
-**Combining input**:
-A state input that can have links from several states, and joins their values into one by a rule such as "any is on".
-_Avoid_: Multi-input, merged input
-
 ## Clients and plugins
 
 **Client**:
@@ -114,6 +114,14 @@ _Avoid_: Peer, connection
 **Approval**:
 A user's permission for a client to use Framework1 under a certain name. Without it, a client can only ask for one.
 _Avoid_: Registration, pairing, login
+
+**Administrator**:
+A client that may approve other clients.
+_Avoid_: Superuser, root
+
+**Admin plugin**:
+The plugin in which a user approves clients and withdraws approvals.
+_Avoid_: Management view
 
 **Plugin**:
 An installable package that adds parts to Framework1, such as types, objects, a plugin server, nodes and UI.

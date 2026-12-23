@@ -179,11 +179,13 @@ outputs: {
 | `duration@1` | `min`, `max` |
 | `list@1` | `items`, `maxItems` |
 | `record@1` | `fields`, each with a value type of its own |
-| `audio@1` | The formats the source offers, such as sample rate and channels. For streams |
-| `video@1` | The formats the source offers, such as resolutions and frame rate. For streams |
+| `audio@1` | `formats` that are offered, such as sample rate and channels. For streams |
+| `video@1` | `formats` that are offered, such as resolutions and frame rate. Can include sound. For streams |
 | `bytes@1` | `format`. For streams of any other kind |
 
-When a source offers several formats, the receiver chooses one when it opens the stream. The details belong to step 3.
+`error@1` is the value of the `error` output: a `message`, and optionally `at`, the part of the object it is about.
+
+When a source offers several formats, [the receiver chooses one](protocol.md#streams) when it opens the stream.
 
 - **A default value is allowed for configuration, inputs and arguments, but not for outputs.** An output with a default would look like a real measurement.
 - **The owner checks the values it receives.** See [Configuration](core-db.md#configuration).
@@ -195,7 +197,7 @@ A plugin gives a value type a name of its own when it is used in many places: `c
 
 ### Base types
 
-**From the project owner.** Every object can have these fields, whatever its type: `id`, `type`, `name`, `description`, `tags`, `userTags`, `owner`, `online`, `persist`, `problems`, `config`, `recording`, `inputs`, `outputs`, `calls` and `callOuts`.
+**From the project owner.** Every object can have these fields, whatever its type: `id`, `type`, `name`, `description`, `tags`, `userTags`, `owner`, `online`, `persist`, `config`, `recording`, `inputs`, `outputs`, `calls` and `callOuts`. Every object also has the state output [`error`](protocol.md#inputs-calls-and-errors-on-objects).
 
 F1 itself defines only the types that it needs to work. More can be added later:
 
@@ -235,19 +237,13 @@ The log example, step by step:
 
 This assumes that `log` is not recorded. If it is, the Core DB is one more subscriber, and the owner keeps sending after the last panel has closed.
 
-**Proposed rules.**
-
-- **Cancelling waits briefly.** Moving between two pages often closes a panel and opens the same one again. A short delay avoids cancelling and resubscribing.
-- **Late joiners get the latest state locally.** Every fan-out point holds the latest value of each state it is subscribed to, and hands it to a new subscriber at once. It does not keep past events. A panel that wants those gets them from the [history](core-db.md#history).
-- **Slow receivers do not slow others down.** Agreed for [states and events](protocol.md#when-a-client-reads-too-slowly). For streams, let the stream's type decide.
+The [protocol design](protocol.md#subscriptions) has the exact rules, such as what happens to a client that reads too slowly.
 
 ## Network protocol
 
 **From the project owner.** A defined protocol towards any kind of client.
 
-The protocol is being designed in a [document of its own](protocol.md), which contains what is agreed so far and what is still open. Messages are JSON over WebSocket, and the protocol does not depend on that transport.
-
-**Proposed.** Stream data is binary and uses a connection of its own, so that a video stream cannot delay a light switch.
+The protocol has a [design document of its own](protocol.md). Messages are JSON over WebSocket, and the protocol does not depend on that transport. Stream data is binary and uses a connection of its own, so that a video stream cannot delay a light switch.
 
 **"Via a central hub, but only where needed"** means that clients receive only what they subscribe to. It does not mean that clients bypass the hub. Two clients that are both connected to the server have no connection to each other, so stream data passes through the server too, without touching the Core DB. The hub sets up every stream, which also makes it visible in the architecture view. Direct connections between clients may be considered later.
 
@@ -429,10 +425,9 @@ What the drawings show:
 
 - **Each port type has a colour and a shape:** state is a blue circle, event a yellow diamond, call a purple square, and stream a green upright bar.
 - **Each link has a line style:** state is solid, event dashed, call double, and stream thick. The link and its input take the colour of the output.
-- **An input with a tip on its left side accepts events.** That is every call input and a normal state input.
+- **An input with a tip on its left side accepts events.** That is every call input and every state input.
 - **An empty port is an outline, and a linked port is filled.**
 - **While a link is drawn**, the inputs that can accept it light up, and the others are dimmed.
-- **A "combining" state input** has no tip and does not accept events. It can have several links from states and [joins their values by a rule](protocol.md#links).
 
 ## User interface
 
@@ -481,6 +476,7 @@ packages/
 plugins/
   flow/           Flow engine and flow editor
     sdk/          The flow SDK: what other plugins need to provide nodes
+  admin/          Approve clients, and withdraw approvals
   explorer/       Browse all objects, and configure them in the property editor
     sdk/          The Explorer SDK: what other plugins need to provide object UI
   home-assistant/ Everything in Home Assistant as objects
@@ -549,13 +545,13 @@ The function `defineType` is only an example. Before anything is published for o
 
 Each step ends with something agreed or something that runs.
 
-**Current step: 3.** Steps 1 and 2 are finished, and the [Core DB design](core-db.md) is approved. The [protocol design](protocol.md) is in progress and lists what is still open. Investigations [6 and 7](investigations.md) are finished: see [plugin processes and messages](research/plugin-processes-and-messages.md) and [small devices](research/small-devices.md).
+**Current step: 3.** Steps 1 and 2 are finished, and the [Core DB design](core-db.md) is approved. The [protocol design](protocol.md) is written and waits for approval. Investigations [6 and 7](investigations.md) are finished: see [plugin processes and messages](research/plugin-processes-and-messages.md) and [small devices](research/small-devices.md).
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, on-demand values, configuration and history. Result: a design document.
 3. **Protocol and subscriptions.** Agree on messages, fan-out rules and reconnecting. Result: a design document.
 4. **First working slice.** A server, the Core DB, the Home Assistant plugin in its own process, and a page that lists the lamps and shows their live state. Switching them follows when reading works. It is finished when a test proves the log example above, without recording: two panels in one browser and one in another cause exactly one subscription at the owner, and none after all have closed.
-5. **Explorer, with an architecture view.** A plugin showing clients, plugins, objects and live subscriptions. It comes early because it is the core of the vision and helps debug everything after it.
+5. **Explorer, with an architecture view, and the admin plugin.** The Explorer shows clients, plugins, objects and live subscriptions. It comes early because it is the core of the vision and helps debug everything after it.
 6. **Flow engine**, then **flow editor** with the generic node look and property editor.
 7. **Custom node UI**, with a graph node and a script node as the first two examples.
 
@@ -563,11 +559,11 @@ Each step ends with something agreed or something that runs.
 
 ## Open questions
 
-Questions for step 3 come first in the next session. The others wait for their step.
+Each question waits for its step.
 
 | # | Question | Blocks step | Suggested answer |
 | --- | --- | --- | --- |
-| 1 | What does the framework SDK contain? | 3 | A discussion of its own, after the Core DB and the investigation of [Vue versions](investigations.md#1-vue-versions-across-plugins). |
+| 1 | What does the framework SDK contain? | 4 and 5 | In two parts. At the start of step 4: connecting, defining types, owning objects, subscribing, and a small hub for tests. Before step 5: templates, slots and the property editor. |
 | 11 | Do flow edits take effect immediately or on an explicit deploy? | 6 | Explicit deploy. |
 | 12 | Can calls and streams be recorded too? | None | Decide after states and events work. |
 | 13 | Can two clients exchange stream data directly? | None | Decide when the server becomes a bottleneck. |

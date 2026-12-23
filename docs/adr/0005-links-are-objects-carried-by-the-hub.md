@@ -10,5 +10,5 @@ A link between two live objects is a live object itself, with the type `link@1`,
 
 ## Consequences
 
-- The hub must know the rules for links, such as how many an input can have and how several values are combined.
+- The hub must know the rules for links, such as how many an input can have.
 - Links work without flows, so other plugins can create them too.

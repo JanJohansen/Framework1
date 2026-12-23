@@ -21,11 +21,7 @@
 <path d="M215 31A7 7 0 0 1 215 45L205 38z" stroke-linejoin="round" style="fill:var(--surface);stroke:var(--value);stroke-width:2"/>
 <text x="233" y="42">State input</text>
 </g>
-<g opacity="1">
-<circle cx="215" cy="82" r="7" style="fill:var(--surface);stroke:var(--value);stroke-width:2"/>
-<text x="233" y="86">State input, combining</text>
-</g>
-<g opacity="1">
+<g opacity="1" transform="translate(0 -22)">
 <path d="M213 119H222V133H213L205 126z" stroke-linejoin="round" style="fill:var(--surface);stroke:var(--call);stroke-width:2"/>
 <text x="233" y="130">Call input</text>
 </g>

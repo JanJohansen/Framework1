@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
-import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createAdministratorCode } from "@f1/core";
 import { connect, type Client } from "@f1/sdk";
@@ -7,6 +7,7 @@ import { openCoreDb } from "../src/data-folder.ts";
 import { installedPlugins, type PluginPackage } from "../src/installed-plugins.ts";
 import { compilePlugins } from "../src/finished-files.ts";
 import { startServer } from "../src/server.ts";
+import { madeUpView, writePlugin as writePluginIn } from "./made-up-plugin.ts";
 
 const endings: (() => unknown)[] = [];
 let folder: string;
@@ -20,18 +21,7 @@ afterEach(async () => {
   for (const end of endings.splice(0).reverse()) await end();
 });
 
-/** A small plugin with UI, in a folder of its own as if it came from somebody else. */
-async function writePlugin(name: string, text = "Hello"): Promise<PluginPackage> {
-  const source = `${folder}/${name}`;
-  await mkdir(source, { recursive: true });
-  await Bun.write(`${source}/package.json`, JSON.stringify({ name: `@acme/${name}` }));
-  await Bun.write(`${source}/index.ts`, 'import View from "./View.vue";\nexport default { view: View };\n');
-  await Bun.write(
-    `${source}/View.vue`,
-    `<script setup lang="ts">\nimport { ref } from "vue";\nconst count = ref<number>(0);\n</script>\n<template><p class="made-up">${text} {{ count }}</p></template>\n<style>.made-up { color: teal; }</style>\n`,
-  );
-  return { name, title: name, uiFile: `${source}/index.ts` };
-}
+const writePlugin = (name: string, text = "Hello") => writePluginIn(folder, name, { "View.vue": madeUpView(text) });
 
 const compile = (plugins: readonly PluginPackage[], framework?: string) => compilePlugins(plugins, { uiFolder: `${folder}/finished`, framework });
 

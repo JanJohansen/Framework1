@@ -44,6 +44,8 @@ export interface Page {
   type(selector: string, text: string): Promise<void>;
   waitFor(selector: string, text?: string): Promise<void>;
   waitUntilGone(selector: string, text?: string): Promise<void>;
+  /** Waits until JavaScript in the page gives something that counts as true. `what` is what it is waiting for. */
+  waitUntil(what: string, condition: string): Promise<void>;
   /** All text that the page shows. */
   text(): Promise<string>;
   /** Runs JavaScript in the page, and returns the result, or that of its promise. */
@@ -234,6 +236,7 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
     },
     waitFor: async (selector, text) => void (await untilOnPage(described(selector, text), `!!${finding(selector, text)}`)),
     waitUntilGone: async (selector, text) => void (await untilOnPage(`${described(selector, text)} to be gone`, `!${finding(selector, text)}`)),
+    waitUntil: async (what, condition) => void (await untilOnPage(what, condition)),
     text: () => evaluate("document.body.innerText"),
     evaluate,
   };

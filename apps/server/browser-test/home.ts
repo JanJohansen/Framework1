@@ -4,6 +4,7 @@ import { createAdministratorCode } from "@f1/core";
 import { connect, type Client } from "@f1/sdk";
 import { startFakeHomeAssistant, type FakeHomeAssistant } from "@f1/home-assistant/fake-home-assistant";
 import { openCoreDb } from "../src/data-folder.ts";
+import { startForDevelopment } from "../src/development.ts";
 import { finishFiles } from "../src/finished-files.ts";
 import { installedPlugins, type PluginPackage } from "../src/installed-plugins.ts";
 import { startServer, type Server } from "../src/server.ts";
@@ -35,9 +36,11 @@ export interface TestHome {
 export interface TestHomeOptions {
   /** In addition to the usual ones. */
   plugins?: readonly PluginPackage[];
+  /** Serves the page with Vite, as `bun run dev` does, instead of the finished one. */
+  isDevelopment?: boolean;
 }
 
-export async function startTestHome({ plugins = [] }: TestHomeOptions = {}): Promise<TestHome> {
+export async function startTestHome({ plugins = [], isDevelopment = false }: TestHomeOptions = {}): Promise<TestHome> {
   const folder = givenFolder ?? (await mkdtemp(`${tmpdir()}/f1-browser-test-`));
   const dataFolder = `${folder}/data`;
   await mkdir(dataFolder, { recursive: true });
@@ -56,10 +59,13 @@ export async function startTestHome({ plugins = [] }: TestHomeOptions = {}): Pro
   process.env.HOME_ASSISTANT_ADDRESS = homeAssistant.address;
   process.env.HOME_ASSISTANT_TOKEN = homeAssistant.token;
 
-  const finished = await finishFiles([...installedPlugins, ...plugins]);
-  const start = (port: number) => startServer({ port, dataFolder, ...finished });
+  // As in `bun run dev`. Otherwise Vite would throw away what it has prepared for the one that a developer may have running.
+  if (isDevelopment) process.env.NODE_ENV = "development";
+  const all = [...installedPlugins, ...plugins];
+  const finished = isDevelopment ? undefined : await finishFiles(all);
+  const start = (port: number) => (finished ? startServer({ port, dataFolder, ...finished }) : startForDevelopment({ port, dataFolder, plugins: all }));
   let server: Server = await start(0);
-  const { address } = server;
+  const { address, hubUrl } = server;
   const pages: Page[] = [];
   let browser: Browser;
   try {
@@ -95,13 +101,12 @@ export async function startTestHome({ plugins = [] }: TestHomeOptions = {}): Pro
       return page;
     },
     connectAdministrator() {
-      const url = address.replace("http", "ws");
-      return connect({ url, name: "test-administrator", secret: "made-up", onWaiting: async (_, enter) => enter(await newCode()) });
+      return connect({ url: hubUrl, name: "test-administrator", secret: "made-up", onWaiting: async (_, enter) => enter(await newCode()) });
     },
     async restart(whileAway) {
       await server.stop();
       await whileAway?.();
-      server = await start(Number(new URL(address).port));
+      server = await start(Number(new URL(hubUrl).port));
     },
     async stop() {
       await browser.close();

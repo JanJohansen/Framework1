@@ -2,25 +2,25 @@
 // Not a part of the design. Switches between the versions, and between light and dark.
 import { ref, watch } from "vue";
 const variant = defineModel<string>({ required: true });
-const names: Record<string, string> = { A: "Docked panels", B: "Top bar and cards" };
+const names: Record<string, string> = { A: "Docked panels", B: "Top bar and cards", C: "Top bar and flat panels" };
 const look = ref("light dark");
 watch(look, () => (document.documentElement.style.colorScheme = look.value));
-const flip = () => (variant.value = variant.value === "A" ? "B" : "A");
+const flip = (step: number) => (variant.value = "ABC"[("ABC".indexOf(variant.value) + step + 3) % 3]!);
 watch(variant, () => {
   const url = new URL(location.href);
   url.searchParams.set("variant", variant.value);
   history.replaceState(null, "", url);
 });
 addEventListener("keydown", ({ key, target }) => {
-  if ((key === "ArrowLeft" || key === "ArrowRight") && target === document.body) flip();
+  if ((key === "ArrowLeft" || key === "ArrowRight") && target === document.body) flip(key === "ArrowLeft" ? -1 : 1);
 });
 </script>
 
 <template>
   <div class="prototype-bar" data-own-look>
-    <button aria-label="Previous version" @click="flip">←</button>
+    <button aria-label="Previous version" @click="flip(-1)">←</button>
     <span>Prototype {{ variant }}: {{ names[variant] }}</span>
-    <button aria-label="Next version" @click="flip">→</button>
+    <button aria-label="Next version" @click="flip(1)">→</button>
     <select v-model="look" aria-label="Light or dark"><option value="light dark">As the device</option><option value="light">Light</option><option value="dark">Dark</option></select>
   </div>
 </template>

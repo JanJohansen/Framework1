@@ -1,7 +1,7 @@
 // PROTOTYPE. Tries the frame in a headless Edge, prints what works, and saves pictures.
 import { mkdirSync } from "node:fs";
-const part = process.argv[2] as "A" | "B" | "styles", copy = Number(process.argv[3] ?? 0); // Each part has a server and a browser of its own, so they can run at once.
-const number = ["A", "B", "styles"].indexOf(part) + 10 * copy;
+const part = process.argv[2] as "A" | "B" | "C" | "styles", copy = Number(process.argv[3] ?? 0); // Each part has a server and a browser of its own, so they can run at once.
+const number = ["A", "B", "C", "styles"].indexOf(part) + 10 * copy;
 const port = 4181 + number, debugPort = 9334 + number;
 const tooLong = setTimeout(() => giveUp("took too long"), 40_000);
 process.env.PORT = String(port);
@@ -84,6 +84,16 @@ for (const variant of part === "styles" ? [] : [part]) {
   const afterCollapse = await count("aside");
   await click(".lamp .name", "Worktop");
   check(`${variant}: a collapsed right panel opens again when the view asks for it`, afterCollapse === 1 && (await count("aside")) === 2);
+  if (variant === "C") {
+    const navigation = () => evaluate(`document.querySelector("nav").offsetWidth`);
+    const wide = await navigation();
+    await click(".names");
+    check("C: hiding the names makes the navigation narrower", (await navigation()) < wide && (await evaluate(`document.querySelector("nav .label").offsetWidth`)) <= 1, `${wide} to ${await navigation()}`);
+    check("C: an entry without its name still tells it", (await evaluate(`document.querySelector("nav a").title`)) === "Explorer");
+    await picture("C-lamps-without-names");
+    await click(".names");
+    check("C: the names come back", (await navigation()) === wide);
+  }
   await click("nav a", "Admin");
   check(`${variant}: a view without panels has neither panels nor their buttons`, (await count("aside")) === 0 && (await count(".panel-button")) === 0);
   await picture(`${variant}-admin`);

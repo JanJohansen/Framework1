@@ -5,6 +5,7 @@ import { startTestHub, type TestHub } from "@f1/test-hub";
 import { computed, defineComponent, h, nextTick, ref, type Component } from "vue";
 import { expectError, settle } from "./helpers.ts";
 import { startRelay, type Relay } from "./relay.ts";
+import { loadSeparateSdk } from "./separate-sdk.ts";
 import { createTestApp, textOf } from "./vue-renderer.ts";
 
 const on = "hue/reading:outputs.on";
@@ -178,4 +179,34 @@ test("a component can show whether there is a connection", async () => {
   while (page.connection === "connected") await Bun.sleep(1);
   await nextTick();
   expect(text()).toBe("connecting");
+});
+
+test("two plugins with a copy of the SDK each share the connection of the page", async () => {
+  const copies = await Promise.all([loadSeparateSdk(), loadSeparateSdk()]);
+  expect(copies[0].useF1).not.toBe(copies[1].useF1);
+  const shown = ref([true, true]);
+  const plugins = copies.map((sdk) =>
+    defineComponent({
+      setup() {
+        const f1 = sdk.useF1();
+        const value = f1.subscribe("hue/reading:outputs.on.value");
+        return () => h("p", `is ${value.data}, ${f1.connection}. `);
+      },
+    }),
+  );
+  const { text } = mount(() => plugins.filter((_plugin, index) => shown.value[index]).map((plugin) => h(plugin)));
+  await settlePage();
+  expect(text()).toBe("is false, connected. is false, connected. ");
+  expect(hub.subscriptions(`${on}.value`).clients).toBe(1);
+
+  shown.value = [false, true];
+  await settlePage();
+  expect(hub.subscriptions(`${on}.value`).clients).toBe(1);
+  lamp.patch({ outputs: { on: { value: true } } });
+  await settlePage();
+  expect(text()).toBe("is true, connected. ");
+
+  shown.value = [false, false];
+  await settlePage();
+  expect(hub.subscriptions(`${on}.value`).clients).toBe(0);
 });

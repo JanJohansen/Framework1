@@ -1,13 +1,21 @@
-import { getCurrentInstance, inject, onScopeDispose, shallowRef, type App, type InjectionKey } from "vue";
+import { getCurrentInstance, inject, onScopeDispose, shallowRef, type App } from "vue";
 import type { Client } from "./client.ts";
 import type { Scope } from "./scope.ts";
 import type { Subscription } from "./subscriptions.ts";
 
-const clientKey: InjectionKey<Client> = Symbol("f1");
+export { NavigationTemplate, ViewTemplate } from "./frame-templates.ts";
+export { defineTemplate, provideTemplate, TemplateSlot, type SlotData, type Template } from "./templates.ts";
 
-/** Gives the components of an app the client of the page, which they get with `useF1`. */
+/**
+ * Where the page puts its connection. Each plugin on the page contains its own copy of this code, perhaps of
+ * another version, and must find the connection too. The name must therefore stay the same, and so must the interface of
+ * what is there: only plain data and functions.
+ */
+const connectionPlace = "f1:connection@1";
+
+/** Gives the components of an app the client of the page, which they get with `useF1`, also from another copy of the SDK. */
 export function provideF1(app: App<any>, client: Client): void {
-  app.provide(clientKey, client);
+  app.provide(connectionPlace, client);
 }
 
 /**
@@ -19,7 +27,7 @@ export function useF1(): Scope {
   if (!getCurrentInstance()) {
     throw new Error("useF1 must be called directly in setup of a component, and not later, such as after an await or in a function that handles a click");
   }
-  const client = inject(clientKey, undefined);
+  const client = inject<Client | undefined>(connectionPlace, undefined);
   if (!client) throw new Error("useF1 found no connection. Call provideF1(app, await connect()) before the app is mounted");
   const scope = client.scope();
   onScopeDispose(scope.close);

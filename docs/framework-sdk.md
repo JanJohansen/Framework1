@@ -235,16 +235,33 @@ app.mount("#app");
 
 ### Templates
 
-A [template](architecture.md#when-one-plugin-builds-on-another) is a component with a name, a version and named slots. The SDK has a function that defines one, and the [four templates of the main frame](main-frame.md#four-templates).
+A [template](architecture.md#when-one-plugin-builds-on-another) is a component with a name, a version and named slots. The SDK has a function that defines one, and the [four templates of the main frame](main-frame.md#four-templates). `NavigationTemplate` and `ViewTemplate` are built so far.
+
+```ts
+import { defineTemplate, provideTemplate } from "@f1/sdk/vue";
+
+/** In the flow SDK. The types say which properties the template has, and what each slot gets. */
+export const NodeTemplate = defineTemplate<{ title?: string }, { heading: { selected: boolean }; body: {} }>("flow.node@1");
+
+/** In the page. FlowNode is an ordinary component. */
+provideTemplate(app, NodeTemplate, FlowNode);
+```
+
+```vue
+<!-- FlowNode.vue -->
+<TemplateSlot as="header" :content="$slots.heading" :data="{ selected }">{{ title }}</TemplateSlot>
+```
 
 - **A plugin fills the slots with ordinary Vue code.** The page, or the plugin that owns the template, provides what is around them.
-- **A slot can be left out, filled, or filled with nothing.** The SDK contains the component that tells the last two apart, which every template must use.
+- **A slot can be left out, filled, or filled with nothing.** `TemplateSlot` tells the last two apart, which `<slot>` cannot, so every template must use it. What is inside it is the default. When the slot is filled with nothing, the element in `as` is gone too.
 - **A template that nobody provides** shows a short text, and does not fail.
+- **The plugin and the page meet through the name**, since each has its own copy of the SDK. A name without a version is refused.
+- **The editor knows the slots and properties.** What it must refuse is in `apps/web/test/TemplatesCheck.vue`, which `bun run check` checks.
 - **A view gets the rest of the web address** as a property, and changes it with a function of the SDK. The address is `#/<plugin>/<rest>`, and the rest can be the ID of an object, slashes included.
 
 ### One connection for all plugins on a page
 
-Each plugin's UI contains its own copy of the SDK. If each copy made a connection, two plugins that show the same lamp would cause two subscriptions. The page therefore makes the connection and puts it in a fixed place, where every copy finds it.
+Each plugin's UI contains its own copy of the SDK. If each copy made a connection, two plugins that show the same lamp would cause two subscriptions. The page therefore makes the connection and `provideF1` puts it in a fixed place in the Vue app, where `useF1` of every copy finds it.
 
 - Only plain data and functions pass between the connection and a scope. A plugin in the [fallback](architecture.md#developing-and-deploying-plugins-separately), with its own version of Vue, can therefore use it too.
 - This makes it one more thing that must stay stable between versions, like the protocol.

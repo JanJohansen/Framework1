@@ -4,7 +4,7 @@ import type { Scope } from "./scope.ts";
 import type { Subscription } from "./subscriptions.ts";
 
 export { definePluginUi, NavigationTemplate, provideViewPath, useViewPath, ViewTemplate, type ChangeViewPath, type PluginUi } from "./frame-templates.ts";
-export { defineTemplate, provideTemplate, TemplateSlot, type SlotData, type Template } from "./templates.ts";
+export { defineTemplate, isFilled, provideTemplate, TemplateSlot, type SlotData, type Template } from "./templates.ts";
 
 /**
  * Where the page puts its connection. Each plugin on the page contains its own copy of this code, perhaps of

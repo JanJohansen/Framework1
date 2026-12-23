@@ -1,4 +1,4 @@
-import type { ComputedRef, InjectionKey, Ref } from "vue";
+import type { ComputedRef, InjectionKey, Ref, ShallowRef } from "vue";
 
 /** What the parts of the frame have in common. `App` provides it. Plugins never see it. */
 export interface Frame {
@@ -9,7 +9,13 @@ export interface Frame {
   /** What the plugins call their entries and views, by the names of the plugins. They are known only when they have been drawn. */
   readonly navigationTitles: Map<string, string>;
   readonly viewTitles: Map<string, string>;
+  /** Where the open view puts what it shows in the top bar and in the footer. They are there as soon as the frame has been drawn. */
+  readonly placeBeforeTitle: Place;
+  readonly placeAfterTitle: Place;
+  readonly placeInFooter: Place;
 }
+
+type Place = Readonly<ShallowRef<HTMLElement | null>>;
 
 export const frameKey: InjectionKey<Frame> = Symbol("frame");
 

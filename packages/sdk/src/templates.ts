@@ -74,6 +74,16 @@ export const TemplateSlot = defineComponent({
   },
 });
 
+/**
+ * Whether a slot has any content, for a template with something that exists only while it has, such as a panel with a button. Call it in the
+ * Vue template or in a render function, so that it is asked again when the content changes:
+ *
+ *     <PanelButton v-if="isFilled($slots.right)" />
+ */
+export function isFilled(content: ((data: any) => VNode[]) | undefined, data: object = {}): boolean {
+  return content !== undefined && !isNothing(content(data));
+}
+
 /** A `v-if` that is not shown leaves a comment, and a `v-for` without any rows an empty fragment. */
 function isNothing(nodes: readonly VNode[]): boolean {
   return nodes.every(

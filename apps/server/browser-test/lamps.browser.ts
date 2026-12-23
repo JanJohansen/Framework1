@@ -22,6 +22,35 @@ test("the lamps are listed by room, with what they report", async () => {
   await page.waitFor("li.off", "Reading lamp");
 });
 
+/** What the left panel says about each room. */
+const roomsOnTheLeft = (): Promise<string[]> => page.evaluate(`[...document.querySelectorAll("aside.left button")].map((button) => button.innerText.replace(/\\s+/g, " ").trim())`);
+/** The names of the lamps that are listed. */
+const listed = (): Promise<string[]> => page.evaluate(`[...document.querySelectorAll("section .name")].map((name) => name.textContent.trim())`);
+
+test("the left panel selects a room, and says how many lamps are on", async () => {
+  expect(await roomsOnTheLeft()).toEqual(["All rooms 1 on", "Kitchen 1 on", "Living room 0 on"]);
+  await page.waitFor("footer", "All rooms");
+  await page.click("aside.left button", "Living room");
+  await page.waitUntilGone("section", "Ceiling");
+  expect(await listed()).toEqual(["Reading lamp"]);
+  await page.waitFor("footer", "Living room");
+  expect(await page.evaluate(`document.querySelector("aside.left [aria-pressed=true]").innerText`)).toContain("Living room");
+  await page.click("aside.left button", "All rooms");
+  await page.waitFor("section", "Ceiling");
+  expect(await listed()).toEqual(["Ceiling", "Reading lamp"]);
+});
+
+test("the toolbar hides the lamps that are off, also in a room", async () => {
+  await page.choose("header select", "Only those that are on");
+  await page.waitUntilGone("section", "Reading lamp");
+  expect(await listed()).toEqual(["Ceiling"]);
+  await page.click("aside.left button", "Living room");
+  await page.waitFor("main", "No lamps are on");
+  await page.click("aside.left button", "All rooms");
+  await page.choose("header select", "All lamps");
+  await page.waitFor("section", "Reading lamp");
+});
+
 test("the lamps are a plugin with its own styles, and share the only copy of Vue with the page", async () => {
   const scripts = await page.evaluate(`performance.getEntriesByType("resource").map(({ name }) => new URL(name).pathname).filter((path) => path.endsWith(".js")).sort()`);
   expect(scripts).toEqual([expect.stringMatching(/^\/assets\/index-.+/), expect.stringMatching(/^\/assets\/vue-[\d.]+\.js$/), expect.stringMatching(/^\/plugins\/lamps\/.+/)]);

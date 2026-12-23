@@ -89,7 +89,9 @@ A plugin fills up to four templates. It can leave out any of them, so a plugin w
 - **A panel exists while its slot is filled.** A view without panels has no buttons for them either.
 - **A view can open a panel itself**, with `v-model:right-open`. Selecting a lamp then shows it, also if the user has collapsed the panel.
 - **`edge-to-edge`** removes the space around the content, for a view such as the flow editor.
-- **On a phone**, the navigation is at the bottom, a panel covers the view, and the toolbar has a line of its own.
+- **On a phone**, the navigation is at the bottom, a panel covers the view, and the toolbar has a line of its own. Panels are closed there when a view is opened, and opening one closes the other.
+- **The edge of a panel** is dragged, or moved with the arrow keys. A double click gives the usual size, and Enter collapses the panel.
+- **The browser remembers** the size of each panel for each view, and whether it is open. When the view decides that itself, only the size is remembered.
 
 ## Common look
 

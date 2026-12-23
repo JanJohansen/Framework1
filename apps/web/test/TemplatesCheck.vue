@@ -3,9 +3,11 @@ Not a test that runs. `bun run check` fails if one of the lines marked with `@vu
 one is refused. It shows that the editor knows the properties and slots of a template.
 -->
 <script setup lang="ts">
+import { ref } from "vue";
 import { defineTemplate, NavigationTemplate, TemplateSlot, ViewTemplate } from "@f1/sdk/vue";
 
 const NodeTemplate = defineTemplate<{ title?: string; isWide?: boolean }, { heading: { selected: boolean }; default: {} }>("flow.node@1");
+const rightOpen = ref(false);
 const expectText = (text: string) => text;
 </script>
 
@@ -15,6 +17,13 @@ const expectText = (text: string) => text;
     <template #badge>3</template>
   </NavigationTemplate>
   <ViewTemplate title="Lamps">A list</ViewTemplate>
+  <ViewTemplate v-model:right-open="rightOpen" title="Lamps" left-title="Rooms" edge-to-edge>
+    <template #left>Rooms</template>
+    <template #toolbar>Buttons</template>
+    A list
+    <template v-if="rightOpen" #right>Details</template>
+    <template #footer>All rooms</template>
+  </ViewTemplate>
   <NodeTemplate is-wide>
     <template #heading="{ selected }">{{ selected ? "Selected" : "" }}</template>
     Body
@@ -25,6 +34,8 @@ const expectText = (text: string) => text;
   <NavigationTemplate />
   <!-- @vue-expect-error: the title is a text -->
   <ViewTemplate :title="5">A list</ViewTemplate>
+  <!-- @vue-expect-error: it is open or not -->
+  <ViewTemplate title="Lamps" :right-open="5">A list</ViewTemplate>
   <NavigationTemplate title="Lamps">
     <!-- @vue-expect-error: there is no such slot -->
     <template #bagde>3</template>

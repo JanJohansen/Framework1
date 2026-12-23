@@ -33,8 +33,32 @@ export const NavigationTemplate = defineTemplate<
   }
 >("f1.navigation@1");
 
-/** What the main frame shows when the user has selected the entry of the plugin. */
-export const ViewTemplate = defineTemplate<{ title: string }, { default: {} }>("f1.view@1");
+/**
+ * What the main frame shows when the user has selected the entry of the plugin. A panel, and the button that shows and hides it, exist while
+ * its slot has content. The user decides whether it is open, unless the view does so with `v-model:left-open` or `v-model:right-open`.
+ */
+export const ViewTemplate = defineTemplate<
+  {
+    title: string;
+    leftTitle?: string;
+    rightTitle?: string;
+    /** Leaves out the space around the content, for a view such as the flow editor. */
+    edgeToEdge?: boolean;
+    leftOpen?: boolean;
+    rightOpen?: boolean;
+    "onUpdate:leftOpen"?: (open: boolean) => void;
+    "onUpdate:rightOpen"?: (open: boolean) => void;
+  },
+  {
+    left: {};
+    /** In the top bar. */
+    toolbar: {};
+    default: {};
+    right: {};
+    /** At the right end of the footer. */
+    footer: {};
+  }
+>("f1.view@1");
 
 /** Changes the part of the web address that belongs to the view. Without a path, the view is shown as when it was chosen in the navigation. */
 export type ChangeViewPath = (path?: string) => void;

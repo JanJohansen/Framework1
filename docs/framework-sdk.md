@@ -254,6 +254,7 @@ provideTemplate(app, NodeTemplate, FlowNode);
 
 - **A plugin fills the slots with ordinary Vue code.** The page, or the plugin that owns the template, provides what is around them.
 - **A slot can be left out, filled, or filled with nothing.** `TemplateSlot` tells the last two apart, which `<slot>` cannot, so every template must use it. What is inside it is the default. When the slot is filled with nothing, the element in `as` is gone too.
+- **`isFilled($slots.right)`** tells whether a slot has any content, for something that exists only while it has, such as a panel with a button.
 - **A template that nobody provides** shows a short text, and does not fail.
 - **The plugin and the page meet through the name**, since each has its own copy of the SDK. A name without a version is refused.
 - **The editor knows the slots and properties.** What it must refuse is in `apps/web/test/TemplatesCheck.vue`, which `bun run check` checks.

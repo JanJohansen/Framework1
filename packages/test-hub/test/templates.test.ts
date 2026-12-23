@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { defineTemplate, NavigationTemplate, provideTemplate, provideViewPath, TemplateSlot, useViewPath, ViewTemplate } from "@f1/sdk/vue";
+import { defineTemplate, isFilled, NavigationTemplate, provideTemplate, provideViewPath, TemplateSlot, useViewPath, ViewTemplate } from "@f1/sdk/vue";
 import { defineComponent, h, nextTick, ref, type Component } from "vue";
 import { loadSeparateSdk } from "./separate-sdk.ts";
 import { createTestApp, textOf, type TestNode } from "./vue-renderer.ts";
@@ -66,6 +66,16 @@ test("a slot that is filled with nothing is empty, and its element is gone", asy
   isShown.value = false;
   await nextTick();
   expect(text().trim()).toBe("");
+});
+
+test("a template can ask whether a slot has any content", async () => {
+  const isShown = ref(false);
+  const Panel = defineComponent((_, { slots }) => () => `${isFilled(slots.heading, { selected: true })} ${isFilled(slots.body)}`);
+  const { text } = mount(() => h(NodeTemplate, null, { heading: ({ selected }: { selected: boolean }) => (selected && isShown.value ? "Heading" : null) }), Panel);
+  expect(text()).toBe("false false");
+  isShown.value = true;
+  await nextTick();
+  expect(text()).toBe("true false");
 });
 
 test("a slot can be filled later, and left out again", async () => {

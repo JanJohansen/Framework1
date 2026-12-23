@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** The main frame: the top bar, the navigation, the view that is open, and the footer. It works also if every plugin fails. */
-import { computed, provide, shallowReactive, watch, watchEffect, watchPostEffect } from "vue";
+import { computed, provide, shallowReactive, useTemplateRef, watch, watchEffect, watchPostEffect } from "vue";
 import { provideViewPath, useF1 } from "@f1/sdk/vue";
 import ColourChoice from "./ColourChoice.vue";
 import ConnectionStatus from "./ConnectionStatus.vue";
@@ -33,7 +33,10 @@ const shownTitle = computed(() => shown.value && (viewTitles.get(shown.value.nam
 const pathProperty = computed(() => (address.value?.path === undefined ? {} : { path: address.value.path }));
 const outdated = computed(() => uis.value.filter(({ isOutdated }) => isOutdated).map(({ title }) => title));
 
-provide(frameKey, { current, showsNames, navigationTitles, viewTitles });
+const placeBeforeTitle = useTemplateRef("before-title");
+const placeAfterTitle = useTemplateRef("after-title");
+const placeInFooter = useTemplateRef("in-footer");
+provide(frameKey, { current, showsNames, navigationTitles, viewTitles, placeBeforeTitle, placeAfterTitle, placeInFooter });
 provideViewPath((path) => current.value !== undefined && open(current.value, path));
 
 // An address that says what to show is never changed, also when it cannot be shown right now. The plugin may return.
@@ -53,7 +56,9 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? "Framework1
   <div class="frame" :class="{ compact: !showsNames }">
     <header>
       <strong class="brand">F1</strong>
+      <span ref="before-title" class="of-view" />
       <h1>{{ shownTitle }}</h1>
+      <span ref="after-title" class="of-view" />
       <div class="tools"><ColourChoice /></div>
     </header>
     <nav aria-label="Views">
@@ -73,14 +78,19 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? "Framework1
     </nav>
     <main>
       <p v-if="outdated.length > 0" class="notice" role="status">There is a new version of {{ outdated.join(" and ") }}. Reload the page to use it.</p>
-      <PluginPlace v-if="shown" :key="shown.name" :plugin="shown.name" :title="shown.title" :problem="shown.problem">
-        <component :is="shown.ui.view" v-if="shown.ui?.view" v-bind="pathProperty" />
-      </PluginPlace>
+      <div v-if="shown" class="shown">
+        <PluginPlace :key="shown.name" :plugin="shown.name" :title="shown.title" :problem="shown.problem">
+          <component :is="shown.ui.view" v-if="shown.ui?.view" v-bind="pathProperty" />
+        </PluginPlace>
+      </div>
       <p v-else-if="!isLoaded" class="nothing">Loading …</p>
       <p v-else-if="withView.length === 0" class="nothing">No installed plugin has anything to show.</p>
       <p v-else class="nothing">There is no view called “{{ current }}” right now. Its plugin may be disabled. Choose another one in the navigation.</p>
     </main>
-    <footer><ConnectionStatus /></footer>
+    <footer>
+      <ConnectionStatus />
+      <span ref="in-footer" class="in-footer" />
+    </footer>
   </div>
 </template>
 
@@ -132,6 +142,11 @@ h1 {
   display: flex;
 }
 
+/* What the view puts there lies directly in the top bar. */
+.of-view {
+  display: contents;
+}
+
 nav {
   display: flex;
   flex-direction: column;
@@ -167,10 +182,18 @@ nav {
 main {
   background: var(--f1-surface);
   border-radius: 0.9rem 0 0 0.9rem;
+  display: flex;
+  flex-direction: column;
   grid-area: view;
   min-width: 0;
-  overflow: auto;
+  overflow: hidden;
   position: relative;
+}
+
+.shown {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
 }
 
 .nothing {
@@ -184,9 +207,6 @@ main {
   color: var(--f1-warning);
   margin: 0;
   padding: 0.5rem 1rem;
-  position: sticky;
-  top: 0;
-  z-index: 1;
 }
 
 footer {
@@ -200,19 +220,28 @@ footer {
   padding: 0 0.75rem;
 }
 
+.in-footer {
+  margin-left: auto;
+}
+
 @media (max-width: 700px) {
   .frame,
   .compact {
     grid-template:
-      "top" 2.75rem
+      "top" auto
       "view" minmax(0, 1fr)
       "footer" auto
       "navigation" auto / minmax(0, 1fr);
   }
 
+  header {
+    flex-wrap: wrap;
+    padding-left: 0.6rem;
+  }
+
   .brand,
   .compact .brand {
-    width: 2.5rem;
+    width: auto;
   }
 
   nav,

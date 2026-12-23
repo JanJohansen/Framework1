@@ -53,6 +53,11 @@ export interface Page {
   click(selector: string, text?: string): Promise<void>;
   /** Clicks a text field, and types instead of what it had. */
   type(selector: string, text: string): Promise<void>;
+  /** Holds the mouse button down on something, moves the mouse sideways, and lets go. In pixels, and negative to the left. */
+  drag(selector: string, distance: number): Promise<void>;
+  doubleClick(selector: string): Promise<void>;
+  /** Chooses in a list, by a part of the text. */
+  choose(selector: string, text: string): Promise<void>;
   /** Presses a key for what has the focus. */
   press(key: Key): Promise<void>;
   /** In pixels. */
@@ -232,9 +237,10 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
 
   const described = (selector: string, text?: string) => (text === undefined ? selector : `${selector} with "${text}"`);
 
-  async function clickOn(selector: string, text?: string) {
+  /** The middle of something that can be clicked. */
+  function pointOn(selector: string, text?: string): Promise<{ x: number; y: number }> {
     // Found again after it has been scrolled to. What is in front of it would get the click of a user.
-    const point = await untilOnPage(
+    return untilOnPage(
       `${described(selector, text)} to be clicked`,
       `(() => {
         const found = ${finding(selector, text)};
@@ -245,7 +251,10 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
         return atPoint && (found.contains(atPoint) || atPoint.contains(found)) && !found.disabled ? point : undefined;
       })()`,
     );
-    const mouse = { ...point, button: "left", clickCount: 1 };
+  }
+
+  async function clickOn(selector: string, text?: string, clickCount = 1) {
+    const mouse = { ...(await pointOn(selector, text)), button: "left", clickCount };
     await send("Input.dispatchMouseEvent", { ...mouse, type: "mousePressed" });
     await send("Input.dispatchMouseEvent", { ...mouse, type: "mouseReleased" });
   }
@@ -254,7 +263,26 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
     problems,
     goTo: (address) => load("Page.navigate", { url: address }),
     reload: () => load("Page.reload"),
-    click: clickOn,
+    click: (selector, text) => clickOn(selector, text),
+    async choose(selector, text) {
+      await untilOnPage(described(selector), `!!${finding(selector)}`);
+      // The browser draws the open list outside the page, where the mouse of a test cannot reach it.
+      await evaluate(`(() => {
+        const list = ${finding(selector)};
+        list.selectedIndex = [...list.options].findIndex((option) => option.text.includes(${JSON.stringify(text)}));
+        list.dispatchEvent(new Event("change", { bubbles: true }));
+      })()`);
+    },
+    async doubleClick(selector) {
+      await clickOn(selector);
+      await clickOn(selector, undefined, 2);
+    },
+    async drag(selector, distance) {
+      const { x, y } = await pointOn(selector);
+      await send("Input.dispatchMouseEvent", { x, y, button: "left", clickCount: 1, type: "mousePressed" });
+      for (const part of [0.25, 0.5, 0.75, 1]) await send("Input.dispatchMouseEvent", { x: x + distance * part, y, button: "left", buttons: 1, type: "mouseMoved" });
+      await send("Input.dispatchMouseEvent", { x: x + distance, y, button: "left", clickCount: 1, type: "mouseReleased" });
+    },
     async type(selector, text) {
       await clickOn(selector);
       await evaluate("document.activeElement.select()");

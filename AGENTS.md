@@ -29,7 +29,8 @@ Use English everywhere: chat replies, code, comments, docs and commit messages.
 The user makes the decisions, and you run the process. [docs/workflow.md](docs/workflow.md) describes it in full.
 
 - Start a session by reading the plan and the open questions in `docs/architecture.md`. Say which step the project is at and what you suggest doing next.
-- Ask before moving to the next step, committing, pushing, publishing, adding a dependency or choosing a tool.
+- Commit each finished piece of work without asking, on a branch and never directly on `main`.
+- Ask before moving to the next step, merging into `main`, pushing, publishing, adding a dependency or choosing a tool.
 - Record decisions as they are made, and keep the current step in the plan up to date.
 
 ### Design before code
@@ -43,6 +44,7 @@ Before implementing a new package, protocol or public interface, agree on the de
 ### Test-first
 
 - Start every feature and bug fix with a failing test, then make it pass. Run tests with `bun test`.
+- Tests are in a `test` folder next to the package's `source` folder.
 - Work is done when the tests and the type check pass. If you could not run them, say so.
 
 ## Skills

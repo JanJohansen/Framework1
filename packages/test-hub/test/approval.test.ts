@@ -116,8 +116,9 @@ test("an administrator code may be written with small letters and without the hy
 test("an administrator code expires after 10 minutes", async () => {
   const { enterAdministratorCode, connected } = await startWaiting("browser-1");
   const minutes = 60_000;
-  const start = Date.now();
   const tooOld = await hub.createAdministratorCode();
+  // Not before the code is made, which can take a millisecond. The code would then still be valid.
+  const start = Date.now();
   setSystemTime(start + 10 * minutes);
   await expectError(enterAdministratorCode(tooOld), "not-allowed");
 

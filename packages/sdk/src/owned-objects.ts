@@ -1,10 +1,12 @@
-import { applyPatch, F1Error, isRecord, outputIn, parseAddress, type PlainRecord } from "@f1/protocol";
+import { applyPatch, F1Error, isRecord, outputIn, parseAddress, readPath, type PlainRecord } from "@f1/protocol";
 
 /** Starts producing the data of an output. What it returns stops it again. */
 export type WhileNeeded = () => (() => void) | void;
 
 /** What the SDK remembers about an object that this client has announced. */
 interface Owned {
+  /** Everything the author has said about it, so that it can be announced again. */
+  latest: unknown;
   whileNeeded: Record<string, WhileNeeded | undefined>;
   /** The outputs that the hub has asked for. */
   needed: Set<string>;
@@ -28,12 +30,14 @@ export interface OwnedObjects {
   /** `undefined` when everything was held back. */
   patch<Data extends object>(id: string, changes: Data): Data | undefined;
   remove(id: string): void;
+  /** All objects as they are now, by ID, to be announced again. The hub has not asked for anything yet. */
+  all(): [id: string, object: PlainRecord][];
   isNeeded(id: string, output: string): boolean;
   /** The hub needs the output. Returns the latest value of an on-demand state, and `null` for an event. */
   start(address: string): unknown;
   /** The hub no longer needs the output. */
   stop(address: string): void;
-  /** Nobody can be reached any longer. */
+  /** The hub is gone, and needs nothing until it asks again. */
   stopAll(): void;
 }
 
@@ -82,7 +86,8 @@ export function createOwnedObjects(): OwnedObjects {
     announce(id, object, whileNeeded) {
       const previous = objects.get(id);
       if (previous) stopProducing(previous);
-      const owned: Owned = { whileNeeded, needed: previous?.needed ?? new Set(), running: new Map(), onDemand: new Map() };
+      const latest = withChanges(undefined, object);
+      const owned: Owned = { latest, whileNeeded, needed: previous?.needed ?? new Set(), running: new Map(), onDemand: new Map() };
       objects.set(id, owned);
       return holdBack(owned, object);
     },
@@ -93,6 +98,7 @@ export function createOwnedObjects(): OwnedObjects {
     patch(id, changes) {
       const owned = objects.get(id);
       if (!owned) return changes;
+      owned.latest = withChanges(owned.latest, changes);
       const toSend = holdBack(owned, changes);
       const isHeldBack = Object.keys(changes).every((part) => part === "outputs") && "outputs" in toSend && isEmpty(toSend.outputs);
       return isHeldBack && !isEmpty((changes as PlainRecord).outputs) ? undefined : toSend;
@@ -102,6 +108,7 @@ export function createOwnedObjects(): OwnedObjects {
       objects.delete(id);
       if (owned) stopProducing(owned);
     },
+    all: () => [...objects].map(([id, { latest }]) => [id, withoutOnDemandValues(latest)]),
     isNeeded: (id, output) => objects.get(id)?.needed.has(output) ?? false,
     start(address) {
       const { id, path } = parseAddress(address);
@@ -130,6 +137,34 @@ export function createOwnedObjects(): OwnedObjects {
       }
     },
   };
+}
+
+/** The object after the author has changed it. It is a copy, since the author may change the data afterwards. */
+function withChanges(object: unknown, changes: object): unknown {
+  const patch = JSON.parse(JSON.stringify(changes)) as PlainRecord;
+  if (!isRecord(patch.outputs)) return applyPatch(object, patch);
+  const outputs = Object.entries(patch.outputs).map(([name, output]) => [name, withOwnTime(readPath(object, ["outputs", name]), output)]);
+  return applyPatch(object, { ...patch, outputs: Object.fromEntries(outputs) });
+}
+
+/** A new value does not have the time of the one before, and an older one does not replace it. */
+function withOwnTime(current: unknown, output: unknown): unknown {
+  if (!isRecord(output) || output.value === undefined) return output;
+  const { value, ts, ...rest } = output;
+  if (ts === undefined) return { ...output, ts: null };
+  const isOlder = isRecord(current) && typeof current.ts === "number" && typeof ts === "number" && ts < current.ts;
+  return isOlder ? rest : output;
+}
+
+function withoutOnDemandValues(object: unknown): PlainRecord {
+  const { outputs, ...others } = object as PlainRecord;
+  if (!isRecord(outputs)) return others;
+  const toSend = Object.entries(outputs).map(([name, output]) => {
+    if (!isRecord(output) || output.onDemand !== true) return [name, output];
+    const { value, ts, ...rest } = output;
+    return [name, rest];
+  });
+  return { ...others, outputs: Object.fromEntries(toSend) };
 }
 
 /** The timestamp says when the value was measured, since it may be sent much later. */

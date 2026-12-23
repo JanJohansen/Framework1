@@ -28,8 +28,8 @@ export interface OwnerRequests<Owner> {
   /** The owner is about to give the whole value, so the next one replaces it and is not merged into it. */
   forgetHeld(id: string, output: string): void;
   isAsked(id: string, output: string): boolean;
-  /** The connection of the owner has ended. */
-  ownerGone(owner: Owner): Promise<void>;
+  /** The connection of the owner has ended. Returns the IDs of the objects it owned. */
+  ownerGone(owner: Owner): Promise<string[]>;
 }
 
 type DescribedOutputs = Record<string, OutputDefinition>;
@@ -135,14 +135,14 @@ export function createOwnerRequests<Owner>(messages: OwnerMessages<Owner>): Owne
     isAsked: (id, output) => objects.get(id)?.has(output) ?? false,
 
     async ownerGone(gone) {
-      for (const [id, owner] of [...owners]) {
-        if (owner === gone) owners.delete(id);
-      }
+      const owned = [...owners].filter(([, owner]) => owner === gone).map(([id]) => id);
+      for (const id of owned) owners.delete(id);
       for (const [id, outputs] of [...objects]) {
         for (const [output, asked] of [...outputs]) {
           if (asked.owner === gone) await forget(id, output, asked);
         }
       }
+      return owned;
     },
   };
 }

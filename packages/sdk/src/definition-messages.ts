@@ -9,6 +9,8 @@ import type { ObjectDefinition, TypeReference, ValueTypeDefinition, ValueTypeRef
 export interface DefinitionMessages {
   typeNames(types: readonly TypeReference[]): string[];
   definition(definition: ObjectDefinition): Definition;
+  /** For a hub that may not know them, since it may have been restarted. */
+  sendAgain(): void;
 }
 
 /** `send` is called with the address and the data of each type that F1 has not got yet. */
@@ -50,6 +52,9 @@ export function createDefinitionMessages(send: (address: string, data: object) =
 
   return {
     definition,
+    sendAgain() {
+      for (const [address, text] of sent) send(address, JSON.parse(text));
+    },
     typeNames(types) {
       return types.map((type) => {
         if (typeof type === "string") return type;

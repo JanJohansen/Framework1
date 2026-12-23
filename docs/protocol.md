@@ -182,7 +182,7 @@ f1.patch("hue/lamp-3", { outputs: { error: { value: [] } } });   // solved
 
 ## When a connection is lost
 
-A client starts again from the beginning: it announces its objects, subscribes again and gets the current values. The server does not remember what the client missed. Missed events can be read from the [history](core-db.md#history) if they are recorded.
+A client starts again from the beginning: it announces its objects, subscribes again and gets the current values. The client library tries at once, then after 1, 2 and 4 seconds, and then every 5 seconds. The server does not remember what the client missed. Missed events can be read from the [history](core-db.md#history) if they are recorded.
 
 While there is no connection, the client library keeps up to 1,000 values and events and sends them afterwards with their original time. They go into the history if they are recorded. An event older than 10 seconds does not trigger links, so that an old press of a doorbell does not start anything.
 
@@ -190,7 +190,7 @@ While there is no connection, the client library keeps up to 1,000 values and ev
 
 - The hub sends a WebSocket ping to every client every 10 seconds, and disconnects it after 30 seconds without an answer. A plugin that hangs is not noticed in any other way.
 - F1 restarts the plugins it has started itself, and first stops one that hangs. It restarts at once, then after 1, 2 and 4 seconds and so on, up to once a minute. The reason is shown in the `error` output of the plugin's object.
-- Objects are marked offline after 2 seconds, so that a quick restart is not visible. Calls fail immediately in the meantime.
+- Objects are marked offline after 2 seconds, so that a quick restart is not visible. This also applies to an object that the owner does not announce when it returns. Calls fail immediately in the meantime.
 
 ### Devices that sleep
 

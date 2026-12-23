@@ -1,4 +1,4 @@
-import { createAdministratorCode, startHub, type SubscriptionCount } from "@f1/core";
+import { createAdministratorCode, startHub, type HubTimes, type SubscriptionCount } from "@f1/core";
 import { createCoreDb } from "@f1/core-db";
 import { connect, type Client, type ConnectOptions } from "@f1/sdk";
 
@@ -27,12 +27,14 @@ export interface TestHubOptions {
   approveAll?: boolean;
   /** The SQLite file with the saved data. A test hub that is started later with the same file continues from it. */
   file?: string;
+  /** Shorter times than in daily use, so that a test does not have to wait for the real ones. */
+  times?: Partial<HubTimes>;
 }
 
 /** Starts the real hub and Core DB. Unless the options say otherwise, everything is in memory and every client is approved. */
-export async function startTestHub({ approveAll = true, file }: TestHubOptions = {}): Promise<TestHub> {
+export async function startTestHub({ approveAll = true, file, times }: TestHubOptions = {}): Promise<TestHub> {
   const coreDb = createCoreDb({ file });
-  const hub = startHub({ coreDb, port: 0, approveAll });
+  const hub = startHub({ coreDb, port: 0, approveAll, times });
   const clients: Client[] = [];
 
   return {

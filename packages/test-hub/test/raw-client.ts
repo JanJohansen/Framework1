@@ -34,9 +34,9 @@ export async function openRawClient(url: string): Promise<RawClient> {
   };
 }
 
-export async function connectRawClient(url: string, name: string): Promise<RawClient> {
+export async function connectRawClient(url: string, name: string, secret?: string): Promise<RawClient> {
   const client = await openRawClient(url);
-  client.send({ op: "hello", protocol: [1], name });
+  client.send({ op: "hello", protocol: [1], name, secret });
   await client.next();
   return client;
 }

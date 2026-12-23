@@ -265,7 +265,7 @@ test("only the owner can send events, and only from an output of an object that 
   expect(await stranger.next()).toMatchObject({ error: { code: "invalid" } });
 });
 
-test("a connection that takes over an object is asked instead of the earlier one", async () => {
+test("a connection that takes over the objects of a client is asked instead of the earlier one", async () => {
   const first = await connectRawClient(hub.url, "flow");
   const second = await connectRawClient(hub.url, "flow");
   const log = "flow/script-1:outputs.log";
@@ -276,5 +276,6 @@ test("a connection that takes over an object is asked instead of the earlier one
 
   second.send({ op: "set", address: "flow/script-1", data: { type: ["script@1"] } });
   expect(await second.next()).toMatchObject({ op: "subscribe", address: log });
-  expect(await first.next()).toEqual({ op: "unsubscribe", address: log });
+  expect(await first.next()).toEqual({ op: "close", reason: "replaced" });
+  await first.closed;
 });

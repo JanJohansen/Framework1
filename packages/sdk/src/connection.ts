@@ -18,12 +18,19 @@ export interface Sender {
   request(message: Request, handler: ReplyHandler): void;
 }
 
+/** `closed` is for good: the program has closed the connection, or F1 does not want it. */
+export type ConnectionState = "connecting" | "waiting" | "connected" | "closed";
+
 /**
- * The WebSocket to the hub, shared by all scopes in a program. It numbers requests, finds the handler of
+ * The connection to the hub, shared by all scopes in a program. It numbers requests, finds the handler of
  * each reply, and passes everything else from the hub to the `ConnectionEvents` it was opened with.
  * Messages leave when the running code has finished, in the order they were given.
+ *
+ * It opens a new WebSocket by itself when one is lost. Until then, messages are dropped and requests fail
+ * with `offline`. Whoever has something to repeat does so when `onReconnect` is called.
  */
 export interface Connection extends Sender {
+  readonly state: ConnectionState;
   /** Waits until the running code has finished to decide what to send, but keeps the place in the order. */
   decideLater(decide: (sender: Sender) => void): void;
   close(): void;
@@ -57,17 +64,35 @@ export interface ConnectionEvents {
   onUnsubscribe(address: string): void;
   /** Something failed that nobody waits for a reply to. */
   onError(error: F1Error, source: ErrorSource): void;
-  /** Nothing can be sent or received any longer. */
-  onEnd(): void;
+  /** The connection is lost, and the hub has forgotten everything that this client asked for. */
+  onLost(): void;
+  /** The connection is back after it was lost. */
+  onReconnect(): void;
+  /** There will be no more connection. The error says why, unless the program closed it itself. */
+  onClosed(reason: F1Error | undefined): void;
+  /** Called after everything else that the change leads to. */
+  onState(state: ConnectionState): void;
 }
 
-/** Finished when the hub has welcomed the client. `code` is what the user recognises it by until then. */
+/** The pauses before each attempt to connect again, in milliseconds. The last one is used from then on. */
+const pauses = [0, 1000, 2000, 4000, 5000];
+
+/**
+ * Finished when the hub has welcomed the client. Fails if that does not happen, and connects again by
+ * itself only after it has. `code` is what the user recognises the client by until it is approved.
+ */
 export async function openConnection({ url, ...client }: ClientSettings & { code: string }, events: ConnectionEvents): Promise<Connection> {
-  const socket = openSocket(url);
-  const welcomed = Promise.withResolvers<Connection>();
+  const hello = { op: "hello", protocol: protocolVersions, ...client } as const;
+  const firstWelcome = Promise.withResolvers<Connection>();
   const requests = new Map<number, ReplyHandler>();
+  let state: ConnectionState = "connecting";
+  let socket: WebSocket | undefined;
   let lastRequest = 0;
-  let isWelcomed = false;
+  let hasBeenWelcomed = false;
+  let failedAttempts = 0;
+  let nextAttempt: ReturnType<typeof setTimeout> | undefined;
+  /** What the hub said was wrong with the client, just before it closes the connection. */
+  let refusal: F1Error | undefined;
   /** The administrator codes that the hub has not answered yet. */
   let enteredCodes: PromiseWithResolvers<void>[] = [];
   let outbox: (() => void)[] = [];
@@ -88,15 +113,17 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
     return {
       send(message) {
         const text = JSON.stringify(message);
-        run(() => socket.send(text));
+        run(() => {
+          if (state === "connected") socket!.send(text);
+        });
       },
       request(message, handler) {
         const request = ++lastRequest;
         const text = JSON.stringify({ ...message, request });
         run(() => {
-          if (socket.readyState !== WebSocket.OPEN) return handler.reject(connectionEnded());
+          if (state !== "connected") return handler.reject(noConnection());
           requests.set(request, handler);
-          socket.send(text);
+          socket!.send(text);
         });
       },
     };
@@ -105,47 +132,101 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
   const atOnce = createSender((step) => step());
   const connection: Connection = {
     ...createSender(whenCodeHasFinished),
+    get state() {
+      return state;
+    },
     decideLater(decide) {
       whenCodeHasFinished(() => decide(atOnce));
     },
     close() {
       emptyOutbox();
-      socket.close();
+      end();
     },
   };
 
-  const hello = { op: "hello", protocol: protocolVersions, ...client } as const;
   const enterAdministratorCode: EnterAdministratorCode = async (adminCode) => {
-    if (isWelcomed) return;
-    if (socket.readyState !== WebSocket.OPEN) throw connectionEnded();
+    if (state === "connected") return;
+    if (state !== "waiting") throw noConnection();
     const entered = Promise.withResolvers<void>();
     enteredCodes.push(entered);
-    atOnce.send({ ...hello, adminCode });
+    socket!.send(JSON.stringify({ ...hello, adminCode }));
     return entered.promise;
   };
 
-  socket.onopen = () => atOnce.send(hello);
-  socket.onmessage = (event) => {
-    const received = JSON.parse(event.data) as HubMessage | HubMessage[];
-    for (const message of Array.isArray(received) ? received : [received]) receive(message);
-  };
-  socket.onclose = () => {
-    welcomed.reject(new F1Error("offline", `Could not connect to ${url}`));
-    for (const entered of enteredCodes) entered.reject(connectionEnded());
-    for (const handler of requests.values()) handler.reject(connectionEnded());
+  function open() {
+    const opened = openSocket(url);
+    socket = opened;
+    refusal = undefined;
+    opened.onopen = () => opened.send(JSON.stringify(hello));
+    opened.onmessage = (event) => {
+      const received = JSON.parse(event.data) as HubMessage | HubMessage[];
+      for (const message of Array.isArray(received) ? received : [received]) {
+        // What an earlier message led to may have ended the connection.
+        if (socket === opened) receive(message);
+      }
+    };
+    opened.onclose = () => {
+      if (socket === opened) lose();
+    };
+  }
+
+  function lose() {
+    socket = undefined;
+    if (!hasBeenWelcomed) return giveUp(refusal ?? new F1Error("offline", `Could not connect to ${url}`));
+    nextAttempt = setTimeout(open, pauses[Math.min(failedAttempts++, pauses.length - 1)]);
+    const wasAlreadyLost = state === "connecting";
+    state = "connecting";
+    failRequests();
+    if (wasAlreadyLost) return;
+    events.onLost();
+    events.onState(state);
+  }
+
+  /** Before the first welcome, nobody has got the connection yet, so there is nobody else to tell. */
+  function giveUp(reason: F1Error) {
+    state = "closed";
+    failRequests();
+    firstWelcome.reject(reason);
+  }
+
+  /** For good. The hub gives a reason, and the program itself does not. */
+  function end(reason?: F1Error) {
+    if (state === "closed") return;
+    clearTimeout(nextAttempt);
+    state = "closed";
+    const closing = socket;
+    socket = undefined;
+    closing?.close();
+    events.onClosed(reason);
+    failRequests();
+    events.onState(state);
+  }
+
+  function failRequests() {
+    for (const entered of enteredCodes.splice(0)) entered.reject(noConnection());
+    const handlers = [...requests.values()];
     requests.clear();
-    events.onEnd();
-  };
+    for (const handler of handlers) handler.reject(noConnection());
+  }
+
+  function welcome() {
+    state = "connected";
+    failedAttempts = 0;
+    for (const entered of enteredCodes.splice(0)) entered.resolve();
+    if (hasBeenWelcomed) events.onReconnect();
+    hasBeenWelcomed = true;
+    firstWelcome.resolve(connection);
+    events.onState(state);
+  }
 
   function receive(message: HubMessage) {
     switch (message.op) {
       case "waiting":
+        state = "waiting";
+        events.onState(state);
         return events.onWaiting(enterAdministratorCode);
       case "welcome":
-        isWelcomed = true;
-        for (const entered of enteredCodes) entered.resolve();
-        enteredCodes = [];
-        return welcomed.resolve(connection);
+        return welcome();
       case "reply": {
         const handler = requests.get(message.request);
         requests.delete(message.request);
@@ -163,11 +244,16 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
       case "error": {
         const { about, address } = message;
         const error = toF1Error(message.error);
+        if (state === "connected") return events.onError(error, { about, address });
         // The hub answers the codes in the order they were entered.
         const entered = enteredCodes.shift();
-        if (entered) return entered.reject(error);
-        if (!isWelcomed) return welcomed.reject(error);
-        return events.onError(error, { about, address });
+        if (entered) entered.reject(error);
+        else refusal = error;
+        return;
+      }
+      case "close": {
+        const reason = refusal ?? new F1Error("conflict", `Another connection with the name "${client.name}" has taken over`);
+        return hasBeenWelcomed ? end(reason) : giveUp(reason);
       }
     }
   }
@@ -181,7 +267,8 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
     }
   }
 
-  return welcomed.promise;
+  open();
+  return firstWelcome.promise;
 }
 
 function openSocket(url: string): WebSocket {
@@ -196,6 +283,6 @@ function toF1Error({ code, message }: ErrorData): F1Error {
   return new F1Error(code, message);
 }
 
-function connectionEnded(): F1Error {
-  return new F1Error("offline", "The connection to Framework1 has ended");
+function noConnection(): F1Error {
+  return new F1Error("offline", "There is no connection to Framework1");
 }

@@ -1,5 +1,5 @@
 import { F1Error, type LiveObject, type ObjectPatch } from "@f1/protocol";
-import type { ErrorSource } from "./connection.ts";
+import type { ConnectionState, ErrorSource } from "./connection.ts";
 import type { AnnouncedOutputs, ChangedOutputs, EventData, EventName, ObjectDefinition, OutputName, TypeReference } from "./define.ts";
 import type { WhileNeeded } from "./owned-objects.ts";
 import type { Match, ObjectQuery, QuerySubscription } from "./queries.ts";
@@ -88,6 +88,13 @@ export interface Scope {
    * written to the console as long as there is no listener.
    */
   onError(listener: ErrorListener): void;
+  /**
+   * Whether there is a connection to F1. While it is not `connected`, subscriptions keep their data, `get`
+   * and `patch` fail with `offline`, and what is announced or changed is sent when the connection is back.
+   */
+  readonly connection: ConnectionState;
+  /** Called each time `connection` has changed. */
+  onConnection(listener: (state: ConnectionState) => void): void;
   /** Makes a scope inside this one. */
   scope(): Scope;
   /** Cancels the subscriptions, removes the listeners and closes the scopes inside this one. */
@@ -100,6 +107,9 @@ export interface SharedClient {
   get(target: string | ObjectQuery): Promise<unknown>;
   subscribe(target: string | ObjectQuery, parts?: readonly string[]): Subscription<unknown>;
   patch(id: string, changes: ObjectPatch | null): Promise<void>;
+  readonly connection: ConnectionState;
+  /** Returns what removes the listener. */
+  addConnectionListener(listener: (state: ConnectionState) => void): () => void;
   /** Returns what removes the listener. */
   addErrorListener(listener: ErrorListener): () => void;
 }
@@ -137,6 +147,13 @@ export function createScope(client: SharedClient, onClose: () => void): Scope {
     onError(listener) {
       requireOpen();
       endWithScope(client.addErrorListener(listener));
+    },
+    get connection() {
+      return client.connection;
+    },
+    onConnection(listener) {
+      requireOpen();
+      endWithScope(client.addConnectionListener(listener));
     },
     scope() {
       requireOpen();

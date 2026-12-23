@@ -12,7 +12,7 @@ export function provideF1(app: App<any>, client: Client): void {
 
 /**
  * Gives the component a scope of its own, with the same interface as everywhere else. `data` of a
- * subscription is reactive, and Vue closes the scope when the component is removed, so nothing has to be
+ * subscription and `connection` are reactive, and Vue closes the scope when the component is removed, so nothing has to be
  * cancelled. Call it directly in `setup`. What it returns can be used at any time after that.
  */
 export function useF1(): Scope {
@@ -28,8 +28,13 @@ export function useF1(): Scope {
 
 function withReactiveData(scope: Scope): Scope {
   const subscribe = scope.subscribe as (...given: unknown[]) => Subscription<unknown>;
+  const connection = shallowRef(scope.connection);
+  scope.onConnection((state) => (connection.value = state));
   return {
     ...scope,
+    get connection() {
+      return connection.value;
+    },
     subscribe: ((...given: unknown[]) => reactiveSubscription(subscribe(...given))) as Scope["subscribe"],
     scope: () => withReactiveData(scope.scope()),
   };

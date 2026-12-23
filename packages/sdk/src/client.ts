@@ -1,11 +1,11 @@
-import type { F1Error } from "@f1/protocol";
+import { F1Error } from "@f1/protocol";
 import { completeSettings, type ClientSettings } from "./client-settings.ts";
-import { openConnection, type EnterAdministratorCode, type ErrorSource, type Request } from "./connection.ts";
+import { openConnection, type ConnectionState, type EnterAdministratorCode, type ErrorSource, type Request } from "./connection.ts";
 import { createDefinitionMessages } from "./definition-messages.ts";
 import { createOwnedObjects } from "./owned-objects.ts";
 import { idOfQuery, subscribeToQuery } from "./queries.ts";
 import { createScope, type Changes, type ErrorListener, type Scope } from "./scope.ts";
-import { createSubscriptions, type Subscription } from "./subscriptions.ts";
+import { callListener, createSubscriptions, type Subscription } from "./subscriptions.ts";
 
 /** The outermost scope, which lasts as long as the program. Closing it ends the connection. */
 export type Client = Scope;
@@ -21,12 +21,14 @@ export interface ConnectOptions extends ClientSettings {
 
 /**
  * Connects to F1, and is finished when the client has been approved and welcomed. Everything else is done
- * with the scope it returns. A plugin that F1 has started, and a page that F1 serves, need no options.
+ * with the scope it returns. If the connection is lost later, it is made again, the objects are announced
+ * again and the subscriptions go on. A plugin that F1 has started, and a page that F1 serves, need no options.
  */
 export async function connect({ onWaiting = writeCode, ...given }: Partial<ConnectOptions> = {}): Promise<Client> {
   const settings = completeSettings(given);
   const { name } = settings;
   const errorListeners = new Set<{ listener: ErrorListener }>();
+  const connectionListeners = new Set<{ listener: (state: ConnectionState) => void }>();
   const owned = createOwnedObjects();
   const connection = await openConnection(settings, {
     onWaiting: (enterAdministratorCode) => onWaiting(settings.code, enterAdministratorCode),
@@ -35,18 +37,35 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
     onSubscribe: owned.start,
     onUnsubscribe: owned.stop,
     onError: reportError,
-    onEnd: owned.stopAll,
+    onLost() {
+      owned.stopAll();
+      subscriptions.lost();
+    },
+    onReconnect() {
+      definitions.sendAgain();
+      for (const [id, object] of owned.all()) connection.send({ op: "set", address: id, data: object });
+      subscriptions.renew();
+    },
+    onClosed(reason) {
+      owned.stopAll();
+      subscriptions.end(new F1Error("offline", "The connection to Framework1 has been closed"));
+      if (reason) reportError(reason, { about: "connect", address: undefined });
+    },
+    onState(state) {
+      for (const { listener } of [...connectionListeners]) callListener(listener, state);
+    },
   });
   const subscriptions = createSubscriptions({
     decideLater: connection.decideLater,
     reportRefused(address, error) {
-      // The end of the connection is not about this subscription.
+      // That the connection has been closed is not about this subscription.
       if (error.code !== "offline") reportError(error, { about: "subscribe", address });
     },
   });
 
   function reportError(error: F1Error, source: ErrorSource) {
-    if (errorListeners.size === 0) console.error(`${source.about} ${source.address}: ${error.message} (${error.code})`);
+    const failed = [source.about, source.address].filter((part) => part !== undefined).join(" ");
+    if (errorListeners.size === 0) console.error(`${failed}: ${error.message} (${error.code})`);
     for (const { listener } of errorListeners) listener(error, source);
   }
 
@@ -98,14 +117,21 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
         const data = changes === null ? null : owned.patch(id, changes);
         if (data !== undefined) await request({ op: "patch", address: id, data });
       },
-      addErrorListener(listener) {
-        const entry = { listener };
-        errorListeners.add(entry);
-        return () => errorListeners.delete(entry);
+      get connection() {
+        return connection.state;
       },
+      addConnectionListener: (listener) => addListener(connectionListeners, listener),
+      addErrorListener: (listener) => addListener(errorListeners, listener),
     },
     connection.close,
   );
+}
+
+/** Returns what removes it. The same function can be added several times. */
+function addListener<Listener>(listeners: Set<{ listener: Listener }>, listener: Listener): () => void {
+  const entry = { listener };
+  listeners.add(entry);
+  return () => listeners.delete(entry);
 }
 
 function writeCode(code: string): void {

@@ -17,7 +17,7 @@ import { describedOutputs, readDefinition } from "./definitions.ts";
 import { splitOnDemand } from "./on-demand.ts";
 import { readOwnerParts, refuseUnbuiltParts } from "./owner-parts.ts";
 import { concernsQueries, createQueries } from "./queries.ts";
-import { withTimestamps } from "./timestamps.ts";
+import { withKnownTimes, withTimestamps } from "./timestamps.ts";
 import { openSavedData } from "./saved-data.ts";
 import { isTypeId, readTypeObject } from "./type-objects.ts";
 
@@ -49,6 +49,10 @@ export interface CoreDb {
   set(write: Write): Promise<ObjectChange[]>;
   /** Changes only what the data contains. `null` as data removes the object. Returns what changed. */
   patch(write: Write): Promise<ObjectChange[]>;
+  /** The owner has gone. The object keeps everything it has, and is online again when it is announced. */
+  markOffline(id: string): Promise<ObjectChange[]>;
+  /** Removes the object if it is offline and not persistent. */
+  removeOffline(id: string): Promise<ObjectChange[]>;
   /** Creates the index object if it does not exist. What `set` and `patch` return then includes changes to it. */
   openQuery(id: string): Promise<void>;
   /** Nobody needs the index object any longer. */
@@ -164,7 +168,10 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
       requireOwner(id, from);
       const parts = readOwnerParts(id, data);
       if (!parts.type) throw new F1Error("invalid", `"${id}" must have at least one type`);
-      return store(id, replacingPatch(objects.get(id), applyPatch(emptyObject(id, from), withCheckedDefinition(id, parts))) as PlainRecord);
+      const current = objects.get(id);
+      const announced = applyPatch(emptyObject(id, from), withCheckedDefinition(id, parts)) as PlainRecord;
+      if (isRecord(announced.outputs)) announced.outputs = withKnownTimes(current?.outputs ?? {}, announced.outputs);
+      return store(id, replacingPatch(current, announced) as PlainRecord);
     },
 
     async patch({ id, data, from }) {
@@ -172,6 +179,15 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
       refuseUnbuiltParts(data, from);
       requireOwner(id, from);
       return store(id, data === null ? null : withCheckedDefinition(id, readOwnerParts(id, data), objects.get(id)));
+    },
+
+    async markOffline(id) {
+      return objects.has(id) ? store(id, { online: false }) : [];
+    },
+
+    async removeOffline(id) {
+      const object = objects.get(id);
+      return object && !object.online && !object.persist ? store(id, null) : [];
     },
   };
 }

@@ -162,3 +162,19 @@ test("a program that does not use Vue does not load it", async () => {
   expect(await bundle("@f1/sdk/vue")).toContain('from "vue"');
   expect(await bundle("@f1/sdk")).not.toContain('"vue"');
 });
+
+test("a component can show whether there is a connection", async () => {
+  const { text } = mount(
+    defineComponent({
+      setup() {
+        const f1 = useF1();
+        return () => h("p", f1.connection);
+      },
+    }),
+  );
+  expect(text()).toBe("connected");
+  relay.holdBack();
+  while (page.connection === "connected") await Bun.sleep(1);
+  await nextTick();
+  expect(text()).toBe("connecting");
+});

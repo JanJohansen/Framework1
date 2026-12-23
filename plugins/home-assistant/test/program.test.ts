@@ -38,3 +38,14 @@ test("the program says which setting is missing", async () => {
   expect(await program.exited).toBe(1);
   expect(await program.stderr.text()).toStartWith("Home Assistant plugin: HOME_ASSISTANT_TOKEN is missing");
 });
+
+test("the program ends when another one with the same name has taken over", async () => {
+  const program = run({ HOME_ASSISTANT_ADDRESS: home.address, HOME_ASSISTANT_TOKEN: home.token });
+  const browser = await hub.connect("browser-1");
+  const lamp = browser.subscribe("home-assistant/light.reading_lamp:online");
+  await waitUntil(() => lamp.data === true);
+  const second = await hub.connect("home-assistant");
+  second.announce("light.reading_lamp", { type: ["light@1"] });
+  expect(await program.exited).toBe(1);
+  expect(await program.stderr.text()).toContain("has taken over");
+});

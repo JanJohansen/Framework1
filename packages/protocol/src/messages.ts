@@ -29,7 +29,7 @@ export type ClientMessage =
 
 export type Reply = { op: "reply"; request: number; data: unknown } | { op: "reply"; request: number; error: ErrorData };
 
-export type CloseReason = "no-common-version" | "invalid-hello" | "name-taken";
+export type CloseReason = "no-common-version" | "invalid-hello" | "name-taken" | "replaced";
 
 export type HubMessage =
   | { op: "waiting" }

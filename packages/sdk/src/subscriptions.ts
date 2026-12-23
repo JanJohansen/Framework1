@@ -66,10 +66,17 @@ export interface Subscriptions {
   subscribe(address: string): AddressSubscription;
   receivePatch(id: string, patch: unknown): void;
   receiveEvent(address: string, event: OutputEvent): void;
+  /** The hub has forgotten all of them. They keep their data until `renew` is called. */
+  lost(): void;
+  /** Asks the hub again for everything that is still used. */
+  renew(): void;
+  /** There will be no more answers. */
+  end(reason: F1Error): void;
 }
 
 export function createSubscriptions(host: SubscriptionHost): Subscriptions {
   const objects = new Map<string, ObservedObject>();
+  let hasEnded = false;
 
   /** Everybody gets the new data before the first listener is called, since a listener can do anything. */
   function update(changed: { shared: SharedSubscription; data: unknown }[]) {
@@ -141,6 +148,11 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
         shared.ready.resolve();
       },
       reject(error) {
+        // There is no connection now, and `renew` will ask again.
+        if (error.code === "offline" && !hasEnded) {
+          shared.requested = false;
+          return;
+        }
         if (isCurrent(address, id, shared)) forget(address, id);
         shared.ready.reject(error);
         const everybodyWaits = [...shared.subscribers].every((subscriber) => subscriber.waitsForReady);
@@ -208,6 +220,19 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
           if (shared?.subscribers.has(subscriber)) callListener(listener, event);
         }
       }
+    },
+
+    lost() {
+      for (const { shared } of objects.values()) for (const subscription of shared.values()) subscription.requested = false;
+    },
+
+    renew() {
+      for (const [id, { shared }] of objects) for (const [address, subscription] of shared) decideLater(address, id, subscription);
+    },
+
+    end(reason) {
+      hasEnded = true;
+      for (const { shared } of objects.values()) for (const { ready } of shared.values()) ready.reject(reason);
     },
   };
 }

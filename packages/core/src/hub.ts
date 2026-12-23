@@ -19,10 +19,24 @@ import {
   type Reply,
 } from "@f1/protocol";
 import { createClients } from "./clients.ts";
+import { createOfflineObjects } from "./offline-objects.ts";
 import { isFromOwnPage } from "./origin.ts";
 import { createOwnerRequests } from "./owner-requests.ts";
 import { readMessage } from "./read-message.ts";
 import { createSubscriptions } from "./subscriptions.ts";
+
+/** In milliseconds. Tests use shorter ones. */
+export interface HubTimes {
+  /** How long the objects of a client that has gone still look online, so that a quick restart is not visible. */
+  offlineAfter: number;
+  /** How long objects that are not persistent are kept offline. */
+  removedAfter: number;
+  /** The time between two pings. A client that has not answered three of them is disconnected at the next. */
+  pingEvery: number;
+}
+
+const usualTimes: HubTimes = { offlineAfter: 2000, removedAfter: 5 * 60_000, pingEvery: 10_000 };
+const allowedSilentPings = 3;
 
 export interface HubOptions {
   coreDb: CoreDb;
@@ -34,6 +48,7 @@ export interface HubOptions {
   respond?(request: Request): Response | Promise<Response>;
   /** Lets in every client under any name. Only for tests. */
   approveAll?: boolean;
+  times?: Partial<HubTimes>;
 }
 
 export interface SubscriptionCount {
@@ -64,12 +79,19 @@ interface Connection {
   name?: string;
   /** The version of the protocol, once the client has said hello. */
   protocol: number;
-  refused: boolean;
+  /** Whether the hub has ended the connection. What still arrives is ignored. */
+  isEnded: boolean;
+  /** How many pings have been sent since anything was heard from the client. */
+  silentPings: number;
 }
 
 type Socket = Bun.ServerWebSocket<Connection>;
 
-export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expectWebSocket, approveAll = false }: HubOptions): Hub {
+export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expectWebSocket, approveAll = false, times }: HubOptions): Hub {
+  const { offlineAfter, removedAfter, pingEvery } = { ...usualTimes, ...times };
+  const sockets = new Set<Socket>();
+  /** For each client that owns objects, the only one of its connections that does. */
+  const owningConnections = new Map<string, Socket>();
   const subscriptions = createSubscriptions<Socket>();
   const ownerRequests = createOwnerRequests<Socket>({
     subscribe: (owner, request, address) => send(owner, { op: "subscribe", request, address }),
@@ -102,20 +124,50 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     fetch(request, server) {
       if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return respond(request);
       if (!isFromOwnPage(request.headers)) return new Response("Only the page of Framework1 can connect", { status: 403 });
-      if (server.upgrade(request, { data: { protocol: 0, refused: false } })) return;
+      if (server.upgrade(request, { data: { protocol: 0, isEnded: false, silentPings: 0 } })) return;
       return expectWebSocket();
     },
     websocket: {
+      // The hub sends its own pings, because Bun does not tell when a client has stopped answering.
+      sendPings: false,
+      idleTimeout: 0,
+      open(socket) {
+        sockets.add(socket);
+      },
+      pong(socket) {
+        socket.data.silentPings = 0;
+      },
       message(socket, text) {
+        socket.data.silentPings = 0;
         inOrder(() => receive(socket, String(text)));
       },
       close(socket) {
+        sockets.delete(socket);
         inOrder(() => removeClient(socket));
       },
     },
   });
 
+  const pinging = setInterval(() => {
+    for (const socket of sockets) {
+      if (socket.data.silentPings >= allowedSilentPings) socket.terminate();
+      else {
+        socket.data.silentPings++;
+        socket.ping();
+      }
+    }
+  }, pingEvery);
+
+  const offlineObjects = createOfflineObjects({
+    offlineAfter,
+    removedAfter,
+    markOffline: async (id) => applied(id, await coreDb.markOffline(id)),
+    remove: async (id) => applied(id, await coreDb.removeOffline(id)),
+    inOrder,
+  });
+
   async function receive(socket: Socket, text: string) {
+    if (socket.data.isEnded) return;
     let received: unknown;
     try {
       received = JSON.parse(text);
@@ -123,7 +175,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
       return sendError(socket, undefined, new F1Error("invalid", "The message is not JSON"));
     }
     for (const message of Array.isArray(received) ? received : [received]) {
-      if (socket.data.refused) return;
+      if (socket.data.isEnded) return;
       if (socket.data.name === undefined) await greet(socket, message);
       else await handle(socket, socket.data.name, message);
     }
@@ -139,7 +191,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
       if (common.length === 0) {
         const versions = `The client knows protocol ${message.protocol.join(", ")}, and the hub knows ${protocolVersions.join(", ")}`;
         sendError(socket, received, new F1Error("invalid", versions));
-        return refuse(socket, "no-common-version");
+        return end(socket, "no-common-version");
       }
       socket.data.protocol = Math.max(...common);
       await clients.greet(socket, message);
@@ -149,7 +201,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     } catch (error) {
       sendError(socket, received, error);
       if (clients.isWaiting(socket)) return;
-      refuse(socket, error instanceof F1Error && error.code === "not-allowed" ? "name-taken" : "invalid-hello");
+      end(socket, error instanceof F1Error && error.code === "not-allowed" ? "name-taken" : "invalid-hello");
     }
   }
 
@@ -159,8 +211,8 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     await clients.enterAdministratorCode(socket, message.adminCode);
   }
 
-  function refuse(socket: Socket, reason: CloseReason) {
-    socket.data.refused = true;
+  function end(socket: Socket, reason: CloseReason) {
+    socket.data.isEnded = true;
     send(socket, { op: "close", reason });
     socket.close(1008, reason);
   }
@@ -194,7 +246,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
       case "set":
       case "patch": {
         const changes = await coreDb[message.op]({ id: message.address, data: message.data, from: client });
-        if (message.op === "set") ownerRequests.announced(message.address, socket);
+        if (message.op === "set" && ownerOf(message.address) === client) await becomeOwner(socket, client, message.address);
         await applied(message.address, changes);
         return null;
       }
@@ -281,10 +333,24 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     await ownerRequests.review(id, wanted, object as LiveObject | undefined, described);
   }
 
+  /** The hub must know where to send a call, so only the latest connection of a client that announces something owns its objects. */
+  async function becomeOwner(socket: Socket, client: string, id: string) {
+    const previous = owningConnections.get(client);
+    owningConnections.set(client, socket);
+    if (previous && previous !== socket) {
+      end(previous, "replaced");
+      await removeClient(previous);
+    }
+    ownerRequests.announced(id, socket);
+    offlineObjects.returned(id);
+  }
+
   /** The connection has ended, so it neither owns nor needs anything. */
   async function removeClient(socket: Socket) {
     await clients.leave(socket);
-    await ownerRequests.ownerGone(socket);
+    const { name } = socket.data;
+    if (name !== undefined && owningConnections.get(name) === socket) owningConnections.delete(name);
+    offlineObjects.lost(await ownerRequests.ownerGone(socket));
     for (const id of subscriptions.removeAll(socket)) await reviewNeeds(id);
   }
 
@@ -333,10 +399,12 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
       };
     },
     async stop() {
+      clearInterval(pinging);
       await server.stop(true);
       await work;
       // The Core DB may be closed from now on.
       hasStopped = true;
+      offlineObjects.stop();
     },
   };
 }

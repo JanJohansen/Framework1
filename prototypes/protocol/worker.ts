@@ -1,0 +1,2 @@
+postMessage("ready");
+onmessage = () => {};

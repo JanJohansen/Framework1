@@ -4,8 +4,6 @@ Status: complete draft, 2026-12-23, waiting for approval by the project owner. N
 
 The protocol is how any client talks to the hub: a browser, a plugin server or a small device. It carries the operations of the [Core DB design](core-db.md#operations). Terms are defined in the [glossary](../GLOSSARY.md). The facts behind it are in [plugin processes and messages](research/plugin-processes-and-messages.md) and [small devices](research/small-devices.md).
 
-The draft follows the decisions of the project owner. [Details to check](#details-to-check) lists what has been filled in to make them complete.
-
 ## Messages
 
 Messages are JSON over WebSocket. Each one is an object with the operation in `op` and a full address. An array holds several messages that are sent together, which is about eight times as fast when there are many.
@@ -63,6 +61,7 @@ A program reacts to `code`, and a person reads `message`.
 | `not-linked` | A call-out has no link |
 | `failed` | The owner tried to carry out the call, and it failed |
 | `result-unknown` | The connection to the owner was lost during a call |
+| `timeout` | The time limit set by the caller has passed. Comes from the caller's own client library |
 | `busy` | Another client is already sending to this stream input |
 | `no-format` | No common format for a stream. The error lists what is offered |
 | `too-large` | A message is larger than the receiver's `maxMessage` |
@@ -117,7 +116,7 @@ The log example from the [architecture document](architecture.md#subscriptions-a
 
 - **The owner is asked only when it matters:** for events and on-demand states. Everything else is already at the server. The hub asks once, however many clients subscribe.
 - **A subscription to a whole object does not include its events or its on-demand values.** They have to be subscribed to by their own address. Otherwise, opening an object in the Explorer would start everything it can produce.
-- **Cancelling waits two seconds**, in the client library and in the hub. When a user goes from the living room page to the kitchen page, and both show the same log, the first panel closes just before the second one opens. The same happens when a page is reloaded. Without the wait, the owner would be told to stop and then to start again at once.
+- **Cancelling happens at once**, when the last one that needs the data is gone.
 - **An object that disappears** is a patch with `"data": null`. The subscription stays, and the object is sent again if it returns.
 - **The client library keeps the latest value** of what it subscribes to, and gives it to a new part of the program at once.
 
@@ -137,16 +136,17 @@ Bun drops messages without telling the client when its limit is reached, so the 
 
 If the owner is not there, the sender gets an error. The value is not saved for later, because a lamp could then turn on hours after someone asked for it. A [link](#links) can exist before the object does, since it gives the input the current value when the object appears.
 
-**Calling.** The hub passes the call on with a number of its own, and returns the result. It sets no time limit, because some calls take long. If the owner disappears, the caller gets `result-unknown`. A call is never repeated automatically, because that could open a door twice.
+**Calling.** The hub passes the call on with a number of its own, and returns the result. It sets no time limit of its own, because some calls take long. If the owner disappears, the caller gets `result-unknown`. A call is never repeated automatically, because that could open a door twice.
 
-The caller can stop waiting, either after a time or when it wants to:
+The caller can set a time limit in milliseconds with the argument `f1Timeout`:
 
 ```ts
-await f1.call("hue/lamp-3:calls.blink", { times: 3 }, { timeout: 5000 });
-await f1.call("backup/disk:calls.start", {}, { signal: controller.signal });   // controller.abort() stops waiting
+await f1.call("hue/lamp-3:calls.blink", { times: 3, f1Timeout: 5000 });
 ```
 
-This happens only in the client library, which then ignores the reply. The owner is not told and carries on, so the caller cannot know whether the call had an effect. A task that must be possible to stop has a call of its own for that, such as `stop`.
+- The client library of the caller stops waiting after that time, with the error `timeout`, and ignores a later reply.
+- The owner receives `f1Timeout` with the other arguments, so it knows how long the caller waits and can give up too. F1 does not stop it, so after a `timeout` the caller cannot know whether the call had an effect.
+- Argument names that begin with `f1` are reserved, so that they never clash with the arguments of a type.
 
 **The `error` output.** Every object has a state output called `error`. It is an array of strings, like types and tags, and it is empty when nothing is wrong:
 
@@ -245,7 +245,3 @@ Each binary message is one piece. It starts with 9 bytes, followed by the conten
 - **Start data** is what a receiver needs before anything else, such as the settings of a decoder. The hub keeps it and sends it first to every new receiver.
 - **The timestamp** is when the piece was recorded. It shows how far behind a receiver is, and lets data from different sources be compared.
 - **A stream that must be complete**, such as a file, has `complete: true` in its format. A receiver that is too slow is then disconnected with an error, instead of getting a file with holes.
-
-## Details to check
-
-One choice has been filled in and not yet agreed: that subscriptions are [cancelled after two seconds](#subscriptions) and not at once.

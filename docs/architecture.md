@@ -528,7 +528,7 @@ What the drawings show:
 **Proposed.**
 
 - Clients, plugins and flows are announced as objects with their own types. The settings of a plugin are the configuration of its object, and are changed in the property editor like any other. The architecture view is then an ordinary client with no special access.
-- Subscriptions are **not** objects. Watching them would create more subscriptions, which would themselves have to be shown. Agreed: each client object instead has two on-demand outputs for debugging, [`_subscriptions` and `_traffic`](explorer.md#subscriptions-and-traffic).
+- Subscriptions are **not** objects. Watching them would create more subscriptions, which would themselves have to be shown. Agreed: each client object instead has three on-demand outputs for debugging, [`_subscriptions`, `_traffic` and `_requests`](explorer.md#subscriptions-and-traffic).
 
 ## Monorepo
 

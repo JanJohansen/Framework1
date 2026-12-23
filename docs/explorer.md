@@ -34,9 +34,9 @@ The [prototype](#what-the-prototype-showed) changed this part. It was first agre
 
 - **Programs shows what is running, and how busy it is:** F1 as a bar, and below it a card for each plugin server, browser and device, with how many objects it owns, how many subscriptions it has, and a small graph of its traffic.
 - **Architecture shows how they interact:** a line goes from the owner of objects to whoever uses them. It follows from the subscriptions, and later from the [links](protocol.md#links) too. Those who only own are on the left, those who only use on the right, and those who do both in the middle.
-- **Both directions can be seen:** what a program gets, and what it asks for by setting inputs and making calls. How F1 knows the second is [still open](#still-open).
+- **Both directions can be seen:** what a program gets, and what it asks for by setting inputs and making calls. F1 knows the second from [`_requests`](#subscriptions-and-traffic).
 - **Every program is closed at first, and can be opened** to see what is inside, such as the devices of Home Assistant. That keeps a very large diagram manageable. Only what somebody uses now is listed, with a line for how many others there are. What belongs together is found by the links between objects that are described above.
-- **Something inside a program can be selected**, such as a lamp. Its lines are highlighted, to the program that uses it, or to the part of it, such as a script, if that program is open and the part is known.
+- **Something inside a program can be selected**, such as a lamp. Its lines are highlighted, to the program that uses it, or to the part of it, such as a script, if that program is open and the part is known. The hub knows only which client has subscribed, and not which script in it. A link has the IDs of both objects, so the part is known from step 6 for everything that is linked. Until then, a line leads to the program. Whether a script that subscribes in its own code should say who it is, is decided in step 6.
 - **The thickness of a line is the number of objects**, and not the traffic. Programs shows how busy each one is. `_traffic` can be divided by owner later if it is missed.
 - **The objects of F1 itself are left out**, with a switch that shows them. Every browser uses the list of plugins, so there would be a line from F1 to each.
 - **Both show every connected client**, and each installed plugin whose process should be running but is not, clearly marked. A switch shows the clients that are not connected too.
@@ -49,16 +49,19 @@ The [prototype](#what-the-prototype-showed) changed this part. It was first agre
 
 ### Subscriptions and traffic
 
-Each client object, such as `client/kitchen-tablet`, gets two on-demand outputs:
+Each client object, such as `client/kitchen-tablet`, gets three on-demand outputs:
 
 | Output | Holds |
 | --- | --- |
 | `_subscriptions` | The addresses that the client subscribes to |
 | `_traffic` | Messages and bytes per second, in each direction |
+| `_requests` | The address of each input and call that the client has used since it connected, and when it last did. Not the values |
 
+- **F1 makes them, and not the plugin.** F1 owns the client objects, and only the hub sees every subscription and request. The author of a plugin does nothing, and a plugin cannot change them. A plugin can have debug ports of its own on its own objects.
+- **F1 notes the requests all the time**, unlike the other two, since setting an input or making a call is over at once. Otherwise nothing would be shown to somebody who opens the view a moment later.
 - **They are [debug ports](architecture.md#debug-ports)**, which the underscore says. The architecture view uses them without showing their names.
 - **They are sent at most once a second**, and only while somebody looks.
-- **They replace the earlier idea of a call that lists the subscriptions.** With a call, the page would have to keep asking. Making every subscription an object was rejected already, because watching them would create more of them. Here, watching costs at most two subscriptions for each client, so it cannot grow without end.
+- **They replace the earlier idea of a call that lists the subscriptions.** With a call, the page would have to keep asking. Making every subscription an object was rejected already, because watching them would create more of them. Here, watching costs at most three subscriptions for each client, so it cannot grow without end.
 
 ## What it needs that is not built
 
@@ -78,9 +81,11 @@ The code is on the branch `prototype/explorer`, in `plugins/explorer`, and its `
 | C, cards below a bar | The one that the owner likes best, for what is running |
 | D, who uses what, without F1 | Made after the owner had seen the others, and chosen for the architecture. On a phone it must be scrolled sideways |
 
+**Learned from Objects:** a lamp and its device in Home Assistant have the same name, so the type must be seen beside it. Each object needs a single line in the table.
+
 **Learned from D:** a line must never run behind a program, because it then looks as if it came from there. Lines that pass a column get a place of their own above it.
 
 ## Still open
 
-- How F1 knows what a client asks for. A subscription lasts, but setting an input or making a call is over at once. Proposed: a third debug output, `_requests`, with the address of each input and call that the client has used, and when it last did
-- How F1 knows which part of a program uses something. The hub knows only the client, and not which script in it has subscribed. A link has the IDs of both objects, so this is known for everything that is linked. Proposed: until there are links, in step 6, a line leads to the program
+- Whether Objects looks right. The owner had not seen it when the rest was agreed, and it has been added to the prototype since
+- What the left panel shows in Programs and Architecture. Proposed: nothing. An object is chosen in Objects or with the search, and stays selected when the part is changed

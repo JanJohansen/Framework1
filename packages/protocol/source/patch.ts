@@ -19,3 +19,13 @@ export function applyPatch(data: unknown, patch: unknown): unknown {
   }
   return result;
 }
+
+/** `undefined` when there is nothing at the end of the path. */
+export function readPath(data: unknown, path: readonly string[]): unknown {
+  let part = data;
+  for (const key of path) {
+    if (!isRecord(part) || !Object.hasOwn(part, key)) return undefined;
+    part = part[key];
+  }
+  return part;
+}

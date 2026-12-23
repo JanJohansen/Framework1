@@ -1,4 +1,4 @@
-import { applyPatch, ownerOf, parseAddress, type LiveObject } from "@f1/protocol";
+import { applyPatch, ownerOf, parseAddress, readPath, type LiveObject } from "@f1/protocol";
 
 /**
  * The live store of all objects. It is asynchronous and exchanges only plain data, so that it can be
@@ -15,7 +15,8 @@ export function createCoreDb(): CoreDb {
 
   return {
     async get(address) {
-      return objects.get(parseAddress(address).id);
+      const { id, path } = parseAddress(address);
+      return readPath(objects.get(id), path);
     },
 
     async set(id, data) {

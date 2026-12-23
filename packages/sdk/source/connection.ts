@@ -1,4 +1,4 @@
-import { protocolVersions, type ClientMessage, type HubMessage } from "@f1/protocol";
+import { F1Error, protocolVersions, type ClientMessage, type HubMessage } from "@f1/protocol";
 
 type WithoutRequest<Message> = Message extends { request?: number } ? Omit<Message, "request"> : never;
 export type RequestMessage = WithoutRequest<ClientMessage>;
@@ -36,9 +36,11 @@ export function openConnection(url: string, name: string): Promise<Connection> {
   socket.onmessage = (event) => {
     const message = JSON.parse(event.data) as HubMessage;
     if (message.op === "welcome") resolve(connection);
-    if (message.op === "reply" && "data" in message) {
-      requests.get(message.request)?.resolve(message.data);
+    if (message.op === "reply") {
+      const reply = requests.get(message.request);
       requests.delete(message.request);
+      if ("error" in message) reply?.reject(new F1Error(message.error.code, message.error.message));
+      else reply?.resolve(message.data);
     }
   };
   return promise;

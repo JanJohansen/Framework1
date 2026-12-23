@@ -1,5 +1,5 @@
 import type { CoreDb } from "@f1/core-db";
-import { protocolVersions, type ClientMessage, type HubMessage } from "@f1/protocol";
+import { F1Error, protocolVersions, type ClientMessage, type ErrorData, type HubMessage } from "@f1/protocol";
 
 export interface HubOptions {
   coreDb: CoreDb;
@@ -30,7 +30,8 @@ export function startHub({ coreDb, hostname, port }: HubOptions): Hub {
     },
     websocket: {
       message(socket, text) {
-        work = work.then(() => receive(socket, JSON.parse(String(text))));
+        const message = JSON.parse(String(text));
+        work = work.then(() => receive(socket, message)).catch((error) => sendError(socket, message, error));
       },
     },
   });
@@ -39,13 +40,22 @@ export function startHub({ coreDb, hostname, port }: HubOptions): Hub {
     socket.send(JSON.stringify(message));
   }
 
+  function sendError(socket: Bun.ServerWebSocket<Connection>, message: ClientMessage, reason: unknown) {
+    const error = errorData(reason);
+    if ("request" in message && message.request !== undefined) send(socket, { op: "reply", request: message.request, error });
+    else send(socket, { op: "error", about: message.op, error });
+  }
+
   async function receive(socket: Bun.ServerWebSocket<Connection>, message: ClientMessage) {
     switch (message.op) {
       case "hello":
         socket.data.name = message.name;
         return send(socket, { op: "welcome", protocol: protocolVersions[0]!, time: Date.now() });
-      case "get":
-        return send(socket, { op: "reply", request: message.request, data: await coreDb.get(message.address) });
+      case "get": {
+        const data = await coreDb.get(message.address);
+        if (data === undefined) throw new F1Error("not-found", `"${message.address}" does not exist`);
+        return send(socket, { op: "reply", request: message.request, data });
+      }
       case "set":
         return coreDb.set(message.address, message.data);
     }
@@ -57,4 +67,9 @@ export function startHub({ coreDb, hostname, port }: HubOptions): Hub {
       await server.stop(true);
     },
   };
+}
+
+function errorData(reason: unknown): ErrorData {
+  if (!(reason instanceof F1Error)) throw reason;
+  return { code: reason.code, message: reason.message };
 }

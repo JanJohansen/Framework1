@@ -141,10 +141,30 @@ export type OutputDefinitions = { readonly [name: string]: StateDefinition | Eve
 /** What others can ask an object for. The value is what was last asked for, and the output says how it is now. */
 export type InputDefinitions = { readonly [name: string]: StateDefinition };
 
+/** One of the named arguments of a call. */
+export interface ArgumentDefinition {
+  readonly valueType: ValueTypeReference;
+  readonly description?: string;
+  /** Whether it can be left out. */
+  readonly optional?: boolean;
+}
+
+/** Something that others can ask an object to do. */
+export interface CallDefinition {
+  readonly description?: string;
+  /** Names that begin with `f1` are reserved, such as `f1Timeout`. */
+  readonly arguments?: { readonly [name: string]: ArgumentDefinition } & { readonly [name: `f1${string}`]: never };
+  /** The value type of what the caller gets. Left out when there is nothing to get. */
+  readonly result?: ValueTypeReference;
+}
+
+export type CallDefinitions = { readonly [name: string]: CallDefinition };
+
 /** The ports of a single object, in the same form as those of a type. */
 export interface ObjectDefinition {
   readonly inputs?: InputDefinitions;
   readonly outputs?: OutputDefinitions;
+  readonly calls?: CallDefinitions;
 }
 
 export interface TypeDefinition extends ObjectDefinition {
@@ -178,10 +198,12 @@ export interface State<Value> {
 
 type AllOf<Union> = (Union extends unknown ? (member: Union) => void : never) extends (member: infer All) => void ? All : never;
 type InputsOf<Defined> = Defined extends { readonly inputs: infer Inputs } ? Inputs : {};
+type CallsOf<Defined> = Defined extends { readonly calls: infer Calls } ? Calls : {};
 type OutputsOf<Defined> = Defined extends { readonly outputs: infer Outputs } ? Outputs : {};
 
 /** What the types of an object and its own definition describe together. */
 type KnownInputs<Types extends readonly TypeReference[], Own> = AllOf<InputsOf<Types[number]>> & InputsOf<Own>;
+type KnownCalls<Types extends readonly TypeReference[], Own> = AllOf<CallsOf<Types[number]>> & CallsOf<Own>;
 type KnownOutputs<Types extends readonly TypeReference[], Own> = AllOf<OutputsOf<Types[number]>> & OutputsOf<Own>;
 type NamesOf<Outputs, PortType> = {
   [Name in keyof Outputs]: Outputs[Name] extends { readonly portType: PortType } ? Name : never;
@@ -207,6 +229,32 @@ export type InputListeners<Types extends readonly TypeReference[], Own> = {
 export type ChangedInputs<Types extends readonly TypeReference[], Own> = {
   [Name in keyof KnownInputs<Types, Own>]?: { value?: Port<KnownInputs<Types, Own>, Name> } | null;
 } & IfOpen<Types, { [name: string]: { value?: unknown } | null }, unknown>;
+
+/** What the function of a call is given. */
+type GivenArguments<Call> = (Call extends { readonly arguments: infer Described }
+  ? {
+      -readonly [Name in keyof Described as Described[Name] extends { readonly optional: true } ? never : Name]: Port<Described, Name>;
+    } & { -readonly [Name in keyof Described as Described[Name] extends { readonly optional: true } ? Name : never]?: Port<Described, Name> }
+  : {}) & {
+  /** How long the caller waits for the result, in milliseconds. Without it, there is no limit. */
+  f1Timeout?: number;
+};
+
+/** What the function of a call returns. Nothing comes of it when the description has no result. */
+type ResultOf<Call> = Call extends { readonly result: infer Type } ? ValueOf<Type> | Promise<ValueOf<Type>> : unknown;
+
+/**
+ * The functions that can be given to `announce`, one for each call that the object has. When nobody knows the
+ * arguments of a call, the author has to say what to expect: `({ times }: { times: number }) => ...`.
+ */
+export type CallListeners<Types extends readonly TypeReference[], Own> = {
+  [Name in keyof KnownCalls<Types, Own>]?: (given: GivenArguments<KnownCalls<Types, Own>[Name]>) => ResultOf<KnownCalls<Types, Own>[Name]>;
+} & IfOpen<Types, { [name: string]: (given: never) => unknown }, unknown>;
+
+/** What the owner can do with its calls: remove one with `null`, and return it with `{}`. */
+export type ChangedCalls<Types extends readonly TypeReference[], Own> = {
+  [Name in keyof KnownCalls<Types, Own>]?: {} | null;
+} & IfOpen<Types, { [name: string]: {} | null }, unknown>;
 
 /** The outputs that can be given to `announce`. */
 export type AnnouncedOutputs<Types extends readonly TypeReference[], Own> = {

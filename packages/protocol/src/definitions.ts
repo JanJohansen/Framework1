@@ -15,17 +15,39 @@ export interface OutputDefinition {
   readonly description?: string;
 }
 
-/** An input that others can set. Calls and streams are not built yet. */
+/** An input that others can set. Streams are not built yet. */
 export interface InputDefinition {
   readonly portType: "state";
   readonly valueType: ValueType;
   readonly description?: string;
 }
 
+/** One of the named arguments of a call. */
+export interface ArgumentDefinition {
+  readonly valueType: ValueType;
+  readonly description?: string;
+  /** Whether it can be left out. */
+  readonly optional?: boolean;
+}
+
+/** Something that others can ask an object to do. */
+export interface CallDefinition {
+  readonly description?: string;
+  readonly arguments?: { readonly [name: string]: ArgumentDefinition };
+  /** The value type of what the caller gets. Left out when there is nothing to get. */
+  readonly result?: ValueType;
+}
+
+/** Whether F1 has reserved the name, such as `f1Timeout`, so that it never clashes with an argument of a type. */
+export function isReservedArgument(name: string): boolean {
+  return name.startsWith("f1");
+}
+
 /** What a type, or a single object, says about its ports. */
 export interface Definition {
   readonly inputs?: { readonly [name: string]: InputDefinition };
   readonly outputs?: { readonly [name: string]: OutputDefinition };
+  readonly calls?: { readonly [name: string]: CallDefinition };
   /** Only on an object that represents a value type: what the value type is based on. */
   readonly valueType?: ValueType;
 }

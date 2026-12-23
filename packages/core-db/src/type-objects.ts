@@ -43,7 +43,7 @@ function requireSameMeaning(id: string, existing: Definition, sent: Definition):
   for (const part of portParts) {
     for (const [name, definition] of Object.entries(sent[part] ?? {})) {
       const current = existing[part]?.[name];
-      if (current && !isSamePort(current, definition)) {
+      if (current && !isSamePort(part, current, definition)) {
         throw new F1Error("conflict", `"${id}" already exists, and describes the ${singular(part)} "${name}" differently`);
       }
     }

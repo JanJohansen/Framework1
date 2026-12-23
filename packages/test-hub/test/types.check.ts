@@ -21,6 +21,10 @@ const heatPump = defineType({
     defrosted: { portType: "event", valueType: "duration@1" },
     started: { portType: "event" },
   },
+  calls: {
+    boost: { arguments: { minutes: { valueType: { type: "number@1", min: 1 } }, mode: { valueType: "string@1", optional: true } }, result: percent },
+    reset: {},
+  },
 });
 
 export function acceptedExamples(f1: Client): void {
@@ -68,6 +72,53 @@ export function acceptedExamples(f1: Client): void {
     onInput: { target: (value) => console.log(value.toFixed(1)), anything: (value: unknown) => console.log(value) },
   });
   void f1.patch("acme/pump", { inputs: { target: { value: 21 } } });
+}
+
+export function calls(f1: Client): void {
+  const pump = f1.announce("pump", {
+    type: [heatPump, switchable],
+    onCall: {
+      boost: async ({ minutes, mode, f1Timeout }) => {
+        const text: string | undefined = mode;
+        const limit: number | undefined = f1Timeout;
+        console.log(minutes.toFixed(1), text, limit);
+        return 50;
+      },
+      reset: () => {},
+    },
+    calls: { reset: null },
+  });
+  pump.patch({ calls: { reset: {} } });
+  const definition = { calls: { turn: { arguments: { to: { valueType: "number@1" } } } } } as const;
+  f1.announce("dial", { type: [light], definition, onCall: { turn: ({ to }) => console.log(to.toFixed(1)) } });
+  // A call that nobody knows needs to be told what to expect. The others are still known.
+  f1.announce("plug", { type: ["plug@1", heatPump], onCall: { boost: ({ minutes }) => minutes * 2, anything: (given: unknown) => given } });
+  void f1.call("acme/pump:calls.boost", { minutes: 5, f1Timeout: 1000 });
+
+  // @ts-expect-error: no type has this call
+  f1.announce("pump", { type: [heatPump], onCall: { bosot: () => 5 } });
+  // @ts-expect-error: the minutes are a number
+  f1.announce("pump", { type: [heatPump], onCall: { boost: ({ minutes }: { minutes: string }) => minutes.length } });
+  // @ts-expect-error: there is no such argument
+  f1.announce("pump", { type: [heatPump], onCall: { boost: ({ hours }) => hours } });
+  // @ts-expect-error: an optional argument can be missing
+  f1.announce("pump", { type: [heatPump], onCall: { boost: ({ mode }) => mode.length } });
+  // @ts-expect-error: the result is a number
+  f1.announce("pump", { type: [heatPump], onCall: { boost: () => "50 %" } });
+  // @ts-expect-error: the result is missing
+  f1.announce("pump", { type: [heatPump], onCall: { boost: () => {} } });
+  // @ts-expect-error: nobody knows the arguments, so the function must say what it expects
+  f1.announce("plug", { type: ["plug@1"], onCall: { anything: ({ level }) => level.toFixed(1) } });
+  // @ts-expect-error: no type has this call
+  pump.patch({ calls: { bosot: null } });
+  // @ts-expect-error: the time limit is a number
+  void f1.call("acme/pump:calls.boost", { f1Timeout: "1000" });
+  // @ts-expect-error: names that begin with f1 are reserved
+  defineType({ name: "acme.lamp@1", calls: { blink: { arguments: { f1Times: { valueType: "number@1" } } } } });
+  // @ts-expect-error: an argument needs a value type
+  defineType({ name: "acme.lamp@1", calls: { blink: { arguments: { times: {} } } } });
+  // @ts-expect-error: a misspelled value type
+  defineType({ name: "acme.lamp@1", calls: { blink: { result: "sting@1" } } });
 }
 
 export function refusedInputs(f1: Client): void {

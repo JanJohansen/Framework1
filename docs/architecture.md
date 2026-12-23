@@ -181,6 +181,23 @@ outputs: {
 }
 ```
 
+A call has no port type to choose, since only a call can be in `calls`. It has named arguments and a result:
+
+```ts
+calls: {
+  blink: {
+    description: "Turns it on and off",
+    arguments: {
+      times: { valueType: { type: "number@1", min: 1, max: 10 }, description: "How many times" },
+      color: { valueType: "rgb-color@1", optional: true },
+    },
+    result: "boolean@1",
+  },
+}
+```
+
+A call without `result` gives the caller `null`. Names of arguments that begin with `f1` [are reserved](protocol.md#inputs-calls-and-errors-on-objects).
+
 | Value type | Options |
 | --- | --- |
 | `boolean@1` | |

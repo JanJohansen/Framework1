@@ -1,5 +1,5 @@
-import type { Definition, InputDefinition, OutputDefinition, ValueType } from "@f1/protocol";
-import type { ObjectDefinition, TypeReference, ValueTypeDefinition, ValueTypeReference } from "./define.ts";
+import type { CallDefinition as SentCall, Definition, InputDefinition, OutputDefinition, ValueType } from "@f1/protocol";
+import type { CallDefinition, ObjectDefinition, TypeReference, ValueTypeDefinition, ValueTypeReference } from "./define.ts";
 
 /**
  * Turns what an author writes about types into what the protocol has: names instead of definitions. The
@@ -42,13 +42,23 @@ export function createDefinitionMessages(send: (address: string, data: object) =
     return { ...reference };
   }
 
-  function definition({ inputs, outputs }: ObjectDefinition): Definition {
+  function definition({ inputs, outputs, calls }: ObjectDefinition): Definition {
     return {
       ...(inputs && { inputs: portsOf(inputs) as Record<string, InputDefinition> }),
       ...(outputs && { outputs: portsOf(outputs) as Record<string, OutputDefinition> }),
+      ...(calls && { calls: Object.fromEntries(Object.entries(calls).map(([name, call]) => [name, callOf(call)])) }),
     };
   }
 
+  function callOf({ arguments: described, result, ...others }: CallDefinition): SentCall {
+    return {
+      ...others,
+      ...(described && { arguments: portsOf(described) as SentCall["arguments"] }),
+      ...(result !== undefined && { result: valueTypeOf(result) }),
+    };
+  }
+
+  /** Works for arguments too, since they have their value type in the same place. */
   function portsOf(ports: Readonly<Record<string, { valueType?: ValueTypeReference }>>): object {
     const described = Object.entries(ports).map(([name, port]) => [name, { ...port, valueType: port.valueType && valueTypeOf(port.valueType) }]);
     return Object.fromEntries(described);

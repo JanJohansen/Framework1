@@ -4,6 +4,8 @@ export type { ConnectionState, EnterAdministratorCode, ErrorSource, OutputEvent 
 export {
   defineType,
   defineValueType,
+  type ArgumentDefinition,
+  type CallDefinition,
   type InputListener,
   type ObjectDefinition,
   type State,

@@ -1,18 +1,31 @@
-import { F1Error, isRecord, isTypeName, type Definition, type InputDefinition, type LiveObject, type OutputDefinition, type ValueType } from "@f1/protocol";
+import {
+  F1Error,
+  isRecord,
+  isReservedArgument,
+  isTypeName,
+  type CallDefinition,
+  type Definition,
+  type InputDefinition,
+  type LiveObject,
+  type OutputDefinition,
+  type ValueType,
+} from "@f1/protocol";
 
-type PortDefinition = InputDefinition | OutputDefinition;
+type PortDefinition = InputDefinition | OutputDefinition | CallDefinition;
 
-/** The parts of a definition that describe ports, with the port types that each can have. */
+/** The port types that inputs and outputs can have. */
 const portTypes = { inputs: ["state"], outputs: ["state", "event", "stream"] };
-/** Whether the ports are inputs or outputs. */
-export type PortPart = keyof typeof portTypes;
-export const portParts = Object.keys(portTypes) as PortPart[];
+/** The parts of a definition that describe ports, with what one of them is called in a text. */
+const singulars = { inputs: "input", outputs: "output", calls: "call" };
+export type PortPart = keyof typeof singulars;
+export const portParts = Object.keys(singulars) as PortPart[];
 
-const notBuilt = ["calls", "callOuts", "config"];
+const notBuilt = ["callOuts", "config"];
+type Refuse = (problem: string) => F1Error;
 
 /** Checks the definition of a type or of a single object, and leaves out the parts that nobody knows. */
 export function readDefinition(id: string, definition: unknown): Definition {
-  const refuse = (problem: string) => new F1Error("invalid", `The definition of "${id}" is refused: ${problem}`);
+  const refuse: Refuse = (problem) => new F1Error("invalid", `The definition of "${id}" is refused: ${problem}`);
   if (!isRecord(definition)) throw refuse("it must be an object");
   const unbuilt = notBuilt.find((part) => Object.hasOwn(definition, part));
   if (unbuilt) throw refuse(`"${unbuilt}" is not built yet`);
@@ -23,26 +36,63 @@ export function readDefinition(id: string, definition: unknown): Definition {
     if (ports === undefined) continue;
     if (!isRecord(ports)) throw refuse(`"${part}" must be an object with a definition for each ${singular(part)}`);
     if (part === "outputs" && Object.hasOwn(ports, "error")) throw refuse('every object already has the output "error"');
-    known[part] = Object.fromEntries(Object.entries(ports).map(([name, port]) => [name, readPort(part, name, port, refuse)]));
+    const read = (name: string, port: unknown) => (part === "calls" ? readCall(name, port, refuse) : readPort(part, name, port, refuse));
+    known[part] = Object.fromEntries(Object.entries(ports).map(([name, port]) => [name, read(name, port)]));
   }
   return known as Definition;
 }
 
-function readPort(part: PortPart, name: string, port: unknown, refuse: (problem: string) => F1Error): unknown {
+function readPort(part: keyof typeof portTypes, name: string, port: unknown, refuse: Refuse): unknown {
   const what = `the ${singular(part)} "${name}"`;
   if (!isRecord(port) || !portTypes[part].includes(port.portType as string)) {
     throw refuse(`${what} must have the port type ${portTypes[part].join(" or ")}`);
   }
   const { portType, valueType, description } = port;
-  if (description !== undefined && typeof description !== "string") throw refuse(`the description of ${what} must be a text`);
+  requireDescription(what, description, refuse);
   const problem = valueType === undefined ? portType !== "event" && "it needs a value type" : problemWith(valueType);
   if (problem) throw refuse(`${what}: ${problem}`);
   return { portType, ...(valueType !== undefined && { valueType }), ...(description !== undefined && { description }) };
 }
 
+function readCall(name: string, call: unknown, refuse: Refuse): CallDefinition {
+  const what = `the call "${name}"`;
+  if (!isRecord(call)) throw refuse(`${what} must be an object`);
+  const { description, arguments: described, result } = call;
+  requireDescription(what, description, refuse);
+  if (described !== undefined && !isRecord(described)) throw refuse(`the arguments of ${what} must be an object with a definition for each`);
+  const problem = result === undefined ? undefined : problemWith(result);
+  if (problem) throw refuse(`the result of ${what}: ${problem}`);
+  const known = described && Object.fromEntries(Object.entries(described).map(([argument, given]) => [argument, readArgument(what, argument, given, refuse)]));
+  return {
+    ...(description !== undefined && { description: description as string }),
+    ...(known && { arguments: known }),
+    ...(result !== undefined && { result: result as ValueType }),
+  };
+}
+
+function readArgument(call: string, name: string, argument: unknown, refuse: Refuse) {
+  const what = `the argument "${name}" of ${call}`;
+  if (isReservedArgument(name)) throw refuse(`${what} begins with "f1", and Framework1 has reserved such names`);
+  if (!isRecord(argument)) throw refuse(`${what} must be an object with a value type`);
+  const { valueType, description, optional } = argument;
+  requireDescription(what, description, refuse);
+  if (optional !== undefined && typeof optional !== "boolean") throw refuse(`"optional" of ${what} must be true or false`);
+  const problem = valueType === undefined ? "it needs a value type" : problemWith(valueType);
+  if (problem) throw refuse(`${what}: ${problem}`);
+  return {
+    valueType: valueType as ValueType,
+    ...(description !== undefined && { description: description as string }),
+    ...(optional !== undefined && { optional }),
+  };
+}
+
+function requireDescription(what: string, description: unknown, refuse: Refuse): void {
+  if (description !== undefined && typeof description !== "string") throw refuse(`the description of ${what} must be a text`);
+}
+
 /** What one of the ports is called in a text. */
 export function singular(part: PortPart): string {
-  return part === "inputs" ? "input" : "output";
+  return singulars[part];
 }
 
 /** Does the same for a value type, whose definition says what it is based on. */
@@ -72,7 +122,7 @@ function problemWith(valueType: unknown): string | undefined {
 }
 
 /**
- * The inputs or outputs that the types of an object and its own definition describe together. Types that
+ * The inputs, outputs or calls that the types of an object and its own definition describe together. Types that
  * nobody has described are passed over. Where two differ, the first counts, and `onConflict` is told.
  */
 export function describedPorts<Part extends PortPart>(
@@ -90,14 +140,21 @@ export function describedPorts<Part extends PortPart>(
       if (first === undefined) {
         sources.set(name, source);
         ports[name] = port;
-      } else if (!isSamePort(ports[name]!, port)) onConflict?.(name, first, source);
+      } else if (!isSamePort(part, ports[name]!, port)) onConflict?.(name, first, source);
     }
   }
   return ports as NonNullable<Definition[Part]>;
 }
 
-export function isSamePort(first: PortDefinition, second: PortDefinition): boolean {
-  return Bun.deepEquals(expanded(first), expanded(second));
+export function isSamePort(part: PortPart, first: PortDefinition, second: PortDefinition): boolean {
+  const comparable = (port: PortDefinition) => (part === "calls" ? expandedCall(port as CallDefinition) : expanded(port));
+  return Bun.deepEquals(comparable(first), comparable(second));
+}
+
+/** An argument is required both without `optional` and with `false`. */
+function expandedCall({ arguments: described = {}, result, ...others }: CallDefinition): unknown {
+  const known = Object.entries(described).map(([name, argument]) => [name, { optional: false, ...(expanded(argument) as object) }]);
+  return { ...others, arguments: Object.fromEntries(known), result: expanded(result, true) };
 }
 
 /** Writes every value type in the long form, since `"boolean@1"` and `{ type: "boolean@1" }` mean the same. */

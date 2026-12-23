@@ -1,5 +1,5 @@
-import { isRecord } from "@f1/protocol";
-import type { ValueTypeOptions, ValueTypeReference } from "./define.ts";
+import { isRecord, isReservedArgument, type PlainRecord } from "@f1/protocol";
+import type { CallDefinition, ValueTypeOptions, ValueTypeReference } from "./define.ts";
 
 /** Limits of a type of value, which is a number or a text that sorts in the right order. */
 interface Limits {
@@ -8,7 +8,7 @@ interface Limits {
 }
 
 /**
- * Says what is wrong with a value that somebody has asked an input for: its form, its limits or its choices.
+ * Says what is wrong with a value that somebody has asked an input for, or has given a call: its form, its limits or its choices.
  * `undefined` if it fits. A value type that this program does not know accepts everything. The step of a
  * number is not checked, since it only says how a user moves between the values.
  */
@@ -53,6 +53,17 @@ export function problemWithValue(valueType: ValueTypeReference | undefined, valu
     default:
       return undefined;
   }
+}
+
+/** Says what is wrong with the arguments of a call, with the name of the argument first. `undefined` if they fit. */
+export function problemWithArguments({ arguments: described = {} }: CallDefinition, given: PlainRecord): string | undefined {
+  const unknown = Object.keys(given).find((name) => !Object.hasOwn(described, name) && !isReservedArgument(name));
+  if (unknown !== undefined) return `"${unknown}" is not an argument of this call`;
+  const problems = Object.entries(described).map(([name, { valueType, optional }]) => {
+    if (Object.hasOwn(given, name)) return within(name, problemWithValue(valueType, given[name]));
+    return optional ? undefined : `"${name}" is missing`;
+  });
+  return firstOf(problems);
 }
 
 /** `comparable` turns a value into a form that can be compared, if it is not one already. */

@@ -96,7 +96,8 @@ const lamp = f1.announce("lamp-3", {
 - `onCall` returns the result. If it throws an error, the caller gets `failed` with the text.
   - **The object has the calls that it has a function for**, as with inputs, and shows them in `calls`. `lamp.patch({ calls: { blink: null } })` removes one that cannot be made right now, and `{ blink: {} }` returns it.
   - **Every error is `failed` for the caller**, also an `F1Error` from something else that the function has used. Such an error does not mean that nothing has happened.
-  - **The arguments are checked first** against the definition. If they do not fit, the caller gets `invalid`, and the function is not called.
+  - **The arguments are checked first** against the definition. If they do not fit, the caller gets `invalid` with a text such as `times: 11 is above the highest value, 10`, and the function is not called. An argument that the definition does not have is refused too.
+  - **When nobody knows the arguments**, because nothing describes the call, the function must say what it expects: `({ times }: { times: number }) => ...`. Nothing is checked then.
   - **Calls do not wait for each other**, and none is skipped, unlike the values of an input.
 - `lamp.config` holds the configuration, with default values filled in. `onConfig` is called when it changes.
 - `f1.plugin` is the handle of the [plugin's own object](protocol.md#inputs-calls-and-errors-on-objects), with its `config`. The plugin sets the outputs there with `f1.plugin.patch({ outputs: { error: { value: ["No answer from 10.0.0.5"] } } })`, and they are sent again after a lost connection.

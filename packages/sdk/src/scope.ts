@@ -1,6 +1,6 @@
 import { F1Error, type LiveObject, type ObjectPatch } from "@f1/protocol";
 import type { ConnectionState, ErrorSource } from "./connection.ts";
-import type { AnnouncedOutputs, ChangedInputs, ChangedOutputs, EventData, EventName, InputListeners, ObjectDefinition, OutputName, TypeReference } from "./define.ts";
+import type { AnnouncedOutputs, CallListeners, ChangedCalls, ChangedInputs, ChangedOutputs, EventData, EventName, InputListeners, ObjectDefinition, OutputName, TypeReference } from "./define.ts";
 import type { WhileNeeded } from "./owned-objects.ts";
 import type { PluginObject } from "./own-plugin.ts";
 import type { Match, ObjectQuery, QuerySubscription } from "./queries.ts";
@@ -37,11 +37,11 @@ export interface Announcement<Types extends readonly TypeReference[] = readonly 
    * Called with the arguments when somebody makes the call. What it returns, or its promise, is the result, and
    * when it throws, the caller gets the text. The object has the calls that it has a function for.
    */
-  onCall?: { [name: string]: (given: never) => unknown };
+  onCall?: NoInfer<CallListeners<Types, Own>>;
   /** Only for what is special from the start: `null` for an input that cannot be used yet, or the value that it has. */
   inputs?: NoInfer<ChangedInputs<Types, Own>>;
   /** Only for a call that cannot be made yet, with `null`. */
-  calls?: { [name: string]: {} | null };
+  calls?: NoInfer<ChangedCalls<Types, Own>>;
 }
 
 /** Only what is given changes, and `null` removes a part. */
@@ -54,7 +54,7 @@ export interface Changes<Types extends readonly TypeReference[] = readonly strin
   /** A value corrects an input, `null` removes one that cannot be used right now, and `{}` returns it. */
   inputs?: ChangedInputs<Types, Own>;
   /** `null` removes a call that cannot be made right now, and `{}` returns it. */
-  calls?: { [name: string]: {} | null };
+  calls?: ChangedCalls<Types, Own>;
   outputs?: ChangedOutputs<Types, Own>;
 }
 

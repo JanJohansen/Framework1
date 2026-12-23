@@ -1,4 +1,5 @@
 import { applyPatch, callIn, F1Error, isOlder, isRecord, outputIn, parseAddress, readPath, type PlainRecord } from "@f1/protocol";
+import { problemWithArguments } from "./check-value.ts";
 import type { ObjectDefinition, TypeReference } from "./define.ts";
 import { createOwnedInputs, type InputFunctions, type OwnedInputs } from "./owned-inputs.ts";
 import { isSameData } from "./same-data.ts";
@@ -166,8 +167,13 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
       // It can have been removed while the call was on its way.
       const isAvailable = name !== undefined && readPath(owned?.latest, ["calls", name]) !== undefined;
       if (!isAvailable) throw new F1Error("not-found", `"${address}" does not exist right now`);
+      const description = definitionsOf(owned!).map(({ calls }) => calls?.[name]).find((call) => call !== undefined);
+      const problem = description && problemWithArguments(description, given);
+      if (problem !== undefined) throw new F1Error("invalid", problem);
       try {
-        return await (owned!.onCall[name] as (given: PlainRecord) => unknown)(given);
+        const result = await (owned!.onCall[name] as (given: PlainRecord) => unknown)(given);
+        // A function can return something by accident, such as `() => list.push(1)`.
+        return description && description.result === undefined ? null : result;
       } catch (error) {
         // Also for an F1Error. That something else was offline does not mean that nothing has happened here.
         throw new F1Error("failed", error instanceof Error ? error.message : String(error));
@@ -239,12 +245,13 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
 function describeInputs(owned: Owned): void {
   owned.inputs.describe({
     onInput: owned.onInput,
-    valueTypeOf(input) {
-      const { type = [], definition } = owned.described;
-      const definitions = [...type.filter((reference) => typeof reference !== "string"), definition];
-      return definitions.map((described) => described?.inputs?.[input]?.valueType).find((valueType) => valueType !== undefined);
-    },
+    valueTypeOf: (input) => definitionsOf(owned).map(({ inputs }) => inputs?.[input]?.valueType).find((valueType) => valueType !== undefined),
   });
+}
+
+/** What the author has said about the ports. Nothing is known about a type that is only a name. */
+function definitionsOf({ described: { type = [], definition } }: Owned): ObjectDefinition[] {
+  return [...type.filter((reference) => typeof reference !== "string"), ...(definition ? [definition] : [])];
 }
 
 /**

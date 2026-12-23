@@ -235,7 +235,7 @@ test("a definition with the wrong form is refused", async () => {
     { inputs: { on: { portType: "event", valueType: "boolean@1" } } },
     { inputs: { on: { portType: "state" } } },
     { inputs: { on: "boolean@1" } },
-    { calls: { blink: {} } },
+    { callOuts: { ring: {} } },
     "boolean@1",
   ];
   for (const definition of wrong) {

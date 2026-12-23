@@ -10,6 +10,7 @@ function Invoke-Trial($script, $results) {
   Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like "*$d\profile*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
   Stop-Process -Id $server.Id -Force
   if (-not (Test-Path "$d\$results")) { "NO RESULTS for $script"; return }
-  (Get-Content "$d\$results" -Raw | ConvertFrom-Json).results | ForEach-Object { "$(if ($_[1]) {'OK    '} else {'FAILED'}) $($_[0])" }
+  (Get-Content "$d\$results" -Raw | ConvertFrom-Json).results | ForEach-Object { "$(if ($_[1]) {'OK    '} else {'FAILED'}) $($_[0]) | $($_[2])" }
 }
 bun build.ts; Invoke-Trial "serve.ts" "results.json"; Invoke-Trial "dev.ts" "results-separate.json"
+Invoke-Trial "install.ts" "results.json"

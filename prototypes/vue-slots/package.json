@@ -1,3 +1,3 @@
 { "name": "prototype-vue-slots", "private": true,
-  "workspaces": ["sdk", "flow-sdk", "property-editor-sdk", "plugin-lamp-old", "plugin-meter-new", "plugin-own-vue", "page"],
+  "workspaces": ["sdk", "flow-sdk", "property-editor-sdk", "plugin-lamp-old", "plugin-meter-new", "plugin-own-vue", "plugin-too-new", "page"],
   "scripts": { "build": "bun build.ts", "start": "bun build.ts && bun serve.ts", "start:separate": "bun build.ts && bun dev.ts" } }

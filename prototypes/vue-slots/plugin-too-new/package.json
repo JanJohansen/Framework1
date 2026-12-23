@@ -1,0 +1,1 @@
+{"name":"plugin-too-new","version":"0.0.0","dependencies":{"@proto/flow-sdk":"workspace:*"},"devDependencies":{"vue":"3.6.0-rc.20"}}

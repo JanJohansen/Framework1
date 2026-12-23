@@ -4,6 +4,8 @@ import { openCoreDb } from "./data-folder.ts";
 import { servePageFiles } from "./page-files.ts";
 
 export interface ServerOptions {
+  /** PROTOTYPE. Lets in everybody on this computer, and nobody else. */
+  isPrototype?: boolean;
   /** 0 picks a free port. */
   port: number;
   plugins: readonly InstalledPlugin[];
@@ -29,10 +31,10 @@ export interface Server {
   stop(): Promise<void>;
 }
 
-export async function startServer({ port, plugins, dataFolder, pageFolder, uiFolder, times }: ServerOptions): Promise<Server> {
+export async function startServer({ port, plugins, dataFolder, pageFolder, uiFolder, times, isPrototype = false }: ServerOptions): Promise<Server> {
   const coreDb = openCoreDb(dataFolder);
   const respond = pageFolder || uiFolder ? servePageFiles({ pageFolder, uiFolder }) : undefined;
-  const hub = startHub({ coreDb, isOpenToNetwork: true, port, respond, times });
+  const hub = startHub({ coreDb, isOpenToNetwork: !isPrototype, approveAll: isPrototype, port, respond, times });
   const processes = await startPlugins(hub, plugins, times);
   const usedPort = new URL(hub.url).port;
   return {

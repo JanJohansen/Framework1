@@ -601,9 +601,9 @@ The function `defineType` is only an example. Before anything is published for o
 
 Each step ends with something agreed or something that runs.
 
-**Current step: 5, whose first part is about to be built.** Steps 1 to 4 are finished. Step 4 consists of the [first working slice](../.scratch/first-working-slice/spec.md) and [switching lamps](../.scratch/switching-lamps/spec.md), and the owner confirmed on 2026-12-23 that everything in it works.
+**Current step: 5, whose first part is being built.** Steps 1 to 4 are finished. Step 4 consists of the [first working slice](../.scratch/first-working-slice/spec.md) and [switching lamps](../.scratch/switching-lamps/spec.md), and the owner confirmed on 2026-12-23 that everything in it works.
 
-The step is built in [four parts](main-frame.md#decided-by-the-owner). The first is the [main frame](main-frame.md) and the admin plugin. The owner approved its [spec](../.scratch/main-frame-and-admin/spec.md) on 2026-12-23, and its rules are in the design documents. **Next: the owner approves how it is split into tickets**, which are then written in `.scratch/main-frame-and-admin/issues/`. Until the admin plugin is built, a browser is approved with the [administrator code](protocol.md#who-may-connect).
+The step is built in [four parts](main-frame.md#decided-by-the-owner). The first is the [main frame](main-frame.md) and the admin plugin. The owner approved its [spec](../.scratch/main-frame-and-admin/spec.md) on 2026-12-23, and its rules are in the design documents. It is split into 16 tickets in `.scratch/main-frame-and-admin/issues/`, which the owner has approved. **Next: tickets 01 to 07 are built, and then the owner gives feedback.** Until the admin plugin is built, a browser is approved with the [administrator code](protocol.md#who-may-connect).
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, on-demand values, configuration and history. Result: a design document.

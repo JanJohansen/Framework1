@@ -19,6 +19,14 @@ The name and version of an object type or a value type, written `name@version`. 
 A named list of texts on a live object, used to find it, such as room with the value living room. Anything other than the type that is worth finding objects by can be a tag.
 _Avoid_: Label, attribute, metadata
 
+**Configuration**:
+What a user has decided about a live object, as opposed to its state, which the object reports itself. It is kept even when the object is gone for a while.
+_Avoid_: Settings, options, properties
+
+**Address**:
+The ID of a live object, or the ID and a path to one part of it.
+_Avoid_: URL, reference, key
+
 **Persistent object**:
 A live object that is recreated when Framework1 starts, together with its configuration, because nobody else would recreate it. Its provider decides this. Flows and plugins are examples.
 _Avoid_: Saved object, permanent object

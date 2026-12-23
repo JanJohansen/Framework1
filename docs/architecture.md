@@ -80,7 +80,7 @@ A browser and a plugin process are both **clients**. They use the same client li
 **Proposed.**
 
 - **Owner.** The client that announced the object. The hub knows this from the connection, so it is never sent. Only the owner publishes the object's outputs.
-- **ID.** Chosen by the owner, stable across restarts, and prefixed with the client's name. Two plugins then cannot collide, and the hub can route a message from the ID alone. The cost is that an object cannot move to another owner and keep its ID.
+- **ID.** Agreed: the name of the owner, `/`, and any text the owner chooses, which can be a UID. It is unique within one installation and stays the same after a restart. The owner can be found from the ID even before it has started. Only the hub looks inside an ID, and everyone else treats it as one text. The cost is that an object cannot move to another owner and keep its ID. The text can contain more slashes, so a gateway to another installation could later offer `gateway/hue/lamp-3`.
 - **Location.** This could mean two things, and they should stay separate:
   - *Where it is physically*, such as a room. Start with tags. Add a place hierarchy (house, floor, room) only when a feature needs it.
   - *Where it runs*, meaning host and process. This belongs to the owning client, so it can be looked up instead of repeated on every object.
@@ -88,14 +88,22 @@ A browser and a plugin process are both **clients**. They use the same client li
 
 ### Configuration
 
-**From the project owner, to be discussed later.** The configuration of an object is stored in the object itself, possibly in a section called `config`. It rarely changes. In the UI, a user can choose to enable a configuration field as an input. It then works like a state input, but is shown in a section of its own.
+**From the project owner.**
 
-Points for that discussion:
+- The configuration of an object is shown in its `config` section. It is set by users and rarely changes.
+- A type describes the configuration fields with the same value types as ports, including default values.
+- The Core DB stores only what a user has changed. A better default in a new version then reaches everyone who has not changed the field.
+- **The owner gets the configuration before it announces the object**, because it needs it to create the object. Later changes arrive as patches.
+- **Only the owner can judge whether a value is right.** The Core DB stores it without checking. An address, for example, is just a text to the Core DB.
+- **A text can be marked `secret: true`**, such as an access token. Others only see whether it is set, and it never appears in logs or history.
+- A user can enable a field as an input. It then works like a state input, in a section of its own. While it is linked, the incoming value applies, and the last one is kept if the source goes offline. The stored value is not touched, and applies again when the link is removed.
 
-- Configuration is set by a user and must survive a restart, while state is published by the owner. The Core DB therefore has to store it permanently and hand it to the owner when the owner connects.
-- A type should describe its configuration fields just as it describes ports, so the generic property editor can show them.
-- When a field is enabled as an input and linked, there are two values: the stored one and the incoming one. See [question 3](#open-questions).
-- The term for a single field is not settled. "Property" is a candidate, as the project owner uses that word for TypeScript objects.
+**Proposed, being discussed.**
+
+- **When a client connects, the reply contains everything saved under its name:** its persistent objects, and the configuration of its other objects, even though those do not exist yet. A plugin also gets the configuration of its own plugin object, such as the address and the token it needs to start.
+- **A secret is sent to the owner of the object, and for a plugin object to that plugin.** F1 owns the plugin objects, so the first rule alone would keep the token from the plugin that needs it.
+- **Simple checks are made in two places, from the type definition.** The property editor helps the user while typing, and the SDK checks again for the owner, so a plugin author does not have to write checks for ranges and choices.
+- **Every object can have `problems`**, a list from the owner of what is wrong and where, such as "No answer from 10.0.0.5" at `config.address`. The value stays, so that the user can correct it.
 
 ## Types
 
@@ -193,16 +201,16 @@ outputs: {
 When a source offers several formats, the receiver chooses one when it opens the stream. The details belong to step 3.
 
 - **A default value is allowed for configuration, inputs and arguments, but not for outputs.** An output with a default would look like a real measurement.
-- **Values from others are checked:** inputs, configuration and arguments. Outputs are checked only during development.
+- **The owner checks the values it receives.** See [Configuration](#configuration).
 - **The format is our own instead of JSON Schema**, which was the earlier proposal. JSON Schema has no units and no names for choices, and it can be generated from this format if another tool needs it.
 
-**Proposed, being discussed.** `json@1`, for plain data whose form is not known in advance, such as the reply of a web service.
+`json@1` is for plain data whose form is not known in advance, such as the reply of a web service or a message from MQTT. It can only be linked to another `json@1`.
 
 A plugin gives a value type a name of its own when it is used in many places: `climate.temperature@1`, based on `number@1` with the unit °C.
 
 ### Base types
 
-**From the project owner.** Every object can have these fields, whatever its type: `id`, `type`, `name`, `description`, `tags`, `userTags`, `owner`, `online`, `persist`, `config`, `inputs`, `outputs`, `calls` and `callOuts`.
+**From the project owner.** Every object can have these fields, whatever its type: `id`, `type`, `name`, `description`, `tags`, `userTags`, `owner`, `online`, `persist`, `problems`, `config`, `inputs`, `outputs`, `calls` and `callOuts`.
 
 F1 itself defines only the types that it needs to work. More can be added later:
 
@@ -288,15 +296,26 @@ General rules for access are a later discussion.
 
 **From the project owner. The client library applies each patch to one reactive object**, so the UI in Vue updates by itself.
 
+**From the project owner. A linked input follows its output.** The link can exist before the object does. When the lamp is announced, its input gets the current value of the output it is linked to, so it does not matter who starts first.
+
+- Without a link, an input cannot be set and a call cannot be made while the owner is offline or the object does not exist. That is an error.
+- Subscribing to an object that does not exist yet is not an error. The subscriber gets the object when it appears.
+
+**From the project owner. Type names and object IDs are kept apart.** The object that describes the type `lamp@1` has the ID `type/lamp@1`, and value types are found under `value-type/`. F1 owns them, so they can remain when a plugin is gone.
+
+| | Example |
+| --- | --- |
+| Type name, used in the `type` of an object | `lamp@1` |
+| ID of the object that describes the type | `type/lamp@1` |
+| ID of one lamp | `hue/lamp-3` |
+| All lamps, an index object | `IDX:type=lamp@1` |
+
+**From the project owner. An address is an ID, a slash and a path:** `hue/lamp-3/outputs.on`. What follows the last slash is the path.
+
 **Proposed, being discussed.**
 
-- **An input can get its value before the owner has started.** The lamp then takes it over when it is announced, instead of depending on who starts first:
-  - *Linked input:* it follows the output it is linked to. It gets the current value of that output whenever the lamp starts.
-  - *Input without a link:* a value that was set while the owner was away is delivered once, with the time it was set. It is not delivered again at the next start, because the lamp may have been switched in another way since.
-  - *Call:* an error if the owner is offline.
-- **An object ID is the name of the owner, `/`, and any text the owner chooses.** That text can be a UID. Only the hub looks inside an ID, to find the owner. Everyone else treats it as one text.
-- **A type name is not an object ID.** The object that describes the type `lamp@1` has the ID `type/lamp@1`, and value types are found under `value-type/`. F1 owns them, so they can remain when a plugin is gone. Every object ID then contains a `/`.
-- **An address is an ID, `#` and a path:** `hue/lamp-3#outputs.on`. A dot alone would be ambiguous, since IDs may contain dots. On an index object, the path applies to every match: `IDX:type=lamp@1#outputs.on`.
+- **An ID alone is also an address**, for the whole object. If the text after the last slash begins with a part that every object can have, such as `outputs` or `config`, it is a path. Otherwise it belongs to the ID. F1 refuses an ID that ends in such a name.
+- **On an index object, the path applies to every match:** `IDX:type=lamp@1/outputs.on`. A slash inside a tag value is encoded.
 - **`IDX:type=?` and `IDX:tags.room=?`** list the values that exist, such as all rooms.
 
 #### How the cost grows
@@ -757,7 +776,7 @@ The function `defineType` is only an example. Before anything is published for o
 
 Each step ends with something agreed or something that runs.
 
-**Current step: 2.** Agreed so far: performance targets, queries, index objects, operations, who may change what, persistence, on-demand values, base types and value types. Being discussed: the points marked "being discussed" under [Value types](#value-types) and [Interface](#interface), and configuration (question 3). After that comes history (questions 5 and 6).
+**Current step: 2.** Agreed so far: everything about the Core DB except history (questions 5 and 6) and the points marked "being discussed" under [Configuration](#configuration) and [Interface](#interface).
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, on-demand values, configuration and history. Result: a design document.
@@ -777,7 +796,6 @@ Questions for step 2 come first in the next session. The others wait for their s
 | --- | --- | --- | --- |
 | 1 | What does the framework SDK contain? | 3 | A discussion of its own, after the Core DB and the investigation of [Vue versions](investigations.md#1-vue-versions-across-plugins). |
 | 2 | What is a combining state input, and how many links can an input have? | 3 | A normal state input has one link from a state. A combining input has several and joins their values by a rule, such as "any is on". |
-| 3 | What happens to the stored value when a configuration field is enabled as an input and linked? | 2 | The incoming value applies while linked. The stored value is kept and returns afterwards. |
 | 15 | Where are links stored, and does the hub or the flow engine carry data across them? | 3 | The hub, since it must follow the links of call-outs anyway. |
 | 5 | Who decides what is recorded, and with which policy? | 2 | The type suggests, the user decides for each object. |
 | 6 | May a single recording be kept longer than the overall settings allow? | 2 | Only if a user exempts it explicitly. |

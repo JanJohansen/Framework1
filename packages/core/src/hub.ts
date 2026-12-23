@@ -28,6 +28,7 @@ import { isFromOwnPage } from "./origin.ts";
 import { createOutbox, type Outbox } from "./outbox.ts";
 import { createOwnerRequests } from "./owner-requests.ts";
 import { answerOwnCall, type OwnCalls } from "./own-calls.ts";
+import { createOwnOnDemand } from "./own-on-demand.ts";
 import { createPendingCalls } from "./pending-calls.ts";
 import { readMessage } from "./read-message.ts";
 import { createSubscriptions } from "./subscriptions.ts";
@@ -124,6 +125,11 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
   /** What F1 itself says is wrong with a plugin, by its name. */
   const pluginProblems = new Map<string, readonly string[]>();
   const subscriptions = createSubscriptions<Socket>();
+  /** The on-demand outputs that F1 computes for its own objects, which are kept only while somebody subscribes to them. */
+  const ownOnDemand = createOwnOnDemand({
+    computations: { client: { _subscriptions: (id) => addressesOfClient(id.slice("client/".length)) } },
+    publish: (id, output, value) => subscriptions.distributeOnDemand(id, output, value, sendPatch(id)),
+  });
   const pendingCalls = createPendingCalls<Socket>();
   let lastRequest = 0;
   /** One series for everything that owners are asked, since they answer all of it with the same kind of reply. */
@@ -414,7 +420,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
   async function read(address: string): Promise<unknown> {
     const { id, path } = parseAddress(address);
     const output = outputIn(path);
-    const held = output === undefined ? undefined : ownerRequests.held(id, output);
+    const held = output === undefined ? undefined : (ownerRequests.held(id, output) ?? ownOnDemand.held(id, output));
     if (output === undefined || held === undefined) return coreDb.get(address);
     const stored = await coreDb.get(addressOfOutput(id, output));
     return readPath(applyPatch(stored, held), path.slice(2));
@@ -446,8 +452,19 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     await (subscriptions.has(id) ? coreDb.openQuery(id) : coreDb.closeQuery(id));
   }
 
+  /** The addresses that the connections of a client subscribe to, sorted. Nothing while it is not connected. */
+  function addressesOfClient(name: string): string[] {
+    const addresses = new Set<string>();
+    for (const socket of sockets) {
+      if (socket.data.name !== name) continue;
+      for (const address of subscriptions.addressesOf(socket)) addresses.add(address);
+    }
+    return [...addresses].sort();
+  }
+
   async function reviewOwnerRequests(id: string) {
     const wanted = subscriptions.outputsOf(id);
+    ownOnDemand.review(id, wanted);
     const object = wanted.size > 0 ? await coreDb.get(id) : undefined;
     const described = object === undefined ? {} : await coreDb.describedOutputs(id);
     await ownerRequests.review(id, wanted, object as LiveObject | undefined, described);
@@ -540,6 +557,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     },
     async stop() {
       clearInterval(pinging);
+      ownOnDemand.stop();
       await server.stop(true);
       await work;
       // The Core DB may be closed from now on.

@@ -9,6 +9,7 @@ import { computed, markRaw, onScopeDispose, reactive, ref, shallowRef } from "vu
 import type { Described, LiveObject, Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import PortList from "./PortList.vue";
+import UsedBy from "./UsedBy.vue";
 import { errorsOf, latestEventCount, portsOf, type FollowedPort } from "./object-details.ts";
 import { linksFrom, linksTo, shownLinkCount, type LinkGroup } from "./links.ts";
 import type { ObjectRow } from "./objects.ts";
@@ -103,6 +104,7 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
           </p>
         </div>
       </section>
+      <UsedBy :id="id" :name-of="nameOf" />
       <section v-if="tags.length > 0" aria-label="Tags">
         <h3>Tags</h3>
         <dl>

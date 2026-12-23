@@ -73,13 +73,25 @@ const clientType = {
       disabled: { portType: "state", valueType: "boolean@1", description: "Whether an administrator has shut the client out for now" },
       connections: { portType: "state", valueType: "number@1", description: "How many connections the client has now" },
       code: { portType: "state", valueType: "string@1", description: "What the client shows while it waits, so that a user can recognise it" },
+      _subscriptions: {
+        portType: "state",
+        valueType: { type: "list@1", items: "string@1" },
+        description: "The addresses that the client subscribes to, queries included. F1 computes it only while somebody follows it",
+      },
     },
   },
 };
 
+/** `_subscriptions` is on demand: F1 computes it while somebody follows it, and does not keep it. */
 const newClient = {
   type: ["client@1"],
-  outputs: { waiting: { value: false }, administrator: { value: false }, disabled: { value: false }, connections: { value: 0 } },
+  outputs: {
+    waiting: { value: false },
+    administrator: { value: false },
+    disabled: { value: false },
+    connections: { value: 0 },
+    _subscriptions: { onDemand: true },
+  },
 };
 
 export function createClients<Connection>(options: ClientsOptions<Connection>): Clients<Connection> {
@@ -218,7 +230,10 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
       // The numbers are from when F1 was last running, and it may have been an older version with other calls.
       for (const id of Object.keys((await coreDb.get(queryId({ type: "client@1" }))) as Record<string, LiveObject>)) {
         const { disabled } = await outputsOf(id.slice("client/".length));
-        await patch(id, { calls: callsOn(calls), outputs: { connections: { value: 0 }, disabled: { value: disabled?.value === true } } });
+        await patch(id, {
+          calls: callsOn(calls),
+          outputs: { connections: { value: 0 }, disabled: { value: disabled?.value === true }, _subscriptions: { onDemand: true } },
+        });
       }
     },
 

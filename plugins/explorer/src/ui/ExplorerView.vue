@@ -4,13 +4,24 @@
  * toolbar. The filters and the search start empty each time the view is opened, so that a forgotten one cannot hide objects.
  */
 import { computed, ref, watch } from "vue";
-import { ViewTemplate } from "@f1/sdk/vue";
+import { useViewPath, ViewTemplate } from "@f1/sdk/vue";
+import ObjectDetails from "./ObjectDetails.vue";
 import ObjectFilters from "./ObjectFilters.vue";
 import ObjectTable from "./ObjectTable.vue";
 import { filterRows, groupsOf, type Query } from "./filters.ts";
 import { useObjects } from "./use-objects.ts";
 
+/** The ID of the selected object, which is the part of the web address that belongs to this view. */
+const { path } = defineProps<{ path?: string }>();
+const changePath = useViewPath();
 const { rows, isLoaded } = useObjects();
+const showsDetails = ref(true);
+// Also when the user has closed the panel, since an object is selected in order to see it.
+watch(() => path, () => (showsDetails.value = true));
+const selectedName = computed(() => rows.value.find(({ id }) => id === path)?.name ?? path);
+function select(id: string) {
+  changePath(id);
+}
 const selection = ref<Record<string, string[]>>({});
 const search = ref("");
 const query = computed<Query>(() => ({ selection: selection.value, search: search.value }));
@@ -39,7 +50,7 @@ const plural = (count: number) => (count === 1 ? "object" : "objects");
 </script>
 
 <template>
-  <ViewTemplate title="Explorer" left-title="Filters">
+  <ViewTemplate v-model:right-open="showsDetails" title="Explorer" left-title="Filters" :right-title="path === undefined ? undefined : selectedName">
     <template v-if="isLoaded && groups.length > 0" #left>
       <ObjectFilters :groups="groups" @toggle="toggle" />
     </template>
@@ -51,10 +62,13 @@ const plural = (count: number) => (count === 1 ? "object" : "objects");
     <p v-else-if="rows.length === 0">There are no objects.</p>
     <p v-else-if="shown.length === 0">No object matches. <button type="button" class="quiet" @click="clear">Clear the filters</button></p>
     <template v-else>
-      <ObjectTable :rows="displayed" />
+      <ObjectTable :rows="displayed" :selected="path" @select="select" />
       <p v-if="shown.length > displayed.length" class="more">
         <button type="button" @click="limit += pageSize">Show {{ Math.min(pageSize, shown.length - displayed.length) }} more</button>
       </p>
+    </template>
+    <template v-if="path !== undefined" #right>
+      <ObjectDetails :key="path" :id="path" />
     </template>
     <template v-if="isLoaded" #footer>
       {{ displayed.length === rows.length ? rows.length : `${displayed.length} of ${rows.length}` }} {{ plural(rows.length) }}

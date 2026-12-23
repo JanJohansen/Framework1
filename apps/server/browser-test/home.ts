@@ -25,8 +25,8 @@ export interface TestHome {
   openPage(): Promise<Page>;
   /** Does the same, and enters an administrator code. */
   openAsAdministrator(): Promise<Page>;
-  /** A client without a page that is an administrator, for what a test needs done from somewhere else. */
-  connectAdministrator(): Promise<Client>;
+  /** A client without a page that is an administrator, for what a test needs done from somewhere else. A second one with the same name takes over the first, so another name is given for another device. */
+  connectAdministrator(name?: string): Promise<Client>;
   /** What the command on the computer of the server prints. */
   createAdministratorCode(): Promise<string>;
   /** Stops F1 and starts it again at the same address, with the plugins as they then are. `whileAway` runs in between. */
@@ -106,8 +106,8 @@ export async function startTestHome({ plugins = [], isDevelopment = false }: Tes
       await page.waitUntilGone("h1", "Waiting for approval");
       return page;
     },
-    connectAdministrator() {
-      return connect({ url: hubUrl, name: "test-administrator", secret: "made-up", onWaiting: async (_, enter) => enter(await newCode()) });
+    connectAdministrator(name = "test-administrator") {
+      return connect({ url: hubUrl, name, secret: "made-up", onWaiting: async (_, enter) => enter(await newCode()) });
     },
     async restart(whileAway) {
       await server.stop();

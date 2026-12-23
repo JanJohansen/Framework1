@@ -6,9 +6,9 @@ The tickets of each step, with their status, are in the [work list](../work/READ
 
 ## Where we are
 
-**Step 5, part 2: the Explorer.** The owner has approved the [design](explorer.md), the [spec](../work/5.2-explorer/spec.md) and the split into 14 [tickets](../work/README.md#52-the-explorer). Tickets 01 and 02 are done: every object is in one table, and can be filtered and searched.
+**Step 5, part 2: the Explorer.** The owner has approved the [design](explorer.md), the [spec](../work/5.2-explorer/spec.md) and the split into 14 [tickets](../work/README.md#52-the-explorer). Tickets 01 to 03 are done: every object is in one table, can be filtered and searched, and selecting one shows its details with live values.
 
-**Next:** ticket 03, the selected object. Part 5.1, the main frame and the admin plugin, is finished: the owner tried it on 2026-12-23.
+**Next:** ticket 04, following events and on-demand values. Part 5.1, the main frame and the admin plugin, is finished: the owner tried it on 2026-12-23.
 
 The first browser is approved with the [administrator code](protocol.md#who-may-connect), and the others under Admin on the page.
 

@@ -1,0 +1,92 @@
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { dimmableLight, switchable, type Client } from "@f1/sdk";
+import { startTestHub, type TestHub } from "@f1/test-hub";
+import { expectError, settle } from "./helpers.ts";
+
+let hub: TestHub;
+let hue: Client;
+let browser: Client;
+
+beforeEach(async () => {
+  hub = await startTestHub();
+  hue = await hub.connect("hue");
+  browser = await hub.connect("browser-1");
+});
+
+afterEach(async () => {
+  await hub.stop();
+});
+
+test("describe gives the outputs, inputs and calls of the types of an object and of its own definition", async () => {
+  hue.announce("reading", {
+    type: [switchable, dimmableLight],
+    definition: { calls: { blink: { description: "Blinks once", result: "number@1" } } },
+    outputs: { on: { value: true } },
+  });
+  await settle(hue);
+  const described = await browser.describe("hue/reading");
+  expect(Object.keys(described.outputs).sort()).toEqual(["brightness", "on"]);
+  expect(described.outputs.on).toMatchObject({ portType: "state", valueType: "boolean@1", description: "Whether it is on" });
+  expect(described.inputs.brightness).toMatchObject({ portType: "state", description: "Changes how bright it is" });
+  expect(described.calls).toEqual({ blink: { description: "Blinks once", result: "number@1" } });
+});
+
+test("an object that does not exist gives not-found", async () => {
+  await expectError(browser.describe("hue/nothing"), "not-found");
+});
+
+test("a type that is missing is left out, and the rest is still described", async () => {
+  hue.announce("reading", { type: [switchable, "ghost@1"] });
+  await settle(hue);
+  const described = await browser.describe("hue/reading");
+  expect(Object.keys(described.outputs)).toEqual(["on"]);
+});
+
+test("a type object has no ports, since it describes the ports of others", async () => {
+  hue.announce("reading", { type: [switchable] });
+  await settle(hue);
+  expect(await browser.describe("type/switchable@1")).toEqual({ outputs: {}, inputs: {}, calls: {} });
+});
+
+test("describing an object starts no event and no on-demand value, and nor does subscribing to all of it", async () => {
+  let started = 0;
+  hue.announce("sensor", {
+    type: ["light@1"],
+    definition: { outputs: { reading: { portType: "state", valueType: "number@1" } } },
+    outputs: { reading: { value: 1, onDemand: true } },
+    whileNeeded: {
+      reading: () => {
+        started++;
+        return () => {};
+      },
+    },
+  });
+  await settle(hue);
+  await browser.describe("hue/sensor");
+  const subscription = browser.subscribe("hue/sensor");
+  await subscription.ready;
+  await settle(browser, hue);
+  expect(started).toBe(0);
+  subscription.cancel();
+});
+
+test("subscribing to an on-demand value starts it, which is what Follow will do", async () => {
+  let started = 0;
+  hue.announce("sensor", {
+    type: ["light@1"],
+    definition: { outputs: { reading: { portType: "state", valueType: "number@1" } } },
+    outputs: { reading: { value: 1, onDemand: true } },
+    whileNeeded: {
+      reading: () => {
+        started++;
+        return () => {};
+      },
+    },
+  });
+  await settle(hue);
+  const subscription = browser.subscribe("hue/sensor:outputs.reading");
+  await subscription.ready;
+  await settle(browser, hue);
+  expect(started).toBe(1);
+  subscription.cancel();
+});

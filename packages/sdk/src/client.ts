@@ -1,6 +1,7 @@
 import { addressOfOutput, F1Error, isRecord, readPath, type PlainRecord } from "@f1/protocol";
 import { completeSettings, type ClientSettings } from "./client-settings.ts";
 import { openConnection, type ConnectionState, type EnterAdministratorCode, type ErrorSource, type Request } from "./connection.ts";
+import { describeObject } from "./describe.ts";
 import { createDefinitionMessages } from "./definition-messages.ts";
 import { createOwnedObjects } from "./owned-objects.ts";
 import { createOwnPlugin } from "./own-plugin.ts";
@@ -158,6 +159,7 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
         };
       },
       get: (target) => request({ op: "get", address: typeof target === "string" ? target : idOfQuery(target) }),
+      describe: (id) => describeObject((address) => request({ op: "get", address }), id),
       subscribe(target, parts = []) {
         if (typeof target === "string") return subscriptions.subscribe(target);
         return subscribeToQuery(subscriptions.subscribe, target, parts) as Subscription<unknown>;

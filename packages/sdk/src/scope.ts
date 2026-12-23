@@ -1,6 +1,7 @@
 import { F1Error, type LiveObject, type ObjectPatch } from "@f1/protocol";
 import type { ConnectionState, ErrorSource } from "./connection.ts";
 import type { AnnouncedOutputs, CallListeners, ChangedCalls, ChangedInputs, ChangedOutputs, EventData, EventName, InputListeners, ObjectDefinition, OutputName, TypeReference } from "./define.ts";
+import type { Described } from "./describe.ts";
 import type { WhileNeeded } from "./owned-objects.ts";
 import type { PluginObject } from "./own-plugin.ts";
 import type { Match, ObjectQuery, QuerySubscription } from "./queries.ts";
@@ -98,6 +99,11 @@ export interface Scope {
   get<Address extends string>(address: Address): Promise<DataAt<Address>>;
   /** The objects that match the query, by their ID. */
   get(query: ObjectQuery): Promise<Record<string, Match<unknown, never>>>;
+  /**
+   * What an object has: the outputs, inputs and calls that its types and its own definition describe, whether or not the object
+   * has them right now. Fails with `not-found` for an object that does not exist. Nothing is subscribed to.
+   */
+  describe(id: string): Promise<Described>;
   /** Subscriptions to the same address share one at the hub, in whatever scope they are. */
   subscribe<Address extends string>(address: Address): Subscription<DataAt<Address>>;
   /**
@@ -144,6 +150,7 @@ export interface SharedClient {
   announce(name: string, object: Announcement<readonly TypeReference[]>): OwnedObject;
   readonly plugin: PluginObject;
   get(target: string | ObjectQuery): Promise<unknown>;
+  describe(id: string): Promise<Described>;
   subscribe(target: string | ObjectQuery, parts?: readonly string[]): Subscription<unknown>;
   patch(id: string, changes: ObjectPatch | null): Promise<void>;
   call(address: string, given?: CallArguments): Promise<unknown>;
@@ -179,6 +186,7 @@ export function createScope(client: SharedClient, onClose: () => void): Scope {
     announce: client.announce as Scope["announce"],
     plugin: client.plugin,
     get: client.get as Scope["get"],
+    describe: client.describe,
     subscribe: ((target, parts) => {
       requireOpen();
       const subscription = client.subscribe(target, parts);

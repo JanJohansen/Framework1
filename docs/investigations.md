@@ -6,22 +6,23 @@ When one is finished, its answer is recorded where it belongs (the architecture 
 
 | # | Investigation | Needed before | How | Status |
 | --- | --- | --- | --- | --- |
-| 1 | [Vue versions across plugins](#1-vue-versions-across-plugins) | Deciding what the framework SDK contains | Research, then prototype | [Researched](research/vue-versions-across-plugins.md), prototype not started |
-| 2 | Loading plugin UI at runtime: how does the page load UI from a plugin that was built separately, both in daily use and during development with Vite? | Deciding what the framework SDK contains | Prototype, together with 1 | Not started |
+| 1 | [Vue versions across plugins](#1-vue-versions-across-plugins) | Deciding what the framework SDK contains | Research, then prototype | [Researched](research/vue-versions-across-plugins.md) and [tried](research/slots-across-plugins.md). Remaining: 200 nodes, a graph library, and a plugin with its own Vue |
+| 2 | Loading plugin UI at runtime: how does the page load UI from a plugin that was built separately, both in daily use and during development with Vite? | Deciding what the framework SDK contains | Prototype, together with 1 | Done, [it works](research/slots-across-plugins.md) |
 | 3 | Styling: how do plugins share a common look without their styles affecting each other? | Deciding what the framework SDK contains | Prototype, together with 1 | Not started |
 | 4 | Indexes and live queries: which design finds the affected queries fast enough, with 1,000 and with 100,000 objects? | Core DB design is agreed | Prototype with measurements | Not started |
 | 5 | SQLite: how many changes per second can be saved and recorded without delaying live updates? | Core DB design is agreed | Prototype with measurements | Not started |
 | 6 | Plugin processes: how much memory and start-up time does each one cost, and how is a crashed one restarted? | Protocol design is agreed | Prototype with measurements | Not started |
 | 7 | Small devices: can an ESP32 handle the protocol as planned, with JSON over WebSocket? | Protocol design is agreed | Research | Not started |
 | 8 | Node code: how is one faulty node prevented from stopping other flows? | Flow engine design is agreed | Research, then prototype | Not started |
+| 9 | Home Assistant: how do its entities, devices and areas map to objects, types, ports and tags, and how are changes received? | First working slice | Research, then a trial against the real server, reading only | Not started |
 
 ## 1. Vue versions across plugins
 
 **The problem.** The flow editor offers slots, and plugins fill them with their own Vue components. Plugins are developed separately, so one may be built with an older version of Vue than the flow editor uses, and another with a newer one.
 
-**Result of the research.** The [report](research/vue-versions-across-plugins.md) recommends A as the normal case, with B for a plugin that cannot follow the version rule. The rule is that a plugin is built with the same major version of Vue as the page, and with the same or an older minor version. This is a recommendation, not yet a decision. It must be tried in a prototype first.
+**Result of the research.** The [report](research/vue-versions-across-plugins.md) recommends A as the normal case, with B for a plugin that cannot follow the version rule. The rule is that a plugin is built with the same major version of Vue as the page, and with the same or an older minor version. This is a recommendation, not yet a decision.
 
-The greatest uncertainty is development: using one copy of Vue, with updates while the code is being edited, when the page and the plugin each have their own Vite server.
+**Result of the prototype.** A [works](research/slots-across-plugins.md) with plugins built with Vue 3.4 and 3.6 on a page with 3.5. The greatest uncertainty, live updates when the page and the plugin each have their own Vite server, turned out to be solvable with a small addition to the Vite setup.
 
 **Possible solutions**
 

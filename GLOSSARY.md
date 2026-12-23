@@ -1,6 +1,6 @@
 # Framework1
 
-A plugin-based framework in which everything that runs is represented by live, typed objects that find each other through a central registry.
+Framework1, or F1 for short, is a plugin-based framework in which everything that runs is represented by live, typed objects that find each other through a central registry.
 
 ## Objects
 
@@ -78,6 +78,10 @@ _Avoid_: Backend, host
 **Plugin server**:
 The part of a plugin that runs in its own process, connects as a client and owns live objects.
 _Avoid_: Server, program, backend
+
+**Plugin SDK**:
+A small package that a plugin publishes so that other plugins can build on it without depending on the plugin itself.
+_Avoid_: API package, library
 
 **Node UI**:
 What a plugin shows inside a node in a flow. It fills the slots of a standard node.

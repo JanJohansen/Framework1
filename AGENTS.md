@@ -2,7 +2,7 @@
 
 Shared instructions for every AI coding assistant in this repo.
 
-Framework1 is a plugin-based framework in a TypeScript monorepo: a Bun backend, a Vue frontend, and a small core that loads nearly everything else as plugins. Plugins and other clients can run in their own processes and share live, typed objects through a central registry.
+Framework1, F1 for short, is a plugin-based framework in a TypeScript monorepo: a Bun backend, a Vue frontend, and a small core that loads nearly everything else as plugins. Plugins and other clients can run in their own processes and share live, typed objects through a central registry.
 
 The project is in its design phase. [docs/architecture.md](docs/architecture.md) holds the current design, the plan and the open questions. [JJ_Scratchpad.md](JJ_Scratchpad.md) holds the owner's original ideas. Treat it as background, not as settled decisions.
 
@@ -17,10 +17,15 @@ Use English everywhere: chat replies, code, comments, docs and commit messages.
 - Use clear, unabbreviated names.
 - Write few comments. A comment explains why, not what. Do not leave commented-out code.
 
+## Secrets
+
+Never commit passwords or access tokens, such as the one for Home Assistant. Keep them in `.env`, which Git ignores, and never print them.
+
 ## Module borders
 
 - Packages and plugins import each other only through their public entry point, never through internal files.
 - Core never depends on a plugin.
+- A plugin depends only on SDK packages, never on the core or on another plugin.
 
 ## Ways of working
 

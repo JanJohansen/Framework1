@@ -84,7 +84,7 @@ Step 4 of the plan, and the second half of every later step.
 The assistant commits whenever a piece of work is finished, without asking, and never directly on `main`.
 
 - **`main` always works.** The documents in it are agreed, and the tests pass.
-- **Each piece of work has a short-lived branch**, named after what it is: `design/core-db`, `feature/home-automation` or `fix/lost-subscription`.
+- **Each piece of work has a short-lived branch**, named after what it is: `design/core-db`, `feature/home-assistant` or `fix/lost-subscription`.
 - **A branch is merged when its work is done:** a design when the owner has agreed to it, and code when its tests pass, it has been reviewed and the owner has tried it. The assistant suggests the merge and does it after a yes. The branch is then deleted.
 - **There is no `develop` branch.** It is useful when finished work has to wait for a release. Until there are releases, it would only add a second merge.
 - **Versions are marked with tags** on `main`, such as `v0.1.0`, once there is something to release.

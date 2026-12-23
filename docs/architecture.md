@@ -6,7 +6,7 @@ This document structures the ideas behind Framework1 so they can be decided one 
 
 ## Vision
 
-Framework1 is a plugin-based framework in which everything that runs is represented by a live, typed object: a lamp, a script in a flow, a plugin. Clients find each other's objects through a central registry and exchange data through a central hub.
+Framework1, or **F1** for short, is a plugin-based framework in which everything that runs is represented by a live, typed object: a lamp, a script in a flow, a plugin. Clients find each other's objects through a central registry and exchange data through a central hub.
 
 Three goals drive the design:
 
@@ -360,44 +360,72 @@ A plugin should not be able to tell the difference, so the API is asynchronous a
 
 **The node UI** fills slots in a standard node. A plugin can change what a node looks like without building one from scratch.
 
-**The object UI** is used in two places: the property editor of the flow editor, and the Explorer. It belongs to the object and not to the flow, so an object that is in no flow can still be viewed and configured.
+**The object UI** is used by the property editor, which is shown in both the flow editor and the Explorer. It belongs to the object and not to the flow, so an object that is in no flow can still be viewed and configured.
 
 **Proposed.** A manifest gives the plugin's name and version and says which parts it has.
 
 ### When one plugin builds on another
 
-**From the project owner.** The flow plugin offers slots inside a node, and other plugins fill them. That is a clear dependency, so plugins cannot be completely independent. How can concerns stay separate while plugins still use each other?
+**From the project owner.** The flow plugin offers slots inside a node, and other plugins fill them. The property editor does the same: the object UI decides where its parts go. Plugins should use Vue's own slots for this, through an SDK that is generic.
 
-**Proposed.** A plugin that others can build on publishes a small **plugin SDK** next to itself. It contains only what others need to know: names, types, and helpers. Other plugins depend on the plugin SDK, never on the plugin.
+A plugin that others can build on therefore publishes a small **plugin SDK** next to itself. It contains only what others need to know: names, types and helpers. Other plugins depend on the plugin SDK, never on the plugin.
 
 | Package | Depends on |
 | --- | --- |
-| Flow SDK | Framework SDK |
-| Flow plugin | Flow SDK, framework SDK |
-| Home automation plugin | Flow SDK, framework SDK |
+| Flow SDK, property editor SDK | Framework SDK |
+| Flow plugin, Explorer | The framework SDK and the SDK of each plugin they use, such as the property editor |
+| Home Assistant plugin | The same: framework SDK, flow SDK and property editor SDK |
 
-The flow plugin and the home automation plugin never depend on each other. This is how they meet:
+**How the UI meets.** A [prototype](research/slots-across-plugins.md) shows that this works, even when each plugin is built separately with its own version of Vue:
 
-1. The flow SDK defines an **extension point**: a named place where other plugins can add something, with a version, such as `flow.node-ui@1`. The definition says which slots exist and what a component in each slot receives.
-2. The home automation plugin registers a **contribution**: "for `flow.node-ui@1` and the type `home.lamp@1`, use this component in the slot `body`".
-3. Framework1 keeps a list of all contributions. It does not know what a node is. It only connects names.
-4. When the flow editor shows a lamp, it asks for contributions to `flow.node-ui@1` for that type and puts the component in the slot.
+1. The flow SDK defines a **frame**: a component with a name and a version, `flow.node@1`, and named slots such as `title`, `body` and `footer`. The frame in the SDK is almost empty.
+2. The Home Assistant plugin writes one normal Vue component for its lamp. It uses the frame and fills the slots it wants. It registers the component with F1: "for `flow.node@1` and the type `home-assistant.light@1`, use this".
+3. The flow editor provides the real frame, with borders, ports and default content.
+4. F1 only connects the names. It does not know what a node is.
+
+```vue
+<NodeFrame>
+  <template #title="{ selected }">{{ object.name }}</template>
+  <template #body><LampSwitch :object="object" /></template>
+</NodeFrame>
+```
 
 What follows from this:
 
-- **A missing plugin does no harm.** Without the flow plugin, nobody asks for the contribution. The home automation plugin still works, and its node UI is simply never loaded.
-- **The flow plugin can be replaced.** Another flow editor can support the same extension point, and existing node UI works in it.
-- **They can be tested apart.** The flow SDK can include a simple test node, so node UI can be tested without the flow editor.
-- **There is a real cost.** The flow SDK is a promise to other developers. Changing a slot means a new version of the extension point, and the flow editor may have to support both for a while.
+- **A missing plugin does no harm.** Without the flow plugin, nobody asks for the component, and the Home Assistant plugin still works.
+- **The flow editor can be replaced.** Another one can provide the same frame, and existing node UI works in it.
+- **They can be tested apart.** The flow SDK can include a simple test frame.
+- **All plugins share the page's copy of Vue.** If a plugin brings its own, values on the screen silently stop updating. The page must check this when it loads a plugin.
+- **There is a real cost.** A frame is a promise to other developers. Changing its slots means a new version, and the flow editor may have to support both for a while.
 
-**Where common parts go** then follows one rule: a common part belongs to whoever owns the concept.
+**Where common parts go** follows one rule: a common part belongs to whoever owns the concept.
 
-| Common part | Belongs in | Because |
-| --- | --- | --- |
-| Connecting, objects, types, subscriptions, contributions | Framework SDK | Every plugin needs them |
-| Object UI and the generic property editor | Framework SDK | Objects are a concept of the framework, used by both the flow editor and the Explorer |
-| Slots of a node, server code of a node | Flow SDK | Nodes exist only in flows |
+| Common part | Belongs in |
+| --- | --- |
+| Connecting, objects, types, subscriptions, and the function that defines a frame | Framework SDK |
+| Slots of a node, server code of a node | Flow SDK |
+| Slots and fields of the property editor, used by the object UI | Property editor SDK. The property editor is a plugin of its own, used by both the flow editor and the Explorer |
 
+### Developing and deploying plugins separately
+
+**From the project owner.** Plugins must be both developed and deployed separately.
+
+**Proposed. Developing:**
+
+- A plugin can live in this repo or in one of its own. In its own repo, it installs the SDKs as normal packages.
+- The developer runs only the plugin and connects it to an F1 that is already running, on the same computer or elsewhere in the home. The plugin server is a client like any other. The UI comes from the plugin's own Vite server and updates while it is edited. The UI part has been [tried and works](research/slots-across-plugins.md).
+- While a plugin is being developed, it takes the place of the installed version with the same name.
+
+**Proposed. Deploying:**
+
+- Every plugin has its own version and is released when it is ready, independently of F1 and of other plugins.
+- A finished plugin is one package with its manifest, its plugin server and its built UI. It contains neither Vue nor the core.
+- The manifest says what the plugin needs: the protocol version, the frames it uses, and the version of Vue it was built with. F1 checks this before it starts the plugin, and says clearly what is wrong if something does not fit.
+- Installing, updating or removing a plugin starts or stops only that plugin server. Open pages can load the UI of a new plugin at once. After an update, an open page keeps the old UI until it is reloaded, so it should tell the user.
+
+What must stay stable for this to work is therefore small: the protocol, the framework SDK, and the names and versions of types and frames.
+
+### The Explorer
 ### The Explorer
 
 **From the project owner.** A plugin that lets a developer or an administrator browse every object in the Core DB, using the object UI of each. It is a tool for the whole system, not only for flows.
@@ -460,7 +488,7 @@ What the drawings show:
 - Shared libraries are in `packages/`.
 - Plugins are developed independently and build on an SDK provided by Framework1. What the SDK contains is a discussion of its own.
 - The flow plugin is a plugin like any other, not a part of Framework1.
-- The first real plugin is home automation. It exposes all devices in the home as objects.
+- The first real plugin connects to the Home Assistant server that is already running, and exposes its more than 200 entities as objects. Writing to them can be turned off.
 - Tests are in a `test` folder next to the `source` folder.
 - A plugin's tests can run alone. The tests of all plugins are run only when something shared has changed.
 
@@ -470,7 +498,7 @@ What the drawings show:
 package.json      `bun start` starts everything
 apps/
   server/         The Framework1 server: starts the core and the plugins, and serves the web page
-  web/            The web page: an almost empty frame that plugins fill with their UI
+  web/            The web page: almost empty, and filled by the UI of plugins
 packages/
   protocol/       Messages between clients and the hub
   core/           Plugin loading, hub, fan-out
@@ -479,8 +507,10 @@ plugins/
   core-db/        Object store, indexes, queries, history
   flow/           Flow engine and flow editor
     sdk/          The flow SDK: what other plugins need to provide nodes
+  property-editor/ View and change the configuration of an object
+    sdk/          The property editor SDK: what other plugins need to provide object UI
   explorer/       Browse all objects
-  home-automation/ All devices in the home as objects
+  home-assistant/ Everything in Home Assistant as objects
 ```
 
 `server` and `web` are separate folders because one runs in Bun and the other in the browser, but they are started together. During development, the server also starts Vite, which updates the page while the code is being edited. In daily use, the server serves the finished page itself, and Vite is not running.
@@ -488,7 +518,7 @@ plugins/
 A plugin with every part looks like this. A plugin leaves out the folders it does not need.
 
 ```
-plugins/home-automation/
+plugins/home-assistant/
   package.json
   source/
     types/          Object types and value types
@@ -524,7 +554,7 @@ A trial with Bun 1.4.2 showed:
 - A package can import only packages it has listed as dependencies, and only their public entry point. This enforces the rules above.
 - A plugin can depend on the SDK of the flow plugin without being able to import the flow plugin itself.
 - `bun test` in a plugin's folder runs only that plugin's tests.
-- `bun run --filter '...@framework1/sdk' test` runs the tests of everything that depends on the SDK. This is what to run when something shared has changed.
+- `bun run --filter '...@f1/sdk' test` runs the tests of everything that depends on the SDK. This is what to run when something shared has changed.
 - `bun test --changed` is not enough for that. When a shared package changed, it did not run the tests of the plugin that used it.
 
 ### Package names
@@ -533,24 +563,24 @@ The name of a package is what other code writes to import it. The part before th
 
 | Folder | Package name | Used like this |
 | --- | --- | --- |
-| `packages/sdk` | `@framework1/sdk` | `import { defineType } from "@framework1/sdk"` |
-| `packages/protocol` | `@framework1/protocol` | Used by the core and the framework SDK |
-| `plugins/flow` | `@framework1-plugins/flow` | Listed as an installed plugin |
-| `plugins/flow/sdk` | `@framework1-plugins/flow-sdk` | `import { nodeUi } from "@framework1-plugins/flow-sdk"` |
+| `packages/sdk` | `@f1/sdk` | `import { defineType } from "@f1/sdk"` |
+| `packages/protocol` | `@f1/protocol` | Used by the core and the framework SDK |
+| `plugins/flow` | `@f1/flow` | Listed as an installed plugin |
+| `plugins/flow/sdk` | `@f1/flow-sdk` | `import { NodeFrame } from "@f1/flow-sdk"` |
 | Someone else's plugin | `@acme/hue` | Installed from outside this repo |
 
-Plugins have a scope of their own, `@framework1-plugins`, because they are not part of the framework. The functions `defineType` and `nodeUi` are only examples.
+The function `defineType` is only an example. Before anything is published for others, the name must be checked: `@f1` may already be taken on npm, and "F1" is a well-known trademark. Inside this repo it makes no difference.
 
 ## Plan
 
 Each step ends with something agreed or something that runs.
 
-**Current step: 1.** The terms, ports and links are mostly agreed. The monorepo structure is agreed except for how plugins build on each other. After that comes the Core DB.
+**Current step: 1.** The terms, ports and links are mostly agreed. The monorepo structure and the way plugins build on each other are mostly agreed. After that comes the Core DB.
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, searchable state, configuration and history. Result: a design document.
 3. **Protocol and subscriptions.** Agree on messages, fan-out rules and reconnecting. Result: a design document.
-4. **First working slice.** A server, the Core DB, a home automation plugin with one simulated lamp in its own process, and a page that lists lamps and switches them. It is finished when a test proves the log example above, without recording: two panels in one browser and one in another cause exactly one subscription at the owner, and none after all have closed.
+4. **First working slice.** A server, the Core DB, the Home Assistant plugin in its own process, and a page that lists the lamps and shows their live state. Switching them follows when reading works. It is finished when a test proves the log example above, without recording: two panels in one browser and one in another cause exactly one subscription at the owner, and none after all have closed.
 5. **Explorer, with an architecture view.** A plugin showing clients, plugins, objects and live subscriptions. It comes early because it is the core of the vision and helps debug everything after it.
 6. **Flow engine**, then **flow editor** with the generic node look and property editor.
 7. **Custom node UI**, with a graph node and a script node as the first two examples.
@@ -563,8 +593,8 @@ In the order they block progress.
 
 | # | Question | Blocks step | Suggested answer |
 | --- | --- | --- | --- |
-| 1 | How do plugins build on each other? | Now | With small plugin SDKs, extension points and contributions. See [When one plugin builds on another](#when-one-plugin-builds-on-another). |
-| 2 | Which devices and systems should the home automation plugin support first? | 4 | One simulated lamp, then one real system. |
+| 1 | Is [developing and deploying plugins separately](#developing-and-deploying-plugins-separately) described right? | Now | Yes. |
+| 2 | May the Home Assistant plugin write from the beginning? | 4 | No, only read. Writing is turned on in its configuration, when reading works. |
 | 3 | What does the framework SDK contain? | 3 | A discussion of its own, after the Core DB and the investigation of [Vue versions](investigations.md#1-vue-versions-across-plugins). |
 | 4 | What is a combining state input, and how many links can an input have? | 3 | A normal state input has one link from a state. A combining input has several and joins their values by a rule, such as "any is on". |
 | 5 | What happens to the stored value when a configuration field is enabled as an input and linked? | 2 | The incoming value applies while linked. The stored value is kept and returns afterwards. |

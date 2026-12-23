@@ -51,6 +51,13 @@ test("a plugin can change nothing but the outputs of its own object", async () =
   expect(await browser.get("plugin/hue")).toMatchObject({ name: "hue", type: ["plugin@1"] });
 });
 
+test("where the UI of a plugin is, is decided by F1 alone", async () => {
+  for (const ui of [{ value: "/plugins/hue/mine.js" }, { value: undefined }, null]) await expectError(plugin.patch("plugin/hue", { outputs: { ui } }), "not-allowed");
+  // This would remove all of them.
+  await expectError(plugin.patch("plugin/hue", { outputs: null } as unknown as ObjectPatch), "not-allowed");
+  expect((await browser.get("plugin/hue")).outputs).toEqual({ error: { value: [], ts: expect.any(Number) } });
+});
+
 test("a program that is not an installed plugin is told that it has no plugin object", async () => {
   const errors: F1Error[] = [];
   browser.onError((error) => errors.push(error));

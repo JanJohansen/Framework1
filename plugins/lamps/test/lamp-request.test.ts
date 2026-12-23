@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { isUnderWay as isUnderWayAt, progressOf, type LampReport, type Wish } from "../src/lamp-request.ts";
+import { isUnderWay as isUnderWayAt, progressOf, type LampReport, type Wish } from "../src/ui/lamp-request.ts";
 
 /** Whether a request from the time 1000 is still under way a moment later. */
 function isUnderWay({ errorBefore, ...wish }: Wish & { errorBefore?: number }, report: LampReport, now = 1100) {

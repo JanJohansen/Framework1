@@ -5,7 +5,8 @@
  */
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { buildPageIfNeeded } from "@f1/web";
+import { finishFiles } from "../src/finished-files.ts";
+import { installedPlugins } from "../src/installed-plugins.ts";
 import { closeBrowserIn } from "./browser.ts";
 
 /** In milliseconds. How long a part can take before it is stopped. */
@@ -18,7 +19,7 @@ if (parts.length === 0) throw new Error(`There is no part called ${wanted.join("
 
 const startedAt = performance.now();
 // Once, and not by all parts at the same time.
-await buildPageIfNeeded();
+await finishFiles(installedPlugins);
 const folder = await mkdtemp(`${tmpdir()}/f1-browser-test-`);
 const results = await Promise.all(parts.map(runPart));
 await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });

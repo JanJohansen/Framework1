@@ -11,6 +11,8 @@ export interface ServerOptions {
   dataFolder: string;
   /** The folder with the finished web page. Without it, the page comes from somewhere else, such as Vite. */
   pageFolder?: string;
+  /** The folder with the finished UI of the plugins, which `ui` of each of them leads to. */
+  uiFolder?: string;
   /** Shorter times than in daily use, so that a test does not have to wait for the real ones. */
   times?: Partial<HubTimes & PluginTimes>;
 }
@@ -27,9 +29,10 @@ export interface Server {
   stop(): Promise<void>;
 }
 
-export async function startServer({ port, plugins, dataFolder, pageFolder, times }: ServerOptions): Promise<Server> {
+export async function startServer({ port, plugins, dataFolder, pageFolder, uiFolder, times }: ServerOptions): Promise<Server> {
   const coreDb = openCoreDb(dataFolder);
-  const hub = startHub({ coreDb, isOpenToNetwork: true, port, respond: pageFolder ? servePageFiles(pageFolder) : undefined, times });
+  const respond = pageFolder || uiFolder ? servePageFiles({ pageFolder, uiFolder }) : undefined;
+  const hub = startHub({ coreDb, isOpenToNetwork: true, port, respond, times });
   const processes = await startPlugins(hub, plugins, times);
   const usedPort = new URL(hub.url).port;
   return {

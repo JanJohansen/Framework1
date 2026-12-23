@@ -1,11 +1,11 @@
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { createAdministratorCode, type InstalledPlugin } from "@f1/core";
+import { createAdministratorCode } from "@f1/core";
 import { connect, type Client } from "@f1/sdk";
 import { startFakeHomeAssistant, type FakeHomeAssistant } from "@f1/home-assistant/fake-home-assistant";
-import { buildPageIfNeeded } from "@f1/web";
 import { openCoreDb } from "../src/data-folder.ts";
-import { installedPlugins } from "../src/installed-plugins.ts";
+import { finishFiles } from "../src/finished-files.ts";
+import { installedPlugins, type PluginPackage } from "../src/installed-plugins.ts";
 import { startServer, type Server } from "../src/server.ts";
 import { startBrowser, type Browser, type Page } from "./browser.ts";
 
@@ -34,7 +34,7 @@ export interface TestHome {
 
 export interface TestHomeOptions {
   /** In addition to the usual ones. */
-  plugins?: readonly InstalledPlugin[];
+  plugins?: readonly PluginPackage[];
 }
 
 export async function startTestHome({ plugins = [] }: TestHomeOptions = {}): Promise<TestHome> {
@@ -56,8 +56,8 @@ export async function startTestHome({ plugins = [] }: TestHomeOptions = {}): Pro
   process.env.HOME_ASSISTANT_ADDRESS = homeAssistant.address;
   process.env.HOME_ASSISTANT_TOKEN = homeAssistant.token;
 
-  const pageFolder = await buildPageIfNeeded();
-  const start = (port: number) => startServer({ port, plugins: [...installedPlugins, ...plugins], dataFolder, pageFolder });
+  const finished = await finishFiles([...installedPlugins, ...plugins]);
+  const start = (port: number) => startServer({ port, dataFolder, ...finished });
   let server: Server = await start(0);
   const { address } = server;
   const pages: Page[] = [];

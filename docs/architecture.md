@@ -333,7 +333,7 @@ An administrator can disable a plugin that causes trouble, while everything else
 - **Its process is stopped and not started again**, also after F1 has restarted. Enabling starts it at once.
 - **Its UI disappears from every open page at once**, and returns when it is enabled.
 - **The admin plugin cannot be disabled.** The list of installed plugins says so, and the hub does not know its name.
-- **`ui` tells the page where the finished UI is.** The address changes when the content does. It is missing for a plugin without UI and for one that could not be compiled, and `error` then says why.
+- **`ui` tells the page where the finished UI is.** The address changes when the content does. It is missing for a plugin without UI and for one that could not be compiled, and `error` then says why. Until ticket 09 is built, the reason is only in the console.
 - **`disabled` and `ui` belong to F1.** A plugin may set the other outputs of its own object, as [before](protocol.md#inputs-calls-and-errors-on-objects).
 
 ### What a plugin contains
@@ -441,6 +441,8 @@ The source code of a plugin is the same in both ways, so a plugin can be moved f
 - The compiler and the running Vue always have the same version, which removes the case that Vue makes no promises about.
 - A plugin can no longer bring its own Vue by mistake, because F1 controls the build.
 - The plugins in this repo are compiled when F1 starts, and only if the source code of the plugin, the SDK or the version of Vue has changed.
+- The result is one JavaScript file that brings its own styles. It is kept in `apps/web/dist/plugins`, and nothing is written in the folder of the plugin. Its address contains a fingerprint of what it was made from.
+- The page has Vue as a file of its own, and an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap) tells the browser that this is what `vue` means, for the page and the plugins alike.
 - When F1 gets a new version of Vue, it builds all plugins again. It can also do this as a test before the upgrade, and list the plugins that would fail.
 - F1 notices before the plugin starts if it needs something that the Vue in F1 does not have.
 
@@ -554,7 +556,7 @@ plugins/
   home-assistant/ Everything in Home Assistant as objects
 ```
 
-`server` and `web` are separate folders because one runs in Bun and the other in the browser, but they are started together. During development, `bun run dev` also starts Vite, which updates the page while the code is being edited. In daily use, `bun start` serves the finished page, and Vite is not running. It builds the page first if its source code has changed. The page and the hub have the same address, `http://localhost:4100`, and `F1_PORT` in `.env` changes the port. Other devices in the home use the IP address of the computer instead of `localhost`, and `bun start` prints it. `bun run administrator-code` prints the code that [approves a new browser](protocol.md#who-may-connect). During development, the page has the address that Vite prints.
+`server` and `web` are separate folders because one runs in Bun and the other in the browser, but they are started together. During development, `bun run dev` also starts Vite, which updates the page while the code is being edited. In daily use, `bun start` serves the finished page, and Vite is not running. It first builds the page, and the UI of each plugin, if their source code has changed. The page and the hub have the same address, `http://localhost:4100`, and `F1_PORT` in `.env` changes the port. Other devices in the home use the IP address of the computer instead of `localhost`, and `bun start` prints it. `bun run administrator-code` prints the code that [approves a new browser](protocol.md#who-may-connect). During development, the page has the address that Vite prints.
 
 A plugin with every part looks like this. A plugin leaves out the folders it does not need.
 
@@ -577,7 +579,8 @@ Folders are created when they get content, not up front.
 
 - **A plugin depends only on SDKs:** the framework SDK, and the plugin SDKs of plugins it wants to work with. It never depends on the core or on another plugin itself. A plugin in this repo therefore has no advantage over one that is developed elsewhere.
 - **A common part belongs to whoever owns the concept.** See [When one plugin builds on another](#when-one-plugin-builds-on-another).
-- **The core never depends on a plugin.** Only `apps/server` knows which plugins are installed.
+- **The core never depends on a plugin.** Only `apps/server` knows which plugins are installed. The page finds them with a query.
+- **The UI of a plugin is in `src/ui`** and is the entry point `./ui` of its package. `bun run check` checks these folders with the project `plugins/tsconfig.json`, which knows Vue components and the browser.
 - **What only a browser can show is tested in a real one**, with `bun run test:browser`. It starts all of F1 with a made-up Home Assistant and empty saved data, and uses the Edge that is installed on the computer. It is not a part of `bun test`, because it needs a browser.
 - **Tests use the real hub and Core DB**, started in memory by the package `@f1/test-hub`, so a plugin can be tested without the rest of the system. A plugin has it only as a [development dependency](framework-sdk.md#test-hub).
 
@@ -621,7 +624,7 @@ Each step ends with something agreed or something that runs.
 
 **Current step: 5, whose first part is being built.** Steps 1 to 4 are finished. Step 4 consists of the [first working slice](../.scratch/first-working-slice/spec.md) and [switching lamps](../.scratch/switching-lamps/spec.md), and the owner confirmed on 2026-12-23 that everything in it works.
 
-The step is built in [four parts](main-frame.md#decided-by-the-owner). The first is the [main frame](main-frame.md) and the admin plugin. The owner approved its [spec](../.scratch/main-frame-and-admin/spec.md) on 2026-12-23, and its rules are in the design documents. It is split into 16 tickets in `.scratch/main-frame-and-admin/issues/`, which the owner has approved. **Next: tickets 01 to 07 are built, and then the owner gives feedback.** Until the admin plugin is built, a browser is approved with the [administrator code](protocol.md#who-may-connect).
+The step is built in [four parts](main-frame.md#decided-by-the-owner). The first is the [main frame](main-frame.md) and the admin plugin. The owner approved its [spec](../.scratch/main-frame-and-admin/spec.md) on 2026-12-23, and its rules are in the design documents. It is split into 16 tickets in `.scratch/main-frame-and-admin/issues/`, which the owner has approved. **Tickets 01 to 07 are built. Next: the owner gives feedback on them, and then ticket 08 or 11 follows.** Until the admin plugin is built, a browser is approved with the [administrator code](protocol.md#who-may-connect).
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, on-demand values, configuration and history. Result: a design document.

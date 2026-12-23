@@ -10,7 +10,7 @@
     "test": "bun test",
     "test:browser": "bun apps/server/browser-test/main.ts",
     "benchmark": "bun packages/core-db/benchmark/main.ts",
-    "check": "tsc && vue-tsc --project apps/web"
+    "check": "tsc && vue-tsc --project apps/web && vue-tsc --project plugins"
   },
   "devDependencies": {
     "@types/bun": "1.4.2",

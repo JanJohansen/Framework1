@@ -19,3 +19,8 @@ export async function startDevelopmentPage(hubUrl: string): Promise<DevelopmentP
     stop: () => server.close(),
   };
 }
+
+/** Where the page gets the UI of a plugin while it is served by Vite, which compiles each file when the browser asks for it. */
+export function addressWhileEditing(uiFile: string): string {
+  return `/@fs/${uiFile.replaceAll("\\", "/").replace(/^\//, "")}`;
+}

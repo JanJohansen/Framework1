@@ -1,7 +1,8 @@
 import { connect, type Client, type EnterAdministratorCode } from "@f1/sdk";
-import { provideF1 } from "@f1/sdk/vue";
+import { provideF1, provideTemplate, ViewTemplate } from "@f1/sdk/vue";
 import { createApp, type App } from "vue";
-import LampList from "./LampList.vue";
+import MainPage from "./App.vue";
+import PluginView from "./PluginView.vue";
 import WaitingScreen from "./WaitingScreen.vue";
 import "./style.css";
 
@@ -21,18 +22,20 @@ function showWaitingScreen(code: string, enterAdministratorCode: EnterAdministra
   show(createApp(WaitingScreen, { code, enterAdministratorCode, isDisabled }));
 }
 
-function showLamps(f1: Client) {
+/** Only now is anything of a plugin loaded, since the browser has been approved. */
+function showPlugins(f1: Client) {
   isWaiting = false;
-  const app = createApp(LampList);
+  const app = createApp(MainPage);
   provideF1(app, f1);
+  provideTemplate(app, ViewTemplate, PluginView);
   show(app);
 }
 
 try {
   const f1 = await connect({ onWaiting: showWaitingScreen });
-  showLamps(f1);
+  showPlugins(f1);
   f1.onConnection((state) => {
-    if (state === "connected" && isWaiting) showLamps(f1);
+    if (state === "connected" && isWaiting) showPlugins(f1);
   });
 } catch (error) {
   shown?.unmount();

@@ -2,8 +2,8 @@ import type { Hub } from "./hub.ts";
 import { announcePlugins, type PluginDescription } from "./plugin-objects.ts";
 
 export interface InstalledPlugin extends PluginDescription {
-  /** The path of its plugin server. */
-  serverFile: string;
+  /** The path of its plugin server. Without one, the plugin has no process. */
+  serverFile?: string;
 }
 
 /** In milliseconds. Tests use shorter ones. */
@@ -18,7 +18,7 @@ const usualTimes: PluginTimes = { connectWithin: 30_000, steadyAfter: 60_000 };
 const longestPause = 60_000;
 
 /**
- * The installed plugins, each in a process of its own. `startPlugins` starts them and announces an object
+ * The installed plugins, each with a process of its own if it has a plugin server. `startPlugins` starts them and announces an object
  * for each, and `stop` is finished when all the processes have ended. A plugin that crashes or hangs is
  * restarted, and the `error` output of its object says why until it is connected again.
  */
@@ -27,7 +27,12 @@ export interface PluginProcesses {
 }
 
 export async function startPlugins(hub: Hub, plugins: readonly InstalledPlugin[], times?: Partial<PluginTimes>): Promise<PluginProcesses> {
-  const watched = plugins.map((plugin) => watchPlugin(hub, plugin, { ...usualTimes, ...times }));
+  const watched = plugins.flatMap(({ name, title, serverFile }) => {
+    if (serverFile !== undefined) return [watchPlugin(hub, { name, title, serverFile }, { ...usualTimes, ...times })];
+    // Nobody is told the secret, so the name stays reserved.
+    hub.admitPlugin(name, createSecret());
+    return [];
+  });
   await announcePlugins(hub, plugins);
   for (const { start } of watched) start();
   return {
@@ -45,7 +50,7 @@ interface WatchedPlugin {
 }
 
 /** The name of the plugin is reserved for it at once, so that no other client can ask for it. */
-function watchPlugin(hub: Hub, { name, title, serverFile }: InstalledPlugin, { connectWithin, steadyAfter }: PluginTimes): WatchedPlugin {
+function watchPlugin(hub: Hub, { name, title, serverFile }: Required<Omit<InstalledPlugin, "ui">>, { connectWithin, steadyAfter }: PluginTimes): WatchedPlugin {
   const secret = createSecret();
   let running: Bun.Subprocess | undefined;
   /** Why F1 has stopped the process itself. */

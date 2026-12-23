@@ -1,4 +1,5 @@
 import { readdir, stat } from "node:fs/promises";
+import { usualPageFolder } from "./finished-folders.ts";
 
 const packages = `${import.meta.dir}/../../../packages`;
 const web = `${import.meta.dir}/..`;
@@ -12,14 +13,13 @@ const folders = [`${web}/src`, `${web}/build`, `${packages}/sdk/src`, `${package
  * finished files. Vite is loaded only when there is something to build.
  */
 export async function buildPageIfNeeded(): Promise<string> {
-  const folder = `${web}/dist`;
-  const builtAt = await modifiedAt(`${folder}/index.html`);
+  const builtAt = await modifiedAt(`${usualPageFolder}/index.html`);
   if (builtAt === undefined || builtAt < (await newestChange())) {
     const [{ build }, { viteConfig }] = await Promise.all([import("vite"), import("./vite-config.ts")]);
     console.log("Building the web page");
     await build({ ...viteConfig, logLevel: "warn" });
   }
-  return folder;
+  return usualPageFolder;
 }
 
 async function newestChange(): Promise<number> {

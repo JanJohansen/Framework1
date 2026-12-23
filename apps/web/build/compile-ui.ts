@@ -1,0 +1,114 @@
+import { mkdir, readdir, rename, rm } from "node:fs/promises";
+import { basename, dirname, relative } from "node:path";
+import type { InlineConfig } from "vite";
+
+const packages = `${import.meta.dir}/../../../packages`;
+const web = `${import.meta.dir}/..`;
+
+/** The UI of a plugin, before it has been compiled. */
+export interface UiSource {
+  /** The name of the plugin. */
+  readonly name: string;
+  /** The path of the entry point of its UI. */
+  readonly uiFile: string;
+}
+
+/**
+ * What every finished UI is made with, apart from the plugin itself: the SDK, the way it is compiled, and the versions of Vue
+ * and Vite, which are in the `package.json` of the page.
+ */
+export async function frameworkFingerprint(): Promise<string> {
+  return fingerprintOf([`${packages}/sdk/src`, `${packages}/protocol/src`, `${web}/build`], [`${web}/package.json`]);
+}
+
+/**
+ * Compiles the UI of one plugin on its own, unless that has been done since the plugin or the framework changed.
+ * Returns the path of the finished file, seen from `folder`. It is one JavaScript module, which brings its styles with it and gets Vue from
+ * the page. The path contains what the UI was made from, so it changes with it, and a browser can keep the file for
+ * good. Nothing is written in the folder of the plugin.
+ */
+export async function compileUiIfNeeded({ name, uiFile }: UiSource, folder: string, framework: string): Promise<string> {
+  const pluginFolder = await packageFolderOf(uiFile);
+  const version = hash([framework, relative(pluginFolder, uiFile), await fingerprintOf([pluginFolder])]);
+  const finished = `${name}/${version}/index.js`;
+  if (await Bun.file(`${folder}/${finished}`).exists()) return finished;
+
+  console.log(`Compiling the UI of ${name}`);
+  // Moved to its place when it is complete, so that a compilation that is interrupted leaves nothing that looks finished.
+  const unfinished = `${folder}/${name}/unfinished-${crypto.randomUUID()}`;
+  await mkdir(unfinished, { recursive: true });
+  try {
+    for (const [path, content] of await compile(name, pluginFolder, uiFile)) await Bun.write(`${unfinished}/${path}`, content);
+    await rename(unfinished, `${folder}/${name}/${version}`);
+  } catch (error) {
+    await rm(unfinished, { recursive: true, force: true });
+    throw error;
+  }
+  const others = (await readdir(`${folder}/${name}`)).filter((found) => found !== version);
+  await Promise.all(others.map((other) => rm(`${folder}/${name}/${other}`, { recursive: true, force: true })));
+  return finished;
+}
+
+/** The finished files by their paths. Vite is loaded only when there is something to compile. */
+async function compile(name: string, pluginFolder: string, uiFile: string): Promise<Map<string, string | Uint8Array>> {
+  const [{ build }, { default: vue }] = await Promise.all([import("vite"), import("@vitejs/plugin-vue")]);
+  const config: InlineConfig = {
+    configFile: false,
+    envDir: false,
+    publicDir: false,
+    root: pluginFolder,
+    logLevel: "warn",
+    plugins: [vue()],
+    // A library normally leaves this to the program that uses it, but nothing else is built after this.
+    define: { "process.env.NODE_ENV": '"production"' },
+    build: {
+      write: false,
+      target: "esnext",
+      lib: { entry: uiFile, formats: ["es"], fileName: () => "index.js", cssFileName: "index" },
+      rolldownOptions: { external: ["vue"] },
+    },
+  };
+  const result = await build(config);
+  const outputs = (Array.isArray(result) ? result : [result]).flatMap((part) => ("output" in part ? part.output : []));
+  const files = new Map(outputs.map((file) => [file.fileName, file.type === "chunk" ? file.code : file.source]));
+  const styles = files.get("index.css");
+  files.delete("index.css");
+  if (styles !== undefined) files.set("index.js", withStyles(name, asText(styles), asText(files.get("index.js")!)));
+  return files;
+}
+
+/** The page then has only one thing to load, as when Vite serves the UI while it is being edited. */
+function withStyles(name: string, styles: string, code: string): string {
+  const put = `const style = document.createElement("style"); style.dataset.plugin = ${JSON.stringify(name)}; style.textContent = ${JSON.stringify(styles)}; document.head.append(style);`;
+  return `${code}\n{ ${put} }\n`;
+}
+
+function asText(content: string | Uint8Array): string {
+  return typeof content === "string" ? content : new TextDecoder().decode(content);
+}
+
+async function packageFolderOf(file: string): Promise<string> {
+  let folder = dirname(file);
+  while (!(await Bun.file(`${folder}/package.json`).exists())) {
+    const parent = dirname(folder);
+    if (parent === folder) throw new Error(`${file} is not in a package`);
+    folder = parent;
+  }
+  return folder;
+}
+
+/** Changes when a file in one of the folders is added, removed, renamed or edited. What is installed in them is not looked at. */
+async function fingerprintOf(folders: readonly string[], files: readonly string[] = []): Promise<string> {
+  const inFolders = folders.map((folder) => {
+    const paths = [...new Bun.Glob("**/*").scanSync({ cwd: folder })].map((path) => path.replaceAll("\\", "/"));
+    return paths.filter((path) => !path.split("/").includes("node_modules")).sort().map((path) => ({ path, file: `${folder}/${path}` }));
+  });
+  const all = [...inFolders.flat(), ...files.map((file) => ({ path: basename(file), file }))];
+  return hash(await Promise.all(all.map(async ({ path, file }) => `${path} ${hash([await Bun.file(file).bytes()])}`)));
+}
+
+function hash(parts: readonly (string | Uint8Array)[]): string {
+  const hasher = new Bun.CryptoHasher("sha256");
+  for (const part of parts) hasher.update(part).update("\n");
+  return hasher.digest("hex").slice(0, 16);
+}

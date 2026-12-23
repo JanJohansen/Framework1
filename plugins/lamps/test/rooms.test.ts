@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { groupByRoom } from "../src/rooms.ts";
+import { groupByRoom } from "../src/ui/rooms.ts";
 
 function lamp(id: string, name?: string, room?: string) {
   return { id, type: ["light@1"], name, tags: room ? { room: [room] } : undefined, owner: "hue", online: true };

@@ -17,6 +17,7 @@
         "@f1/core": "workspace:*",
         "@f1/core-db": "workspace:*",
         "@f1/home-assistant": "workspace:*",
+        "@f1/lamps": "workspace:*",
         "@f1/web": "workspace:*",
       },
       "devDependencies": {
@@ -90,6 +91,19 @@
         "@f1/test-hub": "workspace:*",
       },
     },
+    "plugins/lamps": {
+      "name": "@f1/lamps",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "vue": "3.5.48",
+      },
+      "peerDependencies": {
+        "vue": "^3.5.0",
+      },
+    },
   },
   "packages": {
     "@babel/helper-string-parser": ["@babel/helper-string-parser@7.29.20", "", {}, "sha512-sPRQqeKNPZPktD7DhGmytVyH0Ay2SSAMww5db18ElaHSYjeQAJU6sDteBQSNRK9lJyOMPReVD5AzsFDAE2vhew=="],
@@ -105,6 +119,8 @@
     "@f1/core-db": ["@f1/core-db@workspace:packages/core-db"],
 
     "@f1/home-assistant": ["@f1/home-assistant@workspace:plugins/home-assistant"],
+
+    "@f1/lamps": ["@f1/lamps@workspace:plugins/lamps"],
 
     "@f1/protocol": ["@f1/protocol@workspace:packages/protocol"],
 

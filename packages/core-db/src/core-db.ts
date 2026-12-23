@@ -231,11 +231,18 @@ function emptyObject(id: string, owner: string): PlainRecord {
   return { id, owner, online: true, outputs: { error: { value: [] } } };
 }
 
+/** What F1 says about a plugin, which the plugin cannot change. */
+const outputsOfF1 = ["ui"];
+
 /** A plugin knows best what is wrong with it. Everything else about its object is decided by F1. */
 function requireOnlyOutputs(id: string, data: unknown): void {
   if (!isRecord(data) || Object.keys(data).some((part) => part !== "outputs")) {
     throw new F1Error("not-allowed", `The plugin can only change the outputs of "${id}"`);
   }
+  // Removing all of them would remove those too.
+  const given = data.outputs === null ? outputsOfF1 : isRecord(data.outputs) ? Object.keys(data.outputs) : [];
+  const refused = given.find((output) => outputsOfF1.includes(output));
+  if (refused !== undefined) throw new F1Error("not-allowed", `Only Framework1 can change the output "${refused}" of "${id}"`);
   const outputs = isRecord(data.outputs) ? Object.values(data.outputs) : [];
   if (outputs.some((output) => isRecord(output) && output.onDemand)) {
     throw new F1Error("invalid", `"${id}" cannot have on-demand states, since nobody could ask Framework1 for their values`);

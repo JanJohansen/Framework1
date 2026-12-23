@@ -1,0 +1,135 @@
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { createAdministratorCode } from "@f1/core";
+import { connect, type Client } from "@f1/sdk";
+import { openCoreDb } from "../src/data-folder.ts";
+import { installedPlugins, type PluginPackage } from "../src/installed-plugins.ts";
+import { compilePlugins } from "../src/finished-files.ts";
+import { startServer } from "../src/server.ts";
+
+const endings: (() => unknown)[] = [];
+let folder: string;
+
+beforeEach(async () => {
+  folder = await mkdtemp(`${tmpdir()}/f1-plugin-ui-`);
+  endings.push(() => rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
+});
+
+afterEach(async () => {
+  for (const end of endings.splice(0).reverse()) await end();
+});
+
+/** A small plugin with UI, in a folder of its own as if it came from somebody else. */
+async function writePlugin(name: string, text = "Hello"): Promise<PluginPackage> {
+  const source = `${folder}/${name}`;
+  await mkdir(source, { recursive: true });
+  await Bun.write(`${source}/package.json`, JSON.stringify({ name: `@acme/${name}` }));
+  await Bun.write(`${source}/index.ts`, 'import View from "./View.vue";\nexport default { view: View };\n');
+  await Bun.write(
+    `${source}/View.vue`,
+    `<script setup lang="ts">\nimport { ref } from "vue";\nconst count = ref<number>(0);\n</script>\n<template><p class="made-up">${text} {{ count }}</p></template>\n<style>.made-up { color: teal; }</style>\n`,
+  );
+  return { name, title: name, uiFile: `${source}/index.ts` };
+}
+
+const compile = (plugins: readonly PluginPackage[], framework?: string) => compilePlugins(plugins, { uiFolder: `${folder}/finished`, framework });
+
+/** Where the UI of the first plugin is, when F1 is started again with what is there now. */
+const addressOf = async (plugin: PluginPackage, framework?: string) => (await compile([plugin], framework))[0]!.ui;
+
+/** Starts F1 with the finished plugins and an approved browser. */
+async function start(packages: readonly PluginPackage[]) {
+  const plugins = await compile(packages);
+  const dataFolder = `${folder}/data`;
+  const server = await startServer({ port: 0, plugins, dataFolder, uiFolder: `${folder}/finished` });
+  endings.push(server.stop);
+  const coreDb = openCoreDb(dataFolder);
+  const code = await createAdministratorCode(coreDb);
+  await coreDb.close();
+  const browser: Client = await connect({ url: server.address.replace("http", "ws"), name: "browser-1", secret: "made-up", onWaiting: (_, enter) => void enter(code) });
+  endings.push(browser.close);
+  return { address: server.address, browser };
+}
+
+test("a plugin with only UI tells where its UI is, and the page gets it there", async () => {
+  const { address, browser } = await start([await writePlugin("greeting")]);
+  const { outputs } = await browser.get("plugin/greeting");
+  const ui = outputs!.ui!.value as string;
+  const response = await fetch(address + ui);
+  expect(response.headers.get("content-type")).toContain("javascript");
+  expect(response.headers.get("cache-control")).toContain("immutable");
+  const code = await response.text();
+  expect(code).toContain("Hello");
+  // Its styles come with it.
+  expect(code).toContain("teal");
+});
+
+test("Vue is left out of the UI, and is asked for by its name", async () => {
+  const plugin = await writePlugin("greeting");
+  const code = await Bun.file(`${folder}/finished${(await addressOf(plugin))!.replace("/plugins", "")}`).text();
+  const imports = new Bun.Transpiler({ loader: "js" }).scanImports(code).map(({ path }) => path);
+  expect(new Set(imports)).toEqual(new Set(["vue"]));
+  expect(code.length).toBeLessThan(2000);
+});
+
+test("a plugin without a plugin server has no process, does not fail, and nobody else can use its name", async () => {
+  const written = spyOn(console, "error").mockImplementation(() => {});
+  const started = spyOn(Bun, "spawn");
+  try {
+    const plugin = await writePlugin("greeting");
+    const finished = await compile([plugin]);
+    const server = await startServer({ port: 0, plugins: finished, dataFolder: `${folder}/data`, times: { connectWithin: 20 } });
+    endings.push(server.stop);
+    await Bun.sleep(60);
+    expect(started).not.toHaveBeenCalled();
+    expect(written).not.toHaveBeenCalled();
+    const thief = connect({ url: server.address.replace("http", "ws"), name: "greeting", secret: "made-up" });
+    expect(await thief.catch(({ code }) => code)).toBe("not-allowed");
+  } finally {
+    written.mockRestore();
+    started.mockRestore();
+  }
+});
+
+test("a plugin without UI has no address, also if it had one before", async () => {
+  const plugin = await writePlugin("greeting");
+  const first = await start([plugin]);
+  expect(await first.browser.get("plugin/greeting:outputs.ui.value")).toBeString();
+  for (const end of endings.splice(1).reverse()) await end();
+  const second = await start([{ name: "greeting", title: "Greeting", serverFile: `${import.meta.dir}/test-plugin.ts` }]);
+  expect((await second.browser.get("plugin/greeting")).outputs).not.toHaveProperty("ui");
+});
+
+test("the UI is compiled again only when the plugin or the framework has changed", async () => {
+  const plugin = await writePlugin("greeting");
+  const first = await addressOf(plugin);
+  const file = `${folder}/finished${first!.replace("/plugins", "")}`;
+  // Not what the compiler writes, so that it can be seen if it has written.
+  await Bun.write(file, "kept");
+  expect(await addressOf(plugin)).toBe(first);
+  expect(await Bun.file(file).text()).toBe("kept");
+
+  await writePlugin("greeting", "Goodbye");
+  const second = await addressOf(plugin);
+  expect(second).not.toBe(first);
+  const third = await addressOf(plugin, "with another Vue");
+  expect([first, second]).not.toContain(third);
+  // What is not used any more is removed.
+  expect(await Bun.file(file).exists()).toBe(false);
+});
+
+test("nothing is written in the folder of the plugin", async () => {
+  const plugin = await writePlugin("greeting");
+  const before = await readdir(`${folder}/greeting`, { recursive: true });
+  await compile([plugin]);
+  expect(await readdir(`${folder}/greeting`, { recursive: true })).toEqual(before);
+});
+
+test("the plugins of this repo can be compiled, and contain no Vue of their own", async () => {
+  const compiled = await compile(installedPlugins);
+  const lamps = compiled.find(({ name }) => name === "lamps")!;
+  const code = await Bun.file(`${folder}/finished${lamps.ui!.replace("/plugins", "")}`).text();
+  expect(new Set(new Bun.Transpiler({ loader: "js" }).scanImports(code).map(({ path }) => path))).toEqual(new Set(["vue"]));
+  expect(compiled.find(({ name }) => name === "home-assistant")).not.toHaveProperty("ui");
+});

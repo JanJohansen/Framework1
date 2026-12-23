@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
+import type { Page } from "./browser.ts";
 import { startTestHome, type TestHome } from "./home.ts";
 
 let home: TestHome;
@@ -11,12 +12,17 @@ afterAll(async () => {
   await home.stop();
 });
 
+/** The names of the plugins whose UI the browser has asked for. */
+const loadedPlugins = (page: Page) =>
+  page.evaluate(`performance.getEntriesByType("resource").map(({ name }) => new URL(name).pathname).filter((path) => path.startsWith("/plugins/")).map((path) => path.split("/")[2])`);
+
 test("a new browser waits with its code, and is let in with an administrator code, for good", async () => {
   const page = await home.openPage();
   await page.waitFor("h1", "Waiting for approval");
   expect(await page.text()).toMatch(/\b\d{3} \d{3}\b/);
   expect(await page.text()).not.toContain("Reading lamp");
 
+  expect(await loadedPlugins(page)).toEqual([]);
   await page.type("input", "0000-0000");
   await page.click("button", "Approve");
   await page.waitFor("[role=alert]", "The administrator code is wrong");
@@ -24,6 +30,7 @@ test("a new browser waits with its code, and is let in with an administrator cod
   await page.type("input", await home.createAdministratorCode());
   await page.click("button", "Approve");
   await page.waitFor("body", "Reading lamp");
+  expect(await loadedPlugins(page)).toEqual(["lamps"]);
 
   await page.reload();
   await page.waitFor("body", "Reading lamp");

@@ -259,6 +259,17 @@ provideTemplate(app, NodeTemplate, FlowNode);
 - **The editor knows the slots and properties.** What it must refuse is in `apps/web/test/TemplatesCheck.vue`, which `bun run check` checks.
 - **A view gets the rest of the web address** as a property, and changes it with a function of the SDK. The address is `#/<plugin>/<rest>`, and the rest can be the ID of an object, slashes included.
 
+### The UI of a plugin
+
+```ts
+import { definePluginUi } from "@f1/sdk/vue";
+import LampsView from "./LampsView.vue";
+
+export default definePluginUi({ view: LampsView });
+```
+
+The entry point of the UI exports the components that the plugin wants to place in the main frame. Each of them fills the [template](main-frame.md#four-templates) for its place. Only `view` is built so far.
+
 ### One connection for all plugins on a page
 
 Each plugin's UI contains its own copy of the SDK. If each copy made a connection, two plugins that show the same lamp would cause two subscriptions. The page therefore makes the connection and `provideF1` puts it in a fixed place in the Vue app, where `useF1` of every copy finds it.

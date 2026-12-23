@@ -1,6 +1,17 @@
 import type { InstalledPlugin } from "@f1/core";
 
+/** A plugin as it is in this repo: its UI has not been compiled yet, so it has no address on the page. */
+export interface PluginPackage extends Omit<InstalledPlugin, "ui"> {
+  /** The path of the entry point of its UI. A plugin has a plugin server, UI, or both. */
+  uiFile?: string;
+}
+
 /** The only place that knows which plugins there are. */
-export const installedPlugins: readonly InstalledPlugin[] = [
-  { name: "home-assistant", title: "Home Assistant", serverFile: Bun.fileURLToPath(import.meta.resolve("@f1/home-assistant/plugin-server")) },
+export const installedPlugins: readonly PluginPackage[] = [
+  { name: "home-assistant", title: "Home Assistant", serverFile: pathOf("@f1/home-assistant/plugin-server") },
+  { name: "lamps", title: "Lamps", uiFile: pathOf("@f1/lamps/ui") },
 ];
+
+function pathOf(entryPoint: string): string {
+  return Bun.fileURLToPath(import.meta.resolve(entryPoint));
+}

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { light } from "@f1/sdk";
-import { useF1 } from "@f1/sdk/vue";
+import { useF1, ViewTemplate } from "@f1/sdk/vue";
 import LampRow from "./LampRow.vue";
 import { lampParts } from "./lamp.ts";
 import { groupByRoom } from "./rooms.ts";
@@ -10,22 +10,13 @@ const f1 = useF1();
 const lamps = f1.subscribe({ type: light }, lampParts);
 const rooms = computed(() => groupByRoom(Object.values(lamps.data)));
 
-/** The lamps stay on the page without a connection, so it must say that nothing updates them. */
-const problem = computed(() => {
-  if (f1.connection === "connected") return undefined;
-  if (f1.connection === "closed") return "Framework1 has closed the connection to this page. Reload the page to see the current values.";
-  return "No connection to Framework1. The values may be outdated. Trying to connect again …";
-});
-
-/** So that the page does not say that there are no lamps before it knows. */
+/** So that the view does not say that there are no lamps before it knows. */
 const isLoaded = ref(false);
 lamps.ready.then(() => (isLoaded.value = true));
 </script>
 
 <template>
-  <main>
-    <h1>Lamps</h1>
-    <p v-if="problem" class="warning" role="status">{{ problem }}</p>
+  <ViewTemplate title="Lamps">
     <p v-if="!isLoaded">Loading …</p>
     <p v-else-if="rooms.length === 0">There are no lamps.</p>
     <template v-else>
@@ -36,5 +27,18 @@ lamps.ready.then(() => (isLoaded.value = true));
         </ul>
       </section>
     </template>
-  </main>
+  </ViewTemplate>
 </template>
+
+<style scoped>
+h2 {
+  font-size: 1.1rem;
+  margin: 1.5rem 0 0.25rem;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+</style>

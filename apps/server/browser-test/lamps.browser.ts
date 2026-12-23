@@ -22,6 +22,12 @@ test("the lamps are listed by room, with what they report", async () => {
   await page.waitFor("li.off", "Reading lamp");
 });
 
+test("the lamps are a plugin with its own styles, and share the only copy of Vue with the page", async () => {
+  const scripts = await page.evaluate(`performance.getEntriesByType("resource").map(({ name }) => new URL(name).pathname).filter((path) => path.endsWith(".js")).sort()`);
+  expect(scripts).toEqual([expect.stringMatching(/^\/assets\/index-.+/), expect.stringMatching(/^\/assets\/vue-[\d.]+\.js$/), expect.stringMatching(/^\/plugins\/lamps\/.+/)]);
+  expect(await page.evaluate(`getComputedStyle(document.querySelector("section li")).display`)).toBe("flex");
+});
+
 test("a lamp is turned on from the page", async () => {
   await page.click("button", "Turn on Reading lamp");
   await page.waitFor("li.on", "Reading lamp");

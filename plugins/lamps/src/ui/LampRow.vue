@@ -107,3 +107,76 @@ function release(event: Event) {
     <span v-for="error in errors" :key="error" class="error">{{ error }}</span>
   </li>
 </template>
+
+<style scoped>
+li {
+  align-items: baseline;
+  border-top: 1px solid light-dark(#ddd, #444);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  padding: 0.5rem 0;
+}
+
+.name {
+  flex: 1;
+}
+
+.state {
+  min-width: 5rem;
+  text-align: right;
+}
+
+.on .state {
+  color: light-dark(#8a5a00, #ffc857);
+  font-weight: bold;
+}
+
+.off .state,
+.unknown .state,
+.brightness {
+  color: light-dark(#666, #aaa);
+}
+
+.unknown .state {
+  font-style: italic;
+}
+
+.progress {
+  color: light-dark(#666, #aaa);
+  font-style: italic;
+}
+
+li button {
+  align-self: center;
+  font: inherit;
+  /* Large enough for a finger, and as wide for both texts. */
+  min-height: 2.5rem;
+  min-width: 6rem;
+}
+
+li input {
+  flex-basis: 100%;
+  height: 2.5rem;
+  margin: 0;
+  min-width: 0;
+}
+
+.offline .name,
+.offline .state,
+.offline .brightness {
+  opacity: 0.6;
+}
+
+.outdated {
+  color: light-dark(#666, #aaa);
+  flex-basis: 100%;
+  font-size: 0.9rem;
+}
+
+.error {
+  color: light-dark(#b00020, #ff8a80);
+  flex-basis: 100%;
+  font-size: 0.9rem;
+}
+</style>

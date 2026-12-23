@@ -28,6 +28,7 @@ Three goals drive the design:
 - A subscription can ask for history, by time or by number of entries.
 - Type names contain a version, and a plugin's own types start with its name: `hue.lamp@1`.
 - A client can be anything that implements the protocol: a browser, a background program, or a device such as an ESP32.
+- As much as possible is a plugin, including the flow editor and the Explorer. A plugin can be developed and tested completely on its own.
 - Stream data passes through the server but not through the Core DB. Direct connections between clients are a separate, later discussion.
 - The first use is a personal home system: under 1,000 objects, under 1,000 updates per second in total, and 1 to 100 streams. The design must be able to grow into something much larger, such as an industrial automation platform.
 - The core runs on Bun for now. A later version may be written in Rust.
@@ -89,12 +90,12 @@ Points for that discussion:
 
 - Configuration is set by a user and must survive a restart, while state is published by the owner. The Core DB therefore has to store it permanently and hand it to the owner when the owner connects.
 - A type should describe its configuration fields just as it describes ports, so the generic property editor can show them.
-- When a field is enabled as an input and connected, there are two values: the stored one and the incoming one. See [question 5](#open-questions).
+- When a field is enabled as an input and linked, there are two values: the stored one and the incoming one. See [question 5](#open-questions).
 - The term for a single field is not settled. "Property" is a candidate, as the project owner uses that word for TypeScript objects.
 
 ## Types
 
-**From the project owner.** Plugins and clients register types so the rest of the system knows them. A type name contains a version, so that different iterations of a type can be told apart: `lamp@1`. A type that belongs to a plugin starts with the plugin's name and a dot: `hue.lamp@1`. A small set of types without a prefix is shared by everyone. Type information should help both the programmer and the user of the flow editor.
+**From the project owner.** Plugins and clients register types so the rest of the system knows them. A type name contains a version, so that different iterations of a type can be told apart: `lamp@1`. A type that belongs to a plugin starts with the plugin's name and a dot: `hue.lamp@1`. A small set of types without a prefix is shared by everyone. The version is a whole number that goes up only when a change would break existing users of the type. Searching for `lamp` finds every version, and `lamp@1` only that one. An object can list both `lamp@1` and `lamp@2`, so that older clients still work. Type information should help both the programmer and the user of the flow editor.
 
 **When two types on one object have a port with the same name**, the object gets one shared port if the definitions are identical. If they differ, the object is refused with a clear error. The author can avoid this by giving the ports different names, such as `lampOn` and `speakerOn`.
 
@@ -104,7 +105,6 @@ Points for that discussion:
 - **An object may add its own ports.** A script needs this, since every script can have different ones.
 - **`type` is an ordered list, not a hierarchy.** An object with `["device@1", "lamp@1"]` has the ports of both. The order matters only for the UI (see [User interface](#user-interface)).
 - **Definitions are readable at runtime.** The generic property editor and the flow editor need to know the form of each value, which TypeScript types alone cannot tell them. Send JSON Schema over the network and derive the TypeScript types from the same source.
-- **Versions are whole numbers that change only when old users of the type would break.** See [question 2](#open-questions).
 
 ## Ports
 
@@ -114,10 +114,12 @@ In code, an object's call inputs are found in `calls` and its call outputs in `c
 
 | Port type | As an output | As an input | A new subscriber receives |
 | --- | --- | --- | --- |
-| State | A current value, published by the owner | A value others ask the owner to apply | The current value |
-| Event | Something happened, with data if needed | Under discussion, see [Events and calls](#events-and-calls) | Nothing earlier, unless [history](#history) is requested |
+| State | The actual value, published by the owner | The requested value, which others ask the owner to apply | The current value |
+| Event | Something happened, with data if needed | None, see [Events and calls](#events-and-calls) | Nothing earlier, unless [history](#history) is requested |
 | Call | A call-out: the object calls another object | A call: others call this object | Not applicable |
 | Stream | Continuous data the object delivers | Continuous data the object receives | Data from now on |
+
+![Table of port types. State, stream and call have inputs and outputs. Event has only outputs.](images/ports.svg)
 
 State and events often describe the same thing from two sides. A tape deck has the events started, paused and stopped, while its state is stopped, starting, playing or stopping.
 
@@ -126,32 +128,32 @@ Two consequences to be aware of:
 - **A lamp has `on` twice.** The input is what someone asked for and the output is what the lamp reports. They differ while the lamp is switching, or when it is unplugged.
 - **An event has no current value.** A log panel that only subscribes opens empty and stays empty until the next line arrives. Earlier lines have to come from the [history](#history).
 
-### Connecting ports
+### Linking ports
 
-**From the project owner.** Five combinations of output and input can be connected:
+**From the project owner.** A link goes from an output to an input. There are five combinations:
+
+![The five possible links, each with a short explanation](images/links.svg)
 
 | Output | Input | What happens |
 | --- | --- | --- |
 | State | State | The input follows the output. It gets the current value at once, and then each new value. |
 | Event | State | The event sets the input once, and the input keeps the value as its state. |
 | Event | Call | The event makes the call. Its data becomes the arguments, and the result is discarded. |
-| Call-out | Call | The call-out makes the call and gets the result. It is connected to exactly one call. |
+| Call-out | Call | The call-out makes the call and gets the result. It is linked to exactly one call. |
 | Stream | Stream | The input receives each value. The source runs only while it has a receiver. |
 
 ### Events and calls
 
-**From the project owner, under discussion.** Is an event anything more than a call whose result is ignored? See [question 1](#open-questions).
-
-The result is not the main difference. What differs is who decides where it goes, and what it means if nobody is there:
+Events and calls are different as outputs, but only calls are inputs ([ADR 0002](adr/0002-calls-are-the-only-way-to-receive-events.md)). What differs is who decides where it goes, and what it means if nobody is there:
 
 | | Event output | Call-out |
 | --- | --- | --- |
-| Who chooses the receiver | The receivers, by connecting | The object that makes the call |
+| Who chooses the receiver | The receivers, by linking to it | The object that makes the call |
 | Number of receivers | None, one or many | Exactly one |
 | Nobody there | Normal | An error |
 | Examples | A doorbell is pressed | A door is told to unlock |
 
-**Proposed.** Keep both as outputs, but have only calls as inputs. An object that receives something cannot tell, and need not know, whether an event or a call-out caused it. There are then three port types for inputs (state, call, stream) and four for outputs (state, event, call-out, stream).
+An object that receives something cannot tell, and need not know, whether an event or a call-out caused it. There are therefore three port types for inputs (state, call, stream) and four for outputs (state, event, call-out, stream).
 
 ### Value types
 
@@ -163,7 +165,7 @@ The result is not the main difference. What differs is who decides where it goes
 
 The exact format is settled together with the object model.
 
-**Proposed.** Every port type needs value types: a state has one for its value, an event for its data, a stream for its content, and a call has one for its arguments and one for its result. Two ports can be connected when their value types match.
+**Proposed.** Every port type needs value types: a state has one for its value, an event for its data, a stream for its content, and a call has one for its arguments and one for its result. Two ports can be linked when their value types match.
 
 ## Core DB
 
@@ -329,10 +331,11 @@ The message groups needed are: connect, register type, announce or withdraw obje
 
 - Object types and value types
 - Objects
-- Background programs that run in their own process, as clients
-- Node definitions for flows. A node definition consists of an object type, code that runs on the server for each object of that type, and UI for the inside of the node and for its configuration
+- A server that runs in its own process, as a client
+- Node definitions for flows
+- UI for nodes and for objects
 
-This needs more detail. See [question 4](#open-questions).
+All of it is optional, and more can be added later.
 
 ### Where a plugin runs
 
@@ -345,14 +348,27 @@ A plugin should not be able to tell the difference, so the API is asynchronous a
 
 ### What a plugin contains
 
-**Proposed.** A manifest with the plugin's name and version, and any of these four parts:
+**From the project owner.** A plugin can have any of these parts:
 
 | Part | Contains | Runs in |
 | --- | --- | --- |
 | Types | Definitions of object types and value types | Nowhere, it is only data |
-| Program | Code that connects as a client and owns objects | A process of its own |
-| Nodes | Code for each object that a flow creates | The flow engine |
-| UI | Vue components for nodes and their configuration | The browser |
+| Server | Code that connects as a client and owns objects | A process of its own |
+| Nodes | Code for each node in a flow. The server side belongs here | The flow engine |
+| Node UI | What a node shows in its slots, and any code that runs in the browser for that node | The browser |
+| Object UI | The view of an object, mostly for its configuration | The browser |
+
+**The node UI** fills slots in a standard node. A plugin can change what a node looks like without building one from scratch.
+
+**The object UI** is used in two places: the property editor of the flow editor, and the Explorer. It belongs to the object and not to the flow, so an object that is in no flow can still be viewed and configured.
+
+**Proposed.** A manifest gives the plugin's name and version and says which parts it has.
+
+### The Explorer
+
+**From the project owner.** A plugin that lets a developer or an administrator browse every object in the Core DB, using the object UI of each. It is a tool for the whole system, not only for flows.
+
+**Proposed.** The [architecture view](#seeing-the-running-architecture) can be a part of it, since both show the objects that exist and how they are related.
 
 ## Flows
 
@@ -360,36 +376,38 @@ A plugin should not be able to tell the difference, so the API is asynchronous a
 
 **Proposed.**
 
-- The flow engine and the flow editor are the two parts of one plugin.
+- The flow engine and the flow editor belong to one plugin: the engine is its server, and the editor is its UI.
 - A node either **refers to** an existing object, such as a lamp owned by another plugin, or **is created by** the flow, such as a script node. In the second case the flow engine owns the object. Deleting the first kind of node leaves the lamp alone, and deleting the second removes the object.
-- A wire between two nodes in the same engine is handled inside the engine. It reaches the hub only when someone outside subscribes, for instance to show live values in the editor.
+- A link between two nodes in the same engine is handled inside the engine. It reaches the hub only when someone outside subscribes, for instance to show live values in the editor.
 - Script nodes run user-written code, so an endless loop in one must not stop the engine. How to isolate them is a design topic of its own.
 
 ### Look of the flow editor
 
-**From the project owner.** An early sketch of how ports and connections could look, for when the editor is built. It shows the five combinations from [Connecting ports](#connecting-ports).
+**From the project owner.** Early drawings, meant as inspiration for when the editor is designed. Inputs are on the left side of a node and outputs on the right.
 
-![Five rows, each with an output connected to an input, using a different colour, line and shape for each port type](images/connection-rules.png)
+| Before linking | While a link is drawn | Linked |
+| --- | --- | --- |
+| ![Unlinked ports are outlines](images/symbols-not-linked.svg) | ![Inputs that can accept the link light up, and the others are dimmed](images/symbols-drawing.svg) | ![Linked ports are filled and take the colour of the link](images/symbols-linked.svg) |
 
-| Output | Colour | Line | Shape at the ends |
-| --- | --- | --- | --- |
-| State | Blue | Solid | Circle |
-| Event | Yellow | Dashed | Diamond |
-| Call | Purple | Double | Square |
-| Stream | Green | Thick | Upright bar |
+What the drawings show:
 
-The connection takes the look of the output, while each end takes the shape of its own port.
+- **Each port type has a colour and a shape:** state is a blue circle, event a yellow diamond, call a purple square, and stream a green upright bar.
+- **Each link has a line style:** state is solid, event dashed, call double, and stream thick. The link and its input take the colour of the output.
+- **An input with a tip on its left side accepts events.** That is every call input and a normal state input.
+- **An empty port is an outline, and a linked port is filled.**
+- **While a link is drawn**, the inputs that can accept it light up, and the others are dimmed.
+- **A "combining" state input** has no tip and does not accept events. What it does is not yet described. See [question 4](#open-questions).
 
 ## User interface
 
-**From the project owner.** Nodes have a general look and a general property editor, generated from their inputs and outputs. A node can customise both, for example to show a graph in the flow or a code editor for a script.
+**From the project owner.** Nodes have a general look and a general property editor, generated from their inputs and outputs. A plugin can customise both, for example to show a graph in the flow or a code editor for a script. See [What a plugin contains](#what-a-plugin-contains).
 
 **Proposed.**
 
 - The generic look and property editor are always available, so a plugin without any UI code is still usable.
 - A plugin supplies custom Vue components **per type**. If several of an object's types have a custom look, the first in its `type` list is used. The property editor instead shows one section per type.
 - Custom components receive the object through the client library, so they share subscriptions like everything else.
-- Plugins are built separately, so their components must be loaded at runtime while sharing one copy of Vue. This is the least certain part of the UI and should be prototyped early.
+- Plugins are built separately, so their components must be loaded at runtime, and they may be built with different versions of Vue. This is the least certain part of the UI and is [investigated first](investigations.md#1-vue-versions-across-plugins).
 
 ## Seeing the running architecture
 
@@ -400,50 +418,105 @@ The connection takes the look of the output, while each end takes the shape of i
 - Clients, plugins and flows are announced as objects with their own types. The architecture view is then an ordinary client with no special access.
 - Subscriptions are **not** objects. Watching them would create more subscriptions, which would themselves have to be shown. The hub instead offers a call that lists them, and a counter of messages and bytes per connection.
 
-## Proposed monorepo layout
+## Monorepo
+
+**From the project owner.**
+
+- There is one thing to start, not several.
+- Shared libraries are in `packages/`.
+- Plugins are developed independently and build on an SDK provided by Framework1. What the SDK contains is a discussion of its own.
+- Tests are in a `test` folder next to the `source` folder.
+- A plugin's tests can run alone. The tests of all plugins are run only when something shared has changed.
+
+### Proposed folders
 
 ```
+package.json      `bun start` starts everything
 apps/
-  server/       Starts the core and the configured plugins
-  web/          Vue application shell
+  server/         The Framework1 server: starts the core and the plugins, and serves the web page
+  web/            The web page: an almost empty frame that plugins fill with their UI
 packages/
-  protocol/     Message and object definitions, no dependencies
-  client/       Connection, objects, shared subscriptions (Bun and browser)
-  core/         Plugin loading, hub, fan-out
-  ui/           Generic node look and property editor
+  protocol/       Messages between clients and the hub
+  core/           Plugin loading, hub, fan-out
+  sdk/            Everything a plugin needs, and the only package it depends on
 plugins/
-  core-db/      Object store, indexes, queries, history
-  flow/         Flow engine and editor
-  example-lamp/ Small plugin used in tests and as a template
+  core-db/        Object store, indexes, queries, history
+  flow/           Flow engine and flow editor
+  explorer/       Browse all objects
+  example-lamp/   Small plugin used in tests and as a template
 ```
 
-Dependencies point one way: plugins use `client`, `ui` and `protocol`. `core` uses `protocol`, and defines the interface that `core-db` implements. Only `apps/server` knows which plugins are installed.
+`server` and `web` are separate folders because one runs in Bun and the other in the browser, but they are started together. During development, the server also starts Vite, which updates the page while the code is being edited. In daily use, the server serves the finished page itself, and Vite is not running.
+
+A plugin with every part looks like this. A plugin leaves out the folders it does not need.
+
+```
+plugins/hue/
+  package.json
+  source/
+    types/        Object types and value types
+    server/       Connects as a client and owns objects
+    nodes/        Server code for each node
+    ui/
+      node/       Fills the slots of a node
+      object/     View and configuration of an object
+  test/
+```
 
 Folders are created when they get content, not up front.
 
-Still to be agreed, before any code is written:
+### Proposed rules
 
-- **Workspace tool.** Bun has workspaces built in, so no extra tool is needed to begin with.
-- **Package names**, for example `@framework1/client`.
-- **The inside of a plugin folder.** A plugin can have a server part and a UI part, which run in different places but belong together.
-- **Where tests are placed**: next to the code or in a folder of their own.
-- **Plugins outside this repo.** Independent plugin developers need the public packages without a copy of the monorepo.
+- **A plugin depends only on the SDK**, never on the core or on another plugin. A plugin in this repo therefore has no advantage over one that is developed elsewhere.
+- **What several plugins need belongs in the SDK.** The generic property editor is one example, because both the flow editor and the Explorer use it.
+- **The core never depends on a plugin.** Only `apps/server` knows which plugins are installed.
+- **The SDK includes a small hub for tests**, so a plugin can be tested without the rest of the system.
+
+### Workspaces
+
+A workspace is a feature of Bun, so it needs no extra tool. The main `package.json` lists the folders that contain packages:
+
+```json
+{ "workspaces": ["apps/*", "packages/*", "plugins/*"] }
+```
+
+After one `bun install`, the packages can use each other by name, and a change in one is seen by the others at once, without publishing anything. Each package still has its own `package.json` with its own version and dependencies.
+
+A trial with Bun 1.4.2 showed:
+
+- A package can import only packages it has listed as dependencies, and only their public entry point. This enforces the rules above.
+- `bun test` in a plugin's folder runs only that plugin's tests.
+- `bun run --filter '...@framework1/sdk' test` runs the tests of everything that depends on the SDK. This is what to run when something shared has changed.
+- `bun test --changed` is not enough for that. When a shared package changed, it did not run the tests of the plugin that used it.
+
+### Package names
+
+The name of a package is what other code writes to import it. The part before the slash is a scope that shows who made it.
+
+| Folder | Package name | Used like this |
+| --- | --- | --- |
+| `packages/sdk` | `@framework1/sdk` | `import { defineType } from "@framework1/sdk"` |
+| `packages/protocol` | `@framework1/protocol` | Used by the core and the SDK |
+| `plugins/flow` | `@framework1/plugin-flow` | Listed as an installed plugin |
+| Someone else's plugin | `@acme/framework1-plugin-hue` | Installed from outside this repo |
+
+The function `defineType` is only an example.
 
 ## Plan
 
 Each step ends with something agreed or something that runs.
 
-**Current step: 1.** The main terms are agreed. Next are events and calls, versions, and the workspace and folder structure. After that comes the Core DB.
+**Current step: 1.** The terms, ports and links are mostly agreed. The monorepo structure is being settled now. After that comes the Core DB.
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, searchable state, configuration and history. Result: a design document.
 3. **Protocol and subscriptions.** Agree on messages, fan-out rules and reconnecting. Result: a design document.
 4. **First working slice.** A server, the Core DB, the example lamp plugin in its own process, and a page that lists lamps and switches them. It is finished when a test proves the log example above, without recording: two panels in one browser and one in another cause exactly one subscription at the owner, and none after all have closed.
-5. **Architecture view.** A page showing clients, plugins, objects and live subscriptions. It comes early because it is the core of the vision and helps debug everything after it.
+5. **Explorer, with an architecture view.** A plugin showing clients, plugins, objects and live subscriptions. It comes early because it is the core of the vision and helps debug everything after it.
 6. **Flow engine**, then **flow editor** with the generic node look and property editor.
 7. **Custom node UI**, with a graph node and a script node as the first two examples.
 
-[workflow.md](workflow.md) describes how each step is carried out.
+[workflow.md](workflow.md) describes how each step is carried out, and [investigations.md](investigations.md) lists what must be researched or tried out along the way.
 
 ## Open questions
 
@@ -451,11 +524,11 @@ In the order they block progress.
 
 | # | Question | Blocks step | Suggested answer |
 | --- | --- | --- | --- |
-| 1 | Are events and calls different, and which of them can be inputs? | 1 | Different as outputs. As inputs, only calls. See [Events and calls](#events-and-calls). |
-| 2 | How do versions of a type work together? | 1 | Searching for `lamp` finds every version, and `lamp@1` only that one. An object may list several versions to support older clients. |
-| 3 | Is there a shared type for abilities, such as `switchable@1`? | 1 | Yes, as an object type. It defines `on` once, for lamps, speakers and everything else that can be switched. |
-| 4 | Are the four parts in [What a plugin contains](#what-a-plugin-contains) right? | 1 | Yes. |
-| 5 | What happens to the stored value when a configuration field is connected as an input? | 2 | The incoming value applies while connected. The stored value is kept and returns afterwards. |
+| 1 | Are the [proposed folders](#proposed-folders), [rules](#proposed-rules) and [package names](#package-names) right? | Now | Yes. |
+| 2 | "Server" now means both the Framework1 server and a part of a plugin. How are they told apart? | Now | "Server" alone means the Framework1 server. The part of a plugin is always called "plugin server". |
+| 3 | What does the SDK contain? | 3 | A discussion of its own, after the Core DB and the investigation of [Vue versions](investigations.md#1-vue-versions-across-plugins). |
+| 4 | What is a combining state input, and how many links can an input have? | 3 | A normal state input has one link from a state. A combining input has several and joins their values by a rule, such as "any is on". |
+| 5 | What happens to the stored value when a configuration field is enabled as an input and linked? | 2 | The incoming value applies while linked. The stored value is kept and returns afterwards. |
 | 6 | What does `persist: true` save, and who sets it? | 2 | The object record, user's tags, configuration and latest states. The type sets it, and a user can change it for each object. |
 | 7 | Who decides what is recorded, and with which policy? | 2 | The type suggests, the user decides for each object. |
 | 8 | May a single recording be kept longer than the overall settings allow? | 2 | Only if a user exempts it explicitly. |
@@ -463,7 +536,7 @@ In the order they block progress.
 | 10 | When is an offline object removed? | 2 | When its owner withdraws it or a user deletes it. |
 | 11 | Who may connect, and what may they do? | 3 | Start on a trusted network with a token per client. Design permissions before any wider use. |
 | 12 | Will there be more than one server? | 3 | One for now. |
-| 13 | What are the workspace, package and folder structures? | 4 | The layout in [Proposed monorepo layout](#proposed-monorepo-layout), with Bun workspaces. |
-| 14 | Do flow edits take effect immediately or on an explicit deploy? | 6 | Explicit deploy. |
-| 15 | Can calls and streams be recorded too? | None | Decide after states and events work. |
-| 16 | Can two clients exchange stream data directly? | None | Decide when the server becomes a bottleneck. |
+| 13 | Do flow edits take effect immediately or on an explicit deploy? | 6 | Explicit deploy. |
+| 14 | Can calls and streams be recorded too? | None | Decide after states and events work. |
+| 15 | Can two clients exchange stream data directly? | None | Decide when the server becomes a bottleneck. |
+| 16 | Which shared object types should exist, such as one for everything that can be switched? | None | Decide when there are concrete examples. |

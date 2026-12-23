@@ -57,15 +57,27 @@ _Avoid_: Sink, consumer
 A port through which a live object delivers continuous data. A camera has for example a stream output for video.
 _Avoid_: Source, feed, channel
 
+**Link**:
+A connection from an output of one live object to an input of another.
+_Avoid_: Connection, wire, edge
+
 ## Clients and plugins
 
 **Client**:
-A running program or device that is connected to Framework1 through its protocol, such as a browser tab, a background program or an ESP32.
+A running program or device that is connected to Framework1 through its protocol, such as a browser tab, a plugin's server or an ESP32.
 _Avoid_: Peer, connection
 
 **Plugin**:
-An installable package that adds parts to Framework1, such as types, objects, background programs and nodes.
+An installable package that adds parts to Framework1, such as types, objects, servers, nodes and UI.
 _Avoid_: Extension, module, add-on
+
+**Node UI**:
+What a plugin shows inside a node in a flow. It fills the slots of a standard node.
+_Avoid_: Node view, node template
+
+**Object UI**:
+What a plugin provides for viewing and configuring a live object, wherever the object is shown.
+_Avoid_: Property panel, inspector
 
 **Owner**:
 The client that announced a live object. It is recognised by name, so it is still the owner after a restart.

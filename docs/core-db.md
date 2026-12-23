@@ -176,7 +176,7 @@ An offline object keeps its values, marked as possibly outdated. The Explorer li
 - A type describes the configuration fields with the same value types as ports, including default values.
 - The Core DB stores only what a user has changed. A better default in a new version then reaches everyone who has not changed the field.
 - Only the owner can judge whether a value is right, so the Core DB does not check it. The property editor and the SDK make simple checks from the type definition, such as ranges and choices.
-- When a value does not work, it is kept so that the user can correct it. The owner reports it in the [`error` output](protocol.md#inputs-calls-and-errors-on-objects), such as "No answer from 10.0.0.5" at `config.address`.
+- When a value does not work, it is kept so that the user can correct it. The owner reports it in the [`error` output](protocol.md#inputs-calls-and-errors-on-objects), such as "Address: no answer from 10.0.0.5".
 - A user can enable a field as an input. While it is linked, the incoming value applies, and the last one is kept if the source goes offline. The stored value is not touched, and applies again when the link is removed.
 - A text can be marked `secret: true`. The value is sent only to the owner of the object, and for a plugin object to that plugin. Others see only whether it is set. It never appears in logs or history.
 

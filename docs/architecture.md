@@ -183,8 +183,6 @@ outputs: {
 | `video@1` | `formats` that are offered, such as resolutions and frame rate. Can include sound. For streams |
 | `bytes@1` | `format`. For streams of any other kind |
 
-`error@1` is the value of the `error` output: a `message`, and optionally `at`, the part of the object it is about.
-
 When a source offers several formats, [the receiver chooses one](protocol.md#streams) when it opens the stream.
 
 - **A default value is allowed for configuration, inputs and arguments, but not for outputs.** An output with a default would look like a real measurement.
@@ -197,7 +195,7 @@ A plugin gives a value type a name of its own when it is used in many places: `c
 
 ### Base types
 
-**From the project owner.** Every object can have these fields, whatever its type: `id`, `type`, `name`, `description`, `tags`, `userTags`, `owner`, `online`, `persist`, `config`, `recording`, `inputs`, `outputs`, `calls` and `callOuts`. Every object also has the state output [`error`](protocol.md#inputs-calls-and-errors-on-objects).
+**From the project owner.** Every object can have these fields, whatever its type: `id`, `type`, `name`, `description`, `tags`, `userTags`, `owner`, `online`, `persist`, `config`, `recording`, `inputs`, `outputs`, `calls` and `callOuts`. Every object also has the state output [`error`](protocol.md#inputs-calls-and-errors-on-objects), an array of strings.
 
 F1 itself defines only the types that it needs to work. More can be added later:
 

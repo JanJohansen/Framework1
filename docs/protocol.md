@@ -117,7 +117,7 @@ The log example from the [architecture document](architecture.md#subscriptions-a
 
 - **The owner is asked only when it matters:** for events and on-demand states. Everything else is already at the server. The hub asks once, however many clients subscribe.
 - **A subscription to a whole object does not include its events or its on-demand values.** They have to be subscribed to by their own address. Otherwise, opening an object in the Explorer would start everything it can produce.
-- **Cancelling waits two seconds**, in the client library and in the hub. Moving between two pages often closes a panel and opens the same one again.
+- **Cancelling waits two seconds**, in the client library and in the hub. When a user goes from the living room page to the kitchen page, and both show the same log, the first panel closes just before the second one opens. The same happens when a page is reloaded. Without the wait, the owner would be told to stop and then to start again at once.
 - **An object that disappears** is a patch with `"data": null`. The subscription stays, and the object is sent again if it returns.
 - **The client library keeps the latest value** of what it subscribes to, and gives it to a new part of the program at once.
 
@@ -137,18 +137,26 @@ Bun drops messages without telling the client when its limit is reached, so the 
 
 If the owner is not there, the sender gets an error. The value is not saved for later, because a lamp could then turn on hours after someone asked for it. A [link](#links) can exist before the object does, since it gives the input the current value when the object appears.
 
-**Calling.** The hub passes the call on with a number of its own, and returns the result. It sets no time limit, because some calls take long. If the owner disappears, the caller gets `result-unknown`. The client library can stop waiting earlier. A call is never repeated automatically, because that could open a door twice.
+**Calling.** The hub passes the call on with a number of its own, and returns the result. It sets no time limit, because some calls take long. If the owner disappears, the caller gets `result-unknown`. A call is never repeated automatically, because that could open a door twice.
 
-**The `error` output.** Every object has a state output called `error`. It is empty when nothing is wrong:
+The caller can stop waiting, either after a time or when it wants to:
 
 ```ts
-f1.patch("hue/lamp-3", { outputs: { error: { value: { message: "90 is above the highest value, 30", at: "inputs.brightness" } } } });
-f1.patch("hue/lamp-3", { outputs: { error: null } });   // solved
+await f1.call("hue/lamp-3:calls.blink", { times: 3 }, { timeout: 5000 });
+await f1.call("backup/disk:calls.start", {}, { signal: controller.signal });   // controller.abort() stops waiting
+```
+
+This happens only in the client library, which then ignores the reply. The owner is not told and carries on, so the caller cannot know whether the call had an effect. A task that must be possible to stop has a call of its own for that, such as `stop`.
+
+**The `error` output.** Every object has a state output called `error`. It is an array of strings, like types and tags, and it is empty when nothing is wrong:
+
+```ts
+f1.patch("hue/lamp-3", { outputs: { error: { value: ["Brightness: 90 is above the highest value, 30"] } } });
+f1.patch("hue/lamp-3", { outputs: { error: { value: [] } } });   // solved
 ```
 
 - It is a normal state. It can be recorded, shown, and linked to something that sends a notification.
-- `at` is optional and says which part of the object it is about, so that the property editor can show the message there.
-- It holds one error. If there are several, the owner chooses the most important one.
+- A text should say which part of the object it is about, since it has no separate field for that.
 - The name `error` is reserved, so a type cannot define an output with that name.
 
 ## When a connection is lost
@@ -187,7 +195,7 @@ A link is an object, and the hub carries the data across every link, also betwee
 ```
 
 - **The flow engine creates and owns the links of its flows.** They are the only place where the links are stored.
-- **The tag `links` holds the IDs of both objects**, so that a normal query finds everything that is linked to a lamp. The hub adds it.
+- **The tag `links` holds the IDs of both objects**, so that a normal query finds everything that is linked to a lamp. The hub adds it. If queries can later search `from` and `to` directly, the tag is no longer needed.
 - **A link stays when one of its objects disappears.** The hub sets the `error` output of the link. This is an exception to the rule that only the owner sets outputs, because only the hub knows whether a link works.
 - **A link counts as a subscriber**, so the source sends events and on-demand values as long as the link exists.
 
@@ -240,13 +248,4 @@ Each binary message is one piece. It starts with 9 bytes, followed by the conten
 
 ## Details to check
 
-These were filled in while writing, and have not been discussed:
-
-1. A subscription to a whole object does not include its events and on-demand values.
-2. The latest connection that announces an object takes over from the one before.
-3. The `error` output holds one error, not a list.
-4. The hub, and not the owner, sets the `error` output of a link.
-5. The hub adds a tag to each link, so that the links of an object can be found.
-6. The hub sets no time limit for calls.
-7. Subscriptions are cancelled after two seconds.
-8. The administrator code works once and expires after 10 minutes.
+One choice has been filled in and not yet agreed: that subscriptions are [cancelled after two seconds](#subscriptions) and not at once.

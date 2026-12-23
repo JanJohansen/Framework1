@@ -23,7 +23,7 @@ const f1 = await connect();
 - **A plugin that F1 has started needs no arguments.** F1 gives the process its address, name and secret.
 - **A page needs none either.** The address is where the page came from. The first time, it makes a name such as `browser-7f3a` and a secret, and the browser keeps both.
 - Any other program gives `{ url, name, description, secret }`.
-- `connect` is finished when F1 has approved the client. Until then, `onWaiting: (code) => ...` gives the code to show to the user.
+- `connect` is finished when F1 has approved the client. Until then, `onWaiting: (code, enterAdministratorCode) => ...` gives the code to show to the user. A page calls the second argument with the [administrator code](protocol.md#who-may-connect) when the user has entered it.
 - **If the connection is lost, the SDK connects again**, announces the objects and renews the subscriptions. The author does nothing. `f1.connection` is `connecting`, `waiting` or `connected`, and `f1.onConnection` tells about changes.
 
 ## Defining types
@@ -200,6 +200,7 @@ await hub.stop();
 
 - It is a package of its own, so that the SDK does not depend on the core. A plugin has it only as a development dependency.
 - Clients connect over a real WebSocket on the same computer, so the protocol is tested too.
+- `startTestHub` takes options: without automatic approval, with the saved data of an earlier test hub, and with shorter times, so that a test does not wait 30 seconds for a client that hangs.
 - `hub.subscriptions(address)` tells how many clients subscribe and whether the owner has been asked. This is what the [log example](architecture.md#subscriptions-and-fan-out) checks.
 
 ## Checked so far

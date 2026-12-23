@@ -16,7 +16,7 @@ Three goals drive the design:
 
 ## Fixed so far
 
-- TypeScript everywhere, in one monorepo.
+- TypeScript everywhere, in one monorepo. Version 6 for now, because `vue-tsc`, which checks the types in Vue files, does not work with version 7 yet (`vue-tsc` 3.4.4 with TypeScript 7.1.2, tried on 2026-12-23).
 - Bun on the backend, Vue on the frontend.
 - A small core that loads nearly everything else as plugins, and never depends on one.
 - The Core DB, a live key-object store with indexing, is a fixed part of F1 with an interface of its own. It is not a plugin.
@@ -395,7 +395,7 @@ What follows from this ([ADR 0003](adr/0003-plugins-extend-ui-with-vue-slots.md)
 | --- | --- | --- |
 | Where the plugin is | In a repo of its own | In a copy of the F1 repo, under `plugins/` |
 | The SDKs | Installed as normal packages | The source code in the same repo |
-| F1 itself | One that is already running, on the same computer or elsewhere in the home | Started from the source code with `bun start` |
+| F1 itself | One that is already running, on the same computer or elsewhere in the home | Started from the source code with `bun run dev` |
 | Suits | Someone who only makes a plugin | Work on F1, or on a plugin and an SDK at the same time |
 
 In the first way, the plugin server is a client like any other, and the UI comes from the plugin's own Vite server and updates while it is edited. The UI part has been [tried and works](research/slots-across-plugins.md). While a plugin is being developed, it takes the place of the installed version with the same name.
@@ -506,7 +506,7 @@ What the drawings show:
 ### Proposed folders
 
 ```
-package.json      `bun start` starts everything
+package.json      `bun start` starts everything for daily use, and `bun run dev` for development
 apps/
   server/         The Framework1 server: starts the core and the plugins, and serves the web page
   web/            The web page: almost empty, and filled by the UI of plugins
@@ -525,7 +525,7 @@ plugins/
   home-assistant/ Everything in Home Assistant as objects
 ```
 
-`server` and `web` are separate folders because one runs in Bun and the other in the browser, but they are started together. During development, the server also starts Vite, which updates the page while the code is being edited. In daily use, the server serves the finished page itself, and Vite is not running.
+`server` and `web` are separate folders because one runs in Bun and the other in the browser, but they are started together. During development, `bun run dev` also starts Vite, which updates the page while the code is being edited. In daily use, `bun start` serves the finished page, and Vite is not running.
 
 A plugin with every part looks like this. A plugin leaves out the folders it does not need.
 
@@ -591,7 +591,7 @@ Each step ends with something agreed or something that runs.
 
 **Current step: 4.** Steps 1 to 3 are finished, and so is the design for step 4: [how Home Assistant's data becomes objects](home-assistant.md) and [the first part of the framework SDK](framework-sdk.md).
 
-The step continues as a [building step](workflow.md#a-building-step). Specs and tickets are [files in this repo](agents/issue-tracker.md). The [spec for the first working slice](../.scratch/first-working-slice/spec.md) is approved and covers reading only. Next, it is split into tickets (`/to-tickets`). Switching the lamps gets a small spec of its own afterwards. Nearly all tests go through the framework SDK against the test hub, and the owner tries the page by hand. The admin plugin comes in step 5, so until then a browser is approved with the [administrator code](protocol.md#who-may-connect). The address and token of Home Assistant are in `.env` on the owner's computer.
+The step continues as a [building step](workflow.md#a-building-step). Specs and tickets are [files in this repo](agents/issue-tracker.md). The [spec for the first working slice](../.scratch/first-working-slice/spec.md) is approved and covers reading only. It is split into 13 [tickets](../.scratch/first-working-slice/issues/), which are built in the order of their numbers, one at a time with `tdd`. **Next: [ticket 01](../.scratch/first-working-slice/issues/01-two-clients-share-an-object.md).** The dependencies named in the tickets are approved. Switching the lamps gets a small spec of its own afterwards. Nearly all tests go through the framework SDK against the test hub, and the owner tries the page by hand. The admin plugin comes in step 5, so until then a browser is approved with the [administrator code](protocol.md#who-may-connect). The address and token of Home Assistant are in `.env` on the owner's computer.
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, on-demand values, configuration and history. Result: a design document.

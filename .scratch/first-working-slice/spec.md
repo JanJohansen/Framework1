@@ -210,9 +210,10 @@ After a lost connection, an owner announces its objects again with their latest 
 3. **Operations that are not built yet** are answered with the error `invalid` and a text that says so.
 4. **The lamps are grouped by room and sorted by name**, and those without a room come last.
 
-**To settle before the first ticket that needs it:**
+**Settled by the project owner on 2026-12-23:**
 
-- **Dependencies need the project owner's yes.** Expected are `vue`, `vite`, `@vitejs/plugin-vue`, `typescript`, the types for Bun, and `vue-tsc` to check the types in Vue files. It must be checked first that `vue-tsc` works with TypeScript 7.
-- **How development and daily use are started.** The design says `bun start` for both, and that Vite runs only during development. Something must tell the two apart.
+- **Dependencies:** `typescript`, `@types/bun`, `vue`, `vite`, `@vitejs/plugin-vue`, and `vue-tsc` to check the types in Vue files.
+- **TypeScript 6 for now**, because `vue-tsc` does not work with TypeScript 7 yet.
+- **Two start commands:** `bun start` for daily use, and `bun run dev` for development with Vite.
 
 **Known numbers.** The real installation has 815 entities with a state, 35 lamps, 146 devices and about 5 changes per second.

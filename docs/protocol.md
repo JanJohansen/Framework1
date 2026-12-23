@@ -231,7 +231,12 @@ f1.patch("hue/lamp-3", { outputs: { error: { value: [] } } });   // solved
 - A text should say which part of the object it is about, since it has no separate field for that.
 - The name `error` is reserved, so a type cannot define an output with that name.
 
-**The plugin's own object** is owned by F1, but the plugin knows best what is wrong. A connected plugin may therefore set the outputs of its own plugin object, such as "No answer from 10.0.0.5". F1 sets `error` there only while the plugin is not running, so the two never write at the same time. The plugin can change nothing else on the object, and its outputs there cannot be on demand. The output `ui`, the address of its [finished UI](architecture.md#disabling-a-plugin), is set by F1 alone.
+**The plugin's own object** is owned by F1, but the plugin knows best what is wrong. A connected plugin may therefore set the outputs of its own plugin object, such as "No answer from 10.0.0.5". The plugin can change nothing else on the object, and its outputs there cannot be on demand. The output `ui`, the address of its [finished UI](architecture.md#disabling-a-plugin), is set by F1 alone.
+
+**F1 and the plugin both say what is wrong with it**, in the same `error`, and neither can remove what the other has said:
+
+- **The texts of F1 come first**, such as that the UI could not be compiled, or why the process has stopped. The hub adds them to what the plugin sends, so the plugin needs to know nothing about them.
+- **When the process stops or is started again, the texts of the plugin are removed**, since they were about a process that is gone.
 
 ## When a connection is lost
 

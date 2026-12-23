@@ -1,6 +1,9 @@
 import { mkdir, readdir, rename, rm } from "node:fs/promises";
 import { basename, dirname, relative } from "node:path";
 import type { InlineConfig } from "vite";
+import { buildForDailyUse } from "./build-for-daily-use.ts";
+import { describeProblem } from "./compile-problem.ts";
+import { namesInPageVue } from "./page-vue.ts";
 
 const packages = `${import.meta.dir}/../../../packages`;
 const web = `${import.meta.dir}/..`;
@@ -25,7 +28,7 @@ export async function frameworkFingerprint(): Promise<string> {
  * Compiles the UI of one plugin on its own, unless that has been done since the plugin or the framework changed.
  * Returns the path of the finished file, seen from `folder`. It is one JavaScript module, which brings its styles with it and gets Vue from
  * the page. The path contains what the UI was made from, so it changes with it, and a browser can keep the file for
- * good. Nothing is written in the folder of the plugin.
+ * good. Nothing is written in the folder of the plugin. If it cannot be done, the error says why in one line, for a person.
  */
 export async function compileUiIfNeeded({ name, uiFile }: UiSource, folder: string, framework: string): Promise<string> {
   const pluginFolder = await packageFolderOf(uiFile);
@@ -51,7 +54,7 @@ export async function compileUiIfNeeded({ name, uiFile }: UiSource, folder: stri
 
 /** The finished files by their paths. Vite is loaded only when there is something to compile. */
 async function compile(name: string, pluginFolder: string, uiFile: string): Promise<Map<string, string | Uint8Array>> {
-  const [{ build }, { default: vue }] = await Promise.all([import("vite"), import("@vitejs/plugin-vue")]);
+  const { default: vue } = await import("@vitejs/plugin-vue");
   const config: InlineConfig = {
     configFile: false,
     envDir: false,
@@ -68,13 +71,34 @@ async function compile(name: string, pluginFolder: string, uiFile: string): Prom
       rolldownOptions: { external: ["vue"] },
     },
   };
-  const result = await build(config);
+  const result = await buildForDailyUse(config).catch((error) => {
+    throw new Error(describeProblem(error, pluginFolder));
+  });
   const outputs = (Array.isArray(result) ? result : [result]).flatMap((part) => ("output" in part ? part.output : []));
   const files = new Map(outputs.map((file) => [file.fileName, file.type === "chunk" ? file.code : file.source]));
+  await requireKnownVue(asText(files.get("index.js")!));
   const styles = files.get("index.css");
   files.delete("index.css");
   if (styles !== undefined) files.set("index.js", withStyles(name, asText(styles), asText(files.get("index.js")!)));
   return files;
+}
+
+/**
+ * A browser refuses the whole file if it asks for something that Vue does not have, with a text that few would understand. What is
+ * reached through `import * as Vue` is not noticed here.
+ */
+async function requireKnownVue(code: string): Promise<void> {
+  const { parseAst } = await import("vite");
+  const known = await namesInPageVue();
+  const wanted = parseAst(code).body.flatMap((statement) => {
+    if (statement.type === "ImportDeclaration" && statement.source.value === "vue") {
+      return statement.specifiers.flatMap((specifier) => (specifier.type === "ImportSpecifier" ? [specifier.imported] : []));
+    }
+    if (statement.type === "ExportNamedDeclaration" && statement.source?.value === "vue") return statement.specifiers.map(({ local }) => local);
+    return [];
+  });
+  const missing = wanted.map((name) => (name.type === "Identifier" ? name.name : String(name.value))).filter((name) => !known.has(name));
+  if (missing.length > 0) throw new Error(`It needs ${missing.sort().join(" and ")} from Vue, which the version in Framework1 does not have`);
 }
 
 /** The page then has only one thing to load, as when Vite serves the UI while it is being edited. */

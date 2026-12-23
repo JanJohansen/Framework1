@@ -9,7 +9,11 @@ const folder = `${import.meta.dir}/../dist/editing-${crypto.randomUUID()}`;
 let home: TestHome;
 let page: Page;
 
-const edit = (path: string, content: string) => Bun.write(`${folder}/edited/${path}`, content);
+/** Saves a file as a person would, who does not do it twice within milliseconds. Vite can overlook the second time then. */
+async function edit(path: string, content: string) {
+  await Bun.sleep(200);
+  await Bun.write(`${folder}/edited/${path}`, content);
+}
 
 /** It uses something from a file of its own, and shows what the lamps plugin shows too. */
 const view = (text: string, colour = "teal") => `<script setup lang="ts">

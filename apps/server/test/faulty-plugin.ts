@@ -6,5 +6,6 @@ f1.announce("process", { type: ["process@1"], outputs: { id: { value: process.pi
 f1.subscribe("browser-1/orders:outputs.order").onEvent(({ data }) => {
   if (data === "crash") process.exit(3);
   if (data === "hang") while (true);
+  if (data === "stop complaining") f1.plugin.patch({ outputs: { error: { value: [] } } });
   if (data === "complain") f1.plugin.patch({ outputs: { error: { value: ["No answer from 10.0.0.5"] } } });
 });

@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import vue from "@vitejs/plugin-vue";
 import type { InlineConfig, Plugin } from "vite";
 import { usualPageFolder } from "./finished-folders.ts";
+import { pageVueFile } from "./page-vue.ts";
 
 /** What building the page and developing it have in common. */
 export const viteConfig: InlineConfig = {
@@ -23,8 +24,7 @@ function shareVue(): Plugin {
     apply: "build",
     async generateBundle() {
       const { version } = await import("vue");
-      // The compiler is not in this file, since every component has already been compiled.
-      const source = await readFile(Bun.fileURLToPath(import.meta.resolve("vue/dist/vue.runtime.esm-browser.prod.js")), "utf8");
+      const source = await readFile(pageVueFile, "utf8");
       const fileName = `assets/vue-${version}.js`;
       this.emitFile({ type: "asset", fileName, source });
       address = `/${fileName}`;

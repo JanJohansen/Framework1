@@ -9,14 +9,15 @@ export interface CompileOptions {
   framework?: string;
 }
 
-/** Builds the page and the UI of the plugins, as far as something has changed, and gives what the server needs in order to serve them. */
-export async function finishFiles(packages: readonly PluginPackage[]): Promise<Pick<ServerOptions, "plugins" | "pageFolder" | "uiFolder">> {
-  const { buildPageIfNeeded, usualUiFolder: uiFolder } = await import("@f1/web");
+/** Builds the page and the UI of the plugins, as far as something has changed, and gives what the server needs in order to serve them. `uiFolder` is for a test that has plugins of its own. */
+export async function finishFiles(packages: readonly PluginPackage[], uiFolder?: string): Promise<Pick<ServerOptions, "plugins" | "pageFolder" | "uiFolder">> {
+  const { buildPageIfNeeded, usualUiFolder } = await import("@f1/web");
+  uiFolder ??= usualUiFolder;
   const [pageFolder, plugins] = await Promise.all([buildPageIfNeeded(), compilePlugins(packages, { uiFolder })]);
   return { pageFolder, plugins, uiFolder };
 }
 
-/** Compiles the UI of each plugin on its own, if needed. One that cannot be compiled gets no address, and everything else goes on. */
+/** Compiles the UI of each plugin on its own, if needed. One that cannot be compiled gets a text about why instead of an address, and everything else goes on. */
 export async function compilePlugins(packages: readonly PluginPackage[], { uiFolder, framework }: CompileOptions): Promise<InstalledPlugin[]> {
   const { compileUiIfNeeded, frameworkFingerprint } = await import("@f1/web");
   const madeWith = framework ?? (await frameworkFingerprint());
@@ -26,8 +27,9 @@ export async function compilePlugins(packages: readonly PluginPackage[], { uiFol
       try {
         return { ...plugin, ui: `/plugins/${await compileUiIfNeeded({ name: plugin.name, uiFile }, uiFolder, madeWith)}` };
       } catch (error) {
-        console.error(`${plugin.title}: The UI could not be compiled. ${error instanceof Error ? error.message : error}`);
-        return plugin;
+        const uiProblem = `The UI could not be compiled. ${error instanceof Error ? error.message : error}`;
+        console.error(`${plugin.title}: ${uiProblem}`);
+        return { ...plugin, uiProblem };
       }
     }),
   );

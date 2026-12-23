@@ -27,7 +27,7 @@ export interface TestHome {
   connectAdministrator(): Promise<Client>;
   /** What the command on the computer of the server prints. */
   createAdministratorCode(): Promise<string>;
-  /** Stops F1 and starts it again at the same address. `whileAway` runs in between. */
+  /** Stops F1 and starts it again at the same address, with the plugins as they then are. `whileAway` runs in between. */
   restart(whileAway?: () => Promise<void>): Promise<void>;
   /** Fails if a page has had a warning or an error that no test has taken from `problems`. */
   stop(): Promise<void>;
@@ -62,8 +62,11 @@ export async function startTestHome({ plugins = [], isDevelopment = false }: Tes
   // As in `bun run dev`. Otherwise Vite would throw away what it has prepared for the one that a developer may have running.
   if (isDevelopment) process.env.NODE_ENV = "development";
   const all = [...installedPlugins, ...plugins];
-  const finished = isDevelopment ? undefined : await finishFiles(all);
-  const start = (port: number) => (finished ? startServer({ port, dataFolder, ...finished }) : startForDevelopment({ port, dataFolder, plugins: all }));
+  const uiFolder = plugins.length > 0 ? `${folder}/plugins` : undefined;
+  async function start(port: number) {
+    if (isDevelopment) return startForDevelopment({ port, dataFolder, plugins: all });
+    return startServer({ port, dataFolder, ...(await finishFiles(all, uiFolder)) });
+  }
   let server: Server = await start(0);
   const { address, hubUrl } = server;
   const pages: Page[] = [];

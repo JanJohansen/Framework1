@@ -63,6 +63,23 @@ test("Vue is left out of the UI, and is asked for by its name", async () => {
   expect(code.length).toBeLessThan(2000);
 });
 
+test("the finished UI is the same whatever NODE_ENV is, and compiling does not change it", async () => {
+  const plugin = await writePlugin("greeting");
+  const before = process.env.NODE_ENV;
+  const finished: string[] = [];
+  try {
+    for (const environment of ["production", "development"]) {
+      process.env.NODE_ENV = environment;
+      const address = await addressOf(plugin, `for ${environment}`);
+      finished.push(await Bun.file(`${folder}/finished${address!.replace("/plugins", "")}`).text());
+      expect(process.env.NODE_ENV).toBe(environment);
+    }
+  } finally {
+    process.env.NODE_ENV = before;
+  }
+  expect(finished[1]).toBe(finished[0]!);
+});
+
 test("a plugin without a plugin server has no process, does not fail, and nobody else can use its name", async () => {
   const written = spyOn(console, "error").mockImplementation(() => {});
   const started = spyOn(Bun, "spawn");
@@ -107,6 +124,40 @@ test("the UI is compiled again only when the plugin or the framework has changed
   expect([first, second]).not.toContain(third);
   // What is not used any more is removed.
   expect(await Bun.file(file).exists()).toBe(false);
+});
+
+/** A plugin whose UI cannot be used, but whose plugin server works. Returns what its object says while it runs. */
+async function outputsOfFaulty(view: string) {
+  const written = spyOn(console, "error").mockImplementation(() => {});
+  endings.push(() => written.mockRestore());
+  const plugin = { ...(await writePluginIn(folder, "faulty", { "View.vue": view })), serverFile: `${import.meta.dir}/test-plugin.ts` };
+  const { browser } = await start([plugin, await writePlugin("greeting")]);
+  const processId = browser.subscribe("faulty/process:outputs.id.value");
+  while (typeof processId.data !== "number") await Bun.sleep(5);
+  expect((await browser.get("plugin/greeting")).outputs).toHaveProperty("ui");
+  return (await browser.get("plugin/faulty")).outputs!;
+}
+
+test("a plugin that needs something that the Vue of the page does not have gets an error that names it, and its plugin server runs", async () => {
+  const outputs = await outputsOfFaulty('<script setup lang="ts">\nimport { ref, useHologram, useTeleporter as other } from "vue";\nconst shown = ref(useHologram(other));\n</script>\n<template>{{ shown }}</template>\n');
+  expect(outputs).not.toHaveProperty("ui");
+  expect(outputs.error!.value).toEqual([expect.stringMatching(/^The UI could not be compiled\. It needs useHologram and useTeleporter from Vue/)]);
+});
+
+test("a plugin that cannot be compiled gets an error that says where and why, in one line", async () => {
+  const outputs = await outputsOfFaulty("<template>\n  <p><b></p>\n</template>\n");
+  expect(outputs).not.toHaveProperty("ui");
+  expect(outputs.error!.value).toEqual(["The UI could not be compiled. View.vue:2:6: Element is missing end tag."]);
+});
+
+test("a file that is missing is named in the error too", async () => {
+  const outputs = await outputsOfFaulty('<script setup lang="ts">\nimport { text } from "./nowhere.ts";\n</script>\n<template>{{ text }}</template>\n');
+  const [error, ...others] = outputs.error!.value as string[];
+  expect(others).toEqual([]);
+  expect(error).toContain("./nowhere.ts");
+  expect(error).toContain("View.vue");
+  expect(error).not.toMatch(/\n|\x1b/);
+  expect(error).not.toContain(folder.replaceAll("\\", "/"));
 });
 
 test("nothing is written in the folder of the plugin", async () => {

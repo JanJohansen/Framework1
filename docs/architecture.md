@@ -333,7 +333,7 @@ An administrator can disable a plugin that causes trouble, while everything else
 - **Its process is stopped and not started again**, also after F1 has restarted. Enabling starts it at once.
 - **Its UI disappears from every open page at once**, and returns when it is enabled.
 - **The admin plugin cannot be disabled.** The list of installed plugins says so, and the hub does not know its name.
-- **`ui` tells the page where the finished UI is.** The address changes when the content does. It is missing for a plugin without UI and for one that could not be compiled, and `error` then says why. Until ticket 09 is built, the reason is only in the console.
+- **`ui` tells the page where the finished UI is.** The address changes when the content does. It is missing for a plugin without UI and for one that could not be compiled, and `error` then says why. The same goes for one that needs something that the Vue of the page does not have, and the text then names it. The plugin server runs all the same.
 - **`disabled` and `ui` belong to F1.** A plugin may set the other outputs of its own object, as [before](protocol.md#inputs-calls-and-errors-on-objects).
 
 ### What a plugin contains
@@ -444,7 +444,9 @@ The source code of a plugin is the same in both ways, so a plugin can be moved f
 - The result is one JavaScript file that brings its own styles. It is kept in `apps/web/dist/plugins`, and nothing is written in the folder of the plugin. Its address contains a fingerprint of what it was made from.
 - The page has Vue as a file of its own, and an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap) tells the browser that this is what `vue` means, for the page and the plugins alike.
 - When F1 gets a new version of Vue, it builds all plugins again. It can also do this as a test before the upgrade, and list the plugins that would fail.
-- F1 notices before the plugin starts if it needs something that the Vue in F1 does not have.
+- F1 notices before the plugin starts if it needs something that the Vue in F1 does not have. This covers what is imported by its name, but not what is reached through `import * as Vue`.
+- **A UI that cannot be loaded, or that throws an error, says so in its own place on the page**, with the name of the plugin. Everything else goes on, also what the same plugin could still draw.
+- **An open page keeps the UI it has** when F1 has got a new version of it, and says that a reload gives the new one.
 
 F1 must contain the build tools for this, and everyone who installs a plugin can read its source code.
 
@@ -624,7 +626,7 @@ Each step ends with something agreed or something that runs.
 
 **Current step: 5, whose first part is being built.** Steps 1 to 4 are finished. Step 4 consists of the [first working slice](../.scratch/first-working-slice/spec.md) and [switching lamps](../.scratch/switching-lamps/spec.md), and the owner confirmed on 2026-12-23 that everything in it works.
 
-The step is built in [four parts](main-frame.md#decided-by-the-owner). The first is the [main frame](main-frame.md) and the admin plugin. The owner approved its [spec](../.scratch/main-frame-and-admin/spec.md) on 2026-12-23, and its rules are in the design documents. It is split into 16 tickets in `.scratch/main-frame-and-admin/issues/`, which the owner has approved. **Tickets 01 to 08 are built. Next: the owner gives feedback on them, and then ticket 09, 10 or 11 follows.** Until the admin plugin is built, a browser is approved with the [administrator code](protocol.md#who-may-connect).
+The step is built in [four parts](main-frame.md#decided-by-the-owner). The first is the [main frame](main-frame.md) and the admin plugin. The owner approved its [spec](../.scratch/main-frame-and-admin/spec.md) on 2026-12-23, and its rules are in the design documents. It is split into 16 tickets in `.scratch/main-frame-and-admin/issues/`, which the owner has approved. **Tickets 01 to 09 are built. Next: the owner gives feedback on them, and then ticket 10 or 11 follows.** Until the admin plugin is built, a browser is approved with the [administrator code](protocol.md#who-may-connect).
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, on-demand values, configuration and history. Result: a design document.

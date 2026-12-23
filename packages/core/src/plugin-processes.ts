@@ -27,8 +27,8 @@ export interface PluginProcesses {
 }
 
 export async function startPlugins(hub: Hub, plugins: readonly InstalledPlugin[], times?: Partial<PluginTimes>): Promise<PluginProcesses> {
-  const watched = plugins.flatMap(({ name, title, serverFile }) => {
-    if (serverFile !== undefined) return [watchPlugin(hub, { name, title, serverFile }, { ...usualTimes, ...times })];
+  const watched = plugins.flatMap(({ name, title, serverFile, uiProblem }) => {
+    if (serverFile !== undefined) return [watchPlugin(hub, { name, title, serverFile, uiProblem }, { ...usualTimes, ...times })];
     // Nobody is told the secret, so the name stays reserved.
     hub.admitPlugin(name, createSecret());
     return [];
@@ -50,13 +50,13 @@ interface WatchedPlugin {
 }
 
 /** The name of the plugin is reserved for it at once, so that no other client can ask for it. */
-function watchPlugin(hub: Hub, { name, title, serverFile }: Required<Omit<InstalledPlugin, "ui">>, { connectWithin, steadyAfter }: PluginTimes): WatchedPlugin {
+function watchPlugin(hub: Hub, { name, title, serverFile, uiProblem }: Omit<InstalledPlugin, "ui"> & { serverFile: string }, { connectWithin, steadyAfter }: PluginTimes): WatchedPlugin {
   const secret = createSecret();
   let running: Bun.Subprocess | undefined;
   /** Why F1 has stopped the process itself. */
   let stopReason: string | undefined;
   let failures = 0;
-  /** Whether `error` holds a reason from here, and not something that the plugin has said itself. */
+  /** Whether the object of the plugin says why its process has stopped. */
   let showsReason = false;
   let isConnected = false;
   let isStopping = false;
@@ -72,7 +72,7 @@ function watchPlugin(hub: Hub, { name, title, serverFile }: Required<Omit<Instal
       clearTimeout(waitingForConnection);
       becomingSteady = setTimeout(() => (failures = 0), steadyAfter);
       // This comes before anything that the plugin says about itself on the new connection.
-      if (showsReason) showError([]);
+      if (showsReason) showReason(undefined);
     },
     stoppedAnswering: () => stopHanging("The plugin did not answer and was stopped"),
   });
@@ -96,7 +96,7 @@ function watchPlugin(hub: Hub, { name, title, serverFile }: Required<Omit<Instal
     clearTimeout(becomingSteady);
     if (isStopping) return;
     console.error(`${title}: ${reason}`);
-    showError([reason]);
+    showReason(reason);
     restarting = setTimeout(start, pauseAfter(failures++));
   }
 
@@ -113,9 +113,10 @@ function watchPlugin(hub: Hub, { name, title, serverFile }: Required<Omit<Instal
     running?.kill("SIGKILL");
   }
 
-  function showError(value: string[]) {
-    showsReason = value.length > 0;
-    hub.patch(`plugin/${name}`, { outputs: { error: { value } } }).catch(console.error);
+  /** Also removes what the plugin has said about itself, which was true only for the process that has stopped. */
+  function showReason(reason: string | undefined) {
+    showsReason = reason !== undefined;
+    hub.showPluginProblems(name, [uiProblem, reason].filter((text) => text !== undefined)).catch(console.error);
   }
 
   return {

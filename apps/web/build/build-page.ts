@@ -1,4 +1,5 @@
 import { readdir, stat } from "node:fs/promises";
+import { buildForDailyUse } from "./build-for-daily-use.ts";
 import { usualPageFolder } from "./finished-folders.ts";
 
 const packages = `${import.meta.dir}/../../../packages`;
@@ -15,9 +16,9 @@ const folders = [`${web}/src`, `${web}/build`, `${packages}/sdk/src`, `${package
 export async function buildPageIfNeeded(): Promise<string> {
   const builtAt = await modifiedAt(`${usualPageFolder}/index.html`);
   if (builtAt === undefined || builtAt < (await newestChange())) {
-    const [{ build }, { viteConfig }] = await Promise.all([import("vite"), import("./vite-config.ts")]);
+    const { viteConfig } = await import("./vite-config.ts");
     console.log("Building the web page");
-    await build({ ...viteConfig, logLevel: "warn" });
+    await buildForDailyUse({ ...viteConfig, logLevel: "warn" });
   }
   return usualPageFolder;
 }

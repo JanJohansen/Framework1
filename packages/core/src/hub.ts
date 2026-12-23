@@ -79,6 +79,11 @@ export interface Hub {
   patch(id: string, data: object): Promise<void>;
   /** Lets in an installed plugin with this name and secret. To be called at once, before a client can ask for the name. */
   admitPlugin(name: string, secret: string, contact?: PluginContact): void;
+  /**
+   * Sets what F1 itself says is wrong with an installed plugin. It comes first in the output `error`, followed by what the plugin says
+   * from now on. What the plugin has said before is removed.
+   */
+  showPluginProblems(name: string, texts: readonly string[]): Promise<void>;
   subscriptions(address: string): SubscriptionCount;
   stop(): Promise<void>;
 }
@@ -112,6 +117,8 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
   /** For each client that owns objects, the only one of its connections that does. */
   const owningConnections = new Map<string, Socket>();
   const pluginContacts = new Map<string, PluginContact>();
+  /** What F1 itself says is wrong with a plugin, by its name. */
+  const pluginProblems = new Map<string, readonly string[]>();
   const subscriptions = createSubscriptions<Socket>();
   const pendingCalls = createPendingCalls<Socket>();
   let lastRequest = 0;
@@ -307,7 +314,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
           await passOn(client, message.address, message.data);
           return null;
         }
-        const changes = await coreDb[message.op]({ id: message.address, data: message.data, from: client });
+        const changes = await coreDb[message.op]({ id: message.address, data: withPluginProblems(client, message.address, message.data), from: client });
         if (message.op === "set" && ownerOf(message.address) === client) await becomeOwner(socket, client, message.address);
         await applied(message.address, changes);
         return null;
@@ -316,6 +323,14 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
         await emit(client, message);
         return null;
     }
+  }
+
+  /** A plugin does not know what F1 says about it, and would otherwise remove that. */
+  function withPluginProblems(client: string, id: string, data: unknown): unknown {
+    const texts = pluginProblems.get(client) ?? [];
+    const given = readPath(data, ["outputs", "error", "value"]);
+    if (id !== `plugin/${client}` || texts.length === 0 || !Array.isArray(given)) return data;
+    return applyPatch(data, { outputs: { error: { value: [...texts, ...given] } } });
   }
 
   /**
@@ -467,9 +482,12 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
   }
 
   /** For F1 itself. It is finished when everybody who should know has been told. */
-  function write(op: "set" | "patch", id: string, data: object): Promise<void> {
+  function write(op: "set" | "patch", id: string, data: object, before = () => {}): Promise<void> {
     const { promise, resolve, reject } = Promise.withResolvers<void>();
-    inOrder(() => coreDb[op]({ id, data, from: frameworkName }).then((changes) => applied(id, changes)).then(resolve, reject));
+    inOrder(() => {
+      before();
+      return coreDb[op]({ id, data, from: frameworkName }).then((changes) => applied(id, changes)).then(resolve, reject);
+    });
     return promise;
   }
 
@@ -498,6 +516,10 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     admitPlugin(name, secret, contact) {
       clients.admitPlugin(name, secret, contact?.connectionsChanged);
       if (contact) pluginContacts.set(name, contact);
+    },
+    showPluginProblems(name, texts) {
+      // When it is its turn among the messages, so that what the plugin sent earlier is removed too.
+      return write("patch", `plugin/${name}`, { outputs: { error: { value: texts } } }, () => pluginProblems.set(name, texts));
     },
     subscriptions(address) {
       const { id, path } = parseAddress(address);

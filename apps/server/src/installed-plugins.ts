@@ -1,7 +1,7 @@
 import type { InstalledPlugin } from "@f1/core";
 
 /** A plugin as it is in this repo: its UI has not been compiled yet, so it has no address on the page. */
-export interface PluginPackage extends Omit<InstalledPlugin, "ui"> {
+export interface PluginPackage extends Omit<InstalledPlugin, "ui" | "uiProblem"> {
   /** The path of the entry point of its UI. A plugin has a plugin server, UI, or both. */
   uiFile?: string;
 }

@@ -24,8 +24,8 @@ afterEach(async () => {
 });
 
 /** Starts F1 with one of the test plugins, and an approved browser. */
-async function start(serverFile: string, times?: ServerOptions["times"]) {
-  const plugins = [{ name: "test", title: "Test plugin", serverFile: `${import.meta.dir}/${serverFile}` }];
+async function start(serverFile: string, times?: ServerOptions["times"], uiProblem?: string) {
+  const plugins = [{ name: "test", title: "Test plugin", serverFile: `${import.meta.dir}/${serverFile}`, uiProblem }];
   const server = await startServer({ port: 0, plugins, dataFolder, times });
   endings.push(server.stop);
   const coreDb = openCoreDb(dataFolder);
@@ -37,8 +37,8 @@ async function start(serverFile: string, times?: ServerOptions["times"]) {
 }
 
 /** Starts the plugin that does what it is told, and follows its process and what its object says is wrong. */
-async function startObedient(times?: ServerOptions["times"]) {
-  await start("faulty-plugin.ts", times);
+async function startObedient(times?: ServerOptions["times"], uiProblem?: string) {
+  await start("faulty-plugin.ts", times, uiProblem);
   // An order is an event, so nobody gets it before the plugin has subscribed.
   let listening = Promise.withResolvers<void>();
   const orders = browser.announce("orders", {
@@ -91,6 +91,27 @@ test("what a plugin has said about itself is replaced when it crashes, and gone 
   await order("crash");
   await until(() => currentProcess() !== first);
   expect(errors.slice(-3)).toEqual([["No answer from 10.0.0.5"], ["The plugin has stopped (exit code 3)"], []]);
+});
+
+test("what F1 says about a plugin and what the plugin says itself are shown together, and neither removes the other", async () => {
+  const { order, errors, currentProcess } = await startObedient({}, "The UI is broken");
+  const first = currentProcess();
+  await order("complain");
+  await until(() => errors.length > 1);
+  await order("stop complaining");
+  await until(() => errors.length > 2);
+  await order("complain");
+  await until(() => errors.length > 3);
+  await order("crash");
+  await until(() => currentProcess() !== first);
+  expect(errors).toEqual([
+    ["The UI is broken"],
+    ["The UI is broken", "No answer from 10.0.0.5"],
+    ["The UI is broken"],
+    ["The UI is broken", "No answer from 10.0.0.5"],
+    ["The UI is broken", "The plugin has stopped (exit code 3)"],
+    ["The UI is broken"],
+  ]);
 });
 
 test("a plugin that hangs is stopped, and then restarted", async () => {

@@ -4,7 +4,7 @@ Shared instructions for every AI coding assistant in this repo.
 
 Framework1, F1 for short, is a plugin-based framework in a TypeScript monorepo: a Bun backend, a Vue frontend, and a small core that loads nearly everything else as plugins. Plugins and other clients can run in their own processes and share live, typed objects through a central registry.
 
-The project is in its design phase. [docs/architecture.md](docs/architecture.md) holds the current design, the plan and the open questions. [JJ_Scratchpad.md](JJ_Scratchpad.md) holds the owner's original ideas. Treat it as background, not as settled decisions.
+The first working slice is being built, one ticket at a time. [docs/architecture.md](docs/architecture.md) holds the current design, the plan and the open questions. [JJ_Scratchpad.md](JJ_Scratchpad.md) holds the owner's original ideas. Treat it as background, not as settled decisions.
 
 ## Language
 
@@ -49,7 +49,7 @@ Before implementing a new package, protocol or public interface, agree on the de
 
 ### Test-first
 
-- Start every feature and bug fix with a failing test, then make it pass. Run tests with `bun test`.
+- Start every feature and bug fix with a failing test, then make it pass. Run tests with `bun test`, and the type check with `bun run check`.
 - Tests are in a `test` folder next to the package's `source` folder.
 - Work is done when the tests and the type check pass. If you could not run them, say so.
 

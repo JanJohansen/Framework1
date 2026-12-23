@@ -1,6 +1,6 @@
 # Framework1: starting document
 
-Status: draft, 2026-12-23. Nothing here is implemented.
+Status: draft, 2026-12-23. The [first working slice](../.scratch/first-working-slice/spec.md) is being built, and the rest is not implemented.
 
 This document structures the ideas behind Framework1 so they can be decided one at a time. Each section separates what comes **from the project owner** (the original ideas in [JJ_Scratchpad.md](../JJ_Scratchpad.md) and later answers) from what is **proposed** to fill a gap. Proposals are suggestions until agreed. Agreed terms are defined in [GLOSSARY.md](../GLOSSARY.md), and decisions that are hard to reverse are recorded in [docs/adr/](adr/).
 
@@ -576,7 +576,7 @@ The name of a package is what other code writes to import it. The part before th
 | Folder | Package name | Used like this |
 | --- | --- | --- |
 | `packages/sdk` | `@f1/sdk` | `import { defineType } from "@f1/sdk"` |
-| `packages/protocol` | `@f1/protocol` | Used by the core and the framework SDK |
+| `packages/protocol` | `@f1/protocol` | Used by the core, the Core DB and the framework SDK |
 | `packages/test-hub` | `@f1/test-hub` | `import { startTestHub } from "@f1/test-hub"`, only in tests |
 | `plugins/flow` | `@f1/flow` | Listed as an installed plugin |
 | `plugins/explorer/sdk` | `@f1/explorer-sdk` | `import { PropertyEditor } from "@f1/explorer-sdk"` |
@@ -591,7 +591,7 @@ Each step ends with something agreed or something that runs.
 
 **Current step: 4.** Steps 1 to 3 are finished, and so is the design for step 4: [how Home Assistant's data becomes objects](home-assistant.md) and [the first part of the framework SDK](framework-sdk.md).
 
-The step continues as a [building step](workflow.md#a-building-step). Specs and tickets are [files in this repo](agents/issue-tracker.md). The [spec for the first working slice](../.scratch/first-working-slice/spec.md) is approved and covers reading only. It is split into 13 [tickets](../.scratch/first-working-slice/issues/), which are built in the order of their numbers, one at a time with `tdd`. **Next: [ticket 01](../.scratch/first-working-slice/issues/01-two-clients-share-an-object.md).** The dependencies named in the tickets are approved. Switching the lamps gets a small spec of its own afterwards. Nearly all tests go through the framework SDK against the test hub, and the owner tries the page by hand. The admin plugin comes in step 5, so until then a browser is approved with the [administrator code](protocol.md#who-may-connect). The address and token of Home Assistant are in `.env` on the owner's computer.
+The step continues as a [building step](workflow.md#a-building-step). Specs and tickets are [files in this repo](agents/issue-tracker.md). The [spec for the first working slice](../.scratch/first-working-slice/spec.md) is approved and covers reading only. It is split into 13 [tickets](../.scratch/first-working-slice/issues/), which are built in the order of their numbers, one at a time with `tdd`. Ticket 01 is finished. **Next: [ticket 02](../.scratch/first-working-slice/issues/02-the-log-example.md).** The dependencies named in the tickets are approved. Switching the lamps gets a small spec of its own afterwards. Nearly all tests go through the framework SDK against the test hub, and the owner tries the page by hand. The admin plugin comes in step 5, so until then a browser is approved with the [administrator code](protocol.md#who-may-connect). The address and token of Home Assistant are in `.env` on the owner's computer.
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, on-demand values, configuration and history. Result: a design document.

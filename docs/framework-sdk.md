@@ -1,6 +1,6 @@
 # Framework SDK design, first part
 
-Status: approved by the project owner, 2026-12-23. Nothing here is implemented.
+Status: approved by the project owner, 2026-12-23. It is being built in the [first working slice](../.scratch/first-working-slice/spec.md).
 
 The framework SDK, `@f1/sdk`, is what every plugin and page uses to talk to F1. This first part covers connecting, defining types, owning objects and subscribing. Templates, slots and the property editor come before step 5.
 
@@ -25,6 +25,9 @@ const f1 = await connect();
 - Any other program gives `{ url, name, description, secret }`.
 - `connect` is finished when F1 has approved the client. Until then, `onWaiting: (code, enterAdministratorCode) => ...` gives the code to show to the user. A page calls the second argument with the [administrator code](protocol.md#who-may-connect) when the user has entered it.
 - **If the connection is lost, the SDK connects again**, announces the objects and renews the subscriptions. The author does nothing. `f1.connection` is `connecting`, `waiting` or `connected`, and `f1.onConnection` tells about changes.
+
+- If F1 refuses the client or cannot be reached, `connect` fails with an `F1Error`. The code is `offline` when there is no contact.
+- `f1.close()` ends the connection.
 
 ## Defining types
 
@@ -114,6 +117,8 @@ await f1.call("hue/lamp-3:calls.blink", { times: 3 });
 - `data` is always the latest, and `await lamps.ready` waits for the first.
 - With a type definition instead of a name, TypeScript knows the values.
 - `get`, `patch` and `call` work as in the [Core DB design](core-db.md#operations). An error is thrown as an `F1Error` with the `code` from the protocol.
+- **Errors that nobody waits for go to `f1.onError((error, { about, address }) => ...)`**, such as an announced object that is refused. `announce`, and `patch` and `remove` on its handle, return nothing to wait for. Without a listener, these errors are written to the console.
+- `onChange` is also called when the first data arrives, and with `undefined` when the object is gone.
 
 ### What an object has
 
@@ -199,6 +204,7 @@ await hub.stop();
 **The test hub is the real hub and Core DB**, started inside the test with everything in memory and every client approved. A small hub of its own inside the SDK was considered. It would have to do nearly everything the real one does, such as queries, fan-out and offline objects, and a test could pass with it and fail in F1.
 
 - It is a package of its own, so that the SDK does not depend on the core. A plugin has it only as a development dependency.
+- The tests of the protocol, the hub, the Core DB and the SDK are in `packages/test-hub/test`, because only this package may use all of them.
 - Clients connect over a real WebSocket on the same computer, so the protocol is tested too.
 - `startTestHub` takes options: without automatic approval, with the saved data of an earlier test hub, and with shorter times, so that a test does not wait 30 seconds for a client that hangs.
 - `hub.subscriptions(address)` tells how many clients subscribe and whether the owner has been asked. This is what the [log example](architecture.md#subscriptions-and-fan-out) checks.

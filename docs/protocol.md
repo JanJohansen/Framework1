@@ -1,6 +1,6 @@
 # Protocol and subscriptions design
 
-Status: approved by the project owner, 2026-12-23. Nothing here is implemented.
+Status: approved by the project owner, 2026-12-23. It is being built in the [first working slice](../.scratch/first-working-slice/spec.md).
 
 The protocol is how any client talks to the hub: a browser, a plugin server or a small device. It carries the operations of the [Core DB design](core-db.md#operations). Terms are defined in the [glossary](../GLOSSARY.md). The facts behind it are in [plugin processes and messages](research/plugin-processes-and-messages.md) and [small devices](research/small-devices.md).
 
@@ -41,7 +41,16 @@ Messages are JSON over WebSocket. Each one is an object with the operation in `o
 - `from` is the name of the client that caused the message. The hub fills it in, so it cannot be faked.
 - `error` is sent when something failed that had no `request` number. `about` is the operation that failed.
 - `lost` tells how many events were dropped.
-- `close` says why the hub ends the connection.
+- `close` says why the hub ends the connection. `reason` is one of these, for a program to react to:
+
+| Reason | Means |
+| --- | --- |
+| `no-common-version` | The client and the hub know no common version of the protocol |
+| `invalid-hello` | The first message was not a `hello` with the right form |
+| `replaced` | [Another connection](#several-connections-with-one-name) with the same name has taken over |
+
+- When a `hello` is refused, an `error` with a text for a person comes just before `close`.
+- A reply without anything to tell has `"data": null`. That is the reply to a `set` or `patch` that was accepted, and to a `subscribe` for something that does not exist yet.
 
 ### Errors
 

@@ -70,6 +70,17 @@ async function tryConnections() {
     await picture("4-inside");
     check("D: nothing lies on top of each other when all is open", (await overlapping()) === 0);
     check("D: no line runs behind a program", (await hidden()) === 0, await hidden());
+    await page.click(".unit", "Reading lamp");
+    await page.waitFor("aside.right", "Is controlled by");
+    check("D: the lamp leads to the script inside Flows", await page.evaluate(`[...document.querySelectorAll(".unit:not(.unlit)")].map(({ textContent }) => textContent).join() === "Reading lamp,Night script"`));
+    await picture("9-lamp");
+    await page.click("[aria-label='Close Flows']");
+    check("D: and to Flows itself when it is closed", await page.evaluate(`[...document.querySelectorAll(".box:not(.unlit) strong")].some(({ textContent }) => textContent === "Flows")`));
+    await picture("10-lamp-closed");
+    await page.click("aside.right button", "Night script");
+    await page.waitFor(".unit[aria-pressed=true]", "Night script");
+    check("D: the panel leads from the lamp to the script, and opens Flows", true);
+    await picture("11-script");
     await page.click("aside.left button", "Reading lamp");
     await picture("5-object");
     await page.click("aside.left button", "All programs");

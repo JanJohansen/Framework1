@@ -18,13 +18,12 @@ The assistant:
 - records decisions as they are made: terms in `GLOSSARY.md`, important decisions in `docs/adr/`, and everything else in the design documents
 - looks up facts itself instead of asking
 - says when a step is finished, and updates the current step in the plan
-- commits each finished piece of work, uploads it to the private GitHub repo, and creates the branches for it
+- commits each finished piece of work, and uploads it to the private GitHub repo
 
 It asks first before:
 
 - moving on to the next step
 - starting one of the skills in the next section
-- merging into `main`
 - publishing anything where others can see it
 - adding a dependency or choosing a tool
 
@@ -81,13 +80,13 @@ Step 4 of the plan, and the second half of every later step.
 
 ## Branches and commits
 
-The assistant commits and uploads whenever a piece of work is finished, without asking, and never commits directly on `main`.
+**From the project owner, 2026-12-23:** everything is developed on `main`, so that the owner sees changes right away. There is only one developer, so nobody else is disturbed.
 
-- **`main` always works.** The documents in it are agreed, and the tests pass.
-- **Each piece of work has a short-lived branch**, named after what it is: `design/core-db`, `feature/home-assistant` or `fix/lost-subscription`.
-- **A branch is merged when its work is done:** a design when the owner has agreed to it, and code when its tests pass, it has been reviewed and the owner has tried it. The assistant suggests the merge and does it after a yes. The branch is then deleted.
+The assistant commits and uploads whenever a piece of work is finished, without asking.
+
+- **`main` always works.** The tests and the type check pass before each commit.
+- **A design in `main` is not necessarily agreed.** The status at the top of the document says whether the owner has approved it.
 - **Prototypes are kept on branches named `prototype/...`**, which are never merged. The documents link to what was learned from them.
-- **There is no `develop` branch.** It is useful when finished work has to wait for a release. Until there are releases, it would only add a second merge.
 - **Versions are marked with tags** on `main`, such as `v0.1.0`, once there is something to release.
 
 ## Between sessions
@@ -98,7 +97,7 @@ Everything said in a session is sent along with each new message. A long session
 
 The assistant says when it is a good time. That is:
 
-- after a branch has been merged, or a step of the plan is finished
+- after a ticket or a step of the plan is finished
 - when the next topic does not need the details of the current one
 - when a session has become long, at the next point where nothing is half finished
 

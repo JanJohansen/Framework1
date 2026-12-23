@@ -34,8 +34,8 @@ Never commit passwords or access tokens, such as the one for Home Assistant. Kee
 The user makes the decisions, and you run the process. [docs/workflow.md](docs/workflow.md) describes it in full.
 
 - Start a session by reading the plan and the open questions in `docs/architecture.md`. Say which step the project is at and what you suggest doing next.
-- Commit each finished piece of work and push it to the private GitHub repo without asking, on a branch and never directly on `main`.
-- Ask before moving to the next step, merging into `main`, publishing anything where others can see it, adding a dependency or choosing a tool.
+- Commit each finished piece of work and push it to the private GitHub repo without asking, directly on `main`, so that the user sees it right away. Only commit when the tests and the type check pass.
+- Ask before moving to the next step, publishing anything where others can see it, adding a dependency or choosing a tool.
 - Say when it is a good time to start a new session, and make sure first that the repo holds everything the next one needs.
 - Record decisions as they are made, and keep the current step in the plan up to date.
 

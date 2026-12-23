@@ -10,7 +10,7 @@ A folder here is one part of a step: `5.1` is step 5, part 1. It holds a `spec.m
 | 4.1 | [First working slice](#41-first-working-slice) | Done |
 | 4.2 | [Switching lamps](#42-switching-lamps) | Done |
 | 5.1 | [Main frame and admin plugin](#51-main-frame-and-admin-plugin) | Done |
-| **5.2** | **[The Explorer](#52-the-explorer)** | **In progress**, tickets 01 to 07 built |
+| **5.2** | **[The Explorer](#52-the-explorer)** | **In progress**, tickets 01 to 08 built |
 | 5.3 | The property editor | Not started, no spec yet |
 | 5.4 | Object UI from plugins | Not started, no spec yet |
 | 6 | Flows | Not started, no spec yet |
@@ -29,7 +29,7 @@ In progress. The [spec](5.2-explorer/spec.md) and the tickets are approved.
 | 05 [Links between objects](5.2-explorer/tickets/05-links-between-objects.md) | Done |
 | 06 [Search from every view](5.2-explorer/tickets/06-search-from-every-view.md) | Done |
 | 07 [Who uses an object](5.2-explorer/tickets/07-who-uses-an-object.md) | Done |
-| 08 [Who asks for something](5.2-explorer/tickets/08-who-asks-for-something.md) | Not started |
+| 08 [Who asks for something](5.2-explorer/tickets/08-who-asks-for-something.md) | Done |
 | 09 [What is running](5.2-explorer/tickets/09-what-is-running.md) | Not started |
 | 10 [How busy each one is](5.2-explorer/tickets/10-how-busy-each-one-is.md) | Not started |
 | 11 [Who uses whose objects](5.2-explorer/tickets/11-who-uses-whose-objects.md) | Not started |

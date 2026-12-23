@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { light, type Client, type Subscription } from "@f1/sdk";
+import { light, switchable, type Client, type Subscription } from "@f1/sdk";
 import type { Page } from "./browser.ts";
 import { startTestHome, type TestHome } from "./home.ts";
 
@@ -14,7 +14,7 @@ let watching: Subscription<unknown>;
 beforeAll(async () => {
   home = await startTestHome();
   owner = await home.connectAdministrator();
-  owner.announce("desk", { type: [light], name: "Desk lamp" });
+  owner.announce("desk", { type: [light, switchable], name: "Desk lamp", onInput: { on: () => {} } });
   watcher = await home.connectAdministrator("watcher");
   watching = watcher.subscribe("test-administrator/desk");
   await watching.ready;
@@ -36,11 +36,18 @@ test("the panel lists the client that subscribes to the object, and marks this b
   expect(await page.evaluate(`document.querySelector("aside.right .used-by").textContent`)).toContain("everything");
 });
 
-test("a client that stops subscribing is removed from the list", async () => {
+test("a client that has asked the object for an input is listed with the input and the time", async () => {
+  await watcher.patch("test-administrator/desk", { inputs: { on: { value: true } } });
+  await page.waitFor("aside.right .used-by", "asked for input on");
+  expect(await page.evaluate(`document.querySelector("aside.right .used-by").textContent`)).toContain("client/watcher");
+});
+
+test("a client that stops subscribing is no longer listed as subscribing, but its request stays", async () => {
   watching.cancel();
+  // The watcher's line stays, since it asked for the input, but it no longer subscribes. This browser still does.
   await page.waitUntil(
-    "watcher is gone from Used by",
-    `!document.querySelector("aside.right .used-by")?.textContent.includes("client/watcher")`,
+    "watcher no longer subscribes in Used by",
+    `![...document.querySelectorAll("aside.right .used-by li")].some((item) => item.textContent.includes("client/watcher") && item.textContent.includes("subscribes"))`,
   );
   expect(await page.evaluate(`document.querySelector("aside.right .used-by").textContent`)).toContain("This browser");
 });

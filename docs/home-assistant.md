@@ -1,6 +1,6 @@
 # Home Assistant plugin design
 
-Status: agreed, 2026-12-23, except that the trial against a real installation remains. Nothing here is implemented.
+Status: agreed, 2026-12-23, and [tried on a real installation](research/home-assistant.md#trial). The [rule about secrets](#types) and the last rows of the [value types](#everything-else) were added after the trial and wait for the owner's approval. Nothing here is implemented.
 
 The Home Assistant plugin shows everything in a Home Assistant installation as live objects. It only reads at first. The facts are in the [research](research/home-assistant.md). "Entity", "device" and "area" are Home Assistant's own words here.
 
@@ -54,6 +54,7 @@ A lamp that can only be switched has no brightness. Each ability is therefore a 
 The plugin has two types of its own: `home-assistant.device@1` for [devices](#devices), and `home-assistant.entity@1` for every entity. The latter has the output `attributes`, which is a `json@1` and on demand.
 
 - **`attributes` has everything Home Assistant says about the entity**, so nothing is hidden because the plugin does not know it. It is on demand, since it can change often and is seldom looked at.
+- **Secrets are removed from `attributes`.** Cameras and images have an access token there, and in the address of their picture, and everyone connected to F1 could otherwise read it. The plugin leaves out attributes whose name says that they are secret, and addresses that contain a token.
 - **Brightness is converted** from Home Assistant's 0 to 255 into 0 to 100 %.
 - **Colour is RGB.** Home Assistant gives it for every lamp with a colour that is on, whichever mode the lamp uses.
 
@@ -63,11 +64,13 @@ Entities that are neither lights nor switchable have `home-assistant.entity@1` a
 
 | Entity | Value type |
 | --- | --- |
-| Domains that are on or off but cannot be switched, such as `binary_sensor` | `boolean@1` |
+| Domains that are on or off but cannot be switched, such as `binary_sensor`, and `update`, which is on when there is an update | `boolean@1` |
 | `number`, `input_number`, `counter`, and sensors with a unit or a numeric class | `number@1` with the unit |
 | `select`, `input_select`, and sensors with a list of choices | `enum@1` with the choices |
-| `button`, `scene`, `event`, and sensors with a point in time | `date-time@1` |
-| Sensors with a date | `date@1` |
+| `button`, `scene`, `event`, `datetime`, and sensors with a point in time | `date-time@1` |
+| `image`, `notify`, `tts`, `stt`, `conversation` and `ai_task`, which show when they were last used or updated | `date-time@1` |
+| `date`, and sensors with a date | `date@1` |
+| `time` | `time@1` |
 | The rest | `string@1` |
 
 A domain gets a type of its own when there is something to gain from it, such as a doorbell with a real event output.

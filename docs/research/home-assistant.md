@@ -2,9 +2,9 @@
 
 Research, 2026-12-23, for [investigation 9](../investigations.md): what does Home Assistant offer over its network interface, and how are changes received?
 
-**One connection gives everything a plugin needs, without administrator rights.** Three lists describe what exists, and one subscription delivers all values and then only what changes. Two things need care: every state is a text, and a token cannot be limited to reading.
+**One connection gives everything a plugin needs, without administrator rights.** Three lists describe what exists, and one subscription delivers all values and then only what changes. Three things need care: every state is a text, some attributes contain secrets, and a token cannot be limited to reading.
 
-The sources are the [developer documentation](https://developers.home-assistant.io/docs/api/websocket) and the source code of Home Assistant on 2026-12-23, when the newest release was 2026.12.3. The code was read from the development version, so details can differ from an installed one. Nothing has been tried on a real installation yet.
+The sources are the [developer documentation](https://developers.home-assistant.io/docs/api/websocket) and the source code of Home Assistant on 2026-12-23, when the newest release was 2026.12.3. The code was read from the development version, so details can differ from an installed one. The rules were then [tried on a real installation](#trial).
 
 ## How it is organised
 
@@ -82,10 +82,31 @@ A light tells what it can do in `supported_color_modes` ([Light](https://develop
 - Colour is given in several forms at once, among them hue and saturation, whichever mode the light uses.
 - **Brightness and colour have no value while the light is off.**
 
-## What a trial must still show
+## Secrets in attributes
 
-The trial is ready on the branch `prototype/home-assistant`, and only reads. It needs an address and a token.
+`image` and `camera` entities have an attribute `access_token`, and an `entity_picture` with the same token in its address. Whoever has it can fetch the picture without logging in. In the trial, two `image` entities and one `camera` had one.
 
-- How many entities do not fit the rules, and which domains end up as text?
-- How many are not in the registry, and how many have an area?
-- How often do values change, and how much of it is only attributes?
+## Trial
+
+Read from the project owner's installation on 2026-12-23, with version 2026.11.0. The code is on the branch `prototype/home-assistant`. It only reads, and printed counts and no names.
+
+| | |
+| --- | --- |
+| Entities with a state | 815, of which 297 are sensors and 35 are lights |
+| Disabled entities | 862 |
+| Not in the registry | 3 |
+| Devices | 146 |
+| Without an area, also through the device | 254 |
+| `unavailable` | 214 |
+| `unknown` | 75 |
+| Size of all states | 213 KB |
+| Changes of state in 50 seconds | 247, about 5 per second |
+| Changes of only attributes | 1 |
+| The sensor that changed most | 18 times, or every 3 seconds |
+
+- **The [rules for value types](../home-assistant.md#everything-else) fit all 526 entities that had a value.** The other 289 were `unavailable` or `unknown`, so their values could not be checked.
+- **The first version of the rules gave 131 entities the type text.** After rules for `update`, `notify`, `image` and a few more, 55 are left. Most are sensors that really are text.
+- **All 35 lights can be dimmed.** 25 can change colour temperature, and 2 have colours.
+- **The amount of data is small:** under 1 KB per second.
+
+One minute on one evening does not show peaks, such as when Home Assistant restarts.

@@ -34,7 +34,7 @@ Three goals drive the design:
 - A client can be anything that implements the protocol: a browser, a background program, or a device such as an ESP32.
 - As much as possible is a plugin, including the flow editor and the Explorer. A plugin can be developed and tested completely on its own.
 - Stream data passes through the server but not through the Core DB. Direct connections between clients are a separate, later discussion.
-- The first use is a personal home system: under 1,000 objects, under 1,000 updates per second in total, and 1 to 100 streams. The design must be able to grow into something much larger, such as an industrial automation platform.
+- The first use is a personal home system: about 1,000 objects, under 1,000 updates per second in total, and 1 to 100 streams. The design must be able to grow into something much larger, such as an industrial automation platform.
 - Messages are JSON over WebSocket with full addresses, and a client that has lost its connection starts again from the beginning.
 - Every client must be approved by a user, from the first version.
 - Links are objects, and the hub carries the data across all of them ([ADR 0005](adr/0005-links-are-objects-carried-by-the-hub.md)).
@@ -499,7 +499,7 @@ What the drawings show:
 - Shared libraries are in `packages/`.
 - Plugins are developed independently and build on an SDK provided by Framework1. What the SDK contains is a discussion of its own.
 - The flow plugin is a plugin like any other, not a part of Framework1.
-- The first real plugin connects to the Home Assistant server that is already running, and exposes its more than 200 entities as objects. It only reads at first. Writing is turned on with a setting on the object that represents the plugin.
+- The first real plugin connects to the Home Assistant server that is already running, and exposes its entities as objects: 815 in the owner's home, and 146 devices. It only reads at first. Writing is turned on with a setting on the object that represents the plugin.
 - Tests are in a `test` folder next to the `source` folder.
 - A plugin's tests can run alone. The tests of all plugins are run only when something shared has changed.
 
@@ -589,12 +589,9 @@ The function `defineType` is only an example. Before anything is published for o
 
 Each step ends with something agreed or something that runs.
 
-**Current step: 4.** Steps 1 to 3 are finished, and the [Core DB design](core-db.md) and the [protocol design](protocol.md) are approved. Before anything is built, the next session settles:
+**Current step: 4.** Steps 1 to 3 are finished, and so is the design for step 4: [how Home Assistant's data becomes objects](home-assistant.md) and [the first part of the framework SDK](framework-sdk.md).
 
-1. **How Home Assistant's data becomes objects** ([investigation 9](investigations.md)): research first, then a trial against the real server, reading only. The trial needs the address of the server and an access token in `.env`, which the owner provides. The [design](home-assistant.md) is agreed. The trial remains.
-2. **The first part of the framework SDK** ([question 1](#open-questions)): connecting, defining types, owning objects, subscribing, and a hub for tests. The [design](framework-sdk.md) is agreed.
-
-Then the step continues as a [building step](workflow.md#a-building-step), with a spec and tickets. The admin plugin comes in step 5, so until then a browser is approved with the [administrator code](protocol.md#who-may-connect).
+The step continues as a [building step](workflow.md#a-building-step). First the owner chooses where specs and tickets are kept (`/setup-matt-pocock-skills`), and then come the spec and the tickets. The admin plugin comes in step 5, so until then a browser is approved with the [administrator code](protocol.md#who-may-connect). The address and token of Home Assistant are in `.env` on the owner's computer.
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, on-demand values, configuration and history. Result: a design document.

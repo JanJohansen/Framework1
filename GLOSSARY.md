@@ -176,7 +176,7 @@ The plugin in which everything that exists in Framework1 can be found and looked
 _Avoid_: Browser, inspector, object list
 
 **Architecture view**:
-The part of the Explorer that draws the running clients and the subscriptions between them.
+The part of the Explorer that draws which clients use the objects of which others.
 _Avoid_: Diagram, network map, topology
 
 **Property editor**:

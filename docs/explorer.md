@@ -28,11 +28,15 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
 
 ### The architecture view
 
-- **It draws the running programs and not the objects:** F1 in the middle, with plugin servers, browsers and devices around it. Each shows how many objects it owns and how many subscriptions it has. The lines show the traffic right now.
+The [prototype](#what-the-prototype-showed) changed this part. It was first agreed to draw F1 in the middle with the programs around it, but the owner wants to see how the plugins and browsers interact, and every line then ended at F1.
+
+- **What is running is shown as in version C:** F1 as a bar, and below it a card for each plugin server, browser and device, with how many objects it owns, how many subscriptions it has, and a small graph of its traffic.
+- **The architecture view shows how they interact:** a line goes from the owner of objects to whoever uses them. It follows from the subscriptions, and later from the [links](protocol.md#links) too. It could be extended with devices, which makes a very large diagram. How it looks is [still open](#still-open).
 - **It draws every connected client**, and each installed plugin whose process should be running but is not, clearly marked. A switch shows the clients that are not connected too.
 - **A plugin with only UI is not drawn.** It runs inside the browsers, and F1 does not know which of them use it. It is in the table.
-- **When an object is selected**, only its path is drawn: the owner, F1, and every client that subscribes to it.
+- **When an object is selected**, only its path is shown: the owner, and every client that subscribes to it.
 - **The lines of a path say what is sent**, such as `on` and `brightness`. The line from the owner shows whether a value is always sent, or only because somebody subscribes right now. The owner agreed to this for now, and wants to see how it works in use.
+- **Dots move along the lines**, and are still for those whose device asks for less motion. Agreed for now.
 - **We draw it ourselves**, in SVG and without a graph library.
 - **A browser tab is the smallest thing it can show.** The SDK in the page has already combined the subscriptions of its panels, so F1 never hears about each of them.
 
@@ -56,6 +60,21 @@ Each client object, such as `client/kitchen-tablet`, gets two on-demand outputs:
 - Counting messages and bytes in the hub.
 - A way in the SDK to ask for all objects. The hub can do it already, since a query for `online` accepts both values.
 
+## What the prototype showed
+
+The code is on the branch `prototype/explorer`, in `plugins/explorer`, and its `README.md` says how to start it. It runs in the real main frame, with made-up clients.
+
+| Version | Result |
+| --- | --- |
+| A, a star around F1 | With 24 programs, or on a phone, it must be scrolled in both directions |
+| B, owners to the left and subscribers to the right of F1 | Shows the path of one object well. A program that does both is there twice |
+| C, cards below a bar | The one that the owner likes best, for what is running |
+| D, who uses what, without F1 | Made after the owner had seen the others. Not judged yet |
+
+**Learned from D:** a line must never run behind a program, because it then looks as if it came from there. Lines that pass a column get a place of their own above it.
+
 ## Still open
 
-- How the architecture view looks. A prototype with three versions, on the branch `prototype/explorer`, is to answer this.
+- Whether version D of the prototype is the architecture view that the owner has in mind, and what can be seen inside a program
+- Whether the lines show traffic. `_traffic` tells it only for each client, and not between two of them
+- Whether objects that F1 itself owns are in it

@@ -6,9 +6,9 @@ The tickets of each step, with their status, are in the [work list](../work/READ
 
 ## Where we are
 
-**Step 5, part 1: the main frame and the admin plugin.** Tickets 01 to 13 of 16 are built.
+**Step 5, part 1: the main frame and the admin plugin.** Tickets 01 to 14 of 16 are built.
 
-**Next:** ticket 14, the selected lamp.
+**Next:** ticket 15, lamps from every view.
 
 Until the admin plugin is built, a browser is approved with the [administrator code](protocol.md#who-may-connect).
 

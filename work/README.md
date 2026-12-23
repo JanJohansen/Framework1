@@ -35,8 +35,8 @@ In progress. [Spec](5.1-main-frame-and-admin/spec.md)
 | 11 [The frame](5.1-main-frame-and-admin/tickets/11-the-frame.md) | Done |
 | 12 [The common look](5.1-main-frame-and-admin/tickets/12-the-common-look.md) | Done |
 | 13 [Panels](5.1-main-frame-and-admin/tickets/13-panels.md) | Done |
-| 14 [The selected lamp](5.1-main-frame-and-admin/tickets/14-the-selected-lamp.md) | In progress |
-| 15 [Lamps from every view](5.1-main-frame-and-admin/tickets/15-lamps-from-every-view.md) | Not started |
+| 14 [The selected lamp](5.1-main-frame-and-admin/tickets/14-the-selected-lamp.md) | Built, the owner tries it |
+| 15 [Lamps from every view](5.1-main-frame-and-admin/tickets/15-lamps-from-every-view.md) | In progress |
 | 16 [The admin plugin](5.1-main-frame-and-admin/tickets/16-the-admin-plugin.md) | Not started |
 
 ## 4.2 Switching lamps

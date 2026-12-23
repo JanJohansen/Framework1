@@ -54,11 +54,11 @@ test("the toolbar hides the lamps that are off, also in a room", async () => {
 test("the lamps are a plugin with its own styles, and share the only copy of Vue with the page", async () => {
   const scripts = await page.evaluate(`performance.getEntriesByType("resource").map(({ name }) => new URL(name).pathname).filter((path) => path.endsWith(".js")).sort()`);
   expect(scripts).toEqual([expect.stringMatching(/^\/assets\/index-.+/), expect.stringMatching(/^\/assets\/vue-[\d.]+\.js$/), expect.stringMatching(/^\/plugins\/lamps\/.+/)]);
-  expect(await page.evaluate(`getComputedStyle(document.querySelector("section li")).display`)).toBe("flex");
+  expect(await page.evaluate(`getComputedStyle(document.querySelector("section li .line")).display`)).toBe("flex");
 });
 
 test("a lamp is turned on from the page", async () => {
-  await page.click("button", "Turn on Reading lamp");
+  await page.click("section [role=switch]", "Reading lamp");
   await page.waitFor("li.on", "Reading lamp");
   expect(home.homeAssistant.calls).toEqual([expect.objectContaining({ service: "light.turn_on", entityId: "light.reading_lamp" })]);
 });
@@ -88,6 +88,6 @@ test("the page says that the connection is lost, and goes on when F1 is back", a
   await home.restart(() => page.waitFor("footer [role=status]", "No connection. Trying again"));
   await page.waitFor("footer [role=status]", "Connected");
   await page.waitFor("li.off", "Ceiling");
-  await page.click("button", "Turn on Ceiling");
+  await page.click("section [role=switch]", "Ceiling");
   await page.waitFor("li.on", "Ceiling");
 });

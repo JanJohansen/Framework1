@@ -140,6 +140,7 @@ async function collapse(side: Side) {
     flex-basis: 100%;
     flex-wrap: wrap;
     order: 1;
+    padding-bottom: 0.4rem;
   }
 }
 </style>

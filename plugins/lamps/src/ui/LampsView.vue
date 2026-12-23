@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef } from "vue";
+import { computed, ref, shallowRef, watch } from "vue";
 import { light } from "@f1/sdk";
-import { useF1, ViewTemplate } from "@f1/sdk/vue";
+import { useF1, useViewPath, ViewTemplate } from "@f1/sdk/vue";
+import LampDetails from "./LampDetails.vue";
 import LampRow from "./LampRow.vue";
 import { isOn, lampParts, type Lamp } from "./lamp.ts";
-import { groupByRoom, type Room } from "./rooms.ts";
+import { groupByRoom, nameOf, type Room } from "./rooms.ts";
 
+/** The ID of the selected lamp. */
+const { path } = defineProps<{ path?: string }>();
+const changePath = useViewPath();
 const f1 = useF1();
 const lamps = f1.subscribe({ type: light }, lampParts);
 const all = computed(() => Object.values(lamps.data));
@@ -15,7 +19,7 @@ const rooms = computed(() => groupByRoom(all.value));
 const isLoaded = ref(false);
 lamps.ready.then(() => (isLoaded.value = true));
 
-/** What the user has selected, as it was then. All rooms are shown without it. */
+/** The room that the user has selected, as it was then. All rooms are shown without it. */
 const chosen = shallowRef<Room<Lamp>>();
 /** A room that has lost its last lamp cannot be shown any more. */
 const room = computed(() => chosen.value && rooms.value.find((other) => other.room === chosen.value!.room));
@@ -26,12 +30,22 @@ const shown = computed(() =>
     .filter(({ objects }) => objects.length > 0),
 );
 
+const selected = computed(() => (path === undefined ? undefined : lamps.data[path]));
+const showsDetails = ref(true);
+// Also when the user has collapsed the panel, since a lamp is selected in order to see it.
+watch(() => path, () => (showsDetails.value = true));
+
+function select({ id }: Lamp) {
+  changePath(id);
+  showsDetails.value = true;
+}
+
 const nameOfRoom = (room: Room<Lamp> | undefined) => (room ? (room.room ?? "No room") : "All rooms");
 const choices = computed(() => [{ room: undefined, lamps: all.value }, ...rooms.value.map((room) => ({ room, lamps: room.objects }))]);
 </script>
 
 <template>
-  <ViewTemplate title="Lamps" left-title="Rooms">
+  <ViewTemplate v-model:right-open="showsDetails" title="Lamps" left-title="Rooms" :right-title="selected && nameOf(selected)">
     <template v-if="rooms.length > 0" #left>
       <ul>
         <li v-for="{ room: choice, lamps: inRoom } in choices" :key="nameOfRoom(choice)">
@@ -54,9 +68,13 @@ const choices = computed(() => [{ room: undefined, lamps: all.value }, ...rooms.
       <section v-for="{ room: name, objects } in shown" :key="name ?? ''">
         <h2>{{ name ?? "No room" }}</h2>
         <ul>
-          <LampRow v-for="lamp in objects" :key="lamp.id" :lamp="lamp" />
+          <LampRow v-for="lamp in objects" :key="lamp.id" :lamp="lamp" :is-selected="lamp.id === path" @select="select(lamp)" />
         </ul>
       </section>
+    </template>
+    <template v-if="path !== undefined && isLoaded" #right>
+      <LampDetails v-if="selected" :key="selected.id" :lamp="selected" />
+      <p v-else>There is no lamp with the ID “{{ path }}” right now.</p>
     </template>
     <template v-if="rooms.length > 0" #footer>{{ nameOfRoom(room) }}</template>
   </ViewTemplate>
@@ -65,6 +83,7 @@ const choices = computed(() => [{ room: undefined, lamps: all.value }, ...rooms.
 <style scoped>
 p {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 section + section {

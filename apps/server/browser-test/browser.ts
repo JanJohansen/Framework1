@@ -210,8 +210,9 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
     const { errorText, loaderId } = await send(method, params);
     if (errorText) throw new Error(`The page could not be opened: ${errorText}`);
     // Only what follows # has changed, so the page stays. Chromium then gives no ID for what is loaded.
-    if (method === "Page.navigate" && loaderId === undefined) return;
+    if (method === "Page.navigate" && loaderId === undefined) return false;
     await loaded;
+    return true;
   }
 
   async function evaluate(expression: string) {
@@ -261,8 +262,12 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
 
   return {
     problems,
-    goTo: (address) => load("Page.navigate", { url: address }),
-    reload: () => load("Page.reload"),
+    async goTo(address) {
+      if (await load("Page.navigate", { url: address })) return;
+      // The browser answers before the page has the new address, and what comes next could overtake it.
+      await untilOnPage(`the address ${address}`, `location.href === new URL(${JSON.stringify(address)}, location.href).href`);
+    },
+    reload: async () => void (await load("Page.reload")),
     click: (selector, text) => clickOn(selector, text),
     async choose(selector, text) {
       await untilOnPage(described(selector), `!!${finding(selector)}`);

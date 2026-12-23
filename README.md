@@ -44,7 +44,7 @@ The numbers follow the plan: `5.1` is step 5, part 1.
 | --- | --- |
 | `bun start` | Starts F1 |
 | `bun run dev` | Starts F1 for development, where a change to the UI is seen at once |
-| `bun run administrator-code` | Shows the code that approves a new browser |
+| `bun run administrator-code` | Shows a code that approves a browser and makes it an administrator. Needed for the first one. After that, new browsers are approved under Admin on the page |
 | `bun test` | Runs the tests |
 | `bun run check` | Runs the type check |
 | `bun run test:browser` | Tries the finished page in Edge |

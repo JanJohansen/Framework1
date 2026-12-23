@@ -1,0 +1,168 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { rm } from "node:fs/promises";
+import { writePlugin } from "../test/made-up-plugin.ts";
+import type { Page } from "./browser.ts";
+import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
+import { findTooSmall, findUnreadable } from "./usable.ts";
+
+/** In this repo, so that the plugins can use the SDK. Git ignores it. */
+const folder = `${import.meta.dir}/../dist/admin-${crypto.randomUUID()}`;
+let home: TestHome;
+/** The browser of the owner. */
+let page: Page;
+/** That of somebody else in the home. */
+let other: Page;
+let ownName: string;
+let otherName: string;
+
+beforeAll(async () => {
+  home = await startTestHome({ plugins: [await writePlugin(folder, "broken", { "View.vue": "<template><p><b></p></template>\n" })] });
+  page = await home.openAsAdministrator();
+  await waitForEntries(page, 2);
+  await page.click("nav a", "Admin");
+  await page.waitFor("main", "Nobody is waiting");
+  ownName = await nameOf(page);
+});
+
+afterAll(async () => {
+  try {
+    await home?.stop();
+  } finally {
+    await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
+});
+
+const nameOf = (browser: Page): Promise<string> => browser.evaluate(`localStorage.getItem("f1.name")`);
+const waitingList = "[aria-label='Waiting for approval'] li";
+const clientRows = "[aria-label=Clients] tbody tr";
+const pluginRows = "[aria-label=Plugins] tbody tr";
+/** How a switch is, by its label for screen readers. */
+const switchCalled = (browser: Page, label: string): Promise<{ checked: boolean; disabled: boolean } | undefined> =>
+  browser.evaluate(`(() => { const found = [...document.querySelectorAll("main [role=switch]")].find(({ ariaLabel }) => ariaLabel === ${JSON.stringify(label)}); return found && { checked: found.checked, disabled: found.disabled }; })()`);
+const waitForSwitch = (browser: Page, label: string, state: "checked" | "unchecked") =>
+  browser.waitUntil(`the switch "${label}" to be ${state}`, `[...document.querySelectorAll("main [role=switch]")].some((found) => found.ariaLabel === ${JSON.stringify(label)} && found.checked === ${state === "checked"})`);
+
+test("the badge tells that somebody waits, and the client is approved after comparing the code", async () => {
+  expect(await page.evaluate(`document.querySelectorAll("nav .badge").length`)).toBe(0);
+  other = await home.openPage();
+  await other.waitFor("h1", "Waiting for approval");
+  otherName = await nameOf(other);
+  await page.waitFor("nav a .badge", "1");
+  const code = (await other.text()).match(/\d{3} \d{3}/)![0];
+  await page.waitFor(waitingList, code);
+  await page.waitFor(waitingList, otherName);
+  expect(await page.evaluate(`document.querySelectorAll("${clientRows}").length`)).toBe(1);
+
+  await page.click(`${waitingList} button.primary`, "Approve");
+  await other.waitFor("section li", "Reading lamp");
+  await page.waitFor("main", "Nobody is waiting");
+  await page.waitUntilGone("nav a .badge");
+  await page.waitFor(clientRows, otherName);
+  expect(await switchCalled(page, `${otherName} is an administrator`)).toEqual({ checked: false, disabled: false });
+});
+
+test("installed plugins are not among the clients", async () => {
+  await page.waitFor(pluginRows, "Home Assistant");
+  const names: string[] = await page.evaluate(`[...document.querySelectorAll("${clientRows} .name")].map(({ textContent }) => textContent)`);
+  expect(names.sort()).toEqual([ownName, otherName].sort());
+  await page.waitFor(clientRows, "This browser");
+});
+
+test("a browser that is not an administrator can read the lists, but not change anything, and is told why", async () => {
+  await other.click("nav a", "Admin");
+  await other.waitFor("main", "This browser is not an administrator");
+  await other.waitFor(clientRows, ownName);
+  await other.waitFor(pluginRows, "Lamps");
+  const enabled = () => other.evaluate(`[...document.querySelectorAll("main :is(button, input)")].filter(({ disabled }) => !disabled).length`);
+  expect(await enabled()).toBe(0);
+  // One that waits can be seen, but not approved.
+  const third = await home.openPage();
+  await other.waitFor(waitingList, await nameOf(third));
+  expect(await enabled()).toBe(0);
+  expect(await findUnreadable(other)).toEqual([]);
+});
+
+test("a client can be approved as an administrator at once", async () => {
+  const name: string = await page.evaluate(`document.querySelector("${waitingList} .who").firstChild.data`);
+  await page.click(`${waitingList} button`, "Approve as administrator");
+  await waitForSwitch(page, `${name} is an administrator`, "checked");
+  await page.click("main [role=switch]", `${name} is an administrator`);
+  await waitForSwitch(page, `${name} is an administrator`, "unchecked");
+});
+
+test("the last administrator cannot be disabled or stop being one, and the hub refuses it too", async () => {
+  for (const label of [`${ownName} is an administrator`, `${ownName} is disabled`]) expect((await switchCalled(page, label))!.disabled).toBe(true);
+  // As in a page that does not know it yet.
+  await page.evaluate(`[...document.querySelectorAll("main [role=switch]")].find(({ ariaLabel }) => ariaLabel === ${JSON.stringify(`${ownName} is disabled`)}).disabled = false`);
+  await page.click("main [role=switch]", `${ownName} is disabled`);
+  await page.waitFor(`${clientRows} [role=alert]`, "is the last administrator");
+  expect((await switchCalled(page, `${ownName} is disabled`))!.checked).toBe(false);
+
+  await page.click("main [role=switch]", `${otherName} is an administrator`);
+  await waitForSwitch(page, `${otherName} is an administrator`, "checked");
+  // Both may change things now, at once.
+  await other.waitUntilGone("main", "This browser is not an administrator");
+  expect((await switchCalled(page, `${ownName} is disabled`))!.disabled).toBe(false);
+  expect((await switchCalled(other, `${ownName} is disabled`))!.disabled).toBe(false);
+  await page.click("main [role=switch]", `${otherName} is an administrator`);
+  await other.waitFor("main", "This browser is not an administrator");
+});
+
+test("a switch is used with the keyboard several times in a row", async () => {
+  const label = `${otherName} is an administrator`;
+  await page.evaluate(`[...document.querySelectorAll("main [role=switch]")].find(({ ariaLabel }) => ariaLabel === ${JSON.stringify(label)}).focus()`);
+  for (const state of ["checked", "unchecked"] as const) {
+    await page.press("Space");
+    await waitForSwitch(page, label, state);
+    expect(await page.evaluate("document.activeElement.ariaLabel")).toBe(label);
+  }
+});
+
+test("a client is disabled, enabled and withdrawn, and only a disabled one can be withdrawn", async () => {
+  expect(await page.evaluate(`document.querySelectorAll("${clientRows} button").length`)).toBe(0);
+  await page.click("main [role=switch]", `${otherName} is disabled`);
+  await other.waitFor("h1", "This browser is disabled");
+  await page.waitFor(`${clientRows} button`, `Withdraw the approval of ${otherName}`);
+  await page.click("main [role=switch]", `${otherName} is disabled`);
+  await other.waitFor("main", "This browser is not an administrator");
+  await page.waitUntilGone(`${clientRows} button`);
+
+  await page.click("main [role=switch]", `${otherName} is disabled`);
+  await page.click(`${clientRows} button`, "Withdraw");
+  await other.waitFor("h1", "Waiting for approval");
+  await page.waitUntilGone(clientRows, otherName);
+  await page.waitFor(waitingList, otherName);
+  await page.waitFor("nav a .badge", "1");
+});
+
+test("a plugin is disabled and enabled, except for the admin plugin itself", async () => {
+  await page.waitFor("nav a", "Lamps");
+  await page.waitFor("footer", "1 lamp on");
+  await page.click("main [role=switch]", "Lamps is disabled");
+  await page.waitUntilGone("nav a", "Lamps");
+  await page.waitUntilGone("footer", "1 lamp on");
+  await waitForSwitch(page, "Lamps is disabled", "checked");
+  await page.click("main [role=switch]", "Lamps is disabled");
+  await page.waitFor("nav a", "Lamps");
+  expect(await switchCalled(page, "Admin is disabled")).toEqual({ checked: false, disabled: true });
+});
+
+test("the list of plugins says what is wrong with each", async () => {
+  await page.waitFor(pluginRows, "The UI could not be compiled");
+  expect(await page.evaluate(`[...document.querySelectorAll("${pluginRows}")].filter((row) => row.querySelector("p")).map((row) => row.querySelector(".name").textContent)`)).toEqual(["broken"]);
+});
+
+test("everything can be read in light too, and used on a phone", async () => {
+  await page.click("main [role=switch]", "Lamps is disabled");
+  await waitForSwitch(page, "Lamps is disabled", "checked");
+  expect(await findUnreadable(page)).toEqual([]);
+  await page.click("header button", "Colours");
+  await page.click("label", "Light");
+  await page.press("Escape");
+  expect(await findUnreadable(page)).toEqual([]);
+  await page.resize(390, 760);
+  expect(await findTooSmall(page)).toEqual([]);
+  expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(390);
+  // Nothing in a table is outside the view either.
+  expect(await page.evaluate(`(() => { const { scrollWidth, clientWidth } = document.querySelector("main .content"); return scrollWidth - clientWidth; })()`)).toBe(0);
+});

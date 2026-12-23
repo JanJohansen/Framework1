@@ -21,6 +21,7 @@ const f1 = await connect();
 ```
 
 - **A plugin that F1 has started needs no arguments.** F1 gives the process its address, name and secret, in the environment variables `F1_ADDRESS`, `F1_NAME` and `F1_SECRET`.
+- **`f1.name`** is what F1 knows the client as. The object that F1 has for it is `client/<name>`.
 - **A page needs none either.** The address is where the page came from. The first time, it makes a name such as `browser-7f3a` and a secret, and the browser keeps both. If the browser refuses to save them, the page works, but is a new client each time it is loaded. They belong to the address, so a browser that opens the page as both `localhost` and `192.168.1.20` is two clients.
 - Any other program gives `{ url, name, description, secret }`. What is left out is filled in as above, if possible.
 - `connect` is finished when F1 has approved the client. Until then, `onWaiting: (code, enterAdministratorCode) => ...` gives the code to show to the user. A page calls the second argument with the [administrator code](protocol.md#who-may-connect) when the user has entered it. It returns a promise that fails with `not-allowed` if the code is not valid, and the user can then try another. Without `onWaiting`, the code is written to the console. A client that has been [disabled](protocol.md#disabling-and-withdrawing-a-client) waits too, and `onWaiting` then gets `true` as its third argument, `isDisabled`. It is called each time the reason has changed.
@@ -145,7 +146,7 @@ await f1.call("hue/lamp-3:calls.blink", { times: 3 });
 
 - `subscribe` takes an address or a query. Two that ask for the same thing share one subscription to the hub.
 - `data` is always the latest, and `await lamps.ready` waits for the first.
-- **A query can have a list of parts**, such as `["outputs.on", "description"]`, which the subscriber gets for every match. With `"inputs.on"`, a page knows whether to show a button. Without a list, a match has only its [basic information](core-db.md#queries-and-index-objects). `data` of a query is empty until the first answer, and never `undefined`.
+- **A query can have a list of parts**, such as `["outputs.on", "description"]`, which the subscriber gets for every match. With `"inputs.on"` or `"calls"`, a page knows whether to show a button. Without a list, a match has only its [basic information](core-db.md#queries-and-index-objects). `data` of a query is empty until the first answer, and never `undefined`.
 - **A match is shown when all its parts have arrived.** A value on its way is therefore not mistaken for one that is missing.
 - `get` takes a query too, but no parts.
 - With a type definition instead of a name, TypeScript knows the values. If a query lists several types, it knows a value only when all of them have that output.

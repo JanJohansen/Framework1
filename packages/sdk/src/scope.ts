@@ -83,6 +83,8 @@ export type ErrorListener = (error: F1Error, source: ErrorSource) => void;
  * gone. Its subscriptions and listeners then end with it, and nothing has to be cancelled by hand.
  */
 export interface Scope {
+  /** What F1 knows this client as. The IDs of its objects begin with it, and `client/<name>` is the object that F1 has for the client. */
+  readonly name: string;
   /**
    * Creates an object owned by this client. The name is the ID without the client's own name. The
    * object belongs to the client, and stays when the scope is closed.
@@ -138,6 +140,7 @@ export interface Scope {
 
 /** What the scopes of a program share. */
 export interface SharedClient {
+  readonly name: string;
   announce(name: string, object: Announcement<readonly TypeReference[]>): OwnedObject;
   readonly plugin: PluginObject;
   get(target: string | ObjectQuery): Promise<unknown>;
@@ -171,6 +174,7 @@ export function createScope(client: SharedClient, onClose: () => void): Scope {
   }
 
   return {
+    name: client.name,
     // What was checked in the editor makes no difference to what is sent.
     announce: client.announce as Scope["announce"],
     plugin: client.plugin,

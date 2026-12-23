@@ -1,16 +1,18 @@
 /**
- * Tries the finished page in the Edge that is installed on this computer. Each part runs at the same time as the
- * others, in a process of its own, with its own browser, server and saved data. A name, such as `lamps`, runs only
+ * Tries the finished page in the Edge that is installed on this computer. Several parts run at the same time, each
+ * in a process of its own, with its own browser, server and saved data. A name, such as `lamps`, runs only
  * that part. It is a command of its own and not a part of `bun test`, because it needs a browser.
  */
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { finishFiles } from "../src/finished-files.ts";
 import { installedPlugins } from "../src/installed-plugins.ts";
 import { closeBrowserIn } from "./browser.ts";
 
 /** In milliseconds. How long a part can take before it is stopped. */
 const partLimit = 50_000;
+/** How many run at the same time. Each has a whole browser, and with too many of them, some would wait too long for theirs. */
+const atOnce = Math.max(2, Math.min(6, Math.floor(availableParallelism() / 2)));
 
 const wanted = process.argv.slice(2);
 const files = [...new Bun.Glob("*.browser.ts").scanSync({ cwd: import.meta.dir })].sort();
@@ -21,7 +23,13 @@ const startedAt = performance.now();
 // Once, and not by all parts at the same time.
 await finishFiles(installedPlugins);
 const folder = await mkdtemp(`${tmpdir()}/f1-browser-test-`);
-const results = await Promise.all(parts.map(runPart));
+const waiting = parts.values();
+const results: boolean[] = [];
+await Promise.all(
+  Array.from({ length: atOnce }, async () => {
+    for (const part of waiting) results.push(await runPart(part));
+  }),
+);
 await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 console.log(`\n${results.filter(Boolean).length} of ${parts.length} parts passed in ${((performance.now() - startedAt) / 1000).toFixed(1)} seconds`);
 process.exit(results.every(Boolean) ? 0 : 1);

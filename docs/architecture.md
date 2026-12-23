@@ -1,6 +1,6 @@
 # Framework1: starting document
 
-Status: draft, 2026-12-23. The [first working slice](../work/4.1-first-working-slice/spec.md) is built, and so is [switching lamps](../work/4.2-switching-lamps/spec.md). The first part of step 5 is being built. The [plan](plan.md) shows the steps and how far the project is.
+Status: draft, 2026-12-23. The [first working slice](../work/4.1-first-working-slice/spec.md) is built, and so is [switching lamps](../work/4.2-switching-lamps/spec.md). The first part of step 5 is built, and the owner is to try it. The [plan](plan.md) shows the steps and how far the project is.
 
 This document structures the ideas behind Framework1 so they can be decided one at a time. Each section separates what comes **from the project owner** (the original ideas in [JJ_Scratchpad.md](../JJ_Scratchpad.md) and later answers) from what is **proposed** to fill a gap. Proposals are suggestions until agreed. Agreed terms are defined in [GLOSSARY.md](../GLOSSARY.md), and decisions that are hard to reverse are recorded in [docs/adr/](adr/).
 

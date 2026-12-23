@@ -123,6 +123,14 @@ test("what a component starts later, or in a scope inside its own, ends with it 
   expect(start).toThrow("closed");
 });
 
+test("a component knows which client the page is", () => {
+  const { text } = mount(defineComponent(() => {
+    const f1 = useF1();
+    return () => f1.name;
+  }));
+  expect(text()).toBe("page");
+});
+
 test("useF1 has the rest of the interface too", async () => {
   let f1: Client | undefined;
   mount({

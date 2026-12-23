@@ -53,7 +53,7 @@ test("the toolbar hides the lamps that are off, also in a room", async () => {
 
 test("the lamps are a plugin with its own styles, and share the only copy of Vue with the page", async () => {
   const scripts = await page.evaluate(`performance.getEntriesByType("resource").map(({ name }) => new URL(name).pathname).filter((path) => path.endsWith(".js")).sort()`);
-  expect(scripts).toEqual([expect.stringMatching(/^\/assets\/index-.+/), expect.stringMatching(/^\/assets\/vue-[\d.]+\.js$/), expect.stringMatching(/^\/plugins\/lamps\/.+/)]);
+  expect(scripts).toEqual([expect.stringMatching(/^\/assets\/index-.+/), expect.stringMatching(/^\/assets\/vue-[\d.]+\.js$/), expect.stringMatching(/^\/plugins\/admin\/.+/), expect.stringMatching(/^\/plugins\/lamps\/.+/)]);
   expect(await page.evaluate(`getComputedStyle(document.querySelector("section li .line")).display`)).toBe("flex");
 });
 
@@ -76,9 +76,9 @@ test("a plugin that is disabled disappears from every open page at once, and ret
   await setDisabled(true);
   for (const open of [page, second]) await open.waitUntilGone("section li");
   await second.reload();
-  await second.waitFor("body", "No installed plugin has anything to show");
+  await second.waitFor("body", "There is no view called “lamps”");
   // Not even loaded, as long as it is disabled.
-  expect(await second.evaluate(`performance.getEntriesByType("resource").filter(({ name }) => name.includes("/plugins/")).length`)).toBe(0);
+  expect(await second.evaluate(`performance.getEntriesByType("resource").filter(({ name }) => name.includes("/plugins/lamps/")).length`)).toBe(0);
   await setDisabled(false);
   for (const open of [page, second]) await open.waitFor("section li", "Reading lamp");
   administrator.close();

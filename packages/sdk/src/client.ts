@@ -137,6 +137,7 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
 
   return createScope(
     {
+      name,
       announce(objectName, { whileNeeded = {}, onInput = {}, onCall = {}, ...object }) {
         const id = `${name}/${objectName}`;
         connection.send({ op: "set", address: id, data: owned.announce(id, withTypeNames(object), object, { whileNeeded, onInput, onCall }) });

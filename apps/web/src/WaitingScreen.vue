@@ -40,9 +40,10 @@ async function send() {
       <h1>Waiting for approval</h1>
       <p>This browser has not used Framework1 before. Its code is</p>
       <p class="code">{{ code }}</p>
+      <p>An administrator can approve it under Admin, in a browser that is already approved. This page then goes on by itself.</p>
     </template>
     <template v-if="asksForCode">
-      <p>To {{ isDisabled ? "enable" : "approve" }} it, run this command on the computer where Framework1 runs, in the folder of Framework1:</p>
+      <p>{{ isDisabled ? "To enable it" : "If there is no such browser" }}, run this command on the computer where Framework1 runs, in the folder of Framework1:</p>
       <p><code>bun run administrator-code</code></p>
       <form @submit.prevent="send">
         <label for="administrator-code">Enter the administrator code that it prints</label>

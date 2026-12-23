@@ -38,7 +38,7 @@ type TypeIn<Types> = Types extends readonly (infer Type)[] ? Type : Types;
 
 /** An object that matches a query, with the parts that were asked for. */
 export type Match<Types, Part extends string> = ObjectSummary &
-  Pick<LiveObject, Extract<Part, "description" | "definition">> &
+  Pick<LiveObject, Extract<Part, "description" | "definition" | "calls">> &
   ([PortsIn<Part, "inputs">] extends [never] ? {} : { inputs: { [Name in PortsIn<Part, "inputs">]?: InputState } }) &
   ([PortsIn<Part, "outputs">] extends [never] ? {} : { outputs: { [Name in PortsIn<Part, "outputs">]?: State<ValueIn<TypeIn<Types>, Name>> } });
 

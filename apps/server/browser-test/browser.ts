@@ -19,6 +19,8 @@ const browserOptions = [
 /** In milliseconds. How long one command to the browser can take, and how long a test waits for something on a page. */
 const commandLimit = 5000;
 const waitLimit = 5000;
+/** How long the browser can take to end and let go of its files, which has nothing to do with the page. */
+const endLimit = 15_000;
 
 /** The keys that a test can press, with the numbers that browsers know them by, and the character if they have one. */
 const keys = {
@@ -120,7 +122,7 @@ export async function closeBrowserIn(folder: string): Promise<void> {
     );
   }
   // Windows refuses this for as long as the browser runs.
-  await until("the browser to end", () => rm(profile, { recursive: true, force: true }).then(() => true, () => undefined));
+  await until("the browser to end", () => rm(profile, { recursive: true, force: true }).then(() => true, () => undefined), endLimit);
 }
 
 function profileIn(folder: string): string {
@@ -138,14 +140,14 @@ async function addressOf(profile: string): Promise<string | undefined> {
   return port && path ? `ws://127.0.0.1:${port}${path}` : undefined;
 }
 
-async function until<Result>(what: string, find: () => Promise<Result | undefined>): Promise<Result> {
-  const deadline = Date.now() + waitLimit;
+async function until<Result>(what: string, find: () => Promise<Result | undefined>, limit = waitLimit): Promise<Result> {
+  const deadline = Date.now() + limit;
   while (Date.now() < deadline) {
     const found = await find();
     if (found !== undefined) return found;
     await Bun.sleep(25);
   }
-  throw new Error(`Waited ${waitLimit / 1000} seconds for ${what}`);
+  throw new Error(`Waited ${limit / 1000} seconds for ${what}`);
 }
 
 interface BrowserConnection {

@@ -6,11 +6,11 @@ The tickets of each step, with their status, are in the [work list](../work/READ
 
 ## Where we are
 
-**Step 5, part 1: the main frame and the admin plugin.** Tickets 01 to 15 of 16 are built.
+**Step 5, part 1: the main frame and the admin plugin.** All 16 tickets are built.
 
-**Next:** ticket 16, the admin plugin.
+**Next:** the owner tries it. Two things are left before the part is finished: to switch a lamp in the new lamps view, and to approve a second device from the page. After that comes 5.2, the Explorer, which begins with a design and a spec.
 
-Until the admin plugin is built, a browser is approved with the [administrator code](protocol.md#who-may-connect).
+The first browser is approved with the [administrator code](protocol.md#who-may-connect), and the others under Admin on the page.
 
 ## The steps
 

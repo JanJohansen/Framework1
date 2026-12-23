@@ -14,6 +14,7 @@
       "name": "@f1/server",
       "version": "0.0.0",
       "dependencies": {
+        "@f1/admin": "workspace:*",
         "@f1/core": "workspace:*",
         "@f1/core-db": "workspace:*",
         "@f1/home-assistant": "workspace:*",
@@ -81,6 +82,19 @@
         "vue": "3.5.48",
       },
     },
+    "plugins/admin": {
+      "name": "@f1/admin",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "vue": "3.5.48",
+      },
+      "peerDependencies": {
+        "vue": "^3.5.0",
+      },
+    },
     "plugins/home-assistant": {
       "name": "@f1/home-assistant",
       "version": "0.0.0",
@@ -113,6 +127,8 @@
     "@babel/parser": ["@babel/parser@7.29.21", "", { "dependencies": { "@babel/types": "^7.29.20" }, "bin": { "parser": "bin/babel-parser.js" } }, "sha512-PBD4t1z/yythmTKxpfqMBzoILri96GfWiGk/oB9N6D9dRdX+8MRgv7SWuS2JKGMgqzPv8OmCRjQndxa0y9km7Q=="],
 
     "@babel/types": ["@babel/types@7.29.20", "", { "dependencies": { "@babel/helper-string-parser": "^7.29.20", "@babel/helper-validator-identifier": "^7.29.20" } }, "sha512-Ba/6lOf3owPUZdMZL2e28M8VRCJ9MTC8Kni0sIdTAneihvp+frPRIuVDBMktmpx2Wpk74ZH7OYQ+SZq+KN58Kg=="],
+
+    "@f1/admin": ["@f1/admin@workspace:plugins/admin"],
 
     "@f1/core": ["@f1/core@workspace:packages/core"],
 

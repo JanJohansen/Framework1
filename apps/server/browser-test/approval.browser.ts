@@ -14,12 +14,13 @@ afterAll(async () => {
 
 /** The names of the plugins whose UI the browser has asked for. */
 const loadedPlugins = (page: Page) =>
-  page.evaluate(`performance.getEntriesByType("resource").map(({ name }) => new URL(name).pathname).filter((path) => path.startsWith("/plugins/")).map((path) => path.split("/")[2])`);
+  page.evaluate(`performance.getEntriesByType("resource").map(({ name }) => new URL(name).pathname).filter((path) => path.startsWith("/plugins/")).map((path) => path.split("/")[2]).sort()`);
 
 test("a new browser waits with its code, and is let in with an administrator code, for good", async () => {
   const page = await home.openPage();
   await page.waitFor("h1", "Waiting for approval");
   expect(await page.text()).toMatch(/\b\d{3} \d{3}\b/);
+  expect(await page.text()).toContain("An administrator can approve it under Admin");
   expect(await page.text()).not.toContain("Reading lamp");
 
   expect(await loadedPlugins(page)).toEqual([]);
@@ -30,7 +31,7 @@ test("a new browser waits with its code, and is let in with an administrator cod
   await page.type("input", await home.createAdministratorCode());
   await page.click("button", "Approve");
   await page.waitFor("body", "Reading lamp");
-  expect(await loadedPlugins(page)).toEqual(["lamps"]);
+  expect(await loadedPlugins(page)).toEqual(["admin", "lamps"]);
 
   await page.reload();
   await page.waitFor("body", "Reading lamp");

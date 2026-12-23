@@ -299,6 +299,16 @@ test("values of a type of the plugin's own are known in a query", async () => {
   expect(powers).toEqual([5]);
 });
 
+test("a query can ask for the calls of each match, to know what can be asked for right now", async () => {
+  hue.announce("reading", { type: ["light@1"], onCall: { blink: () => {} } });
+  hue.announce("ceiling", { type: ["light@1"] });
+  await settle(hue);
+  const lamps = browser.subscribe({ type: "light@1" }, ["calls"]);
+  await lamps.ready;
+  expect(lamps.data["hue/reading"]!.calls).toEqual({ blink: {} });
+  expect(lamps.data["hue/ceiling"]!.calls).toBeUndefined();
+});
+
 test("a query can ask for the inputs of each match, to know what can be set right now", async () => {
   const plugin = await hub.connect("lamps");
   const lamp = plugin.announce("1", { type: ["dimmer@1"], onInput: { on: () => {}, level: () => {} } });

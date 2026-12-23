@@ -1,0 +1,89 @@
+<script setup lang="ts">
+/** Where the owner lets in new devices, and decides what the others and the plugins may do. Everyone else can only read it. */
+import { ViewTemplate } from "@f1/sdk/vue";
+import ClientRow from "./ClientRow.vue";
+import { isLastAdministrator } from "./clients.ts";
+import PluginRow from "./PluginRow.vue";
+import { useAdministration } from "./use-administration.ts";
+import WaitingClient from "./WaitingClient.vue";
+
+const { ownName, isLoaded, waiting, approved, plugins, isAdministrator, canChange } = useAdministration();
+</script>
+
+<template>
+  <ViewTemplate title="Admin">
+    <p v-if="!isLoaded">Loading …</p>
+    <template v-else>
+      <p v-if="!isAdministrator" class="notice">This browser is not an administrator, so nothing can be changed here. An administrator can make it one, in the list of clients.</p>
+      <section aria-label="Waiting for approval">
+        <h2>Waiting for approval</h2>
+        <p v-if="waiting.length === 0">Nobody is waiting.</p>
+        <template v-else>
+          <p>Compare the code with the one on the device.</p>
+          <ul>
+            <WaitingClient v-for="client in waiting" :key="client.id" :client="client" :can-change="canChange" />
+          </ul>
+        </template>
+      </section>
+      <section aria-label="Clients">
+        <h2>Clients</h2>
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Connections</th><th>Administrator</th><th>Disabled</th></tr>
+          </thead>
+          <tbody>
+            <ClientRow v-for="client in approved" :key="client.id" :client="client" :can-change="canChange" :is-own="client.name === ownName" :is-last="isLastAdministrator(client, approved)" />
+          </tbody>
+        </table>
+      </section>
+      <section aria-label="Plugins">
+        <h2>Plugins</h2>
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Disabled</th></tr>
+          </thead>
+          <tbody>
+            <PluginRow v-for="plugin in plugins" :key="plugin.id" :plugin="plugin" :can-change="canChange" />
+          </tbody>
+        </table>
+      </section>
+    </template>
+  </ViewTemplate>
+</template>
+
+<style scoped>
+section + section {
+  margin-top: 1.75rem;
+}
+
+p {
+  margin: 0 0 0.35rem;
+}
+
+.notice {
+  color: var(--f1-warning);
+  margin-bottom: 1rem;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* The names get the room that is left. */
+th:not(:first-child) {
+  width: 6.5rem;
+}
+
+@media (max-width: 700px) {
+  th {
+    font-size: 0.7rem;
+    padding-inline: 0.25rem;
+  }
+
+  th:not(:first-child) {
+    width: 4.5rem;
+  }
+}
+</style>

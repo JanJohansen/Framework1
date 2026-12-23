@@ -6,7 +6,7 @@ When one is finished, its answer is recorded where it belongs (the architecture 
 
 | # | Investigation | Needed before | How | Status |
 | --- | --- | --- | --- | --- |
-| 1 | [Vue versions across plugins](#1-vue-versions-across-plugins) | Deciding what the framework SDK contains | Research, then prototype | Research under way |
+| 1 | [Vue versions across plugins](#1-vue-versions-across-plugins) | Deciding what the framework SDK contains | Research, then prototype | [Researched](research/vue-versions-across-plugins.md), prototype not started |
 | 2 | Loading plugin UI at runtime: how does the page load UI from a plugin that was built separately, both in daily use and during development with Vite? | Deciding what the framework SDK contains | Prototype, together with 1 | Not started |
 | 3 | Styling: how do plugins share a common look without their styles affecting each other? | Deciding what the framework SDK contains | Prototype, together with 1 | Not started |
 | 4 | Indexes and live queries: which design finds the affected queries fast enough, with 1,000 and with 100,000 objects? | Core DB design is agreed | Prototype with measurements | Not started |
@@ -19,6 +19,10 @@ When one is finished, its answer is recorded where it belongs (the architecture 
 
 **The problem.** The flow editor offers slots, and plugins fill them with their own Vue components. Plugins are developed separately, so one may be built with an older version of Vue than the flow editor uses, and another with a newer one.
 
+**Result of the research.** The [report](research/vue-versions-across-plugins.md) recommends A as the normal case, with B for a plugin that cannot follow the version rule. The rule is that a plugin is built with the same major version of Vue as the page, and with the same or an older minor version. This is a recommendation, not yet a decision. It must be tried in a prototype first.
+
+The greatest uncertainty is development: using one copy of Vue, with updates while the code is being edited, when the page and the plugin each have their own Vite server.
+
 **Possible solutions**
 
 | Solution | Advantage | Expected drawback |
@@ -30,16 +34,6 @@ When one is finished, its answer is recorded where it belongs (the architecture 
 
 A and B can be combined: A as the normal case, and B for a plugin that cannot use the version of the page.
 
-**Questions to answer**
-
-- [ ] What does Vue promise about compatibility between patch, minor and major versions, for components that are already compiled?
-- [ ] What breaks in practice with A when a plugin was built with an older version than the page? And with a newer one?
-- [ ] What breaks if two copies of Vue meet by accident in the same component tree? Can the SDK detect it and give a clear error?
-- [ ] Can a plugin state which Vue versions it supports, so that the page can refuse it or choose B?
-- [ ] Do other libraries that a plugin uses, such as a graph library or a code editor, cause the same problem?
-- [ ] What does B cost with 200 nodes on the screen?
-- [ ] What happens to all existing plugins when the page one day moves to a new major version of Vue?
-
-**Suggested trial.** A page with one slot and three small plugins: one built with the same Vue version as the page, one with an older version and one with a newer. Each shows a live value and uses a slot. Try A first, then B for whatever fails.
+The report answers the questions about compatibility and lists [what a prototype must still show](research/vue-versions-across-plugins.md#what-a-prototype-must-still-show).
 
 **What it may change.** What the SDK contains, whether the SDK decides the version of Vue, and how the UI part of a plugin is built.

@@ -10,7 +10,7 @@ A folder here is one part of a step: `5.1` is step 5, part 1. It holds a `spec.m
 | 4.1 | [First working slice](#41-first-working-slice) | Done |
 | 4.2 | [Switching lamps](#42-switching-lamps) | Done |
 | 5.1 | [Main frame and admin plugin](#51-main-frame-and-admin-plugin) | Done |
-| **5.2** | **[The Explorer](#52-the-explorer)** | **Next, the tickets are ready** |
+| **5.2** | **[The Explorer](#52-the-explorer)** | **In progress**, tickets 01 to 06 built |
 | 5.3 | The property editor | Not started, no spec yet |
 | 5.4 | Object UI from plugins | Not started, no spec yet |
 | 6 | Flows | Not started, no spec yet |
@@ -18,11 +18,11 @@ A folder here is one part of a step: `5.1` is step 5, part 1. It holds a `spec.m
 
 ## 5.2 The Explorer
 
-Not started. The [spec](5.2-explorer/spec.md) and the tickets are approved.
+In progress. The [spec](5.2-explorer/spec.md) and the tickets are approved.
 
 | Ticket | Status |
 | --- | --- |
-| 01 [Everything in one table](5.2-explorer/tickets/01-everything-in-one-table.md) | Not started |
+| 01 [Everything in one table](5.2-explorer/tickets/01-everything-in-one-table.md) | Done |
 | 02 [Filters and search](5.2-explorer/tickets/02-filters-and-search.md) | Not started |
 | 03 [The selected object](5.2-explorer/tickets/03-the-selected-object.md) | Not started |
 | 04 [Following events and on-demand values](5.2-explorer/tickets/04-following.md) | Not started |

@@ -1,0 +1,31 @@
+import type { Match } from "@f1/sdk";
+
+/**
+ * What the Explorer knows of an object: what a query for all objects gives of each one, without any values. The page would
+ * otherwise subscribe to the values of every object in the home.
+ */
+export type ListedObject = Match<unknown, never>;
+
+/** One line of the table of objects. It has no values, only what an object is. */
+export interface ObjectRow {
+  id: string;
+  /** The name, or the ID for an object that has none. */
+  name: string;
+  types: string[];
+  /** The title of the plugin that owns the object, or else the owner itself, such as a browser. */
+  owner: string;
+  online: boolean;
+}
+
+const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+/**
+ * The rows of all objects, sorted by name. The owner of an object is shown with the name of the object `plugin/<owner>`,
+ * if the owner is a plugin that has one. Types, clients and plugins are rows too, since they are objects.
+ */
+export function listOf(objects: Record<string, ListedObject>): ObjectRow[] {
+  const ownerTitle = (owner: string) => objects[`plugin/${owner}`]?.name ?? owner;
+  return Object.values(objects)
+    .map(({ id, name, type, owner, online }): ObjectRow => ({ id, name: name ?? id, types: type, owner: ownerTitle(owner), online }))
+    .sort((first, second) => compare(first.name, second.name) || compare(first.id, second.id));
+}

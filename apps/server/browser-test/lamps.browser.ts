@@ -53,7 +53,7 @@ test("the toolbar hides the lamps that are off, also in a room", async () => {
 
 test("the lamps are a plugin with its own styles, and share the only copy of Vue with the page", async () => {
   const scripts = await page.evaluate(`performance.getEntriesByType("resource").map(({ name }) => new URL(name).pathname).filter((path) => path.endsWith(".js")).sort()`);
-  expect(scripts).toEqual([expect.stringMatching(/^\/assets\/index-.+/), expect.stringMatching(/^\/assets\/vue-[\d.]+\.js$/), expect.stringMatching(/^\/plugins\/admin\/.+/), expect.stringMatching(/^\/plugins\/lamps\/.+/)]);
+  expect(scripts).toEqual([expect.stringMatching(/^\/assets\/index-.+/), expect.stringMatching(/^\/assets\/vue-[\d.]+\.js$/), expect.stringMatching(/^\/plugins\/admin\/.+/), expect.stringMatching(/^\/plugins\/explorer\/.+/), expect.stringMatching(/^\/plugins\/lamps\/.+/)]);
   expect(await page.evaluate(`getComputedStyle(document.querySelector("section li .line")).display`)).toBe("flex");
 });
 

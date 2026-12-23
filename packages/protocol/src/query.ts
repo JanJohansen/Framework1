@@ -10,7 +10,8 @@ export interface Query {
   readonly type?: Values;
   readonly tags?: { readonly [name: string]: Values };
   readonly owner?: Values;
-  readonly online?: boolean;
+  /** `[true, false]` finds both, which is every object. */
+  readonly online?: boolean | readonly boolean[];
 }
 
 /** One condition of a query: a property such as `type` or `tags.room`, and the values that it accepts. */
@@ -28,13 +29,13 @@ export function isQueryId(id: string): boolean {
 
 /** The ID of the index object. It is the same for identical queries, however they are written. */
 export function queryId({ tags = {}, ...others }: Query): string {
-  const given: [string, Values | boolean | undefined][] = [
+  const given: [string, Values | boolean | readonly boolean[] | undefined][] = [
     ...Object.entries(others),
     ...Object.entries(tags).map(([name, values]): [string, Values] => [`tags.${name}`, values]),
   ];
   const conditions = given
     .filter(([, values]) => values !== undefined)
-    .map(([property, values]) => ({ property, values: Array.isArray(values) ? values : [String(values)] }));
+    .map(([property, values]) => ({ property, values: Array.isArray(values) ? values.map(String) : [String(values)] }));
   if (conditions.length === 0) throw invalid("A query must have at least one condition");
   const empty = conditions.find(({ values }) => values.length === 0);
   if (empty) throw invalid(`The condition "${empty.property}" of a query must have at least one value`);

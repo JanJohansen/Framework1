@@ -50,6 +50,15 @@ test("a query finds objects by ID, type, tag, owner, and online or offline", asy
   expect(await find({ owner: "nobody" })).toEqual([]);
 });
 
+test("a query for online accepts both values, and so finds every object", async () => {
+  await announceHome();
+  // The hub has its own objects too, such as the clients, so only what is announced here is named.
+  const everything = await find({ online: [true, false] });
+  expect(everything).toEqual(expect.arrayContaining(["hue/ceiling", "hue/outlet", "hue/reading", "sonos/speaker"]));
+  expect(everything).toEqual(await find({ online: true }));
+  expect(await find({ online: [false, true], owner: "sonos" })).toEqual(["sonos/speaker"]);
+});
+
 test("all conditions must be true, and each can list several values", async () => {
   await announceHome();
   expect(await find({ type: "light@1", tags: { room: "kitchen" } })).toEqual(["hue/ceiling"]);

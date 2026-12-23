@@ -34,7 +34,7 @@ beforeAll(async () => {
   home = await startTestHome({ plugins, isDevelopment: true });
   page = await home.openAsAdministrator();
   // The fourth one is only a button, which its plugin has put there itself.
-  await waitForEntries(page, 3);
+  await waitForEntries(page, 4);
   await page.waitFor(".made-up", "Other 0");
   await page.click("nav a", "edited");
   await page.waitFor(".edited", "Seen lamps 0 of 2");

@@ -33,7 +33,7 @@ beforeAll(async () => {
   ];
   home = await startTestHome({ plugins });
   page = await home.openAsAdministrator();
-  await waitForEntries(page, 7);
+  await waitForEntries(page, 8);
 });
 
 afterAll(async () => {

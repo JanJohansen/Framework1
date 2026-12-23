@@ -48,7 +48,7 @@ const hasDetails = ref(false);
 beforeAll(async () => {
   home = await startTestHome({ plugins: [await writePlugin(folder, "atlas", { "View.vue": atlas }), await writePlugin(folder, "bare", { "View.vue": bare })] });
   page = await home.openAsAdministrator();
-  await waitForEntries(page, 4);
+  await waitForEntries(page, 5);
   await page.click("nav a", "atlas");
   await page.waitFor("main", "Norway");
 });

@@ -11,7 +11,8 @@ export interface ObjectQuery<Types extends OneOrMore<TypeReference> = OneOrMore<
   type?: Types;
   tags?: Record<string, OneOrMore<string>>;
   owner?: OneOrMore<string>;
-  online?: boolean;
+  /** `[true, false]` finds both, which is every object. */
+  online?: boolean | readonly boolean[];
 }
 
 /** The names of the outputs or inputs that the parts lead to, such as `on` for `outputs.on.value`. */

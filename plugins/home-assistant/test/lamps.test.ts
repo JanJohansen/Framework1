@@ -1,45 +1,21 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import type { Client, LiveObject } from "@f1/sdk";
-import { startTestHub, type TestHub } from "@f1/test-hub";
-import { startPluginServer, type PluginServer } from "../src/plugin-server/plugin-server.ts";
-import { startFakeHomeAssistant, type FakeHome, type FakeHomeAssistant } from "./fake-home-assistant.ts";
+import type { FakeHome, FakeHomeAssistant } from "./fake-home-assistant.ts";
+import { runPlugin, type RunningPlugin } from "./running-plugin.ts";
 import { waitUntil } from "./wait-until.ts";
 
-let hub: TestHub;
+let running: RunningPlugin;
 let browser: Client;
 let home: FakeHomeAssistant;
-let plugin: PluginServer;
 
-beforeEach(async () => {
-  hub = await startTestHub();
-  browser = await hub.connect("browser-1");
-});
+afterEach(() => running.stop());
 
-afterEach(async () => {
-  plugin.stop();
-  await home.stop();
-  await hub.stop();
-});
-
-/** Starts the plugin with a made-up home, and waits until its objects are there. */
 async function start(madeUp: FakeHome) {
-  home = startFakeHomeAssistant(madeUp);
-  const f1 = await hub.connect("home-assistant");
-  plugin = await startPluginServer({ f1, address: home.address, token: home.token });
-  await f1.get("nobody/nothing").catch(() => {});
+  running = await runPlugin(madeUp);
+  ({ browser, home } = running);
 }
 
-/** Follows an object, and returns how to wait for it to look a certain way. */
-async function follow(entityId: string) {
-  const subscription = browser.subscribe(`home-assistant/${entityId}` as const);
-  await subscription.ready;
-  return {
-    get data(): LiveObject | undefined {
-      return subscription.data as LiveObject | undefined;
-    },
-    until: (condition: (object: LiveObject | undefined) => boolean) => waitUntil(() => condition(subscription.data as LiveObject | undefined)),
-  };
-}
+const follow = (entityId: string) => running.follow(entityId);
 
 const dimmable = { friendly_name: "Reading lamp", supported_color_modes: ["brightness"] };
 
@@ -47,7 +23,6 @@ test("a lamp becomes an object with its ID, name, tags, types and values", async
   await start({
     entities: {
       "light.reading_lamp": { state: "on", attributes: { ...dimmable, brightness: 128 }, changed: 1700000000.12, updated: 1700000002.5 },
-      "sensor.outside": { state: "21.5", attributes: { unit_of_measurement: "°C" }, changed: 1700000000 },
     },
     registry: [{ entity_id: "light.reading_lamp", area_id: null, device_id: "d1", platform: "hue", entity_category: null }],
     devices: [{ id: "d1", name: "Hue lamp 1", name_by_user: "Armchair lamp", area_id: "living_room" }],
@@ -64,11 +39,10 @@ test("a lamp becomes an object with its ID, name, tags, types and values", async
     outputs: {
       on: { value: true, ts: 1700000000120 },
       brightness: { value: 50.2, ts: 1700000002500 },
+      attributes: { onDemand: true },
       error: { value: [], ts: expect.any(Number) },
     },
   });
-  // Everything that is not a lamp comes later.
-  expect(Object.keys(await browser.get({ owner: "home-assistant" }))).toEqual(["home-assistant/light.reading_lamp"]);
 });
 
 test("the room is that of the entity, or otherwise that of its device", async () => {
@@ -212,7 +186,7 @@ test("unavailable keeps the last value and is explained in error, until contact 
   const lamp = await follow("light.reading_lamp");
   const noContact = ["Home Assistant has no contact with it"];
   const unplugged = (await browser.get("home-assistant/light.unplugged")) as LiveObject;
-  expect(unplugged.outputs).toEqual({ error: { value: noContact, ts: 1700000000000 } });
+  expect(unplugged.outputs).toEqual({ attributes: { onDemand: true }, error: { value: noContact, ts: 1700000000000 } });
   expect(unplugged.type).toContain("dimmable-light@1");
 
   home.change("light.reading_lamp", { state: "unavailable", removedAttributes: ["brightness", "supported_color_modes"], changed: 1700000010 });
@@ -221,6 +195,7 @@ test("unavailable keeps the last value and is explained in error, until contact 
   expect(lamp.data?.outputs).toEqual({
     on: { value: true, ts: 1700000000000 },
     brightness: { value: 20, ts: 1700000000000 },
+    attributes: { onDemand: true },
     error: { value: noContact, ts: 1700000010000 },
   });
 

@@ -1,8 +1,8 @@
 import type { Client } from "@f1/sdk";
 import { createEntityStates } from "./entity-states.ts";
 import { connectToHomeAssistant } from "./home-assistant-connection.ts";
-import { announceLamp, type Lamp } from "./lamp.ts";
-import { domainOf, readRegistry } from "./registry.ts";
+import { announceEntity, type EntityObject } from "./entity-object.ts";
+import { readRegistry } from "./registry.ts";
 import type { Settings } from "./settings.ts";
 
 export interface PluginServerOptions extends Settings {
@@ -13,9 +13,9 @@ export interface PluginServerOptions extends Settings {
 }
 
 /**
- * Shows the lamps in a Home Assistant installation as live objects, and follows them until `stop` is
+ * Shows every entity in a Home Assistant installation as a live object, and follows them until `stop` is
  * called. It never changes anything in Home Assistant. `startPluginServer` is finished when the first
- * lamps have been announced, and fails with an error that says what is wrong if it cannot connect.
+ * objects have been announced, and fails with an error that says what is wrong if it cannot connect.
  */
 export interface PluginServer {
   stop(): void;
@@ -24,20 +24,19 @@ export interface PluginServer {
 export async function startPluginServer({ f1, address, token, onEnd = () => {} }: PluginServerOptions): Promise<PluginServer> {
   const connection = await connectToHomeAssistant({ address, token, onEnd });
   const states = createEntityStates();
-  const lamps = new Map<string, Lamp>();
+  const objects = new Map<string, EntityObject>();
   const announced = Promise.withResolvers<void>();
 
   try {
     const registry = await readRegistry(connection);
     const receive = (event: unknown) => {
       for (const [entityId, state] of states.receive(event)) {
-        if (domainOf(entityId) !== "light") continue;
-        const lamp = lamps.get(entityId);
+        const object = objects.get(entityId);
         if (!state) {
-          lamp?.remove();
-          lamps.delete(entityId);
-        } else if (lamp) lamp.update(state);
-        else lamps.set(entityId, announceLamp(f1, entityId, registry.tagsOf(entityId), state));
+          object?.remove();
+          objects.delete(entityId);
+        } else if (object) object.update(state);
+        else objects.set(entityId, announceEntity(f1, entityId, registry.tagsOf(entityId), state));
       }
       announced.resolve();
     };

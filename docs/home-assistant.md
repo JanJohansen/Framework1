@@ -1,6 +1,6 @@
 # Home Assistant plugin design
 
-Status: approved by the project owner, 2026-12-23, and [tried on a real installation](research/home-assistant.md#trial). The lamps are implemented in the [first working slice](../.scratch/first-working-slice/spec.md), and the rest follows there.
+Status: approved by the project owner, 2026-12-23, and [tried on a real installation](research/home-assistant.md#trial). The entities are implemented in the [first working slice](../.scratch/first-working-slice/spec.md), and the devices follow there.
 
 The Home Assistant plugin shows everything in a Home Assistant installation as live objects. It only reads at first. The facts are in the [research](research/home-assistant.md). "Entity", "device" and "area" are Home Assistant's own words here.
 
@@ -46,7 +46,7 @@ A lamp that can only be switched has no brightness. Each ability is therefore a 
 
 | Type | Given to |
 | --- | --- |
-| `switchable@1` | Every light, and other entities that can be turned on and off, such as `switch`, `input_boolean` and `fan` |
+| `switchable@1` | Every light, and other entities that can be turned on and off: `switch`, `input_boolean`, `fan`, `automation`, `script`, `siren`, `humidifier` and `remote` |
 | `light@1` | Every light |
 | `dimmable-light@1` | Lights with any mode except `onoff` |
 | `color-temperature-light@1` | Lights with `color_temp` |
@@ -55,7 +55,8 @@ A lamp that can only be switched has no brightness. Each ability is therefore a 
 The plugin has two types of its own: `home-assistant.device@1` for [devices](#devices), and `home-assistant.entity@1` for every entity. The latter has the output `attributes`, which is a `json@1` and on demand.
 
 - **`attributes` has everything Home Assistant says about the entity**, so nothing is hidden because the plugin does not know it. It is on demand, since it can change often and is seldom looked at.
-- **Secrets are removed from `attributes`.** Cameras and images have an access token there, and in the address of their picture, and everyone connected to F1 could otherwise read it. The plugin leaves out attributes whose name says that they are secret, and addresses that contain a token.
+- **Secrets are removed from `attributes`.** Cameras and images have an access token there, and in the address of their picture, and everyone connected to F1 could otherwise read it. The plugin leaves out attributes whose name says that they are secret, and addresses that contain a token or a password, also inside lists and nested attributes.
+- **An attribute without a value is left out**, since nothing in F1 can have the value `null`.
 - **Brightness is converted** from Home Assistant's 0 to 255 into 0 to 100 %, with one decimal.
 - **Colour is RGB.** Home Assistant gives it for every lamp with a colour that is on, whichever mode the lamp uses.
 
@@ -65,17 +66,19 @@ Entities that are neither lights nor switchable have `home-assistant.entity@1` a
 
 | Entity | Value type |
 | --- | --- |
-| `binary_sensor` and other domains with two states that cannot be switched | `boolean@1` |
+| `binary_sensor`, `schedule` and `calendar`, which have two states and cannot be switched. A `group` too, while its state is `on` or `off` | `boolean@1` |
 | `update` | `boolean@1`, `true` when an update is available |
 | `number`, `input_number`, `counter`, and sensors with a unit or a numeric class | `number@1` with the unit |
-| `select`, `input_select`, and sensors with a list of choices | `enum@1` with the choices |
+| `select`, `input_select`, and sensors with a list of choices | `enum@1` with the choices. `string@1` if Home Assistant does not say what they are |
 | `button`, `scene`, `event`, `datetime`, and sensors with a point in time | `date-time@1` |
 | `image`, `notify`, `tts`, `stt`, `conversation` and `ai_task`, which show when they were last used or updated | `date-time@1` |
 | `date`, and sensors with a date | `date@1` |
 | `time` | `time@1` |
 | The rest | `string@1` |
 
-Home Assistant sends the texts `on` and `off` for a value with two states. The plugin always turns them into `true` and `false`, also for `switchable@1`.
+Home Assistant sends the texts `on` and `off` for a value with two states. The plugin always turns them into `true` and `false`, also for `switchable@1`. They stay texts only where they are two of several possibilities, such as a media player that is off, on, idle or playing.
+
+A date and time is accepted only with a time zone, since it could otherwise mean different moments.
 
 A domain gets a type of its own when there is something to gain from it, such as a doorbell with a real event output.
 
@@ -119,7 +122,7 @@ Every device that is not disabled is an object too:
 | `unknown` | The output has no value. The patch is `{ value: null }`, which removes it |
 | `unavailable` | The last value stays, as for an offline object, and `error` says "Home Assistant has no contact with it" |
 | No connection to Home Assistant | The same on every object: "No connection to Home Assistant". The plugin's own object says why |
-| The value does not fit its value type | The output has no value, and `error` says what was received |
+| The value does not fit its value type | The output has no value, and `error` says what was received: `state: Home Assistant sent "broken", which is not a number` |
 | The entity is removed | The object is removed |
 | Entities are missing after Home Assistant has restarted | They are removed when it says that it has finished starting, not before |
 

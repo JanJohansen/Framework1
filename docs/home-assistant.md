@@ -1,6 +1,6 @@
 # Home Assistant plugin design
 
-Status: agreed, 2026-12-23, and [tried on a real installation](research/home-assistant.md#trial). The [rule about secrets](#types) and the last rows of the [value types](#everything-else) were added after the trial and wait for the owner's approval. Nothing here is implemented.
+Status: approved by the project owner, 2026-12-23, and [tried on a real installation](research/home-assistant.md#trial). Nothing here is implemented.
 
 The Home Assistant plugin shows everything in a Home Assistant installation as live objects. It only reads at first. The facts are in the [research](research/home-assistant.md). "Entity", "device" and "area" are Home Assistant's own words here.
 

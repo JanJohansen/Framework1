@@ -1,6 +1,6 @@
 # Framework SDK design, first part
 
-Status: agreed, 2026-12-23. Nothing here is implemented.
+Status: approved by the project owner, 2026-12-23. Nothing here is implemented.
 
 The framework SDK, `@f1/sdk`, is what every plugin and page uses to talk to F1. This first part covers connecting, defining types, owning objects and subscribing. Templates, slots and the property editor come before step 5.
 

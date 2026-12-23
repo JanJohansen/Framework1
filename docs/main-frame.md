@@ -5,23 +5,23 @@ Status: draft, 2026-12-23. The [decisions](#decided-by-the-owner) are the owner'
 The main frame is what is always on the page, whichever plugin is shown. Plugins place their UI in it, so that everything looks like one program. Terms are defined in the [glossary](../GLOSSARY.md).
 
 ```
-+----+----------------+--------------------------------+-----------------+
-| E  | Rooms          | [<] Lamps    (toolbar)     [>] | Reading lamp    |
-| L  |                +--------------------------------+                 |
-| F  |  All rooms     |                                |  On       [x]   |
-|    |  Living room   |                                |  Brightness     |
-|    |  Kitchen       |   The content of the view      |  ----o-----     |
-|    |                |                                |                 |
-|    |                |                                |                 |
-| A2 |                |                                |                 |
-+----+----------------+--------------------------------+-----------------+
-| * Connected   Home Assistant: 812 W   4 lamps on           All rooms   |
-+------------------------------------------------------------------------+
- navi-  left panel      title, toolbar and content       right panel
- gation
- column                 footer: the connection, what plugins show always,
-                        and what the open view shows
++----------+-----------------------------------------------------------------+
+|   F1     | [<] Lamps                                    (toolbar)      [>] |
++----------+----------------+--------------------------------+---------------+
+| Explorer | Rooms          |                                | Reading lamp  |
+| Lamps    |                |                                |               |
+| Flows    |  All rooms     |                                |  On      [x]  |
+|          |  Living room   |   The content of the view      |  Brightness   |
+|          |  Kitchen       |                                |  ----o-----   |
+|          |                |                                |               |
+| Admin  2 |                |                                |               |
+|    <<    |                |                                |               |
++----------+----------------+--------------------------------+---------------+
+| * Connected   Home Assistant: 812 W   4 lamps on               All rooms   |
++----------------------------------------------------------------------------+
 ```
+
+The top bar has the logo, and the title and toolbar of the open view. Below it are the navigation column, the left panel, the content and the right panel. The footer shows the connection, what plugins always show, and what the open view shows. `<<` hides the names in the navigation, so that only the icons are left.
 
 ## Decided by the owner
 
@@ -41,6 +41,10 @@ The main frame is what is always on the page, whichever plugin is shown. Plugins
 - **F1 provides a small set of its own components and a common look**, as a part of the SDK. A plugin is free to make a UI that looks entirely different.
 - **The page with the lamps becomes a plugin** of its own.
 - **The UI of a plugin is trusted.** It has the same rights as the browser it runs in, so in the browser of an administrator it could approve a client. Accepted for now. It must be reconsidered before plugins from strangers are installed.
+- **The top bar and the navigation are those of version B, and the panels are flat**, not cards. A button hides the names in the navigation, to make it narrower.
+- **The navigation is in alphabetical order**, with Admin at the bottom. The user can change the order later, when there are enough plugins to need it.
+- **Each browser remembers** the last view and the size of the panels for each view. What is selected is a part of the web address, so that a link can open a certain lamp.
+- **Withdrawing an approval** disconnects the client at once and forgets it. It has to ask again like a new one. An installed plugin cannot be withdrawn.
 - **An administrator can make another client an administrator**, when approving it or later, and can take it away again. The last administrator cannot be removed from the page. The administrator code remains the way back in.
 
 ## Three templates
@@ -84,14 +88,15 @@ Components are needed only for what plain elements cannot do.
 
 ## What the prototype showed
 
-The code is on the branch `prototype/main-frame`, in `prototypes/main-frame`. Five made-up plugins, built separately, were shown in two versions of the frame:
+The code is on the branch `prototype/main-frame`, in `prototypes/main-frame`. Five made-up plugins, built separately, were shown in three versions of the frame:
 
 - **A, docked panels:** an icon column, and panels with the full height that touch each other.
 - **B, top bar and cards:** one bar across the page, icons with their names, and panels as separate cards.
+- **C, top bar and flat panels:** made from what the owner liked in A and B.
 
 | Tried in Edge | Result |
 | --- | --- |
-| The same plugins in both versions | Works, without changing a plugin |
+| The same plugins in all versions | Works, without changing a plugin |
 | Resizing and collapsing panels, and remembering the size while other views are open | Works |
 | The common look in slots, changed by a plugin, and left by a plugin | Works |
 | A careless `button { ... }` in one plugin | Changes the buttons of another plugin without `@scope`, and does not with it |
@@ -101,6 +106,15 @@ The code is on the branch `prototype/main-frame`, in `prototypes/main-frame`. Fi
 
 ## Still open
 
-- Which of the two versions to build
-- The order of the entries in the navigation, and what is shown first
-- What is remembered when a view is closed or the page is reloaded, such as the size of the panels and what was selected
+- **Whether version C is right.** The drawing above shows it.
+- **Disabling clients and plugins.** The owner wants it if it fits the design, and it does. Proposed:
+
+| | Disable | Withdraw |
+| --- | --- | --- |
+| Can be undone | Yes, with one click | No, the client must ask again |
+| An approved client | Is disconnected and keeps its approval. When it connects again, it waits as a new client does, and is let in at once when it is enabled | Is disconnected and forgotten |
+| A plugin | Its process is stopped and not started again, also after a restart of F1. Its views and status disappear from the page | Not possible, since installing it is its approval |
+| The objects | Are offline, and removed after five minutes unless they are persistent | Are removed at once |
+| What users have configured | Is kept | Is kept |
+
+  The last enabled administrator and the admin plugin cannot be disabled from the page, so that nobody locks themselves out. The waiting screen must say that the client is disabled, and not ask for an approval.

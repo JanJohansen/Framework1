@@ -1,9 +1,13 @@
-import { applyPatch, F1Error, ownerOf, parseAddress, readPath, type LiveObject, type ObjectChange } from "@f1/protocol";
+import { applyPatch, F1Error, isRecord, ownerOf, parseAddress, readPath, type LiveObject, type ObjectChange, type PlainRecord } from "@f1/protocol";
 import { changedParts, replacingPatch } from "./changes.ts";
+import { readOwnerParts, refuseUnbuiltParts } from "./owner-parts.ts";
+import { withTimestamps } from "./timestamps.ts";
 
 export interface Write {
   id: string;
   data: unknown;
+  /** The name of the client that asks for the change. */
+  from: string;
 }
 
 /**
@@ -22,29 +26,43 @@ export interface CoreDb {
 export function createCoreDb(): CoreDb {
   const objects = new Map<string, LiveObject>();
 
-  function store(id: string, patch: unknown): ObjectChange[] {
-    const data = changedParts(objects.get(id), patch) as ObjectChange["data"] | undefined;
+  function store(id: string, patch: PlainRecord | null): ObjectChange[] {
+    const current = objects.get(id);
+    if (isRecord(patch?.outputs)) {
+      patch = { ...patch, outputs: withTimestamps(current?.outputs ?? {}, patch.outputs, Date.now()) };
+    }
+    const data = changedParts(current, patch) as ObjectChange["data"] | undefined;
     if (data === undefined) return [];
     if (data === null) objects.delete(id);
-    else objects.set(id, applyPatch(objects.get(id), data) as LiveObject);
+    else objects.set(id, applyPatch(current, data) as LiveObject);
     return [{ id, data }];
   }
 
   return {
     async get(address) {
       const { id, path } = parseAddress(address);
+      if (ownerOf(id) === "IDX") throw new F1Error("invalid", "Live queries are not built yet");
       return readPath(objects.get(id), path);
     },
 
-    async set({ id, data }) {
-      const object = applyPatch({ id, owner: ownerOf(id), online: true, outputs: { error: { value: [] } } }, data) as LiveObject;
-      for (const output of Object.values(object.outputs)) output.ts = Date.now();
-      return store(id, replacingPatch(objects.get(id), object));
+    async set({ id, data, from }) {
+      refuseUnbuiltParts(data);
+      requireOwner(id, from);
+      const parts = readOwnerParts(id, data);
+      if (!parts.type) throw new F1Error("invalid", `"${id}" must have at least one type`);
+      const empty = { id, owner: from, online: true, outputs: { error: { value: [] } } };
+      return store(id, replacingPatch(objects.get(id), applyPatch(empty, parts)) as PlainRecord);
     },
 
-    async patch({ id, data }) {
+    async patch({ id, data, from }) {
       if (!objects.has(id)) throw new F1Error("not-found", `"${id}" does not exist`);
-      return store(id, data);
+      refuseUnbuiltParts(data);
+      requireOwner(id, from);
+      return store(id, data === null ? null : readOwnerParts(id, data));
     },
   };
+}
+
+function requireOwner(id: string, client: string): void {
+  if (client !== ownerOf(id)) throw new F1Error("not-allowed", `Only "${ownerOf(id)}" can change "${id}"`);
 }

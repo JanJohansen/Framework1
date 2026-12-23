@@ -1,0 +1,61 @@
+import { F1Error, isRecord, type PlainRecord } from "@f1/protocol";
+
+const notBuilt = ["definition", "persist", "inputs", "config", "userTags", "recording"];
+const decidedByFramework = ["owner", "online"];
+
+const ownerParts: Record<string, { isValid(value: unknown): boolean; form: string }> = {
+  type: { isValid: (value) => isTextList(value) && value.length > 0, form: "a list with at least one type name" },
+  name: { isValid: isRemovableText, form: "a text" },
+  description: { isValid: isRemovableText, form: "a text" },
+  tags: {
+    isValid: (value) => value === null || (isRecord(value) && Object.values(value).every((texts) => texts === null || isTextList(texts))),
+    form: "a list of texts for each tag",
+  },
+  outputs: { isValid: isOutputs, form: "an object for each output, with a number as ts" },
+};
+
+export function refuseUnbuiltParts(data: unknown): void {
+  if (!isRecord(data)) return;
+  const part = notBuilt.find((name) => Object.hasOwn(data, name));
+  if (part) throw new F1Error("invalid", `"${part}" is not built yet`);
+}
+
+/** Checks what an owner has sent, and leaves out the parts that nobody knows. */
+export function readOwnerParts(id: string, data: unknown): PlainRecord {
+  if (!isRecord(data)) throw new F1Error("invalid", `The data of "${id}" must be an object`);
+  const decided = decidedByFramework.find((name) => Object.hasOwn(data, name));
+  if (decided) throw new F1Error("not-allowed", `"${decided}" of "${id}" is decided by Framework1`);
+
+  const parts: PlainRecord = {};
+  for (const [name, { isValid, form }] of Object.entries(ownerParts)) {
+    if (!Object.hasOwn(data, name)) continue;
+    if (!isValid(data[name])) throw new F1Error("invalid", `"${name}" of "${id}" must be ${form}`);
+    parts[name] = data[name];
+  }
+  if (!hasValidError(parts.outputs)) {
+    throw new F1Error("invalid", `The output "error" of "${id}" must have a list of texts as its value, and cannot be removed`);
+  }
+  return parts;
+}
+
+function isTextList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((text) => typeof text === "string");
+}
+
+function isRemovableText(value: unknown): boolean {
+  return value === null || typeof value === "string";
+}
+
+function isOutputs(value: unknown): boolean {
+  return isRecord(value) && Object.values(value).every((output) => output === null || isOutput(output));
+}
+
+function isOutput(output: unknown): boolean {
+  return isRecord(output) && (output.ts === undefined || Number.isFinite(output.ts));
+}
+
+function hasValidError(outputs: unknown): boolean {
+  if (!isRecord(outputs) || !Object.hasOwn(outputs, "error")) return true;
+  const { error } = outputs;
+  return isRecord(error) && (!Object.hasOwn(error, "value") || isTextList(error.value));
+}

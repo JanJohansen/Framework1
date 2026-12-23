@@ -1,6 +1,6 @@
 # Core DB design
 
-Status: draft for approval, 2026-12-23. Nothing here is implemented. Everything is agreed except one detail: whether the name of an [index object](#queries-and-index-objects) begins with `IDX/` or `IDX:`.
+Status: approved by the project owner, 2026-12-23. Nothing here is implemented.
 
 The Core DB is the live store of everything that exists in a Framework1 installation. It knows every live object, finds objects by type and tag, holds the latest values, saves what must survive a restart, and records history. Terms are defined in the [glossary](../GLOSSARY.md), and the [architecture document](architecture.md) describes the system around it.
 
@@ -46,7 +46,7 @@ An object ID is the name of the owner, `/`, and any text the owner chooses, such
 - The hub finds the owner from the ID, even before the owner has started. Everyone else treats the ID as one text.
 - A name can be used by one client at a time, except that a plugin in development takes the place of the installed one.
 - The text can contain more slashes. A gateway to another installation can later own IDs such as `gateway/hue/lamp-3`.
-- An object cannot move to another owner and keep its ID.
+- An object cannot move to another owner and keep its ID ([ADR 0004](adr/0004-object-ids-contain-their-owner.md)).
 
 ### Addresses
 
@@ -60,9 +60,8 @@ An address is an ID, or an ID followed by a colon and a path to one part of the 
 | `hue/lamp-3:config` | All its configuration |
 | `type/lamp@1` | The object that describes the type `lamp@1` |
 | `IDX/type=lamp@1` | An [index object](#queries-and-index-objects) |
-| `IDX/type=lamp@1:outputs.on` | That output on every match |
 
-An ID cannot contain a colon, so the first colon always starts the path. An owner whose own IDs contain colons, such as the network address `00:17:88`, replaces them, for example with `-`.
+The path always leads to a part of the object before the colon. An ID cannot contain a colon, so the first one always starts the path. An owner whose own IDs contain colons, such as the network address `00:17:88`, replaces them, for example with `-`.
 
 ### Types
 
@@ -131,7 +130,7 @@ A query filters on ID, type, tag, owner, and online or offline.
 - `lamp` finds every version of the type, and `lamp@1` only that one.
 - A condition on a tag searches both `tags` and `userTags`.
 
-Each open query is an **index object** with a name made from its conditions, such as `IDX/type=lamp@1`. It has one property for each match, named after the ID. The name begins with `IDX/` and not `IDX:`, so that it follows the same rule as every other ID. *(To confirm)*
+Each open query is an **index object** with a name made from its conditions, such as `IDX/type=lamp@1`. It has one property for each match, named after the ID. The name begins with `IDX/` and not `IDX:`, so that it follows the same rule as every other ID.
 
 - Each match contains the basic information: ID, types, name, tags, user's tags, owner, and whether it is online. Everything else is subscribed to separately, which the client library can do for all matches in one message.
 - A new match is a patch that adds a property, and a lost match sets it to `null`. Queries and objects therefore use the same messages.

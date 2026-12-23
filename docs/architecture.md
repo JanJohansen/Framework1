@@ -79,12 +79,12 @@ A browser and a plugin process are both **clients**. They use the same client li
 
 **Proposed.**
 
-- **Owner.** The client that announced the object. The hub knows this from the connection, so it is never sent. Only the owner publishes the object's outputs.
-- **ID.** Agreed: the name of the owner, `/`, and any text the owner chooses, which can be a UID. It is unique within one installation and stays the same after a restart. The owner can be found from the ID even before it has started. Only the hub looks inside an ID, and everyone else treats it as one text. The cost is that an object cannot move to another owner and keep its ID. The text can contain more slashes, so a gateway to another installation could later offer `gateway/hue/lamp-3`.
+- **Owner.** Agreed: the client whose name the ID begins with. Only the owner changes the object's outputs.
+- **ID.** Agreed: the name of the owner, `/`, and any text the owner chooses. See [IDs](core-db.md#ids) and [ADR 0004](adr/0004-object-ids-contain-their-owner.md).
 - **Location.** This could mean two things, and they should stay separate:
   - *Where it is physically*, such as a room. Start with tags. Add a place hierarchy (house, floor, room) only when a feature needs it.
   - *Where it runs*, meaning host and process. This belongs to the owning client, so it can be looked up instead of repeated on every object.
-- **Tags from two sources.** A plugin announces a lamp, then a user tags it "living room". When the plugin restarts and announces the lamp again, the user's tag must survive. Tags set by the owner and tags set by users therefore need to be stored separately and merged on read.
+- **Tags from two sources.** A plugin announces a lamp, then a user tags it "living room". When the plugin restarts and announces the lamp again, the user's tag must survive. Agreed: the two are kept apart as `tags` and `userTags`, and queries search both.
 
 ### Configuration
 
@@ -98,7 +98,7 @@ Users configure an object in its `config` section, and the Core DB keeps it. See
 
 **Proposed.**
 
-- **From the project owner: a type is an object too.** `lamp@1` is an object with the type `type@1`, and a lamp refers to it by name. No separate operation is needed to register a type, and the Explorer can show them all. The ports are under `definition`, since the type itself has no ports. Type objects are persistent, so that a lamp can be understood while its plugin is offline.
+- **From the project owner: a type is an object too.** `lamp@1` is described by the object `type/lamp@1`, which has the type `type@1`, and a lamp refers to it by name. No separate operation is needed to register a type, and the Explorer can show them all. The ports are under `definition`, since the type itself has no ports. Type objects are persistent, so that a lamp can be understood while its plugin is offline.
 - **A type describes ports.**
 - **An object may add its own ports.** A script needs this, since every script can have different ones.
 - **`type` is an ordered list, not a hierarchy.** An object with `["device@1", "lamp@1"]` has the ports of both. The order matters only for the UI (see [User interface](#user-interface)).
@@ -251,9 +251,19 @@ This assumes that `log` is not recorded. If it is, the Core DB is one more subsc
 - After subscribing, updates carry a short number instead of the full object ID and port name.
 - A version number and credentials in the first message, even if the first implementation accepts everyone.
 
-The message groups needed are: connect, register type, announce or withdraw object, query, subscribe (optionally with history) or cancel, publish, call and reply, and open or close stream.
+The messages carry the operations of the [Core DB design](core-db.md#operations), together with connecting, cancelling a subscription, replies, and opening and closing streams.
 
-**"Via a central hub, but only where needed"** means that data is sent only when someone subscribes. It does not mean that clients bypass the hub. Two clients that are both connected to the server have no connection to each other, so stream data passes through the server too, without touching the Core DB. The hub sets up every stream, which also makes it visible in the architecture view. Direct connections between clients may be considered later.
+Points for step 3:
+
+- What the first messages contain, including [everything saved under the client's name](core-db.md#from-start-to-announced-objects).
+- The exact form of each message, and which ones get a reply.
+- How a client continues after its connection was lost, without missing or repeating anything.
+- How a slow receiver is handled for values, events and streams.
+- How [links](#linking-ports) are stored and carried out (questions 2 and 15).
+- How a receiver chooses the format of an audio or video stream.
+- How the protocol gets new versions while old plugins keep working.
+
+**"Via a central hub, but only where needed"** means that clients receive only what they subscribe to. It does not mean that clients bypass the hub. Two clients that are both connected to the server have no connection to each other, so stream data passes through the server too, without touching the Core DB. The hub sets up every stream, which also makes it visible in the architecture view. Direct connections between clients may be considered later.
 
 ## Plugins
 
@@ -553,7 +563,7 @@ The function `defineType` is only an example. Before anything is published for o
 
 Each step ends with something agreed or something that runs.
 
-**Current step: 2.** The [Core DB design](core-db.md) is written and waits for approval. One detail in it must be confirmed. After that, `design/core-db` is merged and step 3 begins.
+**Current step: 3.** Steps 1 and 2 are finished, and the [Core DB design](core-db.md) is approved. The next session starts with the protocol, using [Subscriptions and fan-out](#subscriptions-and-fan-out), [Network protocol](#network-protocol) and the open questions for step 3. Investigations [6 and 7](investigations.md) are needed before the protocol is agreed.
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, on-demand values, configuration and history. Result: a design document.
@@ -567,7 +577,7 @@ Each step ends with something agreed or something that runs.
 
 ## Open questions
 
-Questions for step 2 come first in the next session. The others wait for their step.
+Questions for step 3 come first in the next session. The others wait for their step.
 
 | # | Question | Blocks step | Suggested answer |
 | --- | --- | --- | --- |

@@ -35,6 +35,10 @@ Three goals drive the design:
 - As much as possible is a plugin, including the flow editor and the Explorer. A plugin can be developed and tested completely on its own.
 - Stream data passes through the server but not through the Core DB. Direct connections between clients are a separate, later discussion.
 - The first use is a personal home system: under 1,000 objects, under 1,000 updates per second in total, and 1 to 100 streams. The design must be able to grow into something much larger, such as an industrial automation platform.
+- Messages are JSON over WebSocket with full addresses, and a client that has lost its connection starts again from the beginning.
+- Every client must be approved by a user, from the first version.
+- Links are objects, and the hub carries the data across all of them ([ADR 0005](adr/0005-links-are-objects-carried-by-the-hub.md)).
+- There is one server for now.
 - The core runs on Bun for now. A later version may be written in Rust.
 
 ## Overview
@@ -543,7 +547,12 @@ The function `defineType` is only an example. Before anything is published for o
 
 Each step ends with something agreed or something that runs.
 
-**Current step: 3.** Steps 1 and 2 are finished, and the [Core DB design](core-db.md) is approved. The [protocol design](protocol.md) is written and waits for approval. Investigations [6 and 7](investigations.md) are finished: see [plugin processes and messages](research/plugin-processes-and-messages.md) and [small devices](research/small-devices.md).
+**Current step: 4.** Steps 1 to 3 are finished, and the [Core DB design](core-db.md) and the [protocol design](protocol.md) are approved. Before anything is built, the next session settles:
+
+1. **How Home Assistant's data becomes objects** ([investigation 9](investigations.md)): research first, then a trial against the real server, reading only. The trial needs the address of the server and an access token in `.env`, which the owner provides.
+2. **The first part of the framework SDK** ([question 1](#open-questions)): connecting, defining types, owning objects, subscribing, and a small hub for tests. The result is a design document.
+
+Then the step continues as a [building step](workflow.md#a-building-step), with a spec and tickets. The admin plugin comes in step 5, so until then a browser is approved with the [administrator code](protocol.md#who-may-connect).
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, on-demand values, configuration and history. Result: a design document.

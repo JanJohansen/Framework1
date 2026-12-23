@@ -1,6 +1,6 @@
 # Protocol and subscriptions design
 
-Status: complete draft, 2026-12-23, waiting for approval by the project owner. Nothing here is implemented.
+Status: approved by the project owner, 2026-12-23. Nothing here is implemented.
 
 The protocol is how any client talks to the hub: a browser, a plugin server or a small device. It carries the operations of the [Core DB design](core-db.md#operations). Terms are defined in the [glossary](../GLOSSARY.md). The facts behind it are in [plugin processes and messages](research/plugin-processes-and-messages.md) and [small devices](research/small-devices.md).
 

@@ -88,3 +88,13 @@ Suggest these when they fit, but start them only after the user says yes or asks
 | `wayfinder` | Maps work too big for one session as decision tickets |
 
 When you add, rename or remove a skill, update these tables.
+
+## Agent skills
+
+### Issue tracker
+
+Specs and tickets are GitHub issues in the private repo, and a ticket is a sub-issue of its spec. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single context: one `GLOSSARY.md` in the root and one `docs/adr/`. See `docs/agents/domain.md`.

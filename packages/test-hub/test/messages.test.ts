@@ -78,12 +78,12 @@ test("unknown fields are ignored, in messages and in objects", async () => {
   const client = await openRawClient(hub.url);
   client.send({ op: "hello", protocol: [1], name: "hue", colour: "red" });
   await client.next();
-  client.send({ op: "set", address: "hue/lamp-3", urgent: true, data: { type: ["lamp@1"], colour: "red" } });
+  client.send({ op: "set", address: "hue/lamp-3", urgent: true, data: { type: ["lamp@1"], colour: "red", outputs: { on: { value: true, colour: "red" } } } });
   client.send({ op: "get", request: 1, address: "hue/lamp-3", urgent: true });
 
   const reply = (await client.next()) as { data: object };
   expect(reply.data).toMatchObject({ id: "hue/lamp-3", type: ["lamp@1"] });
-  expect(reply.data).not.toHaveProperty("colour");
+  expect(JSON.stringify(reply.data)).not.toContain("colour");
 });
 
 test("a client that knows newer versions too gets one that both know", async () => {
@@ -139,6 +139,7 @@ test("an operation that is not built yet gives invalid, with a text that says so
     { op: "get", address: "hue/lamp-3:outputs.on", history: { entries: 100 } },
     { op: "subscribe", address: "hue/lamp-3:outputs.on", history: { entries: 100 } },
     { op: "subscribe", address: "IDX/type=lamp@1" },
+    { op: "patch", address: "hue/lamp-3", data: { outputs: { on: { value: true, age: 5000 } } } },
   ];
   for (const message of unbuilt) {
     client.send({ ...message, request: 7 });
@@ -184,8 +185,12 @@ test("a message with the wrong form gives invalid, and the connection goes on", 
   expect(await client.next()).toEqual({ op: "reply", request: 8, data: null });
 });
 
-test("an author is told when a client is refused or cannot connect", async () => {
-  await expectError(hub.connect("hue/lamp"), "invalid");
+test("an author is told why a client is refused", async () => {
+  expect(await expectError(hub.connect("hue/lamp"), "invalid")).toContain("name");
+});
+
+test("an author is told when F1 cannot be reached", async () => {
+  await expectError(connect({ url: "not an address", name: "hue" }), "invalid");
 
   const stopped = await startTestHub();
   await stopped.stop();
@@ -198,4 +203,28 @@ test("an author who waits for an answer is told when the connection ends", async
   client.close();
   await expectError(answer, "offline");
   await expectError(client.get("hue/lamp-3"), "offline");
+});
+
+test("the SDK accepts several messages from the hub in one array", async () => {
+  const fakeHub = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: (request, server) => (server.upgrade(request) ? undefined : new Response()),
+    websocket: {
+      message(socket, text) {
+        const { op, request, address } = JSON.parse(String(text));
+        if (op === "hello") socket.send(JSON.stringify([{ op: "welcome", protocol: 1, time: 0 }]));
+        if (op === "subscribe") {
+          const change = { op: "patch", address: "hue/lamp-3", data: { name: "New" } };
+          socket.send(JSON.stringify([{ op: "reply", request, data: { id: address, name: "Old" } }, change]));
+        }
+      },
+    },
+  });
+  const client = await connect({ url: `ws://127.0.0.1:${fakeHub.port}`, name: "browser-1" });
+  const subscription = client.subscribe("hue/lamp-3");
+  await subscription.ready;
+  expect(subscription.data?.name).toBe("New");
+  client.close();
+  await fakeHub.stop(true);
 });

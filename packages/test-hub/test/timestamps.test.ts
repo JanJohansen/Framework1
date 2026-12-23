@@ -18,7 +18,7 @@ function temperature(): Promise<OutputState> {
   return plugin.get("garden/sensor:outputs.temperature") as Promise<OutputState>;
 }
 
-test("the server gives a value the time when it arrived", async () => {
+test("the server gives a value the timestamp of its arrival", async () => {
   const before = Date.now();
   const sensor = plugin.announce("sensor", { type: ["thermometer@1"], outputs: { temperature: { value: 20 } } });
   const announced = await temperature();
@@ -30,12 +30,12 @@ test("the server gives a value the time when it arrived", async () => {
   expect(patched.ts).toBeWithin(announced.ts! + 1, Date.now() + 1);
 });
 
-test("an output without a value has no time", async () => {
+test("an output without a value has no timestamp", async () => {
   plugin.announce("sensor", { type: ["thermometer@1"], outputs: { temperature: {} } });
   expect(await temperature()).toEqual({});
 });
 
-test("the owner can give the time itself", async () => {
+test("the owner can give the timestamp itself", async () => {
   const sensor = plugin.announce("sensor", { type: ["thermometer@1"], outputs: { temperature: { value: 20, ts: 1000 } } });
   expect(await temperature()).toEqual({ value: 20, ts: 1000 });
 
@@ -53,7 +53,7 @@ test("an older value does not replace a newer one", async () => {
   expect(await temperature()).toEqual({ value: 20, ts: 2000 });
 });
 
-test("a time in the future becomes the time of the server", async () => {
+test("a timestamp in the future is replaced by that of the server", async () => {
   const before = Date.now();
   plugin.announce("sensor", {
     type: ["thermometer@1"],
@@ -62,7 +62,7 @@ test("a time in the future becomes the time of the server", async () => {
   expect((await temperature()).ts).toBeWithin(before, Date.now() + 1);
 });
 
-test("a value that is removed leaves the time when it went away", async () => {
+test("a value that is removed leaves the timestamp of its removal", async () => {
   const sensor = plugin.announce("sensor", { type: ["thermometer@1"], outputs: { temperature: { value: 20, ts: 1000 } } });
 
   sensor.patch({ outputs: { temperature: { value: null, ts: 2000 } } });

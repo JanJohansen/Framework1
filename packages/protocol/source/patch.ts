@@ -13,7 +13,7 @@ export function applyPatch(data: unknown, patch: unknown): unknown {
   if (!isRecord(patch)) return patch;
   const result: PlainRecord = isRecord(data) ? { ...data } : {};
   for (const [key, change] of Object.entries(patch)) {
-    const value = applyPatch(Object.hasOwn(result, key) ? result[key] : undefined, change);
+    const value = applyPatch(readPath(result, [key]), change);
     if (value === undefined) delete result[key];
     else result[key] = value;
   }

@@ -1,6 +1,7 @@
 import { F1Error, isRecord, type PlainRecord } from "@f1/protocol";
 
 const notBuilt = ["definition", "persist", "inputs", "config", "userTags", "recording"];
+const outputFields = ["value", "ts", "onDemand"];
 const decidedByFramework = ["owner", "online"];
 
 const ownerParts: Record<string, { isValid(value: unknown): boolean; form: string }> = {
@@ -35,7 +36,19 @@ export function readOwnerParts(id: string, data: unknown): PlainRecord {
   if (!hasValidError(parts.outputs)) {
     throw new F1Error("invalid", `The output "error" of "${id}" must have a list of texts as its value, and cannot be removed`);
   }
+  if (isRecord(parts.outputs)) parts.outputs = withKnownFields(id, parts.outputs);
   return parts;
+}
+
+function withKnownFields(id: string, outputs: PlainRecord): PlainRecord {
+  const known: PlainRecord = {};
+  for (const [name, output] of Object.entries(outputs)) {
+    if (isRecord(output) && Object.hasOwn(output, "age")) {
+      throw new F1Error("invalid", `"age", on the output "${name}" of "${id}", is not built yet`);
+    }
+    known[name] = isRecord(output) ? Object.fromEntries(Object.entries(output).filter(([field]) => outputFields.includes(field))) : output;
+  }
+  return known;
 }
 
 function isTextList(value: unknown): value is string[] {

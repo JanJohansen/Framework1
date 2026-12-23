@@ -1,4 +1,4 @@
-import { F1Error, protocolVersions, type ClientMessage, type HubMessage } from "@f1/protocol";
+import { F1Error, protocolVersions, type ClientMessage, type ErrorData, type HubMessage } from "@f1/protocol";
 
 type Unnumbered<Message> = Message extends { request?: number } ? Omit<Message, "request"> : never;
 export type Request = Unnumbered<ClientMessage>;
@@ -31,8 +31,8 @@ export interface ConnectionEvents {
 }
 
 /** Finished when the hub has welcomed the client. */
-export function openConnection(url: string, name: string, events: ConnectionEvents): Promise<Connection> {
-  const socket = new WebSocket(url);
+export async function openConnection(url: string, name: string, events: ConnectionEvents): Promise<Connection> {
+  const socket = openSocket(url);
   const welcomed = Promise.withResolvers<Connection>();
   const requests = new Map<number, ReplyHandler>();
   let lastRequest = 0;
@@ -54,7 +54,10 @@ export function openConnection(url: string, name: string, events: ConnectionEven
   };
 
   socket.onopen = () => connection.send({ op: "hello", protocol: protocolVersions, name });
-  socket.onmessage = (event) => receive(JSON.parse(event.data) as HubMessage);
+  socket.onmessage = (event) => {
+    const received = JSON.parse(event.data) as HubMessage | HubMessage[];
+    for (const message of Array.isArray(received) ? received : [received]) receive(message);
+  };
   socket.onclose = () => {
     welcomed.reject(new F1Error("offline", `Could not connect to ${url}`));
     for (const handler of requests.values()) handler.reject(connectionEnded());
@@ -69,14 +72,14 @@ export function openConnection(url: string, name: string, events: ConnectionEven
       case "reply": {
         const handler = requests.get(message.request);
         requests.delete(message.request);
-        if ("error" in message) return handler?.reject(new F1Error(message.error.code, message.error.message));
+        if ("error" in message) return handler?.reject(toF1Error(message.error));
         return handler?.resolve(message.data);
       }
       case "patch":
         return events.onPatch(message.address, message.data);
       case "error": {
         const { about, address } = message;
-        const error = new F1Error(message.error.code, message.error.message);
+        const error = toF1Error(message.error);
         if (!isWelcomed) return welcomed.reject(error);
         return events.onError(error, { about, address });
       }
@@ -84,6 +87,18 @@ export function openConnection(url: string, name: string, events: ConnectionEven
   }
 
   return welcomed.promise;
+}
+
+function openSocket(url: string): WebSocket {
+  try {
+    return new WebSocket(url);
+  } catch {
+    throw new F1Error("invalid", `"${url}" is not the address of a hub. It looks like "ws://localhost:1234"`);
+  }
+}
+
+function toF1Error({ code, message }: ErrorData): F1Error {
+  return new F1Error(code, message);
 }
 
 function connectionEnded(): F1Error {

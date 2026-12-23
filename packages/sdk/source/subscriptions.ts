@@ -1,8 +1,8 @@
-import { applyPatch, parseAddress, readPath, type F1Error } from "@f1/protocol";
+import { applyPatch, isRecord, parseAddress, readPath, type F1Error } from "@f1/protocol";
 import type { ReplyHandler } from "./connection.ts";
 
 export interface Subscription<Data> {
-  /** Always the latest. `undefined` until it has arrived, and while it does not exist. */
+  /** Always the latest, until it is cancelled. `undefined` until it has arrived, and while it does not exist. */
   readonly data: Data | undefined;
   /** Waits for the first answer, also if the answer is that there is nothing yet. */
   readonly ready: Promise<void>;
@@ -17,7 +17,14 @@ interface SharedSubscription {
   data: unknown;
   answered: boolean;
   ready: PromiseWithResolvers<void>;
-  users: Set<{ listeners: ((data: unknown) => void)[] }>;
+  subscribers: Set<Subscriber>;
+}
+
+/** One call of `subscribe`. */
+interface Subscriber {
+  data: unknown;
+  listeners: ((data: unknown) => void)[];
+  waitsForReady: boolean;
 }
 
 /** The parts of one object that have arrived, and the addresses that lead into it. */
@@ -40,11 +47,21 @@ export interface Subscriptions {
 export function createSubscriptions(host: SubscriptionHost): Subscriptions {
   const objects = new Map<string, ObservedObject>();
 
-  function update(shared: SharedSubscription, data: unknown) {
-    if (shared.data === data) return;
-    shared.data = data;
-    for (const user of [...shared.users]) {
-      for (const listener of user.listeners) listener(data);
+  /** Everybody gets the new data before the first listener is called, since a listener can do anything. */
+  function update(changed: { shared: SharedSubscription; data: unknown }[]) {
+    const toTell: { shared: SharedSubscription; subscriber: Subscriber }[] = [];
+    for (const { shared, data } of changed) {
+      const isSame = isSameData(shared.data, data);
+      shared.data = data;
+      for (const subscriber of shared.subscribers) {
+        subscriber.data = data;
+        if (!isSame) toTell.push({ shared, subscriber });
+      }
+    }
+    for (const { shared, subscriber } of toTell) {
+      for (const listener of subscriber.listeners) {
+        if (shared.subscribers.has(subscriber)) callListener(listener, subscriber.data);
+      }
     }
   }
 
@@ -59,9 +76,9 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
       data: undefined,
       answered: false,
       ready: Promise.withResolvers(),
-      users: new Set(),
+      subscribers: new Set(),
     };
-    // An author who does not wait for `ready` hears about errors in another way, so they are never unhandled.
+    // Those who do not wait for `ready` hear about a refusal through reportRefused.
     shared.ready.promise.catch(() => {});
     object.shared.set(address, shared);
     host.requestSubscribe(address, {
@@ -69,14 +86,15 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
         if (object.shared.get(address) === shared) {
           object.data = replacePart(object.data, path, data);
           shared.answered = true;
-          update(shared, readPath(object.data, path));
+          update([{ shared, data: readPath(object.data, path) }]);
         }
         shared.ready.resolve();
       },
       reject(error) {
         if (object.shared.get(address) === shared) forget(address, id);
         shared.ready.reject(error);
-        host.reportRefused(address, error);
+        const everybodyWaits = [...shared.subscribers].every((subscriber) => subscriber.waitsForReady);
+        if (!everybodyWaits) host.reportRefused(address, error);
       },
     });
     return shared;
@@ -92,19 +110,22 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
     subscribe(address) {
       const { id, path } = parseAddress(address);
       const shared = share(address, id, path);
-      const user = { listeners: [] as ((data: unknown) => void)[] };
-      shared.users.add(user);
+      const subscriber: Subscriber = { data: shared.data, listeners: [], waitsForReady: false };
+      shared.subscribers.add(subscriber);
 
       return {
         get data() {
-          return shared.data;
+          return subscriber.data;
         },
-        ready: shared.ready.promise,
+        get ready() {
+          subscriber.waitsForReady = true;
+          return shared.ready.promise.then();
+        },
         onChange(listener) {
-          user.listeners.push(listener);
+          subscriber.listeners.push(listener);
         },
         cancel() {
-          if (!shared.users.delete(user) || shared.users.size > 0) return;
+          if (!shared.subscribers.delete(subscriber) || shared.subscribers.size > 0) return;
           if (objects.get(id)?.shared.get(address) !== shared) return;
           forget(address, id);
           host.sendUnsubscribe(address);
@@ -116,11 +137,30 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
       const object = objects.get(id);
       if (!object) return;
       object.data = applyPatch(object.data, patch);
-      for (const shared of [...object.shared.values()]) {
-        if (shared.answered) update(shared, readPath(object.data, shared.path));
-      }
+      const answered = [...object.shared.values()].filter((shared) => shared.answered);
+      update(answered.map((shared) => ({ shared, data: readPath(object.data, shared.path) })));
     },
   };
+}
+
+/** A mistake in one listener must not keep the change from the others. */
+function callListener(listener: (data: unknown) => void, data: unknown) {
+  try {
+    listener(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+/** Fast for data that a patch has left alone, because that is still the same object. */
+function isSameData(first: unknown, second: unknown): boolean {
+  if (first === second) return true;
+  if (Array.isArray(first) && Array.isArray(second)) {
+    return first.length === second.length && first.every((item, index) => isSameData(item, second[index]));
+  }
+  if (!isRecord(first) || !isRecord(second)) return false;
+  const keys = Object.keys(first);
+  return keys.length === Object.keys(second).length && keys.every((key) => Object.hasOwn(second, key) && isSameData(first[key], second[key]));
 }
 
 function replacePart(data: unknown, path: string[], part: unknown): unknown {

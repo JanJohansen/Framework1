@@ -122,7 +122,7 @@ f1.emit("hue/lamp-3:outputs.switched", { by: "wall button" }, { age: 5000 });
 - A sensor that has been asleep sends one patch for each measurement.
 - A value older than the latest one is recorded in the history, but does not replace the current value.
 - A timestamp in the future is replaced by the time of the server.
-- A value without a time from the owner always replaces the current one, also if the clock of the server has been set back.
+- A value without a timestamp from the owner always replaces the current one, also if the clock of the server has been set back.
 - When a value is removed, `ts` stays and says when it went away. An older value that arrives late then does not bring it back.
 
 ## Queries and index objects

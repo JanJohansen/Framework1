@@ -16,7 +16,6 @@ export interface LiveObject {
   outputs: Record<string, OutputState>;
 }
 
-/** What an owner says about its object. */
 export interface AnnouncedObject {
   type: string[];
   name?: string;

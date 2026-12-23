@@ -1,4 +1,4 @@
-import { applyPatch, isRecord, type PlainRecord } from "@f1/protocol";
+import { applyPatch, isRecord, readPath, type PlainRecord } from "@f1/protocol";
 
 /** The parts of the patch that would change the data, or `undefined` if none would. */
 export function changedParts(data: unknown, patch: unknown): unknown {
@@ -7,7 +7,7 @@ export function changedParts(data: unknown, patch: unknown): unknown {
   if (!isRecord(data)) return applyPatch(undefined, patch);
   const changes: PlainRecord = {};
   for (const [key, change] of Object.entries(patch)) {
-    const changed = changedParts(Object.hasOwn(data, key) ? data[key] : undefined, change);
+    const changed = changedParts(readPath(data, [key]), change);
     if (changed !== undefined) changes[key] = changed;
   }
   return Object.keys(changes).length > 0 ? changes : undefined;
@@ -19,7 +19,7 @@ export function replacingPatch(data: unknown, replacement: unknown): unknown {
   const patch: PlainRecord = {};
   for (const key of Object.keys(data)) patch[key] = null;
   for (const [key, value] of Object.entries(replacement)) {
-    patch[key] = replacingPatch(Object.hasOwn(data, key) ? data[key] : undefined, value);
+    patch[key] = replacingPatch(readPath(data, [key]), value);
   }
   return patch;
 }

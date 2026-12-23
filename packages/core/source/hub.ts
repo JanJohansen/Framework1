@@ -39,7 +39,8 @@ export function startHub({ coreDb, hostname, port }: HubOptions): Hub {
   // that comes between reading the object and registering the subscription.
   let work = Promise.resolve();
   function inOrder(step: () => void | Promise<void>) {
-    work = work.then(step);
+    // A failure here must not stop the messages after it.
+    work = work.then(step).catch(console.error);
   }
 
   const server = Bun.serve<Connection>({
@@ -100,15 +101,14 @@ export function startHub({ coreDb, hostname, port }: HubOptions): Hub {
   async function handle(socket: Socket, client: string, received: unknown) {
     try {
       const message = readMessage(received);
-      const data = await carryOut(socket, client, message);
+      const data = await dataForReply(socket, client, message);
       if ("request" in message && message.request !== undefined) send(socket, { op: "reply", request: message.request, data });
     } catch (error) {
       sendError(socket, received, error);
     }
   }
 
-  /** Returns the data for the reply. */
-  async function carryOut(socket: Socket, client: string, message: ClientMessage): Promise<unknown> {
+  async function dataForReply(socket: Socket, client: string, message: ClientMessage): Promise<unknown> {
     switch (message.op) {
       case "hello":
         throw new F1Error("invalid", "The client has already said hello");

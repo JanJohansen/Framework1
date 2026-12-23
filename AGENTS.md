@@ -50,7 +50,7 @@ Before implementing a new package, protocol or public interface, agree on the de
 ### Test-first
 
 - Start every feature and bug fix with a failing test, then make it pass. Run tests with `bun test`, and the type check with `bun run check`.
-- Tests are in a `test` folder next to the package's `source` folder. The protocol, the hub, the Core DB and the SDK are tested together, in `packages/test-hub/test`.
+- Tests are in a `test` folder next to the package's `src` folder. The protocol, the hub, the Core DB and the SDK are tested together, in `packages/test-hub/test`.
 - Work is done when the tests and the type check pass. If you could not run them, say so.
 
 ## Skills

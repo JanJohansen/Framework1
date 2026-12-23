@@ -16,5 +16,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["packages/*/source", "packages/*/test"]
+  "include": ["packages/*/src", "packages/*/test"]
 }

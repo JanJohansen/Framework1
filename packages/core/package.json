@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": "./source/index.ts",
+  "exports": "./src/index.ts",
   "dependencies": {
     "@f1/core-db": "workspace:*",
     "@f1/protocol": "workspace:*"

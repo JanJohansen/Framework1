@@ -500,7 +500,7 @@ What the drawings show:
 - Plugins are developed independently and build on an SDK provided by Framework1. What the SDK contains is a discussion of its own.
 - The flow plugin is a plugin like any other, not a part of Framework1.
 - The first real plugin connects to the Home Assistant server that is already running, and exposes its entities as objects: 815 in the owner's home, and 146 devices. It only reads at first. Writing is turned on with a setting on the object that represents the plugin.
-- Tests are in a `test` folder next to the `source` folder.
+- Tests are in a `test` folder next to the `src` folder.
 - A plugin's tests can run alone. The tests of all plugins are run only when something shared has changed.
 
 ### Proposed folders
@@ -532,7 +532,7 @@ A plugin with every part looks like this. A plugin leaves out the folders it doe
 ```
 plugins/home-assistant/
   package.json
-  source/
+  src/
     types/          Object types and value types
     plugin-server/  Connects as a client and owns objects
     nodes/          Server code for each node

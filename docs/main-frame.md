@@ -6,7 +6,7 @@ The main frame is what is always on the page, whichever plugin is shown. Plugins
 
 ```
 +----------+-----------------------------------------------------------------+
-|   F1     | [<] Lamps                                    (toolbar)      [>] |
+|   F1     | [<] Lamps                          (toolbar)   [>]    (?) (o)   |
 +----------+----------------+--------------------------------+---------------+
 | Explorer | Rooms          |                                | Reading lamp  |
 | Lamps    |                |                                |               |
@@ -21,7 +21,7 @@ The main frame is what is always on the page, whichever plugin is shown. Plugins
 +----------------------------------------------------------------------------+
 ```
 
-The top bar has the logo, and the title and toolbar of the open view. Below it are the navigation column, the left panel, the content and the right panel. The footer shows the connection, what plugins always show, and what the open view shows. `<<` hides the names in the navigation, so that only the icons are left.
+The top bar has the logo, the title and toolbar of the open view, and the icons that plugins always show there, such as a search. Below it are the navigation column, the left panel, the content and the right panel. The footer shows the connection, what plugins always show, and what the open view shows. `<<` hides the names in the navigation, so that only the icons are left.
 
 ## Decided by the owner
 
@@ -41,21 +41,25 @@ The top bar has the logo, and the title and toolbar of the open view. Below it a
 - **F1 provides a small set of its own components and a common look**, as a part of the SDK. A plugin is free to make a UI that looks entirely different.
 - **The page with the lamps becomes a plugin** of its own.
 - **The UI of a plugin is trusted.** It has the same rights as the browser it runs in, so in the browser of an administrator it could approve a client. Accepted for now. It must be reconsidered before plugins from strangers are installed.
-- **The top bar and the navigation are those of version B, and the panels are flat**, not cards. A button hides the names in the navigation, to make it narrower.
+- **The top bar and the navigation have the names and the title as in version B, and the panels are flat**, not cards. A button hides the names in the navigation, to make it narrower.
+- **The colours are dark.** The top bar, the navigation and the footer are one connected area in the darkest colour, without lines between them. The view lies in it with rounded corners on the left. The panels and the content are a little lighter, and differ slightly from each other.
+- **A place in the top bar that is always there**, whichever view is open. Each plugin that uses it shows an icon. For the Explorer it is a search.
+- **Clients and plugins can be disabled**, with a switch in the admin plugin like the one for administrators.
 - **The navigation is in alphabetical order**, with Admin at the bottom. The user can change the order later, when there are enough plugins to need it.
 - **Each browser remembers** the last view and the size of the panels for each view. What is selected is a part of the web address, so that a link can open a certain lamp.
 - **Withdrawing an approval** disconnects the client at once and forgets it. It has to ask again like a new one. An installed plugin cannot be withdrawn.
 - **An administrator can make another client an administrator**, when approving it or later, and can take it away again. The last administrator cannot be removed from the page. The administrator code remains the way back in.
 
-## Three templates
+## Four templates
 
-A plugin fills up to three templates. It can leave out any of them, so a plugin without a view can still show something in the footer.
+A plugin fills up to four templates. It can leave out any of them, so a plugin without a view can still show something in the footer.
 
 | Template | Slots | Shown |
 | --- | --- | --- |
 | `f1.navigation@1` | `icon`, `badge` | Always |
 | `f1.view@1` | `left`, `toolbar`, the content, `right`, `footer` | While the view is open |
 | `f1.status@1` | The content | Always, in the footer |
+| `f1.tool@1` | `icon`, and the content of a small window | The icon always, in the top bar. The window when the icon is selected |
 
 ```vue
 <ViewTemplate title="Lamps" left-title="Rooms" :right-title="selected?.name">
@@ -88,16 +92,19 @@ Components are needed only for what plain elements cannot do.
 
 ## What the prototype showed
 
-The code is on the branch `prototype/main-frame`, in `prototypes/main-frame`. Five made-up plugins, built separately, were shown in three versions of the frame:
+The code is on the branch `prototype/main-frame`, in `prototypes/main-frame`. Five made-up plugins, built separately, were shown in four versions of the frame:
 
 - **A, docked panels:** an icon column, and panels with the full height that touch each other.
 - **B, top bar and cards:** one bar across the page, icons with their names, and panels as separate cards.
 - **C, top bar and flat panels:** made from what the owner liked in A and B.
+- **D, one dark frame:** made from what the owner said about C. It also has the icons in the top bar, and disabling.
 
 | Tried in Edge | Result |
 | --- | --- |
 | The same plugins in all versions | Works, without changing a plugin |
 | Resizing and collapsing panels, and remembering the size while other views are open | Works |
+| Searching from any view with an icon in the top bar, and opening what was found in the Explorer | Works, because what is selected is a part of the web address |
+| Quiet text on the dark colours | Its contrast is at least 6.0, and 4.5 is the usual minimum |
 | The common look in slots, changed by a plugin, and left by a plugin | Works |
 | A careless `button { ... }` in one plugin | Changes the buttons of another plugin without `@scope`, and does not with it |
 | Setting the font size on the root of the page | A mistake: it changes what `rem` means for every plugin. It belongs on `body` |
@@ -106,8 +113,10 @@ The code is on the branch `prototype/main-frame`, in `prototypes/main-frame`. Fi
 
 ## Still open
 
-- **Whether version C is right.** The drawing above shows it.
-- **Disabling clients and plugins.** The owner wants it if it fits the design, and it does. Proposed:
+- **Whether version D is right.** The drawing above shows it.
+- **Whether there is a light setting too.** Proposed: dark is what everyone gets, and light can be chosen.
+- **When a client can be withdrawn.** Proposed: only when it is disabled already, because it cannot be undone.
+- **What disabling does.** Proposed:
 
 | | Disable | Withdraw |
 | --- | --- | --- |

@@ -64,7 +64,8 @@ Entities that are neither lights nor switchable have `home-assistant.entity@1` a
 
 | Entity | Value type |
 | --- | --- |
-| Domains that are on or off but cannot be switched, such as `binary_sensor`, and `update`, which is on when there is an update | `boolean@1` |
+| `binary_sensor` and other domains with two states that cannot be switched | `boolean@1` |
+| `update` | `boolean@1`, `true` when an update is available |
 | `number`, `input_number`, `counter`, and sensors with a unit or a numeric class | `number@1` with the unit |
 | `select`, `input_select`, and sensors with a list of choices | `enum@1` with the choices |
 | `button`, `scene`, `event`, `datetime`, and sensors with a point in time | `date-time@1` |
@@ -72,6 +73,8 @@ Entities that are neither lights nor switchable have `home-assistant.entity@1` a
 | `date`, and sensors with a date | `date@1` |
 | `time` | `time@1` |
 | The rest | `string@1` |
+
+Home Assistant sends the texts `on` and `off` for a value with two states. The plugin always turns them into `true` and `false`, also for `switchable@1`.
 
 A domain gets a type of its own when there is something to gain from it, such as a doorbell with a real event output.
 

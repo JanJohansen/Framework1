@@ -34,8 +34,8 @@ export interface CoreDbOptions {
 }
 
 /**
- * The live store of all objects. Persistent ones are saved before `set` and `patch` are finished. It is asynchronous and exchanges only plain data, so that it can be
- * moved to a process of its own. Failures are rejections with an `F1Error`.
+ * The live store of all objects. Persistent ones are saved before `set` and `patch` are finished. It is
+ * asynchronous and exchanges only plain data, so that it can be moved to a process of its own. Failures are rejections with an `F1Error`.
  */
 export interface CoreDb {
   /** The object, or the part of it that the address leads to. `undefined` if there is none. For an index object, the matches. */
@@ -47,7 +47,10 @@ export interface CoreDb {
    * define a type in this way, and F1 then owns the object.
    */
   set(write: Write): Promise<ObjectChange[]>;
-  /** Changes only what the data contains. `null` as data removes the object. Returns what changed. */
+  /**
+   * Changes only what the data contains. `null` as data removes the object. Returns what changed. F1 owns the
+   * plugin objects, but a plugin can set the outputs of its own.
+   */
   patch(write: Write): Promise<ObjectChange[]>;
   /** The owner has gone. The object keeps everything it has, and is online again when it is announced. */
   markOffline(id: string): Promise<ObjectChange[]>;
@@ -177,7 +180,8 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
     async patch({ id, data, from }) {
       if (!objects.has(id)) throw new F1Error("not-found", `"${id}" does not exist`);
       refuseUnbuiltParts(data, from);
-      requireOwner(id, from);
+      if (id === `plugin/${from}`) requireOnlyOutputs(id, data);
+      else requireOwner(id, from);
       return store(id, data === null ? null : withCheckedDefinition(id, readOwnerParts(id, data), objects.get(id)));
     },
 
@@ -195,6 +199,17 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
 /** What an object has before its owner has said anything about it. */
 function emptyObject(id: string, owner: string): PlainRecord {
   return { id, owner, online: true, outputs: { error: { value: [] } } };
+}
+
+/** A plugin knows best what is wrong with it. Everything else about its object is decided by F1. */
+function requireOnlyOutputs(id: string, data: unknown): void {
+  if (!isRecord(data) || Object.keys(data).some((part) => part !== "outputs")) {
+    throw new F1Error("not-allowed", `The plugin can only change the outputs of "${id}"`);
+  }
+  const outputs = isRecord(data.outputs) ? Object.values(data.outputs) : [];
+  if (outputs.some((output) => isRecord(output) && output.onDemand)) {
+    throw new F1Error("invalid", `"${id}" cannot have on-demand states, since nobody could ask Framework1 for their values`);
+  }
 }
 
 function requireOwner(id: string, client: string): void {

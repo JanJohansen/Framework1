@@ -26,8 +26,8 @@ export interface ClientsOptions<Connection> {
 export interface Clients<Connection> {
   /** To be called once, before any client is greeted. */
   prepare(): Promise<void>;
-  /** Installing a plugin is its approval. Nobody else can use its name. */
-  admitPlugin(name: string, secret: string): void;
+  /** Installing a plugin is its approval. Nobody else can use its name. `onConnections` is told how many connections it has. */
+  admitPlugin(name: string, secret: string, onConnections?: (count: number) => void): void;
   /** Welcomes the client or lets it wait. Fails if it is refused. */
   greet(connection: Connection, hello: Hello): Promise<void>;
   isWaiting(connection: Connection): boolean;
@@ -62,7 +62,7 @@ const newClient = {
 };
 
 export function createClients<Connection>({ coreDb, approveAll, set, patch, welcome }: ClientsOptions<Connection>): Clients<Connection> {
-  const pluginHashes = new Map<string, string>();
+  const plugins = new Map<string, { secretHash: string; onConnections?: (count: number) => void }>();
   const connected = new Map<string, ConnectedClient<Connection>>();
   const clientOf = new Map<Connection, ConnectedClient<Connection>>();
 
@@ -74,7 +74,7 @@ export function createClients<Connection>({ coreDb, approveAll, set, patch, welc
   }
 
   async function approvedHash(name: string): Promise<string | undefined> {
-    if (pluginHashes.has(name)) return pluginHashes.get(name);
+    if (plugins.has(name)) return plugins.get(name)!.secretHash;
     const isApproved = (await coreDb.get(`client/${name}:outputs.waiting.value`)) === false;
     return isApproved ? ((await coreDb.getPrivate(secretOf(name))) as string | undefined) : undefined;
   }
@@ -88,8 +88,8 @@ export function createClients<Connection>({ coreDb, approveAll, set, patch, welc
       }
     },
 
-    admitPlugin(name, secret) {
-      pluginHashes.set(name, hashOf(secret));
+    admitPlugin(name, secret, onConnections) {
+      plugins.set(name, { secretHash: hashOf(secret), onConnections });
     },
 
     async greet(connection, { name, description, secret, code }) {
@@ -113,7 +113,9 @@ export function createClients<Connection>({ coreDb, approveAll, set, patch, welc
           ...(client.isWaiting && { waiting: { value: true }, ...(code !== undefined && { code: { value: code } }) }),
         },
       });
-      if (!client.isWaiting) welcome(connection, name);
+      if (client.isWaiting) return;
+      welcome(connection, name);
+      plugins.get(name)?.onConnections?.(client.connections.size);
     },
 
     isWaiting: (connection) => clientOf.get(connection)?.isWaiting ?? false,
@@ -139,6 +141,7 @@ export function createClients<Connection>({ coreDb, approveAll, set, patch, welc
       // A client that gives up is forgotten, so that it does not keep its name from others.
       if (client.isWaiting && client.connections.size === 0) await patch(`client/${client.name}`, null);
       else await describe(client.name, { outputs: { connections: { value: client.connections.size } } });
+      plugins.get(client.name)?.onConnections?.(client.connections.size);
     },
   };
 }

@@ -54,6 +54,26 @@ li {
   font-style: italic;
 }
 
+.offline .name,
+.offline .state,
+.offline .brightness {
+  opacity: 0.6;
+}
+
+.outdated {
+  color: light-dark(#666, #aaa);
+  flex-basis: 100%;
+  font-size: 0.9rem;
+}
+
+.warning {
+  background: light-dark(#fff3d6, #4a3a10);
+  border-radius: 0.5rem;
+  padding: 0.5rem 1rem;
+  position: sticky;
+  top: 0.5rem;
+}
+
 .error {
   color: light-dark(#b00020, #ff8a80);
   flex-basis: 100%;

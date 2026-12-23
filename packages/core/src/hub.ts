@@ -68,10 +68,20 @@ export interface Hub {
   readonly url: string;
   /** Creates or replaces an object that F1 itself owns. */
   announce(id: string, data: object): Promise<void>;
+  /** Changes an object that F1 itself owns. */
+  patch(id: string, data: object): Promise<void>;
   /** Lets in an installed plugin with this name and secret. To be called at once, before a client can ask for the name. */
-  admitPlugin(name: string, secret: string): void;
+  admitPlugin(name: string, secret: string, contact?: PluginContact): void;
   subscriptions(address: string): SubscriptionCount;
   stop(): Promise<void>;
+}
+
+/** What the hub tells whoever has started a plugin. */
+export interface PluginContact {
+  /** Called when a connection has been accepted or has ended, with how many the plugin has now. */
+  connectionsChanged(count: number): void;
+  /** The plugin has been disconnected, because it did not answer the pings. */
+  stoppedAnswering(): void;
 }
 
 interface Connection {
@@ -92,6 +102,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
   const sockets = new Set<Socket>();
   /** For each client that owns objects, the only one of its connections that does. */
   const owningConnections = new Map<string, Socket>();
+  const pluginContacts = new Map<string, PluginContact>();
   const subscriptions = createSubscriptions<Socket>();
   const ownerRequests = createOwnerRequests<Socket>({
     subscribe: (owner, request, address) => send(owner, { op: "subscribe", request, address }),
@@ -150,8 +161,11 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
 
   const pinging = setInterval(() => {
     for (const socket of sockets) {
-      if (socket.data.silentPings >= allowedSilentPings) socket.terminate();
-      else {
+      const { name, silentPings } = socket.data;
+      if (silentPings >= allowedSilentPings) {
+        socket.terminate();
+        if (name !== undefined) pluginContacts.get(name)?.stoppedAnswering();
+      } else {
         socket.data.silentPings++;
         socket.ping();
       }
@@ -364,6 +378,13 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     for (const subscriber of subscriptions.subscribersOf(address)) send(subscriber, event);
   }
 
+  /** For F1 itself. It is finished when everybody who should know has been told. */
+  function write(op: "set" | "patch", id: string, data: object): Promise<void> {
+    const { promise, resolve, reject } = Promise.withResolvers<void>();
+    inOrder(() => coreDb[op]({ id, data, from: frameworkName }).then((changes) => applied(id, changes)).then(resolve, reject));
+    return promise;
+  }
+
   function send(socket: Socket, message: HubMessage) {
     socket.send(JSON.stringify(message));
   }
@@ -384,12 +405,12 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
 
   return {
     url: `ws://127.0.0.1:${server.port}`,
-    announce(id, data) {
-      const { promise, resolve, reject } = Promise.withResolvers<void>();
-      inOrder(() => coreDb.set({ id, data, from: frameworkName }).then((changes) => applied(id, changes)).then(resolve, reject));
-      return promise;
+    announce: (id, data) => write("set", id, data),
+    patch: (id, data) => write("patch", id, data),
+    admitPlugin(name, secret, contact) {
+      clients.admitPlugin(name, secret, contact?.connectionsChanged);
+      if (contact) pluginContacts.set(name, contact);
     },
-    admitPlugin: clients.admitPlugin,
     subscriptions(address) {
       const { id, path } = parseAddress(address);
       const output = outputIn(path);

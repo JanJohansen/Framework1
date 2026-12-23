@@ -1,50 +1,133 @@
 import type { Hub } from "./hub.ts";
+import { announcePlugins, type PluginDescription } from "./plugin-objects.ts";
 
-export interface InstalledPlugin {
-  /** The name it connects with, which its object IDs begin with. */
-  name: string;
-  /** What people call it. */
-  title: string;
+export interface InstalledPlugin extends PluginDescription {
   /** The path of the program that is its plugin server. */
   program: string;
 }
 
+/** In milliseconds. Tests use shorter ones. */
+export interface PluginTimes {
+  /** How long the process of a plugin can be without a connection before it counts as hanging. */
+  connectWithin: number;
+  /** How long a plugin must have been connected before the next failure is a new one, and not the same again. */
+  steadyAfter: number;
+}
+
+const usualTimes: PluginTimes = { connectWithin: 30_000, steadyAfter: 60_000 };
+const longestPause = 60_000;
+
 /**
  * The installed plugins, each in a process of its own. `startPlugins` starts them and announces an object
- * for each, and `stop` is finished when all the processes have ended. A plugin that ends by itself is not
- * started again.
+ * for each, and `stop` is finished when all the processes have ended. A plugin that crashes or hangs is
+ * restarted, and the `error` output of its object says why until it is connected again.
  */
 export interface PluginProcesses {
   stop(): Promise<void>;
 }
 
-export async function startPlugins(hub: Hub, plugins: readonly InstalledPlugin[]): Promise<PluginProcesses> {
-  const installed = plugins.map((plugin) => ({ ...plugin, secret: createSecret() }));
-  // First of all, so that no other client can ask for one of the names.
-  for (const { name, secret } of installed) hub.admitPlugin(name, secret);
-  await hub.announce("type/plugin@1", { type: ["type@1"], description: "An installed plugin" });
-  for (const { name, title } of plugins) await hub.announce(`plugin/${name}`, { type: ["plugin@1"], name: title, persist: true });
-  let isStopping = false;
+export async function startPlugins(hub: Hub, plugins: readonly InstalledPlugin[], times?: Partial<PluginTimes>): Promise<PluginProcesses> {
+  const watched = plugins.map((plugin) => watchPlugin(hub, plugin, { ...usualTimes, ...times }));
+  await announcePlugins(hub, plugins);
+  for (const { start } of watched) start();
+  return {
+    async stop() {
+      await Promise.all(watched.map(({ stop }) => stop()));
+    },
+  };
+}
 
-  const processes = installed.map(({ name, title, program, secret }) => {
-    return Bun.spawn([process.execPath, program], {
+/** One plugin, which runs from `start` until `stop`, in one process after another if it fails. */
+interface WatchedPlugin {
+  start(): void;
+  /** Finished when its process has ended. */
+  stop(): Promise<void>;
+}
+
+/** The name of the plugin is reserved for it at once, so that no other client can ask for it. */
+function watchPlugin(hub: Hub, { name, title, program }: InstalledPlugin, { connectWithin, steadyAfter }: PluginTimes): WatchedPlugin {
+  const secret = createSecret();
+  let running: Bun.Subprocess | undefined;
+  /** Why F1 has stopped the process itself. */
+  let stopReason: string | undefined;
+  let failures = 0;
+  /** Whether `error` holds a reason from here, and not something that the plugin has said itself. */
+  let showsReason = false;
+  let isConnected = false;
+  let isStopping = false;
+  let restarting: Timer | undefined;
+  let waitingForConnection: Timer | undefined;
+  let becomingSteady: Timer | undefined;
+
+  hub.admitPlugin(name, secret, {
+    connectionsChanged(count) {
+      if (!running || isConnected === count > 0) return;
+      isConnected = count > 0;
+      if (!isConnected) return waitForConnection();
+      clearTimeout(waitingForConnection);
+      becomingSteady = setTimeout(() => (failures = 0), steadyAfter);
+      // This comes before anything that the plugin says about itself on the new connection.
+      if (showsReason) showError([]);
+    },
+    stoppedAnswering: () => stopHanging("The plugin did not answer and was stopped"),
+  });
+
+  function start() {
+    stopReason = undefined;
+    running = Bun.spawn([process.execPath, program], {
       // The SDK reads these, so that a plugin does not have to know where F1 is or what it is called.
       env: { ...process.env, F1_ADDRESS: hub.url, F1_NAME: name, F1_SECRET: secret },
       stdio: ["ignore", "inherit", "inherit"],
       windowsHide: true,
-      onExit(_, exitCode, signal) {
-        if (!isStopping) console.error(`${title} has stopped (${signal ?? `exit code ${exitCode}`})`);
-      },
+      onExit: (_, exitCode, signal) => restart(stopReason ?? `The plugin has stopped (${signal ?? `exit code ${exitCode}`})`),
     });
-  });
+    waitForConnection();
+  }
+
+  function restart(reason: string) {
+    running = undefined;
+    isConnected = false;
+    clearTimeout(waitingForConnection);
+    clearTimeout(becomingSteady);
+    if (isStopping) return;
+    console.error(`${title}: ${reason}`);
+    showError([reason]);
+    restarting = setTimeout(start, pauseAfter(failures++));
+  }
+
+  /** The SDK connects again within seconds, so a process that is without a connection for long has a problem. */
+  function waitForConnection() {
+    clearTimeout(becomingSteady);
+    clearTimeout(waitingForConnection);
+    waitingForConnection = setTimeout(() => stopHanging("The plugin did not connect to Framework1 and was stopped"), connectWithin);
+  }
+
+  function stopHanging(reason: string) {
+    stopReason = reason;
+    // A program that hangs cannot react to a friendlier signal.
+    running?.kill("SIGKILL");
+  }
+
+  function showError(value: string[]) {
+    showsReason = value.length > 0;
+    hub.patch(`plugin/${name}`, { outputs: { error: { value } } }).catch(console.error);
+  }
 
   return {
+    start,
     async stop() {
       isStopping = true;
-      for (const plugin of processes) plugin.kill();
-      await Promise.all(processes.map(({ exited }) => exited));
+      clearTimeout(restarting);
+      const last = running;
+      last?.kill();
+      await last?.exited;
     },
   };
+}
+
+/** At once the first time, then 1, 2 and 4 seconds and so on. */
+function pauseAfter(earlierFailures: number): number {
+  return earlierFailures === 0 ? 0 : Math.min(1000 * 2 ** (earlierFailures - 1), longestPause);
 }
 
 function createSecret(): string {

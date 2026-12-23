@@ -89,7 +89,7 @@ const lamp = f1.announce("lamp-3", {
 - `onInput` gets the value that someone has asked for. If it throws an error, the text goes into the object's `error` output.
 - `onCall` returns the result. If it throws an error, the caller gets `failed` with the text.
 - `lamp.config` holds the configuration, with default values filled in. `onConfig` is called when it changes.
-- `f1.plugin` is the handle of the plugin's own object, with its `config`.
+- `f1.plugin` is the handle of the [plugin's own object](protocol.md#inputs-calls-and-errors-on-objects), with its `config`. The plugin sets the outputs there with `f1.plugin.patch({ outputs: { error: { value: ["No answer from 10.0.0.5"] } } })`, and they are sent again after a lost connection.
 
 ### Events and on-demand values
 
@@ -243,6 +243,7 @@ await hub.stop();
 - The tests of the protocol, the hub, the Core DB and the SDK are in `packages/test-hub/test`, because only this package may use all of them.
 - Clients connect over a real WebSocket on the same computer, so the protocol is tested too.
 - `startTestHub` takes options: `approveAll: false` makes clients wait for approval, and `file` is a SQLite file with the saved data, which a later test hub can continue from. `times` gives shorter times than in daily use, so that a test does not wait 30 seconds for a client that hangs.
+- `plugins: ["hue"]` makes the object `plugin/hue`, as if the plugin were installed. The test runs the plugin itself.
 - `hub.connect` takes the options of `connect` as its second argument, and `hub.createAdministratorCode()` makes a code as the command does.
 - `hub.url` is the address, for a test that connects in its own way.
 - `hub.subscriptions(address)` gives `{ clients, ownerAsked }`: how many clients subscribe to exactly that address, where each connection counts as one, and whether the owner has been asked for the output. This is what the [log example](architecture.md#subscriptions-and-fan-out) checks.

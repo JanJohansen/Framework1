@@ -2,6 +2,7 @@ import { F1Error, type LiveObject, type ObjectPatch } from "@f1/protocol";
 import type { ConnectionState, ErrorSource } from "./connection.ts";
 import type { AnnouncedOutputs, ChangedOutputs, EventData, EventName, ObjectDefinition, OutputName, TypeReference } from "./define.ts";
 import type { WhileNeeded } from "./owned-objects.ts";
+import type { PluginObject } from "./own-plugin.ts";
 import type { Match, ObjectQuery, QuerySubscription } from "./queries.ts";
 import type { Subscription } from "./subscriptions.ts";
 
@@ -68,6 +69,8 @@ export interface Scope {
     name: string,
     object: Announcement<Types, Own>,
   ): OwnedObject<Types, Own>;
+  /** The plugin's own object. Only a plugin that F1 has started has one. */
+  readonly plugin: PluginObject;
   get<Address extends string>(address: Address): Promise<DataAt<Address>>;
   /** The objects that match the query, by their ID. */
   get(query: ObjectQuery): Promise<Record<string, Match<unknown, never>>>;
@@ -104,6 +107,7 @@ export interface Scope {
 /** What the scopes of a program share. */
 export interface SharedClient {
   announce(name: string, object: Announcement<readonly TypeReference[]>): OwnedObject;
+  readonly plugin: PluginObject;
   get(target: string | ObjectQuery): Promise<unknown>;
   subscribe(target: string | ObjectQuery, parts?: readonly string[]): Subscription<unknown>;
   patch(id: string, changes: ObjectPatch | null): Promise<void>;
@@ -136,6 +140,7 @@ export function createScope(client: SharedClient, onClose: () => void): Scope {
   return {
     // What was checked in the editor makes no difference to what is sent.
     announce: client.announce as Scope["announce"],
+    plugin: client.plugin,
     get: client.get as Scope["get"],
     subscribe: ((target, parts) => {
       requireOpen();

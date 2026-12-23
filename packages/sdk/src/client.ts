@@ -3,6 +3,7 @@ import { completeSettings, type ClientSettings } from "./client-settings.ts";
 import { openConnection, type ConnectionState, type EnterAdministratorCode, type ErrorSource, type Request } from "./connection.ts";
 import { createDefinitionMessages } from "./definition-messages.ts";
 import { createOwnedObjects } from "./owned-objects.ts";
+import { createOwnPlugin } from "./own-plugin.ts";
 import { idOfQuery, subscribeToQuery } from "./queries.ts";
 import { createScope, type Changes, type ErrorListener, type Scope } from "./scope.ts";
 import { callListener, createSubscriptions, type Subscription } from "./subscriptions.ts";
@@ -44,6 +45,7 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
     onReconnect() {
       definitions.sendAgain();
       for (const [id, object] of owned.all()) connection.send({ op: "set", address: id, data: object });
+      ownPlugin.sendAgain();
       subscriptions.renew();
     },
     onClosed(reason) {
@@ -69,6 +71,7 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
     for (const { listener } of errorListeners) listener(error, source);
   }
 
+  const ownPlugin = createOwnPlugin(name, (id, data) => connection.send({ op: "patch", address: id, data }));
   const definitions = createDefinitionMessages((address, data) => connection.send({ op: "set", address, data }));
 
   /** The definitions in the data are sent, and only their names are left in it. */
@@ -117,6 +120,7 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
         const data = changes === null ? null : owned.patch(id, changes);
         if (data !== undefined) await request({ op: "patch", address: id, data });
       },
+      plugin: ownPlugin,
       get connection() {
         return connection.state;
       },

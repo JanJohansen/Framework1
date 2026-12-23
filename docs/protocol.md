@@ -178,7 +178,7 @@ f1.patch("hue/lamp-3", { outputs: { error: { value: [] } } });   // solved
 - A text should say which part of the object it is about, since it has no separate field for that.
 - The name `error` is reserved, so a type cannot define an output with that name.
 
-**The plugin's own object** is owned by F1, but the plugin knows best what is wrong. A connected plugin may therefore set the outputs of its own plugin object, such as "No answer from 10.0.0.5". F1 sets `error` there only while the plugin is not running, so the two never write at the same time.
+**The plugin's own object** is owned by F1, but the plugin knows best what is wrong. A connected plugin may therefore set the outputs of its own plugin object, such as "No answer from 10.0.0.5". F1 sets `error` there only while the plugin is not running, so the two never write at the same time. The plugin can change nothing else on the object, and its outputs there cannot be on demand.
 
 ## When a connection is lost
 
@@ -189,7 +189,8 @@ While there is no connection, the client library keeps up to 1,000 values and ev
 ### When a client fails
 
 - The hub sends a WebSocket ping to every client every 10 seconds, and disconnects it after 30 seconds without an answer. A plugin that hangs is not noticed in any other way.
-- F1 restarts the plugins it has started itself, and first stops one that hangs. It restarts at once, then after 1, 2 and 4 seconds and so on, up to once a minute. The reason is shown in the `error` output of the plugin's object.
+- F1 restarts the plugins it has started itself, and first stops one that hangs. It restarts at once, then after 1, 2 and 4 seconds and so on, up to once a minute. A plugin that has been connected for a minute starts from the beginning of that list the next time. The reason is shown in the `error` output of the plugin's object, and is removed when the plugin is connected again.
+- A plugin that F1 has started also counts as hanging when its process has been without a connection for 30 seconds.
 - Objects are marked offline after 2 seconds, so that a quick restart is not visible. This also applies to an object that the owner does not announce when it returns. Calls fail immediately in the meantime.
 
 ### Devices that sleep

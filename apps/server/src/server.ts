@@ -1,5 +1,5 @@
 import { networkInterfaces } from "node:os";
-import { startHub, startPlugins, type InstalledPlugin } from "@f1/core";
+import { startHub, startPlugins, type HubTimes, type InstalledPlugin, type PluginTimes } from "@f1/core";
 import { openCoreDb } from "./data-folder.ts";
 import { servePageFiles } from "./page-files.ts";
 
@@ -11,6 +11,8 @@ export interface ServerOptions {
   dataFolder: string;
   /** The folder with the finished web page. Without it, the page comes from somewhere else, such as Vite. */
   pageFolder?: string;
+  /** Shorter times than in daily use, so that a test does not have to wait for the real ones. */
+  times?: Partial<HubTimes & PluginTimes>;
 }
 
 /** Everything that F1 consists of on this computer: the Core DB, the hub, the plugins and the page. */
@@ -25,10 +27,10 @@ export interface Server {
   stop(): Promise<void>;
 }
 
-export async function startServer({ port, plugins, dataFolder, pageFolder }: ServerOptions): Promise<Server> {
+export async function startServer({ port, plugins, dataFolder, pageFolder, times }: ServerOptions): Promise<Server> {
   const coreDb = openCoreDb(dataFolder);
-  const hub = startHub({ coreDb, isOpenToNetwork: true, port, respond: pageFolder ? servePageFiles(pageFolder) : undefined });
-  const processes = await startPlugins(hub, plugins);
+  const hub = startHub({ coreDb, isOpenToNetwork: true, port, respond: pageFolder ? servePageFiles(pageFolder) : undefined, times });
+  const processes = await startPlugins(hub, plugins, times);
   const usedPort = new URL(hub.url).port;
   return {
     address: `http://localhost:${usedPort}`,

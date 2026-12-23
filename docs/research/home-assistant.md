@@ -82,6 +82,22 @@ A light tells what it can do in `supported_color_modes` ([Light](https://develop
 - Colour is given in several forms at once, among them hue and saturation, whichever mode the light uses.
 - **Brightness and colour have no value while the light is off.**
 
+## Commands
+
+Read in the source code of version 2026.12.3 on 2026-12-23, and not tried on a real installation. The plugin does not send any of these yet.
+
+`call_service` asks Home Assistant to do something, with a domain, a service, a target and data ([source](https://github.com/home-assistant/core/blob/2026.12.3/homeassistant/components/websocket_api/commands.py)):
+
+```json
+{ "id": 7, "type": "call_service", "domain": "light", "service": "turn_on", "target": { "entity_id": "light.reading_lamp" }, "service_data": { "brightness": 128 } }
+```
+
+- **The answer comes when the service has finished**, and is an error with a text if it failed. The new state comes separately, through `subscribe_entities`.
+- **An entity that is `unavailable` is skipped without an error** ([source](https://github.com/home-assistant/core/blob/2026.12.3/homeassistant/helpers/service.py)). The answer says that all is well, although nothing happened.
+- **`light.turn_on` with a brightness also turns the lamp on, and brightness 0 turns it off** ([source](https://github.com/home-assistant/core/blob/2026.12.3/homeassistant/components/light/services.py)).
+- **What a lamp cannot do is left out without an error**, such as brightness for one that can only be switched ([source](https://github.com/home-assistant/core/blob/2026.12.3/homeassistant/components/light/helper.py)).
+- **The user of the token must be allowed to control the entity**, but does not have to be an administrator.
+
 ## Secrets in attributes
 
 `image` and `camera` entities have an attribute `access_token`, and an `entity_picture` with the same token in its address. Whoever has it can fetch the picture without logging in. In the trial, two `image` entities and one `camera` had one.

@@ -1,0 +1,108 @@
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { createAdministratorCode, type InstalledPlugin } from "@f1/core";
+import { startFakeHomeAssistant, type FakeHomeAssistant } from "@f1/home-assistant/fake-home-assistant";
+import { buildPageIfNeeded } from "@f1/web";
+import { openCoreDb } from "../src/data-folder.ts";
+import { installedPlugins } from "../src/installed-plugins.ts";
+import { startServer, type Server } from "../src/server.ts";
+import { startBrowser, type Browser, type Page } from "./browser.ts";
+
+/** Where each part keeps everything. The command that starts them all gives each a folder, and removes it. */
+const givenFolder = process.env.F1_BROWSER_TEST_FOLDER;
+
+/**
+ * All of F1 as it is in daily use, with a made-up Home Assistant, empty saved data and a browser of its own.
+ * Nothing reaches the real ones. Start it once for each part of the test, and stop it at the end.
+ */
+export interface TestHome {
+  readonly homeAssistant: FakeHomeAssistant;
+  /** Opens the page as a new person would, who has not been approved. */
+  openPage(): Promise<Page>;
+  /** Does the same, and enters an administrator code. */
+  openAsAdministrator(): Promise<Page>;
+  /** What the command on the computer of the server prints. */
+  createAdministratorCode(): Promise<string>;
+  /** Stops F1 and starts it again at the same address. `whileAway` runs in between. */
+  restart(whileAway?: () => Promise<void>): Promise<void>;
+  /** Fails if a page has had a warning or an error that no test has taken from `problems`. */
+  stop(): Promise<void>;
+}
+
+export interface TestHomeOptions {
+  /** In addition to the usual ones. */
+  plugins?: readonly InstalledPlugin[];
+}
+
+export async function startTestHome({ plugins = [] }: TestHomeOptions = {}): Promise<TestHome> {
+  const folder = givenFolder ?? (await mkdtemp(`${tmpdir()}/f1-browser-test-`));
+  const dataFolder = `${folder}/data`;
+  await mkdir(dataFolder, { recursive: true });
+  const homeAssistant = startFakeHomeAssistant({
+    areas: [{ area_id: "living_room", name: "Living room" }, { area_id: "kitchen", name: "Kitchen" }],
+    registry: [
+      { entity_id: "light.reading_lamp", area_id: "living_room" },
+      { entity_id: "light.ceiling", area_id: "kitchen" },
+    ],
+    entities: {
+      "light.reading_lamp": { state: "off", attributes: { friendly_name: "Reading lamp", supported_color_modes: ["brightness"] }, changed: 1700000000 },
+      "light.ceiling": { state: "on", attributes: { friendly_name: "Ceiling", supported_color_modes: ["onoff"] }, changed: 1700000000 },
+    },
+  });
+  // The plugin server gets these from F1, and they win over what is in the file .env.
+  process.env.HOME_ASSISTANT_ADDRESS = homeAssistant.address;
+  process.env.HOME_ASSISTANT_TOKEN = homeAssistant.token;
+
+  const pageFolder = await buildPageIfNeeded();
+  const start = (port: number) => startServer({ port, plugins: [...installedPlugins, ...plugins], dataFolder, pageFolder });
+  let server: Server = await start(0);
+  const { address } = server;
+  const pages: Page[] = [];
+  let browser: Browser;
+  try {
+    browser = await startBrowser(folder);
+  } catch (error) {
+    await server.stop();
+    await homeAssistant.stop();
+    throw error;
+  }
+
+  async function newCode() {
+    const coreDb = openCoreDb(dataFolder);
+    const code = await createAdministratorCode(coreDb);
+    await coreDb.close();
+    return code;
+  }
+
+  async function openPage() {
+    const page = await browser.openPage(address);
+    pages.push(page);
+    return page;
+  }
+
+  return {
+    homeAssistant,
+    openPage,
+    createAdministratorCode: newCode,
+    async openAsAdministrator() {
+      const page = await openPage();
+      await page.type("input", await newCode());
+      await page.click("button", "Approve");
+      await page.waitUntilGone("h1", "Waiting for approval");
+      return page;
+    },
+    async restart(whileAway) {
+      await server.stop();
+      await whileAway?.();
+      server = await start(Number(new URL(address).port));
+    },
+    async stop() {
+      await browser.close();
+      await server.stop();
+      await homeAssistant.stop();
+      if (givenFolder === undefined) await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+      const problems = pages.flatMap((page) => page.problems);
+      if (problems.length > 0) throw new Error(`The console of a page is not empty:\n${problems.join("\n")}`);
+    },
+  };
+}

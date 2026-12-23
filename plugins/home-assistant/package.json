@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./plugin-server": "./src/plugin-server/main.ts"
+    "./plugin-server": "./src/plugin-server/main.ts",
+    "./fake-home-assistant": "./test/fake-home-assistant.ts"
   },
   "scripts": {
     "test": "bun test"

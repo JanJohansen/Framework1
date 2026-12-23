@@ -8,6 +8,7 @@
     "dev": "bun apps/server/src/main.ts --development",
     "administrator-code": "bun apps/server/src/administrator-code.ts",
     "test": "bun test",
+    "test:browser": "bun apps/server/browser-test/main.ts",
     "benchmark": "bun packages/core-db/benchmark/main.ts",
     "check": "tsc && vue-tsc --project apps/web"
   },

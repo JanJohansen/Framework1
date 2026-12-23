@@ -1,0 +1,45 @@
+/**
+ * Tries the finished page in the Edge that is installed on this computer. Each part runs at the same time as the
+ * others, in a process of its own, with its own browser, server and saved data. A name, such as `lamps`, runs only
+ * that part. It is a command of its own and not a part of `bun test`, because it needs a browser.
+ */
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { buildPageIfNeeded } from "@f1/web";
+import { closeBrowserIn } from "./browser.ts";
+
+/** In milliseconds. How long a part can take before it is stopped. */
+const partLimit = 50_000;
+
+const wanted = process.argv.slice(2);
+const files = [...new Bun.Glob("*.browser.ts").scanSync({ cwd: import.meta.dir })].sort();
+const parts = files.map((file) => file.replace(".browser.ts", "")).filter((part) => wanted.length === 0 || wanted.includes(part));
+if (parts.length === 0) throw new Error(`There is no part called ${wanted.join(" or ")}`);
+
+const startedAt = performance.now();
+// Once, and not by all parts at the same time.
+await buildPageIfNeeded();
+const folder = await mkdtemp(`${tmpdir()}/f1-browser-test-`);
+const results = await Promise.all(parts.map(runPart));
+await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+console.log(`\n${results.filter(Boolean).length} of ${parts.length} parts passed in ${((performance.now() - startedAt) / 1000).toFixed(1)} seconds`);
+process.exit(results.every(Boolean) ? 0 : 1);
+
+async function runPart(part: string): Promise<boolean> {
+  const partFolder = `${folder}/${part}`;
+  await mkdir(partFolder);
+  const running = Bun.spawn([process.execPath, "test", "--timeout", "20000", `./${part}.browser.ts`], {
+    cwd: import.meta.dir,
+    env: { ...process.env, F1_BROWSER_TEST_FOLDER: partFolder },
+    stdout: "pipe",
+    stderr: "pipe",
+    timeout: partLimit,
+    killSignal: "SIGKILL",
+  });
+  const [output, errors, exitCode] = await Promise.all([running.stdout.text(), running.stderr.text(), running.exited]);
+  // One that has been stopped could not close its browser itself.
+  await closeBrowserIn(partFolder);
+  const reason = running.signalCode ? ` (stopped after ${partLimit / 1000} seconds)` : "";
+  console.log(`\n${exitCode === 0 ? "PASSED" : "FAILED"} ${part}${reason}\n${output}${errors}`);
+  return exitCode === 0;
+}

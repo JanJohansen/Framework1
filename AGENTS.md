@@ -52,6 +52,7 @@ Before implementing a new package, protocol or public interface, agree on the de
 ### Test-first
 
 - Start every feature and bug fix with a failing test, then make it pass. Run tests with `bun test`, and the type check with `bun run check`.
+- After a change to the page, also run `bun run test:browser`, which tries the finished page in Edge. `bun run test:browser lamps` runs one part.
 - Tests are in a `test` folder next to the package's `src` folder. The protocol, the hub, the Core DB and the SDK are tested together, in `packages/test-hub/test`.
 - Work is done when the tests and the type check pass. If you could not run them, say so.
 

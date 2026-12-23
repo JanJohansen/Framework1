@@ -1,0 +1,42 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import type { Page } from "./browser.ts";
+import { startTestHome, type TestHome } from "./home.ts";
+
+let home: TestHome;
+let page: Page;
+
+beforeAll(async () => {
+  home = await startTestHome();
+  page = await home.openAsAdministrator();
+});
+
+afterAll(async () => {
+  await home.stop();
+});
+
+test("the lamps are listed by room, with what they report", async () => {
+  await page.waitFor("section li", "Reading lamp");
+  const rooms = await page.evaluate(`[...document.querySelectorAll("section")].map((room) => [room.querySelector("h2").textContent, ...[...room.querySelectorAll(".name")].map((name) => name.textContent)])`);
+  expect(rooms).toEqual([["Kitchen", "Ceiling"], ["Living room", "Reading lamp"]]);
+  await page.waitFor("li.on", "Ceiling");
+  await page.waitFor("li.off", "Reading lamp");
+});
+
+test("a lamp is turned on from the page", async () => {
+  await page.click("button", "Turn on Reading lamp");
+  await page.waitFor("li.on", "Reading lamp");
+  expect(home.homeAssistant.calls).toEqual([expect.objectContaining({ service: "light.turn_on", entityId: "light.reading_lamp" })]);
+});
+
+test("a lamp that changes by itself changes on the page", async () => {
+  home.homeAssistant.change("light.ceiling", { state: "off", changed: Date.now() / 1000 });
+  await page.waitFor("li.off", "Ceiling");
+});
+
+test("the page says that the connection is lost, and goes on when F1 is back", async () => {
+  await home.restart(() => page.waitFor("[role=status]", "No connection to Framework1"));
+  await page.waitUntilGone("[role=status]");
+  await page.waitFor("li.off", "Ceiling");
+  await page.click("button", "Turn on Ceiling");
+  await page.waitFor("li.on", "Ceiling");
+});

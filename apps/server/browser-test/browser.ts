@@ -1,0 +1,240 @@
+import { rm } from "node:fs/promises";
+
+/** Where Edge is installed. `F1_TEST_BROWSER` can lead to another browser that is made from Chromium. */
+const usualPlaces = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Microsoft/Edge/Application/msedge.exe"];
+
+/** Without extensions and everything that Edge does by itself, since it disturbs the tests. */
+const browserOptions = [
+  "--headless=new",
+  "--disable-gpu",
+  "--no-first-run",
+  "--disable-extensions",
+  "--disable-component-extensions-with-background-pages",
+  "--disable-background-networking",
+  "--disable-sync",
+  // The browser chooses a free port, and writes it in a file. An earlier browser is then never in the way.
+  "--remote-debugging-port=0",
+];
+
+/** In milliseconds. How long one command to the browser can take, and how long a test waits for something on a page. */
+const commandLimit = 5000;
+const waitLimit = 5000;
+
+/** A message from the browser. Only what is used here is described. */
+interface BrowserMessage {
+  id?: number;
+  sessionId?: string;
+  method?: string;
+  params?: any;
+  result?: any;
+  error?: { message: string };
+}
+
+/**
+ * One page in a browser, for tests of what only a browser can show. The mouse and the keyboard work as those
+ * of a user, so something that is covered cannot be clicked. Every function that looks for something waits
+ * until it is there, and says what is on the page if it does not come. `selector` is as in CSS, and `text` is a
+ * part of the text or of the label for screen readers.
+ */
+export interface Page {
+  goTo(address: string): Promise<void>;
+  reload(): Promise<void>;
+  click(selector: string, text?: string): Promise<void>;
+  /** Clicks a text field, and types instead of what it had. */
+  type(selector: string, text: string): Promise<void>;
+  waitFor(selector: string, text?: string): Promise<void>;
+  waitUntilGone(selector: string, text?: string): Promise<void>;
+  /** All text that the page shows. */
+  text(): Promise<string>;
+  /** Runs JavaScript in the page, and returns the result, or that of its promise. */
+  evaluate(expression: string): Promise<any>;
+  /** Warnings, errors and exceptions in the console of the page. */
+  readonly problems: string[];
+}
+
+/** An Edge without a window, with its own empty profile. Each page is that of a new person, who shares nothing with the others. */
+export interface Browser {
+  openPage(address: string): Promise<Page>;
+  /** Finished when no process and no file of the browser is left. */
+  close(): Promise<void>;
+}
+
+export async function startBrowser(folder: string): Promise<Browser> {
+  const profile = profileIn(folder);
+  const program = await findBrowser();
+  Bun.spawn([program, ...browserOptions, `--user-data-dir=${profile}`, "about:blank"], { stdout: "ignore", stderr: "ignore" });
+  const connection = await connectTo(await until("the browser to start", () => addressOf(profile)));
+
+  return {
+    async openPage(address) {
+      const { browserContextId } = await connection.send("Target.createBrowserContext");
+      const { targetId } = await connection.send("Target.createTarget", { url: "about:blank", browserContextId });
+      const { sessionId } = await connection.send("Target.attachToTarget", { targetId, flatten: true });
+      const page = await createPage((method, params) => connection.send(method, params, sessionId), (listener) => connection.listen(sessionId, listener));
+      await page.goTo(address);
+      return page;
+    },
+    close: () => closeBrowserIn(folder),
+  };
+}
+
+/** Works from any process, also after the one that started the browser has been stopped. */
+export async function closeBrowserIn(folder: string): Promise<void> {
+  const profile = profileIn(folder);
+  const address = await addressOf(profile);
+  // Edge starts itself again in another process, so stopping the one that was started would leave it running.
+  if (address !== undefined) {
+    await connectTo(address).then(
+      ({ send }) => send("Browser.close"),
+      () => {},
+    );
+  }
+  // Windows refuses this for as long as the browser runs.
+  await until("the browser to end", () => rm(profile, { recursive: true, force: true }).then(() => true, () => undefined));
+}
+
+function profileIn(folder: string): string {
+  return `${folder}/browser-profile`;
+}
+
+async function findBrowser(): Promise<string> {
+  const places = process.env.F1_TEST_BROWSER ? [process.env.F1_TEST_BROWSER] : usualPlaces;
+  for (const place of places) if (await Bun.file(place).exists()) return place;
+  throw new Error(`There is no browser at ${places.join(" or ")}. Set F1_TEST_BROWSER to the path of one`);
+}
+
+async function addressOf(profile: string): Promise<string | undefined> {
+  const [port, path] = (await Bun.file(`${profile}/DevToolsActivePort`).text().catch(() => "")).split("\n");
+  return port && path ? `ws://127.0.0.1:${port}${path}` : undefined;
+}
+
+async function until<Result>(what: string, find: () => Promise<Result | undefined>): Promise<Result> {
+  const deadline = Date.now() + waitLimit;
+  while (Date.now() < deadline) {
+    const found = await find();
+    if (found !== undefined) return found;
+    await Bun.sleep(25);
+  }
+  throw new Error(`Waited ${waitLimit / 1000} seconds for ${what}`);
+}
+
+interface BrowserConnection {
+  /** Without a session, the command is for the browser itself. */
+  send(method: string, params?: object, sessionId?: string): Promise<any>;
+  listen(sessionId: string, listener: (message: BrowserMessage) => void): void;
+}
+
+async function connectTo(address: string): Promise<BrowserConnection> {
+  const socket = new WebSocket(address);
+  const { promise, resolve, reject } = Promise.withResolvers<void>();
+  socket.onopen = () => resolve();
+  socket.onerror = () => reject(new Error(`Could not connect to the browser at ${address}`));
+  await promise;
+  const waiting = new Map<number, (message: BrowserMessage) => void>();
+  const listeners = new Map<string, (message: BrowserMessage) => void>();
+  let last = 0;
+  socket.onmessage = ({ data }) => {
+    const message = JSON.parse(String(data)) as BrowserMessage;
+    if (message.id !== undefined) waiting.get(message.id)?.(message);
+    else if (message.sessionId) listeners.get(message.sessionId)?.(message);
+  };
+
+  return {
+    send(method, params = {}, sessionId) {
+      const id = ++last;
+      return new Promise((resolve, reject) => {
+        const what = `${method} ${JSON.stringify(params).slice(0, 200)}`;
+        const tooSlow = setTimeout(() => reject(new Error(`The browser did not answer within ${commandLimit / 1000} seconds to ${what}`)), commandLimit);
+        waiting.set(id, ({ result, error }) => {
+          clearTimeout(tooSlow);
+          waiting.delete(id);
+          if (error) reject(new Error(`${what}: ${error.message}`));
+          else resolve(result);
+        });
+        socket.send(JSON.stringify({ id, method, params, sessionId }));
+      });
+    },
+    listen: (sessionId, listener) => void listeners.set(sessionId, listener),
+  };
+}
+
+type Send = (method: string, params?: object) => Promise<any>;
+
+async function createPage(send: Send, listen: (listener: (message: BrowserMessage) => void) => void): Promise<Page> {
+  const problems: string[] = [];
+  let whenLoaded = () => {};
+  listen(({ method, params }) => {
+    if (method === "Page.loadEventFired") whenLoaded();
+    if (method === "Runtime.exceptionThrown") problems.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text);
+    if (method === "Runtime.consoleAPICalled" && ["warning", "error"].includes(params.type)) {
+      problems.push(params.args.map(({ value, description }: any) => value ?? description).join(" "));
+    }
+  });
+  await send("Runtime.enable");
+  await send("Page.enable");
+  await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 760, deviceScaleFactor: 1, mobile: false });
+
+  async function load(method: string, params?: object) {
+    const loaded = new Promise<void>((resolve) => (whenLoaded = resolve));
+    const { errorText } = await send(method, params);
+    if (errorText) throw new Error(`The page could not be opened: ${errorText}`);
+    await loaded;
+  }
+
+  async function evaluate(expression: string) {
+    const { result, exceptionDetails } = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+    if (exceptionDetails) throw new Error(`${expression}: ${exceptionDetails.exception?.description ?? exceptionDetails.text}`);
+    return result.value;
+  }
+
+  /** What finds the first element that fits, in the form of JavaScript for the page. */
+  function finding(selector: string, text = "") {
+    const has = `(element.textContent + " " + (element.ariaLabel ?? "")).includes(${JSON.stringify(text)})`;
+    return `[...document.querySelectorAll(${JSON.stringify(selector)})].find((element) => ${has})`;
+  }
+
+  async function untilOnPage(what: string, condition: string) {
+    try {
+      return await until(what, async () => (await evaluate(condition)) || undefined);
+    } catch (error) {
+      const seen = await evaluate("document.body.innerText").catch(String);
+      throw new Error(`${(error as Error).message}. The page shows:\n${seen}\n${problems.join("\n")}`);
+    }
+  }
+
+  const described = (selector: string, text?: string) => (text === undefined ? selector : `${selector} with "${text}"`);
+
+  async function clickOn(selector: string, text?: string) {
+    // Found again after it has been scrolled to. What is in front of it would get the click of a user.
+    const point = await untilOnPage(
+      `${described(selector, text)} to be clicked`,
+      `(() => {
+        const found = ${finding(selector, text)};
+        found?.scrollIntoView({ block: "nearest" });
+        const { x, y, width, height } = found?.getBoundingClientRect() ?? {};
+        const point = { x: x + width / 2, y: y + height / 2 };
+        const atPoint = found && document.elementFromPoint(point.x, point.y);
+        return atPoint && (found.contains(atPoint) || atPoint.contains(found)) && !found.disabled ? point : undefined;
+      })()`,
+    );
+    const mouse = { ...point, button: "left", clickCount: 1 };
+    await send("Input.dispatchMouseEvent", { ...mouse, type: "mousePressed" });
+    await send("Input.dispatchMouseEvent", { ...mouse, type: "mouseReleased" });
+  }
+
+  return {
+    problems,
+    goTo: (address) => load("Page.navigate", { url: address }),
+    reload: () => load("Page.reload"),
+    click: clickOn,
+    async type(selector, text) {
+      await clickOn(selector);
+      await evaluate("document.activeElement.select()");
+      await send("Input.insertText", { text });
+    },
+    waitFor: async (selector, text) => void (await untilOnPage(described(selector, text), `!!${finding(selector, text)}`)),
+    waitUntilGone: async (selector, text) => void (await untilOnPage(`${described(selector, text)} to be gone`, `!${finding(selector, text)}`)),
+    text: () => evaluate("document.body.innerText"),
+    evaluate,
+  };
+}

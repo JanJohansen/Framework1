@@ -4,6 +4,19 @@ Written by `bun run benchmark`, with the latest first. The [targets](../../../do
 
 Compare only results from the same computer. "99%" is what 99 of 100 stay within. The speeds are measured over 100 changes at a time, so the slowest shows a single pause, and not a speed that lasts.
 
+## 2026-12-23, commit ff75558
+
+Intel(R) Core(TM) i9-10900K CPU @ 3.70GHz, 96 GB of memory. Windows 11 Pro (10.0.26300), Bun 1.4.2.
+
+| | Target | Median | 99% | Slowest |
+| --- | --- | --- | --- | --- |
+| New values, changes per second | At least 10,000 | 274,725 | 85,933 | **9,544** |
+| New rooms and names, changes per second | At least 10,000 | 50,128 | 20,815 | **8,426** |
+| From a change to the affected queries, ms | At most 10 | 0.019 | 0.058 | 7.2 |
+| New query like those of a page, ms | At most 10 | 0.14 | 0.81 | 1.1 |
+| New query with 1,000 matches, ms | At most 10 | 1.1 | 2 | 2.9 |
+| New query with 1,000 matches among 10,000 candidates, ms | At most 10 | 2.9 | 5 | 6.6 |
+
 ## 2026-12-23, commit 1889c63
 
 Intel(R) Core(TM) i9-10900K CPU @ 3.70GHz, 96 GB of memory. Windows 11 Pro (10.0.26300), Bun 1.4.2.

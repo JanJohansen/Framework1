@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { implementNodeFrame } from "@proto/flow-sdk";
+import { provideNodeTemplate, providePort } from "@proto/flow-sdk";
+import FlowPort from "./FlowPort.vue";
 import { provide, toRef } from "vue";
 const properties = defineProps<{ look: any; selected: boolean }>();
-implementNodeFrame(properties.look);
+provideNodeTemplate(properties.look);
+providePort(FlowPort);
 provide("selected", toRef(properties, "selected"));
 </script>
 <template><slot /></template>

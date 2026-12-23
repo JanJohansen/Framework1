@@ -29,6 +29,13 @@ find(`${node} button`).click(); find(`${node} button`).click(); await nextTick()
 check("A click in one slot updates another slot of the same component", text(`${node} header`).includes("2 clicks"), text(`${node} header`));
 check("A slot can appear while running (v-if on a slot)", text(`${node} footer`) === "Clicked more than once", text(`${node} footer`));
 check("Another flow editor works with the same plugin", text("#other .other-node i") === "On", text("#other"));
+const big = "#flow .node:nth-child(3)";
+check("A node can replace everything with one big button", !!find(`${big} .big`) && !find(`${big} header`) && !find(`${big} main`) && !find(`${big} footer`), text(big));
+check("Other nodes keep the default heading, inputs and outputs", !!find(`${node} header`) && document.querySelectorAll(`${node} .port`).length === 2);
+check("The big button can still place a port where it wants", document.querySelectorAll(`${big} .port`).length === 1);
+const wasOn = lamp.on; find(`${big} .big`).click(); await nextTick();
+check("The big button changes the object, and the other node follows", lamp.on !== wasOn && text(`${node} main`) === (lamp.on ? "On" : "Off"));
+find(`${big} .big`).click(); await nextTick();
 const slider = find("#editor .slider");
 check("Property editor: one field is replaced, the others are generic", !!slider && document.querySelectorAll("#editor .generic").length === 2);
 slider.value = "75"; slider.dispatchEvent(new Event("input")); await nextTick();

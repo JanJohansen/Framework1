@@ -8,7 +8,7 @@ defineProps<{ lamp: any; meter: any; view: any; oldPlugin: any; newPlugin: any }
 <template>
   <h2>Flow editor</h2>
   <FlowEditor :look="FlowNode" :selected="view.selected">
-    <div id="flow"><component :is="oldPlugin.LampNode" :object="lamp" /><component :is="newPlugin.MeterNode" :object="meter" /></div>
+    <div id="flow"><component :is="oldPlugin.LampNode" :object="lamp" /><component :is="newPlugin.MeterNode" :object="meter" /><component :is="oldPlugin.BigButtonNode" :object="lamp" /></div>
   </FlowEditor>
   <h2>Another flow editor, same plugins</h2>
   <FlowEditor :look="OtherFlowNode" :selected="false"><div id="other"><component :is="oldPlugin.LampNode" :object="lamp" /></div></FlowEditor>

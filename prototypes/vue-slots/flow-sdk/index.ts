@@ -1,2 +1,3 @@
-import { defineFrame } from "@proto/sdk";
-export const { frame: NodeFrame, implement: implementNodeFrame } = defineFrame("flow.node@1");
+import { defineTemplate } from "@proto/sdk";
+export const { template: NodeTemplate, implement: provideNodeTemplate } = defineTemplate("flow.node@1");
+export const { template: NodePort, implement: providePort } = defineTemplate("flow.port@1");

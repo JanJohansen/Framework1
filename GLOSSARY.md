@@ -15,6 +15,18 @@ _Avoid_: Class, category, kind
 **Type name**:
 The name and version of an object type or a value type, written `name@version`. A type that belongs to a plugin starts with the plugin's name and a dot, as in `hue.lamp@1`. Types without a prefix are shared by everyone.
 
+**Tag**:
+A named list of texts on a live object, used to find it, such as room with the value living room. Anything other than the type that is worth finding objects by can be a tag.
+_Avoid_: Label, attribute, metadata
+
+**Persistent object**:
+A live object that is recreated when Framework1 starts, together with its configuration, because nobody else would recreate it. Its provider decides this. Flows and plugins are examples.
+_Avoid_: Saved object, permanent object
+
+**Live query**:
+A description of which live objects someone wants to know about. It gives the matches now, and then every change to them, until it is cancelled.
+_Avoid_: Search, filter, index object
+
 **Node**:
 The appearance of a live object in a flow. One object can be a node in several flows, or in none.
 _Avoid_: Using "node" for the object itself

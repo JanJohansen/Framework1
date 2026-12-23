@@ -1,0 +1,70 @@
+# Core DB performance
+
+Result of a prototype, 2026-12-23. There were two questions: which index design finds the affected live queries fast enough, and how fast can data be saved without delaying live updates?
+
+**The targets can be met with simple means**, in TypeScript and in one process, as long as history is saved on a thread of its own. The code is on the branch `prototype/core-db`, in `prototypes/core-db`.
+
+Measured with Bun 1.4.2 on Windows 11, Intel Core i9-10900K, 96 GB of memory and an NVMe disk. This is a fast computer. A small home server will be slower.
+
+## Indexes and live queries
+
+Every object is described by a set of short texts, such as `type:lamp@1`, `tag:room=kitchen` and `state:on=true`. An index gives the objects for each text. A new query starts with its rarest condition and checks the others on those objects.
+
+Three ways of finding the open queries that a change affects were compared, with 1,000 open queries:
+
+| Design | How it works |
+| --- | --- |
+| Every query | Each change is checked against all open queries |
+| By changed value | A query is registered under all its conditions. A change checks the queries that mention the old or the new value |
+| By rarest condition | A query is registered only under its rarest condition. A change checks the queries registered under something the object has |
+
+"Mixed" is a mix of rooms, types and states. "Same state" is the hard case, where all 1,000 queries depend on the state that keeps changing.
+
+| Changes per second | 1,000 objects, mixed | 1,000 objects, same state | 100,000 objects, mixed | 100,000 objects, same state |
+| --- | --- | --- | --- | --- |
+| Every query | 12,000 | 13,000 | 5,400 | 8,000 |
+| By changed value | 51,000 | 10,000 | 31,000 | 6,200 |
+| **By rarest condition** | **98,000** | **107,000** | **145,000** | **233,000** |
+
+The results of all open queries were compared with a check of every object afterwards, and all were correct.
+
+With the chosen design and 100,000 objects:
+
+| | Measured | Target |
+| --- | --- | --- |
+| One change, 99% of the time | Under 0.02 ms | 10 ms |
+| One change, slowest | 16 ms | 10 ms |
+| Opening a query with up to 146 matches | Median 0.1 ms, slowest 10 ms | 10 ms |
+| Opening a query with 20,000 matches | 23 ms | None |
+| 5,000 objects going offline at once | 25 to 28 ms | None |
+| Loading all objects | 1 second | None |
+| Memory | About 430 MB | None |
+
+The slowest single cases touch or exceed the target. They are rare, but the benchmark should follow them.
+
+## Saving
+
+| | Measured |
+| --- | --- |
+| Save one user setting, safe against power loss | Median 0.9 ms, slowest 4 ms |
+| Save 1,000 changed objects as one batch | 71 ms |
+| Save 100,000 objects at once | 0.5 seconds |
+| Read 100,000 objects at start | 0.1 seconds |
+
+Saving a user setting before replying therefore costs almost nothing. A batch of 1,000 objects would block live updates for too long, so it must be split up or saved on another thread.
+
+History was tested with 10,000 entries per second on 1,000 ports, added to 5 million earlier entries:
+
+| How it is saved | The server cannot do anything else for |
+| --- | --- |
+| Same thread, once per second | 224 ms, up to 274 ms |
+| Same thread, every 50 ms | 18 ms, up to 80 ms |
+| **Own thread, once per second** | **0.04 ms, up to 0.2 ms** |
+
+The separate thread was busy for about a fifth of the time. An entry takes 31 bytes, so 1,000 entries per second is about 2.7 GB per day before compaction. Reading the 100 latest entries of a port takes 0.03 ms.
+
+## What was not measured
+
+- Sending messages over the network, and turning them into JSON. Both probably cost more than the indexes.
+- A slower computer or disk, and an SD card.
+- Compacting and deleting old history while new entries are saved.

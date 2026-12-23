@@ -23,7 +23,10 @@ Three goals drive the design:
 - The Core DB is designed in detail before anything is built on top of it.
 - The Core DB and the clients hold as few values as possible: only the latest value of each state they handle a subscription for.
 - A type can mark a state as searchable. The Core DB always holds and indexes the latest value of such a state ([ADR 0001](adr/0001-core-db-holds-few-values.md)).
-- Objects marked `persist: true` are saved in SQLite by the Core DB.
+- Objects marked `persist: true` are saved in SQLite by the Core DB. The provider of the object sets the mark, not the user.
+- What a user has set is saved before the user gets a confirmation. A crash may lose up to a minute of everything else.
+- A query filters on ID, type, tag, owner, online or offline, and searchable states. It returns object records, not values.
+- The Core DB normally runs inside the server process, but can be moved to its own process without changing its API.
 - The Core DB can record the history of selected states and events. Configurable policies decide how recordings are compacted and deleted as they age.
 - A subscription can ask for history, by time or by number of entries.
 - Type names contain a version, and a plugin's own types start with its name: `hue.lamp@1`.
@@ -187,18 +190,54 @@ The exact format is settled together with the object model.
 
 **Indexes.** ID, type, tag, owner, and searchable state.
 
+**From the project owner. What a query can express:**
+
+- It can filter on ID, type, tag, owner, online or offline, and searchable states.
+- All conditions must be true, but each condition can list several values, such as "room is kitchen or living room". A tag has an array of strings, just like the types, and any string in it can match.
+- General "or", "not", sorting and comparing numbers are left out. The client sorts the results itself. Comparing numbers, such as "battery below 20", can be added later as one more kind of condition without changing existing queries.
+
 **Live queries.** "All objects of type `lamp` in the living room" is something a client subscribes to. It receives the current matches, then changes as objects appear, change or disappear. Identical queries share one subscription, like outputs do.
 
-**When an owner disconnects.** Its objects are marked offline rather than removed, so a flow or a dashboard that refers to them does not break during a plugin restart. When they are finally removed is still to be decided.
+**From the project owner. A query delivers object records only:** ID, types, tags, owner and whether the object is online. Values are subscribed to separately, and the client library can do that for all matches in one message. Whether some values should come without being asked for is [being discussed](#interface).
+
+**From the project owner. When an owner disconnects**, its objects are marked offline.
+
+- A persistent object stays until its owner withdraws it or a user deletes it. Being missing when the owner reconnects never removes it. The Explorer can list such objects for cleaning up.
+- An object that is not persistent is removed after five minutes offline.
+
+### Interface
+
+**From the project owner, being discussed.** Which operations the Core DB offers, such as publish, subscribe, set and get. An earlier experiment is worth building on: a query for a type delivered an object with one property for each match, named after its ID. In Vue, the browser could then subscribe to each match and put the data in its place, which gave one neat tree.
+
+**Proposed.** One set of operations for every client. The client does not see whether the hub or the Core DB answers.
+
+| Operation | Used by | What it does |
+| --- | --- | --- |
+| `announce`, `withdraw` | The owner | Adds or removes an object |
+| `publish` | The owner | Says what a state is now, or that an event happened |
+| `get` | Anyone | Reads once: an object, or all matches of a query |
+| `subscribe` | Anyone | Delivers what is there now, then every change, until cancelled |
+| `set` | Anyone | Asks for a new value of a state input. The owner decides what happens |
+| `configure`, `tag` | Users | Changes what the Core DB itself stores. It is saved before the reply |
+| `call` | Anyone | Asks an object to do something, and returns the result |
+
+The tree from the experiment becomes the form in which the client library shows a query. The network carries only the changes.
 
 ### Persistence
 
-**From the project owner.** The Core DB saves objects marked `persist: true` in SQLite.
+**From the project owner.**
+
+- The Core DB saves objects marked `persist: true` in SQLite.
+- The mark is set by the provider of the object. It is meant for objects that must be recreated at start because nobody else would do it, together with their configuration: flows, their nodes, and plugins.
+- Devices from Home Assistant are normally not persistent, because the plugin announces them again after a restart.
+- What a user has set must not be lost, so it is saved before the user gets a confirmation. For everything else, a crash may lose up to a minute.
+
+The two are told apart by the operation, not by marking data: users and owners [use different operations](#interface).
 
 **Proposed.**
 
 - **A saved object exists before its owner does.** After a server restart it is present but offline until its owner connects.
-- **What a user has set must not disappear silently.** A user can tag or configure an object that is not marked. Either that is saved anyway, or the object becomes persistent at that moment. See [question 4](#open-questions).
+- **What a user sets on an object is saved by ID, whether or not the object is persistent.** A lamp from Home Assistant is then not recreated by the Core DB, but gets its user's tags back as soon as it is announced. See [question 4](#open-questions).
 - **History is saved in SQLite too, but in a separate file**, because it grows far larger and is written far more often.
 
 ### Searchable state
@@ -271,16 +310,26 @@ A temperature sent once a minute then takes about 53,000 entries over five years
 
 ### Performance and indexes
 
-**From the project owner, to be discussed in step 2.** The Core DB is the foundation of everything else, so its performance, its complexity and the way its indexes are made must be discussed before it is built.
+**From the project owner.** The Core DB is the foundation of everything else, so its performance is designed and measured before it is built, and followed while features are added.
 
-Points for that discussion:
+**Targets**, on one ordinary computer:
 
-- **Targets.** How many objects, open queries and changes per second should it handle, and how fast should it answer? The first use needs under 1,000 objects and 1,000 updates per second. The design should be tested well above that, for example with 100,000 objects.
-- **Live queries are probably the hard part.** Finding all lamps once is easy. The cost lies in finding out, for every change, which of the open queries it affects, without running them all again.
-- **How indexes are made.** Types, tags and owners suit a simple lookup from a value to a set of objects. Searchable numbers, as in "temperature above 25", need a sorted index. Every index makes each change more expensive.
-- **What a query can express.** Combining conditions with "and" is simple. "Or", "not" and sorting add complexity, so they should be included only if they are needed.
-- **Memory and SQLite.** Queries can be answered from memory, with SQLite used only for saving. Saving should not delay live updates, but then a crash can lose the latest changes. How much may be lost?
-- **Measuring.** Compare a few designs with a prototype before choosing one.
+| | Target |
+| --- | --- |
+| Objects | 100,000 |
+| Different open queries | 1,000 |
+| Changes to objects and searchable states | 10,000 per second |
+| Answering a new query with up to 1,000 matches | Within 10 ms |
+| From a change to the affected queries | Within 10 ms |
+
+**A benchmark follows the trend.** It is written together with the first version of the Core DB and measures it against these targets.
+
+**Proposed.**
+
+- The benchmark is run when a feature of the Core DB is finished, and each result is saved in the repo with the date, the commit and the computer. Results are only compared when they come from the same computer.
+- **Every query is registered under its rarest condition.** For "lamps in the kitchen that are on", that is the kitchen. A change then only needs to be checked against the queries registered under something the object has. The [prototype](research/core-db-performance.md) compared three designs, and this was the fastest in every case.
+- Queries are answered from memory. SQLite is used only for saving, and for history.
+- **History is saved on a thread of its own.** On the same thread, it blocked live updates for up to 80 ms at a time, even in small batches.
 
 ## Subscriptions and fan-out
 
@@ -345,6 +394,8 @@ All of it is optional, and more can be added later.
 - **Inside the server process**, for trusted infrastructure such as the Core DB.
 
 A plugin should not be able to tell the difference, so the API is asynchronous and exchanges only plain data in both cases.
+
+**From the project owner.** Agreed. The Core DB normally runs inside the server process, but it must be possible to move it to a process of its own if it causes trouble. The API therefore hides how the two are connected. Only the server's own settings can let a plugin run inside the server, and the Core DB is the only one for now.
 
 ### What a plugin contains
 
@@ -474,7 +525,6 @@ How the fallback can fill slots: the plugin's own Vue creates finished HTML elem
 
 What must stay stable for this to work is therefore small: the protocol, the framework SDK, and the names and versions of types and templates.
 
-### The Explorer
 ### The Explorer
 
 **From the project owner.** A plugin that lets a developer or an administrator browse every object in the Core DB, using the object UI of each. It is a tool for the whole system, not only for flows.
@@ -624,7 +674,7 @@ The function `defineType` is only an example. Before anything is published for o
 
 Each step ends with something agreed or something that runs.
 
-**Current step: 2.** Step 1 is finished: the object model, the monorepo structure and the way plugins build on each other are agreed. The next session starts with the Core DB, using [Core DB](#core-db), [Performance and indexes](#performance-and-indexes) and the open questions for step 2.
+**Current step: 2.** Agreed so far: the performance targets, what a query can express and returns, what a crash may lose, when offline objects are removed, and where the Core DB runs. Index designs and SQLite have been [measured](research/core-db-performance.md). Being discussed: the [interface](#interface), which values are always sent to the server, and what is saved for a user (question 4). After that come configuration (question 3) and history (questions 5 and 6).
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, searchable state, configuration and history. Result: a design document.
@@ -645,11 +695,9 @@ Questions for step 2 come first in the next session. The others wait for their s
 | 1 | What does the framework SDK contain? | 3 | A discussion of its own, after the Core DB and the investigation of [Vue versions](investigations.md#1-vue-versions-across-plugins). |
 | 2 | What is a combining state input, and how many links can an input have? | 3 | A normal state input has one link from a state. A combining input has several and joins their values by a rule, such as "any is on". |
 | 3 | What happens to the stored value when a configuration field is enabled as an input and linked? | 2 | The incoming value applies while linked. The stored value is kept and returns afterwards. |
-| 4 | What does `persist: true` save, and who sets it? | 2 | The object record, user's tags, configuration and latest states. The type sets it, and a user can change it for each object. |
+| 4 | Is what a user sets on an object saved even if the object is not persistent, and are latest values saved? | 2 | Yes, by the ID of the object. Latest values are saved only for searchable states of persistent objects. |
 | 5 | Who decides what is recorded, and with which policy? | 2 | The type suggests, the user decides for each object. |
 | 6 | May a single recording be kept longer than the overall settings allow? | 2 | Only if a user exempts it explicitly. |
-| 7 | May trusted plugins run inside the server process? | 2 | Yes, with the same API. |
-| 8 | When is an offline object removed? | 2 | When its owner withdraws it or a user deletes it. |
 | 9 | Who may connect, and what may they do? | 3 | Start on a trusted network with a token per client. Design permissions before any wider use. |
 | 10 | Will there be more than one server? | 3 | One for now. |
 | 11 | Do flow edits take effect immediately or on an explicit deploy? | 6 | Explicit deploy. |

@@ -7,6 +7,13 @@ export interface OutputState {
   onDemand?: boolean;
 }
 
+/** What somebody last asked for. Empty until somebody has. */
+export interface InputState {
+  value?: unknown;
+  /** Milliseconds since 1970 in UTC, when F1 received it. */
+  ts?: number;
+}
+
 export interface LiveObject {
   id: string;
   type: string[];
@@ -19,6 +26,8 @@ export interface LiveObject {
   persist?: boolean;
   /** Ports that this object has in addition to those of its types. */
   definition?: Definition;
+  /** Those that can be set right now. The types can describe more. */
+  inputs?: Record<string, InputState>;
   outputs: Record<string, OutputState>;
 }
 
@@ -34,6 +43,8 @@ export interface ObjectPatch {
   description?: string | null;
   tags?: Record<string, string[] | null> | null;
   definition?: Definition | null;
+  /** Anybody can give an input a value. Only the owner can add one, as `{}`, and remove one, with `null`. */
+  inputs?: Record<string, { value?: unknown } | null>;
   outputs?: Record<string, Removable<OutputState> | null>;
 }
 

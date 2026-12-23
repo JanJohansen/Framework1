@@ -15,8 +15,16 @@ export interface OutputDefinition {
   readonly description?: string;
 }
 
+/** An input that others can set. Calls and streams are not built yet. */
+export interface InputDefinition {
+  readonly portType: "state";
+  readonly valueType: ValueType;
+  readonly description?: string;
+}
+
 /** What a type, or a single object, says about its ports. */
 export interface Definition {
+  readonly inputs?: { readonly [name: string]: InputDefinition };
   readonly outputs?: { readonly [name: string]: OutputDefinition };
   /** Only on an object that represents a value type: what the value type is based on. */
   readonly valueType?: ValueType;

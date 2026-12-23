@@ -39,7 +39,8 @@ export type HubMessage =
   | Reply
   | { op: "subscribe"; request: number; address: string }
   | { op: "unsubscribe"; address: string }
-  | { op: "patch"; address: string; data: unknown }
+  /** With `from`, it is what that client asks the owner of the object to do. Without it, it is a change to follow. */
+  | { op: "patch"; address: string; data: unknown; from?: string }
   | { op: "emit"; address: string; data?: unknown; ts: number; from: string }
   | { op: "lost"; address: string; count: number }
   | { op: "error"; about?: string; address?: string; error: ErrorData }

@@ -1,4 +1,4 @@
-import { addressOfOutput, F1Error } from "@f1/protocol";
+import { addressOfOutput, F1Error, isRecord, readPath } from "@f1/protocol";
 import { completeSettings, type ClientSettings } from "./client-settings.ts";
 import { openConnection, type ConnectionState, type EnterAdministratorCode, type ErrorSource, type Request } from "./connection.ts";
 import { createDefinitionMessages } from "./definition-messages.ts";
@@ -34,6 +34,10 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
   const connection = await openConnection(settings, {
     onWaiting: (enterAdministratorCode) => onWaiting(settings.code, enterAdministratorCode),
     onPatch: (id, data) => subscriptions.receivePatch(id, data),
+    onRequest(id, data) {
+      const inputs = readPath(data, ["inputs"]);
+      if (isRecord(inputs)) owned.carryOut(id, inputs);
+    },
     onEmit: (address, event) => subscriptions.receiveEvent(address, event),
     onEventsLost: (address, count) => subscriptions.receiveLost(address, count),
     onSubscribe: owned.start,
@@ -109,9 +113,9 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
 
   return createScope(
     {
-      announce(objectName, { whileNeeded = {}, ...object }) {
+      announce(objectName, { whileNeeded = {}, onInput = {}, ...object }) {
         const id = `${name}/${objectName}`;
-        connection.send({ op: "set", address: id, data: owned.announce(id, withTypeNames(object), whileNeeded) });
+        connection.send({ op: "set", address: id, data: owned.announce(id, withTypeNames(object), { whileNeeded, onInput }) });
         connection.decideLater(() => owned.startNeeded(id));
         return {
           id,

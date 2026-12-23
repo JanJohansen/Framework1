@@ -1,7 +1,14 @@
-import { F1Error, isRecord, isTypeName, type Definition, type LiveObject, type OutputDefinition, type ValueType } from "@f1/protocol";
+import { F1Error, isRecord, isTypeName, type Definition, type InputDefinition, type LiveObject, type OutputDefinition, type ValueType } from "@f1/protocol";
 
-const portTypes = ["state", "event", "stream"];
-const notBuilt = ["inputs", "calls", "callOuts", "config"];
+type PortDefinition = InputDefinition | OutputDefinition;
+
+/** The parts of a definition that describe ports, with the port types that each can have. */
+const portTypes = { inputs: ["state"], outputs: ["state", "event", "stream"] };
+/** Whether the ports are inputs or outputs. */
+export type PortPart = keyof typeof portTypes;
+export const portParts = Object.keys(portTypes) as PortPart[];
+
+const notBuilt = ["calls", "callOuts", "config"];
 
 /** Checks the definition of a type or of a single object, and leaves out the parts that nobody knows. */
 export function readDefinition(id: string, definition: unknown): Definition {
@@ -9,23 +16,33 @@ export function readDefinition(id: string, definition: unknown): Definition {
   if (!isRecord(definition)) throw refuse("it must be an object");
   const unbuilt = notBuilt.find((part) => Object.hasOwn(definition, part));
   if (unbuilt) throw refuse(`"${unbuilt}" is not built yet`);
-  const { outputs } = definition;
-  if (outputs === undefined) return {};
-  if (!isRecord(outputs)) throw refuse('"outputs" must be an object with a definition for each output');
 
-  const known: Record<string, OutputDefinition> = {};
-  for (const [name, output] of Object.entries(outputs)) {
-    if (name === "error") throw refuse('every object already has the output "error"');
-    if (!isRecord(output) || !portTypes.includes(output.portType as string)) {
-      throw refuse(`the output "${name}" must have one of the port types ${portTypes.join(", ")}`);
-    }
-    const { portType, valueType, description } = output;
-    if (description !== undefined && typeof description !== "string") throw refuse(`the description of "${name}" must be a text`);
-    const problem = valueType === undefined ? portType !== "event" && "it needs a value type" : problemWith(valueType);
-    if (problem) throw refuse(`the output "${name}": ${problem}`);
-    known[name] = { portType, ...(valueType !== undefined && { valueType }), ...(description !== undefined && { description }) } as OutputDefinition;
+  const known: Partial<Record<PortPart, Record<string, unknown>>> = {};
+  for (const part of portParts) {
+    const ports = definition[part];
+    if (ports === undefined) continue;
+    if (!isRecord(ports)) throw refuse(`"${part}" must be an object with a definition for each ${singular(part)}`);
+    if (part === "outputs" && Object.hasOwn(ports, "error")) throw refuse('every object already has the output "error"');
+    known[part] = Object.fromEntries(Object.entries(ports).map(([name, port]) => [name, readPort(part, name, port, refuse)]));
   }
-  return { outputs: known };
+  return known as Definition;
+}
+
+function readPort(part: PortPart, name: string, port: unknown, refuse: (problem: string) => F1Error): unknown {
+  const what = `the ${singular(part)} "${name}"`;
+  if (!isRecord(port) || !portTypes[part].includes(port.portType as string)) {
+    throw refuse(`${what} must have the port type ${portTypes[part].join(" or ")}`);
+  }
+  const { portType, valueType, description } = port;
+  if (description !== undefined && typeof description !== "string") throw refuse(`the description of ${what} must be a text`);
+  const problem = valueType === undefined ? portType !== "event" && "it needs a value type" : problemWith(valueType);
+  if (problem) throw refuse(`${what}: ${problem}`);
+  return { portType, ...(valueType !== undefined && { valueType }), ...(description !== undefined && { description }) };
+}
+
+/** What one of the ports is called in a text. */
+export function singular(part: PortPart): string {
+  return part === "inputs" ? "input" : "output";
 }
 
 /** Does the same for a value type, whose definition says what it is based on. */
@@ -41,8 +58,8 @@ function problemWith(valueType: unknown): string | undefined {
   if (!isRecord(valueType)) return isTypeName(valueType) ? undefined : 'a value type is a name with a version, such as "number@1"';
   const { type, choices, items, fields } = valueType;
   if (!isTypeName(type)) return 'a value type with options needs a type with a version, such as "number@1"';
-  // It would look like a real measurement. Default values are for configuration and inputs, which are not built yet.
-  if (Object.hasOwn(valueType, "default")) return "an output cannot have a default value";
+  // On an output, it would look like a real measurement. For inputs, it comes with configuration.
+  if (Object.hasOwn(valueType, "default")) return "it cannot have a default value";
   if (type === "enum@1" && !(Array.isArray(choices) && choices.every((choice) => isRecord(choice) && choice.value !== undefined))) {
     return "enum@1 needs a list of choices, each with a value";
   }
@@ -55,30 +72,31 @@ function problemWith(valueType: unknown): string | undefined {
 }
 
 /**
- * The outputs that the types of an object and its own definition describe together. Types that nobody
- * has described are passed over. Where two differ, the first counts, and `onConflict` is told.
+ * The inputs or outputs that the types of an object and its own definition describe together. Types that
+ * nobody has described are passed over. Where two differ, the first counts, and `onConflict` is told.
  */
-export function describedOutputs(
+export function describedPorts<Part extends PortPart>(
+  part: Part,
   { type, definition }: Pick<LiveObject, "type" | "definition">,
   findType: (name: string) => Definition | undefined,
-  onConflict?: (output: string, first: string, second: string) => void,
-): Record<string, OutputDefinition> {
-  const outputs: Record<string, OutputDefinition> = {};
+  onConflict?: (port: string, first: string, second: string) => void,
+): NonNullable<Definition[Part]> {
+  const ports: Record<string, PortDefinition> = {};
   const sources = new Map<string, string>();
   const definitions = type.map((name) => ({ source: `"${name}"`, definition: findType(name) }));
   for (const { source, definition: described } of [...definitions, { source: "its own definition", definition }]) {
-    for (const [name, output] of Object.entries(described?.outputs ?? {})) {
+    for (const [name, port] of Object.entries<PortDefinition>(described?.[part] ?? {})) {
       const first = sources.get(name);
       if (first === undefined) {
         sources.set(name, source);
-        outputs[name] = output;
-      } else if (!isSameOutput(outputs[name]!, output)) onConflict?.(name, first, source);
+        ports[name] = port;
+      } else if (!isSamePort(ports[name]!, port)) onConflict?.(name, first, source);
     }
   }
-  return outputs;
+  return ports as NonNullable<Definition[Part]>;
 }
 
-export function isSameOutput(first: OutputDefinition, second: OutputDefinition): boolean {
+export function isSamePort(first: PortDefinition, second: PortDefinition): boolean {
   return Bun.deepEquals(expanded(first), expanded(second));
 }
 

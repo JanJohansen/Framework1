@@ -8,6 +8,10 @@ const percent = defineValueType({ name: "acme.percent@1", valueType: { type: "nu
 
 const heatPump = defineType({
   name: "acme.heat-pump@1",
+  inputs: {
+    target: { portType: "state", valueType: { type: "number@1", unit: "°C" } },
+    mode: { portType: "state", valueType: { type: "enum@1", choices: [{ value: "auto", name: "Automatic" }, { value: "manual" }] } },
+  },
   outputs: {
     power: { portType: "state", valueType: { type: "number@1", unit: "W" } },
     load: { portType: "state", valueType: percent },
@@ -32,7 +36,14 @@ export function acceptedExamples(f1: Client): void {
       error: { value: ["No answer"] },
     },
     whileNeeded: { power: () => {} },
+    onInput: {
+      target: (value) => console.log(value.toFixed(1)),
+      mode: (value: "auto" | "manual") => console.log(value),
+    },
+    inputs: { mode: null },
   });
+  pump.patch({ inputs: { target: { value: 30 }, mode: {} } });
+  pump.patch({ inputs: { target: null } });
   pump.patch({ name: null, outputs: { mode: { value: "manual" }, power: null, load: { value: null } } });
   pump.emit("defrosted", 5000);
   pump.emit("started");
@@ -44,11 +55,39 @@ export function acceptedExamples(f1: Client): void {
     outputs: { state: { value: 21.5 } },
   });
   sensor.patch({ outputs: { state: { value: 22 } } });
+  const definition = { inputs: { level: { portType: "state", valueType: "number@1" } } } as const;
+  f1.announce("dial", { type: [light], definition, onInput: { level: (value) => console.log(value.toFixed(1)) } });
 
   // Nobody knows what a type given only by its name has, so everything else is allowed.
   const plug: OwnedObject = f1.announce("plug", { type: ["plug@1"], outputs: { anything: { value: "at all" } } });
   plug.emit("pressed", { by: "somebody" });
   f1.announce("plug", { type: ["plug@1", switchable], outputs: { on: { value: true }, anything: { value: 1 } } });
+  // An input that nobody knows needs to be told what to expect. The others are still known.
+  f1.announce("plug", {
+    type: ["plug@1", heatPump],
+    onInput: { target: (value) => console.log(value.toFixed(1)), anything: (value: unknown) => console.log(value) },
+  });
+  void f1.patch("acme/pump", { inputs: { target: { value: 21 } } });
+}
+
+export function refusedInputs(f1: Client): void {
+  // @ts-expect-error: no type has this input
+  f1.announce("pump", { type: [heatPump], onInput: { tagret: () => {} } });
+  // @ts-expect-error: an output is not an input
+  f1.announce("pump", { type: [heatPump], onInput: { power: () => {} } });
+  // @ts-expect-error: the target is a number
+  f1.announce("pump", { type: [heatPump], onInput: { target: (value: string) => console.log(value) } });
+  // @ts-expect-error: the target is a number, also when the object has a type that is only a name
+  f1.announce("pump", { type: ["plug@1", heatPump], onInput: { target: (value: string) => console.log(value) } });
+  // @ts-expect-error: nobody knows what the input accepts, so the function must say what it expects
+  f1.announce("plug", { type: ["plug@1"], onInput: { level: (value) => console.log(value.toFixed(1)) } });
+  const pump = f1.announce("pump", { type: [heatPump], onInput: { target: () => {} } });
+  // @ts-expect-error: a number is not a text
+  pump.patch({ inputs: { target: { value: "30" } } });
+  // @ts-expect-error: no type has this input
+  pump.patch({ inputs: { tagret: {} } });
+  // @ts-expect-error: a misspelled choice
+  f1.announce("pump", { type: [heatPump], onInput: { mode: () => {} }, inputs: { mode: { value: "automatic" } } });
 }
 
 export function refusedOutputs(f1: Client): void {
@@ -109,6 +148,10 @@ export function refusedDefinitions(): void {
   defineType({ name: "acme.lamp@1", outputs: { error: { portType: "state", valueType: "string@1" } } });
   // @ts-expect-error: an output cannot have a default value
   defineType({ name: "acme.lamp@1", outputs: { on: { portType: "state", valueType: { type: "boolean@1", default: true } } } });
+  // @ts-expect-error: a default value for an input is not built yet
+  defineType({ name: "acme.lamp@1", inputs: { on: { portType: "state", valueType: { type: "boolean@1", default: true } } } });
+  // @ts-expect-error: an input cannot be an event
+  defineType({ name: "acme.lamp@1", inputs: { pressed: { portType: "event" } } });
   // @ts-expect-error: a misspelled value type
   defineType({ name: "acme.lamp@1", outputs: { on: { portType: "state", valueType: "bolean@1" } } });
   // @ts-expect-error: a misspelled port type

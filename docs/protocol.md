@@ -170,6 +170,7 @@ Bun drops messages without telling the client when its limit is reached, so the 
 - **A patch with several inputs is accepted or refused as a whole.**
 - **The same value is passed on each time somebody asks for it.** The input holds what was last asked for, and the lamp may have been turned off at the wall since then.
 - **F1 sets the timestamp**, so that the clock of the sender does not matter.
+- **The owner always gets whole values.** A patch can hold only a part of one, such as the red of a colour, and the hub then adds the rest from what the input already had.
 - **What the owner writes to its own inputs is not passed on.** That is how it corrects them.
 - **Nothing is asked again when an object is announced again.** Its inputs keep their values, and a restart of the owner changes nothing in the home.
 

@@ -17,6 +17,7 @@ import {
   type HubMessage,
   type LiveObject,
   type ObjectChange,
+  type PlainRecord,
   type Reply,
 } from "@f1/protocol";
 import { createClients } from "./clients.ts";
@@ -272,6 +273,10 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
         return null;
       case "set":
       case "patch": {
+        if (message.op === "patch" && ownerOf(message.address) !== client && isRecord(message.data) && Object.hasOwn(message.data, "inputs")) {
+          await passOn(client, message.address, message.data);
+          return null;
+        }
         const changes = await coreDb[message.op]({ id: message.address, data: message.data, from: client });
         if (message.op === "set" && ownerOf(message.address) === client) await becomeOwner(socket, client, message.address);
         await applied(message.address, changes);
@@ -316,6 +321,20 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
       // Those who wait get an answer also when the owner has sent something that is not accepted.
       await ownerRequests.finishAnswer(id, output);
     }
+  }
+
+  /**
+   * Somebody asks for new values of inputs. They are passed on also when the inputs have them already, since
+   * an input says what was last asked for, and not how the object is now.
+   */
+  async function passOn(client: string, id: string, data: PlainRecord) {
+    if ((await coreDb.get(id)) === undefined) throw new F1Error("not-found", `"${id}" does not exist`);
+    const owner = ownerRequests.ownerOf(id);
+    // The value is not kept for later. A lamp could then turn on hours after somebody asked for it.
+    if (!owner && ownerOf(id) !== frameworkName) throw new F1Error("offline", `"${ownerOf(id)}" is not connected`);
+    const { changes, inputs } = await coreDb.request({ id, data });
+    await applied(id, changes);
+    if (owner && Object.keys(inputs).length > 0) send(owner, { op: "patch", address: id, data: { inputs }, from: client });
   }
 
   /** What the Core DB has, together with the on-demand value that the hub holds while somebody needs it. */

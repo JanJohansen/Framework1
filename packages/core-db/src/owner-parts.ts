@@ -1,6 +1,6 @@
 import { F1Error, frameworkName, isRecord, type PlainRecord } from "@f1/protocol";
 
-const notBuilt = ["inputs", "config", "userTags", "recording"];
+const notBuilt = ["config", "userTags", "recording"];
 const outputFields = ["value", "ts", "onDemand"];
 const decidedByFramework = ["owner", "online"];
 
@@ -13,6 +13,7 @@ const ownerParts: Record<string, { isValid(value: unknown): boolean; form: strin
     form: "a list of texts for each tag",
   },
   persist: { isValid: (value) => value === null || typeof value === "boolean", form: "true or false" },
+  inputs: { isValid: isInputs, form: "an object for each input, and its value cannot be null" },
   outputs: { isValid: isOutputs, form: "an object for each output, with a number as ts" },
 };
 
@@ -39,10 +40,29 @@ export function readOwnerParts(id: string, data: unknown): PlainRecord {
   if (!hasValidError(parts.outputs)) {
     throw new F1Error("invalid", `The output "error" of "${id}" must have a list of texts as its value, and cannot be removed`);
   }
+  if (isRecord(parts.inputs)) parts.inputs = withOnlyValues(parts.inputs);
   if (isRecord(parts.outputs)) parts.outputs = withKnownFields(id, parts.outputs);
   // Checked together with the types, since a patch can hold only a piece of a definition.
   if (Object.hasOwn(data, "definition")) parts.definition = data.definition;
   return parts;
+}
+
+/** Checks what a client asks of the inputs of an object that it does not own, and returns the values it asks for. */
+export function readRequest(id: string, data: unknown): PlainRecord {
+  if (!isRecord(data) || Object.keys(data).some((part) => part !== "inputs")) {
+    throw new F1Error("not-allowed", `Only its owner can change anything but the inputs of "${id}"`);
+  }
+  const { inputs } = data;
+  if (!isInputs(inputs) || Object.values(inputs).some((input) => input?.value === undefined)) {
+    throw new F1Error("invalid", `"inputs" of "${id}" must have an object with a value for each input, and the value cannot be null`);
+  }
+  return withOnlyValues(inputs);
+}
+
+/** F1 sets the timestamp of an input itself. */
+function withOnlyValues(inputs: PlainRecord): PlainRecord {
+  const known = Object.entries(inputs).map(([name, input]) => [name, isRecord(input) && input.value !== undefined ? { value: input.value } : input && {}]);
+  return Object.fromEntries(known);
 }
 
 function withKnownFields(id: string, outputs: PlainRecord): PlainRecord {
@@ -62,6 +82,10 @@ function isTextList(value: unknown): value is string[] {
 
 function isRemovableText(value: unknown): boolean {
   return value === null || typeof value === "string";
+}
+
+function isInputs(value: unknown): value is Record<string, PlainRecord | null> {
+  return isRecord(value) && Object.values(value).every((input) => input === null || (isRecord(input) && input.value !== null));
 }
 
 function isOutputs(value: unknown): boolean {

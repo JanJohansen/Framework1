@@ -1,13 +1,18 @@
 import { applyPatch, F1Error, isOlder, isRecord, outputIn, parseAddress, readPath, type PlainRecord } from "@f1/protocol";
+import type { InputListener } from "./define.ts";
 
 /** Starts producing the data of an output. What it returns stops it again. */
 export type WhileNeeded = () => (() => void) | void;
+
+/** A function for each input. What it accepts has been checked in the editor. */
+export type InputFunctions = Record<string, InputListener<never> | undefined>;
 
 /** What the SDK remembers about an object that this client has announced. */
 interface Owned {
   /** Everything the author has said about it, so that it can be announced again. */
   latest: unknown;
   whileNeeded: Record<string, WhileNeeded | undefined>;
+  onInput: InputFunctions;
   /** The outputs that the hub has asked for. */
   needed: Set<string>;
   /** Those of them whose production has started, each with what stops it. */
@@ -20,11 +25,14 @@ interface Owned {
  * Decides what leaves the process from the objects that this client owns. The author always sends, and
  * this holds back events and on-demand values as long as the hub has not asked for them. It sends
  * nothing itself: everything an author writes goes through `announce` or `patch`, which return what is
- * left to send. `start` and `stop` are called when the hub asks for an output and cancels it.
+ * left to send. `start` and `stop` are called when the hub asks for an output and cancels it, and
+ * `carryOut` when somebody has asked for something.
  */
 export interface OwnedObjects {
+  /** Gives each input that has been set to its function. An input that has been removed since is passed over. */
+  carryOut(id: string, inputs: PlainRecord): void;
   /** What the hub already needs from an object with this ID is still needed when it is announced again. */
-  announce<Data extends object>(id: string, object: Data, whileNeeded: Record<string, WhileNeeded | undefined>): Data;
+  announce<Data extends object>(id: string, object: Data, functions: AuthorFunctions): Data;
   /** To be called after `announce`, when the author has got the object that `whileNeeded` may use. */
   startNeeded(id: string): void;
   /** `undefined` when everything was held back. */
@@ -44,6 +52,12 @@ export interface OwnedObjects {
   stop(address: string): void;
   /** The hub is gone, and needs nothing until it asks again. */
   stopAll(): void;
+}
+
+/** The functions that the author gives to `announce`. */
+export interface AuthorFunctions {
+  whileNeeded: Record<string, WhileNeeded | undefined>;
+  onInput: InputFunctions;
 }
 
 export function createOwnedObjects(): OwnedObjects {
@@ -89,14 +103,26 @@ export function createOwnedObjects(): OwnedObjects {
   }
 
   return {
-    announce(id, object, whileNeeded) {
+    announce(id, given, { whileNeeded, onInput }) {
+      const names = Object.keys(onInput).filter((name) => onInput[name] !== undefined);
+      const available = Object.fromEntries(names.map((name) => [name, {}]));
+      const inputs = { ...available, ...("inputs" in given && isRecord(given.inputs) ? given.inputs : {}) };
+      requireFunctions(id, inputs, onInput);
+      const object = Object.keys(inputs).length > 0 ? { ...given, inputs } : given;
       const previous = objects.get(id);
       if (previous) stopProducing(previous);
       const latest = withChanges(undefined, object);
-      const owned: Owned = { latest, whileNeeded, needed: previous?.needed ?? new Set(), running: new Map(), onDemand: new Map() };
+      const owned: Owned = { latest, whileNeeded, onInput, needed: previous?.needed ?? new Set(), running: new Map(), onDemand: new Map() };
       objects.set(id, owned);
       removals.delete(id);
       return holdBack(owned, object);
+    },
+    carryOut(id, inputs) {
+      for (const [name, input] of Object.entries(inputs)) {
+        const owned = objects.get(id);
+        const isAvailable = readPath(owned?.latest, ["inputs", name]) !== undefined;
+        if (isAvailable && isRecord(input)) callAuthor(() => (owned!.onInput[name] as InputListener<unknown>)(input.value));
+      }
     },
     startNeeded(id) {
       const owned = objects.get(id);
@@ -105,6 +131,7 @@ export function createOwnedObjects(): OwnedObjects {
     patch(id, changes) {
       const owned = objects.get(id);
       if (!owned) return changes;
+      if ("inputs" in changes && isRecord(changes.inputs)) requireFunctions(id, changes.inputs, owned.onInput);
       owned.latest = withChanges(owned.latest, changes);
       const toSend = holdBack(owned, changes);
       const isHeldBack = Object.keys(changes).every((part) => part === "outputs") && "outputs" in toSend && isEmpty(toSend.outputs);
@@ -119,7 +146,7 @@ export function createOwnedObjects(): OwnedObjects {
     },
     removed: () => [...removals],
     removalDone: (id) => void removals.delete(id),
-    all: () => [...objects].map(([id, { latest }]) => [id, withoutOnDemandValues(latest)]),
+    all: () => [...objects].map(([id, { latest }]) => [id, withoutInputValues(withoutOnDemandValues(latest))]),
     isNeeded: (id, output) => objects.get(id)?.needed.has(output) ?? false,
     start(address) {
       const { id, path } = parseAddress(address);
@@ -175,6 +202,18 @@ function withoutOnDemandValues(object: unknown): PlainRecord {
     return [name, rest];
   });
   return { ...others, outputs: Object.fromEntries(toSend) };
+}
+
+/** The hub knows what was last asked for, which can be something else than the author once corrected it to. */
+function withoutInputValues(object: PlainRecord): PlainRecord {
+  if (!isRecord(object.inputs)) return object;
+  return { ...object, inputs: Object.fromEntries(Object.keys(object.inputs).map((name) => [name, {}])) };
+}
+
+/** An input that nobody carries out would accept everything and do nothing. */
+function requireFunctions(id: string, inputs: PlainRecord, onInput: InputFunctions): void {
+  const missing = Object.keys(inputs).find((name) => inputs[name] !== null && !(Object.hasOwn(onInput, name) && onInput[name]));
+  if (missing !== undefined) throw new F1Error("invalid", `The input "${missing}" of "${id}" needs a function in onInput`);
 }
 
 /** The timestamp says when the value was measured, since it may be sent much later. */

@@ -5,7 +5,7 @@ export type TypeName = `${string}@${number}`;
 
 /**
  * A default value would look like a real measurement on an output, so it is refused. It will be allowed
- * for configuration, inputs and arguments when they are built.
+ * for inputs, configuration and arguments when configuration is built.
  */
 interface Options<Name extends string> {
   readonly type: Name;
@@ -138,8 +138,12 @@ export interface StreamDefinition {
 /** Every object already has the output `error`, so a type cannot define it. */
 export type OutputDefinitions = { readonly [name: string]: StateDefinition | EventDefinition | StreamDefinition } & { readonly error?: never };
 
+/** What others can ask an object for. The value is what was last asked for, and the output says how it is now. */
+export type InputDefinitions = { readonly [name: string]: StateDefinition };
+
 /** The ports of a single object, in the same form as those of a type. */
 export interface ObjectDefinition {
+  readonly inputs?: InputDefinitions;
   readonly outputs?: OutputDefinitions;
 }
 
@@ -148,7 +152,7 @@ export interface TypeDefinition extends ObjectDefinition {
   readonly description?: string;
 }
 
-/** The definition of a type, or only its name, in which case the editor cannot check its outputs. */
+/** The definition of a type, or only its name, in which case the editor cannot check its ports. */
 export type TypeReference = TypeDefinition | string;
 
 /**
@@ -173,9 +177,11 @@ export interface State<Value> {
 }
 
 type AllOf<Union> = (Union extends unknown ? (member: Union) => void : never) extends (member: infer All) => void ? All : never;
+type InputsOf<Defined> = Defined extends { readonly inputs: infer Inputs } ? Inputs : {};
 type OutputsOf<Defined> = Defined extends { readonly outputs: infer Outputs } ? Outputs : {};
 
 /** What the types of an object and its own definition describe together. */
+type KnownInputs<Types extends readonly TypeReference[], Own> = AllOf<InputsOf<Types[number]>> & InputsOf<Own>;
 type KnownOutputs<Types extends readonly TypeReference[], Own> = AllOf<OutputsOf<Types[number]>> & OutputsOf<Own>;
 type NamesOf<Outputs, PortType> = {
   [Name in keyof Outputs]: Outputs[Name] extends { readonly portType: PortType } ? Name : never;
@@ -185,6 +191,22 @@ type NamesOf<Outputs, PortType> = {
 type IfOpen<Types extends readonly TypeReference[], More, Otherwise> = [Extract<Types[number], string>] extends [never] ? Otherwise : More;
 
 type Port<Outputs, Name extends keyof Outputs> = Outputs[Name] extends { readonly valueType: infer Type } ? ValueOf<Type> : undefined;
+
+/** Carries out what somebody has asked an input for. */
+export type InputListener<Value> = (value: Value) => void;
+
+/**
+ * The functions that can be given to `announce`, one for each input that the object has. When nobody knows
+ * what an input accepts, its value is `never`, so that the author has to say what to expect: `(value: unknown) => ...`.
+ */
+export type InputListeners<Types extends readonly TypeReference[], Own> = {
+  [Name in keyof KnownInputs<Types, Own>]?: InputListener<Port<KnownInputs<Types, Own>, Name>>;
+} & IfOpen<Types, { [name: string]: InputListener<never> }, unknown>;
+
+/** What the owner can do with its inputs: correct one with a value, remove one with `null`, and return it with `{}`. */
+export type ChangedInputs<Types extends readonly TypeReference[], Own> = {
+  [Name in keyof KnownInputs<Types, Own>]?: { value?: Port<KnownInputs<Types, Own>, Name> } | null;
+} & IfOpen<Types, { [name: string]: { value?: unknown } | null }, unknown>;
 
 /** The outputs that can be given to `announce`. */
 export type AnnouncedOutputs<Types extends readonly TypeReference[], Own> = {

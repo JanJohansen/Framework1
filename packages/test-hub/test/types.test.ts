@@ -213,6 +213,11 @@ test("a type or an object that describes the output error, or gives an output a 
   };
   await refused({ error: { portType: "state", valueType: "string@1" } }, "error");
   await refused({ on: { portType: "state", valueType: { type: "boolean@1", default: true } } }, "default");
+  for (const [address, type] of [["type/raw.lamp@1", "type@1"], ["raw/lamp", "lamp@1"]] as const) {
+    const inputs = { on: { portType: "state", valueType: { type: "boolean@1", default: true } } };
+    client.send({ op: "set", request: 3, address, data: { type: [type], definition: { inputs } } });
+    expect(await client.next()).toMatchObject({ error: { code: "invalid", message: expect.stringContaining("default") } });
+  }
   const fields = { red: { type: "number@1", default: 0 } };
   await refused({ colors: { portType: "state", valueType: { type: "list@1", items: { type: "record@1", fields } } } }, "default");
 });
@@ -227,7 +232,10 @@ test("a definition with the wrong form is refused", async () => {
     { outputs: { mode: { portType: "state", valueType: { type: "enum@1" } } } },
     { outputs: { mode: { portType: "state", valueType: { type: "enum@1", choices: ["auto"] } } } },
     { outputs: { on: "boolean@1" } },
-    { inputs: { on: { portType: "state", valueType: "boolean@1" } } },
+    { inputs: { on: { portType: "event", valueType: "boolean@1" } } },
+    { inputs: { on: { portType: "state" } } },
+    { inputs: { on: "boolean@1" } },
+    { calls: { blink: {} } },
     "boolean@1",
   ];
   for (const definition of wrong) {

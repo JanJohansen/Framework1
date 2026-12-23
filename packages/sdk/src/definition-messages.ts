@@ -1,4 +1,4 @@
-import type { Definition, OutputDefinition, ValueType } from "@f1/protocol";
+import type { Definition, InputDefinition, OutputDefinition, ValueType } from "@f1/protocol";
 import type { ObjectDefinition, TypeReference, ValueTypeDefinition, ValueTypeReference } from "./define.ts";
 
 /**
@@ -42,12 +42,16 @@ export function createDefinitionMessages(send: (address: string, data: object) =
     return { ...reference };
   }
 
-  function definition({ outputs }: ObjectDefinition): Definition {
-    if (!outputs) return {};
-    const described = Object.entries(outputs).map(([name, output]): [string, OutputDefinition] => {
-      return [name, { ...output, valueType: output.valueType && valueTypeOf(output.valueType) }];
-    });
-    return { outputs: Object.fromEntries(described) };
+  function definition({ inputs, outputs }: ObjectDefinition): Definition {
+    return {
+      ...(inputs && { inputs: portsOf(inputs) as Record<string, InputDefinition> }),
+      ...(outputs && { outputs: portsOf(outputs) as Record<string, OutputDefinition> }),
+    };
+  }
+
+  function portsOf(ports: Readonly<Record<string, { valueType?: ValueTypeReference }>>): object {
+    const described = Object.entries(ports).map(([name, port]) => [name, { ...port, valueType: port.valueType && valueTypeOf(port.valueType) }]);
+    return Object.fromEntries(described);
   }
 
   return {

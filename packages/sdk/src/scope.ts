@@ -1,6 +1,6 @@
 import { F1Error, type LiveObject, type ObjectPatch } from "@f1/protocol";
 import type { ConnectionState, ErrorSource } from "./connection.ts";
-import type { AnnouncedOutputs, ChangedOutputs, EventData, EventName, ObjectDefinition, OutputName, TypeReference } from "./define.ts";
+import type { AnnouncedOutputs, ChangedInputs, ChangedOutputs, EventData, EventName, InputListeners, ObjectDefinition, OutputName, TypeReference } from "./define.ts";
 import type { WhileNeeded } from "./owned-objects.ts";
 import type { PluginObject } from "./own-plugin.ts";
 import type { Match, ObjectQuery, QuerySubscription } from "./queries.ts";
@@ -14,7 +14,7 @@ export type DataAt<Address extends string> = string extends Address
     : LiveObject;
 
 /**
- * What an owner says about an object. With definitions as types, TypeScript refuses outputs that the
+ * What an owner says about an object. With definitions as types, TypeScript refuses ports that the
  * object does not have, and values that do not fit.
  */
 export interface Announcement<Types extends readonly TypeReference[] = readonly string[], Own extends ObjectDefinition = ObjectDefinition> {
@@ -31,6 +31,10 @@ export interface Announcement<Types extends readonly TypeReference[] = readonly 
    * are always sent.
    */
   whileNeeded?: NoInfer<{ [Name in OutputName<Types, Own>]?: WhileNeeded }>;
+  /** Called with the value when somebody has asked for one. The object has the inputs that it has a function for. */
+  onInput?: NoInfer<InputListeners<Types, Own>>;
+  /** Only for what is special from the start: `null` for an input that cannot be used yet, or the value that it has. */
+  inputs?: NoInfer<ChangedInputs<Types, Own>>;
 }
 
 /** Only what is given changes, and `null` removes a part. */
@@ -40,6 +44,8 @@ export interface Changes<Types extends readonly TypeReference[] = readonly strin
   description?: string | null;
   tags?: Record<string, string[] | null> | null;
   definition?: ObjectDefinition | null;
+  /** A value corrects an input, `null` removes one that cannot be used right now, and `{}` returns it. */
+  inputs?: ChangedInputs<Types, Own>;
   outputs?: ChangedOutputs<Types, Own>;
 }
 
@@ -84,7 +90,11 @@ export interface Scope {
     query: ObjectQuery<Types>,
     parts?: readonly Part[],
   ): QuerySubscription<Types, Part>;
-  /** Changes only what is given, and waits until the hub has accepted it. `null` removes the object. */
+  /**
+   * Changes only what is given, and waits until the hub has accepted it. `null` removes the object. Only the
+   * owner can do it, except that everybody can ask for something with `{ inputs: { on: { value: true } } }`.
+   * It has then been passed on to the owner, and the outputs of the object show what came of it.
+   */
   patch(id: string, changes: ObjectPatch | null): Promise<void>;
   /**
    * Tells about errors that nobody waits for, such as an announced object that is refused. They are

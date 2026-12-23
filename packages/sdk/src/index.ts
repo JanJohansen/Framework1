@@ -4,6 +4,7 @@ export type { ConnectionState, EnterAdministratorCode, ErrorSource, OutputEvent 
 export {
   defineType,
   defineValueType,
+  type InputListener,
   type ObjectDefinition,
   type State,
   type TypeDefinition,
@@ -18,4 +19,4 @@ export type { Match, ObjectQuery, QuerySubscription } from "./queries.ts";
 export type { Announcement, Changes, ErrorListener, OwnedObject, Scope } from "./scope.ts";
 export { colorLight, colorTemperatureLight, dimmableLight, light, rgbColor, switchable } from "./shared-types.ts";
 export type { Subscription } from "./subscriptions.ts";
-export { F1Error, type ErrorCode, type LiveObject, type ObjectPatch, type OutputState } from "@f1/protocol";
+export { F1Error, type ErrorCode, type InputState, type LiveObject, type ObjectPatch, type OutputState } from "@f1/protocol";

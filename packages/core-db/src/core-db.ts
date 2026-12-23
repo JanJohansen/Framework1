@@ -14,11 +14,11 @@ import {
   type PlainRecord,
 } from "@f1/protocol";
 import { changedParts } from "./changes.ts";
-import { describedOutputs, readDefinition } from "./definitions.ts";
+import { describedPorts, portParts, readDefinition, singular } from "./definitions.ts";
 import { splitOnDemand } from "./on-demand.ts";
-import { readOwnerParts, refuseUnbuiltParts } from "./owner-parts.ts";
+import { readOwnerParts, readRequest, refuseUnbuiltParts } from "./owner-parts.ts";
 import { concernsQueries, createQueries } from "./queries.ts";
-import { withKnownTimestamps, withTimestamps } from "./timestamps.ts";
+import { withInputTimestamps, withKnownInputs, withKnownTimestamps, withTimestamps } from "./timestamps.ts";
 import { openSavedData } from "./saved-data.ts";
 import { isTypeId, readTypeObject } from "./type-objects.ts";
 
@@ -27,6 +27,12 @@ export interface Write {
   data: unknown;
   /** The name of the client that asks for the change. */
   from: string;
+}
+
+export interface AcceptedRequest {
+  changes: ObjectChange[];
+  /** The whole value of each input that was asked for, for the owner to carry out. It is there also when nothing has changed. */
+  inputs: Record<string, { value: unknown }>;
 }
 
 export interface CoreDbOptions {
@@ -53,6 +59,11 @@ export interface CoreDb {
    * plugin objects, but a plugin can set the outputs of its own.
    */
   patch(write: Write): Promise<ObjectChange[]>;
+  /**
+   * Stores what a client asks of the inputs of an object, whoever owns it. `data` holds only `inputs`. Either
+   * all of them are accepted or none.
+   */
+  request(write: Omit<Write, "from">): Promise<AcceptedRequest>;
   /** The owner has gone. The object keeps everything it has, and is online again when it is announced. */
   markOffline(id: string): Promise<ObjectChange[]>;
   /** Removes the object if it is offline and not persistent. */
@@ -121,9 +132,11 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
     if (change === undefined && parts.type === undefined) return parts;
     const result = change === undefined ? current?.definition : applyPatch(current?.definition, change);
     const definition = result === undefined ? undefined : readDefinition(id, result);
-    describedOutputs({ type: type as string[], definition }, findType, (output, first, second) => {
-      throw new F1Error("conflict", `"${id}" is refused, because its output "${output}" is described differently by ${first} and ${second}`);
-    });
+    for (const part of portParts) {
+      describedPorts(part, { type: type as string[], definition }, findType, (port, first, second) => {
+        throw new F1Error("conflict", `"${id}" is refused, because its ${singular(part)} "${port}" is described differently by ${first} and ${second}`);
+      });
+    }
     if (change === undefined) return parts;
     return { ...parts, definition: definition ? replacingPatch(current?.definition, definition) : null };
   }
@@ -160,7 +173,7 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
 
     async describedOutputs(id) {
       const object = objects.get(id);
-      return object ? describedOutputs(object, findType) : {};
+      return object ? describedPorts("outputs", object, findType) : {};
     },
 
     async set({ id, data, from }) {
@@ -175,6 +188,7 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
       const current = objects.get(id);
       const announced = applyPatch(emptyObject(id, from), withCheckedDefinition(id, parts)) as PlainRecord;
       if (isRecord(announced.outputs)) announced.outputs = withKnownTimestamps(current?.outputs ?? {}, announced.outputs);
+      if (isRecord(announced.inputs)) announced.inputs = withKnownInputs(current?.inputs ?? {}, announced.inputs, Date.now());
       return store(id, replacingPatch(current, announced) as PlainRecord);
     },
 
@@ -183,7 +197,22 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
       refuseUnbuiltParts(data, from);
       if (id === `plugin/${from}`) requireOnlyOutputs(id, data);
       else requireOwner(id, from);
-      return store(id, data === null ? null : withCheckedDefinition(id, readOwnerParts(id, data), objects.get(id)));
+      if (data === null) return store(id, null);
+      const parts = withCheckedDefinition(id, readOwnerParts(id, data), objects.get(id));
+      if (isRecord(parts.inputs)) parts.inputs = withInputTimestamps(parts.inputs, Date.now());
+      return store(id, parts);
+    },
+
+    async request({ id, data }) {
+      const current = objects.get(id);
+      if (!current) throw new F1Error("not-found", `"${id}" does not exist`);
+      const asked = readRequest(id, data);
+      const missing = Object.keys(asked).find((name) => !Object.hasOwn(current.inputs ?? {}, name));
+      if (missing !== undefined) throw new F1Error("not-found", `"${id}" has no input "${missing}" right now`);
+      const changes = store(id, { inputs: withInputTimestamps(asked, Date.now()) });
+      // A request can hold only a part of a value that is a record, and the owner gets the whole of it.
+      const inputs = Object.keys(asked).map((name) => [name, { value: objects.get(id)!.inputs![name]!.value }]);
+      return { changes, inputs: Object.fromEntries(inputs) };
     },
 
     async markOffline(id) {

@@ -59,6 +59,8 @@ export interface ConnectionEvents {
   /** The client is new, and nothing else happens until a user has approved it. */
   onWaiting(enterAdministratorCode: EnterAdministratorCode): void;
   onPatch(id: string, data: unknown): void;
+  /** Another client asks for something from an object that this client owns. */
+  onRequest(id: string, data: unknown): void;
   onEmit(address: string, event: OutputEvent): void;
   /** The hub has dropped this many events, because the program read too slowly. They would have come before the next one. */
   onEventsLost(address: string, count: number): void;
@@ -268,6 +270,7 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
         return handler?.resolve(message.data);
       }
       case "patch":
+        if (message.from !== undefined) return events.onRequest(message.address, message.data);
         return events.onPatch(message.address, message.data);
       case "emit":
         return events.onEmit(message.address, { data: message.data, ts: message.ts, from: message.from });

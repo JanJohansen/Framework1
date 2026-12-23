@@ -22,6 +22,22 @@ export function withKnownTimestamps(current: PlainRecord, outputs: PlainRecord):
   return Object.fromEntries(known);
 }
 
+/** Gives each new value of an input the time when F1 received it. */
+export function withInputTimestamps(inputs: PlainRecord, now: number): PlainRecord {
+  const stamped = Object.entries(inputs).map(([name, input]) => [name, isRecord(input) && input.value !== undefined ? { ...input, ts: now } : input]);
+  return Object.fromEntries(stamped);
+}
+
+/** For inputs that are announced again. What was asked for stays, unless the owner corrects it. */
+export function withKnownInputs(current: PlainRecord, inputs: PlainRecord, now: number): PlainRecord {
+  const known = Object.entries(inputs).map(([name, input]) => {
+    const before = current[name];
+    const isNew = isRecord(input) && input.value !== undefined && !(isRecord(before) && Bun.deepEquals(input.value, before.value));
+    return [name, isNew ? { ...input, ts: now } : (before ?? {})];
+  });
+  return Object.fromEntries(known);
+}
+
 function withTimestamp(current: unknown, output: PlainRecord, now: number): PlainRecord {
   const { value, ts, ...rest } = output;
   if (value === undefined && ts === undefined) return output;

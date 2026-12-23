@@ -11,6 +11,8 @@ import { addressOfOutput, applyPatch, isOlder, isRecord, replacingPatch, type Li
 export interface OwnerRequests<Owner> {
   /** The owner has announced the object, and is the one to ask from now on. */
   announced(id: string, owner: Owner): void;
+  /** The connection that owns the object. `undefined` while the owner is not connected, or has not announced it again yet. */
+  ownerOf(id: string): Owner | undefined;
   /** The object is gone, and so is its owner until it is announced again. */
   removed(id: string): void;
   /** Asks for the outputs that are wanted, and cancels those that no longer are. `described` is what types say about them. */
@@ -94,6 +96,8 @@ export function createOwnerRequests<Owner>(messages: OwnerMessages<Owner>): Owne
     announced(id, owner) {
       owners.set(id, owner);
     },
+
+    ownerOf: (id) => owners.get(id),
 
     removed(id) {
       owners.delete(id);

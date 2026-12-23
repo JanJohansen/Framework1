@@ -1,5 +1,5 @@
 import { applyPatch, F1Error, frameworkName, isRecord, isTypeName, prefixOf, type Definition, type LiveObject, type PlainRecord } from "@f1/protocol";
-import { isSameOutput, readDefinition, readValueTypeDefinition } from "./definitions.ts";
+import { isSamePort, portParts, readDefinition, readValueTypeDefinition, singular } from "./definitions.ts";
 
 /** The type that an object under each of these prefixes must have. */
 const typeOfTypes: Record<string, string> = { type: "type@1", "value-type": "value-type@1" };
@@ -40,10 +40,12 @@ function requireSameMeaning(id: string, existing: Definition, sent: Definition):
   if (existing.valueType !== undefined && !Bun.deepEquals(existing.valueType, sent.valueType)) {
     throw new F1Error("conflict", `"${id}" already exists with another definition`);
   }
-  for (const [output, definition] of Object.entries(sent.outputs ?? {})) {
-    const current = existing.outputs?.[output];
-    if (current && !isSameOutput(current, definition)) {
-      throw new F1Error("conflict", `"${id}" already exists, and describes the output "${output}" differently`);
+  for (const part of portParts) {
+    for (const [name, definition] of Object.entries(sent[part] ?? {})) {
+      const current = existing[part]?.[name];
+      if (current && !isSamePort(current, definition)) {
+        throw new F1Error("conflict", `"${id}" already exists, and describes the ${singular(part)} "${name}" differently`);
+      }
     }
   }
 }

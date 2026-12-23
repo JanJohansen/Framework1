@@ -16,6 +16,11 @@ export interface Subscription<Data, Missing = undefined> {
   onChange(listener: (data: Data | Missing) => void): void;
   /** Called once for each event, when the address leads to an output that is an event. */
   onEvent(listener: (event: OutputEvent) => void): void;
+  /**
+   * Called when events have been lost, because this program read them too slowly. They are missing between
+   * the event before and the one after. Without a listener, it is written to the console.
+   */
+  onLost(listener: (count: number) => void): void;
   cancel(): void;
 }
 
@@ -43,6 +48,7 @@ interface Subscriber {
   data: unknown;
   listeners: ((data: unknown) => void)[];
   eventListeners: ((event: OutputEvent) => void)[];
+  lostListeners: ((count: number) => void)[];
   answerListeners: (() => void)[];
   waitsForReady: boolean;
 }
@@ -60,12 +66,13 @@ export interface SubscriptionHost {
 
 /**
  * All subscriptions in the program. It asks the hub once for each address, however many use it, keeps the
- * latest data, and shares out what `receivePatch` and `receiveEvent` are given.
+ * latest data, and shares out what `receivePatch`, `receiveEvent` and `receiveLost` are given.
  */
 export interface Subscriptions {
   subscribe(address: string): AddressSubscription;
   receivePatch(id: string, patch: unknown): void;
   receiveEvent(address: string, event: OutputEvent): void;
+  receiveLost(address: string, count: number): void;
   /** The hub has forgotten all of them. They keep their data until `renew` is called. */
   lost(): void;
   /** Asks the hub again for everything that is still used. */
@@ -162,6 +169,20 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
     sender.request({ op: "subscribe", address }, handler);
   }
 
+  /** Returns whether there was anybody to tell. */
+  function tellSubscribers<Data>(address: string, listenersOf: (subscriber: Subscriber) => ((data: Data) => void)[], data: Data): boolean {
+    const shared = objects.get(parseAddress(address).id)?.shared.get(address);
+    let isTold = false;
+    for (const subscriber of [...(shared?.subscribers ?? [])]) {
+      for (const listener of listenersOf(subscriber)) {
+        if (!shared!.subscribers.has(subscriber)) continue;
+        callListener(listener, data);
+        isTold = true;
+      }
+    }
+    return isTold;
+  }
+
   function isCurrent(address: string, id: string, shared: SharedSubscription): boolean {
     return objects.get(id)?.shared.get(address) === shared;
   }
@@ -176,7 +197,14 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
     subscribe(address) {
       const { id, path } = parseAddress(address);
       const shared = share(address, id, path);
-      const subscriber: Subscriber = { data: shared.data, listeners: [], eventListeners: [], answerListeners: [], waitsForReady: false };
+      const subscriber: Subscriber = {
+        data: shared.data,
+        listeners: [],
+        eventListeners: [],
+        lostListeners: [],
+        answerListeners: [],
+        waitsForReady: false,
+      };
       shared.subscribers.add(subscriber);
 
       return {
@@ -199,6 +227,9 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
         onEvent(listener) {
           subscriber.eventListeners.push(listener);
         },
+        onLost(listener) {
+          subscriber.lostListeners.push(listener);
+        },
         cancel() {
           if (shared.subscribers.delete(subscriber) && shared.subscribers.size === 0) decideLater(address, id, shared);
         },
@@ -214,12 +245,12 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
     },
 
     receiveEvent(address, event) {
-      const shared = objects.get(parseAddress(address).id)?.shared.get(address);
-      for (const subscriber of [...(shared?.subscribers ?? [])]) {
-        for (const listener of subscriber.eventListeners) {
-          if (shared?.subscribers.has(subscriber)) callListener(listener, event);
-        }
-      }
+      tellSubscribers(address, ({ eventListeners }) => eventListeners, event);
+    },
+
+    receiveLost(address, count) {
+      if (tellSubscribers(address, ({ lostListeners }) => lostListeners, count)) return;
+      console.warn(`${count} events of ${address} were lost, because this program read them too slowly`);
     },
 
     lost() {

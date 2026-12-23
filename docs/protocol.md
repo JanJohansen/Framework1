@@ -149,6 +149,12 @@ Bun drops messages without telling the client when its limit is reached, so the 
 | Event | Up to 1,000 for each subscription. Then the oldest are dropped, and the client is told how many with `lost` |
 | Reply, call | Everything. A client that has read nothing for 30 seconds is disconnected |
 
+- **The hub stops as soon as Bun reports that data is waiting**, and goes on when Bun says that the client has caught up.
+- **The changes to one object are combined.** Usually that gives one patch. If a part was removed and then made again, it gives two, with the removal first, so that nothing old is left in the new part.
+- **A reply keeps its place.** It holds the data of its moment, so a change that comes after it is never combined with one from before it.
+- `lost` is sent just before the first event that is left. The program can therefore tell where the gap is, and the SDK [tells the author](framework-sdk.md#using-the-objects-of-others).
+- A client that reads slowly but steadily is not disconnected, even if it has not come to the ping yet.
+
 ## Inputs, calls and errors on objects
 
 **Setting an input.** The sender learns only that the value was passed on. Whether it had an effect is seen on the object. The owner can correct the input, so that a thermostat shows 30 instead of the 90 that someone asked for.

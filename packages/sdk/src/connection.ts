@@ -59,6 +59,8 @@ export interface ConnectionEvents {
   onWaiting(enterAdministratorCode: EnterAdministratorCode): void;
   onPatch(id: string, data: unknown): void;
   onEmit(address: string, event: OutputEvent): void;
+  /** The hub has dropped this many events, because the program read too slowly. They would have come before the next one. */
+  onEventsLost(address: string, count: number): void;
   /** The hub needs an output of an object that this client owns. Returns the data for the reply. */
   onSubscribe(address: string): unknown;
   onUnsubscribe(address: string): void;
@@ -237,6 +239,8 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
         return events.onPatch(message.address, message.data);
       case "emit":
         return events.onEmit(message.address, { data: message.data, ts: message.ts, from: message.from });
+      case "lost":
+        return events.onEventsLost(message.address, message.count);
       case "subscribe":
         return answer(message.request, message.address);
       case "unsubscribe":

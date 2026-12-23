@@ -21,6 +21,7 @@ import {
 import { createClients } from "./clients.ts";
 import { createOfflineObjects } from "./offline-objects.ts";
 import { isFromOwnPage } from "./origin.ts";
+import { createOutbox, type Outbox } from "./outbox.ts";
 import { createOwnerRequests } from "./owner-requests.ts";
 import { readMessage } from "./read-message.ts";
 import { createSubscriptions } from "./subscriptions.ts";
@@ -91,8 +92,10 @@ interface Connection {
   protocol: number;
   /** Whether the hub has ended the connection. What still arrives is ignored. */
   isEnded: boolean;
-  /** How many pings have been sent since anything was heard from the client. */
+  /** How many pings have been sent since the client last showed that it is there. */
   silentPings: number;
+  /** Everything to the client goes through this. */
+  outbox?: Outbox;
 }
 
 type Socket = Bun.ServerWebSocket<Connection>;
@@ -144,6 +147,12 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
       idleTimeout: 0,
       open(socket) {
         sockets.add(socket);
+        socket.data.outbox = createOutbox(socket);
+      },
+      drain(socket) {
+        // It has read a lot, even if it has not come to the ping yet.
+        socket.data.silentPings = 0;
+        socket.data.outbox!.resume();
       },
       pong(socket) {
         socket.data.silentPings = 0;
@@ -227,7 +236,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
 
   function end(socket: Socket, reason: CloseReason) {
     socket.data.isEnded = true;
-    send(socket, { op: "close", reason });
+    socket.data.outbox!.finish({ op: "close", reason });
     socket.close(1008, reason);
   }
 
@@ -386,7 +395,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
   }
 
   function send(socket: Socket, message: HubMessage) {
-    socket.send(JSON.stringify(message));
+    socket.data.outbox!.send(message);
   }
 
   /** Answers the request that failed. If there is no request number, the error says what it is about. */

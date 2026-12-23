@@ -35,6 +35,7 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
     onWaiting: (enterAdministratorCode) => onWaiting(settings.code, enterAdministratorCode),
     onPatch: (id, data) => subscriptions.receivePatch(id, data),
     onEmit: (address, event) => subscriptions.receiveEvent(address, event),
+    onEventsLost: (address, count) => subscriptions.receiveLost(address, count),
     onSubscribe: owned.start,
     onUnsubscribe: owned.stop,
     onError: reportError,

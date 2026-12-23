@@ -39,5 +39,6 @@ export type HubMessage =
   | { op: "unsubscribe"; address: string }
   | { op: "patch"; address: string; data: unknown }
   | { op: "emit"; address: string; data?: unknown; ts: number; from: string }
+  | { op: "lost"; address: string; count: number }
   | { op: "error"; about?: string; address?: string; error: ErrorData }
   | { op: "close"; reason: CloseReason };

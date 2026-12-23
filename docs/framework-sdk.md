@@ -126,6 +126,7 @@ lamps.cancel();
 
 const log = f1.subscribe("flow/script-1:outputs.log");
 log.onEvent((event) => console.log(event.data));
+log.onLost((count) => console.log(`${count} lines are missing`));
 
 f1.patch("hue/lamp-3", { inputs: { on: { value: true } } });
 await f1.call("hue/lamp-3:calls.blink", { times: 3 });
@@ -142,6 +143,7 @@ await f1.call("hue/lamp-3:calls.blink", { times: 3 });
 - `onChange` is also called when the first data arrives, and with `undefined` when the object is gone. A listener that throws does not stop the others, and its error is written to the console.
 - If another part of the program already subscribes to the same address, `data` is there at once, and `onChange` is first called for the next change. Read `data` first, and then listen.
 - `onEvent` gets `{ data, ts, from }`: what the event carries, when it happened, and the name of the client that sent it.
+- `onLost` gets the number of events that were dropped because the program [read too slowly](protocol.md#when-a-client-reads-too-slowly). They are missing just before the next event. Without a listener, a warning is written to the console. States need nothing like it, since the latest value always arrives.
 - After `cancel`, `data` keeps the last value it had.
 
 ### What an object has

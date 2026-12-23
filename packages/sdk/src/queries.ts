@@ -159,6 +159,9 @@ export function subscribeToQuery(
     onEvent() {
       throw new F1Error("invalid", "A query has no events. Subscribe to the address of the event instead");
     },
+    onLost() {
+      throw new F1Error("invalid", "A query has no events, so it cannot lose any");
+    },
     cancel() {
       if (isCancelled) return;
       refresh();

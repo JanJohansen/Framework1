@@ -53,6 +53,7 @@ function reactiveSubscription(subscription: Subscription<unknown>): Subscription
     },
     onChange: subscription.onChange,
     onEvent: subscription.onEvent,
+    onLost: subscription.onLost,
     cancel: () => subscription.cancel(),
   };
 }

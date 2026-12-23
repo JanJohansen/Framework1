@@ -1,0 +1,183 @@
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { connect, type Client, type OwnedObject } from "@f1/sdk";
+import { startTestHub, type TestHub } from "@f1/test-hub";
+import { settle } from "./helpers.ts";
+import { startRelay } from "./relay.ts";
+
+/** Much more than the system keeps for a connection when a few thousand of them are sent. */
+const padding = "x".repeat(3000);
+
+const endings: (() => unknown)[] = [];
+let hub: TestHub;
+let plugin: Client;
+let lamp: OwnedObject;
+let control: OwnedObject;
+
+async function start(options?: Parameters<typeof startTestHub>[0]) {
+  hub = await startTestHub(options);
+  endings.push(hub.stop);
+  plugin = await hub.connect("hue");
+  control = plugin.announce("control", { type: ["control@1"] });
+  lamp = plugin.announce("lamp", { type: ["lamp@1"], outputs: { level: { value: 0 } } });
+  plugin.announce("large", { type: ["large@1"], outputs: { text: { value: padding } } });
+}
+
+beforeEach(() => start());
+
+afterEach(async () => {
+  for (const end of endings.splice(0).reverse()) await end();
+});
+
+interface Report {
+  events: number[];
+  lost: { after: number; count: number }[];
+  changes: number;
+  replies: number;
+  level: number;
+  whole: unknown;
+  query: object;
+}
+
+/** Starts the client that stops reading, and waits until it does. */
+async function startPaused(requests = 0) {
+  const client = Bun.spawn([process.execPath, `${import.meta.dir}/slow-client.ts`, hub.url], { stdin: "pipe", stdout: "pipe", stderr: "inherit" });
+  endings.push(() => client.kill());
+  const lines = client.stdout.pipeThrough(new TextDecoderStream()).getReader();
+  let text = "";
+  const nextLine = async () => {
+    while (!text.includes("\n")) {
+      const { value, done } = await lines.read();
+      if (done) throw new Error("The slow client has ended");
+      text += value;
+    }
+    const line = text.slice(0, text.indexOf("\n")).trim();
+    text = text.slice(text.indexOf("\n") + 1);
+    return line;
+  };
+  expect(await nextLine()).toBe("ready");
+  await settle(plugin);
+  control.emit("pause", requests);
+  expect(await nextLine()).toBe("paused");
+  return {
+    process: client,
+    /** Lets it read again, and returns what it has received when it has read everything. */
+    async resume(): Promise<Report> {
+      control.emit("finish");
+      await settle(plugin);
+      client.stdin.write("\n");
+      await client.stdin.flush();
+      return JSON.parse(await nextLine());
+    },
+  };
+}
+
+const numbersFrom = (first: number, last: number) => Array.from({ length: last - first + 1 }, (_, index) => first + index);
+
+test("a client that stops reading delays nobody, gets the latest values, and is told how many events it missed", async () => {
+  const fast = await hub.connect("fast");
+  const seen: number[] = [];
+  fast.subscribe("hue/lamp:outputs.log").onEvent(({ data }) => seen.push((data as { number: number }).number));
+  const level = fast.subscribe("hue/lamp:outputs.level.value");
+  await settle(fast, plugin);
+  const slow = await startPaused();
+
+  const total = 5000;
+  let slowest = 0;
+  for (let number = 1; number <= total; number++) {
+    lamp.patch({ outputs: { level: { value: number } } });
+    lamp.emit("log", { number, padding });
+    if (number % 500) continue;
+    const asked = performance.now();
+    await fast.get("hue/control");
+    slowest = Math.max(slowest, performance.now() - asked);
+  }
+  await settle(plugin, fast);
+  expect(seen).toEqual(numbersFrom(1, total));
+  expect(level.data).toBe(total);
+  expect(slowest).toBeLessThan(1000);
+
+  const { events, lost, level: last, changes } = await slow.resume();
+  expect(last).toBe(total);
+  expect(changes).toBeLessThan(total);
+  // It has what was on its way when it stopped, then a hole, and then the 1,000 latest.
+  expect(lost).toHaveLength(1);
+  const [{ after, count }] = lost as [Report["lost"][0]];
+  expect(events).toEqual([...numbersFrom(1, after), ...numbersFrom(total - 999, total)]);
+  expect(count).toBe(total - 1000 - after);
+}, 20_000);
+
+test("a client that catches up has exactly what the others have, whatever has happened to the objects", async () => {
+  const fast = await hub.connect("fast");
+  const whole = fast.subscribe("hue/changing");
+  const query = fast.subscribe({ owner: "hue" }, ["outputs.level"]);
+  const describe = (level: number) => ({ type: ["lamp@1"], name: "Old", tags: { room: ["Hall"] }, outputs: { level: { value: level }, extra: { value: { a: 1, b: 2 } } } });
+  plugin.announce("changing", describe(0));
+  const gone = plugin.announce("gone", { type: ["lamp@1"] });
+  await settle(plugin);
+  const slow = await startPaused();
+  // First, so that everything else has to wait.
+  for (let number = 0; number < 3000; number++) lamp.emit("log", { number, padding });
+
+  let changing = plugin.announce("changing", describe(1));
+  changing.patch({ outputs: { extra: null } });
+  changing.patch({ outputs: { extra: { value: { c: 3 } } } });
+  gone.remove();
+  plugin.announce("new", { type: ["lamp@1"], outputs: { level: { value: 5 } } });
+  changing.remove();
+  changing = plugin.announce("changing", { type: ["other@1"], outputs: { extra: { value: { d: 4 } } } });
+  changing.patch({ outputs: { extra: { value: "a text" } } });
+  changing.patch({ outputs: { extra: { value: { e: 5 } } } });
+  changing.patch({ tags: { room: ["Kitchen"] } });
+  await settle(plugin, fast);
+
+  const report = await slow.resume();
+  expect(report.whole).toEqual(whole.data);
+  expect(report.whole).toMatchObject({ type: ["other@1"], outputs: { extra: { value: { e: 5 } } } });
+  expect(report.query).toEqual(query.data);
+  expect(Object.keys(report.query).sort()).toEqual(["hue/changing", "hue/control", "hue/lamp", "hue/large", "hue/new"]);
+}, 20_000);
+
+test("replies are never dropped", async () => {
+  const slow = await startPaused(3000);
+  for (let number = 0; number < 3000; number++) lamp.emit("log", { number, padding });
+  await settle(plugin);
+  expect((await slow.resume()).replies).toBe(3000);
+}, 20_000);
+
+test("a client that reads nothing for a long time is disconnected", async () => {
+  await start({ times: { pingEvery: 100 } });
+  const slow = await startPaused();
+  for (let number = 0; number < 3000; number++) lamp.emit("log", { number, padding });
+  while (hub.subscriptions("hue/lamp:outputs.log").clients > 0) await Bun.sleep(5);
+  expect(slow.process.exitCode).toBeNull();
+  // The others are still there.
+  expect(await plugin.get("hue/lamp:outputs.level.value")).toBe(0);
+}, 20_000);
+
+test("the author is told about lost events on the subscription, and otherwise in the console", async () => {
+  const relay = await startRelay(hub.url);
+  endings.push(relay.stop);
+  const page = await connect({ url: relay.url, name: "page" });
+  endings.push(page.close);
+  const warned = spyOn(console, "warn").mockImplementation(() => {});
+  endings.push(() => warned.mockRestore());
+  const scope = page.scope();
+  const log = scope.subscribe("hue/lamp:outputs.log");
+  const lost: number[] = [];
+  log.onLost((count) => lost.push(count));
+  await log.ready;
+
+  relay.sendToClients({ op: "lost", address: "hue/lamp:outputs.log", count: 37 });
+  while (lost.length === 0) await Bun.sleep(1);
+  expect(lost).toEqual([37]);
+  expect(warned).not.toHaveBeenCalled();
+
+  scope.close();
+  const silent = page.subscribe("hue/lamp:outputs.log");
+  silent.onEvent(() => {});
+  await silent.ready;
+  relay.sendToClients({ op: "lost", address: "hue/lamp:outputs.log", count: 5 });
+  while (warned.mock.calls.length === 0) await Bun.sleep(1);
+  expect(String(warned.mock.calls[0])).toContain("5 events of hue/lamp:outputs.log were lost");
+  expect(lost).toEqual([37]);
+});

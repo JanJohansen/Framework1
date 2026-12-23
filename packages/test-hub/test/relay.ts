@@ -10,6 +10,8 @@ export interface Relay {
   refuse(): void;
   /** From now on, clients reach this hub. Another one than before is as if F1 had been restarted. */
   leadTo(hubUrl: string): void;
+  /** Sends something to all clients as if it came from the hub. */
+  sendToClients(message: object): void;
   stop(): Promise<void>;
 }
 
@@ -73,6 +75,9 @@ export async function startRelay(firstHubUrl: string): Promise<Relay> {
     leadTo(url) {
       release(url);
       hubUrl = Promise.resolve(url);
+    },
+    sendToClients(message) {
+      for (const socket of sockets) socket.send(JSON.stringify(message));
     },
     async stop() {
       await server.stop(true);

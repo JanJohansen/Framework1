@@ -1,0 +1,138 @@
+import type { HubMessage } from "@f1/protocol";
+import { withNextPatch, type WaitingPatch } from "./waiting-patch.ts";
+
+type Patch = Extract<HubMessage, { op: "patch" }>;
+type Event = Extract<HubMessage, { op: "emit" }>;
+
+/** How many events wait for a slow client, for each address. */
+const mostWaitingEvents = 1000;
+
+/** What `send` of a WebSocket in Bun returns: the number of bytes, or one of these. */
+const nowWaiting = -1;
+const dropped = 0;
+
+export interface OutboxSocket {
+  send(text: string): number;
+  terminate(): void;
+}
+
+/**
+ * Everything that the hub sends to one client goes through its outbox. As long as the client reads fast
+ * enough, a message is sent at once. When Bun reports that data is waiting, the outbox keeps what comes
+ * after it, because Bun would in the end drop messages without telling anybody. `resume` is called when the
+ * client has caught up.
+ *
+ * Of the states, only the latest values are kept, and of the events the latest 1,000 for each address.
+ * Everything else is kept as it is.
+ */
+export interface Outbox {
+  send(message: HubMessage): void;
+  /** The client has read what was waiting. */
+  resume(): void;
+  /** Sends the last message, which is to arrive even if everything that waits is given up. */
+  finish(message: HubMessage): void;
+}
+
+/** Something that waits for its turn. A patch and an event can still change or disappear. */
+type Waiting =
+  | { kind: "message"; message: HubMessage }
+  | { kind: "patch"; address: string; patch: WaitingPatch }
+  | { kind: "event"; message: Event };
+
+interface WaitingEvents {
+  /** In the order they happened. */
+  events: Set<Waiting>;
+  /** How many older ones have been dropped. */
+  lost: number;
+}
+
+export function createOutbox(socket: OutboxSocket): Outbox {
+  /** In the order it will be sent. Empty as long as the client reads fast enough. */
+  const queue = new Set<Waiting>();
+  /** The patches that a later one can be combined with, by the ID of the object. */
+  const openPatches = new Map<string, Extract<Waiting, { kind: "patch" }>>();
+  const eventsByAddress = new Map<string, WaitingEvents>();
+  let mustWait = false;
+
+  function sendNow(message: HubMessage) {
+    const result = socket.send(JSON.stringify(message));
+    if (result === nowWaiting) mustWait = true;
+    // This only happens when the connection has ended. If it has not, the client must not go on without knowing.
+    if (result === dropped) socket.terminate();
+  }
+
+  function keep(message: HubMessage) {
+    if (message.op === "patch") return keepPatch(message);
+    if (message.op === "emit") return keepEvent(message);
+    // A reply holds the current data. A later change must come after it, and not be moved to a patch before it.
+    openPatches.clear();
+    queue.add({ kind: "message", message });
+  }
+
+  function keepPatch({ address, data }: Patch) {
+    const open = openPatches.get(address);
+    if (open) {
+      open.patch = withNextPatch(open.patch, data);
+      return;
+    }
+    const waiting = { kind: "patch", address, patch: { removals: undefined, latest: data } } as const satisfies Waiting;
+    openPatches.set(address, waiting);
+    queue.add(waiting);
+  }
+
+  function keepEvent(message: Event) {
+    const waiting = { kind: "event", message } as const;
+    const sameAddress = eventsByAddress.getOrInsertComputed(message.address, () => ({ events: new Set(), lost: 0 }));
+    queue.add(waiting);
+    sameAddress.events.add(waiting);
+    if (sameAddress.events.size <= mostWaitingEvents) return;
+    const [oldest] = sameAddress.events;
+    sameAddress.events.delete(oldest!);
+    queue.delete(oldest!);
+    sameAddress.lost++;
+  }
+
+  /** The messages that something waiting has become. */
+  function messagesOf(waiting: Waiting): HubMessage[] {
+    switch (waiting.kind) {
+      case "message":
+        return [waiting.message];
+      case "patch": {
+        const { address, patch } = waiting;
+        if (openPatches.get(address) === waiting) openPatches.delete(address);
+        return [patch.removals, patch.latest].filter((data) => data !== undefined).map((data) => ({ op: "patch", address, data }));
+      }
+      case "event": {
+        const { address } = waiting.message;
+        const sameAddress = eventsByAddress.get(address)!;
+        const { lost } = sameAddress;
+        sameAddress.lost = 0;
+        sameAddress.events.delete(waiting);
+        if (sameAddress.events.size === 0) eventsByAddress.delete(address);
+        return lost > 0 ? [{ op: "lost", address, count: lost }, waiting.message] : [waiting.message];
+      }
+    }
+  }
+
+  return {
+    send(message) {
+      if (mustWait) keep(message);
+      else sendNow(message);
+    },
+    resume() {
+      mustWait = false;
+      for (const waiting of queue) {
+        queue.delete(waiting);
+        // What belongs together is sent together, also when the client has to wait again in between.
+        for (const message of messagesOf(waiting)) sendNow(message);
+        if (mustWait) return;
+      }
+    },
+    finish(message) {
+      queue.clear();
+      openPatches.clear();
+      eventsByAddress.clear();
+      sendNow(message);
+    },
+  };
+}

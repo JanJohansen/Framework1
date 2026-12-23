@@ -591,7 +591,7 @@ Each step ends with something agreed or something that runs.
 
 **Current step: 5, which is being designed.** Steps 1 to 4 are finished. Step 4 consists of the [first working slice](../.scratch/first-working-slice/spec.md) and [switching lamps](../.scratch/switching-lamps/spec.md), and the owner confirmed on 2026-12-23 that everything in it works.
 
-**Next: agree on the design of step 5** in rounds of questions, as a [design step](workflow.md#a-design-step). The first round is about how to divide the step, and about the main frame of the page, which the UI of plugins is placed in. The [investigation of styling](investigations.md) belongs to it too. Until the admin plugin is built, a browser is approved with the [administrator code](protocol.md#who-may-connect).
+The step is built in [four parts](main-frame.md#decided-by-the-owner). The first is the [main frame](main-frame.md) and the admin plugin. Its first round of questions is answered, and a prototype shows two versions of the frame. **Next: the owner tries the prototype and chooses between them.** Then come the remaining questions about the first part, and its spec. Until the admin plugin is built, a browser is approved with the [administrator code](protocol.md#who-may-connect).
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, on-demand values, configuration and history. Result: a design document.

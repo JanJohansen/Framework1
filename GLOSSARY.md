@@ -151,6 +151,14 @@ _Avoid_: Server, program, backend
 A named component with slots that one plugin provides and other plugins can fill, such as `flow.node@1`. In full: a template with slots. The `<template>` in Vue code is always called a Vue template.
 _Avoid_: Frame, layout, skeleton
 
+**Main frame**:
+What is always on the page whichever plugin is shown: the navigation column, the title bar, the panels and the footer. It belongs to Framework1, and plugins place their UI in it.
+_Avoid_: Shell, layout, workbench
+
+**View**:
+What a plugin shows in the main frame when its entry in the navigation column is selected.
+_Avoid_: Page, screen, tab
+
 **Property editor**:
 The part of the Explorer where the configuration of a live object is viewed and changed. The flow editor shows it too.
 _Avoid_: Property inspector, property panel

@@ -101,7 +101,7 @@ await f1.call("hue/lamp-3:calls.blink", { times: 3 });
 | | Result |
 | --- | --- |
 | `subscribe` | Not an error. The data arrives when the object appears |
-| `patch` of an input, or `call` | An error |
+| `patch` of an input, or `call` | An error. For a [device that sleeps](protocol.md#devices-that-sleep), the latest value of an input is kept until it wakes up |
 | `patch` of `config`, `userTags` or `recording` on an offline object | Works, and is saved |
 | `patch` of an unknown ID | An error, so that a misspelled ID does not create an object |
 | An input with a link | The link can exist first. When the object is announced, its input gets the current value of the output it is linked to |
@@ -162,7 +162,7 @@ Each open query is an **index object** with a name made from its conditions, suc
 
 | | Removed when |
 | --- | --- |
-| Object, not persistent | Its owner removes it, or after five minutes offline |
+| Object, not persistent | Its owner removes it, or after five minutes offline. A [device that sleeps](protocol.md#devices-that-sleep) is not offline |
 | Object, persistent | Its owner removes it or a user deletes it. Being missing when the owner reconnects never removes it |
 | Type | Its plugin is not installed, and no object or other type uses it. Checked at start, and when a plugin is updated or removed |
 | What a user has set on an object | A user deletes it |

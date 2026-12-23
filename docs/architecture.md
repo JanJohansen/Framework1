@@ -63,7 +63,7 @@ A browser and a plugin process are both **clients**. They use the same client li
 
 - **The protocol is defined independently of TypeScript.** Messages are documented and described by schemas, so a Rust core or any other client can implement them.
 - **Only plain data crosses the border between the core and a plugin**, even when both run in the same process. Shared objects or functions would tie the plugin to a core written in TypeScript.
-- **IDs and messages do not assume a single server**, even though the first version has only one.
+- **IDs and messages do not assume a single server.** Agreed: there is only one for now. A gateway plugin can connect several later, with IDs such as `gateway/hue/lamp-3`.
 
 ## Objects
 
@@ -414,7 +414,7 @@ What must stay stable for this to work is therefore small: the protocol, the fra
 - The flow engine and the flow editor belong to one plugin: the engine is its plugin server, and the editor is its UI.
 - Agreed: a node that shows an object from another plugin has no object of its own. The flow, which is persistent, stores the ID of the object, its types, and the position and links of the node. If the object is missing, the node can still be drawn, marked as missing. Nodes that exist only in the flow have a persistent object.
 - A node either **refers to** an existing object, such as a lamp owned by another plugin, or **is created by** the flow, such as a script node. In the second case the flow engine owns the object. Deleting the first kind of node leaves the lamp alone, and deleting the second removes the object.
-- A link between two nodes in the same engine is handled inside the engine. It reaches the hub only when someone outside subscribes, for instance to show live values in the editor.
+- Agreed: the hub carries the data across every [link](protocol.md#links), also between two nodes in the same flow.
 - Script nodes run user-written code, so an endless loop in one must not stop the engine. How to isolate them is a design topic of its own.
 
 ### Look of the flow editor
@@ -568,8 +568,6 @@ Questions for step 3 come first in the next session. The others wait for their s
 | # | Question | Blocks step | Suggested answer |
 | --- | --- | --- | --- |
 | 1 | What does the framework SDK contain? | 3 | A discussion of its own, after the Core DB and the investigation of [Vue versions](investigations.md#1-vue-versions-across-plugins). |
-| 9 | How does a client identify itself and ask for approval, and what may it do? | 3 | [Every client must be approved](protocol.md#who-may-connect). The details are being discussed. Finer permissions before any wider use. |
-| 10 | Will there be more than one server? | 3 | One for now. |
 | 11 | Do flow edits take effect immediately or on an explicit deploy? | 6 | Explicit deploy. |
 | 12 | Can calls and streams be recorded too? | None | Decide after states and events work. |
 | 13 | Can two clients exchange stream data directly? | None | Decide when the server becomes a bottleneck. |

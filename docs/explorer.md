@@ -1,6 +1,6 @@
 # Explorer design
 
-Status: draft, 2026-12-23. The design is being discussed with the owner. What is under [Decided by the owner](#decided-by-the-owner) is agreed, and the rest is [still open](#still-open).
+Status: approved by the project owner, 2026-12-23. The [spec](../work/5.2-explorer/spec.md) says what is built and in which detail.
 
 The Explorer is the plugin in which a developer or an administrator sees everything that exists in F1 and how it is connected. This document covers the first version, which only reads. It is [part 5.2 of the plan](plan.md#5-explorer-and-admin-plugin). Terms are defined in the [glossary](../GLOSSARY.md).
 
@@ -29,6 +29,8 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
 ### Programs and architecture
 
 The Explorer has three parts: **Objects**, the table above, **Programs**, version C of the prototype, and **Architecture**, version D.
+
+**Programs and Architecture have no left panel.** An object is chosen in Objects or with the search, and stays selected when the part is changed.
 
 The [prototype](#what-the-prototype-showed) changed this part. It was first agreed to draw F1 in the middle with the programs around it, but the owner wants to see how the plugins and browsers interact, and every line then ended at F1.
 
@@ -69,6 +71,7 @@ Each client object, such as `client/kitchen-tablet`, gets three on-demand output
 - On-demand outputs on the objects of F1 itself. The hub can only ask a connected client for them today.
 - Counting messages and bytes in the hub.
 - A way in the SDK to ask for all objects. The hub can do it already, since a query for `online` accepts both values.
+- What kind of client each one is, and whether a plugin has a plugin server. F1 does not tell today. The [spec](../work/5.2-explorer/spec.md#what-f1-tells-about-its-clients) proposes how.
 
 ## What the prototype showed
 
@@ -80,12 +83,8 @@ The code is on the branch `prototype/explorer`, in `plugins/explorer`, and its `
 | B, owners to the left and subscribers to the right of F1 | Shows the path of one object well. A program that does both is there twice |
 | C, cards below a bar | The one that the owner likes best, for what is running |
 | D, who uses what, without F1 | Made after the owner had seen the others, and chosen for the architecture. On a phone it must be scrolled sideways |
+| Objects, a table with filters | Looks right to the owner |
 
 **Learned from Objects:** a lamp and its device in Home Assistant have the same name, so the type must be seen beside it. Each object needs a single line in the table.
 
 **Learned from D:** a line must never run behind a program, because it then looks as if it came from there. Lines that pass a column get a place of their own above it.
-
-## Still open
-
-- Whether Objects looks right. The owner had not seen it when the rest was agreed, and it has been added to the prototype since
-- What the left panel shows in Programs and Architecture. Proposed: nothing. An object is chosen in Objects or with the search, and stays selected when the part is changed

@@ -10,11 +10,15 @@ A folder here is one part of a step: `5.1` is step 5, part 1. It holds a `spec.m
 | 4.1 | [First working slice](#41-first-working-slice) | Done |
 | 4.2 | [Switching lamps](#42-switching-lamps) | Done |
 | **5.1** | **[Main frame and admin plugin](#51-main-frame-and-admin-plugin)** | **In progress** |
-| 5.2 | The Explorer | Being [designed](../docs/explorer.md), no spec yet |
+| 5.2 | [The Explorer](#52-the-explorer) | Not started, the spec waits for approval |
 | 5.3 | The property editor | Not started, no spec yet |
 | 5.4 | Object UI from plugins | Not started, no spec yet |
 | 6 | Flows | Not started, no spec yet |
 | 7 | Custom node UI | Not started, no spec yet |
+
+## 5.2 The Explorer
+
+Not started. The [spec](5.2-explorer/spec.md) waits for the approval of the owner, and has no tickets yet.
 
 ## 5.1 Main frame and admin plugin
 

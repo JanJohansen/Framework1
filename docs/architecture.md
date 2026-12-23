@@ -331,7 +331,7 @@ The message groups needed are: connect, register type, announce or withdraw obje
 
 - Object types and value types
 - Objects
-- A server that runs in its own process, as a client
+- A plugin server, which runs in its own process as a client
 - Node definitions for flows
 - UI for nodes and for objects
 
@@ -353,7 +353,7 @@ A plugin should not be able to tell the difference, so the API is asynchronous a
 | Part | Contains | Runs in |
 | --- | --- | --- |
 | Types | Definitions of object types and value types | Nowhere, it is only data |
-| Server | Code that connects as a client and owns objects | A process of its own |
+| Plugin server | Code that connects as a client and owns objects | A process of its own |
 | Nodes | Code for each node in a flow. The server side belongs here | The flow engine |
 | Node UI | What a node shows in its slots, and any code that runs in the browser for that node | The browser |
 | Object UI | The view of an object, mostly for its configuration | The browser |
@@ -363,6 +363,40 @@ A plugin should not be able to tell the difference, so the API is asynchronous a
 **The object UI** is used in two places: the property editor of the flow editor, and the Explorer. It belongs to the object and not to the flow, so an object that is in no flow can still be viewed and configured.
 
 **Proposed.** A manifest gives the plugin's name and version and says which parts it has.
+
+### When one plugin builds on another
+
+**From the project owner.** The flow plugin offers slots inside a node, and other plugins fill them. That is a clear dependency, so plugins cannot be completely independent. How can concerns stay separate while plugins still use each other?
+
+**Proposed.** A plugin that others can build on publishes a small **plugin SDK** next to itself. It contains only what others need to know: names, types, and helpers. Other plugins depend on the plugin SDK, never on the plugin.
+
+| Package | Depends on |
+| --- | --- |
+| Flow SDK | Framework SDK |
+| Flow plugin | Flow SDK, framework SDK |
+| Home automation plugin | Flow SDK, framework SDK |
+
+The flow plugin and the home automation plugin never depend on each other. This is how they meet:
+
+1. The flow SDK defines an **extension point**: a named place where other plugins can add something, with a version, such as `flow.node-ui@1`. The definition says which slots exist and what a component in each slot receives.
+2. The home automation plugin registers a **contribution**: "for `flow.node-ui@1` and the type `home.lamp@1`, use this component in the slot `body`".
+3. Framework1 keeps a list of all contributions. It does not know what a node is. It only connects names.
+4. When the flow editor shows a lamp, it asks for contributions to `flow.node-ui@1` for that type and puts the component in the slot.
+
+What follows from this:
+
+- **A missing plugin does no harm.** Without the flow plugin, nobody asks for the contribution. The home automation plugin still works, and its node UI is simply never loaded.
+- **The flow plugin can be replaced.** Another flow editor can support the same extension point, and existing node UI works in it.
+- **They can be tested apart.** The flow SDK can include a simple test node, so node UI can be tested without the flow editor.
+- **There is a real cost.** The flow SDK is a promise to other developers. Changing a slot means a new version of the extension point, and the flow editor may have to support both for a while.
+
+**Where common parts go** then follows one rule: a common part belongs to whoever owns the concept.
+
+| Common part | Belongs in | Because |
+| --- | --- | --- |
+| Connecting, objects, types, subscriptions, contributions | Framework SDK | Every plugin needs them |
+| Object UI and the generic property editor | Framework SDK | Objects are a concept of the framework, used by both the flow editor and the Explorer |
+| Slots of a node, server code of a node | Flow SDK | Nodes exist only in flows |
 
 ### The Explorer
 
@@ -376,7 +410,7 @@ A plugin should not be able to tell the difference, so the API is asynchronous a
 
 **Proposed.**
 
-- The flow engine and the flow editor belong to one plugin: the engine is its server, and the editor is its UI.
+- The flow engine and the flow editor belong to one plugin: the engine is its plugin server, and the editor is its UI.
 - A node either **refers to** an existing object, such as a lamp owned by another plugin, or **is created by** the flow, such as a script node. In the second case the flow engine owns the object. Deleting the first kind of node leaves the lamp alone, and deleting the second removes the object.
 - A link between two nodes in the same engine is handled inside the engine. It reaches the hub only when someone outside subscribes, for instance to show live values in the editor.
 - Script nodes run user-written code, so an endless loop in one must not stop the engine. How to isolate them is a design topic of its own.
@@ -425,6 +459,8 @@ What the drawings show:
 - There is one thing to start, not several.
 - Shared libraries are in `packages/`.
 - Plugins are developed independently and build on an SDK provided by Framework1. What the SDK contains is a discussion of its own.
+- The flow plugin is a plugin like any other, not a part of Framework1.
+- The first real plugin is home automation. It exposes all devices in the home as objects.
 - Tests are in a `test` folder next to the `source` folder.
 - A plugin's tests can run alone. The tests of all plugins are run only when something shared has changed.
 
@@ -438,12 +474,13 @@ apps/
 packages/
   protocol/       Messages between clients and the hub
   core/           Plugin loading, hub, fan-out
-  sdk/            Everything a plugin needs, and the only package it depends on
+  sdk/            The framework SDK: what every plugin needs
 plugins/
   core-db/        Object store, indexes, queries, history
   flow/           Flow engine and flow editor
+    sdk/          The flow SDK: what other plugins need to provide nodes
   explorer/       Browse all objects
-  example-lamp/   Small plugin used in tests and as a template
+  home-automation/ All devices in the home as objects
 ```
 
 `server` and `web` are separate folders because one runs in Bun and the other in the browser, but they are started together. During development, the server also starts Vite, which updates the page while the code is being edited. In daily use, the server serves the finished page itself, and Vite is not running.
@@ -451,15 +488,15 @@ plugins/
 A plugin with every part looks like this. A plugin leaves out the folders it does not need.
 
 ```
-plugins/hue/
+plugins/home-automation/
   package.json
   source/
-    types/        Object types and value types
-    server/       Connects as a client and owns objects
-    nodes/        Server code for each node
+    types/          Object types and value types
+    plugin-server/  Connects as a client and owns objects
+    nodes/          Server code for each node
     ui/
-      node/       Fills the slots of a node
-      object/     View and configuration of an object
+      node/         Fills the slots of a node
+      object/       View and configuration of an object
   test/
 ```
 
@@ -467,17 +504,17 @@ Folders are created when they get content, not up front.
 
 ### Proposed rules
 
-- **A plugin depends only on the SDK**, never on the core or on another plugin. A plugin in this repo therefore has no advantage over one that is developed elsewhere.
-- **What several plugins need belongs in the SDK.** The generic property editor is one example, because both the flow editor and the Explorer use it.
+- **A plugin depends only on SDKs:** the framework SDK, and the plugin SDKs of plugins it wants to work with. It never depends on the core or on another plugin itself. A plugin in this repo therefore has no advantage over one that is developed elsewhere.
+- **A common part belongs to whoever owns the concept.** See [When one plugin builds on another](#when-one-plugin-builds-on-another).
 - **The core never depends on a plugin.** Only `apps/server` knows which plugins are installed.
-- **The SDK includes a small hub for tests**, so a plugin can be tested without the rest of the system.
+- **The framework SDK includes a small hub for tests**, so a plugin can be tested without the rest of the system.
 
 ### Workspaces
 
-A workspace is a feature of Bun, so it needs no extra tool. The main `package.json` lists the folders that contain packages:
+The monorepo is one repo with many packages. Workspaces are the feature in Bun that makes those packages work together, so no extra tool is needed. The main `package.json` lists the folders that contain packages:
 
 ```json
-{ "workspaces": ["apps/*", "packages/*", "plugins/*"] }
+{ "workspaces": ["apps/*", "packages/*", "plugins/*", "plugins/*/sdk"] }
 ```
 
 After one `bun install`, the packages can use each other by name, and a change in one is seen by the others at once, without publishing anything. Each package still has its own `package.json` with its own version and dependencies.
@@ -485,6 +522,7 @@ After one `bun install`, the packages can use each other by name, and a change i
 A trial with Bun 1.4.2 showed:
 
 - A package can import only packages it has listed as dependencies, and only their public entry point. This enforces the rules above.
+- A plugin can depend on the SDK of the flow plugin without being able to import the flow plugin itself.
 - `bun test` in a plugin's folder runs only that plugin's tests.
 - `bun run --filter '...@framework1/sdk' test` runs the tests of everything that depends on the SDK. This is what to run when something shared has changed.
 - `bun test --changed` is not enough for that. When a shared package changed, it did not run the tests of the plugin that used it.
@@ -496,22 +534,23 @@ The name of a package is what other code writes to import it. The part before th
 | Folder | Package name | Used like this |
 | --- | --- | --- |
 | `packages/sdk` | `@framework1/sdk` | `import { defineType } from "@framework1/sdk"` |
-| `packages/protocol` | `@framework1/protocol` | Used by the core and the SDK |
-| `plugins/flow` | `@framework1/plugin-flow` | Listed as an installed plugin |
-| Someone else's plugin | `@acme/framework1-plugin-hue` | Installed from outside this repo |
+| `packages/protocol` | `@framework1/protocol` | Used by the core and the framework SDK |
+| `plugins/flow` | `@framework1-plugins/flow` | Listed as an installed plugin |
+| `plugins/flow/sdk` | `@framework1-plugins/flow-sdk` | `import { nodeUi } from "@framework1-plugins/flow-sdk"` |
+| Someone else's plugin | `@acme/hue` | Installed from outside this repo |
 
-The function `defineType` is only an example.
+Plugins have a scope of their own, `@framework1-plugins`, because they are not part of the framework. The functions `defineType` and `nodeUi` are only examples.
 
 ## Plan
 
 Each step ends with something agreed or something that runs.
 
-**Current step: 1.** The terms, ports and links are mostly agreed. The monorepo structure is being settled now. After that comes the Core DB.
+**Current step: 1.** The terms, ports and links are mostly agreed. The monorepo structure is agreed except for how plugins build on each other. After that comes the Core DB.
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, searchable state, configuration and history. Result: a design document.
 3. **Protocol and subscriptions.** Agree on messages, fan-out rules and reconnecting. Result: a design document.
-4. **First working slice.** A server, the Core DB, the example lamp plugin in its own process, and a page that lists lamps and switches them. It is finished when a test proves the log example above, without recording: two panels in one browser and one in another cause exactly one subscription at the owner, and none after all have closed.
+4. **First working slice.** A server, the Core DB, a home automation plugin with one simulated lamp in its own process, and a page that lists lamps and switches them. It is finished when a test proves the log example above, without recording: two panels in one browser and one in another cause exactly one subscription at the owner, and none after all have closed.
 5. **Explorer, with an architecture view.** A plugin showing clients, plugins, objects and live subscriptions. It comes early because it is the core of the vision and helps debug everything after it.
 6. **Flow engine**, then **flow editor** with the generic node look and property editor.
 7. **Custom node UI**, with a graph node and a script node as the first two examples.
@@ -524,9 +563,9 @@ In the order they block progress.
 
 | # | Question | Blocks step | Suggested answer |
 | --- | --- | --- | --- |
-| 1 | Are the [proposed folders](#proposed-folders), [rules](#proposed-rules) and [package names](#package-names) right? | Now | Yes. |
-| 2 | "Server" now means both the Framework1 server and a part of a plugin. How are they told apart? | Now | "Server" alone means the Framework1 server. The part of a plugin is always called "plugin server". |
-| 3 | What does the SDK contain? | 3 | A discussion of its own, after the Core DB and the investigation of [Vue versions](investigations.md#1-vue-versions-across-plugins). |
+| 1 | How do plugins build on each other? | Now | With small plugin SDKs, extension points and contributions. See [When one plugin builds on another](#when-one-plugin-builds-on-another). |
+| 2 | Which devices and systems should the home automation plugin support first? | 4 | One simulated lamp, then one real system. |
+| 3 | What does the framework SDK contain? | 3 | A discussion of its own, after the Core DB and the investigation of [Vue versions](investigations.md#1-vue-versions-across-plugins). |
 | 4 | What is a combining state input, and how many links can an input have? | 3 | A normal state input has one link from a state. A combining input has several and joins their values by a rule, such as "any is on". |
 | 5 | What happens to the stored value when a configuration field is enabled as an input and linked? | 2 | The incoming value applies while linked. The stored value is kept and returns afterwards. |
 | 6 | What does `persist: true` save, and who sets it? | 2 | The object record, user's tags, configuration and latest states. The type sets it, and a user can change it for each object. |

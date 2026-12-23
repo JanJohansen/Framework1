@@ -83,14 +83,35 @@ Step 4 of the plan, and the second half of every later step.
 
 The assistant commits whenever a piece of work is finished, without asking, and never directly on `main`.
 
-**Proposed**, until agreed:
-
 - **`main` always works.** The documents in it are agreed, and the tests pass.
-- **Each piece of work has a short-lived branch**, named after what it is: `design/core-db`, `feature/example-lamp` or `fix/lost-subscription`.
+- **Each piece of work has a short-lived branch**, named after what it is: `design/core-db`, `feature/home-automation` or `fix/lost-subscription`.
 - **A branch is merged when its work is done:** a design when the owner has agreed to it, and code when its tests pass, it has been reviewed and the owner has tried it. The assistant suggests the merge and does it after a yes. The branch is then deleted.
 - **There is no `develop` branch.** It is useful when finished work has to wait for a release. Until there are releases, it would only add a second merge.
 - **Versions are marked with tags** on `main`, such as `v0.1.0`, once there is something to release.
 
 ## Between sessions
 
-An assistant does not remember earlier conversations reliably, so anything that matters must be in the repo. A new session should be able to continue from the plan, the open questions, the glossary and the ADRs alone. `/handoff` is only for what is still in the middle of being discussed.
+### When to start a new session
+
+Everything said in a session is sent along with each new message. A long session therefore becomes slower and costs more, and the assistant becomes more likely to overlook something. A new session starts empty and reads only what it needs.
+
+The assistant says when it is a good time. That is:
+
+- after a branch has been merged, or a step of the plan is finished
+- when the next topic does not need the details of the current one
+- when a session has become long, at the next point where nothing is half finished
+
+It is a bad time in the middle of a round of questions, or while something is running in the background.
+
+Before suggesting it, the assistant:
+
+1. records everything that was decided, and what is still open
+2. updates the current step in the plan with what comes next
+3. commits
+4. gives the owner one line to start the new session with, such as "Continue with the Core DB design"
+
+If something is still being discussed, the assistant suggests `/handoff` first.
+
+### What makes this work
+
+An assistant does not remember earlier conversations reliably, so anything that matters must be in the repo. A new session should be able to continue from the plan, the open questions, the glossary and the ADRs alone. If it asks about something that was already decided, that decision was not recorded well enough, and the document should be corrected.

@@ -64,12 +64,20 @@ _Avoid_: Connection, wire, edge
 ## Clients and plugins
 
 **Client**:
-A running program or device that is connected to Framework1 through its protocol, such as a browser tab, a plugin's server or an ESP32.
+A running program or device that is connected to Framework1 through its protocol, such as a browser tab, a plugin server or an ESP32.
 _Avoid_: Peer, connection
 
 **Plugin**:
-An installable package that adds parts to Framework1, such as types, objects, servers, nodes and UI.
+An installable package that adds parts to Framework1, such as types, objects, a plugin server, nodes and UI.
 _Avoid_: Extension, module, add-on
+
+**Server**:
+The program that runs Framework1 itself. The word alone never means a part of a plugin.
+_Avoid_: Backend, host
+
+**Plugin server**:
+The part of a plugin that runs in its own process, connects as a client and owns live objects.
+_Avoid_: Server, program, backend
 
 **Node UI**:
 What a plugin shows inside a node in a flow. It fills the slots of a standard node.

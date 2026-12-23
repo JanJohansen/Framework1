@@ -6,9 +6,9 @@ When one is finished, its answer is recorded where it belongs (the architecture 
 
 | # | Investigation | Needed before | How | Status |
 | --- | --- | --- | --- | --- |
-| 1 | [Vue versions across plugins](#1-vue-versions-across-plugins) | Deciding what the SDK contains | Research, then prototype | Not started |
-| 2 | Loading plugin UI at runtime: how does the page load UI from a plugin that was built separately, both in daily use and during development with Vite? | Deciding what the SDK contains | Prototype, together with 1 | Not started |
-| 3 | Styling: how do plugins share a common look without their styles affecting each other? | Deciding what the SDK contains | Prototype, together with 1 | Not started |
+| 1 | [Vue versions across plugins](#1-vue-versions-across-plugins) | Deciding what the framework SDK contains | Research, then prototype | Research under way |
+| 2 | Loading plugin UI at runtime: how does the page load UI from a plugin that was built separately, both in daily use and during development with Vite? | Deciding what the framework SDK contains | Prototype, together with 1 | Not started |
+| 3 | Styling: how do plugins share a common look without their styles affecting each other? | Deciding what the framework SDK contains | Prototype, together with 1 | Not started |
 | 4 | Indexes and live queries: which design finds the affected queries fast enough, with 1,000 and with 100,000 objects? | Core DB design is agreed | Prototype with measurements | Not started |
 | 5 | SQLite: how many changes per second can be saved and recorded without delaying live updates? | Core DB design is agreed | Prototype with measurements | Not started |
 | 6 | Plugin processes: how much memory and start-up time does each one cost, and how is a crashed one restarted? | Protocol design is agreed | Prototype with measurements | Not started |

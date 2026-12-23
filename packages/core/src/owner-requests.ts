@@ -1,4 +1,4 @@
-import { applyPatch, isRecord, replacingPatch, type LiveObject, type OutputDefinition, type PlainRecord } from "@f1/protocol";
+import { addressOfOutput, applyPatch, isOlder, isRecord, replacingPatch, type LiveObject, type OutputDefinition, type PlainRecord } from "@f1/protocol";
 
 /**
  * What the hub has asked the owners of objects to send. Most values are already in the Core DB, so an
@@ -69,7 +69,7 @@ export function createOwnerRequests<Owner>(messages: OwnerMessages<Owner>): Owne
     const request = ++lastRequest;
     requests.set(request, { id, output });
     objects.getOrInsertComputed(id, () => new Map()).set(output, { owner, request, isAnswered: false, waiting: [] });
-    messages.subscribe(owner, request, addressOf(id, output));
+    messages.subscribe(owner, request, addressOfOutput(id, output));
   }
 
   async function forget(id: string, output: string, asked: Asked<Owner>) {
@@ -105,7 +105,7 @@ export function createOwnerRequests<Owner>(messages: OwnerMessages<Owner>): Owne
       const isNeeded = (output: string) => wanted.has(output) && object !== undefined && comesFromOwner(object, output, described);
       for (const [output, asked] of [...(objects.get(id) ?? [])]) {
         if (asked.owner === owner && isNeeded(output)) continue;
-        messages.unsubscribe(asked.owner, addressOf(id, output));
+        messages.unsubscribe(asked.owner, addressOfOutput(id, output));
         await forget(id, output, asked);
       }
       for (const output of delivered.get(id)?.keys() ?? []) {
@@ -184,12 +184,4 @@ export function createOwnerRequests<Owner>(messages: OwnerMessages<Owner>): Owne
 function comesFromOwner({ outputs }: LiveObject, output: string, described: DescribedOutputs): boolean {
   if (Object.hasOwn(outputs, output)) return outputs[output]?.onDemand === true;
   return !Object.hasOwn(described, output) || described[output]?.portType === "event";
-}
-
-function isOlder({ ts }: PlainRecord, held: PlainRecord | undefined): boolean {
-  return typeof ts === "number" && typeof held?.ts === "number" && ts < held.ts;
-}
-
-function addressOf(id: string, output: string): string {
-  return `${id}:outputs.${output}`;
 }

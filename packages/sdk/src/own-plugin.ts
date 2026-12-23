@@ -26,7 +26,7 @@ export function createOwnPlugin(name: string, send: (id: string, data: object) =
     patch(changes) {
       send(id, changes);
       const { outputs } = structuredClone(changes) as { outputs: PlainRecord };
-      for (const [output, change] of Object.entries(outputs)) latest[output] = withTime(latest[output], change);
+      for (const [output, change] of Object.entries(outputs)) latest[output] = withOwnTimestamp(latest[output], change);
     },
     sendAgain() {
       if (Object.keys(latest).length > 0) send(id, { outputs: latest });
@@ -35,7 +35,7 @@ export function createOwnPlugin(name: string, send: (id: string, data: object) =
 }
 
 /** With the time when it was set, F1 can see that a value it already has is not a new one. */
-function withTime(previous: unknown, change: unknown): unknown {
+function withOwnTimestamp(previous: unknown, change: unknown): unknown {
   if (!isRecord(change)) return change;
   const timed = change.value !== undefined && change.ts === undefined ? { ...change, ts: Date.now() } : change;
   return isRecord(previous) ? { ...previous, ...timed } : timed;

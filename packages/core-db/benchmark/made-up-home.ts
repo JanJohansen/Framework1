@@ -2,7 +2,7 @@ import { queryId, type PlainRecord } from "@f1/protocol";
 import type { CoreDb } from "@f1/core-db";
 
 const owners = Array.from({ length: 20 }, (_, index) => `plugin-${index}`);
-const kinds = ["lamp", "sensor", "switch", "thermostat", "speaker"];
+const typeNames = ["lamp", "sensor", "switch", "thermostat", "speaker"];
 const floors = Array.from({ length: 10 }, (_, index) => `floor-${index}`);
 const makers = Array.from({ length: 10 }, (_, index) => `maker-${index}`);
 
@@ -41,17 +41,17 @@ export function makeUpHome(size: number): MadeUpHome {
 
   return {
     async fill(coreDb) {
-      for (const kind of kinds) {
+      for (const typeName of typeNames) {
         const outputs = { on: { portType: "state", valueType: "boolean@1" }, level: { portType: "state", valueType: "number@1" } };
-        await coreDb.set({ id: `type/${kind}@1`, from: "plugin-0", data: { type: ["type@1"], definition: { outputs } } });
+        await coreDb.set({ id: `type/${typeName}@1`, from: "plugin-0", data: { type: ["type@1"], definition: { outputs } } });
       }
       for (let index = 0; index < size; index++) {
         const owner = owners[index % owners.length]!;
-        const kind = pick(kinds);
-        const id = `${owner}/${kind}-${index}`;
+        const typeName = pick(typeNames);
+        const id = `${owner}/${typeName}-${index}`;
         const tags = { room: [pick(rooms)], floor: [pick(floors)], maker: [pick(makers)], circuit: [pick(circuits)] };
         const outputs = { on: { value: random(2) === 1 }, level: { value: random(100) } };
-        await coreDb.set({ id, from: owner, data: { type: [`${kind}@1`, `${owner}.${kind}@1`], name: `Number ${index}`, tags, outputs } });
+        await coreDb.set({ id, from: owner, data: { type: [`${typeName}@1`, `${owner}.${typeName}@1`], name: `Number ${index}`, tags, outputs } });
         objects.push({ id, owner });
       }
     },
@@ -64,11 +64,11 @@ export function makeUpHome(size: number): MadeUpHome {
         case 0:
           return queryId({ tags: { room } });
         case 1:
-          return queryId({ type: pick(kinds), tags: { room: [room, pick(rooms)] } });
+          return queryId({ type: pick(typeNames), tags: { room: [room, pick(rooms)] } });
         case 2:
           return queryId({ owner: pick(owners), online: true, tags: { room } });
         default:
-          return queryId({ type: `${pick(owners)}.${pick(kinds)}@1`, tags: { floor: pick(floors) } });
+          return queryId({ type: `${pick(owners)}.${pick(typeNames)}@1`, tags: { floor: pick(floors) } });
       }
     },
     circuitQuery: () => queryId({ tags: { circuit: pick(circuits) } }),

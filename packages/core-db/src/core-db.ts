@@ -18,7 +18,7 @@ import { describedOutputs, readDefinition } from "./definitions.ts";
 import { splitOnDemand } from "./on-demand.ts";
 import { readOwnerParts, refuseUnbuiltParts } from "./owner-parts.ts";
 import { concernsQueries, createQueries } from "./queries.ts";
-import { withKnownTimes, withTimestamps } from "./timestamps.ts";
+import { withKnownTimestamps, withTimestamps } from "./timestamps.ts";
 import { openSavedData } from "./saved-data.ts";
 import { isTypeId, readTypeObject } from "./type-objects.ts";
 
@@ -174,7 +174,7 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
       if (!parts.type) throw new F1Error("invalid", `"${id}" must have at least one type`);
       const current = objects.get(id);
       const announced = applyPatch(emptyObject(id, from), withCheckedDefinition(id, parts)) as PlainRecord;
-      if (isRecord(announced.outputs)) announced.outputs = withKnownTimes(current?.outputs ?? {}, announced.outputs);
+      if (isRecord(announced.outputs)) announced.outputs = withKnownTimestamps(current?.outputs ?? {}, announced.outputs);
       return store(id, replacingPatch(current, announced) as PlainRecord);
     },
 

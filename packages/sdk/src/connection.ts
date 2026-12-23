@@ -9,6 +9,7 @@ export interface ReplyHandler {
   reject(error: F1Error): void;
 }
 
+/** What messages to the hub are sent with. It is part of the `Connection`, and `decideLater` gives one that sends at once. */
 export interface Sender {
   send(message: ClientMessage): void;
   /**

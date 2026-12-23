@@ -130,7 +130,7 @@ function latestOutputs(values: Description["values"], state: EntityState, previo
   const outputs = { ...previous };
   for (const name of new Set([...Object.keys(previous), ...Object.keys(values)])) {
     const value = values[name];
-    if (!Bun.deepEquals(value, previous[name]?.value)) outputs[name] = { value, ts: timeOf(name, state) };
+    if (!Bun.deepEquals(value, previous[name]?.value)) outputs[name] = { value, ts: timestampOf(name, state) };
   }
   return outputs;
 }
@@ -153,6 +153,6 @@ function differences(previous: Shown, next: Shown, { updatedAt }: EntityState): 
 }
 
 /** When Home Assistant saw the value. Everything except the state itself comes from the attributes. */
-function timeOf(output: string, { changedAt, updatedAt }: EntityState): number {
+function timestampOf(output: string, { changedAt, updatedAt }: EntityState): number {
   return output === "on" || output === "state" ? changedAt : updatedAt;
 }

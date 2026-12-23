@@ -17,7 +17,7 @@ export interface ErrorData {
   message: string;
 }
 
-/** A program reacts to `code`, and a person reads `message`. */
+/** Something that F1 could not do or did not allow, such as a refused message. A program reacts to `code`, and a person reads `message`. */
 export class F1Error extends Error {
   readonly code: ErrorCode;
 

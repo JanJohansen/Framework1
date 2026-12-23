@@ -34,6 +34,9 @@ export interface AddressSubscription extends Subscription<unknown> {
 
 /** What one address is subscribed to with, however many subscriptions in the program use it. */
 interface SharedSubscription {
+  address: string;
+  /** The object that the address leads into. */
+  id: string;
   path: string[];
   data: unknown;
   /** Whether the hub has been asked. */
@@ -110,6 +113,8 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
     if (existing) return existing;
 
     const shared: SharedSubscription = {
+      address,
+      id,
       path,
       data: undefined,
       requested: false,
@@ -120,7 +125,7 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
     // Those who do not wait for `ready` hear about a refusal through reportRefused.
     shared.ready.promise.catch(() => {});
     object.shared.set(address, shared);
-    decideLater(address, id, shared);
+    decideLater(shared);
     return shared;
   }
 
@@ -128,25 +133,26 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
    * Asks the hub or cancels, depending on whether anybody uses the subscription when the running code
    * has finished. Nothing is sent when one user has been replaced by another.
    */
-  function decideLater(address: string, id: string, shared: SharedSubscription) {
+  function decideLater(shared: SharedSubscription) {
     host.decideLater((sender) => {
-      if (!isCurrent(address, id, shared)) return;
+      if (!isCurrent(shared)) return;
       if (shared.subscribers.size > 0) {
-        if (!shared.requested) request(sender, address, id, shared);
+        if (!shared.requested) request(sender, shared);
         return;
       }
-      forget(address, id);
-      if (shared.requested) sender.send({ op: "unsubscribe", address });
+      forget(shared);
+      if (shared.requested) sender.send({ op: "unsubscribe", address: shared.address });
       else shared.ready.resolve();
     });
   }
 
-  function request(sender: Sender, address: string, id: string, shared: SharedSubscription) {
+  function request(sender: Sender, shared: SharedSubscription) {
+    const { address, id } = shared;
     shared.requested = true;
     const handler: ReplyHandler = {
       resolve(data) {
         const object = objects.get(id);
-        if (object && isCurrent(address, id, shared)) {
+        if (object && isCurrent(shared)) {
           object.data = replacePart(object.data, shared.path, data);
           shared.answered = true;
           update([{ shared, data: viewOf(object.data, shared.path) }]);
@@ -160,7 +166,7 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
           shared.requested = false;
           return;
         }
-        if (isCurrent(address, id, shared)) forget(address, id);
+        if (isCurrent(shared)) forget(shared);
         shared.ready.reject(error);
         const everybodyWaits = [...shared.subscribers].every((subscriber) => subscriber.waitsForReady);
         if (!everybodyWaits) host.reportRefused(address, error);
@@ -183,11 +189,11 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
     return isTold;
   }
 
-  function isCurrent(address: string, id: string, shared: SharedSubscription): boolean {
-    return objects.get(id)?.shared.get(address) === shared;
+  function isCurrent(shared: SharedSubscription): boolean {
+    return objects.get(shared.id)?.shared.get(shared.address) === shared;
   }
 
-  function forget(address: string, id: string) {
+  function forget({ address, id }: SharedSubscription) {
     const object = objects.get(id);
     object?.shared.delete(address);
     if (object?.shared.size === 0) objects.delete(id);
@@ -231,7 +237,7 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
           subscriber.lostListeners.push(listener);
         },
         cancel() {
-          if (shared.subscribers.delete(subscriber) && shared.subscribers.size === 0) decideLater(address, id, shared);
+          if (shared.subscribers.delete(subscriber) && shared.subscribers.size === 0) decideLater(shared);
         },
       };
     },
@@ -258,7 +264,7 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
     },
 
     renew() {
-      for (const [id, { shared }] of objects) for (const [address, subscription] of shared) decideLater(address, id, subscription);
+      for (const { shared } of objects.values()) for (const subscription of shared.values()) decideLater(subscription);
     },
 
     end(reason) {

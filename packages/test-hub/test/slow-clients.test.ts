@@ -89,7 +89,8 @@ test("a client that stops reading delays nobody, gets the latest values, and is 
     lamp.emit("log", { number, padding });
     if (number % 500) continue;
     const asked = performance.now();
-    await fast.get("hue/control");
+    // Until the fast client has read them all. On a busy computer, it could otherwise fall too far behind as well.
+    await settle(plugin, fast);
     slowest = Math.max(slowest, performance.now() - asked);
   }
   await settle(plugin, fast);

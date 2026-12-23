@@ -1,4 +1,4 @@
-import { applyPatch, F1Error, isRecord, outputIn, parseAddress, readPath, type PlainRecord } from "@f1/protocol";
+import { applyPatch, F1Error, isOlder, isRecord, outputIn, parseAddress, readPath, type PlainRecord } from "@f1/protocol";
 
 /** Starts producing the data of an output. What it returns stops it again. */
 export type WhileNeeded = () => (() => void) | void;
@@ -154,17 +154,16 @@ export function createOwnedObjects(): OwnedObjects {
 function withChanges(object: unknown, changes: object): unknown {
   const patch = JSON.parse(JSON.stringify(changes)) as PlainRecord;
   if (!isRecord(patch.outputs)) return applyPatch(object, patch);
-  const outputs = Object.entries(patch.outputs).map(([name, output]) => [name, withOwnTime(readPath(object, ["outputs", name]), output)]);
+  const outputs = Object.entries(patch.outputs).map(([name, output]) => [name, withOwnTimestamp(readPath(object, ["outputs", name]), output)]);
   return applyPatch(object, { ...patch, outputs: Object.fromEntries(outputs) });
 }
 
 /** A new value does not have the time of the one before, and an older one does not replace it. */
-function withOwnTime(current: unknown, output: unknown): unknown {
+function withOwnTimestamp(current: unknown, output: unknown): unknown {
   if (!isRecord(output) || output.value === undefined) return output;
   const { value, ts, ...rest } = output;
   if (ts === undefined) return { ...output, ts: null };
-  const isOlder = isRecord(current) && typeof current.ts === "number" && typeof ts === "number" && ts < current.ts;
-  return isOlder ? rest : output;
+  return isOlder(output, current) ? rest : output;
 }
 
 function withoutOnDemandValues(object: unknown): PlainRecord {
@@ -181,7 +180,7 @@ function withoutOnDemandValues(object: unknown): PlainRecord {
 /** The timestamp says when the value was measured, since it may be sent much later. */
 function latestOf(latest: PlainRecord, value: unknown, ts: unknown): PlainRecord {
   if (value === undefined) return latest;
-  if (typeof ts === "number" && typeof latest.ts === "number" && ts < latest.ts) return latest;
+  if (isOlder({ ts }, latest)) return latest;
   return { value: applyPatch(latest.value, value), ts: ts ?? Date.now() };
 }
 

@@ -31,6 +31,12 @@ export function replacingPatch(data: unknown, replacement: unknown): unknown {
   return patch;
 }
 
+/** Whether a value was measured before the current one, which it must then not replace. Without two timestamps, it does not count as older. */
+export function isOlder(output: unknown, current: unknown): boolean {
+  if (!isRecord(output) || !isRecord(current)) return false;
+  return typeof output.ts === "number" && typeof current.ts === "number" && output.ts < current.ts;
+}
+
 /** `undefined` when there is nothing at the end of the path. */
 export function readPath(data: unknown, path: readonly string[]): unknown {
   let part = data;

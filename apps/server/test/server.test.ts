@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { connect, type Client, type EnterAdministratorCode } from "@f1/sdk";
 import { startServer, type Server } from "../src/server.ts";
 
-const plugins = [{ name: "test", title: "Test plugin", program: `${import.meta.dir}/test-plugin.ts` }];
+const plugins = [{ name: "test", title: "Test plugin", serverFile: `${import.meta.dir}/test-plugin.ts` }];
 const endings: (() => unknown)[] = [];
 
 afterEach(async () => {

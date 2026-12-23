@@ -1,5 +1,6 @@
 import type { CoreDb } from "@f1/core-db";
 import {
+  addressOfOutput,
   applyPatch,
   F1Error,
   frameworkName,
@@ -322,8 +323,8 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     const { id, path } = parseAddress(address);
     const output = outputIn(path);
     const held = output === undefined ? undefined : ownerRequests.held(id, output);
-    if (held === undefined) return coreDb.get(address);
-    const stored = await coreDb.get(`${id}:outputs.${output}`);
+    if (output === undefined || held === undefined) return coreDb.get(address);
+    const stored = await coreDb.get(addressOfOutput(id, output));
     return readPath(applyPatch(stored, held), path.slice(2));
   }
 

@@ -2,8 +2,8 @@ import type { Hub } from "./hub.ts";
 import { announcePlugins, type PluginDescription } from "./plugin-objects.ts";
 
 export interface InstalledPlugin extends PluginDescription {
-  /** The path of the program that is its plugin server. */
-  program: string;
+  /** The path of its plugin server. */
+  serverFile: string;
 }
 
 /** In milliseconds. Tests use shorter ones. */
@@ -45,7 +45,7 @@ interface WatchedPlugin {
 }
 
 /** The name of the plugin is reserved for it at once, so that no other client can ask for it. */
-function watchPlugin(hub: Hub, { name, title, program }: InstalledPlugin, { connectWithin, steadyAfter }: PluginTimes): WatchedPlugin {
+function watchPlugin(hub: Hub, { name, title, serverFile }: InstalledPlugin, { connectWithin, steadyAfter }: PluginTimes): WatchedPlugin {
   const secret = createSecret();
   let running: Bun.Subprocess | undefined;
   /** Why F1 has stopped the process itself. */
@@ -74,7 +74,7 @@ function watchPlugin(hub: Hub, { name, title, program }: InstalledPlugin, { conn
 
   function start() {
     stopReason = undefined;
-    running = Bun.spawn([process.execPath, program], {
+    running = Bun.spawn([process.execPath, serverFile], {
       // The SDK reads these, so that a plugin does not have to know where F1 is or what it is called.
       env: { ...process.env, F1_ADDRESS: hub.url, F1_NAME: name, F1_SECRET: secret },
       stdio: ["ignore", "inherit", "inherit"],

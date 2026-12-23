@@ -1,4 +1,4 @@
-import { F1Error } from "@f1/protocol";
+import { addressOfOutput, F1Error } from "@f1/protocol";
 import { completeSettings, type ClientSettings } from "./client-settings.ts";
 import { openConnection, type ConnectionState, type EnterAdministratorCode, type ErrorSource, type Request } from "./connection.ts";
 import { createDefinitionMessages } from "./definition-messages.ts";
@@ -120,7 +120,7 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
             if (data !== undefined) connection.send({ op: "patch", address: id, data });
           },
           emit(output: string, data?: unknown) {
-            if (owned.isNeeded(id, output)) connection.send({ op: "emit", address: `${id}:outputs.${output}`, data });
+            if (owned.isNeeded(id, output)) connection.send({ op: "emit", address: addressOfOutput(id, output), data });
           },
           remove() {
             owned.remove(id);

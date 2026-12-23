@@ -41,7 +41,10 @@ export interface ConnectionOptions extends Settings {
   times?: Partial<ConnectionTimes>;
 }
 
-/** Trying again does not help, because the user has to change something first. */
+/**
+ * The address or the token cannot be right. `connectToHomeAssistant` fails with it, and the plugin server
+ * then stops trying, because the user has to change something first.
+ */
 export class WrongSettingsError extends Error {}
 
 /** The fields of a message from Home Assistant that are used here. */

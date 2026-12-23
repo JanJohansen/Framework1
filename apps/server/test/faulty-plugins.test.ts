@@ -24,8 +24,8 @@ afterEach(async () => {
 });
 
 /** Starts F1 with one of the test plugins, and an approved browser. */
-async function start(program: string, times?: ServerOptions["times"]) {
-  const plugins = [{ name: "test", title: "Test plugin", program: `${import.meta.dir}/${program}` }];
+async function start(serverFile: string, times?: ServerOptions["times"]) {
+  const plugins = [{ name: "test", title: "Test plugin", serverFile: `${import.meta.dir}/${serverFile}` }];
   const server = await startServer({ port: 0, plugins, dataFolder, times });
   endings.push(server.stop);
   const coreDb = openCoreDb(dataFolder);

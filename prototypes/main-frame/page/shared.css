@@ -1,0 +1,54 @@
+/* PROTOTYPE. The common look. Plain elements in the slots of any plugin get it, without a class or a component.
+   Everything is in a layer, so whatever a plugin writes itself always wins, however simple its selector is.
+   The scope ends at data-own-look, so a plugin can also start from nothing. */
+@layer f1 {
+  :root {
+    color-scheme: light dark;
+    --f1-background: light-dark(#f4f5f7, #16181c);
+    --f1-surface: light-dark(#ffffff, #1e2127);
+    --f1-raised: light-dark(#eceef2, #2a2e36);
+    --f1-border: light-dark(#d9dce3, #343943);
+    --f1-text: light-dark(#1c1f26, #e4e7ec);
+    --f1-quiet: light-dark(#5d6472, #9aa2b1);
+    --f1-accent: light-dark(#2459c9, #7aa5ff);
+    --f1-on-accent: light-dark(#ffffff, #10141c);
+    --f1-selected: light-dark(#e3ebfc, #27334d);
+    --f1-good: light-dark(#13795b, #5fd0a5);
+    --f1-warning: light-dark(#8a5a00, #ffc857);
+    --f1-bad: light-dark(#b00020, #ff8a80);
+    --f1-space: 0.5rem;
+    --f1-radius: 0.375rem;
+    background: var(--f1-background);
+    color: var(--f1-text);
+
+  }
+  /* Not on :root, where it would change what rem means for every plugin. */
+  body { font: 0.875rem/1.45 system-ui, sans-serif; margin: 0; }
+
+  @scope (:root) to ([data-own-look]) {
+    button, select, input:not([type="checkbox"], [type="range"]) {
+      background: var(--f1-surface); border: 1px solid var(--f1-border); border-radius: var(--f1-radius);
+      box-sizing: border-box; color: inherit; font: inherit; min-height: 1.9rem; padding: 0.2rem 0.65rem;
+    }
+    button { cursor: pointer; white-space: nowrap; }
+    button:hover, select:hover { background: var(--f1-raised); }
+    button.primary { background: var(--f1-accent); border-color: transparent; color: var(--f1-on-accent); }
+    button.quiet { background: none; border-color: transparent; }
+    button.quiet:hover { background: var(--f1-raised); }
+    :focus-visible { outline: 2px solid var(--f1-accent); outline-offset: 1px; }
+    input[type="range"] { accent-color: var(--f1-accent); }
+    input[type="checkbox"][role="switch"] {
+      appearance: none; background: var(--f1-border); border-radius: 1rem; cursor: pointer; flex: none; height: 1.25rem; margin: 0; position: relative; width: 2.25rem;
+      &::before { background: white; border-radius: 50%; content: ""; height: 0.95rem; left: 0.15rem; position: absolute; top: 0.15rem; transition: left 0.1s; width: 0.95rem; }
+      &:checked { background: var(--f1-accent); }
+      &:checked::before { left: 1.15rem; }
+    }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border-bottom: 1px solid var(--f1-border); padding: 0.4rem 0.6rem; text-align: left; }
+    th { color: var(--f1-quiet); font-weight: 500; }
+    h2 { color: var(--f1-quiet); font-size: 0.8rem; font-weight: 600; margin: 1rem 0 0.35rem; }
+    h2:first-child { margin-top: 0; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    p { margin: 0.35rem 0; }
+  }
+}

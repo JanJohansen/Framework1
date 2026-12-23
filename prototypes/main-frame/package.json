@@ -1,0 +1,7 @@
+{
+  "name": "prototype-main-frame",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "bun build.ts && bun serve.ts" },
+  "dependencies": { "@vitejs/plugin-vue": "6.1.2", "vite": "8.4.5", "vue": "3.5.48" }
+}

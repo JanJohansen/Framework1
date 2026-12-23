@@ -93,7 +93,7 @@ When you add, rename or remove a skill, update these tables.
 
 ### Issue tracker
 
-Specs and tickets are GitHub issues in the private repo, and a ticket is a sub-issue of its spec. See `docs/agents/issue-tracker.md`.
+Specs and tickets are files in `.scratch/<feature>/`. GitHub Issues and pull requests are not used. See `docs/agents/issue-tracker.md`.
 
 ### Domain docs
 

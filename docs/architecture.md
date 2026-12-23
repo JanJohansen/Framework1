@@ -128,7 +128,7 @@ Two consequences to be aware of:
 
 ### Linking ports
 
-**From the project owner.** A link goes from an output to an input. There are five combinations:
+**From the project owner.** A link goes from an output to an input. It is an object itself, and the hub carries the data across it ([ADR 0005](adr/0005-links-are-objects-carried-by-the-hub.md)). There are five combinations:
 
 ![The five possible links, each with a short explanation](images/links.svg)
 
@@ -204,6 +204,7 @@ F1 itself defines only the types that it needs to work. More can be added later:
 | `type@1` | An object type |
 | `value-type@1` | A value type |
 | `index@1` | An index object |
+| `link@1` | A [link](protocol.md#links) from an output to an input |
 | `client@1` | A connected program or device, with its version and computer. F1 itself is one of them |
 | `plugin@1` | An installed plugin: its configuration, whether it is running, and calls to start and stop it |
 | `recording-policy@1` | How recorded history is compacted and deleted as it ages |
@@ -238,30 +239,15 @@ This assumes that `log` is not recorded. If it is, the Core DB is one more subsc
 
 - **Cancelling waits briefly.** Moving between two pages often closes a panel and opens the same one again. A short delay avoids cancelling and resubscribing.
 - **Late joiners get the latest state locally.** Every fan-out point holds the latest value of each state it is subscribed to, and hands it to a new subscriber at once. It does not keep past events. A panel that wants those gets them from the [history](core-db.md#history).
-- **Slow receivers do not slow others down.** For state, skip to the latest value. For events, queue up to a limit and then report how many were lost. For streams, let the stream's type decide.
+- **Slow receivers do not slow others down.** Agreed for [states and events](protocol.md#when-a-client-reads-too-slowly). For streams, let the stream's type decide.
 
 ## Network protocol
 
 **From the project owner.** A defined protocol towards any kind of client.
 
-**Proposed.**
+The protocol is being designed in a [document of its own](protocol.md), which contains what is agreed so far and what is still open. Messages are JSON over WebSocket, and the protocol does not depend on that transport.
 
-- WebSocket as the first transport, because browsers and Bun both support it. The protocol does not depend on it.
-- JSON messages first, as they are easy to inspect. Stream data is binary and uses a connection of its own, so that a video stream cannot delay a light switch.
-- After subscribing, updates carry a short number instead of the full object ID and port name.
-- A version number and credentials in the first message, even if the first implementation accepts everyone.
-
-The messages carry the operations of the [Core DB design](core-db.md#operations), together with connecting, cancelling a subscription, replies, and opening and closing streams.
-
-Points for step 3:
-
-- What the first messages contain, including [everything saved under the client's name](core-db.md#from-start-to-announced-objects).
-- The exact form of each message, and which ones get a reply.
-- How a client continues after its connection was lost, without missing or repeating anything.
-- How a slow receiver is handled for values, events and streams.
-- How [links](#linking-ports) are stored and carried out (questions 2 and 15).
-- How a receiver chooses the format of an audio or video stream.
-- How the protocol gets new versions while old plugins keep working.
+**Proposed.** Stream data is binary and uses a connection of its own, so that a video stream cannot delay a light switch.
 
 **"Via a central hub, but only where needed"** means that clients receive only what they subscribe to. It does not mean that clients bypass the hub. Two clients that are both connected to the server have no connection to each other, so stream data passes through the server too, without touching the Core DB. The hub sets up every stream, which also makes it visible in the architecture view. Direct connections between clients may be considered later.
 
@@ -446,7 +432,7 @@ What the drawings show:
 - **An input with a tip on its left side accepts events.** That is every call input and a normal state input.
 - **An empty port is an outline, and a linked port is filled.**
 - **While a link is drawn**, the inputs that can accept it light up, and the others are dimmed.
-- **A "combining" state input** has no tip and does not accept events. What it does is not yet described. See [question 2](#open-questions).
+- **A "combining" state input** has no tip and does not accept events. It can have several links from states and [joins their values by a rule](protocol.md#links).
 
 ## User interface
 
@@ -563,7 +549,7 @@ The function `defineType` is only an example. Before anything is published for o
 
 Each step ends with something agreed or something that runs.
 
-**Current step: 3.** Steps 1 and 2 are finished, and the [Core DB design](core-db.md) is approved. The next session starts with the protocol, using [Subscriptions and fan-out](#subscriptions-and-fan-out), [Network protocol](#network-protocol) and the open questions for step 3. Investigations [6 and 7](investigations.md) are finished: see [plugin processes and messages](research/plugin-processes-and-messages.md) and [small devices](research/small-devices.md).
+**Current step: 3.** Steps 1 and 2 are finished, and the [Core DB design](core-db.md) is approved. The [protocol design](protocol.md) is in progress and lists what is still open. Investigations [6 and 7](investigations.md) are finished: see [plugin processes and messages](research/plugin-processes-and-messages.md) and [small devices](research/small-devices.md).
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, on-demand values, configuration and history. Result: a design document.
@@ -582,9 +568,7 @@ Questions for step 3 come first in the next session. The others wait for their s
 | # | Question | Blocks step | Suggested answer |
 | --- | --- | --- | --- |
 | 1 | What does the framework SDK contain? | 3 | A discussion of its own, after the Core DB and the investigation of [Vue versions](investigations.md#1-vue-versions-across-plugins). |
-| 2 | What is a combining state input, and how many links can an input have? | 3 | A normal state input has one link from a state. A combining input has several and joins their values by a rule, such as "any is on". |
-| 15 | Where are links stored, and does the hub or the flow engine carry data across them? | 3 | The hub, since it must follow the links of call-outs anyway. |
-| 9 | Who may connect, and what may they do? | 3 | Start on a trusted network with a token per client. Design permissions before any wider use. |
+| 9 | How does a client identify itself and ask for approval, and what may it do? | 3 | [Every client must be approved](protocol.md#who-may-connect). The details are being discussed. Finer permissions before any wider use. |
 | 10 | Will there be more than one server? | 3 | One for now. |
 | 11 | Do flow edits take effect immediately or on an explicit deploy? | 6 | Explicit deploy. |
 | 12 | Can calls and streams be recorded too? | None | Decide after states and events work. |

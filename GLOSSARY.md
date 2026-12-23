@@ -98,14 +98,22 @@ A port through which a live object delivers continuous data. A camera has for ex
 _Avoid_: Source, feed, channel
 
 **Link**:
-A connection from an output of one live object to an input of another.
+A connection from an output of one live object to an input of another. It is a live object itself.
 _Avoid_: Connection, wire, edge
+
+**Combining input**:
+A state input that can have links from several states, and joins their values into one by a rule such as "any is on".
+_Avoid_: Multi-input, merged input
 
 ## Clients and plugins
 
 **Client**:
 A running program or device that is connected to Framework1 through its protocol, such as a browser tab, a plugin server or an ESP32.
 _Avoid_: Peer, connection
+
+**Approval**:
+A user's permission for a client to use Framework1 under a certain name. Without it, a client can only ask for one.
+_Avoid_: Registration, pairing, login
 
 **Plugin**:
 An installable package that adds parts to Framework1, such as types, objects, a plugin server, nodes and UI.

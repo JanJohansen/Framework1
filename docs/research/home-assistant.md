@@ -32,7 +32,7 @@ The address is `/api/websocket`. The client sends an access token, and then numb
 | `get_config` | Among other things, whether Home Assistant is still starting |
 
 - **None of these need an administrator** ([commands](https://github.com/home-assistant/core/blob/dev/homeassistant/components/websocket_api/commands.py), [entity registry](https://github.com/home-assistant/core/blob/dev/homeassistant/components/config/entity_registry.py)). The events that tell about changes in the three lists are also [open to every user](https://github.com/home-assistant/core/blob/dev/homeassistant/auth/permissions/events.py).
-- **A long-lived token [is valid for ten years](https://developers.home-assistant.io/docs/auth_api#long-lived-access-token)** and acts as its user. The documentation mentions no token that can only read, so the plugin itself must make sure that it only reads.
+- **A long-lived token [is valid for ten years](https://developers.home-assistant.io/docs/auth_api#long-lived-access-token)** and acts as its user. The documentation mentions no token that can only read, so the plugin itself must limit what it does.
 
 ## Receiving changes
 
@@ -84,7 +84,7 @@ A light tells what it can do in `supported_color_modes` ([Light](https://develop
 
 ## Commands
 
-Read in the source code of version 2026.12.3 on 2026-12-23, and not tried on a real installation. The plugin does not send any of these yet.
+Read in the source code of version 2026.12.3 on 2026-12-23, and not tried on a real installation. The plugin sends only `light.turn_on` and `light.turn_off`.
 
 `call_service` asks Home Assistant to do something, with a domain, a service, a target and data ([source](https://github.com/home-assistant/core/blob/2026.12.3/homeassistant/components/websocket_api/commands.py)):
 

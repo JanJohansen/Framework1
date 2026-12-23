@@ -1,6 +1,6 @@
 # Home Assistant plugin design
 
-Status: approved by the project owner, 2026-12-23, and [tried on a real installation](research/home-assistant.md#trial). It is implemented in the [first working slice](../.scratch/first-working-slice/spec.md), for reading only. [Switching lamps](#switching-lamps) is approved, and is built [next](../.scratch/switching-lamps/spec.md).
+Status: approved by the project owner, 2026-12-23, and [tried on a real installation](research/home-assistant.md#trial). It is implemented in the [first working slice](../.scratch/first-working-slice/spec.md), which only reads. [Switching lamps](#switching-lamps) is [built](../.scratch/switching-lamps/spec.md) too, but not yet tried on a real installation.
 
 The Home Assistant plugin shows everything in a Home Assistant installation as live objects. It reads everything, and can switch lamps. The facts are in the [research](research/home-assistant.md). "Entity", "device" and "area" are Home Assistant's own words here.
 

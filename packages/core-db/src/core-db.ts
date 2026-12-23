@@ -232,7 +232,7 @@ function emptyObject(id: string, owner: string): PlainRecord {
 }
 
 /** What F1 says about a plugin, which the plugin cannot change. */
-const outputsOfF1 = ["ui"];
+const outputsOfF1 = ["ui", "disabled"];
 
 /** A plugin knows best what is wrong with it. Everything else about its object is decided by F1. */
 function requireOnlyOutputs(id: string, data: unknown): void {

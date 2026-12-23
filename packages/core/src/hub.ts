@@ -27,7 +27,7 @@ import { createOfflineObjects } from "./offline-objects.ts";
 import { isFromOwnPage } from "./origin.ts";
 import { createOutbox, type Outbox } from "./outbox.ts";
 import { createOwnerRequests } from "./owner-requests.ts";
-import { answerOwnCall } from "./own-calls.ts";
+import { answerOwnCall, type OwnCalls } from "./own-calls.ts";
 import { createPendingCalls } from "./pending-calls.ts";
 import { readMessage } from "./read-message.ts";
 import { createSubscriptions } from "./subscriptions.ts";
@@ -77,6 +77,10 @@ export interface Hub {
   announce(id: string, data: object): Promise<void>;
   /** Changes an object that F1 itself owns. */
   patch(id: string, data: object): Promise<void>;
+  /** Reads an object, or a part of it, as `get` of a client does. `undefined` if there is none. */
+  get(address: string): Promise<unknown>;
+  /** Answers the calls on objects that F1 itself owns, whose IDs begin with `prefix`, such as `plugin`. */
+  answerCalls(prefix: string, calls: OwnCalls): void;
   /** Lets in an installed plugin with this name and secret. To be called at once, before a client can ask for the name. */
   admitPlugin(name: string, secret: string, contact?: PluginContact): void;
   /**
@@ -153,6 +157,8 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
       }
     },
   });
+
+  const ownCalls = new Map([["client", clients.calls]]);
 
   // Messages from all clients are handled one at a time. A subscriber then never misses a change
   // that comes between reading the object and registering the subscription.
@@ -357,7 +363,8 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     if (!object) throw new F1Error("not-found", `"${id}" does not exist`);
     const name = callIn(path)!;
     if (ownerOf(id) === frameworkName) {
-      const afterwards = await answerOwnCall({ client: clients.calls }, id, name, data, await clients.isAdministrator(client));
+      const change = async (changes: object) => applied(id, await coreDb.patch({ id, data: changes, from: frameworkName }));
+      const afterwards = await answerOwnCall(ownCalls, { id, call: name, given: data, isAdministrator: await clients.isAdministrator(client), change });
       send(caller, { op: "reply", request, data: null });
       return afterwards?.();
     }
@@ -513,6 +520,8 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     url: `ws://127.0.0.1:${server.port}`,
     announce: (id, data) => write("set", id, data),
     patch: (id, data) => write("patch", id, data),
+    get: (address) => coreDb.get(address),
+    answerCalls: (prefix, calls) => void ownCalls.set(prefix, calls),
     admitPlugin(name, secret, contact) {
       clients.admitPlugin(name, secret, contact?.connectionsChanged);
       if (contact) pluginContacts.set(name, contact);

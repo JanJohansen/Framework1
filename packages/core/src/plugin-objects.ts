@@ -1,4 +1,6 @@
+import { F1Error } from "@f1/protocol";
 import type { Hub } from "./hub.ts";
+import { callsOn, definitionOf, type OwnCalls } from "./own-calls.ts";
 
 /** What F1 says about a plugin on its object. */
 export interface PluginDescription {
@@ -10,14 +12,63 @@ export interface PluginDescription {
   ui?: string;
   /** Why it has a UI that cannot be used, for the user. It is in the output `error` for as long as F1 runs. */
   uiProblem?: string;
+  /** Such as "to approve new devices". The plugin can then not be disabled, and whoever tries is told this. */
+  neededFor?: string;
 }
 
-/** Makes the object of each plugin, such as `plugin/hue`. F1 owns it, so a plugin that is not running is still visible. */
-export async function announcePlugins(hub: Hub, plugins: readonly PluginDescription[]): Promise<void> {
-  await hub.announce("type/plugin@1", { type: ["type@1"], description: "An installed plugin" });
-  for (const { name, title, ui, uiProblem } of plugins) {
-    const outputs = ui === undefined ? {} : { ui: { value: ui } };
-    await hub.announce(`plugin/${name}`, { type: ["plugin@1"], name: title, persist: true, outputs });
+/** The calls are added to its definition where they are made. */
+const pluginType = {
+  type: ["type@1"],
+  description: "An installed plugin",
+  definition: {
+    outputs: {
+      disabled: { portType: "state", valueType: "boolean@1", description: "Whether an administrator has stopped the plugin until it is enabled again" },
+      ui: { portType: "state", valueType: "string@1", description: "Where the page gets the UI of the plugin" },
+    },
+  },
+};
+
+/**
+ * Makes the object of each plugin, such as `plugin/hue`. F1 owns it, so a plugin that is not running is still visible.
+ * An administrator can disable the plugin there, and it then stays disabled, also when F1 is started again.
+ * `onDisabled` is called each time that changes.
+ *
+ * Returns the names of those that are disabled, and always knows how it is now.
+ */
+export async function announcePlugins(hub: Hub, plugins: readonly PluginDescription[], onDisabled?: (name: string, isDisabled: boolean) => void): Promise<ReadonlySet<string>> {
+  const installed = new Map(plugins.map((plugin) => [plugin.name, plugin]));
+  const disabled = new Set<string>();
+
+  const calls: OwnCalls = {
+    setDisabled: {
+      definition: {
+        description: "Stops the plugin and removes its UI from every page, until it is enabled again",
+        arguments: { value: { valueType: "boolean@1" } },
+      },
+      async carryOut(name, { value }, change) {
+        const plugin = installed.get(name);
+        if (!plugin) throw new F1Error("conflict", `"${name}" is not installed any more`);
+        const { title, neededFor } = plugin;
+        if (value && neededFor !== undefined) throw new F1Error("conflict", `"${title}" cannot be disabled, because it is needed ${neededFor}`);
+        if (disabled.has(name) === value) return;
+        await change({ outputs: { disabled: { value } } });
+        if (value) disabled.add(name);
+        else disabled.delete(name);
+        onDisabled?.(name, value as boolean);
+      },
+    },
+  };
+
+  hub.answerCalls("plugin", calls);
+  await hub.announce("type/plugin@1", { ...pluginType, definition: { ...pluginType.definition, calls: definitionOf(calls) } });
+  for (const { name, title, ui, uiProblem, neededFor } of plugins) {
+    const id = `plugin/${name}`;
+    const isNeeded = neededFor !== undefined;
+    if (!isNeeded && (await hub.get(`${id}:outputs.disabled.value`)) === true) disabled.add(name);
+    const outputs = { disabled: { value: disabled.has(name) }, ...(ui !== undefined && { ui: { value: ui } }) };
+    // Without the call, a page can see that there is nothing to choose.
+    await hub.announce(id, { type: ["plugin@1"], name: title, persist: true, outputs, calls: isNeeded ? {} : callsOn(calls) });
     if (uiProblem !== undefined) await hub.showPluginProblems(name, [uiProblem]);
   }
+  return disabled;
 }

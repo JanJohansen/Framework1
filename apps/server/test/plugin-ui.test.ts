@@ -1,12 +1,11 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { createAdministratorCode } from "@f1/core";
-import { connect, type Client } from "@f1/sdk";
-import { openCoreDb } from "../src/data-folder.ts";
+import { connect } from "@f1/sdk";
 import { installedPlugins, type PluginPackage } from "../src/installed-plugins.ts";
 import { compilePlugins } from "../src/finished-files.ts";
 import { startServer } from "../src/server.ts";
+import { connectApproved } from "./approved-client.ts";
 import { madeUpView, writePlugin as writePluginIn } from "./made-up-plugin.ts";
 
 const endings: (() => unknown)[] = [];
@@ -34,10 +33,7 @@ async function start(packages: readonly PluginPackage[]) {
   const dataFolder = `${folder}/data`;
   const server = await startServer({ port: 0, plugins, dataFolder, uiFolder: `${folder}/finished` });
   endings.push(server.stop);
-  const coreDb = openCoreDb(dataFolder);
-  const code = await createAdministratorCode(coreDb);
-  await coreDb.close();
-  const browser: Client = await connect({ url: server.address.replace("http", "ws"), name: "browser-1", secret: "made-up", onWaiting: (_, enter) => void enter(code) });
+  const browser = await connectApproved(server.address, dataFolder);
   endings.push(browser.close);
   return { address: server.address, browser };
 }

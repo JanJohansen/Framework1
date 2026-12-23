@@ -18,6 +18,9 @@ afterEach(async () => {
   await hub.stop();
 });
 
+/** What F1 itself has set. */
+const untouched = { error: { value: [], ts: expect.any(Number) }, disabled: { value: false, ts: expect.any(Number) } };
+
 async function until(condition: () => boolean): Promise<void> {
   while (!condition()) await Bun.sleep(1);
 }
@@ -32,7 +35,7 @@ test("a plugin can set the outputs of its own plugin object, which F1 still owns
 
   plugin.plugin.patch({ outputs: { error: { value: [] }, bridges: null } });
   await settle(plugin);
-  expect((await browser.get("plugin/hue")).outputs).toEqual({ error: { value: [], ts: expect.any(Number) } });
+  expect((await browser.get("plugin/hue")).outputs).toEqual(untouched);
 });
 
 test("a plugin can set nothing on the object of another plugin", async () => {
@@ -51,11 +54,12 @@ test("a plugin can change nothing but the outputs of its own object", async () =
   expect(await browser.get("plugin/hue")).toMatchObject({ name: "hue", type: ["plugin@1"] });
 });
 
-test("where the UI of a plugin is, is decided by F1 alone", async () => {
+test("where the UI of a plugin is, and whether it is disabled, is decided by F1 alone", async () => {
   for (const ui of [{ value: "/plugins/hue/mine.js" }, { value: undefined }, null]) await expectError(plugin.patch("plugin/hue", { outputs: { ui } }), "not-allowed");
+  for (const disabled of [{ value: true }, null]) await expectError(plugin.patch("plugin/hue", { outputs: { disabled } }), "not-allowed");
   // This would remove all of them.
   await expectError(plugin.patch("plugin/hue", { outputs: null } as unknown as ObjectPatch), "not-allowed");
-  expect((await browser.get("plugin/hue")).outputs).toEqual({ error: { value: [], ts: expect.any(Number) } });
+  expect((await browser.get("plugin/hue")).outputs).toEqual(untouched);
 });
 
 test("a program that is not an installed plugin is told that it has no plugin object", async () => {

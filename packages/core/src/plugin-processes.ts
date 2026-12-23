@@ -18,48 +18,56 @@ const usualTimes: PluginTimes = { connectWithin: 30_000, steadyAfter: 60_000 };
 const longestPause = 60_000;
 
 /**
- * The installed plugins, each with a process of its own if it has a plugin server. `startPlugins` starts them and announces an object
- * for each, and `stop` is finished when all the processes have ended. A plugin that crashes or hangs is
- * restarted, and the `error` output of its object says why until it is connected again.
+ * The installed plugins, each with a process of its own if it has a plugin server and is not disabled. `startPlugins` starts them and
+ * announces an object for each, and `stop` is finished when all the processes have ended. A plugin that crashes or hangs is
+ * restarted, and the `error` output of its object says why until it is connected again. One that is disabled is stopped.
  */
 export interface PluginProcesses {
   stop(): Promise<void>;
 }
 
 export async function startPlugins(hub: Hub, plugins: readonly InstalledPlugin[], times?: Partial<PluginTimes>): Promise<PluginProcesses> {
-  const watched = plugins.flatMap(({ name, title, serverFile, uiProblem }) => {
-    if (serverFile !== undefined) return [watchPlugin(hub, { name, title, serverFile, uiProblem }, { ...usualTimes, ...times })];
+  const watched = new Map<string, WatchedPlugin>();
+  for (const { name, title, serverFile, uiProblem } of plugins) {
+    if (serverFile !== undefined) watched.set(name, watchPlugin(hub, { name, title, serverFile, uiProblem }, { ...usualTimes, ...times }));
     // Nobody is told the secret, so the name stays reserved.
-    hub.admitPlugin(name, createSecret());
-    return [];
+    else hub.admitPlugin(name, createSecret());
+  }
+  const disabled = await announcePlugins(hub, plugins, (name, isDisabled) => {
+    const plugin = watched.get(name);
+    if (isDisabled) void plugin?.stop("SIGKILL");
+    else plugin?.start();
   });
-  await announcePlugins(hub, plugins);
-  for (const { start } of watched) start();
+  for (const [name, { start }] of watched) if (!disabled.has(name)) start();
   return {
     async stop() {
-      await Promise.all(watched.map(({ stop }) => stop()));
+      await Promise.all([...watched.values()].map(({ stop }) => stop()));
     },
   };
 }
 
-/** One plugin, which runs from `start` until `stop`, in one process after another if it fails. */
+/** One plugin, which runs from `start` until `stop`, in one process after another if it fails. It can be started again after that. */
 interface WatchedPlugin {
+  /** Does nothing if it runs already. If it is still stopping, it is started when it has stopped. */
   start(): void;
-  /** Finished when its process has ended. */
-  stop(): Promise<void>;
+  /** Finished when its process has ended. `SIGKILL` is for one that may not react to a friendlier signal. */
+  stop(signal?: "SIGTERM" | "SIGKILL"): Promise<void>;
 }
 
 /** The name of the plugin is reserved for it at once, so that no other client can ask for it. */
 function watchPlugin(hub: Hub, { name, title, serverFile, uiProblem }: Omit<InstalledPlugin, "ui"> & { serverFile: string }, { connectWithin, steadyAfter }: PluginTimes): WatchedPlugin {
   const secret = createSecret();
   let running: Bun.Subprocess | undefined;
-  /** Why F1 has stopped the process itself. */
+  /** Whether the plugin is to run, which it does not while it waits for a restart. */
+  let isWanted = false;
+  /** Whether the process has been told to end because the plugin was not wanted, also if it is again. */
+  let isEnding = false;
+  /** Why F1 has stopped a process that is wanted. */
   let stopReason: string | undefined;
   let failures = 0;
   /** Whether the object of the plugin says why its process has stopped. */
   let showsReason = false;
   let isConnected = false;
-  let isStopping = false;
   let restarting: Timer | undefined;
   let waitingForConnection: Timer | undefined;
   let becomingSteady: Timer | undefined;
@@ -77,27 +85,32 @@ function watchPlugin(hub: Hub, { name, title, serverFile, uiProblem }: Omit<Inst
     stoppedAnswering: () => stopHanging("The plugin did not answer and was stopped"),
   });
 
-  function start() {
+  function startProcess() {
     stopReason = undefined;
+    isEnding = false;
     running = Bun.spawn([process.execPath, serverFile], {
       // The SDK reads these, so that a plugin does not have to know where F1 is or what it is called.
       env: { ...process.env, F1_ADDRESS: hub.url, F1_NAME: name, F1_SECRET: secret },
       stdio: ["ignore", "inherit", "inherit"],
       windowsHide: true,
-      onExit: (_, exitCode, signal) => restart(stopReason ?? `The plugin has stopped (${signal ?? `exit code ${exitCode}`})`),
+      onExit: (_, exitCode, signal) => ended(stopReason ?? `The plugin has stopped (${signal ?? `exit code ${exitCode}`})`),
     });
     waitForConnection();
   }
 
-  function restart(reason: string) {
+  function ended(reason: string) {
     running = undefined;
     isConnected = false;
     clearTimeout(waitingForConnection);
     clearTimeout(becomingSteady);
-    if (isStopping) return;
+    if (isEnding) {
+      showReason(undefined);
+      if (isWanted) startProcess();
+      return;
+    }
     console.error(`${title}: ${reason}`);
     showReason(reason);
-    restarting = setTimeout(start, pauseAfter(failures++));
+    restarting = setTimeout(startProcess, pauseAfter(failures++));
   }
 
   /** The SDK connects again within seconds, so a process that is without a connection for long has a problem. */
@@ -120,13 +133,22 @@ function watchPlugin(hub: Hub, { name, title, serverFile, uiProblem }: Omit<Inst
   }
 
   return {
-    start,
-    async stop() {
-      isStopping = true;
+    start() {
+      if (isWanted) return;
+      isWanted = true;
+      failures = 0;
+      if (!running) startProcess();
+    },
+    async stop(signal) {
+      if (!isWanted) return void (await running?.exited);
+      isWanted = false;
+      isEnding = true;
       clearTimeout(restarting);
       const last = running;
-      last?.kill();
-      await last?.exited;
+      // It was waiting to be started again, and the reason for that makes no difference any more.
+      if (!last) return showReason(undefined);
+      last.kill(signal);
+      await last.exited;
     },
   };
 }

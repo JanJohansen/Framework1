@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, expect, spyOn, test, type Mock } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { connect, type Client } from "@f1/sdk";
-import { createAdministratorCode } from "@f1/core";
-import { openCoreDb } from "../src/data-folder.ts";
+import type { Client } from "@f1/sdk";
 import { startServer, type ServerOptions } from "../src/server.ts";
+import { connectApproved } from "./approved-client.ts";
 
 const endings: (() => unknown)[] = [];
 let dataFolder: string;
@@ -28,11 +27,7 @@ async function start(serverFile: string, times?: ServerOptions["times"], uiProbl
   const plugins = [{ name: "test", title: "Test plugin", serverFile: `${import.meta.dir}/${serverFile}`, uiProblem }];
   const server = await startServer({ port: 0, plugins, dataFolder, times });
   endings.push(server.stop);
-  const coreDb = openCoreDb(dataFolder);
-  const code = await createAdministratorCode(coreDb);
-  await coreDb.close();
-  const onWaiting = (_: string, enter: (code: string) => Promise<void>) => void enter(code);
-  browser = await connect({ url: server.address.replace("http", "ws"), name: "browser-1", secret: "made-up", onWaiting });
+  browser = await connectApproved(server.address, dataFolder);
   endings.push(browser.close);
 }
 

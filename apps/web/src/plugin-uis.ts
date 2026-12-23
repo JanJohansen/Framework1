@@ -28,16 +28,17 @@ interface Load {
 }
 
 /**
- * The UIs of the installed plugins, which are found with an ordinary query. Each is loaded once, when its plugin
- * appears, and is gone when the plugin is. Call it in `setup`, with what `useF1` returned.
+ * The UIs of the installed plugins that are not disabled, which are found with an ordinary query. Each is loaded once, when its plugin
+ * appears, and is gone when the plugin is, or when it is disabled. Call it in `setup`, with what `useF1` returned.
  */
 export function usePluginUis(f1: Scope): PluginUis {
-  const plugins = f1.subscribe({ type: "plugin@1" }, ["outputs.ui"]);
+  const plugins = f1.subscribe({ type: "plugin@1" }, ["outputs.ui", "outputs.disabled"]);
   const isKnown = ref(false);
   const loads = shallowReactive(new Map<string, Load>());
 
   const found = computed(() =>
     Object.values(plugins.data).flatMap(({ id, name, outputs }) => {
+      if (outputs.disabled?.value === true) return [];
       const address = outputs.ui?.value;
       return typeof address === "string" ? [{ id, title: name ?? id, address }] : [];
     }),

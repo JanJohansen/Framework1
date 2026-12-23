@@ -39,6 +39,22 @@ test("a lamp that changes by itself changes on the page", async () => {
   await page.waitFor("li.off", "Ceiling");
 });
 
+test("a plugin that is disabled disappears from every open page at once, and returns when it is enabled", async () => {
+  const administrator = await home.connectAdministrator();
+  const setDisabled = (value: boolean) => administrator.call("plugin/lamps:calls.setDisabled", { value });
+  const second = await home.openAsAdministrator();
+  await second.waitFor("section li", "Reading lamp");
+  await setDisabled(true);
+  for (const open of [page, second]) await open.waitUntilGone("section li");
+  await second.reload();
+  await second.waitFor("body", "No installed plugin has anything to show");
+  // Not even loaded, as long as it is disabled.
+  expect(await second.evaluate(`performance.getEntriesByType("resource").filter(({ name }) => name.includes("/plugins/")).length`)).toBe(0);
+  await setDisabled(false);
+  for (const open of [page, second]) await open.waitFor("section li", "Reading lamp");
+  administrator.close();
+});
+
 test("the page says that the connection is lost, and goes on when F1 is back", async () => {
   await home.restart(() => page.waitFor("[role=status]", "No connection to Framework1"));
   await page.waitUntilGone("[role=status]");

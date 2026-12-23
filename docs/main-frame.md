@@ -1,6 +1,6 @@
 # Main frame design
 
-Status: draft, 2026-12-23. The [decisions](#decided-by-the-owner) are the owner's. The rest is proposed, and has been tried in a [prototype](#what-the-prototype-showed).
+Status: 2026-12-23. The owner has decided the [layout and the look](#decided-by-the-owner) with the help of a [prototype](#what-the-prototype-showed), in which version D is the one to build. The names of the templates and slots are proposed until the spec is approved.
 
 The main frame is what is always on the page, whichever plugin is shown. Plugins place their UI in it, so that everything looks like one program. Terms are defined in the [glossary](../GLOSSARY.md).
 
@@ -42,13 +42,28 @@ The top bar has the logo, the title and toolbar of the open view, and the icons 
 - **The page with the lamps becomes a plugin** of its own.
 - **The UI of a plugin is trusted.** It has the same rights as the browser it runs in, so in the browser of an administrator it could approve a client. Accepted for now. It must be reconsidered before plugins from strangers are installed.
 - **The top bar and the navigation have the names and the title as in version B, and the panels are flat**, not cards. A button hides the names in the navigation, to make it narrower.
-- **The colours are dark.** The top bar, the navigation and the footer are one connected area in the darkest colour, without lines between them. The view lies in it with rounded corners on the left. The panels and the content are a little lighter, and differ slightly from each other.
+- **The colours are dark.** The top bar, the navigation and the footer are one connected area without lines between them. The view lies in it with rounded corners on the left. The panels and the content have the same colour, which is the darkest, with a thin line between them.
+- **Dark is what everyone gets.** A user can choose light, or the setting of the device. The light colours are those of version D.
 - **A place in the top bar that is always there**, whichever view is open. Each plugin that uses it shows an icon. For the Explorer it is a search.
 - **Clients and plugins can be disabled**, with a switch in the admin plugin like the one for administrators.
 - **The navigation is in alphabetical order**, with Admin at the bottom. The user can change the order later, when there are enough plugins to need it.
 - **Each browser remembers** the last view and the size of the panels for each view. What is selected is a part of the web address, so that a link can open a certain lamp.
 - **Withdrawing an approval** disconnects the client at once and forgets it. It has to ask again like a new one. An installed plugin cannot be withdrawn.
 - **An administrator can make another client an administrator**, when approving it or later, and can take it away again. The last administrator cannot be removed from the page. The administrator code remains the way back in.
+
+## Disabling and withdrawing
+
+Agreed with the owner, 2026-12-23. A client can be withdrawn only when it is disabled already, because withdrawing cannot be undone.
+
+| | Disable | Withdraw |
+| --- | --- | --- |
+| Can be undone | Yes, with one click | No, the client must ask again |
+| An approved client | Is disconnected and keeps its approval. When it connects again, it waits as a new client does, and is let in at once when it is enabled | Is disconnected and forgotten |
+| A plugin | Its process is stopped and not started again, also after a restart of F1. Its views and status disappear from the page | Not possible, since installing it is its approval |
+| The objects | Are offline, and removed after five minutes unless they are persistent | Are removed at once |
+| What users have configured | Is kept | Is kept |
+
+The last enabled administrator and the admin plugin cannot be disabled from the page, so that nobody locks themselves out. The waiting screen must say that the client is disabled, and not ask for an approval.
 
 ## Four templates
 
@@ -110,20 +125,3 @@ The code is on the branch `prototype/main-frame`, in `prototypes/main-frame`. Fi
 | Setting the font size on the root of the page | A mistake: it changes what `rem` means for every plugin. It belongs on `body` |
 
 **Not tried:** Firefox and Safari, dialogs and menus that are placed outside the plugin's own places, a plugin in the [fallback](architecture.md#developing-and-deploying-plugins-separately), and real data.
-
-## Still open
-
-- **Whether version D is right.** The drawing above shows it.
-- **Whether there is a light setting too.** Proposed: dark is what everyone gets, and light can be chosen.
-- **When a client can be withdrawn.** Proposed: only when it is disabled already, because it cannot be undone.
-- **What disabling does.** Proposed:
-
-| | Disable | Withdraw |
-| --- | --- | --- |
-| Can be undone | Yes, with one click | No, the client must ask again |
-| An approved client | Is disconnected and keeps its approval. When it connects again, it waits as a new client does, and is let in at once when it is enabled | Is disconnected and forgotten |
-| A plugin | Its process is stopped and not started again, also after a restart of F1. Its views and status disappear from the page | Not possible, since installing it is its approval |
-| The objects | Are offline, and removed after five minutes unless they are persistent | Are removed at once |
-| What users have configured | Is kept | Is kept |
-
-  The last enabled administrator and the admin plugin cannot be disabled from the page, so that nobody locks themselves out. The waiting screen must say that the client is disabled, and not ask for an approval.

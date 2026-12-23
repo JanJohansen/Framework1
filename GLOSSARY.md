@@ -27,6 +27,10 @@ _Avoid_: Settings, options, properties
 The ID of a live object, or the ID and a path to one part of it.
 _Avoid_: URL, reference, key
 
+**Timestamp**:
+The moment a value was measured or an event happened, written `ts`. It is not the moment when someone received it.
+_Avoid_: Date, time, last changed
+
 **Persistent object**:
 A live object that is recreated when Framework1 starts, together with its configuration, because nobody else would recreate it. Its provider decides this. Flows and plugins are examples.
 _Avoid_: Saved object, permanent object

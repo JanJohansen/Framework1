@@ -553,7 +553,7 @@ The function `defineType` is only an example. Before anything is published for o
 
 Each step ends with something agreed or something that runs.
 
-**Current step: 2.** The [Core DB design](core-db.md) is written and waits for approval. Four points in it must be confirmed. After that, `design/core-db` is merged and step 3 begins.
+**Current step: 2.** The [Core DB design](core-db.md) is written and waits for approval. One detail in it must be confirmed. After that, `design/core-db` is merged and step 3 begins.
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, on-demand values, configuration and history. Result: a design document.

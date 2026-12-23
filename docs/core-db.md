@@ -1,6 +1,6 @@
 # Core DB design
 
-Status: draft for approval, 2026-12-23. Nothing here is implemented. Everything is agreed except the [points to confirm](#points-to-confirm).
+Status: draft for approval, 2026-12-23. Nothing here is implemented. Everything is agreed except one detail: whether the name of an [index object](#queries-and-index-objects) begins with `IDX/` or `IDX:`.
 
 The Core DB is the live store of everything that exists in a Framework1 installation. It knows every live object, finds objects by type and tag, holds the latest values, saves what must survive a restart, and records history. Terms are defined in the [glossary](../GLOSSARY.md), and the [architecture document](architecture.md) describes the system around it.
 
@@ -19,9 +19,9 @@ It is a fixed part of F1, in `packages/core-db`, and not a plugin. It normally r
   owner: "hue",
   online: true,
   config: { transition: 2 },
-  inputs: { on: { value: true, time: "2026-12-23T14:05:00Z" } },
+  inputs: { on: { value: true, ts: 1798034700000 } },
   outputs: {
-    on: { value: true, time: "2026-12-23T14:05:01Z" },
+    on: { value: true, ts: 1798034701000 },
     power: { onDemand: true },
   },
 }
@@ -50,18 +50,19 @@ An object ID is the name of the owner, `/`, and any text the owner chooses, such
 
 ### Addresses
 
-An address is an ID, or an ID followed by a slash and a path to one part of the object.
+An address is an ID, or an ID followed by a colon and a path to one part of the object.
 
 | Address | Means |
 | --- | --- |
 | `hue/lamp-3` | The whole object |
-| `hue/lamp-3/outputs.on` | One output |
-| `hue/lamp-3/config` | All its configuration |
+| `hue/lamp-3:outputs.on` | One output: its value and timestamp |
+| `hue/lamp-3:outputs.on.value` | Only the value |
+| `hue/lamp-3:config` | All its configuration |
 | `type/lamp@1` | The object that describes the type `lamp@1` |
-| `IDX:type=lamp@1` | An [index object](#queries-and-index-objects) |
-| `IDX:type=lamp@1/outputs.on` | That output on every match |
+| `IDX/type=lamp@1` | An [index object](#queries-and-index-objects) |
+| `IDX/type=lamp@1:outputs.on` | That output on every match |
 
-A program must be able to tell the first two rows apart, since both contain a slash. The text after the last slash is a path if it begins with a fixed part of an object, such as `outputs`, `inputs` or `config`. Otherwise it belongs to the ID. F1 refuses an ID that would be misunderstood, such as `hue/config`. *(To confirm)*
+An ID cannot contain a colon, so the first colon always starts the path. An owner whose own IDs contain colons, such as the network address `00:17:88`, replaces them, for example with `-`.
 
 ### Types
 
@@ -82,13 +83,13 @@ A type is an object too. The object for `lamp@1` has the ID `type/lamp@1` and th
 // The plugin that owns the lamp
 f1.set("hue/lamp-3", { type: ["device@1", "lamp@1"], outputs: { on: { value: false }, power: { onDemand: true } } });
 f1.patch("hue/lamp-3", { outputs: { on: { value: true } } });
-f1.emit("hue/lamp-3/outputs.switched", { by: "wall button" });
+f1.emit("hue/lamp-3:outputs.switched", { by: "wall button" });
 
 // A page
 const lamps = f1.subscribe({ type: "lamp@1" }, ["outputs.on"]);
 lamps["hue/lamp-3"].outputs.on.value;
 f1.patch("hue/lamp-3", { inputs: { on: { value: true } } });
-await f1.call("hue/lamp-3/calls.blink", { times: 3 });
+await f1.call("hue/lamp-3:calls.blink", { times: 3 });
 ```
 
 - **A patch replaces a whole array**, and `null` can never be a value.
@@ -108,18 +109,19 @@ await f1.call("hue/lamp-3/calls.blink", { times: 3 });
 
 ### Time of a value
 
-Every value has a `time`. The server sets it when the value arrives. The owner can send its own instead: *(To confirm)*
+Every value has a timestamp, `ts`: a number with the milliseconds since 1970 in UTC, as given by `Date.now()` in JavaScript. The server sets it when the value arrives. The owner can send its own instead:
 
 ```ts
-f1.patch("hue/sensor-1", { outputs: { temperature: { value: 21.5, time: "2026-12-23T14:05:00Z" } } });
-f1.patch("garden/sensor", { outputs: { temperature: { value: 21.5, age: 600 } } });  // measured 600 seconds ago
-f1.emit("hue/lamp-3/outputs.switched", { by: "wall button" }, { age: 5 });
+f1.patch("hue/sensor-1", { outputs: { temperature: { value: 21.5, ts: 1798034700000 } } });
+f1.patch("garden/sensor", { outputs: { temperature: { value: 21.5, age: 600_000 } } });  // measured 10 minutes ago
+f1.emit("hue/lamp-3:outputs.switched", { by: "wall button" }, { age: 5000 });
 ```
 
-- `age` is for a device without a clock. It can still count the seconds since it measured. The server turns the age into a time.
+- A number is smaller than a text, has no time zone to misunderstand, and is easy to compare and to store. The Explorer shows it as a normal date and time.
+- `age` is for a device without a clock. It can still count the milliseconds since it measured. The server turns the age into a timestamp.
 - A sensor that has been asleep sends one patch for each measurement.
 - A value older than the latest one is recorded in the history, but does not replace the current value.
-- A time in the future is replaced by the time of the server.
+- A timestamp in the future is replaced by the time of the server.
 
 ## Queries and index objects
 
@@ -129,15 +131,15 @@ A query filters on ID, type, tag, owner, and online or offline.
 - `lamp` finds every version of the type, and `lamp@1` only that one.
 - A condition on a tag searches both `tags` and `userTags`.
 
-Each open query is an **index object** with a name made from its conditions, such as `IDX:type=lamp@1`. It has one property for each match, named after the ID.
+Each open query is an **index object** with a name made from its conditions, such as `IDX/type=lamp@1`. It has one property for each match, named after the ID. The name begins with `IDX/` and not `IDX:`, so that it follows the same rule as every other ID. *(To confirm)*
 
 - Each match contains the basic information: ID, types, name, tags, user's tags, owner, and whether it is online. Everything else is subscribed to separately, which the client library can do for all matches in one message.
 - A new match is a patch that adds a property, and a lost match sets it to `null`. Queries and objects therefore use the same messages.
 - Identical queries have the same name and share a subscription.
 - An index object exists only while it is used, and other queries do not find it.
-- Programmers write `{ type: "lamp@1" }`, and the client library makes the name. A slash inside a value is encoded.
-- `IDX:?` lists all index objects that exist, for the Explorer and for debugging.
-- `IDX:type=?` and `IDX:tags.room=?` list the values that exist, such as all rooms.
+- Programmers write `{ type: "lamp@1" }`, and the client library makes the name. A colon inside a value is encoded.
+- `IDX/?` lists all index objects that exist, for the Explorer and for debugging.
+- `IDX/type=?` and `IDX/tags.room=?` list the values that exist, such as all rooms.
 
 **Left out for now:** filtering on values, general "or", "not", and sorting. For "all lamps that are on", a client subscribes to `on` for all lamps and picks the right ones. Filtering on values can be added later as an optional condition.
 
@@ -164,7 +166,7 @@ Each open query is an **index object** with a name made from its conditions, suc
 | Object, not persistent | Its owner removes it, or after five minutes offline |
 | Object, persistent | Its owner removes it or a user deletes it. Being missing when the owner reconnects never removes it |
 | Type | Its plugin is not installed, and no object or other type uses it. Checked at start, and when a plugin is updated or removed |
-| What a user has set on an object | A user deletes it. *(To confirm)* |
+| What a user has set on an object | A user deletes it |
 | History | It is too old for its policy, or a user deletes it |
 | Index object | The last subscription to it is cancelled |
 
@@ -196,7 +198,7 @@ An offline object keeps its values, marked as possibly outdated. The Explorer li
 4. The plugin creates its objects with the right configuration, and announces them with `set`.
 5. Later changes to the configuration arrive as patches.
 
-The last part, `config`, is what users have set on single objects such as a lamp. It is saved by the Core DB under the ID of the lamp. *(To confirm)*
+The last part, `config`, is what users have set on single objects such as a lamp. It is saved by the Core DB under the ID of the lamp.
 
 - It is **not** part of the plugin's own configuration, because every plugin would then need its own storage and its own way to edit it. This way, a lamp is configured in the property editor like any other object.
 - It does **not** make the lamp persistent, because the lamp would then still exist after it had been removed from Home Assistant.
@@ -221,7 +223,7 @@ Overall limits then apply to all recordings: one entry per day after a year, and
 
 ### Choosing what is recorded
 
-A policy can be chosen at four levels. The most specific one applies: *(To confirm)*
+A policy can be chosen at four levels. The most specific one applies:
 
 | Level | Set by | Example |
 | --- | --- | --- |
@@ -250,14 +252,15 @@ Without a choice at any level, nothing is recorded. A state that is always sent 
 ### Asking for history
 
 ```ts
-f1.subscribe("hue/lamp-3/outputs.log", { history: { entries: 100 } });     // or { seconds: 3600 }, and then live
-f1.get("hue/sensor-1/outputs.temperature",
-  { history: { from: "2026-03-01", to: "2026-04-01", maxEntries: 500 } });
+f1.subscribe("hue/lamp-3:outputs.log", { history: { entries: 100 } });     // or { seconds: 3600 }, and then live
+f1.get("hue/sensor-1:outputs.temperature",
+  { history: { from: new Date("2026-03-01"), to: new Date("2026-04-01"), maxEntries: 500 } });
 ```
 
 - History and live entries come from one request, so nothing is lost or shown twice between them.
 - With `maxEntries`, the server compacts the reply, so that a graph of a year does not fetch every entry.
 - The reply says which period each entry covers, since old entries may be compacted.
+- `from` and `to` are timestamps. The client library also accepts a `Date`.
 - A duration such as `seconds` is counted back by the server, so a client with a wrong clock gets the right period.
 
 ### Storing it
@@ -298,10 +301,3 @@ How the cost grows. Nothing depends directly on the total number of objects:
 | Read history | O(log h + r) | h: entries saved. r: entries returned |
 
 The index needs O(objects × t) memory. The worst cases are a query whose rarest condition is still common, such as all lamps, and many different queries registered under the same condition.
-
-## Points to confirm
-
-1. [Addresses](#addresses): how a program tells an ID from an ID with a path.
-2. [From start to announced objects](#from-start-to-announced-objects): configuration of single objects is saved by the Core DB under their ID, and [kept](#how-long-things-exist) until a user deletes it.
-3. [Choosing what is recorded](#choosing-what-is-recorded): four levels, and policies as objects.
-4. [Time of a value](#time-of-a-value): `time` or `age` next to the value.

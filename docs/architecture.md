@@ -591,7 +591,7 @@ Each step ends with something agreed or something that runs.
 
 **Current step: 5, which is being designed.** Steps 1 to 4 are finished. Step 4 consists of the [first working slice](../.scratch/first-working-slice/spec.md) and [switching lamps](../.scratch/switching-lamps/spec.md), and the owner confirmed on 2026-12-23 that everything in it works.
 
-The step is built in [four parts](main-frame.md#decided-by-the-owner). The first is the [main frame](main-frame.md) and the admin plugin. Its layout and look are decided with the help of a prototype. **Next: the spec for the first part**, after a yes from the owner. Until the admin plugin is built, a browser is approved with the [administrator code](protocol.md#who-may-connect).
+The step is built in [four parts](main-frame.md#decided-by-the-owner). The first is the [main frame](main-frame.md) and the admin plugin. Its layout and look are decided with the help of a prototype, and its [spec](../.scratch/main-frame-and-admin/spec.md) is written. **Next: the owner approves the spec**, most of all the [choices](../.scratch/main-frame-and-admin/spec.md#choices-made-in-this-spec) that are new. Then its rules are added to the design documents, and after a yes, `/to-tickets` splits it into tickets. Until the admin plugin is built, a browser is approved with the [administrator code](protocol.md#who-may-connect).
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, on-demand values, configuration and history. Result: a design document.
@@ -609,8 +609,8 @@ Each question waits for its step.
 
 | # | Question | Blocks step | Suggested answer |
 | --- | --- | --- | --- |
-| 1 | What does the framework SDK contain? | 4 and 5 | In two parts. At the start of step 4: connecting, defining types, owning objects, subscribing, and a hub for tests, see the [design](framework-sdk.md). Before step 5: templates, slots and the property editor. |
-| 15 | Whose UI is used when two plugins offer UI for the same shared type, such as `light@1`? | 5 | The one from the plugin that owns the object, and otherwise the first that was installed. |
+| 1 | What does the framework SDK contain? | 4 and 5 | In two parts. At the start of step 4: connecting, defining types, owning objects, subscribing, and a hub for tests, see the [design](framework-sdk.md). In step 5: templates and slots in part 1, and the property editor in part 3. |
+| 15 | Whose UI is used when two plugins offer UI for the same shared type, such as `light@1`? | 5, part 4 | The one from the plugin that owns the object, and otherwise the first that was installed. |
 | 11 | Do flow edits take effect immediately or on an explicit deploy? | 6 | Explicit deploy. |
 | 12 | Can calls and streams be recorded too? | None | Decide after states and events work. |
 | 13 | Can two clients exchange stream data directly? | None | Decide when the server becomes a bottleneck. |

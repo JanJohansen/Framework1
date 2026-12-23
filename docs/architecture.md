@@ -25,8 +25,8 @@ Three goals drive the design:
 - The value of a state is always sent to the server, unless the owner marks it `onDemand: true` because it changes very often ([ADR 0001](adr/0001-values-are-sent-unless-on-demand.md)).
 - Objects marked `persist: true` are saved in SQLite by the Core DB. The provider of the object sets the mark, not the user.
 - What a user has set is saved before the user gets a confirmation. A crash may lose up to a minute of everything else.
-- A query filters on ID, type, tag, owner, online or offline, and the values of states. It returns basic information about objects, not values.
-- Changes are made with patches. Object types, value types and indexes are objects themselves.
+- A query filters on ID, type, tag, owner, and online or offline, but not on values. It returns basic information about objects.
+- The operations are `get`, `subscribe`, `set`, `patch`, `emit` and `call`. Object types, value types and indexes are objects themselves.
 - The Core DB normally runs inside the server process, but can be moved to its own process without changing its interface.
 - The Core DB can record the history of selected states and events. Configurable policies decide how recordings are compacted and deleted as they age.
 - A subscription can ask for history, by time or by number of entries.
@@ -166,7 +166,7 @@ An object that receives something cannot tell, and need not know, whether an eve
 
 Every port type needs value types: a state has one for its value, an event for its data, a stream for its content, and a call has one for its arguments and one for its result. Two ports can be linked when their value types match.
 
-**Proposed, being discussed.** `valueType` is a name, or a name with options:
+**From the project owner.** `valueType` is a name, or a name with options:
 
 ```ts
 outputs: {
@@ -186,8 +186,13 @@ outputs: {
 | `duration@1` | `min`, `max` |
 | `list@1` | `items`, `maxItems` |
 | `record@1` | `fields`, each with a value type of its own |
-| `bytes@1` | `format`, such as `audio/pcm`. For streams |
-| `any@1` | For scripts and debugging |
+| `audio@1` | The formats the source offers, such as sample rate and channels. For streams |
+| `video@1` | The formats the source offers, such as resolutions and frame rate. For streams |
+| `bytes@1` | `format`. For streams of any other kind |
+
+When a source offers several formats, the receiver chooses one when it opens the stream. The details belong to step 3.
+
+**Proposed, being discussed.** `json@1`, for plain data whose form is not known in advance, such as the reply of a web service.
 
 - **A default value is allowed for configuration, inputs and arguments, but not for outputs.** An output with a default would look like a real measurement.
 - **Values from others are checked:** inputs, configuration and arguments. Outputs are checked only during development.
@@ -197,9 +202,9 @@ A plugin gives a value type a name of its own when it is used in many places: `c
 
 ### Base types
 
-**Proposed, being discussed.** Every object can have these fields, whatever its type: `id`, `type`, `name`, `description`, `tags`, `userTags`, `owner`, `online`, `persist`, `config`, `inputs`, `outputs`, `calls` and `callOuts`.
+**From the project owner.** Every object can have these fields, whatever its type: `id`, `type`, `name`, `description`, `tags`, `userTags`, `owner`, `online`, `persist`, `config`, `inputs`, `outputs`, `calls` and `callOuts`.
 
-F1 itself defines only the types that it needs to work:
+F1 itself defines only the types that it needs to work. More can be added later:
 
 | Type | Represents |
 | --- | --- |
@@ -229,9 +234,10 @@ The value of an offline object is kept but marked as possibly outdated.
 
 **From the project owner. What a query can express:**
 
-- It can filter on ID, type, tag, owner, online or offline, and the values of states.
+- It can filter on ID, type, tag, owner, and online or offline.
+- It cannot filter on values for now. For "all lamps that are on", a client subscribes to `on` for all lamps and picks the right ones itself. If a larger system needs it, this can be added as an optional condition.
 - All conditions must be true, but each condition can list several values, such as "room is kitchen or living room". A tag has an array of strings, just like the types, and any string in it can match.
-- General "or", "not", sorting and comparing numbers are left out. The client sorts the results itself. Comparing numbers, such as "battery below 20", can be added later as one more kind of condition without changing existing queries.
+- General "or", "not" and sorting are left out. The client sorts the results itself.
 
 **Live queries.** "All objects of type `lamp` in the living room" is something a client subscribes to. It receives the current matches, then changes as objects appear, change or disappear. Identical queries share one subscription, like outputs do.
 
@@ -250,7 +256,8 @@ The value of an offline object is kept but marked as possibly outdated.
 | --- | --- |
 | `get` | Reads an object or an index once |
 | `subscribe` | The same, and then every change until cancelled |
-| `patch` | Creates or changes an object. Contains only what changes, and `null` removes |
+| `set` | Creates an object, or replaces the owner's parts of it in one step. For the owner, typically when it starts |
+| `patch` | Changes only what it contains. `null` removes a property, or the whole object |
 | `emit` | Sends an event |
 | `call` | Asks an object to do something, and returns the result |
 
@@ -277,15 +284,20 @@ General rules for access are a later discussion.
 - `IDX:?` lists all index objects that exist, for the Explorer and for debugging.
 - Programmers write `{ type: "lamp@1" }`, and the client library makes the name.
 
+**From the project owner. A type is removed when nobody needs it:** its plugin is not installed, and no object or other type uses it. This is checked at start and when a plugin is updated or removed, not when F1 closes, since a crash would skip it.
+
+**From the project owner. The client library applies each patch to one reactive object**, so the UI in Vue updates by itself.
+
 **Proposed, being discussed.**
 
-- **No separate operations to replace or delete.** Patching a whole object to `null` removes it. When an owner starts again, it announces an object with `patch(id, object, { replace: true })`, which replaces the owner's parts in one step. Two steps, first `null` and then the new object, would show the lamp disappearing for everyone.
-- **A request can arrive before the owner.** If someone sets an input while the owner is offline, or before the object exists, the request waits for up to five minutes and is delivered when the owner announces the object. Until then the Explorer shows an object that is waiting for its owner. A call to an offline object is still an error.
-- **The ID decides the owner.** `hue/lamp-3` belongs to the client named `hue`, and `hue.lamp@1` to the plugin `hue`. Types without a prefix belong to F1. A client name can be used by one client at a time, except that a plugin in development takes the place of the installed one.
-- **An address is an ID, `#` and a path:** `hue/lamp-3#outputs.on`. A dot alone would be ambiguous, since IDs such as `hue.lamp@1` contain dots. On an index object, the path applies to every match: `IDX:type=lamp@1#outputs.on`.
+- **An input can get its value before the owner has started.** The lamp then takes it over when it is announced, instead of depending on who starts first:
+  - *Linked input:* it follows the output it is linked to. It gets the current value of that output whenever the lamp starts.
+  - *Input without a link:* a value that was set while the owner was away is delivered once, with the time it was set. It is not delivered again at the next start, because the lamp may have been switched in another way since.
+  - *Call:* an error if the owner is offline.
+- **An object ID is the name of the owner, `/`, and any text the owner chooses.** That text can be a UID. Only the hub looks inside an ID, to find the owner. Everyone else treats it as one text.
+- **A type name is not an object ID.** The object that describes the type `lamp@1` has the ID `type/lamp@1`, and value types are found under `value-type/`. F1 owns them, so they can remain when a plugin is gone. Every object ID then contains a `/`.
+- **An address is an ID, `#` and a path:** `hue/lamp-3#outputs.on`. A dot alone would be ambiguous, since IDs may contain dots. On an index object, the path applies to every match: `IDX:type=lamp@1#outputs.on`.
 - **`IDX:type=?` and `IDX:tags.room=?`** list the values that exist, such as all rooms.
-- **Only values of type boolean and enum can be searched.** An index of exact temperatures or texts costs memory and is of little use. Any other query on a value is refused with a clear error.
-- **A type is removed when nobody needs it:** its plugin is not installed, and no object or other type uses it. This is checked at start and when a plugin is updated or removed, not when F1 closes, since a crash would skip it.
 
 #### How the cost grows
 
@@ -295,15 +307,15 @@ With hash-based indexes. Nothing depends directly on the total number of objects
 | --- | --- | --- |
 | `get` an object | O(d) | d: depth of the path |
 | `get` or `subscribe` to a query | O(c) | c: objects that meet the rarest condition. If someone has it open already, only the number of matches |
-| `patch` a value that cannot be searched | O(d + s) | s: subscribers |
-| `patch` something that can be searched | O(t + q + s) | t: types, tags and searchable values of the object. q: queries registered under them |
-| Create or remove an object | O(t + q + s) | |
+| `patch` a value | O(d + s) | s: subscribers |
+| `patch` types or tags | O(t + q + s) | t: types and tags of the object. q: queries registered under them |
+| `set` or remove an object | O(t + q + s) | |
 | `emit` | O(s) | |
 | `call` | O(1) | |
 | An owner goes offline | O(n × (t + q)) | n: objects of that owner |
 | Read history | O(log h + r) | h: entries saved. r: entries returned |
 
-The index needs memory for every searchable value of every object, O(objects × t). The worst cases are a query whose rarest condition is still common, such as all lamps, and many different queries registered under the same condition. The [measurements](research/core-db-performance.md) agree: a change took no longer with 100,000 objects than with 1,000.
+The index needs memory for the types and tags of every object, O(objects × t). The worst cases are a query whose rarest condition is still common, such as all lamps, and many different queries registered under the same condition. The [measurements](research/core-db-performance.md) agree: a change took no longer with 100,000 objects than with 1,000.
 
 ### Persistence
 
@@ -391,7 +403,7 @@ A temperature sent once a minute then takes about 53,000 entries over five years
 | --- | --- |
 | Objects | 100,000 |
 | Different open queries | 1,000 |
-| Changes to objects and searchable values | 10,000 per second |
+| Changes to objects and values | 10,000 per second |
 | Answering a new query with up to 1,000 matches | Within 10 ms |
 | From a change to the affected queries | Within 10 ms |
 
@@ -400,7 +412,7 @@ A temperature sent once a minute then takes about 53,000 entries over five years
 **Proposed.**
 
 - The benchmark is run when a feature of the Core DB is finished, and each result is saved in the repo with the date, the commit and the computer. Results are only compared when they come from the same computer.
-- **Every query is registered under its rarest condition.** For "lamps in the kitchen that are on", that is the kitchen. A change then only needs to be checked against the queries registered under something the object has. The [prototype](research/core-db-performance.md) compared three designs, and this was the fastest in every case.
+- **Every query is registered under its rarest condition.** For "lamps in the kitchen", that is probably the kitchen. A change then only needs to be checked against the queries registered under something the object has. The [prototype](research/core-db-performance.md) compared three designs, and this was the fastest in every case.
 - Queries are answered from memory. SQLite is used only for saving, and for history.
 - **History is saved on a thread of its own.** On the same thread, it blocked live updates for up to 80 ms at a time, even in small batches.
 
@@ -745,7 +757,7 @@ The function `defineType` is only an example. Before anything is published for o
 
 Each step ends with something agreed or something that runs.
 
-**Current step: 2.** Agreed so far: performance targets, queries, index objects, operations, who may change what, persistence, on-demand values, and that types are objects. Being discussed: the points marked "being discussed" under [Value types](#value-types), [Base types](#base-types) and [Interface](#interface). After that come configuration (question 3) and history (questions 5 and 6).
+**Current step: 2.** Agreed so far: performance targets, queries, index objects, operations, who may change what, persistence, on-demand values, base types and value types. Being discussed: the points marked "being discussed" under [Value types](#value-types) and [Interface](#interface), and configuration (question 3). After that comes history (questions 5 and 6).
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, on-demand values, configuration and history. Result: a design document.
@@ -766,6 +778,7 @@ Questions for step 2 come first in the next session. The others wait for their s
 | 1 | What does the framework SDK contain? | 3 | A discussion of its own, after the Core DB and the investigation of [Vue versions](investigations.md#1-vue-versions-across-plugins). |
 | 2 | What is a combining state input, and how many links can an input have? | 3 | A normal state input has one link from a state. A combining input has several and joins their values by a rule, such as "any is on". |
 | 3 | What happens to the stored value when a configuration field is enabled as an input and linked? | 2 | The incoming value applies while linked. The stored value is kept and returns afterwards. |
+| 15 | Where are links stored, and does the hub or the flow engine carry data across them? | 3 | The hub, since it must follow the links of call-outs anyway. |
 | 5 | Who decides what is recorded, and with which policy? | 2 | The type suggests, the user decides for each object. |
 | 6 | May a single recording be kept longer than the overall settings allow? | 2 | Only if a user exempts it explicitly. |
 | 9 | Who may connect, and what may they do? | 3 | Start on a trusted network with a token per client. Design permissions before any wider use. |

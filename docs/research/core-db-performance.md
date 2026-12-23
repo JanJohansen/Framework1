@@ -26,6 +26,8 @@ Three ways of finding the open queries that a change affects were compared, with
 | By changed value | 51,000 | 10,000 | 31,000 | 6,200 |
 | **By rarest condition** | **98,000** | **107,000** | **145,000** | **233,000** |
 
+It was decided afterwards that queries do not search values for now. The real load on the indexes is therefore lower than in this test, as only changes to types, tags and online status touch them.
+
 The results of all open queries were compared with a check of every object afterwards, and all were correct.
 
 With the chosen design and 100,000 objects:

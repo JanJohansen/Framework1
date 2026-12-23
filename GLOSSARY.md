@@ -73,6 +73,10 @@ _Avoid_: Kind
 A named description of the data a port carries, such as `number@1`, `boolean@1` or `string@1`.
 _Avoid_: Data type, format
 
+**Debug port**:
+A port that is only for finding out what goes on inside F1 or a plugin. Its name begins with an underscore, such as `_traffic`.
+_Avoid_: Hidden port, private port, internal port
+
 **State**:
 A port type that always has a current value. The state of a tape deck is for example stopped, starting, playing or stopping.
 _Avoid_: Variable, attribute

@@ -8,7 +8,7 @@ The tickets of each step, with their status, are in the [work list](../work/READ
 
 **Step 5, part 1: the main frame and the admin plugin.** All 16 tickets are built.
 
-**Next:** the owner tries it. Two things are left before the part is finished: to switch a lamp in the new lamps view, and to approve a second device from the page. Meanwhile, the [design of the Explorer](explorer.md), part 5.2, has begun. Its first round of questions is answered. It is built when 5.1 is finished.
+**Next:** the owner tries it. Two things are left before the part is finished: to switch a lamp in the new lamps view, and to approve a second device from the page. Meanwhile, the [design of the Explorer](explorer.md), part 5.2, has begun. What it does is agreed, and a prototype is to show how the architecture view should look. It is built when 5.1 is finished.
 
 The first browser is approved with the [administrator code](protocol.md#who-may-connect), and the others under Admin on the page.
 

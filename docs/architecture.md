@@ -138,6 +138,10 @@ Two consequences to be aware of:
 - **A lamp has `on` twice.** The input is what someone asked for and the output is what the lamp reports. They differ while the lamp is switching, or when it is unplugged.
 - **An event has no current value.** A log panel that only subscribes opens empty and stays empty until the next line arrives. Earlier lines have to come from the [history](core-db.md#history).
 
+### Debug ports
+
+**From the project owner.** A port whose name begins with an underscore, such as `_traffic`, is for debugging. Any plugin can have them. They work like other ports and are not secret, but are kept out of the way: the [Explorer](explorer.md) and the generic property editor show them in a section of their own, which is closed at first, and the flow editor does not show them on a node.
+
 ### Linking ports
 
 **From the project owner.** A link goes from an output to an input. It is an object itself, and the hub carries the data across it ([ADR 0005](adr/0005-links-are-objects-carried-by-the-hub.md)). There are five combinations:
@@ -489,6 +493,8 @@ It has a [design document of its own](explorer.md). The [architecture view](#see
 - Script nodes run user-written code, so an endless loop in one must not stop the engine. How to isolate them is a design topic of its own.
 
 ### Look of the flow editor
+
+**From the project owner, 2026-12-23:** the flow editor should be made by ourselves, without a graph library.
 
 **From the project owner.** Early drawings, meant as inspiration for when the editor is designed. Inputs are on the left side of a node and outputs on the right.
 

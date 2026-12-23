@@ -6,7 +6,7 @@ When one is finished, its answer is recorded where it belongs (the architecture 
 
 | # | Investigation | Needed before | How | Status |
 | --- | --- | --- | --- | --- |
-| 1 | [Vue versions across plugins](#1-vue-versions-across-plugins) | Deciding what the framework SDK contains | Research, then prototype | [Researched](research/vue-versions-across-plugins.md) and [tried](research/slots-across-plugins.md). Remaining: a graph library |
+| 1 | [Vue versions across plugins](#1-vue-versions-across-plugins) | Deciding what the framework SDK contains | Research, then prototype | [Researched](research/vue-versions-across-plugins.md) and [tried](research/slots-across-plugins.md). A graph library no longer has to be tried, since the owner wants the [flow editor](architecture.md#look-of-the-flow-editor) made without one |
 | 2 | Loading plugin UI at runtime: how does the page load UI from a plugin that was built separately, both in daily use and during development with Vite? | Deciding what the framework SDK contains | Prototype, together with 1 | Done, [it works](research/slots-across-plugins.md) |
 | 3 | Styling: how do plugins share a common look without their styles affecting each other? | The second part of the framework SDK, before step 5 | Prototype | Done, [plain elements get a common look, and a plugin can leave it](main-frame.md#common-look). Remaining: Firefox and Safari |
 | 4 | Indexes and live queries: which design finds the affected queries fast enough, with 1,000 and with 100,000 objects? | Core DB design is agreed | Prototype with measurements | Done, [the design is chosen by measurement](research/core-db-performance.md) |

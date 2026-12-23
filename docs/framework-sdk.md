@@ -20,9 +20,9 @@ import { connect } from "@f1/sdk";
 const f1 = await connect();
 ```
 
-- **A plugin that F1 has started needs no arguments.** F1 gives the process its address, name and secret.
+- **A plugin that F1 has started needs no arguments.** F1 gives the process its address, name and secret, in the environment variables `F1_ADDRESS`, `F1_NAME` and `F1_SECRET`.
 - **A page needs none either.** The address is where the page came from. The first time, it makes a name such as `browser-7f3a` and a secret, and the browser keeps both.
-- Any other program gives `{ url, name, description, secret }`.
+- Any other program gives `{ url, name, description, secret }`. What is left out is filled in as above, if possible.
 - `connect` is finished when F1 has approved the client. Until then, `onWaiting: (code, enterAdministratorCode) => ...` gives the code to show to the user. A page calls the second argument with the [administrator code](protocol.md#who-may-connect) when the user has entered it.
 - **If the connection is lost, the SDK connects again**, announces the objects and renews the subscriptions. The author does nothing. `f1.connection` is `connecting`, `waiting` or `connected`, and `f1.onConnection` tells about changes.
 
@@ -204,6 +204,16 @@ const numberOn = computed(() => Object.values(lamps.data).filter((lamp) => lamp.
 - **Vue's own cleanup closes the scope, not a weak reference.** A [prototype](research/vue-subscriptions.md) showed that a weak reference noticed a closed component after 30 seconds on a quiet page. The owner would have kept sending all that time, against the rule that [cancelling happens at once](protocol.md#subscriptions).
 - `useF1` must be called directly in `setup`, and says so clearly if it is not. What it returns can be used at any time after that.
 - It is an import of its own, so that a plugin server does not have to load Vue.
+- **The page itself makes the connection**, and gives it to its components before it is shown:
+
+```ts
+import { connect } from "@f1/sdk";
+import { provideF1 } from "@f1/sdk/vue";
+
+const app = createApp(LampList);
+provideF1(app, await connect());
+app.mount("#app");
+```
 
 ### One connection for all plugins on a page
 

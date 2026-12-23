@@ -1,4 +1,5 @@
-export { connect, type Client, type ConnectOptions } from "./client.ts";
+export { connect, type Client } from "./client.ts";
+export type { ClientSettings } from "./client-settings.ts";
 export type { ErrorSource, OutputEvent } from "./connection.ts";
 export {
   defineType,

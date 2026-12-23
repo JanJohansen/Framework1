@@ -1,0 +1,164 @@
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { connect, light, switchable, type Client, type OwnedObject } from "@f1/sdk";
+import { provideF1, useF1 } from "@f1/sdk/vue";
+import { startTestHub, type TestHub } from "@f1/test-hub";
+import { computed, defineComponent, h, nextTick, ref, type Component } from "vue";
+import { expectError, settle } from "./helpers.ts";
+import { startRelay, type Relay } from "./relay.ts";
+import { createTestApp, textOf } from "./vue-renderer.ts";
+
+const on = "hue/reading:outputs.on";
+
+let hub: TestHub;
+let relay: Relay;
+let plugin: Client;
+let page: Client;
+let lamp: OwnedObject;
+
+beforeEach(async () => {
+  hub = await startTestHub();
+  relay = await startRelay(hub.url);
+  plugin = await hub.connect("hue");
+  page = await connect({ url: relay.url, name: "page" });
+  lamp = plugin.announce("reading", { type: ["light@1", "switchable@1"], name: "Reading lamp", outputs: { on: { value: false } } });
+  await settle(plugin);
+});
+
+afterEach(async () => {
+  page.close();
+  await relay.stop();
+  await hub.stop();
+});
+
+function mount(component: Component) {
+  const { app, root } = createTestApp(component);
+  provideF1(app, page);
+  app.mount(root);
+  return { text: () => textOf(root), unmount: () => app.unmount() };
+}
+
+/** Until everything that has been sent is on the screen. A query needs two rounds: the matches, and then their parts. */
+async function settlePage() {
+  await settle(plugin, page, page);
+  await nextTick();
+}
+
+function createLampState() {
+  return defineComponent({
+    setup() {
+      const value = useF1().subscribe("hue/reading:outputs.on.value");
+      return () => h("p", `is ${value.data}`);
+    },
+  });
+}
+
+test("a component shows data that changes, and its subscription ends with it", async () => {
+  const { text, unmount } = mount(createLampState());
+  expect(text()).toBe("is undefined");
+  await settlePage();
+  expect(text()).toBe("is false");
+
+  lamp.patch({ outputs: { on: { value: true } } });
+  await settlePage();
+  expect(text()).toBe("is true");
+  expect(hub.subscriptions(`${on}.value`).clients).toBe(1);
+
+  unmount();
+  await settle(page);
+  expect(hub.subscriptions(`${on}.value`).clients).toBe(0);
+});
+
+test("a component can compute from a query, and follows objects that come and go", async () => {
+  const { text } = mount({
+    setup() {
+      const lamps = useF1().subscribe({ type: switchable }, ["outputs.on"]);
+      const numberOn = computed(() => Object.values(lamps.data).filter((found) => found.outputs.on?.value).length);
+      return () => h("p", `${numberOn.value} of ${Object.keys(lamps.data).length}`);
+    },
+  });
+  expect(text()).toBe("0 of 0");
+  await settlePage();
+  expect(text()).toBe("0 of 1");
+  const spot = plugin.announce("spot", { type: [light, switchable], outputs: { on: { value: true } } });
+  await settlePage();
+  expect(text()).toBe("1 of 2");
+  spot.remove();
+  await settlePage();
+  expect(text()).toBe("0 of 1");
+});
+
+test("nothing is sent when a component is replaced by another that shows the same", async () => {
+  const shown = ref("first");
+  const [First, Second] = [createLampState(), createLampState()];
+  const { text } = mount({ setup: () => () => (shown.value === "first" ? h(First) : h(Second)) });
+  await settlePage();
+  relay.takeSent();
+  shown.value = "second";
+  await settlePage();
+  expect(text()).toBe("is false");
+  expect(relay.takeSent()).toEqual([]);
+});
+
+test("what a component starts later, or in a scope inside its own, ends with it too", async () => {
+  let start = () => {};
+  const { unmount } = mount({
+    setup() {
+      const f1 = useF1();
+      start = () => {
+        f1.subscribe(on);
+        f1.scope().subscribe("hue/reading");
+      };
+      return () => h("p");
+    },
+  });
+  start();
+  await settle(page);
+  expect(hub.subscriptions(on).clients).toBe(1);
+  expect(hub.subscriptions("hue/reading").clients).toBe(1);
+  unmount();
+  await settle(page);
+  expect(hub.subscriptions(on).clients).toBe(0);
+  expect(hub.subscriptions("hue/reading").clients).toBe(0);
+  expect(start).toThrow("closed");
+});
+
+test("useF1 has the rest of the interface too", async () => {
+  let f1: Client | undefined;
+  mount({
+    setup() {
+      f1 = useF1();
+      return () => h("p");
+    },
+  });
+  expect(await f1!.get(`${on}.value`)).toBe(false);
+  await expectError(f1!.subscribe("IDX/?").ready, "invalid");
+  const subscription = f1!.subscribe(on);
+  await subscription.ready;
+  subscription.cancel();
+  await settle(page);
+  expect(hub.subscriptions(on).clients).toBe(0);
+});
+
+test("useF1 says clearly when it is called in the wrong place, or before the page is connected", () => {
+  expect(() => useF1()).toThrow("directly in setup");
+  let error: unknown;
+  const { app, root } = createTestApp({
+    setup() {
+      useF1();
+      return () => h("p");
+    },
+  });
+  app.config.errorHandler = (reason) => (error = reason);
+  app.config.warnHandler = () => {};
+  app.mount(root);
+  expect(String(error)).toContain("provideF1");
+});
+
+test("a program that does not use Vue does not load it", async () => {
+  const bundle = async (specifier: string) => {
+    const { outputs } = await Bun.build({ entrypoints: [Bun.fileURLToPath(import.meta.resolve(specifier))], external: ["vue"] });
+    return outputs[0]!.text();
+  };
+  expect(await bundle("@f1/sdk/vue")).toContain('from "vue"');
+  expect(await bundle("@f1/sdk")).not.toContain('"vue"');
+});

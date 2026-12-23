@@ -1,4 +1,5 @@
 import type { F1Error } from "@f1/protocol";
+import { completeSettings, type ClientSettings } from "./client-settings.ts";
 import { openConnection, type ErrorSource, type Request } from "./connection.ts";
 import { createDefinitionMessages } from "./definition-messages.ts";
 import { createOwnedObjects } from "./owned-objects.ts";
@@ -6,22 +7,19 @@ import { idOfQuery, subscribeToQuery } from "./queries.ts";
 import { createScope, type Changes, type ErrorListener, type Scope } from "./scope.ts";
 import { createSubscriptions, type Subscription } from "./subscriptions.ts";
 
-export interface ConnectOptions {
-  url: string;
-  name: string;
-}
-
 /** The outermost scope, which lasts as long as the program. Closing it ends the connection. */
 export type Client = Scope;
 
 /**
  * Connects to F1, and is finished when the client has been welcomed. Everything else is done with the
- * scope it returns.
+ * scope it returns. A plugin that F1 has started, and a page that F1 serves, need no options.
  */
-export async function connect({ url, name }: ConnectOptions): Promise<Client> {
+export async function connect(options: Partial<ClientSettings> = {}): Promise<Client> {
+  const settings = completeSettings(options);
+  const { name } = settings;
   const errorListeners = new Set<{ listener: ErrorListener }>();
   const owned = createOwnedObjects();
-  const connection = await openConnection(url, name, {
+  const connection = await openConnection(settings, {
     onPatch: (id, data) => subscriptions.receivePatch(id, data),
     onEmit: (address, event) => subscriptions.receiveEvent(address, event),
     onSubscribe: owned.start,

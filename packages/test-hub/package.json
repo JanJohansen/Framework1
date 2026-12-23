@@ -11,5 +11,8 @@
     "@f1/core": "workspace:*",
     "@f1/core-db": "workspace:*",
     "@f1/sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "vue": "3.5.48"
   }
 }

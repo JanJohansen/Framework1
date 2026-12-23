@@ -5,7 +5,7 @@ export const protocolVersions: readonly number[] = [1];
 
 /** `request` is a number chosen by the sender, which asks for a reply by including it. */
 export type ClientMessage =
-  | { op: "hello"; protocol: readonly number[]; name: string }
+  | { op: "hello"; protocol: readonly number[]; name: string; description?: string; secret?: string }
   | { op: "get"; request: number; address: string }
   | { op: "subscribe"; request: number; address: string }
   | { op: "unsubscribe"; address: string }

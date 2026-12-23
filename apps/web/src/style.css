@@ -1,0 +1,61 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.4;
+}
+
+body {
+  margin: 0 auto;
+  max-width: 40rem;
+  padding: 1rem;
+}
+
+h2 {
+  font-size: 1.1rem;
+  margin: 1.5rem 0 0.25rem;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+li {
+  align-items: baseline;
+  border-top: 1px solid light-dark(#ddd, #444);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  padding: 0.5rem 0;
+}
+
+.name {
+  flex: 1;
+}
+
+.state {
+  min-width: 5rem;
+  text-align: right;
+}
+
+.on .state {
+  color: light-dark(#8a5a00, #ffc857);
+  font-weight: bold;
+}
+
+.off .state,
+.unknown .state,
+.brightness {
+  color: light-dark(#666, #aaa);
+}
+
+.unknown .state {
+  font-style: italic;
+}
+
+.error {
+  color: light-dark(#b00020, #ff8a80);
+  flex-basis: 100%;
+  font-size: 0.9rem;
+}

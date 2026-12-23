@@ -101,6 +101,8 @@ Every client must be approved by a user before it can do anything, from the firs
 - **The first administrator** is made with a command on the computer where F1 runs. It prints a code that is entered in the waiting browser, works once and expires after 10 minutes. The same command is the way back in if the only administrator is lost or the admin plugin does not work.
 - **A client cannot have a name that F1 uses for its own objects:** `f1`, `type`, `value-type`, `client`, `plugin`, `policy` and `IDX`.
 - An approved client may do everything else, except act as the owner of someone else's objects. Finer permissions come later.
+- **A page from another website cannot connect.** A browser lets any website open a WebSocket to F1, but tells where the page came from. The hub lets in only the page that F1 serves itself, under a name of the computer that F1 runs on.
+- **Until clients are approved, the server accepts connections only from its own computer.**
 - Encryption is optional, because it takes a large part of the memory of a small device. Without it, someone listening on the network could copy a secret.
 
 Each client is a persistent object, such as `client/kitchen-tablet`, with the type `client@1`. F1 owns it. It shows whether the client is waiting, whether it is an administrator and how many connections it has, and it has the calls `approve` and `withdraw`. The admin plugin therefore needs nothing special in the core. F1 saves only a hash of each secret.

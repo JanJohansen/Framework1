@@ -1,4 +1,5 @@
 import { F1Error, protocolVersions, type ClientMessage, type ErrorData, type HubMessage } from "@f1/protocol";
+import type { ClientSettings } from "./client-settings.ts";
 
 type Unnumbered<Message> = Message extends { op: "reply" } ? never : Message extends { request?: number } ? Omit<Message, "request"> : never;
 export type Request = Unnumbered<ClientMessage>;
@@ -56,7 +57,7 @@ export interface ConnectionEvents {
 }
 
 /** Finished when the hub has welcomed the client. */
-export async function openConnection(url: string, name: string, events: ConnectionEvents): Promise<Connection> {
+export async function openConnection({ url, ...client }: ClientSettings, events: ConnectionEvents): Promise<Connection> {
   const socket = openSocket(url);
   const welcomed = Promise.withResolvers<Connection>();
   const requests = new Map<number, ReplyHandler>();
@@ -106,7 +107,7 @@ export async function openConnection(url: string, name: string, events: Connecti
     },
   };
 
-  socket.onopen = () => atOnce.send({ op: "hello", protocol: protocolVersions, name });
+  socket.onopen = () => atOnce.send({ op: "hello", protocol: protocolVersions, ...client });
   socket.onmessage = (event) => {
     const received = JSON.parse(event.data) as HubMessage | HubMessage[];
     for (const message of Array.isArray(received) ? received : [received]) receive(message);

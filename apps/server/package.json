@@ -1,0 +1,18 @@
+{
+  "name": "@f1/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@f1/core": "workspace:*",
+    "@f1/core-db": "workspace:*",
+    "@f1/home-assistant": "workspace:*",
+    "@f1/web": "workspace:*"
+  },
+  "devDependencies": {
+    "@f1/sdk": "workspace:*"
+  }
+}

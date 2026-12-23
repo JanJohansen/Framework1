@@ -2,6 +2,7 @@ import type { CoreDb } from "@f1/core-db";
 import {
   applyPatch,
   F1Error,
+  frameworkName,
   isQueryId,
   isRecord,
   outputIn,
@@ -17,6 +18,7 @@ import {
   type ObjectChange,
   type Reply,
 } from "@f1/protocol";
+import { isFromOwnPage } from "./origin.ts";
 import { createOwnerRequests } from "./owner-requests.ts";
 import { readMessage } from "./read-message.ts";
 import { createSubscriptions } from "./subscriptions.ts";
@@ -26,6 +28,8 @@ export interface HubOptions {
   hostname: string;
   /** 0 picks a free port. */
   port: number;
+  /** Answers requests that are not for a WebSocket, so that the web page can have the same address as the hub. */
+  respond?(request: Request): Response | Promise<Response>;
 }
 
 export interface SubscriptionCount {
@@ -42,6 +46,8 @@ export interface SubscriptionCount {
  */
 export interface Hub {
   readonly url: string;
+  /** Creates or replaces an object that F1 itself owns. */
+  announce(id: string, data: object): Promise<void>;
   subscriptions(address: string): SubscriptionCount;
   stop(): Promise<void>;
 }
@@ -54,7 +60,7 @@ interface Connection {
 
 type Socket = Bun.ServerWebSocket<Connection>;
 
-export function startHub({ coreDb, hostname, port }: HubOptions): Hub {
+export function startHub({ coreDb, hostname, port, respond = expectWebSocket }: HubOptions): Hub {
   const subscriptions = createSubscriptions<Socket>();
   const ownerRequests = createOwnerRequests<Socket>({
     subscribe: (owner, request, address) => send(owner, { op: "subscribe", request, address }),
@@ -73,8 +79,10 @@ export function startHub({ coreDb, hostname, port }: HubOptions): Hub {
     hostname,
     port,
     fetch(request, server) {
+      if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return respond(request);
+      if (!isFromOwnPage(request.headers)) return new Response("Only the page of Framework1 can connect", { status: 403 });
       if (server.upgrade(request, { data: { refused: false } })) return;
-      return new Response("Framework1 expects a WebSocket", { status: 426 });
+      return expectWebSocket();
     },
     websocket: {
       message(socket, text) {
@@ -276,6 +284,11 @@ export function startHub({ coreDb, hostname, port }: HubOptions): Hub {
 
   return {
     url: `ws://${server.hostname}:${server.port}`,
+    announce(id, data) {
+      const { promise, resolve, reject } = Promise.withResolvers<void>();
+      inOrder(() => coreDb.set({ id, data, from: frameworkName }).then((changes) => applied(id, changes)).then(resolve, reject));
+      return promise;
+    },
     subscriptions(address) {
       const { id, path } = parseAddress(address);
       const output = outputIn(path);
@@ -289,6 +302,10 @@ export function startHub({ coreDb, hostname, port }: HubOptions): Hub {
       await work;
     },
   };
+}
+
+function expectWebSocket(): Response {
+  return new Response("Framework1 expects a WebSocket", { status: 426 });
 }
 
 function errorData(reason: unknown): ErrorData {

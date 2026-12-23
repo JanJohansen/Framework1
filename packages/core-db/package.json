@@ -1,0 +1,10 @@
+{
+  "name": "@f1/core-db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./source/index.ts",
+  "dependencies": {
+    "@f1/protocol": "workspace:*"
+  }
+}

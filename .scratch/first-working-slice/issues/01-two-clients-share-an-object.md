@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** in-progress
 
 **Design:** [spec](../spec.md), [protocol](../../../docs/protocol.md#messages), [Core DB](../../../docs/core-db.md#an-object), [SDK](../../../docs/framework-sdk.md), [folders and packages](../../../docs/architecture.md#proposed-folders)
 

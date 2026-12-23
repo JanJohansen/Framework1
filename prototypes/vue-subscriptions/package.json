@@ -1,0 +1,1 @@
+{ "name": "prototype-vue-subscriptions", "private": true, "type": "module", "scripts": { "start": "sh all.sh" }, "dependencies": { "@vue/runtime-core": "3.5.13" } }

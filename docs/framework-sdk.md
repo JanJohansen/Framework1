@@ -288,6 +288,7 @@ changePath("hue/lamp-3");   // #/lamps/hue/lamp-3
 ```
 
 - **`path` is the part of the web address that belongs to the view**, and `useViewPath` gives the function that changes it. Any text can be a path. Each change can be undone with the back button.
+- **A tool or a view can open another view** with `useOpenView`, which gives `open(plugin, path?)`, the same function the navigation uses. The search in the top bar uses it to open the Explorer at a chosen object.
 
 ### One connection for all plugins on a page
 

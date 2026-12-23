@@ -1,23 +1,35 @@
-import type { Described, LiveObject } from "@f1/sdk";
+import type { Described, LiveObject, Subscription } from "@f1/sdk";
+
+/** Which part of the object a line is from. */
+export type PortKind = "output" | "input" | "call";
 
 /** One output, input or call, as the panel of the selected object shows it. */
 export interface PortLine {
   readonly name: string;
+  readonly kind: PortKind;
   readonly description?: string;
-  /** Whether the object has it right now. One that only its types describe is shown dimmed. */
+  /** Whether the object has it right now. One that only its types describe is shown dimmed. An event is there when it is described. */
   readonly isPresent: boolean;
   /** What the object says it is, as text. Only for an output or an input, and only when there is a value. */
   readonly value?: string;
   readonly unit?: string;
   /** Milliseconds since 1970 in UTC, when the value was measured or set. */
   readonly time?: number;
+  /** An event, or an on-demand value: it is sent only while somebody follows it, so the panel offers "Follow". */
+  readonly isFollowable: boolean;
+  /** An event is not kept by F1, so the panel lists what was followed instead of a value. */
+  readonly isEvent: boolean;
 }
 
-/** The lines of each part of the panel. */
+/**
+ * The lines of each part of the panel. A name that begins with an underscore is a debug port, which is listed apart in `debug`
+ * and is missing from the other lists.
+ */
 export interface Ports {
   readonly outputs: PortLine[];
   readonly inputs: PortLine[];
   readonly calls: PortLine[];
+  readonly debug: PortLine[];
 }
 
 /** What the panel needs of an object. It is what the subscription to the whole object gives. */
@@ -26,6 +38,28 @@ type Live = Partial<Pick<LiveObject, "outputs" | "inputs" | "calls">>;
 /** How long a value can be before the panel shortens it. */
 const shownLength = 120;
 
+/** How many events of a followed event are kept, the latest first. */
+export const latestEventCount = 100;
+
+/** One event that the panel has followed, with when it happened and who sent it. */
+export interface FollowedEvent {
+  readonly data: unknown;
+  /** Milliseconds since 1970 in UTC. */
+  readonly ts: number;
+  readonly from: string;
+}
+
+/**
+ * What the panel keeps while it follows an event or an on-demand value. `value` is the latest of an on-demand value, and `events`
+ * the latest events of an event. `lost` counts the events that were missing, because they came faster than they could be read.
+ */
+export interface FollowedPort {
+  readonly subscription: Subscription<unknown>;
+  value: unknown;
+  readonly events: FollowedEvent[];
+  lost: number;
+}
+
 const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
 /**
@@ -33,11 +67,21 @@ const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "
  * the object has without any description. A value comes from the object, and its unit from the value type that is described.
  */
 export function portsOf(described: Described | undefined, object: Live | undefined): Ports {
+  const outputs = linesOf("output", described?.outputs, object?.outputs ?? {});
+  const inputs = linesOf("input", described?.inputs, object?.inputs ?? {});
+  const calls = linesOf("call", described?.calls, object?.calls ?? {});
+  const debug = [...outputs, ...inputs, ...calls].filter(({ name }) => isDebugName(name));
   return {
-    outputs: linesOf(described?.outputs, object?.outputs ?? {}),
-    inputs: linesOf(described?.inputs, object?.inputs ?? {}),
-    calls: linesOf(described?.calls, object?.calls ?? {}),
+    outputs: outputs.filter(({ name }) => !isDebugName(name)),
+    inputs: inputs.filter(({ name }) => !isDebugName(name)),
+    calls: calls.filter(({ name }) => !isDebugName(name)),
+    debug,
   };
+}
+
+/** A debug port has a name that begins with an underscore, such as `_traffic`. Those are kept out of the way of the normal ports. */
+export function isDebugName(name: string): boolean {
+  return name.startsWith("_");
 }
 
 /** The text of a value, with a list written one item on each line, and a record written as JSON. */
@@ -63,20 +107,32 @@ export function errorsOf(object: Live): string[] {
 interface DescribedPort {
   readonly description?: string;
   readonly valueType?: unknown;
+  readonly portType?: string;
 }
 
-function linesOf(described: Record<string, DescribedPort> | undefined, present: Record<string, { value?: unknown; ts?: number }>): PortLine[] {
+/** What an object says of one of its ports. An event is never kept, so it has no value, and an on-demand value has no value until it is followed. */
+interface PresentPort {
+  readonly value?: unknown;
+  readonly ts?: number;
+  readonly onDemand?: boolean;
+}
+
+function linesOf(kind: PortKind, described: Record<string, DescribedPort> | undefined, present: Record<string, PresentPort>): PortLine[] {
   const names = [...new Set([...Object.keys(described ?? {}), ...Object.keys(present)])].sort(compare);
   return names.map((name): PortLine => {
     const definition = described?.[name];
     const state = present[name];
+    const isEvent = kind === "output" && definition?.portType === "event";
     return {
       name,
+      kind,
       description: definition?.description,
-      isPresent: state !== undefined,
+      isPresent: state !== undefined || isEvent,
       value: state?.value === undefined ? undefined : textOf(state.value),
       unit: unitOf(definition?.valueType),
       time: state?.ts,
+      isEvent,
+      isFollowable: kind === "output" && (isEvent || state?.onDemand === true),
     };
   });
 }

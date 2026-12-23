@@ -92,8 +92,10 @@ test("the back button returns to the object before", async () => {
   await page.waitFor("aside.right h2", "Desk lamp");
 });
 
-test("nothing can be changed in the panel: it has no inputs, buttons or selects, except the one that opens a long value", async () => {
-  expect(await page.evaluate(`document.querySelectorAll("aside.right input, aside.right select, aside.right textarea, aside.right button").length`)).toBe(0);
+test("nothing can be changed in the panel: no inputs, selects or text areas, and its only buttons are links and Follow", async () => {
+  expect(await page.evaluate(`document.querySelectorAll("aside.right input, aside.right select, aside.right textarea").length`)).toBe(0);
+  // Links lead to other objects, and Follow starts a value only to look at it, so neither changes anything.
+  expect(await page.evaluate(`[...document.querySelectorAll("aside.right button")].filter((button) => !button.closest(".links, .follow")).length`)).toBe(0);
 });
 
 test("an offline object keeps its last values, dimmed, and says that they may be outdated", async () => {

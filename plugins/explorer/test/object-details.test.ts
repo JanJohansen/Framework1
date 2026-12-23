@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Described, LiveObject } from "@f1/sdk";
-import { errorsOf, portsOf, shortened, textOf } from "../src/ui/object-details.ts";
+import { errorsOf, isDebugName, portsOf, shortened, textOf } from "../src/ui/object-details.ts";
 
 const described: Described = {
   outputs: {
@@ -32,7 +32,15 @@ test("the outputs are listed with what the object says of them, and what is desc
     ["on", true],
   ]);
   expect(outputs.find(({ name }) => name === "on")).toMatchObject({ description: "Whether it is on", value: "true", time: 1700000000000 });
-  expect(outputs.find(({ name }) => name === "brightness")).toEqual({ name: "brightness", description: "How bright it is", isPresent: false, unit: "%" });
+  expect(outputs.find(({ name }) => name === "brightness")).toEqual({
+    name: "brightness",
+    kind: "output",
+    description: "How bright it is",
+    isPresent: false,
+    unit: "%",
+    isFollowable: false,
+    isEvent: false,
+  });
 });
 
 test("a unit comes from the value type, and a value without one has none", () => {
@@ -43,13 +51,49 @@ test("a unit comes from the value type, and a value without one has none", () =>
 
 test("inputs show what was last asked for, and calls are only listed, since nothing can be changed", () => {
   const { inputs, calls } = portsOf(described, object);
-  expect(inputs).toEqual([{ name: "on", description: "Turns it on or off", isPresent: true, value: "false", time: 1700000001000 }]);
-  expect(calls).toEqual([{ name: "blink", description: "Blinks once", isPresent: false }]);
+  expect(inputs).toEqual([
+    { name: "on", kind: "input", description: "Turns it on or off", isPresent: true, value: "false", time: 1700000001000, isFollowable: false, isEvent: false },
+  ]);
+  expect(calls).toEqual([{ name: "blink", kind: "call", description: "Blinks once", isPresent: false, isFollowable: false, isEvent: false }]);
 });
 
 test("with no type and nothing described, the object still shows what it has", () => {
   const { outputs } = portsOf(undefined, { outputs: { reading: { value: 3 } }, inputs: undefined, calls: undefined } as unknown as LiveObject);
-  expect(outputs).toEqual([{ name: "reading", isPresent: true, value: "3" }]);
+  expect(outputs).toEqual([{ name: "reading", kind: "output", isPresent: true, value: "3", isFollowable: false, isEvent: false }]);
+});
+
+test("an event is there when it is described, has no value, and can be followed", () => {
+  const withEvent = {
+    outputs: { pressed: { portType: "event", valueType: "string@1", description: "A press" } },
+  } as unknown as Described;
+  const { outputs } = portsOf(withEvent, { outputs: {} } as unknown as LiveObject);
+  expect(outputs).toEqual([
+    { name: "pressed", kind: "output", description: "A press", isPresent: true, isFollowable: true, isEvent: true },
+  ]);
+});
+
+test("an on-demand value is followable only when the object has it, and an input or call never is", () => {
+  const live = { outputs: { traffic: { onDemand: true }, idle: { value: 1, ts: 5 } } } as unknown as LiveObject;
+  const { outputs } = portsOf({ outputs: { traffic: { portType: "state", valueType: "number@1" }, idle: { portType: "state", valueType: "number@1" } } } as unknown as Described, live);
+  expect(outputs.map(({ name, isFollowable }) => [name, isFollowable])).toEqual([
+    ["idle", false],
+    ["traffic", true],
+  ]);
+});
+
+test("a debug port begins with an underscore, and is kept apart from the other ports of any kind", () => {
+  expect(isDebugName("_traffic")).toBe(true);
+  expect(isDebugName("traffic")).toBe(false);
+  const live = { outputs: { _traffic: { value: 2, ts: 1 } }, inputs: { _step: { value: 3 } }, calls: { _reset: {} } } as unknown as LiveObject;
+  const ports = portsOf(undefined, live);
+  expect(ports.outputs).toEqual([]);
+  expect(ports.inputs).toEqual([]);
+  expect(ports.calls).toEqual([]);
+  expect(ports.debug.map(({ name, kind }) => [name, kind])).toEqual([
+    ["_traffic", "output"],
+    ["_step", "input"],
+    ["_reset", "call"],
+  ]);
 });
 
 test("the value is text, with lists one line each, and records are written out", () => {

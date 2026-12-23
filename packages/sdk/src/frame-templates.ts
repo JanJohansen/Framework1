@@ -85,6 +85,27 @@ export type ChangeViewPath = (path?: string) => void;
 /** Where the page puts it. As with the connection, a plugin finds it by this name, since it has its own copy of this code. */
 const viewPathPlace = "f1:view-path@1";
 
+/** Opens a view of a plugin, with a path if there is one, as the navigation and the links of the page do. */
+export type OpenView = (plugin: string, path?: string) => void;
+
+/** Where the page puts it, under a name of its own for the same reason as the view path. */
+const openViewPlace = "f1:open-view@1";
+
+/** For the page: decides what the tools and the views get from `useOpenView`. Call it in `setup` of the page. */
+export function provideOpenView(open: OpenView): void {
+  provide(openViewPlace, open);
+}
+
+/**
+ * Gives a tool or a view a function that opens any view of any plugin, such as the Explorer at one object, which is how a tool in
+ * the top bar leads the user somewhere. Call it directly in `setup`.
+ */
+export function useOpenView(): OpenView {
+  const open = getCurrentInstance() ? inject<OpenView | undefined>(openViewPlace, undefined) : undefined;
+  if (!open) throw new Error("useOpenView must be called directly in setup of a component that is part of the frame");
+  return open;
+}
+
 /** For the page: decides what the components of a view get from `useViewPath`. Call it in `setup` of what is around the view. */
 export function provideViewPath(change: ChangeViewPath): void {
   provide(viewPathPlace, change);

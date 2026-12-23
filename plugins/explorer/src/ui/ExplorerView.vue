@@ -9,6 +9,7 @@ import ObjectDetails from "./ObjectDetails.vue";
 import ObjectFilters from "./ObjectFilters.vue";
 import ObjectTable from "./ObjectTable.vue";
 import { filterRows, groupsOf, type Query } from "./filters.ts";
+import type { LinkGroup } from "./links.ts";
 import { useObjects } from "./use-objects.ts";
 
 /** The ID of the selected object, which is the part of the web address that belongs to this view. */
@@ -22,15 +23,28 @@ const selectedName = computed(() => rows.value.find(({ id }) => id === path)?.na
 function select(id: string) {
   changePath(id);
 }
+/**
+ * The objects of a list of links that was shown in full, with the title of the list. While it is set, the table has only these
+ * objects. The button above the table takes it away. It stays when the selection changes, so that the list is still there.
+ */
+const listed = ref<{ title: string; ids: ReadonlySet<string> }>();
+function showAll({ title, ids }: LinkGroup) {
+  listed.value = { title, ids: new Set(ids) };
+}
+/** The objects that the table, the groups and the search work on: all of them, or the ones of a list that was shown in full. */
+const scope = computed(() => {
+  const current = listed.value;
+  return current === undefined ? rows.value : rows.value.filter(({ id }) => current.ids.has(id));
+});
 const selection = ref<Record<string, string[]>>({});
 const search = ref("");
 const query = computed<Query>(() => ({ selection: selection.value, search: search.value }));
-const groups = computed(() => groupsOf(rows.value, query.value));
-const shown = computed(() => filterRows(rows.value, query.value));
+const groups = computed(() => groupsOf(scope.value, query.value));
+const shown = computed(() => filterRows(scope.value, query.value));
 /** The table draws only the first rows, since drawing thousands on each keystroke would be slow. The user shows more with a button. */
 const pageSize = 200;
 const limit = ref(pageSize);
-watch(query, () => (limit.value = pageSize));
+watch([query, listed], () => (limit.value = pageSize));
 const displayed = computed(() => shown.value.slice(0, limit.value));
 const isFiltered = computed(() => search.value.trim() !== "" || Object.values(selection.value).some((values) => values.length > 0));
 
@@ -59,19 +73,22 @@ const plural = (count: number) => (count === 1 ? "object" : "objects");
       <button type="button" :disabled="!isFiltered" @click="clear">Clear filters</button>
     </template>
     <p v-if="!isLoaded">Loading …</p>
-    <p v-else-if="rows.length === 0">There are no objects.</p>
+    <p v-else-if="scope.length === 0">There are no objects.</p>
     <p v-else-if="shown.length === 0">No object matches. <button type="button" class="quiet" @click="clear">Clear the filters</button></p>
     <template v-else>
+      <p v-if="listed" class="listed">
+        Showing the {{ listed.ids.size }} objects of “{{ listed.title }}”. <button type="button" class="quiet" @click="listed = undefined">Show all objects</button>
+      </p>
       <ObjectTable :rows="displayed" :selected="path" @select="select" />
       <p v-if="shown.length > displayed.length" class="more">
         <button type="button" @click="limit += pageSize">Show {{ Math.min(pageSize, shown.length - displayed.length) }} more</button>
       </p>
     </template>
     <template v-if="path !== undefined" #right>
-      <ObjectDetails :key="path" :id="path" />
+      <ObjectDetails :key="path" :id="path" :rows="rows" @select="select" @show-all="showAll" />
     </template>
     <template v-if="isLoaded" #footer>
-      {{ displayed.length === rows.length ? rows.length : `${displayed.length} of ${rows.length}` }} {{ plural(rows.length) }}
+      {{ displayed.length === scope.length ? scope.length : `${displayed.length} of ${scope.length}` }} {{ plural(scope.length) }}
     </template>
   </ViewTemplate>
 </template>
@@ -84,6 +101,10 @@ p {
 
 .more {
   padding-inline: 1rem;
+}
+
+.listed {
+  color: var(--f1-quiet);
 }
 
 input[type="search"] {

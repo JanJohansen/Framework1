@@ -2,14 +2,20 @@
 /**
  * The selected object: its name, ID, description, errors, types, tags, and every output, input and call with what it has now.
  * Nothing can be changed here. The object is followed while it is selected, and the view gives each selection a new copy of
- * this component, so that what was followed ends when another object is selected.
+ * this component, so that what was followed ends when another object is selected. Following an event or an on-demand output is
+ * started by a button, and ends by its button or when this component goes away, which also ends the one that F1 asks for.
  */
-import { computed, ref, shallowRef } from "vue";
+import { computed, markRaw, onScopeDispose, reactive, ref, shallowRef } from "vue";
 import type { Described, LiveObject, Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
-import { errorsOf, portsOf, shortened, type PortLine } from "./object-details.ts";
+import PortList from "./PortList.vue";
+import { errorsOf, latestEventCount, portsOf, type FollowedPort } from "./object-details.ts";
+import { linksFrom, linksTo, shownLinkCount, type LinkGroup } from "./links.ts";
+import type { ObjectRow } from "./objects.ts";
 
-const { id } = defineProps<{ id: string }>();
+/** The rows of all objects are what the links are worked out from, and the table is in the view that shows this panel. */
+const { id, rows } = defineProps<{ id: string; rows: readonly ObjectRow[] }>();
+const emit = defineEmits<{ select: [id: string]; showAll: [group: LinkGroup] }>();
 const f1 = useF1();
 const object = f1.subscribe(id) as Subscription<LiveObject | undefined>;
 const isLoaded = ref(false);
@@ -26,11 +32,43 @@ const ports = computed(() => portsOf(described.value, live.value));
 const errors = computed(() => (live.value ? errorsOf(live.value) : []));
 const tags = computed(() => Object.entries(live.value?.tags ?? {}));
 
-/** How a value is written on the screen: the text, shortened if it is long, with its unit and the time it was set. */
-function shownValueOf({ value, unit, time }: PortLine) {
-  const text = shortened(value ?? "");
-  return { ...text, unit, time: time === undefined ? undefined : new Date(time).toLocaleTimeString() };
+/** The rows by ID, which is what the links check for objects that exist. */
+const rowsById = computed(() => new Map(rows.map((row) => [row.id, row])));
+/** The links to and from this object, forward first. Nothing is made for an object that has no row yet. */
+const linkGroups = computed<LinkGroup[]>(() => {
+  const self = rowsById.value.get(id);
+  return self === undefined ? [] : [...linksFrom(self, rowsById.value), ...linksTo(self, rows)];
+});
+const nameOf = (linked: string) => rowsById.value.get(linked)?.name ?? linked;
+
+/**
+ * What is followed, by the name of the output. Each one is its own subscription to the output's address, which is what makes F1
+ * start an event or an on-demand value; the whole object does not start them. The subscriptions are marked raw, since they are
+ * only used through their methods.
+ */
+const followed = reactive(new Map<string, FollowedPort>());
+
+/** Starts following an output. Its events are kept up to the latest ones, and its value is kept as it changes. */
+function follow(name: string) {
+  if (followed.has(name)) return;
+  const subscription = markRaw(f1.subscribe(`${id}:outputs.${name}`) as Subscription<unknown>);
+  const following = reactive<FollowedPort>({ subscription, value: subscription.data, events: [], lost: 0 });
+  followed.set(name, following);
+  subscription.onChange((value) => (following.value = value));
+  subscription.onEvent(({ data, ts, from }) => {
+    following.events.unshift({ data, ts, from });
+    if (following.events.length > latestEventCount) following.events.splice(latestEventCount);
+  });
+  subscription.onLost((count) => (following.lost += count));
 }
+
+/** Stops following an output, which ends the subscription that makes F1 send it. */
+function stop(name: string) {
+  followed.get(name)?.subscription.cancel();
+  followed.delete(name);
+}
+
+onScopeDispose(() => [...followed.keys()].forEach(stop));
 </script>
 
 <template>
@@ -51,6 +89,20 @@ function shownValueOf({ value, unit, time }: PortLine) {
         </ul>
       </section>
       <p><span class="label">Types</span> {{ live.type.join(", ") }}</p>
+      <section v-if="linkGroups.length > 0" aria-label="Links" class="links">
+        <h3>Links</h3>
+        <div v-for="group in linkGroups" :key="group.title" class="group">
+          <h4>{{ group.title }}</h4>
+          <ul>
+            <li v-for="linked in group.ids.slice(0, shownLinkCount)" :key="linked">
+              <button type="button" class="quiet" @click="emit('select', linked)">{{ nameOf(linked) }}</button>
+            </li>
+          </ul>
+          <p v-if="group.ids.length > shownLinkCount">
+            <button type="button" class="quiet" @click="emit('showAll', group)">Show all {{ group.ids.length }} in the table</button>
+          </p>
+        </div>
+      </section>
       <section v-if="tags.length > 0" aria-label="Tags">
         <h3>Tags</h3>
         <dl>
@@ -60,53 +112,13 @@ function shownValueOf({ value, unit, time }: PortLine) {
           </template>
         </dl>
       </section>
-      <section aria-label="Outputs">
-        <h3>Outputs</h3>
-        <p v-if="ports.outputs.length === 0" class="none">None</p>
-        <ul v-else class="ports">
-          <li v-for="port in ports.outputs" :key="port.name" :class="{ dimmed: !port.isPresent || !live.online }">
-            <span class="name">{{ port.name }}</span>
-            <span v-if="!port.isPresent" class="missing">not there right now</span>
-            <template v-else>
-              <span class="value" :class="{ unknown: port.value === undefined }">
-                <template v-if="shownValueOf(port).isLong">
-                  <details>
-                    <summary>{{ shownValueOf(port).short }}</summary>
-                    {{ port.value }}
-                  </details>
-                </template>
-                <template v-else>{{ port.value ?? "no value yet" }}</template>
-                <span v-if="port.unit" class="unit">{{ port.unit }}</span>
-              </span>
-              <span v-if="shownValueOf(port).time" class="time">{{ shownValueOf(port).time }}</span>
-            </template>
-            <span v-if="port.description" class="description">{{ port.description }}</span>
-          </li>
-        </ul>
-      </section>
-      <section aria-label="Inputs">
-        <h3>Inputs</h3>
-        <p v-if="ports.inputs.length === 0" class="none">None</p>
-        <ul v-else class="ports">
-          <li v-for="port in ports.inputs" :key="port.name" :class="{ dimmed: !port.isPresent || !live.online }">
-            <span class="name">{{ port.name }}</span>
-            <span v-if="!port.isPresent" class="missing">not there right now</span>
-            <span v-else class="value">{{ port.value ?? "nothing asked yet" }}<span v-if="port.unit" class="unit">{{ port.unit }}</span></span>
-            <span v-if="port.description" class="description">{{ port.description }}</span>
-          </li>
-        </ul>
-      </section>
-      <section aria-label="Calls">
-        <h3>Calls</h3>
-        <p v-if="ports.calls.length === 0" class="none">None</p>
-        <ul v-else class="ports">
-          <li v-for="port in ports.calls" :key="port.name" :class="{ dimmed: !port.isPresent || !live.online }">
-            <span class="name">{{ port.name }}</span>
-            <span v-if="!port.isPresent" class="missing">not there right now</span>
-            <span v-if="port.description" class="description">{{ port.description }}</span>
-          </li>
-        </ul>
-      </section>
+      <PortList title="Outputs" :ports="ports.outputs" :dimmed="!live.online" :followed="followed" @follow="follow" @stop="stop" />
+      <PortList title="Inputs" :ports="ports.inputs" :dimmed="!live.online" :followed="followed" @follow="follow" @stop="stop" />
+      <PortList title="Calls" :ports="ports.calls" :dimmed="!live.online" :followed="followed" @follow="follow" @stop="stop" />
+      <details v-if="ports.debug.length > 0" class="debug">
+        <summary>Debug</summary>
+        <PortList :ports="ports.debug" :dimmed="!live.online" :followed="followed" show-kind @follow="follow" @stop="stop" />
+      </details>
     </template>
   </article>
 </template>
@@ -159,43 +171,6 @@ section p {
   color: var(--f1-warning);
 }
 
-.ports {
-  list-style: none;
-  padding: 0;
-}
-
-.ports li {
-  border-bottom: 1px solid var(--f1-line, rgb(0 0 0 / 0.08));
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.15rem 0.6rem;
-  padding: 0.4rem 0;
-}
-
-.ports .name {
-  font-weight: 600;
-}
-
-.ports .value {
-  font-variant-numeric: tabular-nums;
-  margin-left: auto;
-}
-
-.unit,
-.time,
-.missing {
-  color: var(--f1-quiet);
-  margin-left: 0.3rem;
-}
-
-.unknown {
-  color: var(--f1-quiet);
-}
-
-.dimmed {
-  opacity: 0.55;
-}
-
 dl {
   display: grid;
   gap: 0.2rem 0.75rem;
@@ -208,5 +183,17 @@ dt {
 
 dd {
   margin: 0;
+}
+
+.links ul {
+  list-style: none;
+  padding: 0;
+}
+
+.group h4 {
+  color: var(--f1-quiet);
+  font-size: 0.85rem;
+  font-weight: normal;
+  margin: 0.2rem 0;
 }
 </style>

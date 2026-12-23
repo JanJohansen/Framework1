@@ -140,11 +140,11 @@ test("everything in the frame can be reached and used with the keyboard", async 
   await page.goTo(home.address);
   await waitForEntries(page, 6);
   const reached: string[] = [];
-  for (let presses = 0; presses < 9; presses++) {
+  for (let presses = 0; presses < 10; presses++) {
     await page.press("Tab");
     reached.push(await focused());
   }
-  expect(reached).toEqual(["Lamps that are on", "Colours", expect.stringContaining("Animals"), expect.stringContaining("Lamps"), expect.stringContaining("music"), expect.stringContaining("Admin"), expect.stringContaining("attic"), expect.stringContaining("Explorer"), "«"]);
+  expect(reached).toEqual(["Search objects", "Lamps that are on", "Colours", expect.stringContaining("Animals"), expect.stringContaining("Lamps"), expect.stringContaining("music"), expect.stringContaining("Admin"), expect.stringContaining("attic"), expect.stringContaining("Explorer"), "«"]);
   expect(await page.evaluate("getComputedStyle(document.activeElement).outlineStyle")).toBe("solid");
   await page.press("Enter");
   await page.waitFor("nav button", "»");

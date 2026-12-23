@@ -14,12 +14,23 @@ export interface ClientsOptions<Connection> {
   patch(id: string, data: object | null): Promise<void>;
   /** The client may do everything from now on. */
   welcome(connection: Connection, name: string): void;
+  /** Tells a client that waits already that the reason has changed. */
+  mustWait(connection: Connection): void;
+  /** Ends the connection in such a way that the client connects again, and calls `leave`. */
+  disconnect(connection: Connection): Promise<void>;
+  /** Removes everything that the client owns. */
+  removeObjects(name: string): Promise<void>;
 }
+
+/** Why a client can do nothing: nobody has approved it, or an administrator has disabled it. */
+export type WaitingReason = "new" | "disabled";
 
 /**
  * Decides who may use F1, and shows each client as an object, such as `client/kitchen-tablet`. The hub
  * calls `greet` when a connection says hello and `leave` when it ends. A client that nobody has approved
  * waits, until an administrator approves it or one of its connections enters the administrator code.
+ *
+ * A client that an administrator has disabled waits too, until it is enabled. It keeps its approval meanwhile.
  *
  * An approval consists of the object, which says that the client is not waiting, and the hash of its
  * secret, which the Core DB keeps as private data. One without the other is not an approval.
@@ -31,8 +42,9 @@ export interface Clients<Connection> {
   admitPlugin(name: string, secret: string, onConnections?: (count: number) => void): void;
   /** Welcomes the client or lets it wait. Fails if it is refused. */
   greet(connection: Connection, hello: Hello): Promise<void>;
-  isWaiting(connection: Connection): boolean;
-  /** Approves the client and makes it an administrator. Fails if the code is not valid. */
+  /** `undefined` for a client that has been welcomed. */
+  whyWaiting(connection: Connection): WaitingReason | undefined;
+  /** Approves the client, makes it an administrator, and enables it if it is disabled. Fails if the code is not valid. */
   enterAdministratorCode(connection: Connection, code: string): Promise<void>;
   leave(connection: Connection): Promise<void>;
   /** Whether the client may make the calls on the objects of F1. */
@@ -44,7 +56,9 @@ export interface Clients<Connection> {
 interface ConnectedClient<Connection> {
   name: string;
   secretHash: string;
-  isWaiting: boolean;
+  /** What it last said about itself, to be shown if it has to be approved. */
+  introduction: { description?: string; code?: string };
+  whyWaiting: WaitingReason | undefined;
   connections: Set<Connection>;
 }
 
@@ -56,6 +70,7 @@ const clientType = {
     outputs: {
       waiting: { portType: "state", valueType: "boolean@1", description: "Whether the client waits for a user to approve it" },
       administrator: { portType: "state", valueType: "boolean@1", description: "Whether the client may approve others and decide what they may do" },
+      disabled: { portType: "state", valueType: "boolean@1", description: "Whether an administrator has shut the client out for now" },
       connections: { portType: "state", valueType: "number@1", description: "How many connections the client has now" },
       code: { portType: "state", valueType: "string@1", description: "What the client shows while it waits, so that a user can recognise it" },
     },
@@ -64,10 +79,11 @@ const clientType = {
 
 const newClient = {
   type: ["client@1"],
-  outputs: { waiting: { value: false }, administrator: { value: false }, connections: { value: 0 } },
+  outputs: { waiting: { value: false }, administrator: { value: false }, disabled: { value: false }, connections: { value: 0 } },
 };
 
-export function createClients<Connection>({ coreDb, approveAll, set, patch, welcome }: ClientsOptions<Connection>): Clients<Connection> {
+export function createClients<Connection>(options: ClientsOptions<Connection>): Clients<Connection> {
+  const { coreDb, approveAll, set, patch, welcome, mustWait, disconnect, removeObjects } = options;
   const plugins = new Map<string, { secretHash: string; onConnections?: (count: number) => void }>();
   const connected = new Map<string, ConnectedClient<Connection>>();
   const clientOf = new Map<Connection, ConnectedClient<Connection>>();
@@ -82,17 +98,34 @@ export function createClients<Connection>({ coreDb, approveAll, set, patch, welc
   /** Everything that decides whether an approval is valid. The object comes last, since it is what makes it so. */
   async function approve(client: ConnectedClient<Connection>, administrator: boolean) {
     await coreDb.savePrivate(secretOf(client.name), client.secretHash);
-    await describe(client.name, { persist: true, outputs: { waiting: { value: false }, administrator: { value: administrator }, code: null } });
-    client.isWaiting = false;
+    const outputs = { waiting: { value: false }, administrator: { value: administrator }, disabled: { value: false }, code: null };
+    await describe(client.name, { persist: true, outputs });
+    letIn(client);
+  }
+
+  function letIn(client: ConnectedClient<Connection>) {
+    client.whyWaiting = undefined;
     for (const waiting of client.connections) welcome(waiting, client.name);
   }
 
-  async function isAdministrator(name: string): Promise<boolean> {
-    const { waiting, administrator } = ((await coreDb.get(`client/${name}:outputs`)) ?? {}) as LiveObject["outputs"];
-    return waiting?.value === false && administrator?.value === true;
+  /** Shows a client that nobody has approved, with what a user can recognise it by. */
+  async function describeNew({ name, introduction: { description, code }, connections }: ConnectedClient<Connection>) {
+    await describe(name, {
+      ...(description !== undefined && { description }),
+      outputs: { waiting: { value: true }, connections: { value: connections.size }, ...(code !== undefined && { code: { value: code } }) },
+    });
   }
 
-  /** Whether nobody could approve others without this client. That one is not connected makes no difference. */
+  async function outputsOf(name: string): Promise<LiveObject["outputs"]> {
+    return ((await coreDb.get(`client/${name}:outputs`)) ?? {}) as LiveObject["outputs"];
+  }
+
+  async function isAdministrator(name: string): Promise<boolean> {
+    const { waiting, administrator, disabled } = await outputsOf(name);
+    return waiting?.value === false && administrator?.value === true && disabled?.value !== true;
+  }
+
+  /** Whether nobody could approve others without this client. That another one is not connected makes no difference. */
   async function isLastAdministrator(name: string): Promise<boolean> {
     if (!(await isAdministrator(name))) return false;
     const others = Object.keys((await coreDb.get(queryId({ type: "client@1" }))) as object).map((id) => id.slice("client/".length));
@@ -104,9 +137,14 @@ export function createClients<Connection>({ coreDb, approveAll, set, patch, welc
     if (plugins.has(name)) throw new F1Error("conflict", `"${name}" is an installed plugin, and is not approved like other clients`);
   }
 
+  async function requireAnotherAdministrator(name: string) {
+    if (!(await isLastAdministrator(name))) return;
+    throw new F1Error("conflict", `"${name}" is the last administrator. Make another client an administrator first`);
+  }
+
   async function requireApproved(name: string) {
     refusePlugin(name);
-    if ((await coreDb.get(`client/${name}:outputs.waiting.value`)) !== false) throw new F1Error("conflict", `"${name}" has not been approved yet`);
+    if ((await outputsOf(name)).waiting?.value !== false) throw new F1Error("conflict", `"${name}" has not been approved yet`);
   }
 
   const calls: OwnCalls = {
@@ -118,7 +156,7 @@ export function createClients<Connection>({ coreDb, approveAll, set, patch, welc
       async carryOut(name, { administrator = false }) {
         refusePlugin(name);
         const client = connected.get(name);
-        if (!client?.isWaiting) throw new F1Error("conflict", `"${name}" does not wait for approval`);
+        if (client?.whyWaiting !== "new") throw new F1Error("conflict", `"${name}" does not wait for approval`);
         await approve(client, administrator as boolean);
       },
     },
@@ -129,18 +167,49 @@ export function createClients<Connection>({ coreDb, approveAll, set, patch, welc
       },
       async carryOut(name, { value }) {
         await requireApproved(name);
-        if (!value && (await isLastAdministrator(name))) {
-          throw new F1Error("conflict", `"${name}" is the last administrator. Make another client an administrator first`);
-        }
+        if (!value) await requireAnotherAdministrator(name);
         await patch(`client/${name}`, { outputs: { administrator: { value } } });
+      },
+    },
+    setDisabled: {
+      definition: {
+        description: "Shuts the client out until it is enabled again. It keeps its approval",
+        arguments: { value: { valueType: "boolean@1" } },
+      },
+      async carryOut(name, { value }) {
+        await requireApproved(name);
+        if (((await outputsOf(name)).disabled?.value === true) === value) return;
+        if (value) await requireAnotherAdministrator(name);
+        await patch(`client/${name}`, { outputs: { disabled: { value } } });
+        const client = connected.get(name);
+        if (!client) return;
+        if (!value) return letIn(client);
+        return async () => {
+          for (const connection of [...client.connections]) await disconnect(connection);
+        };
+      },
+    },
+    withdraw: {
+      definition: { description: "Forgets the client, which must then ask for approval as a new one. It must be disabled first" },
+      async carryOut(name) {
+        refusePlugin(name);
+        if ((await outputsOf(name)).disabled?.value !== true) throw new F1Error("conflict", `"${name}" can be withdrawn only when it is disabled`);
+        await coreDb.savePrivate(secretOf(name), null);
+        await patch(`client/${name}`, null);
+        await removeObjects(name);
+        // Its connections wait already, so they can go on waiting for something else.
+        const client = connected.get(name);
+        if (!client) return;
+        client.whyWaiting = "new";
+        await describeNew(client);
+        for (const connection of client.connections) mustWait(connection);
       },
     },
   };
 
   async function approvedHash(name: string): Promise<string | undefined> {
     if (plugins.has(name)) return plugins.get(name)!.secretHash;
-    const isApproved = (await coreDb.get(`client/${name}:outputs.waiting.value`)) === false;
-    return isApproved ? ((await coreDb.getPrivate(secretOf(name))) as string | undefined) : undefined;
+    return (await outputsOf(name)).waiting?.value === false ? ((await coreDb.getPrivate(secretOf(name))) as string | undefined) : undefined;
   }
 
   return {
@@ -148,7 +217,8 @@ export function createClients<Connection>({ coreDb, approveAll, set, patch, welc
       await set("type/client@1", { ...clientType, definition: { ...clientType.definition, calls: definitionOf(calls) } });
       // The numbers are from when F1 was last running, and it may have been an older version with other calls.
       for (const id of Object.keys((await coreDb.get(queryId({ type: "client@1" }))) as Record<string, LiveObject>)) {
-        await patch(id, { calls: callsOn(calls), outputs: { connections: { value: 0 } } });
+        const { disabled } = await outputsOf(id.slice("client/".length));
+        await patch(id, { calls: callsOn(calls), outputs: { connections: { value: 0 }, disabled: { value: disabled?.value === true } } });
       }
     },
 
@@ -166,23 +236,24 @@ export function createClients<Connection>({ coreDb, approveAll, set, patch, welc
       }
 
       const client = connected.getOrInsertComputed(name, () => {
-        return { name, secretHash, isWaiting: !approveAll && approved === undefined, connections: new Set() };
+        return { name, secretHash, introduction: {}, whyWaiting: undefined, connections: new Set() };
       });
+      // The other connections of a client that waits already wait for the same.
+      if (client.connections.size === 0) {
+        const isNew = !approveAll && approved === undefined;
+        client.whyWaiting = isNew ? "new" : (await outputsOf(name)).disabled?.value === true ? "disabled" : undefined;
+      }
+      client.introduction = { description, code };
       client.connections.add(connection);
       clientOf.set(connection, client);
-      await describe(name, {
-        ...(description !== undefined && { description }),
-        outputs: {
-          connections: { value: client.connections.size },
-          ...(client.isWaiting && { waiting: { value: true }, ...(code !== undefined && { code: { value: code } }) }),
-        },
-      });
-      if (client.isWaiting) return;
+      if (client.whyWaiting === "new") return describeNew(client);
+      await describe(name, { ...(description !== undefined && { description }), outputs: { connections: { value: client.connections.size } } });
+      if (client.whyWaiting) return;
       welcome(connection, name);
       plugins.get(name)?.onConnections?.(client.connections.size);
     },
 
-    isWaiting: (connection) => clientOf.get(connection)?.isWaiting ?? false,
+    whyWaiting: (connection) => clientOf.get(connection)?.whyWaiting,
 
     async enterAdministratorCode(connection, code) {
       const client = clientOf.get(connection)!;
@@ -202,7 +273,7 @@ export function createClients<Connection>({ coreDb, approveAll, set, patch, welc
       client.connections.delete(connection);
       if (client.connections.size === 0) connected.delete(client.name);
       // A client that gives up is forgotten, so that it does not keep its name from others.
-      if (client.isWaiting && client.connections.size === 0) await patch(`client/${client.name}`, null);
+      if (client.whyWaiting === "new" && client.connections.size === 0) await patch(`client/${client.name}`, null);
       else await describe(client.name, { outputs: { connections: { value: client.connections.size } } });
       plugins.get(client.name)?.onConnections?.(client.connections.size);
     },

@@ -15,10 +15,10 @@ function show(app: App) {
   app.mount(place);
 }
 
-/** Can also happen later, if F1 comes back and no longer knows this browser. */
-function showWaitingScreen(code: string, enterAdministratorCode: EnterAdministratorCode) {
+/** Can also happen later, if F1 comes back and no longer knows this browser, or if an administrator disables it. */
+function showWaitingScreen(code: string, enterAdministratorCode: EnterAdministratorCode, isDisabled: boolean) {
   isWaiting = true;
-  show(createApp(WaitingScreen, { code, enterAdministratorCode }));
+  show(createApp(WaitingScreen, { code, enterAdministratorCode, isDisabled }));
 }
 
 function showLamps(f1: Client) {

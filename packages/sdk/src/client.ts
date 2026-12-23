@@ -19,8 +19,11 @@ export interface ConnectOptions extends ClientSettings {
    * Called if the client is new and has to be approved. `code` is to be shown to the user, who then
    * recognises the client. A page calls `enterAdministratorCode` with what the user enters. Without this
    * function, the code is written to the console.
+   *
+   * It is also called when an administrator has disabled the client, now or earlier, with `true` for `isDisabled`. Nobody
+   * is then asked for an approval. The client goes on by itself when it is enabled.
    */
-  onWaiting?(code: string, enterAdministratorCode: EnterAdministratorCode): void;
+  onWaiting?(code: string, enterAdministratorCode: EnterAdministratorCode, isDisabled: boolean): void;
 }
 
 /**
@@ -35,7 +38,7 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
   const connectionListeners = new Set<{ listener: (state: ConnectionState) => void }>();
   const owned = createOwnedObjects((id, data) => connection.send({ op: "patch", address: id, data }));
   const connection = await openConnection(settings, {
-    onWaiting: (enterAdministratorCode) => onWaiting(settings.code, enterAdministratorCode),
+    onWaiting: (enterAdministratorCode, isDisabled) => onWaiting(settings.code, enterAdministratorCode, isDisabled),
     onPatch: (id, data) => subscriptions.receivePatch(id, data),
     onRequest(id, data) {
       const inputs = readPath(data, ["inputs"]);
@@ -186,6 +189,7 @@ function addListener<Listener>(listeners: Set<{ listener: Listener }>, listener:
   return () => listeners.delete(entry);
 }
 
-function writeCode(code: string): void {
+function writeCode(code: string, _: EnterAdministratorCode, isDisabled: boolean): void {
+  if (isDisabled) return console.log("This client is disabled in Framework1. It goes on when an administrator enables it");
   console.log(`Waiting to be approved in Framework1. The code is ${code}`);
 }

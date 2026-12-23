@@ -11,6 +11,7 @@ import {
   ownerOf,
   parseAddress,
   protocolVersions,
+  queryId,
   readPath,
   type ClientMessage,
   type CloseReason,
@@ -131,6 +132,19 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
       socket.data.name = name;
       send(socket, { op: "welcome", protocol: socket.data.protocol, time: Date.now() });
     },
+    mustWait: sendWaiting,
+    async disconnect(socket) {
+      // Without the message `close`, which would tell the client not to connect again.
+      socket.data.isEnded = true;
+      socket.close();
+      // Now, and not when the socket has closed, so that a new connection cannot be mistaken for a part of the old.
+      await removeClient(socket);
+    },
+    async removeObjects(name) {
+      for (const id of Object.keys((await coreDb.get(queryId({ owner: name }))) as object)) {
+        await applied(id, await coreDb.patch({ id, data: null, from: name }));
+      }
+    },
   });
 
   // Messages from all clients are handled one at a time. A subscriber then never misses a change
@@ -218,7 +232,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
   async function greet(socket: Socket, received: unknown) {
     try {
       const message = readMessage(received);
-      if (clients.isWaiting(socket)) return await receiveWhileWaiting(socket, message);
+      if (clients.whyWaiting(socket)) return await receiveWhileWaiting(socket, message);
       if (message.op !== "hello") throw new F1Error("invalid", "A client must say hello first");
       const common = protocolVersions.filter((version) => message.protocol.includes(version));
       if (common.length === 0) {
@@ -228,21 +242,28 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
       }
       socket.data.protocol = Math.max(...common);
       await clients.greet(socket, message);
-      if (!clients.isWaiting(socket)) return;
-      send(socket, { op: "waiting" });
+      if (!clients.whyWaiting(socket)) return;
+      sendWaiting(socket);
       if (message.adminCode !== undefined) await clients.enterAdministratorCode(socket, message.adminCode);
     } catch (error) {
       sendError(socket, received, error);
-      if (clients.isWaiting(socket)) return;
+      if (clients.whyWaiting(socket)) return;
       end(socket, error instanceof F1Error && error.code === "not-allowed" ? "name-taken" : "invalid-hello");
     }
   }
 
   async function receiveWhileWaiting(socket: Socket, message: ClientMessage) {
     if (message.op === "ping") return send(socket, { op: "reply", request: message.request, data: null });
-    if (message.op !== "hello") throw new F1Error("not-allowed", "The client can do nothing until a user has approved it");
-    if (message.adminCode === undefined) throw new F1Error("invalid", "The client is already waiting for approval");
+    if (message.op !== "hello") {
+      const isDisabled = clients.whyWaiting(socket) === "disabled";
+      throw new F1Error("not-allowed", isDisabled ? "The client is disabled, and can do nothing" : "The client can do nothing until a user has approved it");
+    }
+    if (message.adminCode === undefined) throw new F1Error("invalid", "The client is already waiting");
     await clients.enterAdministratorCode(socket, message.adminCode);
+  }
+
+  function sendWaiting(socket: Socket) {
+    send(socket, clients.whyWaiting(socket) === "disabled" ? { op: "waiting", disabled: true } : { op: "waiting" });
   }
 
   function end(socket: Socket, reason: CloseReason) {
@@ -321,8 +342,9 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     if (!object) throw new F1Error("not-found", `"${id}" does not exist`);
     const name = callIn(path)!;
     if (ownerOf(id) === frameworkName) {
-      await answerOwnCall({ client: clients.calls }, id, name, data, await clients.isAdministrator(client));
-      return send(caller, { op: "reply", request, data: null });
+      const afterwards = await answerOwnCall({ client: clients.calls }, id, name, data, await clients.isAdministrator(client));
+      send(caller, { op: "reply", request, data: null });
+      return afterwards?.();
     }
     const owner = ownerRequests.ownerOf(id);
     if (!owner) throw new F1Error("offline", `"${ownerOf(id)}" is not connected`);

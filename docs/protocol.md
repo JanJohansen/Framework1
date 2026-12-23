@@ -131,7 +131,8 @@ It also has four calls, so the admin plugin needs nothing special in the core:
 
 Disabling shuts a client out for a while, and withdrawing forgets it. A client must be disabled before it can be withdrawn, because withdrawing cannot be undone.
 
-- **Both end the connections of the client** without the message `close`, so its SDK connects again by itself. A disabled client then waits. A withdrawn one is new, and waits for approval with its code.
+- **Disabling ends the connections of the client** without the message `close`, so its SDK connects again by itself, and then waits. An administrator that disables itself gets the answer first.
+- **A withdrawn client is new**, and waits for approval with its code. Its connections are waiting already, so they stay open, and the hub sends `waiting` again without `disabled`.
 - **`waiting` has the field `disabled: true`** when that is the reason. The hub sends `welcome` on the same connection as soon as the client is enabled, so nothing has to be done on the device.
 - **A disabled client is not among those that wait for approval**, and `waiting` on its object stays `false`.
 - **The administrator code also enables a disabled client**, since it is the way back in.

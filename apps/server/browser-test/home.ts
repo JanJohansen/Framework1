@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createAdministratorCode, type InstalledPlugin } from "@f1/core";
+import { connect, type Client } from "@f1/sdk";
 import { startFakeHomeAssistant, type FakeHomeAssistant } from "@f1/home-assistant/fake-home-assistant";
 import { buildPageIfNeeded } from "@f1/web";
 import { openCoreDb } from "../src/data-folder.ts";
@@ -21,6 +22,8 @@ export interface TestHome {
   openPage(): Promise<Page>;
   /** Does the same, and enters an administrator code. */
   openAsAdministrator(): Promise<Page>;
+  /** A client without a page that is an administrator, for what a test needs done from somewhere else. */
+  connectAdministrator(): Promise<Client>;
   /** What the command on the computer of the server prints. */
   createAdministratorCode(): Promise<string>;
   /** Stops F1 and starts it again at the same address. `whileAway` runs in between. */
@@ -90,6 +93,10 @@ export async function startTestHome({ plugins = [] }: TestHomeOptions = {}): Pro
       await page.click("button", "Approve");
       await page.waitUntilGone("h1", "Waiting for approval");
       return page;
+    },
+    connectAdministrator() {
+      const url = address.replace("http", "ws");
+      return connect({ url, name: "test-administrator", secret: "made-up", onWaiting: async (_, enter) => enter(await newCode()) });
     },
     async restart(whileAway) {
       await server.stop();

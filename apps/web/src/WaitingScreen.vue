@@ -2,11 +2,18 @@
 import { ref } from "vue";
 import type { EnterAdministratorCode } from "@f1/sdk";
 
-const { code, enterAdministratorCode } = defineProps<{ code: string; enterAdministratorCode: EnterAdministratorCode }>();
+/** `isDisabled` when an administrator has shut this browser out. Otherwise it is new. */
+const { code, enterAdministratorCode, isDisabled } = defineProps<{
+  code: string;
+  enterAdministratorCode: EnterAdministratorCode;
+  isDisabled: boolean;
+}>();
 
 const entered = ref("");
 const problem = ref("");
 const isChecking = ref(false);
+/** A disabled browser normally only has to wait, and then the field would be confusing. */
+const asksForCode = ref(!isDisabled);
 
 /** When the code is right, the page replaces this screen by itself. */
 async function send() {
@@ -24,16 +31,25 @@ async function send() {
 
 <template>
   <main class="waiting">
-    <h1>Waiting for approval</h1>
-    <p>This browser has not used Framework1 before. Its code is</p>
-    <p class="code">{{ code }}</p>
-    <p>To approve it, run this command on the computer where Framework1 runs, in the folder of Framework1:</p>
-    <p><code>bun run administrator-code</code></p>
-    <form @submit.prevent="send">
-      <label for="administrator-code">Enter the administrator code that it prints</label>
-      <input id="administrator-code" v-model="entered" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" />
-      <button :disabled="isChecking">Approve</button>
-      <p v-if="problem" class="error" role="alert">{{ problem }}</p>
-    </form>
+    <template v-if="isDisabled">
+      <h1>This browser is disabled</h1>
+      <p>An administrator has disabled it. The page goes on by itself when it is enabled again.</p>
+      <button v-if="!asksForCode" type="button" @click="asksForCode = true">Use an administrator code</button>
+    </template>
+    <template v-else>
+      <h1>Waiting for approval</h1>
+      <p>This browser has not used Framework1 before. Its code is</p>
+      <p class="code">{{ code }}</p>
+    </template>
+    <template v-if="asksForCode">
+      <p>To {{ isDisabled ? "enable" : "approve" }} it, run this command on the computer where Framework1 runs, in the folder of Framework1:</p>
+      <p><code>bun run administrator-code</code></p>
+      <form @submit.prevent="send">
+        <label for="administrator-code">Enter the administrator code that it prints</label>
+        <input id="administrator-code" v-model="entered" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" />
+        <button :disabled="isChecking">{{ isDisabled ? "Enable" : "Approve" }}</button>
+        <p v-if="problem" class="error" role="alert">{{ problem }}</p>
+      </form>
+    </template>
   </main>
 </template>

@@ -37,7 +37,8 @@ export type Reply = { op: "reply"; request: number; data: unknown } | { op: "rep
 export type CloseReason = "no-common-version" | "invalid-hello" | "name-taken" | "replaced";
 
 export type HubMessage =
-  | { op: "waiting" }
+  /** The client can do nothing until an administrator has approved it, or has enabled it again if it is disabled. */
+  | { op: "waiting"; disabled?: true }
   | { op: "welcome"; protocol: number; time: number }
   | Reply
   | { op: "subscribe"; request: number; address: string }

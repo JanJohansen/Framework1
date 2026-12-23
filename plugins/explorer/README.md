@@ -1,7 +1,8 @@
 # PROTOTYPE: the architecture view
 
 Throwaway code. Never merge this branch. It answers one question: **how should the architecture view of the Explorer look?**
-There are three versions in the real main frame, with `?variant=A`, `B` or `C`: a star, from left to right, and cards below a bar.
+There are four versions in the real main frame, with `?variant=A`, `B`, `C` or `D`: a star, from left to right, cards below a bar, and who uses what.
+The owner liked C best of the first three. D came after that, since the owner wants to see how the programs use the objects of each other.
 
 ```
 bun install

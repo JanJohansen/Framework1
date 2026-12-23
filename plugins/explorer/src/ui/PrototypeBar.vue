@@ -3,9 +3,9 @@
 import { onUnmounted } from "vue";
 import { isLarge } from "./made-up.ts";
 const variant = defineModel<string>({ required: true });
-const names: Record<string, string> = { A: "Star", B: "From left to right", C: "Cards below a bar" };
+const names: Record<string, string> = { A: "Star", B: "From left to right", C: "Cards below a bar", D: "Who uses what" };
 function flip(step: number) {
-  variant.value = "ABC"[("ABC".indexOf(variant.value) + step + 3) % 3]!;
+  variant.value = "ABCD"[("ABCD".indexOf(variant.value) + step + 4) % 4]!;
   const url = new URL(location.href);
   url.searchParams.set("variant", variant.value);
   history.replaceState(history.state, "", url);

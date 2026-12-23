@@ -47,8 +47,51 @@ async function tryVariant(variant: string) {
   check(`${variant}: nothing in the console`, page.problems.length === 0, page.problems.slice(0, 3).join("\n"));
 }
 
+async function tryConnections() {
+  const page = await browser.openPage(`${address}/?variant=D#/explorer`);
+  const overlapping = () => page.evaluate(`(() => { const boxes = [...document.querySelectorAll(".box")].map((one) => one.getBoundingClientRect()); return boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)).length; })()`);
+  /** How many lines go through a box other than the two that they connect. */
+  const hidden = () => page.evaluate(`(() => { const origin = document.querySelector(".canvas").getBoundingClientRect(); const boxes = [...document.querySelectorAll(".box")].map((one) => one.getBoundingClientRect());
+    return [...document.querySelectorAll("path.line")].filter((line) => { const all = line.getTotalLength(); for (let at = 3; at < all - 3; at += 4) { const { x, y } = line.getPointAtLength(at); if (boxes.some((b) => x + origin.x > b.left + 2 && x + origin.x < b.right - 2 && y + origin.y > b.top + 1 && y + origin.y < b.bottom - 1)) return true; } return false; }).length; })()`);
+  const picture = async (name: string) => { await Bun.sleep(400); await page.savePicture(`${pictures}/D-${name}.png`); };
+  try {
+    await page.waitFor(".box", "Home Assistant");
+    await picture("1-all");
+    await page.click(".box .name", "Flows");
+    await page.waitFor("aside.right", "client/flow");
+    check("D: the lines of others are dimmed", (await page.evaluate(`document.querySelectorAll("g.dim").length`)) > 0);
+    await picture("2-program");
+    await page.evaluate(`document.querySelector("svg g:last-child").dispatchEvent(new MouseEvent("click", { bubbles: true }))`);
+    await page.waitFor("aside.right p", "uses");
+    await picture("3-line");
+    await page.click("aside.left button", "All programs");
+    await page.click(".all");
+    await page.waitFor(".box li", "Night script");
+    await picture("4-inside");
+    check("D: nothing lies on top of each other when all is open", (await overlapping()) === 0);
+    check("D: no line runs behind a program", (await hidden()) === 0, await hidden());
+    await page.click("aside.left button", "Reading lamp");
+    await picture("5-object");
+    await page.click("aside.left button", "All programs");
+    await page.click(".prototype-bar label");
+    await page.waitFor(".box", "Attic plugin");
+    await picture("6-many-inside");
+    await page.click(".all");
+    await picture("7-many");
+    check("D: no line runs behind a program with 24 of them", (await hidden()) === 0, await hidden());
+    check("D: nor with 24 programs", (await overlapping()) === 0);
+    await page.click(".prototype-bar label");
+    await page.resize(390, 780);
+    await picture("8-phone");
+    check("D: the page is not wider than a phone", (await page.evaluate("document.documentElement.scrollWidth")) <= 390);
+  } catch (error) {
+    check("D: could be used", false, (error as Error).message.slice(0, 1500));
+  }
+  check("D: nothing in the console", page.problems.length === 0, page.problems.slice(0, 3).join("\n"));
+}
+
 try {
-  await Promise.all(["A", "B", "C"].map(tryVariant));
+  await Promise.all([...["A", "B", "C"].map(tryVariant), tryConnections()]);
 } finally {
   await browser.close();
   await stop();

@@ -1,4 +1,5 @@
 import type { RequestedPart } from "./used-by.ts";
+import type { TrafficRates } from "./traffic.ts";
 
 const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
@@ -22,6 +23,8 @@ export interface ClientFacts {
   readonly disabled?: boolean;
   readonly subscriptions: readonly string[];
   readonly requests: readonly RequestedPart[];
+  /** The traffic per second that F1 sends for the client, when it has sent one. */
+  readonly traffic?: TrafficRates;
 }
 
 /** What the page knows of one installed plugin, from its object. */
@@ -51,6 +54,8 @@ export interface Program {
   readonly ownedCount: number;
   readonly subscriptions: readonly string[];
   readonly requests: readonly RequestedPart[];
+  /** The traffic per second, when the program is connected and F1 has sent a rate. */
+  readonly traffic?: TrafficRates;
 }
 
 /** The cards in their three groups, sorted by name. `hiddenCount` is how many are not connected and hidden by the switch. */
@@ -118,6 +123,7 @@ function programOf(client: ClientFacts, plugin: PluginFacts | undefined, kind: P
     ownedCount,
     subscriptions: isConnected ? client.subscriptions : [],
     requests: isConnected ? client.requests : [],
+    traffic: isConnected ? client.traffic : undefined,
   };
 }
 

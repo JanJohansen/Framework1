@@ -48,7 +48,11 @@ interface WaitingEvents {
   lost: number;
 }
 
-export function createOutbox(socket: OutboxSocket): Outbox {
+/**
+ * `onWritten` is told the length of each message as it is written to the socket, which is what the traffic of a client counts. A
+ * message that waits in the outbox is counted only when it is written, so a slow client shows what it was really sent.
+ */
+export function createOutbox(socket: OutboxSocket, onWritten?: (bytes: number) => void): Outbox {
   /** In the order it will be sent. Empty as long as the client reads fast enough. */
   const queue = new Set<Waiting>();
   /** The patches that a later one can be combined with, by the ID of the object. */
@@ -59,7 +63,9 @@ export function createOutbox(socket: OutboxSocket): Outbox {
   let mustWait = false;
 
   function sendNow(message: HubMessage) {
-    const result = socket.send(JSON.stringify(message));
+    const text = JSON.stringify(message);
+    const result = socket.send(text);
+    onWritten?.(text.length);
     if (result === nowWaiting) mustWait = true;
     // This only happens when the connection has ended. If it has not, the client must not go on without knowing.
     if (result === dropped) socket.terminate();

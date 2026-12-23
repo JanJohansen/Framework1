@@ -100,7 +100,7 @@ const ownedCountOf = computed(() => {
   return (name: string) => counts.get(name) ?? 0;
 });
 const showsDisconnected = ref(false);
-const { groups: programGroups } = usePrograms(computed(() => part.value === "programs"), showsDisconnected, ownedCountOf);
+const { groups: programGroups, history: trafficHistory } = usePrograms(computed(() => part.value === "programs"), showsDisconnected, ownedCountOf);
 const selectedProgram = computed<Program | undefined>(() => {
   const { plugins, browsers, devices } = programGroups.value;
   return [...plugins, ...browsers, ...devices].find(({ id }) => id === location.value.selection);
@@ -134,6 +134,7 @@ const selectedProgram = computed<Program | undefined>(() => {
         :selected="location.selection"
         :shows-disconnected="showsDisconnected"
         :object-count="rows.length"
+        :history="trafficHistory"
         @select="selectProgram"
         @update:shows-disconnected="showsDisconnected = $event"
       />

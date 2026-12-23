@@ -88,3 +88,14 @@ test("a card counts the objects its program owns, and its subscriptions and requ
     }),
   ]);
 });
+
+test("a connected program has the traffic per second that F1 sends it, and a program that is not connected has none", () => {
+  const traffic = { from: { messages: 1, bytes: 20 }, to: { messages: 3, bytes: 90 } };
+  const groups = programsOf(
+    [client("client/tablet", { traffic }), client("client/old", { connections: 0, traffic })],
+    [],
+    none,
+    true,
+  );
+  expect(groups.devices).toEqual([expect.objectContaining({ id: "client/old", traffic: undefined }), expect.objectContaining({ id: "client/tablet", traffic })]);
+});

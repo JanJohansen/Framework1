@@ -30,6 +30,7 @@ import { createOwnerRequests } from "./owner-requests.ts";
 import { answerOwnCall, type OwnCalls } from "./own-calls.ts";
 import { createOwnOnDemand } from "./own-on-demand.ts";
 import { createRequestLog } from "./request-log.ts";
+import { createTrafficCounter } from "./traffic.ts";
 import { createPendingCalls } from "./pending-calls.ts";
 import { readMessage } from "./read-message.ts";
 import { createSubscriptions } from "./subscriptions.ts";
@@ -134,12 +135,19 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
       client: {
         _subscriptions: (id) => addressesOfClient(clientNameOf(id)),
         _requests: (id) => requestLog.of(clientNameOf(id)),
+        // Nothing for a client that is not connected, and the first rate only a second after somebody starts to follow it.
+        _traffic: (id) => (isConnected(clientNameOf(id)) ? (traffic.perSecond(clientNameOf(id)) ?? null) : null),
       },
     },
     publish: (id, output, value) => subscriptions.distributeOnDemand(id, output, value, sendPatch(id)),
+    // Counting costs something, so it runs only while somebody follows the traffic of the client.
+    started: (id, output) => output === "_traffic" && traffic.start(clientNameOf(id)),
+    stopped: (id, output) => output === "_traffic" && traffic.stop(clientNameOf(id)),
   });
   /** The inputs and calls that each client has used. They are noted all the time, also while nobody looks. */
   const requestLog = createRequestLog();
+  /** The messages and bytes of each client, while somebody follows it. */
+  const traffic = createTrafficCounter();
   const pendingCalls = createPendingCalls<Socket>();
   let lastRequest = 0;
   /** One series for everything that owners are asked, since they answer all of it with the same kind of reply. */
@@ -201,7 +209,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
       idleTimeout: 0,
       open(socket) {
         sockets.add(socket);
-        socket.data.outbox = createOutbox(socket);
+        socket.data.outbox = createOutbox(socket, (bytes) => socket.data.name !== undefined && traffic.count(socket.data.name, "to", bytes));
       },
       drain(socket) {
         // It has read a lot, even if it has not come to the ping yet.
@@ -213,6 +221,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
       },
       message(socket, text) {
         // Not a sign that it reads. One that only sends would otherwise get replies without end.
+        if (socket.data.name !== undefined) traffic.count(socket.data.name, "from", String(text).length);
         inOrder(() => receive(socket, String(text)));
       },
       close(socket) {
@@ -465,6 +474,11 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
   async function reviewNeeds(id: string) {
     if (!isQueryId(id)) return reviewOwnerRequests(id);
     await (subscriptions.has(id) ? coreDb.openQuery(id) : coreDb.closeQuery(id));
+  }
+
+  /** Whether a connection of this client has been welcomed. */
+  function isConnected(name: string): boolean {
+    return [...sockets].some((socket) => socket.data.name === name);
   }
 
   /** The addresses that the connections of a client subscribe to, sorted. Nothing while it is not connected. */

@@ -27,6 +27,10 @@ export interface OwnOnDemandOptions {
   publish(id: string, output: string, value: PlainRecord): void;
   /** The time between two computations, which is also the least time between two values that are sent. */
   everyMs?: number;
+  /** Called when somebody starts to follow an output that F1 computes, before its first value. Used to start counting what it needs. */
+  started?(id: string, output: string): void;
+  /** Called when nobody follows the output any longer. */
+  stopped?(id: string, output: string): void;
 }
 
 interface Computing {
@@ -38,7 +42,7 @@ interface Computing {
 }
 
 /** Creates the computing of F1's own on-demand outputs. Nothing runs until something is wanted. */
-export function createOwnOnDemand({ computations, publish, everyMs = 1000 }: OwnOnDemandOptions): OwnOnDemand {
+export function createOwnOnDemand({ computations, publish, everyMs = 1000, started, stopped }: OwnOnDemandOptions): OwnOnDemand {
   /** What is computed now, by the ID of the object and then by the output. */
   const computing = new Map<string, Map<string, Computing>>();
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -77,11 +81,15 @@ export function createOwnOnDemand({ computations, publish, everyMs = 1000 }: Own
     review(id, wanted) {
       const outputs = computing.get(id) ?? new Map<string, Computing>();
       for (const output of [...outputs.keys()]) {
-        if (!wanted.has(output)) outputs.delete(output);
+        if (wanted.has(output)) continue;
+        outputs.delete(output);
+        stopped?.(id, output);
       }
       for (const output of wanted) {
         const compute = computationOf(computations, id, output);
-        if (compute !== undefined && !outputs.has(output)) outputs.set(output, computeAgain(id, undefined, compute));
+        if (compute === undefined || outputs.has(output)) continue;
+        started?.(id, output);
+        outputs.set(output, computeAgain(id, undefined, compute));
       }
       if (outputs.size > 0) computing.set(id, outputs);
       else computing.delete(id);

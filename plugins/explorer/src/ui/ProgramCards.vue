@@ -5,13 +5,26 @@
  * selects it, and the right panel then shows it. Nothing here can be changed.
  */
 import type { Program, ProgramGroups } from "./programs.ts";
+import { graphPoints, summaryOf } from "./traffic.ts";
+import type { TrafficHistory } from "./use-programs.ts";
 
-const { groups, selected, showsDisconnected, objectCount } = defineProps<{
+const { groups, selected, showsDisconnected, objectCount, history } = defineProps<{
   groups: ProgramGroups;
   selected?: string;
   showsDisconnected: boolean;
   objectCount: number;
+  /** The last seconds of traffic of each program, by its ID, for the graph on its card. */
+  history: TrafficHistory;
 }>();
+
+/** The size of the graph on a card, in the units of its SVG. */
+const graphWidth = 160;
+const graphHeight = 28;
+
+/** The graph of a card, as the points of its line. */
+function graphOf(program: Program): string {
+  return graphPoints(history[program.id] ?? [], graphWidth, graphHeight);
+}
 const emit = defineEmits<{ select: [id: string]; "update:showsDisconnected": [value: boolean] }>();
 
 const sections = [
@@ -57,6 +70,17 @@ function stateOf(program: Program): string {
               {{ program.ownedCount }} {{ program.ownedCount === 1 ? "object" : "objects" }} owned,
               {{ program.subscriptions.length }} {{ program.subscriptions.length === 1 ? "subscription" : "subscriptions" }}
             </span>
+            <span v-if="program.traffic" class="traffic">{{ summaryOf(program.traffic) }}</span>
+            <svg
+              v-if="program.traffic"
+              class="graph"
+              :viewBox="`0 0 ${graphWidth} ${graphHeight}`"
+              role="img"
+              aria-label="Traffic of the last seconds"
+              preserveAspectRatio="none"
+            >
+              <polyline :points="graphOf(program)" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+            </svg>
             <span v-for="error in program.errors" :key="error" class="error">{{ error }}</span>
           </button>
         </li>
@@ -129,8 +153,14 @@ ul {
 
 .state,
 .numbers,
+.traffic,
 .hidden-count,
 .none {
   color: var(--f1-quiet);
+}
+
+.graph {
+  block-size: 2rem;
+  inline-size: 100%;
 }
 </style>

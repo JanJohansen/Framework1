@@ -95,12 +95,23 @@ const clientType = {
         valueType: { type: "list@1", items: { type: "record@1", fields: { address: "string@1", ts: "number@1" } } },
         description: "The inputs and calls that the client has used, each with its address and when it last did. Not the values",
       },
+      _traffic: {
+        portType: "state",
+        valueType: {
+          type: "record@1",
+          fields: {
+            from: { type: "record@1", fields: { messages: "number@1", bytes: "number@1" } },
+            to: { type: "record@1", fields: { messages: "number@1", bytes: "number@1" } },
+          },
+        },
+        description: "Messages and bytes per second, from the client and to it. Counted only while somebody follows it",
+      },
     },
   },
 };
 
 /** The debug outputs that F1 computes for each client. They are on demand: F1 computes them while somebody follows them, and does not keep them. */
-const onDemandOutputs = { _subscriptions: { onDemand: true }, _requests: { onDemand: true } };
+const onDemandOutputs = { _subscriptions: { onDemand: true }, _requests: { onDemand: true }, _traffic: { onDemand: true } };
 
 const newClient = {
   type: ["client@1"],

@@ -1,0 +1,1 @@
+{"name":"@proto/flow-sdk","version":"0.0.0","exports":{".":"./index.ts"},"dependencies":{"@proto/sdk":"workspace:*"}}

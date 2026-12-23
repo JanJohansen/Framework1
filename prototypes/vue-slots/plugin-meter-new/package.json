@@ -1,0 +1,1 @@
+{"name":"plugin-meter-new","version":"0.0.0","dependencies":{"@proto/flow-sdk":"workspace:*","@proto/property-editor-sdk":"workspace:*"},"devDependencies":{"vue":"3.6.0-rc.20","vite":"8.4.5","@vitejs/plugin-vue":"6.1.2"}}

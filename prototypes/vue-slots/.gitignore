@@ -1,0 +1,6 @@
+node_modules
+dist
+profile*
+results*.json
+dev.*g
+dev.err

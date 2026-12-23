@@ -48,6 +48,10 @@ export async function connect({ url, name }: ConnectOptions): Promise<Client> {
   const subscriptions = createSubscriptions({
     requestSubscribe: (address, handler) => connection.request({ op: "subscribe", address }, handler),
     sendUnsubscribe: (address) => connection.send({ op: "unsubscribe", address }),
+    reportRefused(address, error) {
+      // The end of the connection is not about this subscription.
+      if (error.code !== "offline") reportError(error, { about: "subscribe", address });
+    },
   });
 
   function reportError(error: F1Error, source: ErrorSource) {

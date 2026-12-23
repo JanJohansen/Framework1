@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { startTestHub, type TestHub } from "@f1/test-hub";
-import type { Client } from "@f1/sdk";
-import { settle } from "./helpers.ts";
+import { F1Error, type Client } from "@f1/sdk";
+import { expectError, settle } from "./helpers.ts";
 
 let hub: TestHub;
 let plugin: Client;
@@ -157,4 +157,15 @@ test("a cancelled subscription hears nothing more, while another to the same add
   const again = browser.subscribe("hue/lamp-3:outputs.on.value");
   await again.ready;
   expect(again.data).toBe(3);
+});
+
+test("a subscription that is refused is reported, also when nobody waits for it", async () => {
+  const reported: unknown[] = [];
+  browser.onError((error, source) => reported.push([error.code, source]));
+
+  const subscription = browser.subscribe("IDX/type=lamp@1");
+  await settle(browser);
+  expect(reported).toEqual([["invalid", { about: "subscribe", address: "IDX/type=lamp@1" }]]);
+  await expectError(subscription.ready, "invalid");
+  expect(() => browser.subscribe("lamp-3")).toThrow(F1Error);
 });

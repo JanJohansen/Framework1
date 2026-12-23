@@ -1,4 +1,5 @@
 import { applyPatch, parseAddress, readPath, type F1Error } from "@f1/protocol";
+import type { ReplyHandler } from "./connection.ts";
 
 export interface Subscription<Data> {
   /** Always the latest. `undefined` until it has arrived, and while it does not exist. */
@@ -26,8 +27,9 @@ interface ObservedObject {
 }
 
 export interface SubscriptionHost {
-  requestSubscribe(address: string, handler: { resolve(data: unknown): void; reject(error: F1Error): void }): void;
+  requestSubscribe(address: string, handler: ReplyHandler): void;
   sendUnsubscribe(address: string): void;
+  reportRefused(address: string, error: F1Error): void;
 }
 
 export interface Subscriptions {
@@ -59,6 +61,8 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
       ready: Promise.withResolvers(),
       users: new Set(),
     };
+    // An author who does not wait for `ready` hears about errors in another way, so they are never unhandled.
+    shared.ready.promise.catch(() => {});
     object.shared.set(address, shared);
     host.requestSubscribe(address, {
       resolve(data) {
@@ -72,6 +76,7 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
       reject(error) {
         if (object.shared.get(address) === shared) forget(address, id);
         shared.ready.reject(error);
+        host.reportRefused(address, error);
       },
     });
     return shared;

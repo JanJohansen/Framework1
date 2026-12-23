@@ -8,7 +8,7 @@ The tickets of each step, with their status, are in the [work list](../work/READ
 
 **Step 5, part 1: the main frame and the admin plugin.** All 16 tickets are built.
 
-**Next:** the owner tries it. Two things are left before the part is finished: to switch a lamp in the new lamps view, and to approve a second device from the page. After that comes 5.2, the Explorer, which begins with a design and a spec.
+**Next:** the owner tries it. Two things are left before the part is finished: to switch a lamp in the new lamps view, and to approve a second device from the page. Meanwhile, the [design of the Explorer](explorer.md), part 5.2, has begun. Its first round of questions is answered. It is built when 5.1 is finished.
 
 The first browser is approved with the [administrator code](protocol.md#who-may-connect), and the others under Admin on the page.
 
@@ -50,7 +50,7 @@ The Explorer shows clients, plugins, objects and live subscriptions, and has an 
 The step is built in [four parts](main-frame.md#decided-by-the-owner), and the owner tries each one before the next starts:
 
 - **5.1 The [main frame](main-frame.md) and the admin plugin.** The owner approved the [spec](../work/5.1-main-frame-and-admin/spec.md) on 2026-12-23, and then its 16 tickets.
-- **5.2 The Explorer**, reading only, with the architecture view.
+- **5.2 The [Explorer](explorer.md)**, reading only, with the architecture view.
 - **5.3 The property editor**: configuration, tags, inputs and calls.
 - **5.4 Object UI from plugins.**
 

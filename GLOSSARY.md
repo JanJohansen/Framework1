@@ -167,6 +167,14 @@ _Avoid_: Shell, layout, workbench
 What a plugin shows in the main frame when its entry in the navigation column is selected.
 _Avoid_: Page, screen, tab
 
+**Explorer**:
+The plugin in which everything that exists in Framework1 can be found and looked at, and how it is connected.
+_Avoid_: Browser, inspector, object list
+
+**Architecture view**:
+The part of the Explorer that draws the running clients and the subscriptions between them.
+_Avoid_: Diagram, network map, topology
+
 **Property editor**:
 The part of the Explorer where the configuration of a live object is viewed and changed. The flow editor shows it too.
 _Avoid_: Property inspector, property panel

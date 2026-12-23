@@ -474,7 +474,7 @@ What must stay stable for this to work is therefore small: the protocol, the fra
 
 **From the project owner.** A plugin that lets a developer or an administrator browse every object in the Core DB, using the object UI of each. It is a tool for the whole system, not only for flows.
 
-**Proposed.** The [architecture view](#seeing-the-running-architecture) can be a part of it, since both show the objects that exist and how they are related.
+It has a [design document of its own](explorer.md). The [architecture view](#seeing-the-running-architecture) is a part of it, since both show the objects that exist and how they are related.
 
 ## Flows
 
@@ -522,7 +522,7 @@ What the drawings show:
 **Proposed.**
 
 - Clients, plugins and flows are announced as objects with their own types. The settings of a plugin are the configuration of its object, and are changed in the property editor like any other. The architecture view is then an ordinary client with no special access.
-- Subscriptions are **not** objects. Watching them would create more subscriptions, which would themselves have to be shown. The hub instead offers a call that lists them, and a counter of messages and bytes per connection.
+- Subscriptions are **not** objects. Watching them would create more subscriptions, which would themselves have to be shown. Agreed: each client object instead has two on-demand outputs for debugging, [`_subscriptions` and `_traffic`](explorer.md#subscriptions-and-traffic).
 
 ## Monorepo
 

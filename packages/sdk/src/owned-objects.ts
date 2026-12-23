@@ -1,11 +1,10 @@
 import { applyPatch, F1Error, isOlder, isRecord, outputIn, parseAddress, readPath, type PlainRecord } from "@f1/protocol";
-import type { InputListener } from "./define.ts";
+import type { ObjectDefinition, TypeReference } from "./define.ts";
+import { createOwnedInputs, type InputFunctions, type OwnedInputs } from "./owned-inputs.ts";
+import { isSameData } from "./same-data.ts";
 
 /** Starts producing the data of an output. What it returns stops it again. */
 export type WhileNeeded = () => (() => void) | void;
-
-/** A function for each input. What it accepts has been checked in the editor. */
-export type InputFunctions = Record<string, InputListener<never> | undefined>;
 
 /** What the SDK remembers about an object that this client has announced. */
 interface Owned {
@@ -13,6 +12,10 @@ interface Owned {
   latest: unknown;
   whileNeeded: Record<string, WhileNeeded | undefined>;
   onInput: InputFunctions;
+  /** The same as `described` was given, with all changes. */
+  described: Described;
+  /** Stays when the object is announced again. */
+  inputs: OwnedInputs;
   /** The outputs that the hub has asked for. */
   needed: Set<string>;
   /** Those of them whose production has started, each with what stops it. */
@@ -27,16 +30,19 @@ interface Owned {
  * nothing itself: everything an author writes goes through `announce` or `patch`, which return what is
  * left to send. `start` and `stop` are called when the hub asks for an output and cancels it, and
  * `carryOut` when somebody has asked for something.
+ *
+ * The exception is what the author does not write: when something that was asked for has failed, or no
+ * longer has, `sendErrors` is called with the output `error`. It has the texts of the author too.
  */
 export interface OwnedObjects {
   /** Gives each input that has been set to its function. An input that has been removed since is passed over. */
   carryOut(id: string, inputs: PlainRecord): void;
   /** What the hub already needs from an object with this ID is still needed when it is announced again. */
-  announce<Data extends object>(id: string, object: Data, functions: AuthorFunctions): Data;
+  announce<Data extends object>(id: string, object: Data, described: Described, functions: AuthorFunctions): Data;
   /** To be called after `announce`, when the author has got the object that `whileNeeded` may use. */
   startNeeded(id: string): void;
-  /** `undefined` when everything was held back. */
-  patch<Data extends object>(id: string, changes: Data): Data | undefined;
+  /** `described` has the types and the definition if they change. `undefined` when everything was held back. */
+  patch<Data extends object>(id: string, changes: Data, described: Described): Data | undefined;
   /** Remembered until `removalDone` is called, or the object is announced again. */
   remove(id: string): void;
   /** The IDs of the removed objects that F1 may still have. */
@@ -60,9 +66,21 @@ export interface AuthorFunctions {
   onInput: InputFunctions;
 }
 
-export function createOwnedObjects(): OwnedObjects {
+/** What says which values the ports have. In what is sent to F1, there are only names instead of definitions. */
+export interface Described {
+  type?: readonly TypeReference[];
+  definition?: ObjectDefinition | null;
+}
+
+export function createOwnedObjects(sendErrors: (id: string, data: object) => void): OwnedObjects {
   const objects = new Map<string, Owned>();
   const removals = new Set<string>();
+
+  function showProblems(id: string) {
+    const owned = objects.get(id);
+    // It can have been removed while something was still being done.
+    if (owned) sendErrors(id, { outputs: { error: errorsOf(owned) } });
+  }
 
   function startProducing(owned: Owned, output: string) {
     if (owned.running.has(output)) return;
@@ -103,7 +121,7 @@ export function createOwnedObjects(): OwnedObjects {
   }
 
   return {
-    announce(id, given, { whileNeeded, onInput }) {
+    announce(id, given, described, { whileNeeded, onInput }) {
       const names = Object.keys(onInput).filter((name) => onInput[name] !== undefined);
       const available = Object.fromEntries(names.map((name) => [name, {}]));
       const inputs = { ...available, ...("inputs" in given && isRecord(given.inputs) ? given.inputs : {}) };
@@ -111,32 +129,45 @@ export function createOwnedObjects(): OwnedObjects {
       const object = Object.keys(inputs).length > 0 ? { ...given, inputs } : given;
       const previous = objects.get(id);
       if (previous) stopProducing(previous);
-      const latest = withChanges(undefined, object);
-      const owned: Owned = { latest, whileNeeded, onInput, needed: previous?.needed ?? new Set(), running: new Map(), onDemand: new Map() };
+      const owned: Owned = {
+        latest: withChanges(undefined, object),
+        whileNeeded,
+        onInput,
+        described,
+        inputs: previous?.inputs ?? createOwnedInputs(() => showProblems(id)),
+        needed: previous?.needed ?? new Set(),
+        running: new Map(),
+        onDemand: new Map(),
+      };
+      describeInputs(owned);
+      if (previous) forgetProblems(owned, previous.latest);
       objects.set(id, owned);
       removals.delete(id);
-      return holdBack(owned, object);
+      return withProblems(owned, holdBack(owned, object), owned.inputs.problems().length > 0);
     },
     carryOut(id, inputs) {
       for (const [name, input] of Object.entries(inputs)) {
         const owned = objects.get(id);
         const isAvailable = readPath(owned?.latest, ["inputs", name]) !== undefined;
-        if (!isAvailable || !isRecord(input)) continue;
-        const run = async () => (owned!.onInput[name] as InputListener<unknown>)(input.value);
-        run().catch(console.error);
+        if (isAvailable && isRecord(input)) owned!.inputs.carryOut(name, input.value);
       }
     },
     startNeeded(id) {
       const owned = objects.get(id);
       for (const output of owned?.needed ?? []) startProducing(owned!, output);
     },
-    patch(id, changes) {
+    patch(id, changes, { type, definition }) {
       const owned = objects.get(id);
       if (!owned) return changes;
       if ("inputs" in changes && isRecord(changes.inputs)) requireFunctions(id, changes.inputs, owned.onInput);
-      owned.latest = withChanges(owned.latest, changes);
-      const toSend = holdBack(owned, changes);
-      const isHeldBack = Object.keys(changes).every((part) => part === "outputs") && "outputs" in toSend && isEmpty(toSend.outputs);
+      const previous = owned.latest;
+      owned.latest = withChanges(previous, changes);
+      if (type) owned.described = { ...owned.described, type };
+      if (definition !== undefined) {
+        owned.described = { ...owned.described, definition: applyPatch(owned.described.definition, definition) as ObjectDefinition | undefined };
+      }
+      const toSend = withProblems(owned, holdBack(owned, changes), forgetProblems(owned, previous));
+      const isHeldBack = Object.keys(toSend).every((part) => part === "outputs") && "outputs" in toSend && isEmpty(toSend.outputs);
       return isHeldBack && !isEmpty((changes as PlainRecord).outputs) ? undefined : toSend;
     },
     remove(id) {
@@ -148,7 +179,12 @@ export function createOwnedObjects(): OwnedObjects {
     },
     removed: () => [...removals],
     removalDone: (id) => void removals.delete(id),
-    all: () => [...objects].map(([id, { latest }]) => [id, withoutInputValues(withoutOnDemandValues(latest))]),
+    all() {
+      return [...objects].map(([id, owned]) => {
+        const object = withoutInputValues(withoutOnDemandValues(owned.latest));
+        return [id, withProblems(owned, object, owned.inputs.problems().length > 0)];
+      });
+    },
     isNeeded: (id, output) => objects.get(id)?.needed.has(output) ?? false,
     start(address) {
       const { id, path } = parseAddress(address);
@@ -177,6 +213,57 @@ export function createOwnedObjects(): OwnedObjects {
       }
     },
   };
+}
+
+function describeInputs(owned: Owned): void {
+  owned.inputs.describe({
+    onInput: owned.onInput,
+    valueTypeOf(input) {
+      const { type = [], definition } = owned.described;
+      const definitions = [...type.filter((reference) => typeof reference !== "string"), definition];
+      return definitions.map((described) => described?.inputs?.[input]?.valueType).find((valueType) => valueType !== undefined);
+    },
+  });
+}
+
+/**
+ * Forgets the texts about inputs that have been removed, or whose output has got a new value: a lamp that is
+ * turned on at the wall must not keep saying that it could not be. Returns whether there were any.
+ */
+function forgetProblems({ inputs, latest }: Owned, previous: unknown): boolean {
+  const removed = Object.keys(namesIn(previous, "inputs")).filter((name) => readPath(latest, ["inputs", name]) === undefined);
+  const renewed = Object.keys(namesIn(latest, "outputs")).filter((name) => {
+    const path = ["outputs", name, "value"];
+    const value = readPath(latest, path);
+    return value !== undefined && !isSameData(value, readPath(previous, path));
+  });
+  // Every one of them has to be called.
+  const hadProblem = [...removed.map(inputs.remove), ...renewed.map(inputs.forget)];
+  return hadProblem.includes(true);
+}
+
+function namesIn(object: unknown, part: "inputs" | "outputs"): PlainRecord {
+  const ports = readPath(object, [part]);
+  return isRecord(ports) ? ports : {};
+}
+
+/** The texts of the author, and then those about inputs. */
+function errorsOf({ latest, inputs }: Owned): { value: unknown[] } {
+  const own = readPath(latest, ["outputs", "error", "value"]);
+  return { value: [...(Array.isArray(own) ? own : []), ...inputs.problems()] };
+}
+
+/**
+ * Adds the texts about inputs when the author sends the output `error`, or when they have changed. They have
+ * no timestamp, since the one of the author says nothing about when an input failed.
+ */
+function withProblems<Data extends object>(owned: Owned, data: Data, haveChanged: boolean): Data {
+  const given = readPath(data, ["outputs", "error"]);
+  const isGiven = Array.isArray(readPath(given, ["value"]));
+  // An error with the wrong form is sent as it is, so that F1 can say what is wrong with it.
+  const isWrong = given !== undefined && !isGiven;
+  if (isWrong || !(haveChanged || isGiven) || Object.keys(owned.onInput).length === 0) return data;
+  return { ...data, outputs: { ...namesIn(data, "outputs"), error: errorsOf(owned) } };
 }
 
 /** The object after the author has changed it. It is a copy, since the author may change the data afterwards. */

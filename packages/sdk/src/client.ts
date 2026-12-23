@@ -30,7 +30,7 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
   const { name } = settings;
   const errorListeners = new Set<{ listener: ErrorListener }>();
   const connectionListeners = new Set<{ listener: (state: ConnectionState) => void }>();
-  const owned = createOwnedObjects();
+  const owned = createOwnedObjects((id, data) => connection.send({ op: "patch", address: id, data }));
   const connection = await openConnection(settings, {
     onWaiting: (enterAdministratorCode) => onWaiting(settings.code, enterAdministratorCode),
     onPatch: (id, data) => subscriptions.receivePatch(id, data),
@@ -115,12 +115,12 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
     {
       announce(objectName, { whileNeeded = {}, onInput = {}, ...object }) {
         const id = `${name}/${objectName}`;
-        connection.send({ op: "set", address: id, data: owned.announce(id, withTypeNames(object), { whileNeeded, onInput }) });
+        connection.send({ op: "set", address: id, data: owned.announce(id, withTypeNames(object), object, { whileNeeded, onInput }) });
         connection.decideLater(() => owned.startNeeded(id));
         return {
           id,
           patch(changes) {
-            const data = owned.patch(id, withTypeNames(changes));
+            const data = owned.patch(id, withTypeNames(changes), changes);
             if (data !== undefined) connection.send({ op: "patch", address: id, data });
           },
           emit(output: string, data?: unknown) {
@@ -143,7 +143,7 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
           await request({ op: "patch", address: id, data: null });
           return owned.removalDone(id);
         }
-        const data = owned.patch(id, changes);
+        const data = owned.patch(id, changes, {});
         if (data !== undefined) await request({ op: "patch", address: id, data });
       },
       plugin: ownPlugin,

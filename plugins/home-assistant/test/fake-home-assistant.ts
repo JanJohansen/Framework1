@@ -53,8 +53,8 @@ export interface FakeHomeAssistant {
   remove(entityId: string): void;
   /** Replaces the given lists, and tells about it as Home Assistant does. */
   setLists(lists: FakeLists): void;
-  /** Answers every command from now on with this error. */
-  failWith(message: string): void;
+  /** Answers every command from now on with this error, or `undefined` for none. */
+  failWith(message: string | undefined): void;
   disconnect(): void;
   /** Ends all connections and accepts no new ones. */
   goDown(): void;

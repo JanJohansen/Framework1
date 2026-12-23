@@ -117,3 +117,28 @@ test("nothing is changed unasked, whatever starts, restarts or connects again", 
   // What was asked for can still be seen, but it is not asked again.
   expect(await browser.get("home-assistant/light.reading_lamp:inputs.on.value")).toBe(true);
 });
+
+test("when Home Assistant refuses, the lamp says so without the token, until it works again", async () => {
+  await start({ "light.reading_lamp": simple });
+  const lamp = await running.follow("light.reading_lamp");
+  const error = () => lamp.data?.outputs.error?.value as string[];
+  home.failWith(`The bridge refused ${home.token}`);
+  await turn(true);
+  await lamp.until(() => error().length > 0);
+  expect(error()).toEqual(["on: Home Assistant refused a command. unknown_error: The bridge refused <token>"]);
+  expect(lamp.data?.outputs.on?.value).toBe(false);
+
+  home.failWith(undefined);
+  await turn(true);
+  await lamp.until((object) => isOn(true)(object) && error().length === 0);
+});
+
+test("the text about a refused command disappears when the lamp is switched at the wall", async () => {
+  await start({ "light.reading_lamp": simple });
+  const lamp = await running.follow("light.reading_lamp");
+  home.failWith("The bridge refused");
+  await turn(true);
+  await lamp.until((object) => (object?.outputs.error?.value as string[]).length > 0);
+  home.change("light.reading_lamp", { state: "on", changed: 1700000010 });
+  await lamp.until((object) => isOn(true)(object) && (object?.outputs.error?.value as string[]).length === 0);
+});

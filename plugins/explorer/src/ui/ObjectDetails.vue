@@ -5,7 +5,7 @@ import { programCalled, subscribed, toggle, whySent, type MadeUpObject } from ".
 import PartMark from "./PartMark.vue";
 const { object } = defineProps<{ object: MadeUpObject }>();
 const emit = defineEmits<{ open: [id: string] }>();
-const triable = computed(() => object.parts.find(({ kind }) => kind !== "state") ?? object.parts[0]!);
+const triable = computed(() => object.parts.find(({ kind }) => kind !== "state") ?? object.parts[0]);
 const clients = ["browser-7f3a", "kitchen-tablet", "phone"];
 </script>
 
@@ -17,10 +17,10 @@ const clients = ["browser-7f3a", "kitchen-tablet", "phone"];
   <p>{{ object.type }}</p>
   <h2>Outputs</h2>
   <table><tbody><tr v-for="part in object.parts" :key="part.name"><td><PartMark :kind="part.kind" /> {{ part.name }}</td><td>{{ part.value }}<small>{{ whySent(object, part) }}</small></td></tr></tbody></table>
-  <fieldset>
+  <fieldset v-if="triable">
     <legend>Only in the prototype</legend>
     <p>Who has <strong>{{ triable.name }}</strong> open? Change it, and look at the drawing.</p>
-    <label v-for="client in clients" :key="client"><input type="checkbox" role="switch" :checked="subscribed[object.id]![client]?.includes(triable.name)" @change="toggle(object.id, client, triable.name)" /> {{ programCalled(client).title }}</label>
+    <label v-for="client in clients" :key="client"><input type="checkbox" role="switch" :checked="subscribed[object.id]![client]?.includes(triable!.name)" @change="toggle(object.id, client, triable!.name)" /> {{ programCalled(client).title }}</label>
   </fieldset>
 </template>
 

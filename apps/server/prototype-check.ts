@@ -47,6 +47,56 @@ async function tryVariant(variant: string) {
   check(`${variant}: nothing in the console`, page.problems.length === 0, page.problems.slice(0, 3).join("\n"));
 }
 
+async function tryObjects() {
+  const page = await browser.openPage(`${address}/#/explorer`);
+  const picture = async (name: string) => { await Bun.sleep(300); await page.savePicture(`${pictures}/O-${name}.png`); };
+  const rows = () => page.evaluate(`document.querySelectorAll(".content tbody tr").length`);
+  try {
+    await page.waitFor(".content td", "Attic");
+    check("Objects: lists all of them", (await rows()) > 1000, await rows());
+    await picture("1-all");
+    await page.click("aside.left button", "Home Assistant");
+    check("Objects: what one plugin owns", (await rows()) === 962, await rows());
+    await page.click("aside.left button", "Kitchen");
+    await page.type("header input", "light");
+    await page.waitUntil("fewer rows", `document.querySelectorAll(".content tbody tr").length < 30`);
+    check("Objects: filters and the search are combined", (await rows()) > 0, await rows());
+    await picture("2-filtered");
+    await page.click("aside.left button", "Show all objects");
+    await page.type("header input", "reading lamp");
+    await page.click(".content td.wide", "light.reading_lamp");
+    await page.waitFor("aside.right", "62 %");
+    await picture("3-lamp");
+    await page.click("aside.right button", "Follow");
+    await page.waitFor("aside.right pre", "friendly_name");
+    await page.click("aside.right button", "Show in Architecture");
+    await page.waitFor(".box", "Home Assistant");
+    await picture("4-lamp-in-architecture");
+    await page.click(".box .name", "Home Assistant");
+    await page.click("aside.right button", "Show what it owns in Objects");
+    await page.waitFor("footer", "962 of");
+    check("Objects: a program leads to what it owns", true);
+    await page.waitFor("aside.right summary", "Debug");
+    await page.click("aside.right summary", "Debug");
+    await page.click("aside.right .debug button", "Follow");
+    await picture("5-debug");
+    await page.click("aside.left button", "Show all objects");
+    // Whatever is selected, the other parts can be shown.
+    for (const id of ["type/light@1", "plugin/heating", "client/flow", "flow/link-3", "front-door/bell"]) {
+      await page.evaluate(`location.hash = ${JSON.stringify(`#/explorer/${id}`)}`);
+      for (const part of ["Programs", "Architecture", "Objects"]) { await page.click(".parts button", part); await Bun.sleep(60); }
+      await page.waitFor("aside.right", id);
+    }
+    await page.resize(390, 780);
+    await page.click("aside.right header button");
+    await picture("6-phone");
+    check("Objects: the page is not wider than a phone", (await page.evaluate("document.documentElement.scrollWidth")) <= 390);
+  } catch (error) {
+    check("Objects: could be used", false, (error as Error).message.slice(0, 1200));
+  }
+  check("Objects: nothing in the console", page.problems.length === 0, page.problems.slice(0, 3).join("\n"));
+}
+
 async function tryConnections() {
   const page = await browser.openPage(`${address}/?variant=D#/explorer`);
   const overlapping = () => page.evaluate(`(() => { const boxes = [...document.querySelectorAll(".box")].map((one) => one.getBoundingClientRect()); return boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)).length; })()`);
@@ -102,7 +152,7 @@ async function tryConnections() {
 }
 
 try {
-  await Promise.all([...["A", "B", "C"].map(tryVariant), tryConnections()]);
+  await Promise.all([...["A", "B", "C"].map(tryVariant), tryConnections(), tryObjects()]);
 } finally {
   await browser.close();
   await stop();

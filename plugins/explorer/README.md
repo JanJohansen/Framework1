@@ -12,4 +12,5 @@ bun apps/server/prototype-check.ts    # tries all versions in Edge, and saves pi
 ```
 
 The clients, the subscriptions and the traffic are made up. Nothing is saved, no real home is reached, and only this computer can connect.
+The Explorer now has its three parts: Objects (`?variant=O`), Programs (`C`) and Architecture (`D`).
 What was agreed before is in `docs/explorer.md`.

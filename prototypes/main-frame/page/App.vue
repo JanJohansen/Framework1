@@ -80,17 +80,20 @@ footer { align-items: center; background: var(--f1-raised); border-top: 1px soli
 .C nav { border-right: 1px solid var(--f1-border); padding-top: 0.35rem; }
 .compact nav { padding-inline: 0; }
 .compact .brand { width: 3rem; }
-/* Version D: bar, navigation and footer are one dark frame without lines, and the view lies in it. */
+/* Version D: bar, navigation and footer are one frame without lines, and the view lies in it. In the dark setting,
+   the panels and the content have the same, darkest colour, and only a thin line of the frame between them. */
 .D {
-  --f1-background: light-dark(#d9dde4, #1a1d23);
-  --f1-surface: light-dark(#e8ebf0, #22262e);
+  --f1-background: light-dark(#d9dde4, #0f1115);
+  --f1-surface: light-dark(#e8ebf0, #0f1115);
+  /* What lies on top of the view must stand out from it. */
+  --f1-window: light-dark(#e8ebf0, #1a1d23);
   --f1-raised: light-dark(#cdd2db, #2e333d);
   --f1-border: light-dark(#b9c0cb, #3a404b);
   --f1-quiet: light-dark(#3f4654, #9ba3b2);
   --f1-accent: light-dark(#1747a8, #7aa5ff);
   --f1-selected: light-dark(#c3d2f3, #2b3a59);
   --f1-panel-line: none;
-  background: light-dark(#bfc5d0, #0f1115);
+  background: light-dark(#bfc5d0, #1a1d23);
 }
 .D .bar, .D nav, .D footer { background: none; border: none; }
 .D nav { padding-top: 0.35rem; }

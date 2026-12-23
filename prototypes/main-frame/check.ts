@@ -138,6 +138,9 @@ if (part === "tools") {
   check("D: nothing of a disabled plugin is on the page", (await evaluate(`[...document.querySelectorAll("nav a, footer, .tools button")].every((e) => !/lamp/i.test(e.textContent + e.title))`)));
   await click('[aria-label="Lamps is disabled"]');
   check("D: it is back when it is enabled", (await evaluate(`[...document.querySelectorAll("nav a")].some((e) => e.textContent.includes("Lamps"))`)) && (await count(".tool")) === 2);
+  await open("?variant=D#/lamps/home-assistant/light.porch");
+  const colours = await evaluate(`[".frame", "aside.left", "main", "aside.right"].map((s) => getComputedStyle(document.querySelector(s)).backgroundColor).join(" ")`);
+  check("D: the frame has one dark colour, and the panels and the content a darker one", colours === "rgb(26, 29, 35) rgb(15, 17, 21) rgb(15, 17, 21) rgb(15, 17, 21)", colours);
   // How well the quietest text can be read. 4.5 is the usual limit.
   for (const look of ["dark", "light"]) {
     await open(`?variant=D&look=${look}#/lamps/home-assistant/light.porch`);

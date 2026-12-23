@@ -159,6 +159,8 @@ f1.patch("hue/lamp-3", { outputs: { error: { value: [] } } });   // solved
 - A text should say which part of the object it is about, since it has no separate field for that.
 - The name `error` is reserved, so a type cannot define an output with that name.
 
+**The plugin's own object** is owned by F1, but the plugin knows best what is wrong. A connected plugin may therefore set the outputs of its own plugin object, such as "No answer from 10.0.0.5". F1 sets `error` there only while the plugin is not running, so the two never write at the same time.
+
 ## When a connection is lost
 
 A client starts again from the beginning: it announces its objects, subscribes again and gets the current values. The server does not remember what the client missed. Missed events can be read from the [history](core-db.md#history) if they are recorded.

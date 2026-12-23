@@ -193,6 +193,15 @@ When a source offers several formats, [the receiver chooses one](protocol.md#str
 - **The owner checks the values it receives.** See [Configuration](core-db.md#configuration).
 - **The format is our own instead of JSON Schema**, which was the earlier proposal. JSON Schema has no units and no names for choices, and it can be generated from this format if another tool needs it.
 
+**From the project owner: dates and times in messages.** The UI shows them in whatever form the user prefers.
+
+| Value type | In a message |
+| --- | --- |
+| `date-time@1` | Milliseconds since 1970, like `ts` |
+| `duration@1` | Milliseconds |
+| `date@1` | A text, `2026-12-23`. It is a day in the calendar and not a moment, so it must not change with the time zone |
+| `time@1` | A text, `14:30` or `14:30:15`, for the same reason |
+
 `json@1` is for plain data whose form is not known in advance, such as the reply of a web service or a message from MQTT. It can only be linked to another `json@1`.
 
 A plugin gives a value type a name of its own when it is used in many places: `climate.temperature@1`, based on `number@1` with the unit °C.
@@ -201,7 +210,9 @@ A plugin gives a value type a name of its own when it is used in many places: `c
 
 **From the project owner.** Every object can have these fields, whatever its type: `id`, `type`, `name`, `description`, `tags`, `userTags`, `owner`, `online`, `persist`, `config`, `recording`, `inputs`, `outputs`, `calls` and `callOuts`. Every object also has the state output [`error`](protocol.md#inputs-calls-and-errors-on-objects), an array of strings.
 
-F1 itself defines only the types that it needs to work. More can be added later:
+**The `name` is optional.** The Explorer and the flow editor show it instead of the ID if the object has one. The ID can still be seen.
+
+F1 itself defines these types, because it needs them to work:
 
 | Type | Represents |
 | --- | --- |
@@ -212,6 +223,27 @@ F1 itself defines only the types that it needs to work. More can be added later:
 | `client@1` | A connected program or device, with its version and computer. F1 itself is one of them |
 | `plugin@1` | An installed plugin: its configuration, whether it is running, and calls to start and stop it |
 | `recording-policy@1` | How recorded history is compacted and deleted as it ages |
+
+### Shared types
+
+**From the project owner.** An ability is a type of its own, and an object has every type that fits. A lamp that can be dimmed is both a light and something that can be switched: `["dimmable-light@1", "light@1", "switchable@1"]`. Whoever looks for everything that can be switched finds it, and so does whoever looks only for lights.
+
+| Type | Outputs | Represents |
+| --- | --- | --- |
+| `switchable@1` | `on`: `boolean@1` | Anything that can be turned on and off, such as a lamp or an outlet |
+| `light@1` | None | A lamp of any kind |
+| `dimmable-light@1` | `brightness`: `number@1`, 0 to 100 % | A lamp that can be dimmed |
+| `color-temperature-light@1` | `colorTemperature`: `number@1`, K | A lamp that can change between warm and cold white |
+| `color-light@1` | `color`: `rgb-color@1` | A lamp with colours |
+
+`rgb-color@1` is a value type based on `record@1`, with `red`, `green` and `blue` from 0 to 255.
+
+**Proposed.**
+
+- **`light@1` has no ports.** It only says what the object is. Without it, a lamp that can only be turned on and off could not be told apart from an outlet.
+- **The object lists all its types itself.** `dimmable-light@1` does not bring `light@1` with it, because a [type list is not a hierarchy](#types).
+- **They are part of the framework SDK**, since a plugin may depend on nothing else.
+- **The inputs are added** when switching is built. That breaks nothing, so the version stays 1.
 
 ## Core DB
 
@@ -303,7 +335,7 @@ A plugin that others can build on therefore publishes a small **plugin SDK** nex
 **How the UI meets.** A [prototype](research/slots-across-plugins.md) shows that this works, even when each plugin is built separately with its own version of Vue:
 
 1. The flow SDK defines a **template with slots**: a component with a name and a version, `flow.node@1`, and named slots such as `title`, `body` and `footer`. The template in the SDK is almost empty.
-2. The Home Assistant plugin writes one normal Vue component for its lamp. It uses the template and fills the slots it wants. It registers the component with F1: "for `flow.node@1` and the type `home-assistant.light@1`, use this".
+2. The Home Assistant plugin writes one normal Vue component for its lamp. It uses the template and fills the slots it wants. It registers the component with F1: "for `flow.node@1` and the type `light@1`, use this".
 3. The flow editor provides the real template, with borders, ports and default content.
 4. F1 only connects the names. It does not know what a node is.
 
@@ -475,6 +507,7 @@ packages/
   core/           Plugin loading, hub, fan-out
   core-db/        Object store, indexes, queries, history
   sdk/            The framework SDK: what every plugin needs
+  test-hub/       The real hub and Core DB in memory, for tests
 plugins/
   flow/           Flow engine and flow editor
     sdk/          The flow SDK: what other plugins need to provide nodes
@@ -508,7 +541,7 @@ Folders are created when they get content, not up front.
 - **A plugin depends only on SDKs:** the framework SDK, and the plugin SDKs of plugins it wants to work with. It never depends on the core or on another plugin itself. A plugin in this repo therefore has no advantage over one that is developed elsewhere.
 - **A common part belongs to whoever owns the concept.** See [When one plugin builds on another](#when-one-plugin-builds-on-another).
 - **The core never depends on a plugin.** Only `apps/server` knows which plugins are installed.
-- **The framework SDK includes a small hub for tests**, so a plugin can be tested without the rest of the system.
+- **Tests use the real hub and Core DB**, started in memory by the package `@f1/test-hub`, so a plugin can be tested without the rest of the system. A plugin has it only as a [development dependency](framework-sdk.md#test-hub).
 
 ### Workspaces
 
@@ -536,6 +569,7 @@ The name of a package is what other code writes to import it. The part before th
 | --- | --- | --- |
 | `packages/sdk` | `@f1/sdk` | `import { defineType } from "@f1/sdk"` |
 | `packages/protocol` | `@f1/protocol` | Used by the core and the framework SDK |
+| `packages/test-hub` | `@f1/test-hub` | `import { startTestHub } from "@f1/test-hub"`, only in tests |
 | `plugins/flow` | `@f1/flow` | Listed as an installed plugin |
 | `plugins/explorer/sdk` | `@f1/explorer-sdk` | `import { PropertyEditor } from "@f1/explorer-sdk"` |
 | `plugins/flow/sdk` | `@f1/flow-sdk` | `import { NodeTemplate } from "@f1/flow-sdk"` |
@@ -549,8 +583,8 @@ Each step ends with something agreed or something that runs.
 
 **Current step: 4.** Steps 1 to 3 are finished, and the [Core DB design](core-db.md) and the [protocol design](protocol.md) are approved. Before anything is built, the next session settles:
 
-1. **How Home Assistant's data becomes objects** ([investigation 9](investigations.md)): research first, then a trial against the real server, reading only. The trial needs the address of the server and an access token in `.env`, which the owner provides. A [proposal](home-assistant.md) is waiting for the owner's answers.
-2. **The first part of the framework SDK** ([question 1](#open-questions)): connecting, defining types, owning objects, subscribing, and a small hub for tests. The result is a design document. A [proposal](framework-sdk.md) is waiting for the owner's answers.
+1. **How Home Assistant's data becomes objects** ([investigation 9](investigations.md)): research first, then a trial against the real server, reading only. The trial needs the address of the server and an access token in `.env`, which the owner provides. The [design](home-assistant.md) is mostly agreed. The trial remains.
+2. **The first part of the framework SDK** ([question 1](#open-questions)): connecting, defining types, owning objects, subscribing, and a hub for tests. The [design](framework-sdk.md) is mostly agreed.
 
 Then the step continues as a [building step](workflow.md#a-building-step), with a spec and tickets. The admin plugin comes in step 5, so until then a browser is approved with the [administrator code](protocol.md#who-may-connect).
 
@@ -570,8 +604,9 @@ Each question waits for its step.
 
 | # | Question | Blocks step | Suggested answer |
 | --- | --- | --- | --- |
-| 1 | What does the framework SDK contain? | 4 and 5 | In two parts. At the start of step 4: connecting, defining types, owning objects, subscribing, and a small hub for tests. Before step 5: templates, slots and the property editor. |
+| 1 | What does the framework SDK contain? | 4 and 5 | In two parts. At the start of step 4: connecting, defining types, owning objects, subscribing, and a hub for tests, see the [design](framework-sdk.md). Before step 5: templates, slots and the property editor. |
+| 15 | Whose UI is used when two plugins offer UI for the same shared type, such as `light@1`? | 5 | The one from the plugin that owns the object, and otherwise the first that was installed. |
 | 11 | Do flow edits take effect immediately or on an explicit deploy? | 6 | Explicit deploy. |
 | 12 | Can calls and streams be recorded too? | None | Decide after states and events work. |
 | 13 | Can two clients exchange stream data directly? | None | Decide when the server becomes a bottleneck. |
-| 14 | Which shared object types should exist, such as one for everything that can be switched? | None | Decide when there are concrete examples. |
+| 14 | Which other [shared types](#shared-types) should exist? | None | Decide when there are concrete examples. |

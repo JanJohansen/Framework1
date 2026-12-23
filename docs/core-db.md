@@ -80,7 +80,7 @@ A type is an object too. The object for `lamp@1` has the ID `type/lamp@1` and th
 
 ```ts
 // The plugin that owns the lamp
-f1.set("hue/lamp-3", { type: ["device@1", "lamp@1"], outputs: { on: { value: false }, power: { onDemand: true } } });
+f1.announce("lamp-3", { type: ["device@1", "lamp@1"], outputs: { on: { value: false }, power: { onDemand: true } } });   // sends set
 f1.patch("hue/lamp-3", { outputs: { on: { value: true } } });
 f1.emit("hue/lamp-3:outputs.switched", { by: "wall button" });
 
@@ -91,6 +91,7 @@ f1.patch("hue/lamp-3", { inputs: { on: { value: true } } });
 await f1.call("hue/lamp-3:calls.blink", { times: 3 });
 ```
 
+- **An owner writes [`announce`](framework-sdk.md#owning-objects)**, which sends a `set` and remembers the object, so that it can be announced again after a lost connection.
 - **A patch replaces a whole array**, and `null` can never be a value.
 - **`emit` is not a patch.** Patches may be combined into the latest value when a receiver is slow. Two presses of a doorbell must stay two.
 - **`call` covers call-outs too.** When an object uses its own call-out, the hub follows the link to the call at the other end.

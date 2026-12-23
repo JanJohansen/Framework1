@@ -1,6 +1,6 @@
 # Framework SDK design, first part
 
-Status: proposal, 2026-12-23. Not yet agreed, and nothing here is implemented.
+Status: mostly agreed, 2026-12-23. What is still open is marked **Open**. Nothing here is implemented.
 
 The framework SDK, `@f1/sdk`, is what every plugin and page uses to talk to F1. This first part covers connecting, defining types, owning objects and subscribing. Templates, slots and the property editor come before step 5.
 
@@ -8,8 +8,8 @@ It hides the [protocol](protocol.md): messages, request numbers, reconnecting, s
 
 | Import | Contains | Used by |
 | --- | --- | --- |
-| `@f1/sdk` | Everything below, without Vue | Plugin servers, pages and other programs |
-| `@f1/sdk/vue` | The same data as reactive objects | Vue components |
+| `@f1/sdk` | Everything below, without Vue, and the [shared types](architecture.md#shared-types) | Plugin servers, pages and other programs |
+| `@f1/sdk/vue` | One helper that shows F1's data in Vue components. **Open**, see [In Vue](#in-vue) | Vue components |
 | `@f1/test-hub` | A hub for tests | Tests only |
 
 ## Connecting
@@ -29,22 +29,22 @@ const f1 = await connect();
 ## Defining types
 
 ```ts
-export const light = defineType({
-  name: "home-assistant.light@1",
-  description: "A light in Home Assistant",
+export const heatPump = defineType({
+  name: "acme.heat-pump@1",
+  description: "A heat pump from Acme",
   outputs: {
-    on: { portType: "state", valueType: "boolean@1", description: "Whether the lamp gives light" },
+    power: { portType: "state", valueType: { type: "number@1", unit: "W" }, description: "Power used right now" },
   },
 });
 ```
 
-`defineType` only returns the definition, which is plain data in the form described in [Ports](architecture.md#ports). TypeScript knows the ports and their values from it, so nothing is written twice. The SDK sends a type to F1 the first time an object uses it. `defineValueType` does the same for a value type.
+`defineType` only returns the definition, which is plain data in the form described in [Ports](architecture.md#ports). TypeScript knows the ports and their values from it, so nothing is written twice. The SDK sends a type to F1 the first time an object uses it. `defineValueType` does the same for a value type. The shared types are ready to import: `import { light, switchable } from "@f1/sdk"`.
 
 ## Owning objects
 
 ```ts
 const lamp = f1.announce("light.reading_lamp", {
-  type: [light, dimmableLight],
+  type: [dimmableLight, light, switchable],
   name: "Reading lamp",
   tags: { room: ["Living room"] },
   outputs: { on: { value: true }, brightness: { value: 50 } },
@@ -57,7 +57,6 @@ lamp.remove();
 - **`announce` replaces `f1.set` for authors.** It sends the message `set`, and returns a handle to the object. The SDK remembers the object, so that it can be announced again.
 - The ID is written without the client's name, since an owner can only announce its own.
 - A wrong output, value or choice is an error in the editor, also when the object has several types.
-- An object with [ports of its own](home-assistant.md#everything-else) has a `definition` too.
 
 What others ask of the object is answered by functions given to `announce`:
 
@@ -99,7 +98,7 @@ The function runs when the first subscriber comes, and the one it returns when t
 ## Using the objects of others
 
 ```ts
-const lamps = f1.subscribe({ type: light }, ["outputs.on"]);
+const lamps = f1.subscribe({ type: switchable }, ["outputs.on"]);
 lamps.data["home-assistant/light.reading_lamp"]?.outputs.on?.value;
 lamps.onChange((data) => ...);
 lamps.cancel();
@@ -118,10 +117,16 @@ await f1.call("hue/lamp-3:calls.blink", { times: 3 });
 
 ### In Vue
 
+**Open: where the helper for Vue belongs.** A component imports Vue itself in the normal way, and the SDK does not hand it over. The question is only about `useSubscription`:
+
 ```vue
 <script setup lang="ts">
+import { computed } from "vue";
+import { switchable } from "@f1/sdk";
 import { useSubscription } from "@f1/sdk/vue";
-const lamps = useSubscription({ type: light }, ["outputs.on"]);
+
+const lamps = useSubscription({ type: switchable }, ["outputs.on"]);
+const numberOn = computed(() => Object.values(lamps).filter((lamp) => lamp.outputs.on?.value).length);
 </script>
 
 <template>
@@ -129,18 +134,7 @@ const lamps = useSubscription({ type: light }, ["outputs.on"]);
 </template>
 ```
 
-`useSubscription` returns the data as a reactive object, and cancels when the component is removed. Vue is kept in an import of its own, so that a plugin server does not need it.
-
-## Values without a described form
-
-The value types are agreed, but not how these look in a message:
-
-| Value type | Proposed |
-| --- | --- |
-| `date-time@1` | Milliseconds since 1970, like `ts` |
-| `duration@1` | Milliseconds |
-| `date@1` | A text, `2026-12-23`. It is a day in the calendar and not a moment, so it must not change with the time zone |
-| `time@1` | A text, `14:30` or `14:30:15`, for the same reason |
+`useSubscription` returns the data as a reactive object, and cancels when the component is removed. Without it, every component would have to do both itself. Its code uses Vue. If it were in `@f1/sdk`, every plugin server would have to load Vue too, although it shows nothing. Proposed: an import of its own.
 
 ## Test hub
 
@@ -153,7 +147,7 @@ const browser = await hub.connect("browser-1");
 await hub.stop();
 ```
 
-**The test hub is the real hub and Core DB**, started inside the test with everything in memory and every client approved. An earlier idea was a small hub of its own inside the SDK. It would have to do nearly everything the real one does, such as queries, fan-out and offline objects, and a test could pass with it and fail in F1.
+**The test hub is the real hub and Core DB**, started inside the test with everything in memory and every client approved. A small hub of its own inside the SDK was considered. It would have to do nearly everything the real one does, such as queries, fan-out and offline objects, and a test could pass with it and fail in F1.
 
 - It is a package of its own, so that the SDK does not depend on the core. A plugin has it only as a development dependency.
 - Clients connect over a real WebSocket on the same computer, so the protocol is tested too.

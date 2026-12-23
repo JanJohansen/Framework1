@@ -1,17 +1,17 @@
 # Home Assistant plugin design
 
-Status: proposal, 2026-12-23. Not yet agreed, and nothing here is implemented.
+Status: mostly agreed, 2026-12-23. What is still open is marked **Open**. Nothing here is implemented.
 
 The Home Assistant plugin shows everything in a Home Assistant installation as live objects. It only reads at first. The facts are in the [research](research/home-assistant.md). "Entity", "device" and "area" are Home Assistant's own words here.
 
 ## From entity to object
 
-**Every entity with a state becomes one object.** A device or an area is not an object of its own for now, but can be found through tags.
+**Every entity with a state becomes one object, and so does every [device](#devices).** An area is only a tag.
 
 ```ts
 {
   id: "home-assistant/light.reading_lamp",
-  type: ["home-assistant.light@1", "home-assistant.dimmable-light@1", "home-assistant.entity@1"],
+  type: ["dimmable-light@1", "light@1", "switchable@1", "home-assistant.entity@1"],
   name: "Reading lamp",
   tags: {
     room: ["Living room"], device: ["Reading lamp"], integration: ["hue"], domain: ["light"],
@@ -26,6 +26,7 @@ The Home Assistant plugin shows everything in a Home Assistant installation as l
 ```
 
 - **The ID is the entity ID**, because the user knows it and can read it. If it is changed in Home Assistant, the object gets a new ID, and what a user has set on the old one must be moved by hand. Home Assistant's internal ID would survive the change, but nobody can read it, and not every entity has one.
+- **`name` is the name in Home Assistant**, and is [shown instead of the ID](architecture.md#base-types).
 - **`ts` is when Home Assistant saw the change.** For the state it is the time when it last changed.
 - **Not persistent**, since the plugin announces the objects again.
 
@@ -40,27 +41,29 @@ The Home Assistant plugin shows everything in a Home Assistant installation as l
 
 ## Types
 
-A lamp that can only be switched has no brightness. Each ability is therefore a type of its own, and a lamp has the ones that fit:
+A lamp that can only be switched has no brightness. Each ability is therefore a type of its own, and a lamp has all the ones that fit. They are [shared types](architecture.md#shared-types), so that lamps from other plugins can use them too:
 
-| Type | Outputs | Given to |
-| --- | --- | --- |
-| `home-assistant.entity@1` | `attributes`: `json@1`, on demand | Every entity |
-| `home-assistant.light@1` | `on`: `boolean@1` | Every light |
-| `home-assistant.dimmable-light@1` | `brightness`: `number@1`, 0 to 100 % | Lights with any mode except `onoff` |
-| `home-assistant.color-temperature-light@1` | `colorTemperature`: `number@1`, K | Lights with `color_temp` |
-| `home-assistant.color-light@1` | `color`: `record@1` with hue and saturation | Lights with a colour mode |
+| Type | Given to |
+| --- | --- |
+| `switchable@1` | Every light, and other entities that can be turned on and off, such as `switch`, `input_boolean` and `fan` |
+| `light@1` | Every light |
+| `dimmable-light@1` | Lights with any mode except `onoff` |
+| `color-temperature-light@1` | Lights with `color_temp` |
+| `color-light@1` | Lights with a colour mode |
+
+The plugin has two types of its own: `home-assistant.device@1` for [devices](#devices), and `home-assistant.entity@1` for every entity. The latter has the output `attributes`, which is a `json@1` and on demand.
 
 - **`attributes` has everything Home Assistant says about the entity**, so nothing is hidden because the plugin does not know it. It is on demand, since it can change often and is seldom looked at.
-- **Shared types such as `lamp@1` wait** until a second plugin has lamps ([question 14](architecture.md#open-questions)). Adding one to the list later breaks nothing.
-- **Inputs come later** in the same types, when switching is added.
+- **Brightness is converted** from Home Assistant's 0 to 255 into 0 to 100 %.
+- **Colour is RGB.** Home Assistant gives it for every lamp with a colour that is on, whichever mode the lamp uses.
 
 ### Everything else
 
-All other entities have `home-assistant.entity@1` and one output of their own, `state`. Its value type is found with these rules:
+Entities that are neither lights nor switchable have `home-assistant.entity@1` and one output of their own, `state`. Its value type is found with these rules:
 
 | Entity | Value type |
 | --- | --- |
-| Domains that are on or off, such as `binary_sensor` and `switch` | `boolean@1` |
+| Domains that are on or off but cannot be switched, such as `binary_sensor` | `boolean@1` |
 | `number`, `input_number`, `counter`, and sensors with a unit or a numeric class | `number@1` with the unit |
 | `select`, `input_select`, and sensors with a list of choices | `enum@1` with the choices |
 | `button`, `scene`, `event`, and sensors with a point in time | `date-time@1` |
@@ -69,7 +72,7 @@ All other entities have `home-assistant.entity@1` and one output of their own, `
 
 A domain gets a type of its own when there is something to gain from it, such as a doorbell with a real event output.
 
-The unit is different for each sensor, so a type cannot describe the output. The object does it itself, in the same form as a type:
+**Open: where this output is described.** Normally, a type describes the ports, and the object only names the type. Here the unit is different for each sensor, so one type cannot describe the output of all of them. Proposed: the object describes it itself, in the same form as a type:
 
 ```ts
 {
@@ -82,6 +85,28 @@ The unit is different for each sensor, so a type cannot describe the output. The
 
 This needs an addition to the Core DB design: `definition` is a part of every object, changed by the owner. The design says that an object may add its own ports, but not where they are described.
 
+## Devices
+
+Every device that is not disabled is an object too:
+
+```ts
+{
+  id: "home-assistant/device/4f1c...",
+  type: ["home-assistant.device@1"],
+  name: "Reading lamp",
+  tags: { room: ["Living room"], integration: ["hue"] },
+  outputs: {
+    manufacturer: { value: "Signify" }, model: { value: "LCA001" }, softwareVersion: { value: "1.122.2" },
+  },
+}
+```
+
+- **The ID is Home Assistant's own ID of the device.** It cannot be read, but a device has no other that is unique. The name is what people see.
+- **Entities get the tag `device-id`** with the ID of the device object, so that a query finds everything that belongs to a device. Two devices can have the same name, so the tag `device` is not enough.
+- A child device has the tag `device-id` with the ID of its parent.
+
+**This part must be easy to remove**, since it is not certain that it is useful. It is one module that makes the device objects and adds the tag `device-id`. Nothing else in the plugin, and nothing outside it, may depend on either. The tags `device` and `room` do not come from it, and stay.
+
 ## When something is missing
 
 | Situation | What the object shows |
@@ -93,7 +118,7 @@ This needs an addition to the Core DB design: `definition` is a part of every ob
 | The entity is removed | The object is removed |
 | Entities are missing after Home Assistant has restarted | They are removed when it says that it has finished starting, not before |
 
-**The plugin's own object** is `plugin/home-assistant`, which F1 owns. The plugin must still be able to say "No answer from 10.0.0.5" there. Proposed rule: a plugin that is connected may set the outputs of its own plugin object, and F1 sets `error` only while the plugin is not running. They never write at the same time.
+**The plugin's own object** is `plugin/home-assistant`, which F1 owns. The plugin must still be able to say "No answer from 10.0.0.5" there. It may therefore [set the outputs of its own plugin object](protocol.md#inputs-calls-and-errors-on-objects).
 
 ## Connecting
 

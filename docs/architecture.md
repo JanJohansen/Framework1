@@ -11,7 +11,7 @@ Framework1, or **F1** for short, is a plugin-based framework in which everything
 Three goals drive the design:
 
 1. **The running architecture is visible.** A developer can open the system and see what is actually running and how it is connected, not a diagram someone drew.
-2. **Data moves only when someone needs it.** A value is sent only if there is a subscriber, and only once per hop however many subscribers there are.
+2. **Data moves only when someone needs it.** Clients receive only what they subscribe to, and everything is sent only once per hop however many subscribers there are. Owners send their slow values to the server always, and fast values, events and streams only when there is a subscriber.
 3. **Plugins are developed independently.** A plugin author needs the public packages and nothing else.
 
 ## Fixed so far
@@ -46,8 +46,8 @@ Three goals drive the design:
 |   |  |  |        |    |   plugin loading          |    |   |              |
 | Client library   |<-->|   hub: message routing    |<-->| Client library   |
 |   one sub per    |    |        and fan-out        |    |   owns objects,  |
-|   output         |    |                           |    |   sends only if  |
-+------------------+    | Core DB                   |    |   subscribed     |
+|   output         |    |                           |    |   sends what is  |
++------------------+    | Core DB                   |    |   needed         |
                         |   objects, types, indexes |    +------------------+
                         |   history                 |
                         +---------------------------+

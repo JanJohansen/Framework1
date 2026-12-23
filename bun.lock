@@ -44,11 +44,23 @@
         "@f1/sdk": "workspace:*",
       },
     },
+    "plugins/home-assistant": {
+      "name": "@f1/home-assistant",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "@f1/test-hub": "workspace:*",
+      },
+    },
   },
   "packages": {
     "@f1/core": ["@f1/core@workspace:packages/core"],
 
     "@f1/core-db": ["@f1/core-db@workspace:packages/core-db"],
+
+    "@f1/home-assistant": ["@f1/home-assistant@workspace:plugins/home-assistant"],
 
     "@f1/protocol": ["@f1/protocol@workspace:packages/protocol"],
 

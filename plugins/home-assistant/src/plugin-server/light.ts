@@ -1,0 +1,42 @@
+import { colorLight, colorTemperatureLight, dimmableLight, light, switchable, type ValueOf } from "@f1/sdk";
+import { entity } from "../types/entity.ts";
+import type { EntityState } from "./entity-states.ts";
+
+const colorModes = ["hs", "xy", "rgb", "rgbw", "rgbww"];
+
+/** The types that fit what the lamp can do. */
+export function typesOfLight({ attributes }: EntityState) {
+  const modes = Array.isArray(attributes.supported_color_modes) ? attributes.supported_color_modes : [];
+  return [
+    ...(modes.some((mode) => colorModes.includes(mode)) ? [colorLight] : []),
+    ...(modes.includes("color_temp") ? [colorTemperatureLight] : []),
+    // Every other mode can also be dimmed.
+    ...(modes.some((mode) => mode !== "onoff") ? [dimmableLight] : []),
+    light,
+    switchable,
+    entity,
+  ];
+}
+
+export type LightTypes = ReturnType<typeof typesOfLight>;
+
+/** A value that is missing is not known. A lamp that is off has neither brightness nor colour. */
+export interface LightValues {
+  on?: boolean;
+  /** From 0 to 100 %. */
+  brightness?: number;
+  /** In K. */
+  colorTemperature?: number;
+  color?: ValueOf<(typeof colorLight)["outputs"]["color"]["valueType"]>;
+}
+
+export function valuesOfLight({ state, attributes }: EntityState): LightValues {
+  const { brightness, color_temp_kelvin: kelvin, rgb_color: rgb } = attributes;
+  const values: LightValues = {};
+  if (state === "on" || state === "off") values.on = state === "on";
+  // Home Assistant has it from 0 to 255. One decimal is enough to tell all of its steps apart.
+  if (typeof brightness === "number") values.brightness = Math.round((brightness / 255) * 1000) / 10;
+  if (typeof kelvin === "number") values.colorTemperature = kelvin;
+  if (Array.isArray(rgb) && rgb.length === 3) values.color = { red: rgb[0], green: rgb[1], blue: rgb[2] };
+  return values;
+}

@@ -4,6 +4,7 @@ export {
   defineType,
   defineValueType,
   type ObjectDefinition,
+  type State,
   type TypeDefinition,
   type TypeReference,
   type ValueOf,

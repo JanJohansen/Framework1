@@ -1,6 +1,6 @@
 # Home Assistant plugin design
 
-Status: approved by the project owner, 2026-12-23, and [tried on a real installation](research/home-assistant.md#trial). Nothing here is implemented.
+Status: approved by the project owner, 2026-12-23, and [tried on a real installation](research/home-assistant.md#trial). The lamps are implemented in the [first working slice](../.scratch/first-working-slice/spec.md), and the rest follows there.
 
 The Home Assistant plugin shows everything in a Home Assistant installation as live objects. It only reads at first. The facts are in the [research](research/home-assistant.md). "Entity", "device" and "area" are Home Assistant's own words here.
 
@@ -27,7 +27,8 @@ The Home Assistant plugin shows everything in a Home Assistant installation as l
 
 - **The ID is the entity ID**, because the user knows it and can read it. If it is changed in Home Assistant, the object gets a new ID, and what a user has set on the old one must be moved by hand. Home Assistant's internal ID would survive the change, but nobody can read it, and not every entity has one.
 - **`name` is the name in Home Assistant**, and is [shown instead of the ID](architecture.md#base-types).
-- **`ts` is when Home Assistant saw the change.** For the state it is the time when it last changed.
+- **`ts` is when Home Assistant saw the change.** For the state it is the time when it last changed. A value that goes away also gets the time from Home Assistant, so that the next value is not taken for an older one if the two clocks differ.
+- **Only what is different is sent.** An output keeps its `ts` when something else on the entity has changed.
 - **Not persistent**, since the plugin announces the objects again.
 
 | Tag | From |
@@ -55,7 +56,7 @@ The plugin has two types of its own: `home-assistant.device@1` for [devices](#de
 
 - **`attributes` has everything Home Assistant says about the entity**, so nothing is hidden because the plugin does not know it. It is on demand, since it can change often and is seldom looked at.
 - **Secrets are removed from `attributes`.** Cameras and images have an access token there, and in the address of their picture, and everyone connected to F1 could otherwise read it. The plugin leaves out attributes whose name says that they are secret, and addresses that contain a token.
-- **Brightness is converted** from Home Assistant's 0 to 255 into 0 to 100 %.
+- **Brightness is converted** from Home Assistant's 0 to 255 into 0 to 100 %, with one decimal.
 - **Colour is RGB.** Home Assistant gives it for every lamp with a colour that is on, whichever mode the lamp uses.
 
 ### Everything else

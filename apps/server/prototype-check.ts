@@ -51,8 +51,11 @@ async function tryObjects() {
   const page = await browser.openPage(`${address}/#/explorer`);
   const picture = async (name: string) => { await Bun.sleep(300); await page.savePicture(`${pictures}/O-${name}.png`); };
   const rows = () => page.evaluate(`document.querySelectorAll(".content tbody tr").length`);
+  /** How many names are cut off. */
+  const cut = () => page.evaluate(`[...document.querySelectorAll(".content td button")].filter(({ scrollWidth, clientWidth }) => scrollWidth > clientWidth + 1).length`);
   try {
     await page.waitFor(".content td", "Attic");
+    check("Objects: every name can be read", (await cut()) === 0, await cut());
     check("Objects: lists all of them", (await rows()) > 1000, await rows());
     await picture("1-all");
     await page.click("aside.left button", "Home Assistant");
@@ -79,6 +82,7 @@ async function tryObjects() {
     await page.waitFor("aside.right summary", "Debug");
     await page.click("aside.right summary", "Debug");
     await page.click("aside.right .debug button", "Follow");
+    check("Objects: every name can be read with the panel open", (await cut()) === 0, await cut());
     await picture("5-debug");
     await page.click("aside.left button", "Show all objects");
     // Whatever is selected, the other parts can be shown.
@@ -89,6 +93,7 @@ async function tryObjects() {
     }
     await page.resize(390, 780);
     await page.click("aside.right header button");
+    check("Objects: every name can be read on a phone", (await cut()) === 0, await cut());
     await picture("6-phone");
     check("Objects: the page is not wider than a phone", (await page.evaluate("document.documentElement.scrollWidth")) <= 390);
   } catch (error) {

@@ -26,9 +26,11 @@ const emit = defineEmits<{ select: [id: string] }>();
 .area { container-type: inline-size; height: 100%; overflow: auto; }
 table { margin-bottom: 3rem; table-layout: fixed; }
 th, td, td button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-th:nth-child(2) { width: 34%; }
-th:nth-child(3) { width: 25%; }
-th:last-child { width: 8.5rem; }
+/* The name gets what is left. The ID is the first to go when there is little room, since the panel shows it. */
+th:nth-child(2) { width: 31%; }
+th:nth-child(3) { width: 11.5rem; }
+th:last-child { width: 7.5rem; }
+@container (max-width: 800px) { :is(th, td):nth-child(2) { display: none; } }
 thead th { background: var(--f1-surface); position: sticky; top: 0; z-index: 1; }
 tbody tr { cursor: pointer; }
 tbody tr:hover { background: var(--f1-frame); }
@@ -38,5 +40,5 @@ td button { margin-left: -0.65rem; text-align: left; }
 .quiet-text, small { color: var(--f1-quiet); }
 i { color: var(--f1-bad); font-style: normal; font-weight: 700; margin-right: 0.4rem; }
 p { color: var(--f1-quiet); padding: 0 1rem; }
-@container (max-width: 620px) { .wide { display: none; } }
+@container (max-width: 560px) { .wide { display: none; } td button { overflow-wrap: anywhere; white-space: normal; } }
 </style>

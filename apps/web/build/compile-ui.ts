@@ -1,8 +1,9 @@
-import { mkdir, readdir, rename, rm } from "node:fs/promises";
+import { mkdir, readdir, rm } from "node:fs/promises";
 import { basename, dirname, relative } from "node:path";
 import type { InlineConfig } from "vite";
 import { buildForDailyUse } from "./build-for-daily-use.ts";
 import { describeProblem } from "./compile-problem.ts";
+import { moveFolder } from "./move-folder.ts";
 import { namesInPageVue } from "./page-vue.ts";
 
 const packages = `${import.meta.dir}/../../../packages`;
@@ -42,13 +43,13 @@ export async function compileUiIfNeeded({ name, uiFile }: UiSource, folder: stri
   await mkdir(unfinished, { recursive: true });
   try {
     for (const [path, content] of await compile(name, pluginFolder, uiFile)) await Bun.write(`${unfinished}/${path}`, content);
-    await rename(unfinished, `${folder}/${name}/${version}`);
+    await moveFolder(unfinished, `${folder}/${name}/${version}`);
   } catch (error) {
     await rm(unfinished, { recursive: true, force: true });
     throw error;
   }
   const others = (await readdir(`${folder}/${name}`)).filter((found) => found !== version);
-  await Promise.all(others.map((other) => rm(`${folder}/${name}/${other}`, { recursive: true, force: true })));
+  await Promise.all(others.map((other) => rm(`${folder}/${name}/${other}`, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })));
   return finished;
 }
 

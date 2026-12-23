@@ -1,7 +1,8 @@
 import { connect, type Client, type EnterAdministratorCode } from "@f1/sdk";
-import { provideF1, provideTemplate, ViewTemplate } from "@f1/sdk/vue";
+import { NavigationTemplate, provideF1, provideTemplate, ViewTemplate } from "@f1/sdk/vue";
 import { createApp, type App } from "vue";
 import MainPage from "./App.vue";
+import NavigationEntry from "./NavigationEntry.vue";
 import PluginView from "./PluginView.vue";
 import WaitingScreen from "./WaitingScreen.vue";
 import "./style.css";
@@ -27,6 +28,7 @@ function showPlugins(f1: Client) {
   isWaiting = false;
   const app = createApp(MainPage);
   provideF1(app, f1);
+  provideTemplate(app, NavigationTemplate, NavigationEntry);
   provideTemplate(app, ViewTemplate, PluginView);
   show(app);
 }

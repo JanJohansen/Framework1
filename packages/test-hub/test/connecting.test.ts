@@ -90,6 +90,27 @@ test("a page connects to where it came from, and keeps the name it makes the fir
   }
 });
 
+test("a page in a browser that refuses to save anything can still connect, and is somebody new the next time", async () => {
+  const refuse = () => {
+    throw new Error("The browser does not allow this");
+  };
+  const { host } = new URL(hub.url);
+  Object.assign(globalThis, { location: { protocol: "http:", host } });
+  try {
+    const names: string[] = [];
+    // Some refuse as soon as somebody looks at it, and others only when something is to be saved.
+    for (const storage of [{ get: refuse }, { value: { getItem: () => null, setItem: refuse } }]) {
+      Object.defineProperty(globalThis, "localStorage", { ...storage, configurable: true });
+      const page = await connect();
+      names.push(page.announce("panel", { type: ["panel@1"] }).id);
+      page.close();
+    }
+    expect(names).toEqual([expect.stringMatching(/^browser-[0-9a-f]{4}\/panel$/), expect.stringMatching(/^browser-[0-9a-f]{4}\/panel$/)]);
+  } finally {
+    for (const name of ["location", "localStorage"]) delete (globalThis as Record<string, unknown>)[name];
+  }
+});
+
 test("a program that says neither where F1 is nor what it is called is told so", async () => {
   expect(await expectError(connect(), "invalid")).toContain("url");
   expect(await expectError(connect({ url: hub.url }), "invalid")).toContain("name");

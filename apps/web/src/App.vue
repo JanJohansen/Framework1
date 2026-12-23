@@ -1,31 +1,227 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { useF1 } from "@f1/sdk/vue";
+/** The main frame: the top bar, the navigation, the view that is open, and the footer. It works also if every plugin fails. */
+import { computed, provide, shallowReactive, watch, watchEffect, watchPostEffect } from "vue";
+import { provideViewPath, useF1 } from "@f1/sdk/vue";
+import ConnectionStatus from "./ConnectionStatus.vue";
+import NavigationEntry from "./NavigationEntry.vue";
+import { frameKey } from "./places.ts";
 import PluginPlace from "./PluginPlace.vue";
-import { usePluginUis } from "./plugin-uis.ts";
+import { usePluginUis, type LoadedUi } from "./plugin-uis.ts";
+import { useRemembered } from "./remembered.ts";
+import { useAddress } from "./use-address.ts";
 
-const f1 = useF1();
-const { uis, isLoaded } = usePluginUis(f1);
-/** Also those that could not be loaded, since they have a place too. */
-const views = computed(() => uis.value.filter(({ ui, problem }) => ui?.view || problem !== undefined));
+const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+const { uis, isLoaded } = usePluginUis(useF1());
+const { address, open, replace } = useAddress();
+const lastPlugin = useRemembered<string>("last-view", "");
+const showsNames = useRemembered<boolean>("shows-names", true);
+const navigationTitles = shallowReactive(new Map<string, string>());
+const viewTitles = shallowReactive(new Map<string, string>());
+
+/** One that could not be loaded has an entry too, which leads to the reason. */
+const withView = computed(() => uis.value.filter(({ ui, problem }) => ui?.view || problem !== undefined));
+const titleOf = ({ name, title }: LoadedUi) => navigationTitles.get(name) ?? title;
+const sorted = computed(() => withView.value.toSorted((first, second) => compare(titleOf(first), titleOf(second))));
+const groups = computed(() => [sorted.value.filter(({ ui }) => !ui?.isAtBottom), sorted.value.filter(({ ui }) => ui?.isAtBottom)]);
+
+const current = computed(() => address.value?.plugin);
+const shown = computed(() => withView.value.find(({ name }) => name === current.value));
+const shownTitle = computed(() => shown.value && (viewTitles.get(shown.value.name) ?? titleOf(shown.value)));
+/** Left out when there is none, since a view that knows nothing about paths would otherwise get a property that it has not asked for. */
+const pathProperty = computed(() => (address.value?.path === undefined ? {} : { path: address.value.path }));
 const outdated = computed(() => uis.value.filter(({ isOutdated }) => isOutdated).map(({ title }) => title));
 
-/** What the plugins show stays on the page without a connection, so it must say that nothing updates it. */
-const problem = computed(() => {
-  if (f1.connection === "connected") return undefined;
-  if (f1.connection === "closed") return "Framework1 has closed the connection to this page. Reload the page to see the current values.";
-  return "No connection to Framework1. The values may be outdated. Trying to connect again …";
+provide(frameKey, { current, showsNames, navigationTitles, viewTitles });
+provideViewPath((path) => current.value !== undefined && open(current.value, path));
+
+// An address that says what to show is never changed, also when it cannot be shown right now. The plugin may return.
+// This comes after the entries have been drawn, since only then is it known what they are called, and which is the first.
+watchPostEffect(() => {
+  if (address.value) return;
+  const last = withView.value.find(({ name }) => name === lastPlugin.value);
+  // The first is not known until all have come.
+  const chosen = last ?? (isLoaded.value ? groups.value.flat()[0] : undefined);
+  if (chosen) replace(chosen.name);
 });
+watch(shown, (view) => view && (lastPlugin.value = view.name), { immediate: true });
+watchEffect(() => (document.title = shownTitle.value === undefined ? "Framework1" : `${shownTitle.value} – Framework1`));
 </script>
 
 <template>
-  <main>
-    <p v-if="problem" class="warning" role="status">{{ problem }}</p>
-    <p v-if="outdated.length > 0" class="warning" role="status">There is a new version of {{ outdated.join(" and ") }}. Reload the page to use it.</p>
-    <PluginPlace v-for="{ id, title, ui, problem: failure } in views" :key="id" :title="title" :problem="failure">
-      <component :is="ui.view" v-if="ui?.view" />
-    </PluginPlace>
-    <p v-if="!isLoaded">Loading …</p>
-    <p v-else-if="views.length === 0">No installed plugin has anything to show.</p>
-  </main>
+  <div class="frame" :class="{ compact: !showsNames }">
+    <header>
+      <strong class="brand">F1</strong>
+      <h1>{{ shownTitle }}</h1>
+    </header>
+    <nav aria-label="Views">
+      <template v-for="(group, index) in groups" :key="index">
+        <span v-if="index > 0" class="space" />
+        <PluginPlace v-for="{ name, title, ui, problem } in group" :key="name" :plugin="name" :title="title" :problem="problem">
+          <component :is="ui.navigation" v-if="ui?.navigation" />
+          <NavigationEntry v-else :title="title" />
+          <template #failed>
+            <NavigationEntry :title="title"><template #badge>!</template></NavigationEntry>
+          </template>
+        </PluginPlace>
+      </template>
+      <button type="button" class="names" :aria-pressed="showsNames" aria-label="Show the names" :title="showsNames ? 'Hide the names' : 'Show the names'" @click="showsNames = !showsNames">
+        {{ showsNames ? "«" : "»" }}
+      </button>
+    </nav>
+    <main>
+      <p v-if="outdated.length > 0" class="notice" role="status">There is a new version of {{ outdated.join(" and ") }}. Reload the page to use it.</p>
+      <PluginPlace v-if="shown" :key="shown.name" :plugin="shown.name" :title="shown.title" :problem="shown.problem">
+        <component :is="shown.ui.view" v-if="shown.ui?.view" v-bind="pathProperty" />
+      </PluginPlace>
+      <p v-else-if="!isLoaded" class="nothing">Loading …</p>
+      <p v-else-if="withView.length === 0" class="nothing">No installed plugin has anything to show.</p>
+      <p v-else class="nothing">There is no view called “{{ current }}” right now. Its plugin may be disabled. Choose another one in the navigation.</p>
+    </main>
+    <footer><ConnectionStatus /></footer>
+  </div>
 </template>
+
+<style scoped>
+/* The top bar, the navigation and the footer are one area without lines, and the view lies in it. */
+.frame {
+  background: var(--f1-frame);
+  display: grid;
+  grid-template:
+    "top top" 3rem
+    "navigation view" minmax(0, 1fr)
+    "footer footer" auto / 5.25rem minmax(0, 1fr);
+  height: 100dvh;
+}
+
+.compact {
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+}
+
+header {
+  align-items: center;
+  display: flex;
+  gap: var(--f1-space);
+  grid-area: top;
+  padding-right: 0.6rem;
+}
+
+.brand {
+  text-align: center;
+  width: 5.25rem;
+}
+
+.compact .brand {
+  width: 3.25rem;
+}
+
+h1 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  grid-area: navigation;
+  overflow: hidden auto;
+  padding: 0.35rem 0.35rem 0.5rem;
+}
+
+.compact nav {
+  padding-inline: 0;
+}
+
+.space {
+  flex: 1;
+}
+
+.names {
+  background: none;
+  border: none;
+  border-radius: var(--f1-radius);
+  color: var(--f1-quiet);
+  cursor: pointer;
+  flex: none;
+  font: inherit;
+  min-height: 1.9rem;
+}
+
+.names:hover {
+  color: var(--f1-text);
+}
+
+main {
+  background: var(--f1-surface);
+  border-radius: 0.9rem 0 0 0.9rem;
+  grid-area: view;
+  min-width: 0;
+  overflow: auto;
+  position: relative;
+}
+
+.nothing {
+  color: var(--f1-quiet);
+  margin: 0;
+  padding: 0.75rem 1rem;
+}
+
+.notice {
+  background: var(--f1-raised);
+  color: var(--f1-warning);
+  margin: 0;
+  padding: 0.5rem 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+footer {
+  align-items: center;
+  color: var(--f1-quiet);
+  display: flex;
+  font-size: 0.75rem;
+  gap: 1.25rem;
+  grid-area: footer;
+  min-height: 1.6rem;
+  padding: 0 0.75rem;
+}
+
+@media (max-width: 700px) {
+  .frame,
+  .compact {
+    grid-template:
+      "top" 2.75rem
+      "view" minmax(0, 1fr)
+      "footer" auto
+      "navigation" auto / minmax(0, 1fr);
+  }
+
+  .brand,
+  .compact .brand {
+    width: 2.5rem;
+  }
+
+  nav,
+  .compact nav {
+    flex-direction: row;
+    overflow: auto hidden;
+    padding: 0 0.35rem;
+  }
+
+  .space,
+  .names {
+    display: none;
+  }
+
+  main {
+    border-radius: 0.9rem;
+  }
+}
+</style>

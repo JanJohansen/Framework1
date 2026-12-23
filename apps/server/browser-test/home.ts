@@ -19,6 +19,8 @@ const givenFolder = process.env.F1_BROWSER_TEST_FOLDER;
  */
 export interface TestHome {
   readonly homeAssistant: FakeHomeAssistant;
+  /** Where the page is. */
+  readonly address: string;
   /** Opens the page as a new person would, who has not been approved. */
   openPage(): Promise<Page>;
   /** Does the same, and enters an administrator code. */
@@ -59,12 +61,12 @@ export async function startTestHome({ plugins = [], isDevelopment = false }: Tes
   process.env.HOME_ASSISTANT_ADDRESS = homeAssistant.address;
   process.env.HOME_ASSISTANT_TOKEN = homeAssistant.token;
 
-  // As in `bun run dev`. Otherwise Vite would throw away what it has prepared for the one that a developer may have running.
-  if (isDevelopment) process.env.NODE_ENV = "development";
   const all = [...installedPlugins, ...plugins];
+  // Next to the one of `bun run dev`, which a developer may have running.
+  const preparedFolder = `${import.meta.dir}/../../web/node_modules/.vite-browser-test`;
   const uiFolder = plugins.length > 0 ? `${folder}/plugins` : undefined;
   async function start(port: number) {
-    if (isDevelopment) return startForDevelopment({ port, dataFolder, plugins: all });
+    if (isDevelopment) return startForDevelopment({ port, dataFolder, plugins: all, preparedFolder });
     return startServer({ port, dataFolder, ...(await finishFiles(all, uiFolder)) });
   }
   let server: Server = await start(0);
@@ -94,6 +96,7 @@ export async function startTestHome({ plugins = [], isDevelopment = false }: Tes
 
   return {
     homeAssistant,
+    address,
     openPage,
     createAdministratorCode: newCode,
     async openAsAdministrator() {
@@ -120,4 +123,9 @@ export async function startTestHome({ plugins = [], isDevelopment = false }: Tes
       if (problems.length > 0) throw new Error(`The console of a page is not empty:\n${problems.join("\n")}`);
     },
   };
+}
+
+/** Until all plugins have come, the entries in the navigation can still move, and a click can hit the one next to it. */
+export function waitForEntries(page: Page, count: number): Promise<void> {
+  return page.waitUntil(`${count} entries in the navigation`, `document.querySelectorAll("nav a").length === ${count}`);
 }

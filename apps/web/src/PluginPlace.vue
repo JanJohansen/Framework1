@@ -2,15 +2,21 @@
 /**
  * The place on the page of something from a plugin, given as its content. If it fails, the place says so, and the rest
  * of the page goes on. What Vue could still draw stays below the text, since a click that fails does not have to spoil the rest.
+ * The slot `failed` is for a place that is too small for a text, and is then shown instead of the content.
  */
-import { computed, onErrorCaptured, shallowRef } from "vue";
+import { computed, onErrorCaptured, provide, shallowRef } from "vue";
+import { pluginKey } from "./places.ts";
 
-const { title, problem } = defineProps<{
-  /** What people call the plugin. */
+const { plugin, title, problem } = defineProps<{
+  /** The name of the plugin. Another plugin must get another place. */
+  plugin: string;
+  /** What people call it. */
   title: string;
   /** What is already known to be wrong. */
   problem?: string;
 }>();
+
+provide(pluginKey, plugin);
 
 const thrown = shallowRef<string>();
 const text = computed(() => problem ?? thrown.value);
@@ -24,18 +30,21 @@ onErrorCaptured((error) => {
 </script>
 
 <template>
-  <div v-if="text !== undefined" class="failed" role="alert">
-    <strong>{{ title }} does not work as it should</strong>
-    <p>{{ text }}</p>
-  </div>
-  <slot />
+  <slot v-if="text !== undefined && $slots.failed" name="failed" />
+  <template v-else>
+    <div v-if="text !== undefined" class="failed" role="alert">
+      <strong>{{ title }} does not work as it should</strong>
+      <p>{{ text }}</p>
+    </div>
+    <slot />
+  </template>
 </template>
 
 <style scoped>
 .failed {
-  border: 1px solid light-dark(#b00020, #ff8a80);
-  border-radius: 0.5rem;
-  margin: 1rem 0;
+  border: 1px solid var(--f1-bad);
+  border-radius: var(--f1-radius);
+  margin: 1rem;
   padding: 0.5rem 1rem;
 }
 

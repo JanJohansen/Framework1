@@ -1,16 +1,23 @@
-import type { Component } from "vue";
+import { getCurrentInstance, inject, provide, type Component } from "vue";
 import { defineTemplate } from "./templates.ts";
 
 /** The components that a plugin places in the main frame. It can leave out any of them. */
 export interface PluginUi {
-  /** Fills `ViewTemplate`. */
+  /** Fills `NavigationTemplate`, and is always shown. Without it, a plugin with a view has an entry with only its name. */
+  readonly navigation?: Component;
+  /**
+   * Fills `ViewTemplate`, and exists only while it is open. The property `path` is the part of the web address that belongs to
+   * the view, if there is one, and `useViewPath` changes it.
+   */
   readonly view?: Component;
+  /** Puts the entry at the bottom of the navigation, for what is seldom used. The others are sorted by title. */
+  readonly isAtBottom?: boolean;
 }
 
 /**
  * Says what the UI of a plugin consists of. The entry point of the UI exports the result as its default:
  *
- *     export default definePluginUi({ view: LampsView });
+ *     export default definePluginUi({ navigation: LampsNavigation, view: LampsView });
  */
 export function definePluginUi(ui: PluginUi): PluginUi {
   return ui;
@@ -28,3 +35,30 @@ export const NavigationTemplate = defineTemplate<
 
 /** What the main frame shows when the user has selected the entry of the plugin. */
 export const ViewTemplate = defineTemplate<{ title: string }, { default: {} }>("f1.view@1");
+
+/** Changes the part of the web address that belongs to the view. Without a path, the view is shown as when it was chosen in the navigation. */
+export type ChangeViewPath = (path?: string) => void;
+
+/** Where the page puts it. As with the connection, a plugin finds it by this name, since it has its own copy of this code. */
+const viewPathPlace = "f1:view-path@1";
+
+/** For the page: decides what the components of a view get from `useViewPath`. Call it in `setup` of what is around the view. */
+export function provideViewPath(change: ChangeViewPath): void {
+  provide(viewPathPlace, change);
+}
+
+/**
+ * Gives a view the function that changes its part of the web address. What the user has selected belongs there, so that a
+ * link can lead to it, and the back button leaves it. The view gets the new path in its property `path`:
+ *
+ *     const { path } = defineProps<{ path?: string }>();
+ *     const changePath = useViewPath();
+ *     changePath("hue/lamp-3");        // #/lamps/hue/lamp-3
+ *
+ * Any text can be a path. Call `useViewPath` directly in `setup`.
+ */
+export function useViewPath(): ChangeViewPath {
+  const change = getCurrentInstance() ? inject<ChangeViewPath | undefined>(viewPathPlace, undefined) : undefined;
+  if (!change) throw new Error("useViewPath must be called directly in setup of a component that is shown in a view");
+  return change;
+}

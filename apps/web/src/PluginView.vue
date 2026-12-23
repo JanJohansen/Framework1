@@ -1,13 +1,21 @@
 <script setup lang="ts">
-/** What the page provides around the slots of `f1.view@1`. */
+/** What the page provides around the slots of `f1.view@1`. The title is shown in the top bar. */
+import { inject, watchEffect } from "vue";
 import { TemplateSlot } from "@f1/sdk/vue";
+import { frameKey, pluginKey } from "./places.ts";
 
-defineProps<{ title: string }>();
+const { title } = defineProps<{ title: string }>();
+const { viewTitles } = inject(frameKey)!;
+const plugin = inject(pluginKey)!;
+watchEffect(() => viewTitles.set(plugin, title));
 </script>
 
 <template>
-  <article>
-    <h1>{{ title }}</h1>
-    <TemplateSlot :content="$slots.default" />
-  </article>
+  <TemplateSlot as="div" class="content" :content="$slots.default" />
 </template>
+
+<style scoped>
+.content {
+  padding: 0.75rem 1rem;
+}
+</style>

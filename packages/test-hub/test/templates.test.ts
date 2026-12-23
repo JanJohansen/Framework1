@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { defineTemplate, NavigationTemplate, provideTemplate, TemplateSlot, ViewTemplate } from "@f1/sdk/vue";
+import { defineTemplate, NavigationTemplate, provideTemplate, provideViewPath, TemplateSlot, useViewPath, ViewTemplate } from "@f1/sdk/vue";
 import { defineComponent, h, nextTick, ref, type Component } from "vue";
 import { loadSeparateSdk } from "./separate-sdk.ts";
 import { createTestApp, textOf, type TestNode } from "./vue-renderer.ts";
@@ -101,6 +101,34 @@ test("a plugin with a copy of the SDK fills the templates that the page provides
   provideTemplate(app, ViewTemplate, defineComponent({ props: { title: String }, setup: ({ title }, { slots }) => () => ["View ", title, ": ", slots.default?.()] }));
   app.mount(root);
   expect(textOf(root)).toBe("Entry Lamps 3. View Lamps: A list of lamps");
+});
+
+test("a view changes its part of the web address with a function that the page provides, also from another copy of the SDK", async () => {
+  const separate = await loadSeparateSdk();
+  const asked: unknown[] = [];
+  const View = defineComponent(() => {
+    const changePath = separate.useViewPath();
+    changePath("hue/lamp-3");
+    changePath();
+    return () => "View";
+  });
+  const { app, root } = createTestApp(
+    defineComponent(() => {
+      provideViewPath((path) => asked.push(path));
+      return () => h(View);
+    }),
+  );
+  app.mount(root);
+  expect(asked).toEqual(["hue/lamp-3", undefined]);
+});
+
+test("useViewPath says so when it is not used in a view", () => {
+  const { app, root } = createTestApp(defineComponent(() => (useViewPath(), () => "")));
+  let error: unknown;
+  app.config.errorHandler = (reason) => (error = reason);
+  app.config.warnHandler = () => {};
+  app.mount(root);
+  expect(String(error)).toContain("shown in a view");
 });
 
 test("the name of a template needs a version", () => {

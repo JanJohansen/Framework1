@@ -23,16 +23,16 @@ interface Surroundings {
 
 /** Fills in what the author has left out: from F1 for a plugin that it has started, and from the browser for a page. */
 export function completeSettings(given: Partial<ClientSettings>): CompleteSettings {
-  const { process, location, localStorage } = globalThis as unknown as Surroundings;
+  const { process, location } = globalThis as unknown as Surroundings;
   const { F1_ADDRESS: url, F1_NAME: name, F1_SECRET: secret } = process?.env ?? {};
   let found: Partial<CompleteSettings> = {};
   if (url && name) found = { url, name, secret };
-  else if (location && localStorage) {
+  else if (location) {
     found = {
       url: `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/f1`,
-      name: remembered(localStorage, "f1.name", () => `browser-${randomText(2)}`),
-      secret: remembered(localStorage, "f1.secret", () => randomText(32)),
-      code: remembered(localStorage, "f1.code", createCode),
+      name: remembered("f1.name", () => `browser-${randomText(2)}`),
+      secret: remembered("f1.secret", () => randomText(32)),
+      code: remembered("f1.code", createCode),
     };
   }
 
@@ -44,13 +44,20 @@ export function completeSettings(given: Partial<ClientSettings>): CompleteSettin
   return { code: createCode(), ...settings } as CompleteSettings;
 }
 
-/** All tabs of a browser are the same client, so it makes each of these only once. */
-function remembered(storage: NonNullable<Surroundings["localStorage"]>, key: string, create: () => string): string {
-  const existing = storage.getItem(key);
-  if (existing) return existing;
-  const created = create();
-  storage.setItem(key, created);
-  return created;
+/**
+ * All tabs of a browser are the same client, so it makes each of these only once. A browser can be set to save nothing, and some
+ * then fail as soon as `localStorage` is looked at. The page still works, but is a new client each time it is loaded.
+ */
+function remembered(key: string, create: () => string): string {
+  const surroundings = globalThis as unknown as Surroundings;
+  let created: string | undefined;
+  try {
+    const existing = surroundings.localStorage?.getItem(key);
+    if (existing) return existing;
+    created = create();
+    surroundings.localStorage?.setItem(key, created);
+  } catch {}
+  return created ?? create();
 }
 
 /** Six digits in two groups, such as `482 913`, which are easy to compare. */

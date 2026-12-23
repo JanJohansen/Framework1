@@ -24,4 +24,4 @@ Built 2026-12-23. Vite could already do this after ticket 07, so what is new is 
 | The entry point of the UI, `index.ts` | Nothing. The page is loaded again by itself |
 
 - **Starting F1 for development moved** from `main.ts` to `development.ts`, so that the test starts the same thing.
-- **The test and a running `bun run dev` can be used at the same time.** They share what Vite has prepared, and the test uses the same settings so that neither throws it away.
+- **The test and a running `bun run dev` can be used at the same time.** Each has its own folder for what Vite prepares. They shared one at first, and it turned out in ticket 11 that they threw away each other's files.

@@ -53,3 +53,50 @@ async function send() {
     </template>
   </main>
 </template>
+
+<style scoped>
+.waiting {
+  font-size: 1rem;
+  margin: 0 auto;
+  max-width: 40rem;
+  padding: 1rem;
+}
+
+.code {
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+
+.error {
+  color: var(--f1-bad);
+  flex-basis: 100%;
+}
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+label {
+  flex-basis: 100%;
+}
+
+input {
+  flex: 1;
+  font: inherit;
+  min-width: 0;
+  padding: 0.5rem;
+  text-transform: uppercase;
+}
+
+input::placeholder {
+  text-transform: none;
+}
+
+button {
+  font: inherit;
+  padding: 0.5rem 1rem;
+}
+</style>

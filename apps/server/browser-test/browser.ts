@@ -42,6 +42,16 @@ export interface Page {
   click(selector: string, text?: string): Promise<void>;
   /** Clicks a text field, and types instead of what it had. */
   type(selector: string, text: string): Promise<void>;
+  /** Presses a key that has no character, for what has the focus. */
+  press(key: "Tab" | "Enter"): Promise<void>;
+  /** In pixels. */
+  resize(width: number, height: number): Promise<void>;
+  /** Goes to the page before, as the back button does. */
+  goBack(): Promise<void>;
+  /** Runs JavaScript in each page that is opened from now on, before anything of the page itself. */
+  prepare(script: string): Promise<void>;
+  /** Saves what the page looks like as a PNG, for a person to look at. */
+  savePicture(path: string): Promise<void>;
   waitFor(selector: string, text?: string): Promise<void>;
   waitUntilGone(selector: string, text?: string): Promise<void>;
   /** Waits until JavaScript in the page gives something that counts as true. `what` is what it is waiting for. */
@@ -174,12 +184,15 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
   });
   await send("Runtime.enable");
   await send("Page.enable");
-  await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 760, deviceScaleFactor: 1, mobile: false });
+  const resize = (width: number, height: number) => send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+  await resize(1280, 760);
 
   async function load(method: string, params?: object) {
     const loaded = new Promise<void>((resolve) => (whenLoaded = resolve));
-    const { errorText } = await send(method, params);
+    const { errorText, loaderId } = await send(method, params);
     if (errorText) throw new Error(`The page could not be opened: ${errorText}`);
+    // Only what follows # has changed, so the page stays. Chromium then gives no ID for what is loaded.
+    if (method === "Page.navigate" && loaderId === undefined) return;
     await loaded;
   }
 
@@ -234,6 +247,15 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
       await evaluate("document.activeElement.select()");
       await send("Input.insertText", { text });
     },
+    async press(key) {
+      const code = { Tab: 9, Enter: 13 }[key];
+      await send("Input.dispatchKeyEvent", { type: "keyDown", key, code: key, windowsVirtualKeyCode: code, ...(key === "Enter" && { text: "\r" }) });
+      await send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, windowsVirtualKeyCode: code });
+    },
+    resize,
+    goBack: () => evaluate("history.back()"),
+    prepare: async (source) => void (await send("Page.addScriptToEvaluateOnNewDocument", { source })),
+    savePicture: async (path) => void (await Bun.write(path, Buffer.from((await send("Page.captureScreenshot")).data, "base64"))),
     waitFor: async (selector, text) => void (await untilOnPage(described(selector, text), `!!${finding(selector, text)}`)),
     waitUntilGone: async (selector, text) => void (await untilOnPage(`${described(selector, text)} to be gone`, `!${finding(selector, text)}`)),
     waitUntil: async (what, condition) => void (await untilOnPage(what, condition)),

@@ -1,0 +1,193 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { rm } from "node:fs/promises";
+import type { Client } from "@f1/sdk";
+import { writePlugin } from "../test/made-up-plugin.ts";
+import type { Page } from "./browser.ts";
+import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
+
+/** In this repo, so that the plugins can use the SDK. Git ignores it. */
+const folder = `${import.meta.dir}/../dist/frame-${crypto.randomUUID()}`;
+let home: TestHome;
+let page: Page;
+let administrator: Client;
+/** How many views need the output that the view of the plugin "zoo" subscribes to. */
+let needed = 0;
+
+/** Its title is not in the order of its name, so that it can be seen what the entries are sorted by. */
+const zoo = {
+  "index.ts": 'import Navigation from "./Navigation.vue";\nimport View from "./View.vue";\nexport default { navigation: Navigation, view: View };\n',
+  "Navigation.vue": '<script setup lang="ts">\nimport { NavigationTemplate } from "@f1/sdk/vue";\n</script>\n<template><NavigationTemplate title="Animals"><template #badge>3</template></NavigationTemplate></template>\n',
+  "View.vue": `<script setup lang="ts">
+import { useF1, useViewPath, ViewTemplate } from "@f1/sdk/vue";
+const { path } = defineProps<{ path?: string }>();
+const changePath = useViewPath();
+const food = useF1().subscribe("test-administrator/zoo:outputs.food.value");
+</script>
+<template>
+  <ViewTemplate title="All animals">
+    <p class="path">Path: {{ path ?? "none" }}, food: {{ food.data }}</p>
+    <button @click="changePath('hall/cage 1%')">Cage</button>
+    <button @click="changePath()">All</button>
+  </ViewTemplate>
+</template>
+`,
+};
+/** The simplest entry point that is at the bottom. */
+const atBottom = { "index.ts": 'import View from "./View.vue";\nexport default { view: View, isAtBottom: true };\n' };
+
+beforeAll(async () => {
+  home = await startTestHome({ plugins: [await writePlugin(folder, "zoo", zoo), await writePlugin(folder, "attic", atBottom), await writePlugin(folder, "music")] });
+  administrator = await home.connectAdministrator();
+  administrator.announce("zoo", {
+    type: ["zoo@1"],
+    outputs: { food: { value: "hay", onDemand: true } },
+    whileNeeded: { food: () => (needed++, () => void needed--) },
+  });
+  page = await home.openAsAdministrator();
+  await waitForEntries(page, 4);
+});
+
+afterAll(async () => {
+  try {
+    administrator?.close();
+    await home?.stop();
+  } finally {
+    await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
+});
+
+const hash = () => page.evaluate("location.hash");
+const names = (): Promise<string[]> => page.evaluate(`[...document.querySelectorAll("nav a .name")].map((name) => name.textContent)`);
+const heading = () => page.evaluate(`document.querySelector("header h1").textContent`);
+/** The place of an element on the screen. */
+const boxOf = (selector: string): Promise<{ x: number; y: number; width: number; height: number }> => page.evaluate(`document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect().toJSON()`);
+const focused = () => page.evaluate(`document.activeElement.textContent.trim()`);
+
+test("the entries are sorted by title, those that ask for it are at the bottom, and the first is shown", async () => {
+  await page.waitFor("header h1", "All animals");
+  expect(await names()).toEqual(["Animals", "Lamps", "music", "attic"]);
+  expect(await hash()).toBe("#/zoo");
+  expect(await page.evaluate(`document.querySelector("nav [aria-current=page] .name").textContent`)).toBe("Animals");
+  expect(await page.evaluate("document.title")).toBe("All animals – Framework1");
+  await page.waitFor("nav a .badge", "3");
+  const [music, attic] = [await boxOf("nav a:nth-of-type(3)"), await boxOf("nav a:nth-of-type(4)")];
+  expect(attic.y).toBeGreaterThan(music.y + music.height + 100);
+});
+
+test("the user chooses a view, and one that is closed is removed and ends its subscriptions", async () => {
+  await page.waitFor(".path", "food: hay");
+  expect(needed).toBe(1);
+  await page.click("nav a", "Lamps");
+  await page.waitFor("section li", "Reading lamp");
+  expect(await hash()).toBe("#/lamps");
+  expect(await heading()).toBe("Lamps");
+  expect(await page.text()).not.toContain("Path:");
+  while (needed > 0) await Bun.sleep(5);
+});
+
+test("a view has a part of the web address, and the back button works", async () => {
+  await page.click("nav a", "Animals");
+  await page.waitFor(".path", "Path: none");
+  await page.click("button", "Cage");
+  await page.waitFor(".path", "Path: hall/cage 1%");
+  expect(await hash()).toBe("#/zoo/hall/cage%201%25");
+  await page.goBack();
+  await page.waitFor(".path", "Path: none");
+  await page.goBack();
+  await page.waitFor("header h1", "Lamps");
+  // A link from somewhere else leads to the same.
+  await page.goTo(`${home.address}/#/zoo/hall/cage%201%25`);
+  await page.waitFor(".path", "Path: hall/cage 1%");
+  await page.reload();
+  await page.waitFor(".path", "Path: hall/cage 1%");
+  await page.click("button", "All");
+  await page.waitFor(".path", "Path: none");
+  expect(await hash()).toBe("#/zoo");
+});
+
+test("an address that leads to nothing says so, and shows the view when its plugin returns", async () => {
+  await page.goTo(`${home.address}/#/nowhere`);
+  await page.waitFor("main", "There is no view called “nowhere”");
+  await page.click("nav a", "music");
+  await page.waitFor(".made-up", "Hello 0");
+  await administrator.call("plugin/music:calls.setDisabled", { value: true });
+  await page.waitFor("main", "There is no view called “music”");
+  expect(await names()).toEqual(["Animals", "Lamps", "attic"]);
+  await administrator.call("plugin/music:calls.setDisabled", { value: false });
+  await page.waitFor(".made-up", "Hello 0");
+});
+
+test("the browser remembers the last view and whether the names are shown", async () => {
+  const wide = await boxOf("nav");
+  await page.click("nav button");
+  await page.waitUntil("a narrower navigation", `document.querySelector("nav").getBoundingClientRect().width < ${wide.width - 20}`);
+  // A screen reader still reads them, but nobody sees them.
+  expect((await boxOf("nav a .name")).width).toBeLessThanOrEqual(1);
+  expect(await names()).toEqual(["Animals", "Lamps", "music", "attic"]);
+  await page.goTo("about:blank");
+  await page.goTo(home.address);
+  await waitForEntries(page, 4);
+  await page.waitFor(".made-up", "Hello 0");
+  expect(await hash()).toBe("#/music");
+  expect((await boxOf("nav")).width).toBeLessThan(wide.width - 20);
+  await page.click("nav button");
+  await page.waitUntil("the names", `document.querySelector("nav").getBoundingClientRect().width === ${wide.width}`);
+});
+
+test("everything in the frame can be reached and used with the keyboard", async () => {
+  // The first press then leads to the first thing on the page.
+  await page.goTo("about:blank");
+  await page.goTo(home.address);
+  await waitForEntries(page, 4);
+  const reached: string[] = [];
+  for (let presses = 0; presses < 5; presses++) {
+    await page.press("Tab");
+    reached.push(await focused());
+  }
+  expect(reached).toEqual([expect.stringContaining("Animals"), expect.stringContaining("Lamps"), expect.stringContaining("music"), expect.stringContaining("attic"), "«"]);
+  expect(await page.evaluate("getComputedStyle(document.activeElement).outlineStyle")).toBe("solid");
+  await page.press("Enter");
+  await page.waitFor("nav button", "»");
+  await page.press("Enter");
+  await page.waitFor("nav button", "«");
+  await page.evaluate(`document.querySelector("nav a").focus()`);
+  await page.press("Enter");
+  await page.waitFor("header h1", "All animals");
+});
+
+test("on a narrow screen, the navigation is at the bottom with its names, and nothing is outside the screen", async () => {
+  await page.click("nav button");
+  await page.resize(390, 760);
+  const [navigation, view, footer] = [await boxOf("nav"), await boxOf("main"), await boxOf("footer")];
+  expect(navigation.y).toBeGreaterThanOrEqual(footer.y + footer.height);
+  expect(footer.y).toBeGreaterThanOrEqual(view.y + view.height);
+  expect(navigation.y + navigation.height).toBeLessThanOrEqual(760);
+  expect(navigation.width).toBe(390);
+  expect((await boxOf("nav a .name")).width).toBeGreaterThan(20);
+  expect((await boxOf("nav a")).height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(390);
+  await page.click("nav a", "Lamps");
+  await page.waitFor("section li", "Reading lamp");
+  await page.resize(1280, 760);
+  await page.click("nav button");
+});
+
+test("the footer tells whether the page is connected", async () => {
+  await page.waitFor("footer [role=status]", "Connected");
+  await home.restart(() => page.waitFor("footer [role=status]", "No connection. Trying again"));
+  await page.waitFor("footer [role=status]", "Connected");
+});
+
+test("everything works in a browser that refuses to save, until the page is closed", async () => {
+  const strict = await home.openPage();
+  await strict.prepare(`Object.defineProperty(window, "localStorage", { get() { throw new DOMException("Denied", "SecurityError"); } })`);
+  await strict.reload();
+  await strict.waitFor("h1", "Waiting for approval");
+  await strict.type("input", await home.createAdministratorCode());
+  await strict.click("button", "Approve");
+  await waitForEntries(strict, 4);
+  await strict.click("nav a", "Lamps");
+  await strict.waitFor("section li", "Reading lamp");
+  await strict.click("nav button");
+  await strict.waitFor("nav button", "»");
+});

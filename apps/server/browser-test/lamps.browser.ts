@@ -56,8 +56,8 @@ test("a plugin that is disabled disappears from every open page at once, and ret
 });
 
 test("the page says that the connection is lost, and goes on when F1 is back", async () => {
-  await home.restart(() => page.waitFor("[role=status]", "No connection to Framework1"));
-  await page.waitUntilGone("[role=status]");
+  await home.restart(() => page.waitFor("footer [role=status]", "No connection. Trying again"));
+  await page.waitFor("footer [role=status]", "Connected");
   await page.waitFor("li.off", "Ceiling");
   await page.click("button", "Turn on Ceiling");
   await page.waitFor("li.on", "Ceiling");

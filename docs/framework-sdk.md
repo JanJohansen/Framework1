@@ -21,7 +21,7 @@ const f1 = await connect();
 ```
 
 - **A plugin that F1 has started needs no arguments.** F1 gives the process its address, name and secret, in the environment variables `F1_ADDRESS`, `F1_NAME` and `F1_SECRET`.
-- **A page needs none either.** The address is where the page came from. The first time, it makes a name such as `browser-7f3a` and a secret, and the browser keeps both. They belong to the address, so a browser that opens the page as both `localhost` and `192.168.1.20` is two clients.
+- **A page needs none either.** The address is where the page came from. The first time, it makes a name such as `browser-7f3a` and a secret, and the browser keeps both. If the browser refuses to save them, the page works, but is a new client each time it is loaded. They belong to the address, so a browser that opens the page as both `localhost` and `192.168.1.20` is two clients.
 - Any other program gives `{ url, name, description, secret }`. What is left out is filled in as above, if possible.
 - `connect` is finished when F1 has approved the client. Until then, `onWaiting: (code, enterAdministratorCode) => ...` gives the code to show to the user. A page calls the second argument with the [administrator code](protocol.md#who-may-connect) when the user has entered it. It returns a promise that fails with `not-allowed` if the code is not valid, and the user can then try another. Without `onWaiting`, the code is written to the console. A client that has been [disabled](protocol.md#disabling-and-withdrawing-a-client) waits too, and `onWaiting` then gets `true` as its third argument, `isDisabled`. It is called each time the reason has changed.
 - **If the connection is lost or [goes silent](protocol.md#when-a-client-fails), the SDK connects again**, announces the objects and renews the subscriptions. The author does nothing. It tries at once, then after 1, 2 and 4 seconds, and then every 5 seconds.
@@ -257,18 +257,31 @@ provideTemplate(app, NodeTemplate, FlowNode);
 - **A template that nobody provides** shows a short text, and does not fail.
 - **The plugin and the page meet through the name**, since each has its own copy of the SDK. A name without a version is refused.
 - **The editor knows the slots and properties.** What it must refuse is in `apps/web/test/TemplatesCheck.vue`, which `bun run check` checks.
-- **A view gets the rest of the web address** as a property, and changes it with a function of the SDK. The address is `#/<plugin>/<rest>`, and the rest can be the ID of an object, slashes included.
+- **A view gets [its part of the web address](#the-ui-of-a-plugin)** as a property. The address is `#/<plugin>/<rest>`, and the rest can be the ID of an object, slashes included.
 
 ### The UI of a plugin
 
 ```ts
 import { definePluginUi } from "@f1/sdk/vue";
+import LampsNavigation from "./LampsNavigation.vue";
 import LampsView from "./LampsView.vue";
 
-export default definePluginUi({ view: LampsView });
+export default definePluginUi({ navigation: LampsNavigation, view: LampsView });
 ```
 
-The entry point of the UI exports the components that the plugin wants to place in the main frame. Each of them fills the [template](main-frame.md#four-templates) for its place. Only `view` is built so far.
+The entry point of the UI exports the components that the plugin wants to place in the main frame. Each of them fills the [template](main-frame.md#four-templates) for its place. `navigation` and `view` are built so far.
+
+- **A plugin with a view always has an entry.** Without `navigation`, it has the name of the plugin and its first letter.
+- **`isAtBottom: true`** puts the entry at the bottom of the navigation. The others are sorted by title.
+- **A view exists only while it is open.** What should be kept is in the web address.
+
+```ts
+const { path } = defineProps<{ path?: string }>();
+const changePath = useViewPath();
+changePath("hue/lamp-3");   // #/lamps/hue/lamp-3
+```
+
+- **`path` is the part of the web address that belongs to the view**, and `useViewPath` gives the function that changes it. Any text can be a path. Each change can be undone with the back button.
 
 ### One connection for all plugins on a page
 

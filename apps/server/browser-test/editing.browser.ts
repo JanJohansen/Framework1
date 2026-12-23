@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { rm } from "node:fs/promises";
 import { madeUpView, writePlugin } from "../test/made-up-plugin.ts";
 import type { Page } from "./browser.ts";
-import { startTestHome, type TestHome } from "./home.ts";
+import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
 
 /** In this repo, where the plugins are that Vite serves. Git ignores it. */
 const folder = `${import.meta.dir}/../dist/editing-${crypto.randomUUID()}`;
@@ -30,9 +30,13 @@ const count = ref<number>(0);
 const greeting = (text: string) => `export const greeting = "${text}";\n`;
 
 beforeAll(async () => {
-  const plugins = [await writePlugin(folder, "edited", { "View.vue": view("Seen"), "greeting.ts": greeting("lamps") }), await writePlugin(folder, "other", { "View.vue": madeUpView("Other") })];
+  const plugins = [await writePlugin(folder, "edited", { "View.vue": view("Seen"), "greeting.ts": greeting("lamps") }), await writePlugin(folder, "other", { "View.vue": madeUpView("Other"), "index.ts": 'import View from "./View.vue";\nexport default { navigation: View, view: View };\n' })];
   home = await startTestHome({ plugins, isDevelopment: true });
   page = await home.openAsAdministrator();
+  // The third one is only a button, which its plugin has put there itself.
+  await waitForEntries(page, 2);
+  await page.waitFor(".made-up", "Other 0");
+  await page.click("nav a", "edited");
   await page.waitFor(".edited", "Seen lamps 0 of 2");
   // A page that is loaded again loses this, and starts counting from 0.
   await page.evaluate("void (window.isTheSame = true)");
@@ -49,10 +53,9 @@ afterAll(async () => {
   }
 });
 
-/** That only what was edited has changed. */
+/** That only what was edited has changed. The other plugin is in the navigation, so it is on the page at the same time. */
 async function expectTheRestToBeKept() {
   await page.waitFor(".made-up", "Other 1");
-  await page.waitFor("section li", "Reading lamp");
   expect(await page.evaluate("window.isTheSame")).toBe(true);
 }
 

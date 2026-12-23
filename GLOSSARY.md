@@ -43,6 +43,14 @@ _Avoid_: Result set, list
 The appearance of a live object in a flow. One object can be a node in several flows, or in none.
 _Avoid_: Using "node" for the object itself
 
+**Recording**:
+Saving the earlier values of a state, or the earlier occurrences of an event, so that they can be read later.
+_Avoid_: Logging, archiving
+
+**Recording policy**:
+A named strategy for how recorded entries are compacted and deleted as they get older.
+_Avoid_: Retention rule, profile
+
 ## Ports
 
 **Port**:

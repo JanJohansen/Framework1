@@ -1,0 +1,307 @@
+# Core DB design
+
+Status: draft for approval, 2026-12-23. Nothing here is implemented. Everything is agreed except the [points to confirm](#points-to-confirm).
+
+The Core DB is the live store of everything that exists in a Framework1 installation. It knows every live object, finds objects by type and tag, holds the latest values, saves what must survive a restart, and records history. Terms are defined in the [glossary](../GLOSSARY.md), and the [architecture document](architecture.md) describes the system around it.
+
+It is a fixed part of F1, in `packages/core-db`, and not a plugin. It normally runs inside the server process. Its interface is asynchronous and exchanges only plain data, so it can be moved to a process of its own. The hub handles connections and carries messages. The Core DB stores and finds. A client cannot tell which of them answers.
+
+## An object
+
+```ts
+{
+  id: "hue/lamp-3",
+  type: ["device@1", "lamp@1"],
+  name: "Reading lamp",
+  description: "Beside the armchair",
+  tags: { room: ["living room"] },
+  userTags: { place: ["reading corner"] },
+  owner: "hue",
+  online: true,
+  config: { transition: 2 },
+  inputs: { on: { value: true, time: "2026-12-23T14:05:00Z" } },
+  outputs: {
+    on: { value: true, time: "2026-12-23T14:05:01Z" },
+    power: { onDemand: true },
+  },
+}
+```
+
+An object names its types and does not repeat their definitions. The part of the object decides who may change it and what happens:
+
+| Part | Changed by | What happens |
+| --- | --- | --- |
+| `type`, `name`, `description`, `tags`, `outputs`, `persist`, `problems` | The owner | Stored, and sent to subscribers |
+| `inputs` | Anyone | Passed on to the owner, who decides |
+| `config`, `userTags`, `recording` | Users | Saved before the reply. Kept when the owner announces the object again |
+| `owner`, `online` | F1 | |
+
+More detailed rules for access are a later discussion.
+
+### IDs
+
+An object ID is the name of the owner, `/`, and any text the owner chooses, such as `hue/lamp-3`. The text can be a UID.
+
+- An ID is unique within one installation and is the same after a restart.
+- The hub finds the owner from the ID, even before the owner has started. Everyone else treats the ID as one text.
+- A name can be used by one client at a time, except that a plugin in development takes the place of the installed one.
+- The text can contain more slashes. A gateway to another installation can later own IDs such as `gateway/hue/lamp-3`.
+- An object cannot move to another owner and keep its ID.
+
+### Addresses
+
+An address is an ID, or an ID followed by a slash and a path to one part of the object.
+
+| Address | Means |
+| --- | --- |
+| `hue/lamp-3` | The whole object |
+| `hue/lamp-3/outputs.on` | One output |
+| `hue/lamp-3/config` | All its configuration |
+| `type/lamp@1` | The object that describes the type `lamp@1` |
+| `IDX:type=lamp@1` | An [index object](#queries-and-index-objects) |
+| `IDX:type=lamp@1/outputs.on` | That output on every match |
+
+A program must be able to tell the first two rows apart, since both contain a slash. The text after the last slash is a path if it begins with a fixed part of an object, such as `outputs`, `inputs` or `config`. Otherwise it belongs to the ID. F1 refuses an ID that would be misunderstood, such as `hue/config`. *(To confirm)*
+
+### Types
+
+A type is an object too. The object for `lamp@1` has the ID `type/lamp@1` and the type `type@1`. Value types are found under `value-type/`. F1 owns them all, so they remain when a plugin is gone, and they are persistent. The ports are under `definition`, since the type itself has no ports.
+
+## Operations
+
+| Operation | What it does |
+| --- | --- |
+| `get` | Reads once: an object, a part of it, or an index object |
+| `subscribe` | The same, and then every change until cancelled |
+| `set` | Creates an object, or replaces the owner's parts of it in one step. For the owner, typically when it starts |
+| `patch` | Changes only what it contains. `null` removes a property, or the whole object |
+| `emit` | Sends an event. For the owner, and for a developer who is testing. The event says who sent it |
+| `call` | Asks an object to do something, and returns the result |
+
+```ts
+// The plugin that owns the lamp
+f1.set("hue/lamp-3", { type: ["device@1", "lamp@1"], outputs: { on: { value: false }, power: { onDemand: true } } });
+f1.patch("hue/lamp-3", { outputs: { on: { value: true } } });
+f1.emit("hue/lamp-3/outputs.switched", { by: "wall button" });
+
+// A page
+const lamps = f1.subscribe({ type: "lamp@1" }, ["outputs.on"]);
+lamps["hue/lamp-3"].outputs.on.value;
+f1.patch("hue/lamp-3", { inputs: { on: { value: true } } });
+await f1.call("hue/lamp-3/calls.blink", { times: 3 });
+```
+
+- **A patch replaces a whole array**, and `null` can never be a value.
+- **`emit` is not a patch.** Patches may be combined into the latest value when a receiver is slow. Two presses of a doorbell must stay two.
+- **`call` covers call-outs too.** When an object uses its own call-out, the hub follows the link to the call at the other end.
+- **The client library applies patches to one reactive object**, so the UI in Vue updates by itself.
+
+### When the object or its owner is not there
+
+| | Result |
+| --- | --- |
+| `subscribe` | Not an error. The data arrives when the object appears |
+| `patch` of an input, or `call` | An error |
+| `patch` of `config`, `userTags` or `recording` on an offline object | Works, and is saved |
+| `patch` of an unknown ID | An error, so that a misspelled ID does not create an object |
+| An input with a link | The link can exist first. When the object is announced, its input gets the current value of the output it is linked to |
+
+### Time of a value
+
+Every value has a `time`. The server sets it when the value arrives. The owner can send its own instead: *(To confirm)*
+
+```ts
+f1.patch("hue/sensor-1", { outputs: { temperature: { value: 21.5, time: "2026-12-23T14:05:00Z" } } });
+f1.patch("garden/sensor", { outputs: { temperature: { value: 21.5, age: 600 } } });  // measured 600 seconds ago
+f1.emit("hue/lamp-3/outputs.switched", { by: "wall button" }, { age: 5 });
+```
+
+- `age` is for a device without a clock. It can still count the seconds since it measured. The server turns the age into a time.
+- A sensor that has been asleep sends one patch for each measurement.
+- A value older than the latest one is recorded in the history, but does not replace the current value.
+- A time in the future is replaced by the time of the server.
+
+## Queries and index objects
+
+A query filters on ID, type, tag, owner, and online or offline.
+
+- All conditions must be true, but each can list several values, such as "room is kitchen or living room". Types and tags are arrays of strings, and any string in them can match.
+- `lamp` finds every version of the type, and `lamp@1` only that one.
+- A condition on a tag searches both `tags` and `userTags`.
+
+Each open query is an **index object** with a name made from its conditions, such as `IDX:type=lamp@1`. It has one property for each match, named after the ID.
+
+- Each match contains the basic information: ID, types, name, tags, user's tags, owner, and whether it is online. Everything else is subscribed to separately, which the client library can do for all matches in one message.
+- A new match is a patch that adds a property, and a lost match sets it to `null`. Queries and objects therefore use the same messages.
+- Identical queries have the same name and share a subscription.
+- An index object exists only while it is used, and other queries do not find it.
+- Programmers write `{ type: "lamp@1" }`, and the client library makes the name. A slash inside a value is encoded.
+- `IDX:?` lists all index objects that exist, for the Explorer and for debugging.
+- `IDX:type=?` and `IDX:tags.room=?` list the values that exist, such as all rooms.
+
+**Left out for now:** filtering on values, general "or", "not", and sorting. For "all lamps that are on", a client subscribes to `on` for all lamps and picks the right ones. Filtering on values can be added later as an optional condition.
+
+## What is held and saved
+
+| Data | Held in memory | Survives a server restart |
+| --- | --- | --- |
+| Objects | Yes | If persistent. Otherwise their owners announce them again |
+| Types | Yes | Yes |
+| Configuration, user's tags and recording settings | Yes, stored separately but shown on the object | Yes, for every object |
+| Latest value of a state | Yes | If the object is persistent |
+| Latest value of an on-demand state | Only in the hub, while someone subscribes | No |
+| History | No | Yes |
+| Stream data | No | No |
+
+- **On-demand values.** The value of a state is always sent to the server, unless the owner marks the state `onDemand: true` because it changes very often ([ADR 0001](adr/0001-values-are-sent-unless-on-demand.md)).
+- **Persistent objects.** The provider marks an object `persist: true` when nobody else would recreate it at start, such as flows, script nodes and plugins. Lamps from Home Assistant are normally not persistent, since the plugin announces them again.
+- **What a crash may lose.** What a user has set is saved before the reply, so nothing of that. Up to a minute of everything else.
+
+### How long things exist
+
+| | Removed when |
+| --- | --- |
+| Object, not persistent | Its owner removes it, or after five minutes offline |
+| Object, persistent | Its owner removes it or a user deletes it. Being missing when the owner reconnects never removes it |
+| Type | Its plugin is not installed, and no object or other type uses it. Checked at start, and when a plugin is updated or removed |
+| What a user has set on an object | A user deletes it. *(To confirm)* |
+| History | It is too old for its policy, or a user deletes it |
+| Index object | The last subscription to it is cancelled |
+
+An offline object keeps its values, marked as possibly outdated. The Explorer lists persistent objects that their owner no longer announces, and saved data whose object is gone, so that a user can clean up.
+
+## Configuration
+
+- A type describes the configuration fields with the same value types as ports, including default values.
+- The Core DB stores only what a user has changed. A better default in a new version then reaches everyone who has not changed the field.
+- Only the owner can judge whether a value is right, so the Core DB does not check it. The property editor and the SDK make simple checks from the type definition, such as ranges and choices.
+- When a value does not work, it is kept so that the user can correct it. The owner reports it in `problems`, such as "No answer from 10.0.0.5" at `config.address`.
+- A user can enable a field as an input. While it is linked, the incoming value applies, and the last one is kept if the source goes offline. The stored value is not touched, and applies again when the link is removed.
+- A text can be marked `secret: true`. The value is sent only to the owner of the object, and for a plugin object to that plugin. Others see only whether it is set. It never appears in logs or history.
+
+### From start to announced objects
+
+1. F1 starts the Core DB, which reads everything that was saved.
+2. F1 finds the plugin objects and starts those plugins. F1 owns the plugin objects, so a stopped plugin is still visible.
+3. A plugin connects. The reply contains everything saved under its name:
+
+```ts
+{
+  plugin: { config: { address: "10.0.0.5", token: "..." } },   // from its own plugin object
+  objects: { "flow/script-1": { ... } },                       // its persistent objects
+  config: { "hue/lamp-3": { transition: 2 } },                 // for objects that are not persistent
+}
+```
+
+4. The plugin creates its objects with the right configuration, and announces them with `set`.
+5. Later changes to the configuration arrive as patches.
+
+The last part, `config`, is what users have set on single objects such as a lamp. It is saved by the Core DB under the ID of the lamp. *(To confirm)*
+
+- It is **not** part of the plugin's own configuration, because every plugin would then need its own storage and its own way to edit it. This way, a lamp is configured in the property editor like any other object.
+- It does **not** make the lamp persistent, because the lamp would then still exist after it had been removed from Home Assistant.
+
+## History
+
+The Core DB can record states and events. Recording calls and streams may be added later.
+
+### Policies
+
+A policy is a named strategy for how entries are compacted and deleted as they age. Each policy is a persistent object, such as `policy/measurement`, with the type `recording-policy@1`. It is edited in the property editor, and users can add their own.
+
+F1 comes with three:
+
+| Policy | Keeps |
+| --- | --- |
+| `measurement` | Everything for 30 days, then one entry per hour for a year |
+| `on-off` | Everything for a year. For on/off values and choices |
+| `log` | Everything for 30 days |
+
+Overall limits then apply to all recordings: one entry per day after a year, and deletion after five years. A recording is kept longer only if a user exempts it.
+
+### Choosing what is recorded
+
+A policy can be chosen at four levels. The most specific one applies: *(To confirm)*
+
+| Level | Set by | Example |
+| --- | --- | --- |
+| 1. A type | The author of the type, as a suggestion | All thermometers record `temperature` as `measurement` |
+| 2. A type | A user | No thermometers are recorded |
+| 3. An object | A user | Everything on this heat pump is recorded |
+| 4. A port | A user | But not its `log` |
+
+A user's choices are in the `recording` part of the object, or of the type object:
+
+```ts
+f1.patch("heating/pump", { recording: { all: "measurement", "outputs.log": "off" } });
+```
+
+Without a choice at any level, nothing is recorded. A state that is always sent costs no extra traffic to record. An on-demand state or an event does, because the Core DB then subscribes to it all the time.
+
+### Compacted entries
+
+| Kind of value | A compacted entry holds |
+| --- | --- |
+| Number | Average weighted by time, minimum, maximum and count |
+| Boolean, enum | How long each value lasted |
+| Event | The count |
+| Text and everything else | Cannot be compacted, only kept or deleted |
+
+### Asking for history
+
+```ts
+f1.subscribe("hue/lamp-3/outputs.log", { history: { entries: 100 } });     // or { seconds: 3600 }, and then live
+f1.get("hue/sensor-1/outputs.temperature",
+  { history: { from: "2026-03-01", to: "2026-04-01", maxEntries: 500 } });
+```
+
+- History and live entries come from one request, so nothing is lost or shown twice between them.
+- With `maxEntries`, the server compacts the reply, so that a graph of a year does not fetch every entry.
+- The reply says which period each entry covers, since old entries may be compacted.
+- A duration such as `seconds` is counted back by the server, so a client with a wrong clock gets the right period.
+
+### Storing it
+
+- History has a SQLite file and a thread of its own. On the thread of the server, saving blocked live updates for up to 80 ms at a time.
+- The storage has its own interface inside the Core DB, so a time-series database could replace it.
+- History is stored under the ID and stays when the object is gone. The object has it again when it returns.
+
+## Performance
+
+Targets on one ordinary computer, compared with a [prototype](research/core-db-performance.md) on a fast one:
+
+| | Target | Prototype |
+| --- | --- | --- |
+| Objects | 100,000 | 100,000 |
+| Different open queries | 1,000 | 1,000 |
+| Changes to objects and values per second | 10,000 | 145,000 |
+| Answering a new query with up to 1,000 matches | Within 10 ms | 0.1 ms, slowest 10 ms, with up to 146 matches |
+| From a change to the affected queries | Within 10 ms | Under 0.02 ms in 99% of cases, slowest 16 ms |
+
+The prototype did not include the network, and its queries also searched values.
+
+**A benchmark** is written together with the first version. It is run when a feature of the Core DB is finished, and each result is saved in the repo with the date, the commit and the computer.
+
+**Every query is registered under its rarest condition.** For "lamps in the kitchen", that is probably the kitchen. A change to an object is checked only against the queries registered under something the object has.
+
+How the cost grows. Nothing depends directly on the total number of objects:
+
+| Operation | Cost | Where |
+| --- | --- | --- |
+| `get` an object | O(d) | d: depth of the path |
+| `get` or `subscribe` to a query | O(c) | c: objects that meet the rarest condition. If the query is already open, only the number of matches |
+| `patch` a value | O(d + s) | s: subscribers |
+| `patch` types or tags, `set`, or remove an object | O(t + q + s) | t: types and tags of the object. q: queries registered under them |
+| `emit` | O(s) | |
+| `call` | O(1) | |
+| An owner goes offline | O(n × (t + q)) | n: objects of that owner |
+| Read history | O(log h + r) | h: entries saved. r: entries returned |
+
+The index needs O(objects × t) memory. The worst cases are a query whose rarest condition is still common, such as all lamps, and many different queries registered under the same condition.
+
+## Points to confirm
+
+1. [Addresses](#addresses): how a program tells an ID from an ID with a path.
+2. [From start to announced objects](#from-start-to-announced-objects): configuration of single objects is saved by the Core DB under their ID, and [kept](#how-long-things-exist) until a user deletes it.
+3. [Choosing what is recorded](#choosing-what-is-recorded): four levels, and policies as objects.
+4. [Time of a value](#time-of-a-value): `time` or `age` next to the value.

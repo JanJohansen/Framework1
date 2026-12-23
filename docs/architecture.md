@@ -1,6 +1,6 @@
 # Framework1: starting document
 
-Status: draft, 2026-12-23. The [first working slice](../.scratch/first-working-slice/spec.md) is built, and so is [switching lamps](../.scratch/switching-lamps/spec.md). The rest is not implemented.
+Status: draft, 2026-12-23. The [first working slice](../work/4.1-first-working-slice/spec.md) is built, and so is [switching lamps](../work/4.2-switching-lamps/spec.md). The first part of step 5 is being built. The [plan](plan.md) shows the steps and how far the project is.
 
 This document structures the ideas behind Framework1 so they can be decided one at a time. Each section separates what comes **from the project owner** (the original ideas in [JJ_Scratchpad.md](../JJ_Scratchpad.md) and later answers) from what is **proposed** to fill a gap. Proposals are suggestions until agreed. Agreed terms are defined in [GLOSSARY.md](../GLOSSARY.md), and decisions that are hard to reverse are recorded in [docs/adr/](adr/).
 
@@ -268,7 +268,7 @@ Agreed:
 - **`light@1` has no ports.** It only says what the object is. Without it, a lamp that can only be turned on and off could not be told apart from an outlet.
 - **The object lists all its types itself.** `dimmable-light@1` does not bring `light@1` with it, because a [type list is not a hierarchy](#types).
 - **They are part of the framework SDK**, since a plugin may depend on nothing else.
-- **The inputs are added** when something can use them. `switchable@1` gets `on` and `dimmable-light@1` gets `brightness` with the [switching of lamps](../.scratch/switching-lamps/spec.md). That breaks nothing, so the version stays 1.
+- **The inputs are added** when something can use them. `switchable@1` gets `on` and `dimmable-light@1` gets `brightness` with the [switching of lamps](../work/4.2-switching-lamps/spec.md). That breaks nothing, so the version stays 1.
 
 ## Core DB
 
@@ -620,24 +620,6 @@ The name of a package is what other code writes to import it. The part before th
 | Someone else's plugin | `@acme/hue` | Installed from outside this repo |
 
 The function `defineType` is only an example. Before anything is published for others, the name must be checked: `@f1` may already be taken on npm, and "F1" is a well-known trademark. Inside this repo it makes no difference.
-
-## Plan
-
-Each step ends with something agreed or something that runs.
-
-**Current step: 5, whose first part is being built.** Steps 1 to 4 are finished. Step 4 consists of the [first working slice](../.scratch/first-working-slice/spec.md) and [switching lamps](../.scratch/switching-lamps/spec.md), and the owner confirmed on 2026-12-23 that everything in it works.
-
-The step is built in [four parts](main-frame.md#decided-by-the-owner). The first is the [main frame](main-frame.md) and the admin plugin. The owner approved its [spec](../.scratch/main-frame-and-admin/spec.md) on 2026-12-23, and its rules are in the design documents. It is split into 16 tickets in `.scratch/main-frame-and-admin/issues/`, which the owner has approved. **Tickets 01 to 11 are built. Next: the owner tries the frame and gives feedback, and then ticket 12 or 13 follows.** Until the admin plugin is built, a browser is approved with the [administrator code](protocol.md#who-may-connect).
-
-1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
-2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, on-demand values, configuration and history. Result: a design document.
-3. **Protocol and subscriptions.** Agree on messages, fan-out rules and reconnecting. Result: a design document.
-4. **First working slice.** A server, the Core DB, the Home Assistant plugin in its own process, and a page that lists the lamps and shows their live state. Switching them follows when reading works. It is finished when a test proves the log example above, without recording: two panels in one browser and one in another cause exactly one subscription at the owner, and none after all have closed.
-5. **Explorer, with an architecture view, and the admin plugin.** The Explorer shows clients, plugins, objects and live subscriptions. It comes early because it is the core of the vision and helps debug everything after it.
-6. **Flow engine**, then **flow editor** with the generic node look and property editor.
-7. **Custom node UI**, with a graph node and a script node as the first two examples.
-
-[workflow.md](workflow.md) describes how each step is carried out, and [investigations.md](investigations.md) lists what must be researched or tried out along the way.
 
 ## Open questions
 

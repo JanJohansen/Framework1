@@ -1,8 +1,8 @@
 # Spec: first working slice, reading only
 
-**Status:** ready-for-agent. Approved by the project owner, 2026-12-23
+**Status:** done. Approved by the project owner, 2026-12-23
 
-This is step 4 of the [plan](../../docs/architecture.md#plan). The design is approved and in the repo. This spec says **which part of it is built now** and how we know that it works. Where the spec only names a rule, the design document has the details:
+This is step 4 of the [plan](../../docs/plan.md). The design is approved and in the repo. This spec says **which part of it is built now** and how we know that it works. Where the spec only names a rule, the design document has the details:
 
 [Architecture](../../docs/architecture.md) · [Core DB](../../docs/core-db.md) · [Protocol](../../docs/protocol.md) · [Framework SDK](../../docs/framework-sdk.md) · [Home Assistant plugin](../../docs/home-assistant.md) · [Glossary](../../GLOSSARY.md)
 

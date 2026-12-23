@@ -4,7 +4,7 @@ Shared instructions for every AI coding assistant in this repo.
 
 Framework1, F1 for short, is a plugin-based framework in a TypeScript monorepo: a Bun backend, a Vue frontend, and a small core that loads nearly everything else as plugins. Plugins and other clients can run in their own processes and share live, typed objects through a central registry.
 
-The first working slice is being built, one ticket at a time. [docs/architecture.md](docs/architecture.md) holds the current design, the plan and the open questions. [JJ_Scratchpad.md](JJ_Scratchpad.md) holds the owner's original ideas. Treat it as background, not as settled decisions.
+It is built one ticket at a time. [README.md](README.md) is the guide to all documents. The most important ones are [docs/plan.md](docs/plan.md) with the steps and where the project is, [work/README.md](work/README.md) with every ticket and its status, and [docs/architecture.md](docs/architecture.md) with the current design and the open questions. [JJ_Scratchpad.md](JJ_Scratchpad.md) holds the owner's original ideas. Treat it as background, not as settled decisions.
 
 ## Language
 
@@ -35,11 +35,12 @@ Never commit passwords or access tokens, such as the one for Home Assistant. Kee
 
 The user makes the decisions, and you run the process. [docs/workflow.md](docs/workflow.md) describes it in full.
 
-- Start a session by reading the plan and the open questions in `docs/architecture.md`. Say which step the project is at and what you suggest doing next.
+- Start a session by reading `docs/plan.md` and the open questions in `docs/architecture.md`. Say which step the project is at and what you suggest doing next.
 - Commit each finished piece of work and push it to the private GitHub repo without asking, directly on `main`, so that the user sees it right away. Only commit when the tests and the type check pass.
 - Ask before moving to the next step, publishing anything where others can see it, adding a dependency or choosing a tool.
 - Say when it is a good time to start a new session, and make sure first that the repo holds everything the next one needs.
-- Record decisions as they are made, and keep the current step in the plan up to date.
+- Record decisions as they are made.
+- When a ticket starts or is finished, update its status in the ticket itself and in `work/README.md`, and "Where we are" in `docs/plan.md`.
 
 ### Design before code
 
@@ -96,7 +97,7 @@ When you add, rename or remove a skill, update these tables.
 
 ### Issue tracker
 
-Specs and tickets are files in `.scratch/<feature>/`. GitHub Issues and pull requests are not used. See `docs/agents/issue-tracker.md`.
+Specs and tickets are files in `work/<step>.<part>-<slug>/`, and `work/README.md` lists them all. GitHub Issues and pull requests are not used. See `docs/agents/issue-tracker.md`.
 
 ### Domain docs
 

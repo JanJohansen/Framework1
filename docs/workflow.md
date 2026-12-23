@@ -1,6 +1,6 @@
 # How we work
 
-This document describes how the owner and an AI assistant take Framework1 from idea to working code, and which skill is used when. What to build, and in which order, is in the [plan](architecture.md#plan).
+This document describes how the owner and an AI assistant take Framework1 from idea to working code, and which skill is used when. What to build, and in which order, is in the [plan](plan.md).
 
 "The owner" in this document is the owner of the project, not the owner of a live object as defined in the [glossary](../GLOSSARY.md).
 
@@ -17,7 +17,7 @@ The assistant:
 - asks questions in rounds, each with a recommended answer
 - records decisions as they are made: terms in `GLOSSARY.md`, important decisions in `docs/adr/`, and everything else in the design documents
 - looks up facts itself instead of asking
-- says when a step is finished, and updates the current step in the plan
+- keeps the [plan](plan.md) and the [work list](../work/README.md) up to date, and says when a step is finished
 - commits each finished piece of work, and uploads it to the private GitHub repo
 
 It asks first before:
@@ -106,7 +106,7 @@ It is a bad time in the middle of a round of questions, or while something is ru
 Before suggesting it, the assistant:
 
 1. records everything that was decided, and what is still open
-2. updates the current step in the plan with what comes next
+2. updates the plan with what comes next
 3. commits
 4. gives the owner one line to start the new session with, such as "Continue with the Core DB design"
 

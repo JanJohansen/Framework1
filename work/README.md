@@ -1,0 +1,74 @@
+# Work list
+
+Every spec and ticket, with its status. The steps themselves are described in the [plan](../docs/plan.md).
+
+A folder here is one part of a step: `5.1` is step 5, part 1. It holds a `spec.md`, which says what is built and how we know that it works, and a folder with the tickets, which are built one at a time.
+
+| Step | Part | Status |
+| --- | --- | --- |
+| 1 to 3 | Design steps, without tickets. Their results are in [docs](../docs/plan.md#the-steps) | Done |
+| 4.1 | [First working slice](#41-first-working-slice) | Done |
+| 4.2 | [Switching lamps](#42-switching-lamps) | Done |
+| **5.1** | **[Main frame and admin plugin](#51-main-frame-and-admin-plugin)** | **In progress** |
+| 5.2 | The Explorer | Not started, no spec yet |
+| 5.3 | The property editor | Not started, no spec yet |
+| 5.4 | Object UI from plugins | Not started, no spec yet |
+| 6 | Flows | Not started, no spec yet |
+| 7 | Custom node UI | Not started, no spec yet |
+
+## 5.1 Main frame and admin plugin
+
+In progress. [Spec](5.1-main-frame-and-admin/spec.md)
+
+| Ticket | Status |
+| --- | --- |
+| 01 [Calling an object](5.1-main-frame-and-admin/tickets/01-calling-an-object.md) | Done |
+| 02 [Calls with a description](5.1-main-frame-and-admin/tickets/02-calls-with-a-description.md) | Done |
+| 03 [Approving from another client](5.1-main-frame-and-admin/tickets/03-approving-from-another-client.md) | Done |
+| 04 [Disabling and withdrawing a client](5.1-main-frame-and-admin/tickets/04-disabling-and-withdrawing.md) | Done |
+| 05 [The page in a real browser](5.1-main-frame-and-admin/tickets/05-the-page-in-a-real-browser.md) | Done |
+| 06 [Templates and one shared connection](5.1-main-frame-and-admin/tickets/06-templates-and-one-connection.md) | Done |
+| 07 [The lamps as a plugin](5.1-main-frame-and-admin/tickets/07-the-lamps-as-a-plugin.md) | Done |
+| 08 [Editing the UI of a plugin](5.1-main-frame-and-admin/tickets/08-editing-the-ui-of-a-plugin.md) | Done |
+| 09 [When the UI of a plugin fails](5.1-main-frame-and-admin/tickets/09-when-the-ui-fails.md) | Done |
+| 10 [Disabling a plugin](5.1-main-frame-and-admin/tickets/10-disabling-a-plugin.md) | Done |
+| 11 [The frame](5.1-main-frame-and-admin/tickets/11-the-frame.md) | Done |
+| 12 [The common look](5.1-main-frame-and-admin/tickets/12-the-common-look.md) | Not started |
+| 13 [Panels](5.1-main-frame-and-admin/tickets/13-panels.md) | Not started |
+| 14 [The selected lamp](5.1-main-frame-and-admin/tickets/14-the-selected-lamp.md) | Not started |
+| 15 [Lamps from every view](5.1-main-frame-and-admin/tickets/15-lamps-from-every-view.md) | Not started |
+| 16 [The admin plugin](5.1-main-frame-and-admin/tickets/16-the-admin-plugin.md) | Not started |
+
+## 4.2 Switching lamps
+
+Done. [Spec](4.2-switching-lamps/spec.md)
+
+| Ticket | Status |
+| --- | --- |
+| 01 [Setting an input](4.2-switching-lamps/tickets/01-setting-an-input.md) | Done |
+| 02 [Lamps on and off from the page](4.2-switching-lamps/tickets/02-on-and-off.md) | Done |
+| 03 [What went wrong is shown on the lamp](4.2-switching-lamps/tickets/03-failures.md) | Done |
+| 04 [Dimming](4.2-switching-lamps/tickets/04-dimming.md) | Done |
+| 05 [Lamps that do not respond](4.2-switching-lamps/tickets/05-no-response.md) | Done |
+
+## 4.1 First working slice
+
+Done. [Spec](4.1-first-working-slice/spec.md)
+
+| Ticket | Status |
+| --- | --- |
+| 01 [Two clients share an object](4.1-first-working-slice/tickets/01-two-clients-share-an-object.md) | Done |
+| 02 [The log example](4.1-first-working-slice/tickets/02-the-log-example.md) | Done |
+| 03 [Types and definitions](4.1-first-working-slice/tickets/03-types-and-definitions.md) | Done |
+| 04 [Live queries](4.1-first-working-slice/tickets/04-live-queries.md) | Done |
+| 05 [Lamps from Home Assistant](4.1-first-working-slice/tickets/05-lamps-from-home-assistant.md) | Done |
+| 06 [Lamps on a page](4.1-first-working-slice/tickets/06-lamps-on-a-page.md) | Done |
+| 07 [Approval](4.1-first-working-slice/tickets/07-approval.md) | Done |
+| 08 [Lost connections](4.1-first-working-slice/tickets/08-lost-connections.md) | Done |
+| 09 [Faulty plugins](4.1-first-working-slice/tickets/09-faulty-plugins.md) | Done |
+| 10 [Everything in Home Assistant](4.1-first-working-slice/tickets/10-everything-in-home-assistant.md) | Done |
+| 11 [Changes in Home Assistant](4.1-first-working-slice/tickets/11-changes-in-home-assistant.md) | Done |
+| 12 [Slow clients](4.1-first-working-slice/tickets/12-slow-clients.md) | Done |
+| 13 [Core DB benchmark](4.1-first-working-slice/tickets/13-core-db-benchmark.md) | Done |
+| 14 [Faster answers to new queries](4.1-first-working-slice/tickets/14-faster-new-queries.md) | Done |
+| 15 [What the review of the slice found](4.1-first-working-slice/tickets/15-what-the-review-found.md) | Done |

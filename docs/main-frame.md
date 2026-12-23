@@ -1,6 +1,6 @@
 # Main frame design
 
-Status: 2026-12-23. The owner has decided the [layout and the look](#decided-by-the-owner) with the help of a [prototype](#what-the-prototype-showed), in which version D is the one to build. The owner has also approved the names of the templates and slots, with the [spec](../.scratch/main-frame-and-admin/spec.md).
+Status: 2026-12-23. The owner has decided the [layout and the look](#decided-by-the-owner) with the help of a [prototype](#what-the-prototype-showed), in which version D is the one to build. The owner has also approved the names of the templates and slots, with the [spec](../work/5.1-main-frame-and-admin/spec.md).
 
 The main frame is what is always on the page, whichever plugin is shown. Plugins place their UI in it, so that everything looks like one program. Terms are defined in the [glossary](../GLOSSARY.md).
 

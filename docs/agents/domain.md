@@ -6,9 +6,9 @@ How the engineering skills should use this repo's documentation when they explor
 
 - **`GLOSSARY.md`** in the root: the terms.
 - **`docs/adr/`**: the decisions that touch the area you are about to work in.
-- **`docs/architecture.md`**: the overall design and the plan. It links to the design document of each part, such as `docs/core-db.md`, `docs/protocol.md` and `docs/framework-sdk.md`.
+- **`docs/architecture.md`**: the overall design and the open questions. It links to the design document of each part, such as `docs/core-db.md`, `docs/protocol.md` and `docs/framework-sdk.md`.
 
-`docs/research/` holds the facts and measurements behind the decisions. Read it when you need to know why.
+`docs/plan.md` holds the steps and how far the project is. `docs/research/` holds the facts and measurements behind the decisions. Read it when you need to know why.
 
 ## Use the glossary's vocabulary
 

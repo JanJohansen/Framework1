@@ -4,7 +4,7 @@
 
 **Blocked by:** 08, 11
 
-**Status:** ready-for-agent
+**Status:** not started
 
 **Design:** [common look](../../../docs/main-frame.md#common-look), [the spec](../spec.md#the-frame)
 

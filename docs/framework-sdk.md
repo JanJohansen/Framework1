@@ -1,8 +1,8 @@
 # Framework SDK design, first part
 
-Status: approved by the project owner, 2026-12-23. It is being built in the [first working slice](../.scratch/first-working-slice/spec.md).
+Status: approved by the project owner, 2026-12-23. It is being built in the [first working slice](../work/4.1-first-working-slice/spec.md).
 
-The framework SDK, `@f1/sdk`, is what every plugin and page uses to talk to F1. This first part covers connecting, defining types, owning objects and subscribing. [Templates](#templates) were added with the [main frame](../.scratch/main-frame-and-admin/spec.md). The property editor comes later in step 5.
+The framework SDK, `@f1/sdk`, is what every plugin and page uses to talk to F1. This first part covers connecting, defining types, owning objects and subscribing. [Templates](#templates) were added with the [main frame](../work/5.1-main-frame-and-admin/spec.md). The property editor comes later in step 5.
 
 It hides the [protocol](protocol.md): messages, request numbers, reconnecting, sharing of subscriptions, and what to send when nobody is listening. An author works with objects and values.
 

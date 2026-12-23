@@ -1,8 +1,8 @@
 # Spec: switching lamps
 
-**Status:** ready-for-agent. Approved by the project owner, 2026-12-23
+**Status:** done. Approved by the project owner, 2026-12-23
 
-This is the last part of step 4 of the [plan](../../docs/architecture.md#plan), after the [first working slice](../first-working-slice/spec.md), which only reads. It adds the first way to change something: **inputs**. Most of the design is approved already. This spec says which part is built now, and settles what the design left open.
+This is the last part of step 4 of the [plan](../../docs/plan.md), after the [first working slice](../4.1-first-working-slice/spec.md), which only reads. It adds the first way to change something: **inputs**. Most of the design is approved already. This spec says which part is built now, and settles what the design left open.
 
 [Protocol](../../docs/protocol.md#inputs-calls-and-errors-on-objects) · [Framework SDK](../../docs/framework-sdk.md#owning-objects) · [Core DB](../../docs/core-db.md#an-object) · [Home Assistant plugin](../../docs/home-assistant.md#connecting) · [How Home Assistant handles commands](../../docs/research/home-assistant.md#commands) · [Glossary](../../GLOSSARY.md)
 

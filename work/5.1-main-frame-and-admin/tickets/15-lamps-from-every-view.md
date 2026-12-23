@@ -4,7 +4,7 @@
 
 **Blocked by:** 12
 
-**Status:** ready-for-agent
+**Status:** not started
 
 **Design:** [four templates](../../../docs/main-frame.md#four-templates), [the lamps plugin](../spec.md#the-lamps-plugin)
 

@@ -4,7 +4,7 @@
 
 **Blocked by:** 04, 10, 12
 
-**Status:** ready-for-agent
+**Status:** not started
 
 **Design:** [the admin plugin](../spec.md#the-admin-plugin)
 

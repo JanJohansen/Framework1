@@ -1,6 +1,6 @@
 # Core DB design
 
-Status: approved by the project owner, 2026-12-23. It is being built in the [first working slice](../.scratch/first-working-slice/spec.md).
+Status: approved by the project owner, 2026-12-23. It is being built in the [first working slice](../work/4.1-first-working-slice/spec.md).
 
 The Core DB is the live store of everything that exists in a Framework1 installation. It knows every live object, finds objects by type and tag, holds the latest values, saves what must survive a restart, and records history. Terms are defined in the [glossary](../GLOSSARY.md), and the [architecture document](architecture.md) describes the system around it.
 

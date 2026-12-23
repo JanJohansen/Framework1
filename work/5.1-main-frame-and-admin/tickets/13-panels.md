@@ -4,7 +4,7 @@
 
 **Blocked by:** 11
 
-**Status:** ready-for-agent
+**Status:** not started
 
 **Design:** [four templates](../../../docs/main-frame.md#four-templates), [the spec](../spec.md#templates)
 

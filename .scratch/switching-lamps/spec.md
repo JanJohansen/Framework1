@@ -1,6 +1,6 @@
 # Spec: switching lamps
 
-**Status:** draft, 2026-12-23. Waiting for the project owner to approve it, and to settle the [four choices](#choices-for-the-owner)
+**Status:** ready-for-agent. Approved by the project owner, 2026-12-23
 
 This is the last part of step 4 of the [plan](../../docs/architecture.md#plan), after the [first working slice](../first-working-slice/spec.md), which only reads. It adds the first way to change something: **inputs**. Most of the design is approved already. This spec says which part is built now, and settles what the design left open.
 
@@ -12,25 +12,23 @@ The page shows that a lamp has been left on, but nobody can turn it off there. A
 
 ## Solution
 
-Each lamp on the page gets a button that turns it on and off, and a slider if it can be dimmed. The page always shows what the lamp itself reports, and says so when a request is under way or has failed. Home Assistant is still only read until the administrator turns on switching.
+Each lamp on the page gets a button that turns it on and off, and a slider if it can be dimmed. The page always shows what the lamp itself reports, and says so when a request is under way or has failed. Switching works at once, without any setting.
 
 **It is finished when** tests prove that:
 
 - one request from a browser gives exactly one command to Home Assistant, and every open page then shows what the lamp reports
-- nothing but read commands is sent while switching is turned off
+- F1 sends no command until somebody asks for something, also when it starts, restarts or connects again
 
 The owner of the project has also switched and dimmed one of their own lamps from the page.
 
-## Choices for the owner
+## Decided by the owner
 
-The rest of the spec is written as if the recommendations are accepted.
+On 2026-12-23:
 
-| # | Question | Recommended | Alternative |
-| --- | --- | --- | --- |
-| 1 | How is switching turned on? The design has a setting on the plugin's object, but configuration is not built until step 5 | `HOME_ASSISTANT_SWITCHING=on` in `.env`, next to the address and the token. It moves to the plugin's object together with them | Build configuration first, which makes this spec much larger |
-| 2 | What can be switched? | Only lamps. The page shows nothing else, so nothing else could be tried by hand | Everything with `switchable@1`: also outlets, fans, scripts, automations and sirens |
-| 3 | What can be set on a lamp? | On and off, and brightness | Also colour temperature, for 25 of the 35 lamps, and colour, for 2 |
-| 4 | Are calls and call-outs included? The first spec put them here | No. A lamp needs only inputs. Calls come in step 5, where the admin plugin needs them to approve clients | Build calls now, without anything that uses them |
+1. **Switching is always allowed.** The earlier design had a setting for it, which is dropped.
+2. **Only lamps can be switched** in this version. The page shows nothing else, so nothing else could be tried by hand.
+3. **On and off, and brightness** can be set. Colour temperature and colour come later.
+4. **Calls and call-outs are not included**, although the first spec put them here. A lamp needs only inputs. Calls come in step 5, where the admin plugin needs them to approve clients.
 
 ## User Stories
 
@@ -50,8 +48,8 @@ The rest of the spec is written as if the recommendations are accepted.
 
 ### The administrator
 
-12. As the administrator, I want F1 to change nothing in Home Assistant until I allow it, so that an update does not surprise me.
-13. As the administrator, I want to turn switching on and off in `.env`, so that I decide it where I set the address and the token.
+12. As the administrator, I want lamps to be switchable without setting anything up, so that the page works at once.
+13. As the administrator, I want F1 to change something only when somebody asks for it, so that starting or restarting it changes nothing in my home.
 14. As the administrator, I want F1 to be able to send only a few named commands, so that a fault cannot restart Home Assistant or open a door.
 15. As the administrator, I want each command to be about one named lamp, so that a fault cannot switch the whole home.
 
@@ -104,8 +102,8 @@ The rest of the spec is written as if the recommendations are accepted.
 
 ### Home Assistant plugin
 
-- **Without the setting, no object has inputs**, and the plugin can send only read commands, as today. A setting with any other value than `on` or `off` is reported on the plugin's own object, and counts as off.
-- **With it, two commands are added to the fixed list:** `light.turn_on` and `light.turn_off`. The list names both the domain and the service, because `call_service` alone would allow everything, also restarting Home Assistant. Every command names exactly one entity.
+- **Every lamp has the input `on`, and one that can be dimmed also has `brightness`.** Other entities have no inputs, although some of them have the type `switchable@1`.
+- **Two commands are added to the fixed list:** `light.turn_on` and `light.turn_off`. The list names both the domain and the service, because `call_service` alone would allow everything, also restarting Home Assistant. Every command names exactly one entity.
 - `on` gives `light.turn_on` or `light.turn_off`. `brightness` gives `light.turn_on` with the brightness converted from 0 to 100 % into 0 to 255. A value above 0 becomes at least 1.
 - **Setting the brightness turns the lamp on, and 0 turns it off.** That is how Home Assistant works, and it is kept.
 - **A lamp has no inputs while Home Assistant has no contact with it, or while there is no connection to Home Assistant.** Home Assistant would answer that all is well and do nothing. The object already says what is wrong.
@@ -130,7 +128,8 @@ A good test describes what a plugin author, a page or Home Assistant can observe
 | `onInput`: checks, errors, one at a time | The same |
 | Types in the editor | The type check, with examples that must be refused |
 | Home Assistant plugin | The fake Home Assistant at one end and an SDK client at the other. The fake one gets the two commands, can refuse them, and does nothing for an entity that is `unavailable`, like the real one |
-| That nothing is changed without the setting | The fake Home Assistant has received only read commands after a client has tried to switch a lamp |
+| That nothing is changed unasked | The fake Home Assistant has received only read commands after a start, a restart of the plugin and a lost connection, also when a lamp was switched before |
+| That nothing else can be changed | The connection refuses every other command and service, and a client that tries to switch an outlet gets `not-found` |
 | When the page stops waiting for a lamp | A plain function, like the one that groups lamps by room |
 | The page itself | By hand, by the project owner, with one of their own lamps |
 
@@ -148,7 +147,7 @@ A good test describes what a plugin author, a page or Home Assistant can observe
 | Left out | Comes |
 | --- | --- |
 | Calls and call-outs, with `f1Timeout` | Step 5, with the admin plugin |
-| Configuration, and the setting on the plugin's object | Step 5, with the Explorer |
+| Configuration | Step 5, with the Explorer |
 | Switching anything other than lamps | When a page can show it, step 5 |
 | Colour temperature and colour, also as inputs on the shared types | With the property editor |
 | How long a change takes, such as a slow fade | Not planned yet |
@@ -159,13 +158,13 @@ A good test describes what a plugin author, a page or Home Assistant can observe
 
 ## Further Notes
 
-**New in the design.** These are not in the approved documents, and are added to them when the spec is approved:
+**New in the design.** These were not in the approved documents, and have been added to them:
 
 1. An object shows which inputs it has right now, and the owner can remove and return them.
 2. A request with the same value as before is still passed on.
 3. The SDK handles one value at a time for each input, and skips those that have been overtaken.
 4. When the text about a failed input disappears.
 
-**Every approved browser can switch the lamps** once the setting is on, because finer permissions do not exist yet.
+**Every approved client can switch the lamps**, because finer permissions do not exist yet.
 
 **What Home Assistant does** was read in the source code of version 2026.12.3. The owner's installation had version 2026.11.0, and no command has been tried on it. The first real one is sent when the owner tries the page.

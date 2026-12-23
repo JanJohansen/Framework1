@@ -32,7 +32,7 @@ An object names its types and does not repeat their definitions. The part of the
 | Part | Changed by | What happens |
 | --- | --- | --- |
 | `type`, `name`, `description`, `tags`, `definition`, `outputs`, `persist` | The owner | Stored, and sent to subscribers |
-| `inputs` | Anyone | Passed on to the owner, who decides |
+| `inputs` | Anyone. The owner decides [which there are](protocol.md#inputs-calls-and-errors-on-objects) | Stored, sent to subscribers and passed on to the owner, who decides what happens |
 | `config`, `userTags`, `recording` | Users | Saved before the reply. Kept when the owner announces the object again |
 | `owner`, `online` | F1 | |
 

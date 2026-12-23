@@ -1,8 +1,8 @@
 # Home Assistant plugin design
 
-Status: approved by the project owner, 2026-12-23, and [tried on a real installation](research/home-assistant.md#trial). It is implemented in the [first working slice](../.scratch/first-working-slice/spec.md), for reading only.
+Status: approved by the project owner, 2026-12-23, and [tried on a real installation](research/home-assistant.md#trial). It is implemented in the [first working slice](../.scratch/first-working-slice/spec.md), for reading only. [Switching lamps](#switching-lamps) is approved, and is built [next](../.scratch/switching-lamps/spec.md).
 
-The Home Assistant plugin shows everything in a Home Assistant installation as live objects. It only reads at first. The facts are in the [research](research/home-assistant.md). "Entity", "device" and "area" are Home Assistant's own words here.
+The Home Assistant plugin shows everything in a Home Assistant installation as live objects. It reads everything, and can switch lamps. The facts are in the [research](research/home-assistant.md). "Entity", "device" and "area" are Home Assistant's own words here.
 
 ## From entity to object
 
@@ -129,11 +129,27 @@ Every device that is not disabled is an object too:
 
 **The plugin's own object** is `plugin/home-assistant`, which F1 owns. The plugin must still be able to say "No answer from 10.0.0.5" there. It may therefore [set the outputs of its own plugin object](protocol.md#inputs-calls-and-errors-on-objects).
 
+## Switching lamps
+
+A lamp has the input `on`, and `brightness` if it can be dimmed. Nothing else has inputs yet, not even other objects with `switchable@1`.
+
+| Input | Command |
+| --- | --- |
+| `on` | `light.turn_on` or `light.turn_off` |
+| `brightness` | `light.turn_on` with the brightness, converted from 0 to 100 % into 0 to 255. A value above 0 becomes at least 1 |
+
+- **There is no setting for it.** Agreed: switching is always allowed. An earlier version of this design had a setting on the plugin's object.
+- **The fixed list names both the domain and the service**, because `call_service` alone would allow everything, also restarting Home Assistant. Every command names exactly one entity.
+- **Setting the brightness turns the lamp on, and 0 turns it off.** That is how Home Assistant works.
+- **The outputs change only when Home Assistant reports it**, never because of the request.
+- **A lamp has no inputs while Home Assistant has no contact with it**, or while there is no connection to Home Assistant. Home Assistant [would answer that all is well](research/home-assistant.md#commands) and do nothing.
+- If Home Assistant refuses a command, or does not answer within 10 seconds, the `error` of the object says so.
+
 ## Connecting
 
 - The address and the token are configuration of the plugin's object. The token is marked `secret`. Until the Explorer exists, they come from `HOME_ASSISTANT_ADDRESS` and `HOME_ASSISTANT_TOKEN` in `.env`.
 - **A user of its own in Home Assistant**, without administrator rights, is recommended. The plugin can then be shut out without affecting anything else.
-- **Only reading is guaranteed by the plugin**, because Home Assistant cannot limit a token. The code that sends commands has a fixed list of read commands. Switching will add to it, and only when the setting on the plugin's object is on.
+- **The plugin itself limits what it can do**, because Home Assistant cannot limit a token. The code that sends commands has a fixed list: the read commands, and the two that [switch lamps](#switching-lamps).
 - When the connection is lost, the plugin tries again after 1, 2 and 4 seconds and so on, up to once a minute. It keeps running, and F1 does not have to restart it.
 - **A connection can be lost without a word**, such as when the network fails. The plugin therefore sends a ping every 30 seconds, and gives up the connection if nothing has been heard since the one before.
 - **Wrong settings are not tried again.** Home Assistant can shut out a computer that fails to log in several times. The plugin's own object says what is wrong with the address or the token, and F1 must be restarted after `.env` has been changed.

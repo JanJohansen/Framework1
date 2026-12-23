@@ -161,6 +161,18 @@ Bun drops messages without telling the client when its limit is reached, so the 
 
 **Setting an input.** The sender learns only that the value was passed on. Whether it had an effect is seen on the object. The owner can correct the input, so that a thermostat shows 30 instead of the 90 that someone asked for.
 
+```json
+{ "op": "patch", "request": 5, "address": "hue/lamp-3", "data": { "inputs": { "on": { "value": true } } } }      client to hub
+{ "op": "patch", "address": "hue/lamp-3", "data": { "inputs": { "on": { "value": true } } }, "from": "browser-7f3a" }   hub to owner
+```
+
+- **An object shows which inputs it has right now**, such as `inputs: { on: {} }`. Its types can describe more. The owner adds and removes them, so a lamp without contact can have none. Setting one that is not there gives `not-found`.
+- **A patch with several inputs is accepted or refused as a whole.**
+- **The same value is passed on each time somebody asks for it.** The input holds what was last asked for, and the lamp may have been turned off at the wall since then.
+- **F1 sets the timestamp**, so that the clock of the sender does not matter.
+- **What the owner writes to its own inputs is not passed on.** That is how it corrects them.
+- **Nothing is asked again when an object is announced again.** Its inputs keep their values, and a restart of the owner changes nothing in the home.
+
 If the owner is not there, the sender gets an error. The value is not saved for later, because a lamp could then turn on hours after someone asked for it. A [link](#links) can exist before the object does, since it gives the input the current value when the object appears.
 
 **Calling.** The hub passes the call on with a number of its own, and returns the result. It sets no time limit of its own, because some calls take long. If the owner disappears, the caller gets `result-unknown`. A call is never repeated automatically, because that could open a door twice.

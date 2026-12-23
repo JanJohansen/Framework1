@@ -87,6 +87,10 @@ const lamp = f1.announce("lamp-3", {
 ```
 
 - `onInput` gets the value that someone has asked for. If it throws an error, the text goes into the object's `error` output.
+  - **The object has the inputs that it has a function for.** `lamp.patch({ inputs: { on: null } })` removes one that cannot be used right now, `{ on: {} }` returns it, and `{ on: { value: true } }` corrects it.
+  - **The value is checked first** against the definition: its form, its limits and its choices. One that does not fit gives an error such as `brightness: 150 is above the highest value, 100`, and the function is not called.
+  - **It can return a promise.** The SDK runs one at a time for each input. If more values arrive in the meantime, it continues with the latest and skips the rest.
+  - **The text about an error is removed** when a later value for the input succeeds, or when the output with the same name gets a new value. It is kept apart from the texts that the author sets.
 - `onCall` returns the result. If it throws an error, the caller gets `failed` with the text.
 - `lamp.config` holds the configuration, with default values filled in. `onConfig` is called when it changes.
 - `f1.plugin` is the handle of the [plugin's own object](protocol.md#inputs-calls-and-errors-on-objects), with its `config`. The plugin sets the outputs there with `f1.plugin.patch({ outputs: { error: { value: ["No answer from 10.0.0.5"] } } })`, and they are sent again after a lost connection.

@@ -251,7 +251,7 @@ Agreed:
 - **`light@1` has no ports.** It only says what the object is. Without it, a lamp that can only be turned on and off could not be told apart from an outlet.
 - **The object lists all its types itself.** `dimmable-light@1` does not bring `light@1` with it, because a [type list is not a hierarchy](#types).
 - **They are part of the framework SDK**, since a plugin may depend on nothing else.
-- **The inputs are added** when switching is built. That breaks nothing, so the version stays 1.
+- **The inputs are added** when something can use them. `switchable@1` gets `on` and `dimmable-light@1` gets `brightness` with the [switching of lamps](../.scratch/switching-lamps/spec.md). That breaks nothing, so the version stays 1.
 
 ## Core DB
 
@@ -499,7 +499,7 @@ What the drawings show:
 - Shared libraries are in `packages/`.
 - Plugins are developed independently and build on an SDK provided by Framework1. What the SDK contains is a discussion of its own.
 - The flow plugin is a plugin like any other, not a part of Framework1.
-- The first real plugin connects to the Home Assistant server that is already running, and exposes its entities as objects: 815 in the owner's home, and 146 devices. It only reads at first. Writing is turned on with a setting on the object that represents the plugin.
+- The first real plugin connects to the Home Assistant server that is already running, and exposes its entities as objects: 815 in the owner's home, and 146 devices. It only reads at first, and then also switches lamps, without a setting for it.
 - Tests are in a `test` folder next to the `src` folder.
 - A plugin's tests can run alone. The tests of all plugins are run only when something shared has changed.
 
@@ -591,7 +591,7 @@ Each step ends with something agreed or something that runs.
 
 **Current step: 4.** Steps 1 to 3 are finished, and so is the design for step 4: [how Home Assistant's data becomes objects](home-assistant.md) and [the first part of the framework SDK](framework-sdk.md).
 
-The step continues as a [building step](workflow.md#a-building-step). Specs and tickets are [files in this repo](agents/issue-tracker.md). The [spec for the first working slice](../.scratch/first-working-slice/spec.md) is approved and covers reading only. It was split into [tickets](../.scratch/first-working-slice/issues/), and all of them are finished. The log example is proven by a test, and the owner has seen their own lamps change on the page. The whole slice has been through `standards-and-spec-review`, and [what it found](../.scratch/first-working-slice/issues/15-what-the-review-found.md) is fixed. The owner approved the slice on 2026-12-23. **Next: the owner approves the [spec for switching lamps](../.scratch/switching-lamps/spec.md)**, which is a draft with four choices to settle. It is then split into tickets. Nearly all tests go through the framework SDK against the test hub, and the owner tries the page by hand. The admin plugin comes in step 5, so until then a browser is approved with the [administrator code](protocol.md#who-may-connect). The address and token of Home Assistant are in `.env` on the owner's computer.
+The step continues as a [building step](workflow.md#a-building-step). Specs and tickets are [files in this repo](agents/issue-tracker.md). The [spec for the first working slice](../.scratch/first-working-slice/spec.md) is approved and covers reading only. It was split into [tickets](../.scratch/first-working-slice/issues/), and all of them are finished. The log example is proven by a test, and the owner has seen their own lamps change on the page. The whole slice has been through `standards-and-spec-review`, and [what it found](../.scratch/first-working-slice/issues/15-what-the-review-found.md) is fixed. The owner approved the slice on 2026-12-23. The [spec for switching lamps](../.scratch/switching-lamps/spec.md) is approved too, and its new rules are in the design documents. **Next: the owner approves how it is split into tickets**, and then they are built. Nearly all tests go through the framework SDK against the test hub, and the owner tries the page by hand. The admin plugin comes in step 5, so until then a browser is approved with the [administrator code](protocol.md#who-may-connect). The address and token of Home Assistant are in `.env` on the owner's computer.
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, on-demand values, configuration and history. Result: a design document.

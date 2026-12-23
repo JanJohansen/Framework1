@@ -2,6 +2,8 @@
 
 This document describes how the owner and an AI assistant take Framework1 from idea to working code, and which skill is used when. What to build, and in which order, is in the [plan](architecture.md#plan).
 
+"The owner" in this document is the owner of the project, not the owner of a live object as defined in the [glossary](../GLOSSARY.md).
+
 In short: the owner makes the decisions, and the assistant runs the process.
 
 ## How much the assistant does

@@ -5,12 +5,15 @@ A plugin-based framework in which everything that runs is represented by live, t
 ## Objects
 
 **Live object**:
-Anything in the system that others can find and connect to, such as a lamp or a script. Shortened to "object" when it cannot be confused with a TypeScript object.
+Anything in the system that others can find and connect to, such as a lamp or a script. It is often represented by an object in TypeScript, but the two are not the same: the live object exists once in the system, while many programs can each have a TypeScript object that represents it. Shortened to "object" when the meaning is clear.
 _Avoid_: Entity, thing, item
 
-**Type**:
-A named description of what a live object is, such as `device` or `lamp`. An object can have several types at once.
+**Object type**:
+A named description of what a live object is, such as `device@1` or `lamp@1`. An object can have several at once. Shortened to "type" when the meaning is clear.
 _Avoid_: Class, category, kind
+
+**Type name**:
+The name and version of an object type or a value type, written `name@version`. A type that belongs to a plugin starts with the plugin's name and a dot, as in `hue.lamp@1`. Types without a prefix are shared by everyone.
 
 **Node**:
 The appearance of a live object in a flow. One object can be a node in several flows, or in none.
@@ -19,33 +22,51 @@ _Avoid_: Using "node" for the object itself
 ## Ports
 
 **Port**:
-An input or an output of a live object.
+An input or an output of a live object. Every port has a port type and carries data of a value type.
 _Avoid_: Property, pin, endpoint
 
-**Kind**:
-What sort of port it is: state, event, call or stream.
-_Avoid_: Type
+**Port type**:
+How a port behaves: state, event, call or stream.
+_Avoid_: Kind
 
 **Value type**:
-The form of the data a port carries, such as number, boolean or string.
-_Avoid_: Using "type" alone
+A named description of the data a port carries, such as `number@1`, `boolean@1` or `string@1`.
+_Avoid_: Data type, format
 
 **State**:
-A kind of port that always has a current value.
+A port type that always has a current value. The state of a tape deck is for example stopped, starting, playing or stopping.
 _Avoid_: Variable, attribute
 
 **Event**:
-A kind of port for something that happens at a moment. It has no current value.
+A port type for something that happens at a moment. It can carry data but has no current value. A tape deck has for example the events started, paused and stopped.
 _Avoid_: Message, signal, trigger
 
 **Call**:
-A request from one live object to another that returns a result. As a port, a call is the input side: what others can ask the object to do.
+A request made to a live object, which can return a result. As a port, it is an input: something others can ask the object to do.
 _Avoid_: Callee, method, command, action
 
-**Caller**:
-The output side of a call: a port through which an object makes calls to another object.
-_Avoid_: Using "caller" for the object that makes the call
+**Call-out**:
+An output through which a live object makes calls to another object.
+_Avoid_: Caller, outgoing call
 
-**Stream**:
-A kind of port for continuous data, such as audio, video or telemetry.
-_Avoid_: Feed, channel
+**Stream input**:
+A port through which a live object receives continuous data, such as audio, video or telemetry.
+_Avoid_: Sink, consumer
+
+**Stream output**:
+A port through which a live object delivers continuous data. A camera has for example a stream output for video.
+_Avoid_: Source, feed, channel
+
+## Clients and plugins
+
+**Client**:
+A running program or device that is connected to Framework1 through its protocol, such as a browser tab, a background program or an ESP32.
+_Avoid_: Peer, connection
+
+**Plugin**:
+An installable package that adds parts to Framework1, such as types, objects, background programs and nodes.
+_Avoid_: Extension, module, add-on
+
+**Owner**:
+The client that announced a live object. It is recognised by name, so it is still the owner after a restart.
+_Avoid_: Provider, host

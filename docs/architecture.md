@@ -2,7 +2,7 @@
 
 Status: draft, 2026-12-23. Nothing here is implemented.
 
-This document structures the ideas behind Framework1 so they can be decided one at a time. Each section separates what comes **from the owner** (the original ideas in [JJ_Scratchpad.md](../JJ_Scratchpad.md) and later answers) from what is **proposed** to fill a gap. Proposals are suggestions until agreed. Agreed terms are defined in [GLOSSARY.md](../GLOSSARY.md), and decisions that are hard to reverse are recorded in [docs/adr/](adr/).
+This document structures the ideas behind Framework1 so they can be decided one at a time. Each section separates what comes **from the project owner** (the original ideas in [JJ_Scratchpad.md](../JJ_Scratchpad.md) and later answers) from what is **proposed** to fill a gap. Proposals are suggestions until agreed. Agreed terms are defined in [GLOSSARY.md](../GLOSSARY.md), and decisions that are hard to reverse are recorded in [docs/adr/](adr/).
 
 ## Vision
 
@@ -26,6 +26,8 @@ Three goals drive the design:
 - Objects marked `persist: true` are saved in SQLite by the Core DB.
 - The Core DB can record the history of selected states and events. Configurable policies decide how recordings are compacted and deleted as they age.
 - A subscription can ask for history, by time or by number of entries.
+- Type names contain a version, and a plugin's own types start with its name: `hue.lamp@1`.
+- A client can be anything that implements the protocol: a browser, a background program, or a device such as an ESP32.
 - Stream data passes through the server but not through the Core DB. Direct connections between clients are a separate, later discussion.
 - The first use is a personal home system: under 1,000 objects, under 1,000 updates per second in total, and 1 to 100 streams. The design must be able to grow into something much larger, such as an industrial automation platform.
 - The core runs on Bun for now. A later version may be written in Rust.
@@ -50,7 +52,7 @@ A browser and a plugin process are both **clients**. They use the same client li
 
 ## Room to grow
 
-**From the owner.** Start small, but keep the way open to much larger systems and to a core written in Rust.
+**From the project owner.** Start small, but keep the way open to much larger systems and to a core written in Rust.
 
 **Proposed.** Most things can be improved when the need arises. Three are expensive to change later, so they should be right from the start:
 
@@ -60,12 +62,12 @@ A browser and a plugin process are both **clients**. They use the same client li
 
 ## Objects
 
-**From the owner.** A client announces objects with minimal data: an ID, one or more types, and possibly tags. Types and tag values are arrays of strings, so an object can be several things at once. An object can also carry owner and location information. In code it is called `LiveObject`, because TypeScript already has an `Object`.
+**From the project owner.** A client announces objects with minimal data: an ID, one or more types, and possibly tags. Types and tag values are arrays of strings, so an object can be several things at once. An object can also carry owner and location information. In code it is called `LiveObject`, because TypeScript already has an `Object`.
 
 ```json
 {
-  "id": "lighting/lamp-3",
-  "type": ["device", "lamp"],
+  "id": "hue/lamp-3",
+  "type": ["device@1", "lamp@1", "hue.lamp@1"],
   "tags": { "room": ["living room"] }
 }
 ```
@@ -81,67 +83,91 @@ A browser and a plugin process are both **clients**. They use the same client li
 
 ### Configuration
 
-**From the owner, to be discussed later.** The configuration of an object is stored in the object itself, possibly in a section called `config`. It rarely changes. In the UI, a user can choose to enable a configuration field as an input. It then works like a state input, but is shown in a section of its own.
+**From the project owner, to be discussed later.** The configuration of an object is stored in the object itself, possibly in a section called `config`. It rarely changes. In the UI, a user can choose to enable a configuration field as an input. It then works like a state input, but is shown in a section of its own.
 
 Points for that discussion:
 
 - Configuration is set by a user and must survive a restart, while state is published by the owner. The Core DB therefore has to store it permanently and hand it to the owner when the owner connects.
 - A type should describe its configuration fields just as it describes ports, so the generic property editor can show them.
 - When a field is enabled as an input and connected, there are two values: the stored one and the incoming one. See [question 5](#open-questions).
-- The term for a single field is not settled. "Property" is a candidate, as the owner uses that word for TypeScript objects.
+- The term for a single field is not settled. "Property" is a candidate, as the project owner uses that word for TypeScript objects.
 
 ## Types
 
-**From the owner.** Plugins and clients register types so the rest of the system knows them.
+**From the project owner.** Plugins and clients register types so the rest of the system knows them. A type name contains a version, so that different iterations of a type can be told apart: `lamp@1`. A type that belongs to a plugin starts with the plugin's name and a dot: `hue.lamp@1`. A small set of types without a prefix is shared by everyone. Type information should help both the programmer and the user of the flow editor.
+
+**When two types on one object have a port with the same name**, the object gets one shared port if the definitions are identical. If they differ, the object is refused with a clear error. The author can avoid this by giving the ports different names, such as `lampOn` and `speakerOn`.
 
 **Proposed.**
 
 - **A type describes ports.** Announcements stay small because an object names its types and does not repeat their definitions.
 - **An object may add its own ports.** A script needs this, since every script can have different ones.
-- **`type` is an ordered list, not a hierarchy.** An object with `["device", "lamp"]` has the ports of both. The order matters only for the UI (see [User interface](#user-interface)).
-- **Definitions are readable at runtime.** The generic property editor and the flow editor need to know the shape of each value, which TypeScript types alone cannot tell them. Send JSON Schema over the network and derive the TypeScript types from the same source.
-
-Independent plugins will sooner or later disagree about a name, so two rules are needed: what happens when two plugins define `lamp` differently, and what happens when two types on one object both define an input called `on`. See [question 3](#open-questions).
+- **`type` is an ordered list, not a hierarchy.** An object with `["device@1", "lamp@1"]` has the ports of both. The order matters only for the UI (see [User interface](#user-interface)).
+- **Definitions are readable at runtime.** The generic property editor and the flow editor need to know the form of each value, which TypeScript types alone cannot tell them. Send JSON Schema over the network and derive the TypeScript types from the same source.
+- **Versions are whole numbers that change only when old users of the type would break.** See [question 2](#open-questions).
 
 ## Ports
 
-**From the owner.** An object's inputs and outputs are its ports. Each port has a kind (state, event, call or stream) and a value type, such as number, boolean or string.
+**From the project owner.** An object's inputs and outputs are its ports. Each port has a port type (state, event, call or stream) and carries data of a value type.
 
-In code, an object's call inputs are found in `calls` and its call outputs in `callers`. Both are named from the object's own point of view: calls are made **to** it, and callers make calls **from** it.
+In code, an object's call inputs are found in `calls` and its call outputs in `callOuts`. Both are named from the object's own point of view: calls are made **to** it, and call-outs are made **from** it.
 
-| Kind | As an output | As an input | A new subscriber receives |
+| Port type | As an output | As an input | A new subscriber receives |
 | --- | --- | --- | --- |
 | State | A current value, published by the owner | A value others ask the owner to apply | The current value |
-| Event | Something happened | Possibly not needed, see [question 1](#open-questions) | Nothing earlier, unless [history](#history) is requested |
-| Call | A caller: the object calls another object | A call: others call this object | Not applicable |
-| Stream | Continuous data the object produces | Continuous data the object consumes | Data from now on |
+| Event | Something happened, with data if needed | Under discussion, see [Events and calls](#events-and-calls) | Nothing earlier, unless [history](#history) is requested |
+| Call | A call-out: the object calls another object | A call: others call this object | Not applicable |
+| Stream | Continuous data the object delivers | Continuous data the object receives | Data from now on |
 
-### Connecting ports
-
-**From the owner.** Five combinations of output and input can be connected:
-
-| Output | Input | What happens |
-| --- | --- | --- |
-| State | State | The input follows the output. It gets the current value at once, and then each new value. |
-| Event | State | The event sets the input once, and the input keeps the value as its state. |
-| Event | Call | The event makes the call. Its values become the arguments, and the result is discarded. |
-| Call | Call | The output makes the call and gets the result. A call output is connected to exactly one call input. |
-| Stream | Stream | The input receives each value. The source runs only while it has a receiver. |
-
-### Value types
-
-**From the owner.** Value types need more design.
-
-**Proposed.** All kinds carry data, so all of them need value types: a state has one for its value, an event for what it reports, a stream for its content, and a call has one for its arguments and one for its result. Two ports can be connected when their value types match.
+State and events often describe the same thing from two sides. A tape deck has the events started, paused and stopped, while its state is stopped, starting, playing or stopping.
 
 Two consequences to be aware of:
 
 - **A lamp has `on` twice.** The input is what someone asked for and the output is what the lamp reports. They differ while the lamp is switching, or when it is unplugged.
 - **An event has no current value.** A log panel that only subscribes opens empty and stays empty until the next line arrives. Earlier lines have to come from the [history](#history).
 
+### Connecting ports
+
+**From the project owner.** Five combinations of output and input can be connected:
+
+| Output | Input | What happens |
+| --- | --- | --- |
+| State | State | The input follows the output. It gets the current value at once, and then each new value. |
+| Event | State | The event sets the input once, and the input keeps the value as its state. |
+| Event | Call | The event makes the call. Its data becomes the arguments, and the result is discarded. |
+| Call-out | Call | The call-out makes the call and gets the result. It is connected to exactly one call. |
+| Stream | Stream | The input receives each value. The source runs only while it has a receiver. |
+
+### Events and calls
+
+**From the project owner, under discussion.** Is an event anything more than a call whose result is ignored? See [question 1](#open-questions).
+
+The result is not the main difference. What differs is who decides where it goes, and what it means if nobody is there:
+
+| | Event output | Call-out |
+| --- | --- | --- |
+| Who chooses the receiver | The receivers, by connecting | The object that makes the call |
+| Number of receivers | None, one or many | Exactly one |
+| Nobody there | Normal | An error |
+| Examples | A doorbell is pressed | A door is told to unlock |
+
+**Proposed.** Keep both as outputs, but have only calls as inputs. An object that receives something cannot tell, and need not know, whether an event or a call-out caused it. There are then three port types for inputs (state, call, stream) and four for outputs (state, event, call-out, stream).
+
+### Value types
+
+**From the project owner.** A value type has a `type` that gives its name and version, just like an object type. The framework defines the standard ones, such as number, boolean, string, date and time. Plugins can add their own.
+
+```ts
+{ type: "climate.temperature@1", base: "number@1", unit: "°C" }
+```
+
+The exact format is settled together with the object model.
+
+**Proposed.** Every port type needs value types: a state has one for its value, an event for its data, a stream for its content, and a call has one for its arguments and one for its result. Two ports can be connected when their value types match.
+
 ## Core DB
 
-**From the owner.** A live key-object store with indexing that collects node data.
+**From the project owner.** A live key-object store with indexing that collects node data.
 
 **Proposed split with the core.** The core handles connections, message routing and fan-out. The Core DB stores objects and types, and answers queries.
 
@@ -165,7 +191,7 @@ Two consequences to be aware of:
 
 ### Persistence
 
-**From the owner.** The Core DB saves objects marked `persist: true` in SQLite.
+**From the project owner.** The Core DB saves objects marked `persist: true` in SQLite.
 
 **Proposed.**
 
@@ -175,12 +201,12 @@ Two consequences to be aware of:
 
 ### Searchable state
 
-**From the owner.** A query such as "all lamps that are on" should work, even though most values are not stored. A type therefore marks a state as searchable in its definition, with `searchable: true`. Events are not affected, because they have no current value.
+**From the project owner.** A query such as "all lamps that are on" should work, even though most values are not stored. A type therefore marks a state as searchable in its definition, with `searchable: true`. Events are not affected, because they have no current value.
 
 ```ts
 outputs: {
-  on: { kind: "state", valueType: "boolean", searchable: true },
-  power: { kind: "state", valueType: "number" },
+  on: { portType: "state", valueType: "boolean@1", searchable: true },
+  power: { portType: "state", valueType: "number@1" },
 }
 ```
 
@@ -195,11 +221,11 @@ The exact format is settled together with the object model.
 
 ### History
 
-**From the owner.** The Core DB can record selected states and events, chosen individually for each port, and return earlier entries on request. Recording calls and streams may be added and is discussed later.
+**From the project owner.** The Core DB can record selected states and events, chosen individually for each port, and return earlier entries on request. Recording calls and streams may be added and is discussed later.
 
 #### Asking for history
 
-**From the owner.** The subscribe request takes an optional parameter that says how far back to go, either in time or in number of entries. A log panel then gets the history first and new events after that.
+**From the project owner.** The subscribe request takes an optional parameter that says how far back to go, either in time or in number of entries. A log panel then gets the history first and new events after that.
 
 ```ts
 { history: { entries: 100 } }   // the 100 latest entries
@@ -214,7 +240,7 @@ The exact format is settled together with the object model.
 
 #### Recording policies
 
-**From the owner.** A policy describes how a recording is compacted as it ages. Overall persistence settings then apply a second layer to the whole history: harder compaction later, and finally deletion. All of it follows configurable rules. For a temperature:
+**From the project owner.** A policy describes how a recording is compacted as it ages. Overall persistence settings then apply a second layer to the whole history: harder compaction later, and finally deletion. All of it follows configurable rules. For a temperature:
 
 | Age | What is kept | Set by |
 | --- | --- | --- |
@@ -241,9 +267,22 @@ A temperature sent once a minute then takes about 53,000 entries over five years
 - **The type suggests and the user decides.** The type of a script can suggest recording `log` with a certain policy, and a user can change that for each object.
 - **Storage has its own interface inside the Core DB**, so it can later be replaced by a dedicated time-series database.
 
+### Performance and indexes
+
+**From the project owner, to be discussed in step 2.** The Core DB is the foundation of everything else, so its performance, its complexity and the way its indexes are made must be discussed before it is built.
+
+Points for that discussion:
+
+- **Targets.** How many objects, open queries and changes per second should it handle, and how fast should it answer? The first use needs under 1,000 objects and 1,000 updates per second. The design should be tested well above that, for example with 100,000 objects.
+- **Live queries are probably the hard part.** Finding all lamps once is easy. The cost lies in finding out, for every change, which of the open queries it affects, without running them all again.
+- **How indexes are made.** Types, tags and owners suit a simple lookup from a value to a set of objects. Searchable numbers, as in "temperature above 25", need a sorted index. Every index makes each change more expensive.
+- **What a query can express.** Combining conditions with "and" is simple. "Or", "not" and sorting add complexity, so they should be included only if they are needed.
+- **Memory and SQLite.** Queries can be answered from memory, with SQLite used only for saving. Saving should not delay live updates, but then a crash can lose the latest changes. How much may be lost?
+- **Measuring.** Compare a few designs with a prototype before choosing one.
+
 ## Subscriptions and fan-out
 
-**From the owner.** Several views of the same output in one browser cause one subscription to the server. When the last one closes, the subscription is cancelled. The same principle applies at every point where data fans out.
+**From the project owner.** Several views of the same output in one browser cause one subscription to the server. When the last one closes, the subscription is cancelled. The same principle applies at every point where data fans out.
 
 | Fan-out point | Many | One |
 | --- | --- | --- |
@@ -271,7 +310,7 @@ This assumes that `log` is not recorded. If it is, the Core DB is one more subsc
 
 ## Network protocol
 
-**From the owner.** A defined protocol towards any kind of client.
+**From the project owner.** A defined protocol towards any kind of client.
 
 **Proposed.**
 
@@ -286,7 +325,16 @@ The message groups needed are: connect, register type, announce or withdraw obje
 
 ## Plugins
 
-**From the owner.** Plugins are clients running in their own process. They provide types and objects.
+**From the project owner.** A plugin can provide any modular part that the framework can take in:
+
+- Object types and value types
+- Objects
+- Background programs that run in their own process, as clients
+- Node definitions for flows. A node definition consists of an object type, code that runs on the server for each object of that type, and UI for the inside of the node and for its configuration
+
+This needs more detail. See [question 4](#open-questions).
+
+### Where a plugin runs
 
 **Proposed.** The Core DB is a plugin, but every other plugin needs it in order to register anything, and every query goes through it. Putting it in a separate process would add a hop to all of that. Two ways of hosting are therefore needed, with one plugin API:
 
@@ -295,11 +343,20 @@ The message groups needed are: connect, register type, announce or withdraw obje
 
 A plugin should not be able to tell the difference, so the API is asynchronous and exchanges only plain data in both cases.
 
-A plugin package contains a manifest (name, version, which parts it has), optionally a server part, and optionally a UI part with Vue components.
+### What a plugin contains
+
+**Proposed.** A manifest with the plugin's name and version, and any of these four parts:
+
+| Part | Contains | Runs in |
+| --- | --- | --- |
+| Types | Definitions of object types and value types | Nowhere, it is only data |
+| Program | Code that connects as a client and owns objects | A process of its own |
+| Nodes | Code for each object that a flow creates | The flow engine |
+| UI | Vue components for nodes and their configuration | The browser |
 
 ## Flows
 
-**From the owner.** A flow-based editor in which nodes represent objects. Flows run on a server.
+**From the project owner.** A flow-based editor in which nodes represent objects. Flows run on a server.
 
 **Proposed.**
 
@@ -310,9 +367,9 @@ A plugin package contains a manifest (name, version, which parts it has), option
 
 ### Look of the flow editor
 
-**From the owner.** An early sketch of how ports and connections could look, for when the editor is built. It shows the five combinations from [Connecting ports](#connecting-ports).
+**From the project owner.** An early sketch of how ports and connections could look, for when the editor is built. It shows the five combinations from [Connecting ports](#connecting-ports).
 
-![Five rows, each with an output connected to an input, using a different colour, line and shape for each kind](images/connection-rules.png)
+![Five rows, each with an output connected to an input, using a different colour, line and shape for each port type](images/connection-rules.png)
 
 | Output | Colour | Line | Shape at the ends |
 | --- | --- | --- | --- |
@@ -325,7 +382,7 @@ The connection takes the look of the output, while each end takes the shape of i
 
 ## User interface
 
-**From the owner.** Nodes have a general look and a general property editor, generated from their inputs and outputs. A node can customise both, for example to show a graph in the flow or a code editor for a script.
+**From the project owner.** Nodes have a general look and a general property editor, generated from their inputs and outputs. A node can customise both, for example to show a graph in the flow or a code editor for a script.
 
 **Proposed.**
 
@@ -336,7 +393,7 @@ The connection takes the look of the output, while each end takes the shape of i
 
 ## Seeing the running architecture
 
-**From the owner.** A developer can see the actual architecture of what is running, because everything is an object.
+**From the project owner.** A developer can see the actual architecture of what is running, because everything is an object.
 
 **Proposed.**
 
@@ -376,10 +433,10 @@ Still to be agreed, before any code is written:
 
 Each step ends with something agreed or something that runs.
 
-**Current step: 1.** The main terms are agreed. Next are connections, value types and name conflicts, and then the workspace and folder structure.
+**Current step: 1.** The main terms are agreed. Next are events and calls, versions, and the workspace and folder structure. After that comes the Core DB.
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
-2. **Core DB.** Agree on its interface, contents, indexes, live queries, persistence, searchable state, configuration and history. Result: a design document.
+2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, searchable state, configuration and history. Result: a design document.
 3. **Protocol and subscriptions.** Agree on messages, fan-out rules and reconnecting. Result: a design document.
 4. **First working slice.** A server, the Core DB, the example lamp plugin in its own process, and a page that lists lamps and switches them. It is finished when a test proves the log example above, without recording: two panels in one browser and one in another cause exactly one subscription at the owner, and none after all have closed.
 5. **Architecture view.** A page showing clients, plugins, objects and live subscriptions. It comes early because it is the core of the vision and helps debug everything after it.
@@ -394,20 +451,19 @@ In the order they block progress.
 
 | # | Question | Blocks step | Suggested answer |
 | --- | --- | --- | --- |
-| 1 | Are the five combinations in [Connecting ports](#connecting-ports) complete, so that there are no event inputs? | 1 | Yes. Reacting to an event is done with a call. |
-| 2 | Are value types registered by name, like types? | 1 | Yes, with number, boolean, string and a few more built in. |
-| 3 | How are conflicts between type names, and between port names, handled? | 1 | Prefix type names with the plugin, except for a small shared set such as `device`. Refuse an object whose types conflict. |
-| 4 | What exactly are a client, a plugin and an owner? | 1 | Under discussion. |
+| 1 | Are events and calls different, and which of them can be inputs? | 1 | Different as outputs. As inputs, only calls. See [Events and calls](#events-and-calls). |
+| 2 | How do versions of a type work together? | 1 | Searching for `lamp` finds every version, and `lamp@1` only that one. An object may list several versions to support older clients. |
+| 3 | Is there a shared type for abilities, such as `switchable@1`? | 1 | Yes, as an object type. It defines `on` once, for lamps, speakers and everything else that can be switched. |
+| 4 | Are the four parts in [What a plugin contains](#what-a-plugin-contains) right? | 1 | Yes. |
 | 5 | What happens to the stored value when a configuration field is connected as an input? | 2 | The incoming value applies while connected. The stored value is kept and returns afterwards. |
 | 6 | What does `persist: true` save, and who sets it? | 2 | The object record, user's tags, configuration and latest states. The type sets it, and a user can change it for each object. |
 | 7 | Who decides what is recorded, and with which policy? | 2 | The type suggests, the user decides for each object. |
 | 8 | May a single recording be kept longer than the overall settings allow? | 2 | Only if a user exempts it explicitly. |
 | 9 | May trusted plugins run inside the server process? | 2 | Yes, with the same API. |
 | 10 | When is an offline object removed? | 2 | When its owner withdraws it or a user deletes it. |
-| 11 | Will there be clients not written in TypeScript, such as microcontrollers? | 3 | Assume yes, and keep the protocol simple enough to implement by hand. |
-| 12 | Who may connect, and what may they do? | 3 | Start on a trusted network with a token per client. Design permissions before any wider use. |
-| 13 | Will there be more than one server? | 3 | One for now. |
-| 14 | What are the workspace, package and folder structures? | 4 | The layout in [Proposed monorepo layout](#proposed-monorepo-layout), with Bun workspaces. |
-| 15 | Do flow edits take effect immediately or on an explicit deploy? | 6 | Explicit deploy. |
-| 16 | Can calls and streams be recorded too? | None | Decide after states and events work. |
-| 17 | Can two clients exchange stream data directly? | None | Decide when the server becomes a bottleneck. |
+| 11 | Who may connect, and what may they do? | 3 | Start on a trusted network with a token per client. Design permissions before any wider use. |
+| 12 | Will there be more than one server? | 3 | One for now. |
+| 13 | What are the workspace, package and folder structures? | 4 | The layout in [Proposed monorepo layout](#proposed-monorepo-layout), with Bun workspaces. |
+| 14 | Do flow edits take effect immediately or on an explicit deploy? | 6 | Explicit deploy. |
+| 15 | Can calls and streams be recorded too? | None | Decide after states and events work. |
+| 16 | Can two clients exchange stream data directly? | None | Decide when the server becomes a bottleneck. |

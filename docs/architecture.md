@@ -263,7 +263,7 @@ The live store of all objects: it finds them by type and tag, holds the latest v
 
 | Fan-out point | Many | One |
 | --- | --- | --- |
-| Client library | Components in one browser tab | Subscription to the hub |
+| Client library | [Scopes](framework-sdk.md#sharing-subscriptions) in one program, such as the components in a browser tab | Subscription to the hub |
 | Hub | Clients | Subscription to the owner |
 | Owner | Subscribers of any kind | Reason to produce the data at all |
 
@@ -591,8 +591,8 @@ Each step ends with something agreed or something that runs.
 
 **Current step: 4.** Steps 1 to 3 are finished, and the [Core DB design](core-db.md) and the [protocol design](protocol.md) are approved. Before anything is built, the next session settles:
 
-1. **How Home Assistant's data becomes objects** ([investigation 9](investigations.md)): research first, then a trial against the real server, reading only. The trial needs the address of the server and an access token in `.env`, which the owner provides. The [design](home-assistant.md) is mostly agreed. The trial remains.
-2. **The first part of the framework SDK** ([question 1](#open-questions)): connecting, defining types, owning objects, subscribing, and a hub for tests. The [design](framework-sdk.md) is mostly agreed.
+1. **How Home Assistant's data becomes objects** ([investigation 9](investigations.md)): research first, then a trial against the real server, reading only. The trial needs the address of the server and an access token in `.env`, which the owner provides. The [design](home-assistant.md) is agreed. The trial remains.
+2. **The first part of the framework SDK** ([question 1](#open-questions)): connecting, defining types, owning objects, subscribing, and a hub for tests. The [design](framework-sdk.md) is agreed.
 
 Then the step continues as a [building step](workflow.md#a-building-step), with a spec and tickets. The admin plugin comes in step 5, so until then a browser is approved with the [administrator code](protocol.md#who-may-connect).
 

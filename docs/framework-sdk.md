@@ -1,6 +1,6 @@
 # Framework SDK design, first part
 
-Status: mostly agreed, 2026-12-23. What is still open is marked **Open**. Nothing here is implemented.
+Status: agreed, 2026-12-23. Nothing here is implemented.
 
 The framework SDK, `@f1/sdk`, is what every plugin and page uses to talk to F1. This first part covers connecting, defining types, owning objects and subscribing. Templates, slots and the property editor come before step 5.
 
@@ -125,7 +125,7 @@ const { outputs, inputs, calls, callOuts, config } = await f1.describe("home-ass
 
 ## Sharing subscriptions
 
-**Open: this section is a proposal**, based on the project owner's idea of one client for the whole page and a small one for each component.
+**From the project owner.** There is one client for the whole page and a small one, a **scope**, for each component. The scope is a universal concept and not a part of Vue: every subscription belongs to one, and it decides how long the subscription lives ([ADR 0006](adr/0006-scopes-end-subscriptions.md)).
 
 ```
  Component   Component   Component of a plugin      Vue
@@ -147,7 +147,9 @@ const { outputs, inputs, calls, callOuts, config } = await f1.describe("home-ass
 - **Both have the whole interface**: `subscribe`, `get`, `patch`, `call` and the rest. A component uses its scope and never needs the connection.
 - **When a scope is closed**, its subscriptions are cancelled and its listeners removed. The connection sends `unsubscribe` when nobody else on the page uses the address.
 - **What to send is decided when the running code has finished**, and not after a waiting time. When one page is replaced by another that shows the same lamps, nothing is sent.
-- **A scope is not tied to Vue.** `f1.scope()` makes one anywhere, and `scope.close()` ends it. The flow engine can give each script a scope, and nothing is left when the script is deleted.
+- **A scope can be made anywhere**, with `f1.scope()`, and `scope.close()` ends it. The flow engine can give each script a scope, and no subscription is left when the script is deleted.
+- **What `connect` returns is a scope too**: the outermost one, which lasts as long as the program.
+- **A scope can contain others**, since it has the whole interface. Closing the scope of a flow closes those of its scripts.
 
 ### In Vue
 

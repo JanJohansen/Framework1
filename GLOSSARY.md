@@ -115,6 +115,10 @@ _Avoid_: Connection, wire, edge
 A running program or device that is connected to Framework1 through its protocol, such as a browser tab, a plugin server or an ESP32.
 _Avoid_: Peer, connection
 
+**Scope**:
+What decides how long subscriptions live. Every subscription belongs to a scope, such as that of a UI component or a script, and is cancelled when the scope is closed.
+_Avoid_: Session, context, service
+
 **Approval**:
 A user's permission for a client to use Framework1 under a certain name. Without it, a client can only ask for one.
 _Avoid_: Registration, pairing, login

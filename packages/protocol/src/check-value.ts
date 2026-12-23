@@ -1,5 +1,23 @@
-import { isRecord, isReservedArgument, type PlainRecord } from "@f1/protocol";
-import type { CallDefinition, ValueTypeOptions, ValueTypeReference } from "./define.ts";
+import { isReservedArgument } from "./definitions.ts";
+import { isRecord, type PlainRecord } from "./patch.ts";
+
+/** A value type as F1 has it, or as an author writes it, where a definition can stand in the place of its name. */
+type GivenValueType = string | { readonly type: string } | { readonly name: string; readonly valueType: GivenValueType };
+
+/** What a call accepts. The rest of its description makes no difference here. */
+interface GivenCall {
+  readonly arguments?: { readonly [name: string]: { readonly valueType: GivenValueType; readonly optional?: boolean } };
+}
+
+/** The options that limit a value. Which of them there can be follows from the type. */
+interface Options extends Limits {
+  readonly type: string;
+  readonly maxLength?: number;
+  readonly maxItems?: number;
+  readonly choices?: readonly { readonly value: unknown }[];
+  readonly items?: GivenValueType;
+  readonly fields?: Readonly<Record<string, GivenValueType>>;
+}
 
 /** Limits of a type of value, which is a number or a text that sorts in the right order. */
 interface Limits {
@@ -12,11 +30,11 @@ interface Limits {
  * `undefined` if it fits. A value type that this program does not know accepts everything. The step of a
  * number is not checked, since it only says how a user moves between the values.
  */
-export function problemWithValue(valueType: ValueTypeReference | undefined, value: unknown): string | undefined {
+export function problemWithValue(valueType: GivenValueType | undefined, value: unknown): string | undefined {
   if (valueType === undefined) return undefined;
   if (typeof valueType === "object" && "name" in valueType) return problemWithValue(valueType.valueType, value);
   // A name that is not one of the standard ones belongs to a plugin, and is passed over at the end.
-  const options = (typeof valueType === "string" ? { type: valueType } : valueType) as ValueTypeOptions;
+  const options = (typeof valueType === "string" ? { type: valueType } : valueType) as Options;
   const isNot = (what: string) => `${shown(value)} is not ${what}`;
   switch (options.type) {
     case "boolean@1":
@@ -35,8 +53,8 @@ export function problemWithValue(valueType: ValueTypeReference | undefined, valu
       if (typeof value !== "string") return isNot("a text");
       return problemWithCount(value.length, options.maxLength, "characters");
     case "enum@1": {
-      const choices = options.choices.map((choice) => choice.value);
-      return choices.includes(value as string) ? undefined : isNot(`one of the choices: ${choices.join(", ")}`);
+      const choices = (options.choices ?? []).map((choice) => choice.value);
+      return choices.includes(value) ? undefined : isNot(`one of the choices: ${choices.join(", ")}`);
     }
     case "list@1": {
       if (!Array.isArray(value)) return isNot("a list");
@@ -45,7 +63,7 @@ export function problemWithValue(valueType: ValueTypeReference | undefined, valu
     }
     case "record@1": {
       if (!isRecord(value)) return isNot("an object with fields");
-      const problems = Object.entries(options.fields).map(([name, field]) => {
+      const problems = Object.entries(options.fields ?? {}).map(([name, field]) => {
         return Object.hasOwn(value, name) ? within(name, problemWithValue(field, value[name])) : `"${name}" is missing`;
       });
       return firstOf(problems);
@@ -56,7 +74,7 @@ export function problemWithValue(valueType: ValueTypeReference | undefined, valu
 }
 
 /** Says what is wrong with the arguments of a call, with the name of the argument first. `undefined` if they fit. */
-export function problemWithArguments({ arguments: described = {} }: CallDefinition, given: PlainRecord): string | undefined {
+export function problemWithArguments({ arguments: described = {} }: GivenCall, given: PlainRecord): string | undefined {
   const unknown = Object.keys(given).find((name) => !Object.hasOwn(described, name) && !isReservedArgument(name));
   if (unknown !== undefined) return `"${unknown}" is not an argument of this call`;
   const problems = Object.entries(described).map(([name, { valueType, optional }]) => {

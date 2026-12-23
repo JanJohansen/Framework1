@@ -26,6 +26,7 @@ import { createOfflineObjects } from "./offline-objects.ts";
 import { isFromOwnPage } from "./origin.ts";
 import { createOutbox, type Outbox } from "./outbox.ts";
 import { createOwnerRequests } from "./owner-requests.ts";
+import { answerOwnCall } from "./own-calls.ts";
 import { createPendingCalls } from "./pending-calls.ts";
 import { readMessage } from "./read-message.ts";
 import { createSubscriptions } from "./subscriptions.ts";
@@ -313,15 +314,19 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     });
   }
 
-  /** Passes the call on to the owner. The caller gets the reply when the owner has answered, and nobody else waits for that. */
+  /** Answers a call on an object of F1, and passes others on to the owner. The caller gets the reply when the owner has answered, and nobody else waits for that. */
   async function call(caller: Socket, client: string, { request, address, data }: Extract<ClientMessage, { op: "call" }>) {
     const { id, path } = parseAddress(address);
     const object = (await coreDb.get(id)) as LiveObject | undefined;
     if (!object) throw new F1Error("not-found", `"${id}" does not exist`);
-    const owner = ownerRequests.ownerOf(id);
-    if (!owner && ownerOf(id) !== frameworkName) throw new F1Error("offline", `"${ownerOf(id)}" is not connected`);
     const name = callIn(path)!;
-    if (!owner || !Object.hasOwn(object.calls ?? {}, name)) throw new F1Error("not-found", `"${id}" has no call "${name}" right now`);
+    if (ownerOf(id) === frameworkName) {
+      await answerOwnCall({ client: clients.calls }, id, name, data, await clients.isAdministrator(client));
+      return send(caller, { op: "reply", request, data: null });
+    }
+    const owner = ownerRequests.ownerOf(id);
+    if (!owner) throw new F1Error("offline", `"${ownerOf(id)}" is not connected`);
+    if (!Object.hasOwn(object.calls ?? {}, name)) throw new F1Error("not-found", `"${id}" has no call "${name}" right now`);
     const ownRequest = nextRequest();
     pendingCalls.add(ownRequest, { owner, caller, request, address });
     send(owner, { op: "call", request: ownRequest, address, data, from: client });

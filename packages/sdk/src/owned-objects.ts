@@ -1,5 +1,4 @@
-import { applyPatch, callIn, F1Error, isOlder, isRecord, outputIn, parseAddress, readPath, type PlainRecord } from "@f1/protocol";
-import { problemWithArguments } from "./check-value.ts";
+import { applyPatch, callIn, F1Error, isOlder, isRecord, outputIn, parseAddress, problemWithArguments, readPath, type PlainRecord } from "@f1/protocol";
 import type { ObjectDefinition, TypeReference } from "./define.ts";
 import { createOwnedInputs, type InputFunctions, type OwnedInputs } from "./owned-inputs.ts";
 import { isSameData } from "./same-data.ts";

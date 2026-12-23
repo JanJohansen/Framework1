@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, setSystemTime, spyOn, test } from "bun:test";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import type { Client, EnterAdministratorCode } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
+import { connectAdministrator, outputsOf, secretOf, startWaiting } from "./approving.ts";
 import { expectError, settle } from "./helpers.ts";
 import { openRawClient } from "./raw-client.ts";
 
@@ -24,40 +24,6 @@ function hello(name: string, others: object = {}) {
   return { op: "hello", protocol: [1], name, secret: secretOf(name), code: "482 913", ...others };
 }
 
-function secretOf(name: string): string {
-  return `secret of ${name}`;
-}
-
-interface WaitingClient {
-  code: string;
-  enterAdministratorCode: EnterAdministratorCode;
-  /** Finished when the client has been approved. */
-  connected: Promise<Client>;
-}
-
-/** Connects a new client with the SDK, and is finished when it waits for approval. */
-function startWaiting(name: string, on = hub): Promise<WaitingClient> {
-  return new Promise((resolve, reject) => {
-    const connected = on.connect(name, {
-      secret: secretOf(name),
-      onWaiting: (code, enterAdministratorCode) => resolve({ code, enterAdministratorCode, connected }),
-    });
-    connected.catch(reject);
-  });
-}
-
-async function connectApproved(name: string, on = hub): Promise<Client> {
-  const { enterAdministratorCode, connected } = await startWaiting(name, on);
-  await enterAdministratorCode(await on.createAdministratorCode());
-  return connected;
-}
-
-/** The values of the outputs, without timestamps. */
-async function outputsOf(client: Client, id: string) {
-  const { outputs } = await client.get(id as `client/${string}`) as { outputs: Record<string, { value?: unknown }> };
-  return Object.fromEntries(Object.entries(outputs).map(([name, { value }]) => [name, value]));
-}
-
 test("a new client waits, and can do nothing else until it is approved", async () => {
   const client = await openRawClient(hub.url);
   client.send(hello("browser-1"));
@@ -75,7 +41,7 @@ test("a new client waits, and can do nothing else until it is approved", async (
 });
 
 test("connect is finished when the client is approved, and shows a code until then", async () => {
-  const { code, enterAdministratorCode, connected } = await startWaiting("browser-1");
+  const { code, enterAdministratorCode, connected } = await startWaiting(hub, "browser-1");
   expect(code).toMatch(/^\d{3} \d{3}$/);
   await enterAdministratorCode(await hub.createAdministratorCode());
   const browser = await connected;
@@ -96,8 +62,8 @@ test("a program that does not handle waiting writes its code to the console", as
 
 test("an administrator code works once", async () => {
   const code = await hub.createAdministratorCode();
-  const first = await startWaiting("browser-1");
-  const second = await startWaiting("browser-2");
+  const first = await startWaiting(hub, "browser-1");
+  const second = await startWaiting(hub, "browser-2");
   await first.enterAdministratorCode(code);
   await expectError(second.enterAdministratorCode(code), "not-allowed");
   // The client still waits, and can try a new one.
@@ -106,7 +72,7 @@ test("an administrator code works once", async () => {
 });
 
 test("an administrator code may be written with small letters and without the hyphen", async () => {
-  const { enterAdministratorCode, connected } = await startWaiting("browser-1");
+  const { enterAdministratorCode, connected } = await startWaiting(hub, "browser-1");
   const code = await hub.createAdministratorCode();
   expect(code).toMatch(/^[0-9A-Z]{4}-[0-9A-Z]{4}$/);
   await enterAdministratorCode(` ${code.toLowerCase().replace("-", "")} `);
@@ -114,7 +80,7 @@ test("an administrator code may be written with small letters and without the hy
 });
 
 test("an administrator code expires after 10 minutes", async () => {
-  const { enterAdministratorCode, connected } = await startWaiting("browser-1");
+  const { enterAdministratorCode, connected } = await startWaiting(hub, "browser-1");
   const minutes = 60_000;
   const tooOld = await hub.createAdministratorCode();
   // Not before the code is made, which can take a millisecond. The code would then still be valid.
@@ -131,15 +97,15 @@ test("an administrator code expires after 10 minutes", async () => {
 test("an administrator code cannot be found by trying, also not from many connections", async () => {
   const right = await hub.createAdministratorCode();
   for (let attempt = 0; attempt < 10; attempt++) {
-    const { enterAdministratorCode } = await startWaiting(`guess-${attempt}`);
+    const { enterAdministratorCode } = await startWaiting(hub, `guess-${attempt}`);
     await expectError(enterAdministratorCode("0000-0000"), "not-allowed");
   }
-  const { enterAdministratorCode } = await startWaiting("browser-1");
+  const { enterAdministratorCode } = await startWaiting(hub, "browser-1");
   await expectError(enterAdministratorCode(right), "not-allowed");
 });
 
 test("a new administrator code replaces the one before", async () => {
-  const { enterAdministratorCode, connected } = await startWaiting("browser-1");
+  const { enterAdministratorCode, connected } = await startWaiting(hub, "browser-1");
   const old = await hub.createAdministratorCode();
   const current = await hub.createAdministratorCode();
   await expectError(enterAdministratorCode(old), "not-allowed");
@@ -148,14 +114,14 @@ test("a new administrator code replaces the one before", async () => {
 });
 
 test("a name works only with the secret it was approved with", async () => {
-  await connectApproved("browser-1");
+  await connectAdministrator(hub, "browser-1");
   await expectError(hub.connect("browser-1", { secret: "another secret" }), "not-allowed");
   // The right one needs no approval again.
   await hub.connect("browser-1", { secret: secretOf("browser-1") });
 });
 
 test("a second new client cannot ask for a name that another one waits for", async () => {
-  await startWaiting("browser-1");
+  await startWaiting(hub, "browser-1");
   const second = await openRawClient(hub.url);
   second.send(hello("browser-1", { secret: "another secret" }));
   expect(await second.next()).toEqual({ op: "error", about: "hello", error: notAllowed });
@@ -168,15 +134,15 @@ test("a client without a secret is refused", async () => {
 });
 
 test("two tabs of a waiting browser are approved together", async () => {
-  const first = await startWaiting("browser-1");
-  const second = await startWaiting("browser-1");
+  const first = await startWaiting(hub, "browser-1");
+  const second = await startWaiting(hub, "browser-1");
   await first.enterAdministratorCode(await hub.createAdministratorCode());
   await first.connected;
   await second.connected;
 });
 
 test("each client is an object owned by F1, which shows whether it waits and how many connections it has", async () => {
-  const browser = await connectApproved("browser-1");
+  const browser = await connectAdministrator(hub, "browser-1");
   const waiting = await openRawClient(hub.url);
   waiting.send(hello("kitchen", { description: "The tablet in the kitchen" }));
   await waiting.next();
@@ -195,7 +161,7 @@ test("each client is an object owned by F1, which shows whether it waits and how
 });
 
 test("a client that gives up while it waits is forgotten, and its name is free", async () => {
-  const browser = await connectApproved("browser-1");
+  const browser = await connectAdministrator(hub, "browser-1");
   const clients = browser.subscribe({ type: "client@1" });
   const waiting = await openRawClient(hub.url);
   waiting.send(hello("kitchen"));
@@ -212,7 +178,7 @@ test("a client that gives up while it waits is forgotten, and its name is free",
 
 test("neither secrets nor administrator codes can be read by clients", async () => {
   const code = await hub.createAdministratorCode();
-  const browser = await connectApproved("browser-1");
+  const browser = await connectAdministrator(hub, "browser-1");
   const unused = await hub.createAdministratorCode();
   const everything = JSON.stringify(await Promise.all(Object.keys(await browser.get({ online: true })).map((id) => browser.get(id))));
   expect(everything).toContain("client/browser-1");
@@ -234,7 +200,7 @@ test("an approval and the types survive a restart, and only hashes of secrets ar
   const start = () => startTestHub({ approveAll: false, file: `${folder}/framework1.sqlite` });
   let saved = await start();
   try {
-    const before = await connectApproved("browser-1", saved);
+    const before = await connectAdministrator(saved, "browser-1");
     before.announce("panel", { type: [{ name: "browser-1.panel@1", outputs: {} }] });
     await settle(before);
     const giveUp = await openRawClient(saved.url);

@@ -1,4 +1,4 @@
-import { problemWithValue } from "./check-value.ts";
+import { problemWithValue } from "@f1/protocol";
 import type { InputListener, ValueTypeReference } from "./define.ts";
 
 /** A function for each input. What it accepts has been checked in the editor. */

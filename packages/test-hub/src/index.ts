@@ -29,14 +29,17 @@ export interface TestHubOptions {
   file?: string;
   /** The names of plugins that are to have an object, as if they were installed. The test runs the plugins itself. */
   plugins?: readonly string[];
+  /** The secret of those plugins. Without it, a test cannot connect as one while clients have to be approved. */
+  pluginSecret?: string;
   /** Shorter times than in daily use, so that a test does not have to wait for the real ones. */
   times?: Partial<HubTimes>;
 }
 
 /** Starts the real hub and Core DB. Unless the options say otherwise, everything is in memory and every client is approved. */
-export async function startTestHub({ approveAll = true, file, plugins = [], times }: TestHubOptions = {}): Promise<TestHub> {
+export async function startTestHub({ approveAll = true, file, plugins = [], pluginSecret, times }: TestHubOptions = {}): Promise<TestHub> {
   const coreDb = createCoreDb({ file });
   const hub = startHub({ coreDb, port: 0, approveAll, times });
+  if (pluginSecret !== undefined) for (const name of plugins) hub.admitPlugin(name, pluginSecret);
   if (plugins.length > 0) await announcePlugins(hub, plugins.map((name) => ({ name, title: name })));
   const clients: Client[] = [];
 

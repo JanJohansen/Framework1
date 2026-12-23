@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { startTestHub, type TestHub } from "@f1/test-hub";
-import { expectError } from "./expect-error.ts";
+import { expectError } from "./helpers.ts";
 
 let hub: TestHub;
 

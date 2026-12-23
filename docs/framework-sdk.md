@@ -9,7 +9,7 @@ It hides the [protocol](protocol.md): messages, request numbers, reconnecting, s
 | Import | Contains | Used by |
 | --- | --- | --- |
 | `@f1/sdk` | Everything below, without Vue, and the [shared types](architecture.md#shared-types) | Plugin servers, pages and other programs |
-| `@f1/sdk/vue` | One helper that shows F1's data in Vue components. **Open**, see [In Vue](#in-vue) | Vue components |
+| `@f1/sdk/vue` | `useF1`, which gives a component the same interface with [reactive data](#in-vue) | Vue components |
 | `@f1/test-hub` | A hub for tests | Tests only |
 
 ## Connecting
@@ -115,26 +115,73 @@ await f1.call("hue/lamp-3:calls.blink", { times: 3 });
 - With a type definition instead of a name, TypeScript knows the values.
 - `get`, `patch` and `call` work as in the [Core DB design](core-db.md#operations). An error is thrown as an `F1Error` with the `code` from the protocol.
 
-### In Vue
+### What an object has
 
-**Open: where the helper for Vue belongs.** A component imports Vue itself in the normal way, and the SDK does not hand it over. The question is only about `useSubscription`:
+```ts
+const { outputs, inputs, calls, callOuts, config } = await f1.describe("home-assistant/sensor.outside");
+```
+
+`describe` puts together what the object's types and its own [`definition`](architecture.md#definitions-on-objects) say. The look of a node, the property editor and the Explorer all use it.
+
+## Sharing subscriptions
+
+**Open: this section is a proposal**, based on the project owner's idea of one client for the whole page and a small one for each component.
+
+```
+ Component   Component   Component of a plugin      Vue
+     |           |           |
+   scope       scope       scope                    one for each component
+     +-----------+-----------+
+                 |
+            connection                              one for the page: counts users,
+                 |                                  keeps the latest values
+                hub
+```
+
+| | The connection | A scope |
+| --- | --- | --- |
+| How many | One for each page or program | One for each component |
+| Does | Has the WebSocket, counts who uses each address, keeps the latest value | Remembers what its component has subscribed to |
+| Ends | When the page is closed | When the component is removed |
+
+- **Both have the whole interface**: `subscribe`, `get`, `patch`, `call` and the rest. A component uses its scope and never needs the connection.
+- **When a scope is closed**, its subscriptions are cancelled and its listeners removed. The connection sends `unsubscribe` when nobody else on the page uses the address.
+- **What to send is decided when the running code has finished**, and not after a waiting time. When one page is replaced by another that shows the same lamps, nothing is sent.
+- **A scope is not tied to Vue.** `f1.scope()` makes one anywhere, and `scope.close()` ends it. The flow engine can give each script a scope, and nothing is left when the script is deleted.
+
+### In Vue
 
 ```vue
 <script setup lang="ts">
 import { computed } from "vue";
 import { switchable } from "@f1/sdk";
-import { useSubscription } from "@f1/sdk/vue";
+import { useF1 } from "@f1/sdk/vue";
 
-const lamps = useSubscription({ type: switchable }, ["outputs.on"]);
-const numberOn = computed(() => Object.values(lamps).filter((lamp) => lamp.outputs.on?.value).length);
+const f1 = useF1();
+const lamps = f1.subscribe({ type: switchable }, ["outputs.on"]);
+const numberOn = computed(() => Object.values(lamps.data).filter((lamp) => lamp.outputs.on?.value).length);
 </script>
 
 <template>
-  <li v-for="lamp in lamps" :key="lamp.id">{{ lamp.name }}: {{ lamp.outputs.on?.value ? "on" : "off" }}</li>
+  <p>{{ numberOn }} are on</p>
+  <li v-for="lamp in lamps.data" :key="lamp.id">
+    {{ lamp.name ?? lamp.id }}: {{ lamp.outputs.on?.value ? "on" : "off" }}
+  </li>
 </template>
 ```
 
-`useSubscription` returns the data as a reactive object, and cancels when the component is removed. Without it, every component would have to do both itself. Its code uses Vue. If it were in `@f1/sdk`, every plugin server would have to load Vue too, although it shows nothing. Proposed: an import of its own.
+**`useF1` gives the component a scope of its own.** It is the same interface as everywhere else, with two additions: `data` is reactive, so the page updates by itself, and Vue closes the scope when the component is removed. The author never cancels anything.
+
+- **Vue's own cleanup closes the scope, not a weak reference.** A [prototype](research/vue-subscriptions.md) showed that a weak reference noticed a closed component after 30 seconds on a quiet page. The owner would have kept sending all that time, against the rule that [cancelling happens at once](protocol.md#subscriptions).
+- `useF1` must be called directly in `setup`, and says so clearly if it is not. What it returns can be used at any time after that.
+- It is an import of its own, so that a plugin server does not have to load Vue.
+
+### One connection for all plugins on a page
+
+Each plugin's UI contains its own copy of the SDK. If each copy made a connection, two plugins that show the same lamp would cause two subscriptions. The page therefore makes the connection and puts it in a fixed place, where every copy finds it.
+
+- Only plain data and functions pass between the connection and a scope. A plugin in the [fallback](architecture.md#developing-and-deploying-plugins-separately), with its own version of Vue, can therefore use it too.
+- This makes it one more thing that must stay stable between versions, like the protocol.
 
 ## Test hub
 

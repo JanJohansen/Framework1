@@ -104,9 +104,17 @@ Users configure an object in its `config` section, and the Core DB keeps it. See
 
 - **From the project owner: a type is an object too.** `lamp@1` is described by the object `type/lamp@1`, which has the type `type@1`, and a lamp refers to it by name. No separate operation is needed to register a type, and the Explorer can show them all. The ports are under `definition`, since the type itself has no ports. Type objects are persistent, so that a lamp can be understood while its plugin is offline.
 - **A type describes ports.**
-- **An object may add its own ports.** A script needs this, since every script can have different ones.
+- **An object may add its own ports**, in its [`definition`](#definitions-on-objects). A script needs this, since every script can have different ones.
 - **`type` is an ordered list, not a hierarchy.** An object with `["device@1", "lamp@1"]` has the ports of both. The order matters only for the UI (see [User interface](#user-interface)).
 - **Definitions are readable at runtime.** The generic property editor and the flow editor need to know the form of each value, which TypeScript types alone cannot tell them. See [Value types](#value-types).
+
+### Definitions on objects
+
+**From the project owner.** An object can describe ports and configuration of its own in an optional `definition`, in exactly the same form as a type. A script does this, since every script is different, and so does a sensor, since each has its own unit.
+
+This is a general convention. A node in a flow, the property editor and the Explorer all find out in the same way what an object has: from its types and its own definition together. The framework SDK puts them together, so that nobody has to know where a port was described. If the object and one of its types describe the same port differently, the object is refused, as with two types.
+
+The objects that represent types are the exception. The `definition` of `type/lamp@1` describes lamps, and not ports of the type object itself.
 
 ## Ports
 
@@ -208,7 +216,7 @@ A plugin gives a value type a name of its own when it is used in many places: `c
 
 ### Base types
 
-**From the project owner.** Every object can have these fields, whatever its type: `id`, `type`, `name`, `description`, `tags`, `userTags`, `owner`, `online`, `persist`, `config`, `recording`, `inputs`, `outputs`, `calls` and `callOuts`. Every object also has the state output [`error`](protocol.md#inputs-calls-and-errors-on-objects), an array of strings.
+**From the project owner.** Every object can have these fields, whatever its type: `id`, `type`, `name`, `description`, `tags`, `userTags`, `owner`, `online`, `persist`, `definition`, `config`, `recording`, `inputs`, `outputs`, `calls` and `callOuts`. Every object also has the state output [`error`](protocol.md#inputs-calls-and-errors-on-objects), an array of strings.
 
 **The `name` is optional.** The Explorer and the flow editor show it instead of the ID if the object has one. The ID can still be seen.
 
@@ -238,7 +246,7 @@ F1 itself defines these types, because it needs them to work:
 
 `rgb-color@1` is a value type based on `record@1`, with `red`, `green` and `blue` from 0 to 255.
 
-**Proposed.**
+Agreed:
 
 - **`light@1` has no ports.** It only says what the object is. Without it, a lamp that can only be turned on and off could not be told apart from an outlet.
 - **The object lists all its types itself.** `dimmable-light@1` does not bring `light@1` with it, because a [type list is not a hierarchy](#types).

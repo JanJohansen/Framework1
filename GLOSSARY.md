@@ -15,6 +15,10 @@ _Avoid_: Class, category, kind
 **Type name**:
 The name and version of an object type or a value type, written `name@version`. A type that belongs to a plugin starts with the plugin's name and a dot, as in `hue.lamp@1`. Types without a prefix are shared by everyone.
 
+**Definition**:
+The description of ports and configuration, on a type or on a single object. An object has what its types and its own definition describe together.
+_Avoid_: Schema, declaration
+
 **Tag**:
 A named list of texts on a live object, used to find it, such as room with the value living room. Anything other than the type that is worth finding objects by can be a tag.
 _Avoid_: Label, attribute, metadata

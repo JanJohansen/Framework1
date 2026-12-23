@@ -1,6 +1,6 @@
 # Home Assistant plugin design
 
-Status: mostly agreed, 2026-12-23. What is still open is marked **Open**. Nothing here is implemented.
+Status: agreed, 2026-12-23, except that the trial against a real installation remains. Nothing here is implemented.
 
 The Home Assistant plugin shows everything in a Home Assistant installation as live objects. It only reads at first. The facts are in the [research](research/home-assistant.md). "Entity", "device" and "area" are Home Assistant's own words here.
 
@@ -72,7 +72,7 @@ Entities that are neither lights nor switchable have `home-assistant.entity@1` a
 
 A domain gets a type of its own when there is something to gain from it, such as a doorbell with a real event output.
 
-**Open: where this output is described.** Normally, a type describes the ports, and the object only names the type. Here the unit is different for each sensor, so one type cannot describe the output of all of them. Proposed: the object describes it itself, in the same form as a type:
+Normally, a type describes the ports, and the object only names the type. Here the unit is different for each sensor, so one type cannot describe the output of all of them. The object therefore describes it itself, in its [`definition`](architecture.md#definitions-on-objects):
 
 ```ts
 {
@@ -82,8 +82,6 @@ A domain gets a type of its own when there is something to gain from it, such as
   outputs: { state: { value: 21.5, ts: 1798034700000 } },
 }
 ```
-
-This needs an addition to the Core DB design: `definition` is a part of every object, changed by the owner. The design says that an object may add its own ports, but not where they are described.
 
 ## Devices
 

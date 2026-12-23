@@ -31,7 +31,7 @@ An object names its types and does not repeat their definitions. The part of the
 
 | Part | Changed by | What happens |
 | --- | --- | --- |
-| `type`, `name`, `description`, `tags`, `outputs`, `persist` | The owner | Stored, and sent to subscribers |
+| `type`, `name`, `description`, `tags`, `definition`, `outputs`, `persist` | The owner | Stored, and sent to subscribers |
 | `inputs` | Anyone | Passed on to the owner, who decides |
 | `config`, `userTags`, `recording` | Users | Saved before the reply. Kept when the owner announces the object again |
 | `owner`, `online` | F1 | |

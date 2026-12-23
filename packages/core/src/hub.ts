@@ -229,7 +229,8 @@ export function startHub({ coreDb, hostname, port }: HubOptions): Hub {
   async function reviewOwnerRequests(id: string) {
     const wanted = subscriptions.outputsOf(id);
     const object = wanted.size > 0 ? await coreDb.get(id) : undefined;
-    await ownerRequests.review(id, wanted, object as LiveObject | undefined);
+    const described = object === undefined ? {} : await coreDb.describedOutputs(id);
+    await ownerRequests.review(id, wanted, object as LiveObject | undefined, described);
   }
 
   /** The connection has ended, so it neither owns nor needs anything. */

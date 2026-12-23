@@ -1,4 +1,4 @@
-import { F1Error, isRecord, outputIn, parseAddress, type ClientMessage } from "@f1/protocol";
+import { F1Error, isRecord, isReservedName, outputIn, parseAddress, type ClientMessage } from "@f1/protocol";
 
 const notBuilt = ["call", "open"];
 
@@ -39,6 +39,7 @@ function readHello({ protocol, name }: Record<string, unknown>): ClientMessage {
   if (typeof name !== "string" || !/^[^/:]+$/.test(name)) {
     throw invalid("hello must have a name without slashes and colons");
   }
+  if (isReservedName(name)) throw invalid(`The name "${name}" is used by Framework1 itself`);
   return { op: "hello", protocol, name };
 }
 

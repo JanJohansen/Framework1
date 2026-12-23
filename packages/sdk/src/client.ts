@@ -1,7 +1,8 @@
 import type { F1Error } from "@f1/protocol";
 import { openConnection, type ErrorSource, type Request } from "./connection.ts";
+import { createDefinitionMessages } from "./definition-messages.ts";
 import { createOwnedObjects } from "./owned-objects.ts";
-import { createScope, type ErrorListener, type Scope } from "./scope.ts";
+import { createScope, type Changes, type ErrorListener, type Scope } from "./scope.ts";
 import { createSubscriptions } from "./subscriptions.ts";
 
 export interface ConnectOptions {
@@ -40,6 +41,17 @@ export async function connect({ url, name }: ConnectOptions): Promise<Client> {
     for (const { listener } of errorListeners) listener(error, source);
   }
 
+  const definitions = createDefinitionMessages((address, data) => connection.send({ op: "set", address, data }));
+
+  /** The definitions in the data are sent, and only their names are left in it. */
+  function withTypeNames({ type, definition, ...others }: Pick<Changes, "type" | "definition">) {
+    return {
+      ...others,
+      ...(type && { type: definitions.typeNames(type) }),
+      ...(definition !== undefined && { definition: definition && definitions.definition(definition) }),
+    };
+  }
+
   function request(message: Request): Promise<unknown> {
     const { promise, resolve, reject } = Promise.withResolvers<unknown>();
     connection.request(message, { resolve, reject });
@@ -50,15 +62,15 @@ export async function connect({ url, name }: ConnectOptions): Promise<Client> {
     {
       announce(objectName, { whileNeeded = {}, ...object }) {
         const id = `${name}/${objectName}`;
-        connection.send({ op: "set", address: id, data: owned.announce(id, object, whileNeeded) });
+        connection.send({ op: "set", address: id, data: owned.announce(id, withTypeNames(object), whileNeeded) });
         connection.decideLater(() => owned.startNeeded(id));
         return {
           id,
           patch(changes) {
-            const data = owned.patch(id, changes);
+            const data = owned.patch(id, withTypeNames(changes));
             if (data !== undefined) connection.send({ op: "patch", address: id, data });
           },
-          emit(output, data) {
+          emit(output: string, data?: unknown) {
             if (owned.isNeeded(id, output)) connection.send({ op: "emit", address: `${id}:outputs.${output}`, data });
           },
           remove() {

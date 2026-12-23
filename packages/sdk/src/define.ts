@@ -1,0 +1,210 @@
+import type { Removable } from "@f1/protocol";
+
+/** The name and version of a type. A type that belongs to a plugin begins with its name: `hue.lamp@1`. */
+export type TypeName = `${string}@${number}`;
+
+/**
+ * A default value would look like a real measurement on an output, so it is refused. It will be allowed
+ * for configuration, inputs and arguments when they are built.
+ */
+interface Options<Name extends string> {
+  readonly type: Name;
+  readonly default?: never;
+}
+
+interface Range<Name extends string, Limit> extends Options<Name> {
+  readonly min?: Limit;
+  readonly max?: Limit;
+}
+
+interface NumberOptions extends Range<"number@1", number> {
+  readonly step?: number;
+  readonly unit?: string;
+}
+
+interface StringOptions extends Options<"string@1"> {
+  readonly maxLength?: number;
+  readonly multiline?: boolean;
+}
+
+export interface Choice {
+  readonly value: string;
+  readonly name?: string;
+  readonly description?: string;
+}
+
+interface EnumOptions extends Options<"enum@1"> {
+  readonly choices: readonly Choice[];
+}
+
+interface ListOptions extends Options<"list@1"> {
+  readonly items: ValueTypeReference;
+  readonly maxItems?: number;
+}
+
+interface RecordOptions extends Options<"record@1"> {
+  readonly fields: { readonly [name: string]: ValueTypeReference };
+}
+
+interface MediaOptions extends Options<"audio@1" | "video@1"> {
+  /** What is offered, such as the sample rate of a sound or the resolution of a picture. */
+  readonly formats?: readonly { readonly [property: string]: unknown }[];
+}
+
+interface BytesOptions extends Options<"bytes@1"> {
+  readonly format?: string;
+}
+
+/** A value type with options, such as `{ type: "number@1", min: 0, max: 100, unit: "%" }`. */
+export type ValueTypeOptions =
+  | NumberOptions
+  | StringOptions
+  | EnumOptions
+  | ListOptions
+  | RecordOptions
+  | MediaOptions
+  | BytesOptions
+  | Options<"boolean@1" | "json@1">
+  | Range<"date@1" | "time@1", string>
+  | Range<"date-time@1" | "duration@1", number>;
+
+/** The value of each value type that means something without options. */
+interface NamedValues {
+  "boolean@1": boolean;
+  "number@1": number;
+  "string@1": string;
+  /** Such as `2026-12-23`. */
+  "date@1": string;
+  /** Such as `14:30` or `14:30:15`. */
+  "time@1": string;
+  /** Milliseconds since 1970 in UTC. */
+  "date-time@1": number;
+  /** Milliseconds. */
+  "duration@1": number;
+  "json@1": unknown;
+  "audio@1": unknown;
+  "video@1": unknown;
+  "bytes@1": unknown;
+}
+
+/**
+ * What a port can have as its value type: the name of a standard one, one with options, or a definition
+ * from `defineValueType`. A value type of another plugin can also be given by name, but its values are
+ * then not known in the editor.
+ */
+export type ValueTypeReference = keyof NamedValues | `${string}.${TypeName}` | ValueTypeOptions | ValueTypeDefinition;
+
+export interface ValueTypeDefinition {
+  readonly name: TypeName;
+  readonly description?: string;
+  /** What it is based on. */
+  readonly valueType: ValueTypeReference;
+}
+
+/** The values that fit a value type. */
+export type ValueOf<Type> = Type extends keyof NamedValues
+  ? NamedValues[Type]
+  : Type extends { readonly valueType: infer Base }
+    ? ValueOf<Base>
+    : Type extends { readonly choices: readonly { readonly value: infer Value }[] }
+      ? Value
+      : Type extends { readonly items: infer Items }
+        ? ValueOf<Items>[]
+        : Type extends { readonly fields: infer Fields }
+          ? { -readonly [Name in keyof Fields]: ValueOf<Fields[Name]> }
+          : Type extends { readonly type: infer Name extends keyof NamedValues }
+            ? NamedValues[Name]
+            : unknown;
+
+export interface StateDefinition {
+  readonly portType: "state";
+  readonly valueType: ValueTypeReference;
+  readonly description?: string;
+}
+
+export interface EventDefinition {
+  readonly portType: "event";
+  /** Left out when the event carries no data. */
+  readonly valueType?: ValueTypeReference;
+  readonly description?: string;
+}
+
+export interface StreamDefinition {
+  readonly portType: "stream";
+  readonly valueType: ValueTypeReference;
+  readonly description?: string;
+}
+
+/** Every object already has the output `error`, so a type cannot define it. */
+export type OutputDefinitions = { readonly [name: string]: StateDefinition | EventDefinition | StreamDefinition } & { readonly error?: never };
+
+/** The ports of a single object, in the same form as those of a type. */
+export interface ObjectDefinition {
+  readonly outputs?: OutputDefinitions;
+}
+
+export interface TypeDefinition extends ObjectDefinition {
+  readonly name: TypeName;
+  readonly description?: string;
+}
+
+/** The definition of a type, or only its name, in which case the editor cannot check its outputs. */
+export type TypeReference = TypeDefinition | string;
+
+/**
+ * Describes a type of object. It only returns the definition, from which TypeScript knows the ports and
+ * their values. Give it to `announce`, which sends it to F1 the first time it is used.
+ */
+export function defineType<const Type extends TypeDefinition>(type: Type): Type {
+  return type;
+}
+
+/** Does the same for a value type, which can then be the `valueType` of a port. */
+export function defineValueType<const Type extends ValueTypeDefinition>(valueType: Type): Type {
+  return valueType;
+}
+
+export interface State<Value> {
+  value?: Value;
+  /** Milliseconds since 1970 in UTC, when the value was measured. */
+  ts?: number;
+  /** Set for a state that changes very often. Its value is sent only while somebody subscribes to it. */
+  onDemand?: boolean;
+}
+
+type AllOf<Union> = (Union extends unknown ? (member: Union) => void : never) extends (member: infer All) => void ? All : never;
+type OutputsOf<Defined> = Defined extends { readonly outputs: infer Outputs } ? Outputs : {};
+
+/** What the types of an object and its own definition describe together. */
+type KnownOutputs<Types extends readonly TypeReference[], Own> = AllOf<OutputsOf<Types[number]>> & OutputsOf<Own>;
+type NamesOf<Outputs, PortType> = {
+  [Name in keyof Outputs]: Outputs[Name] extends { readonly portType: PortType } ? Name : never;
+}[keyof Outputs];
+
+/** `More` for an object that has a type given only by its name, since nobody knows what else it has. */
+type IfOpen<Types extends readonly TypeReference[], More, Otherwise> = [Extract<Types[number], string>] extends [never] ? Otherwise : More;
+
+type Port<Outputs, Name extends keyof Outputs> = Outputs[Name] extends { readonly valueType: infer Type } ? ValueOf<Type> : undefined;
+
+/** The outputs that can be given to `announce`. */
+export type AnnouncedOutputs<Types extends readonly TypeReference[], Own> = {
+  [Name in NamesOf<KnownOutputs<Types, Own>, "state">]?: State<Port<KnownOutputs<Types, Own>, Name>>;
+} & { error?: State<string[]> } & IfOpen<Types, { [name: string]: State<unknown> }, unknown>;
+
+/** The outputs that can be given to `patch`. `null` removes one, or its value. */
+export type ChangedOutputs<Types extends readonly TypeReference[], Own> = {
+  [Name in NamesOf<KnownOutputs<Types, Own>, "state">]?: Removable<State<Port<KnownOutputs<Types, Own>, Name>>> | null;
+} & { error?: State<string[]> } & IfOpen<Types, { [name: string]: Removable<State<unknown>> | null }, unknown>;
+
+export type OutputName<Types extends readonly TypeReference[], Own> =
+  | (NamesOf<KnownOutputs<Types, Own>, "state" | "event"> & string)
+  | IfOpen<Types, string, never>;
+
+export type EventName<Types extends readonly TypeReference[], Own> = (NamesOf<KnownOutputs<Types, Own>, "event"> & string) | IfOpen<Types, string, never>;
+
+/** The data that an event carries, as the arguments after its name. */
+export type EventData<Types extends readonly TypeReference[], Own, Name> = Name extends keyof KnownOutputs<Types, Own>
+  ? KnownOutputs<Types, Own>[Name] extends { readonly valueType: infer Type }
+    ? [data: ValueOf<Type>]
+    : []
+  : [data?: unknown];

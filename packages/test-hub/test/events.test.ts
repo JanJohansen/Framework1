@@ -48,7 +48,9 @@ test("whileNeeded can send at once, and starts again for the next subscriber", a
     type: ["button@1"],
     outputs: { level: { onDemand: true } },
     whileNeeded: {
-      pressed: () => button.emit("pressed", "at once"),
+      pressed: () => {
+        button.emit("pressed", "at once");
+      },
       level: () => {
         isRunning = true;
         button.patch({ outputs: { level: { value: 7 } } });

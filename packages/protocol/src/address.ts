@@ -22,6 +22,24 @@ export function outputIn(path: readonly string[]): string | undefined {
   return path[0] === "outputs" ? path[1] : undefined;
 }
 
-export function ownerOf(id: string): string {
+/** The name under which F1 owns objects itself. */
+export const frameworkName = "f1";
+
+/** What the IDs of F1's own objects begin with, such as `type/lamp@1`. */
+const frameworkPrefixes = ["type", "value-type", "client", "plugin", "policy", "IDX", frameworkName];
+
+/** Whether no client can have this name, because F1 uses it for its own objects. */
+export function isReservedName(name: string): boolean {
+  return frameworkPrefixes.includes(name);
+}
+
+/** The text before the first slash of an ID. */
+export function prefixOf(id: string): string {
   return id.slice(0, id.indexOf("/"));
+}
+
+/** The name of the client that owns the object, which is F1 itself for types and the like. */
+export function ownerOf(id: string): string {
+  const prefix = prefixOf(id);
+  return isReservedName(prefix) ? frameworkName : prefix;
 }

@@ -1,5 +1,6 @@
-import { F1Error, type AnnouncedObject, type LiveObject, type ObjectPatch } from "@f1/protocol";
+import { F1Error, type LiveObject, type ObjectPatch } from "@f1/protocol";
 import type { ErrorSource } from "./connection.ts";
+import type { AnnouncedOutputs, ChangedOutputs, EventData, EventName, ObjectDefinition, OutputName, TypeReference } from "./define.ts";
 import type { WhileNeeded } from "./owned-objects.ts";
 import type { Subscription } from "./subscriptions.ts";
 
@@ -10,21 +11,42 @@ export type DataAt<Address extends string> = string extends Address
     ? unknown
     : LiveObject;
 
-export interface Announcement extends AnnouncedObject {
+/**
+ * What an owner says about an object. With definitions as types, TypeScript refuses outputs that the
+ * object does not have, and values that do not fit.
+ */
+export interface Announcement<Types extends readonly TypeReference[] = readonly string[], Own extends ObjectDefinition = ObjectDefinition> {
+  type: Types;
+  name?: string;
+  description?: string;
+  tags?: Record<string, string[]>;
+  /** Ports that this object has in addition to those of its types. */
+  definition?: Own;
+  outputs?: NoInfer<AnnouncedOutputs<Types, Own>>;
   /**
    * For outputs that cost something to produce. The function runs when the first subscriber comes, and
    * the one it returns when the last has gone. Only for events and on-demand states, since other states
    * are always sent.
    */
-  whileNeeded?: Record<string, WhileNeeded>;
+  whileNeeded?: NoInfer<{ [Name in OutputName<Types, Own>]?: WhileNeeded }>;
+}
+
+/** Only what is given changes, and `null` removes a part. */
+export interface Changes<Types extends readonly TypeReference[] = readonly string[], Own extends ObjectDefinition = ObjectDefinition> {
+  type?: readonly TypeReference[];
+  name?: string | null;
+  description?: string | null;
+  tags?: Record<string, string[] | null> | null;
+  definition?: ObjectDefinition | null;
+  outputs?: ChangedOutputs<Types, Own>;
 }
 
 /** What an owner uses to change an object it has announced. */
-export interface OwnedObject {
+export interface OwnedObject<Types extends readonly TypeReference[] = readonly string[], Own extends ObjectDefinition = ObjectDefinition> {
   readonly id: string;
-  patch(changes: ObjectPatch): void;
+  patch(changes: Changes<Types, Own>): void;
   /** Sends an event, if anybody subscribes to it. */
-  emit(output: string, data?: unknown): void;
+  emit<Name extends EventName<Types, Own>>(output: Name, ...data: EventData<Types, Own, Name>): void;
   remove(): void;
 }
 
@@ -41,7 +63,10 @@ export interface Scope {
    * Creates an object owned by this client. The name is the ID without the client's own name. The
    * object belongs to the client, and stays when the scope is closed.
    */
-  announce(name: string, object: Announcement): OwnedObject;
+  announce<const Types extends readonly TypeReference[], const Own extends ObjectDefinition = {}>(
+    name: string,
+    object: Announcement<Types, Own>,
+  ): OwnedObject<Types, Own>;
   get<Address extends string>(address: Address): Promise<DataAt<Address>>;
   /** Subscriptions to the same address share one at the hub, in whatever scope they are. */
   subscribe<Address extends string>(address: Address): Subscription<DataAt<Address>>;
@@ -60,7 +85,7 @@ export interface Scope {
 
 /** What the scopes of a program share. */
 export interface SharedClient {
-  announce(name: string, object: Announcement): OwnedObject;
+  announce(name: string, object: Announcement<readonly TypeReference[]>): OwnedObject;
   get(address: string): Promise<unknown>;
   subscribe(address: string): Subscription<unknown>;
   patch(id: string, changes: ObjectPatch | null): Promise<void>;
@@ -88,7 +113,8 @@ export function createScope(client: SharedClient, onClose: () => void): Scope {
   }
 
   return {
-    announce: client.announce,
+    // What was checked in the editor makes no difference to what is sent.
+    announce: client.announce as Scope["announce"],
     get<Address extends string>(address: Address) {
       return client.get(address) as Promise<DataAt<Address>>;
     },

@@ -1,3 +1,5 @@
+import type { Definition } from "./definitions.ts";
+
 export interface OutputState {
   value?: unknown;
   /** Milliseconds since 1970 in UTC, when the value was measured. */
@@ -13,18 +15,12 @@ export interface LiveObject {
   tags?: Record<string, string[]>;
   owner: string;
   online: boolean;
+  /** Ports that this object has in addition to those of its types. */
+  definition?: Definition;
   outputs: Record<string, OutputState>;
 }
 
-export interface AnnouncedObject {
-  type: string[];
-  name?: string;
-  description?: string;
-  tags?: Record<string, string[]>;
-  outputs?: Record<string, OutputState>;
-}
-
-type Removable<Value> = { [Key in keyof Value]?: Value[Key] | null };
+export type Removable<Value> = { [Key in keyof Value]?: Value[Key] | null };
 
 /** Holds only what changes. `null` removes a property, and an array is replaced as a whole. */
 export interface ObjectPatch {
@@ -32,6 +28,7 @@ export interface ObjectPatch {
   name?: string | null;
   description?: string | null;
   tags?: Record<string, string[] | null> | null;
+  definition?: Definition | null;
   outputs?: Record<string, Removable<OutputState> | null>;
 }
 

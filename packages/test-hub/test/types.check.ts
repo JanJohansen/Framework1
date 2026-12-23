@@ -1,0 +1,122 @@
+/**
+ * Examples for the type check, which `bun run check` reads and nobody runs. Everything after
+ * `@ts-expect-error` must be refused in the editor, and the type check fails if it is accepted.
+ */
+import { colorLight, defineType, defineValueType, dimmableLight, light, switchable, type Client, type OwnedObject } from "@f1/sdk";
+
+const percent = defineValueType({ name: "acme.percent@1", valueType: { type: "number@1", min: 0, max: 100, unit: "%" } });
+
+const heatPump = defineType({
+  name: "acme.heat-pump@1",
+  outputs: {
+    power: { portType: "state", valueType: { type: "number@1", unit: "W" } },
+    load: { portType: "state", valueType: percent },
+    mode: { portType: "state", valueType: { type: "enum@1", choices: [{ value: "auto", name: "Automatic" }, { value: "manual" }] } },
+    history: { portType: "state", valueType: { type: "list@1", items: "number@1" } },
+    settings: { portType: "state", valueType: { type: "record@1", fields: { quiet: "boolean@1", since: "date@1" } } },
+    defrosted: { portType: "event", valueType: "duration@1" },
+    started: { portType: "event" },
+  },
+});
+
+export function acceptedExamples(f1: Client): void {
+  const pump = f1.announce("pump", {
+    type: [heatPump, switchable],
+    outputs: {
+      on: { value: true },
+      power: { value: 900, ts: 1, onDemand: true },
+      load: { value: 30 },
+      mode: { value: "auto" },
+      history: { value: [1, 2] },
+      settings: { value: { quiet: true, since: "2026-12-23" } },
+      error: { value: ["No answer"] },
+    },
+    whileNeeded: { power: () => {} },
+  });
+  pump.patch({ name: null, outputs: { mode: { value: "manual" }, power: null, load: { value: null } } });
+  pump.emit("defrosted", 5000);
+  pump.emit("started");
+  f1.announce("lamp", { type: [colorLight, dimmableLight, light], outputs: { color: { value: { red: 1, green: 2, blue: 3 } } } });
+
+  const sensor = f1.announce("sensor", {
+    type: [light],
+    definition: { outputs: { state: { portType: "state", valueType: { type: "number@1", unit: "°C" } } } },
+    outputs: { state: { value: 21.5 } },
+  });
+  sensor.patch({ outputs: { state: { value: 22 } } });
+
+  // Nobody knows what a type given only by its name has, so everything else is allowed.
+  const plug: OwnedObject = f1.announce("plug", { type: ["plug@1"], outputs: { anything: { value: "at all" } } });
+  plug.emit("pressed", { by: "somebody" });
+  f1.announce("plug", { type: ["plug@1", switchable], outputs: { on: { value: true }, anything: { value: 1 } } });
+}
+
+export function refusedOutputs(f1: Client): void {
+  // @ts-expect-error: no type has this output
+  f1.announce("pump", { type: [heatPump], outputs: { pwoer: { value: 900 } } });
+  // @ts-expect-error: no type has this output, also on an object with several types
+  f1.announce("lamp", { type: [light, switchable, dimmableLight], outputs: { on: { value: true }, colour: { value: 1 } } });
+  // @ts-expect-error: light@1 has no outputs
+  f1.announce("lamp", { type: [light], outputs: { on: { value: true } } });
+  // @ts-expect-error: an event has no value
+  f1.announce("pump", { type: [heatPump], outputs: { defrosted: { value: 5000 } } });
+  // @ts-expect-error: nothing to produce
+  f1.announce("pump", { type: [heatPump], whileNeeded: { pwoer: () => {} } });
+  const pump = f1.announce("pump", { type: [heatPump] });
+  // @ts-expect-error: no type has this output
+  pump.patch({ outputs: { pwoer: { value: 900 } } });
+  // @ts-expect-error: no type has this event
+  pump.emit("defrost", 5000);
+  // @ts-expect-error: a state is not sent as an event
+  pump.emit("power", 900);
+}
+
+export function refusedValues(f1: Client): void {
+  // @ts-expect-error: a number is not a text
+  f1.announce("pump", { type: [heatPump], outputs: { power: { value: "900" } } });
+  // @ts-expect-error: the second type says that this is a boolean
+  f1.announce("pump", { type: [heatPump, switchable], outputs: { power: { value: 900 }, on: { value: "on" } } });
+  // @ts-expect-error: a value type of the plugin's own is a number underneath
+  f1.announce("pump", { type: [heatPump], outputs: { load: { value: "30 %" } } });
+  // @ts-expect-error: a misspelled choice
+  f1.announce("pump", { type: [heatPump], outputs: { mode: { value: "automatic" } } });
+  // @ts-expect-error: a list of numbers
+  f1.announce("pump", { type: [heatPump], outputs: { history: { value: ["1"] } } });
+  // @ts-expect-error: a field is missing
+  f1.announce("lamp", { type: [colorLight], outputs: { color: { value: { red: 1, green: 2 } } } });
+  // @ts-expect-error: the type of the name is not known, but switchable@1 is
+  f1.announce("plug", { type: ["plug@1", switchable], outputs: { on: { value: "on" } } });
+  // @ts-expect-error: the error output is a list
+  f1.announce("lamp", { type: [light], outputs: { error: { value: "It fell" } } });
+
+  const pump = f1.announce("pump", { type: [heatPump, switchable] });
+  // @ts-expect-error: a misspelled choice
+  pump.patch({ outputs: { mode: { value: "automatic" } } });
+  // @ts-expect-error: the event carries a duration
+  pump.emit("defrosted", "5 seconds");
+  // @ts-expect-error: the event carries nothing
+  pump.emit("started", 1);
+
+  const definition = { outputs: { state: { portType: "state", valueType: "number@1" } } } as const;
+  // @ts-expect-error: the object's own definition says that this is a number
+  f1.announce("sensor", { type: [light], definition, outputs: { state: { value: "21.5" } } });
+}
+
+export function refusedDefinitions(): void {
+  // @ts-expect-error: the name has no version
+  defineType({ name: "acme.lamp" });
+  // @ts-expect-error: every object already has the output error
+  defineType({ name: "acme.lamp@1", outputs: { error: { portType: "state", valueType: "string@1" } } });
+  // @ts-expect-error: an output cannot have a default value
+  defineType({ name: "acme.lamp@1", outputs: { on: { portType: "state", valueType: { type: "boolean@1", default: true } } } });
+  // @ts-expect-error: a misspelled value type
+  defineType({ name: "acme.lamp@1", outputs: { on: { portType: "state", valueType: "bolean@1" } } });
+  // @ts-expect-error: a misspelled port type
+  defineType({ name: "acme.lamp@1", outputs: { on: { portType: "sate", valueType: "boolean@1" } } });
+  // @ts-expect-error: a state must have a value type
+  defineType({ name: "acme.lamp@1", outputs: { on: { portType: "state" } } });
+  // @ts-expect-error: a choice needs its choices
+  defineType({ name: "acme.lamp@1", outputs: { mode: { portType: "state", valueType: "enum@1" } } });
+  // @ts-expect-error: the unit is a text
+  defineValueType({ name: "acme.percent@1", valueType: { type: "number@1", unit: 5 } });
+}

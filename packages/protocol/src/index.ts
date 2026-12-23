@@ -1,5 +1,6 @@
-export { outputIn, ownerOf, parseAddress, type Address } from "./address.ts";
+export { frameworkName, isReservedName, outputIn, ownerOf, parseAddress, prefixOf, type Address } from "./address.ts";
+export { isTypeName, type Definition, type OutputDefinition, type ValueType } from "./definitions.ts";
 export { F1Error, type ErrorCode, type ErrorData } from "./errors.ts";
 export { protocolVersions, type ClientMessage, type CloseReason, type HubMessage, type Reply } from "./messages.ts";
-export type { AnnouncedObject, LiveObject, ObjectChange, ObjectPatch, OutputState } from "./objects.ts";
+export type { LiveObject, ObjectChange, ObjectPatch, OutputState, Removable } from "./objects.ts";
 export { applyPatch, isRecord, readPath, type PlainRecord } from "./patch.ts";

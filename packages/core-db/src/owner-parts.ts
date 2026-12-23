@@ -1,6 +1,6 @@
 import { F1Error, isRecord, type PlainRecord } from "@f1/protocol";
 
-const notBuilt = ["definition", "persist", "inputs", "config", "userTags", "recording"];
+const notBuilt = ["persist", "inputs", "config", "userTags", "recording"];
 const outputFields = ["value", "ts", "onDemand"];
 const decidedByFramework = ["owner", "online"];
 
@@ -37,6 +37,8 @@ export function readOwnerParts(id: string, data: unknown): PlainRecord {
     throw new F1Error("invalid", `The output "error" of "${id}" must have a list of texts as its value, and cannot be removed`);
   }
   if (isRecord(parts.outputs)) parts.outputs = withKnownFields(id, parts.outputs);
+  // Checked together with the types, since a patch can hold only a piece of a definition.
+  if (Object.hasOwn(data, "definition")) parts.definition = data.definition;
   return parts;
 }
 

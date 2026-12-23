@@ -1,4 +1,4 @@
-import { applyPatch, isRecord, type LiveObject, type PlainRecord } from "@f1/protocol";
+import { applyPatch, isRecord, type LiveObject, type OutputDefinition, type PlainRecord } from "@f1/protocol";
 
 /**
  * What the hub has asked the owners of objects to send. Most values are already in the Core DB, so an
@@ -13,8 +13,8 @@ export interface OwnerRequests<Owner> {
   announced(id: string, owner: Owner): void;
   /** The object is gone, and so is its owner until it is announced again. */
   removed(id: string): void;
-  /** Asks for the outputs that are wanted, and cancels those that no longer are. */
-  review(id: string, wanted: ReadonlySet<string>, object: LiveObject | undefined): Promise<void>;
+  /** Asks for the outputs that are wanted, and cancels those that no longer are. `described` is what types say about them. */
+  review(id: string, wanted: ReadonlySet<string>, object: LiveObject | undefined, described: DescribedOutputs): Promise<void>;
   /** Calls `answer` when the owner has answered, or at once if there is nothing to wait for. */
   whenAnswered(id: string, output: string | undefined, answer: () => Promise<void>): Promise<void>;
   /** The output that a request was about. `undefined` if it has been cancelled since. */
@@ -31,6 +31,8 @@ export interface OwnerRequests<Owner> {
   /** The connection of the owner has ended. */
   ownerGone(owner: Owner): Promise<void>;
 }
+
+type DescribedOutputs = Record<string, OutputDefinition>;
 
 export interface OwnerMessages<Owner> {
   subscribe(owner: Owner, request: number, address: string): void;
@@ -82,9 +84,9 @@ export function createOwnerRequests<Owner>(messages: OwnerMessages<Owner>): Owne
       owners.delete(id);
     },
 
-    async review(id, wanted, object) {
+    async review(id, wanted, object, described) {
       const owner = owners.get(id);
-      const isNeeded = (output: string) => wanted.has(output) && object !== undefined && comesFromOwner(object, output);
+      const isNeeded = (output: string) => wanted.has(output) && object !== undefined && comesFromOwner(object, output, described);
       for (const [output, asked] of [...(objects.get(id) ?? [])]) {
         if (asked.owner === owner && isNeeded(output)) continue;
         messages.unsubscribe(asked.owner, addressOf(id, output));
@@ -146,11 +148,12 @@ export function createOwnerRequests<Owner>(messages: OwnerMessages<Owner>): Owne
 }
 
 /**
- * Whether the output has to be asked for. An event is not in the Core DB, and until types are known, any
- * output that is missing there can be one.
+ * Whether the output has to be asked for. An event is not in the Core DB, and an output that is missing
+ * there can be one unless a definition says something else.
  */
-function comesFromOwner({ outputs }: LiveObject, output: string): boolean {
-  return !Object.hasOwn(outputs, output) || outputs[output]?.onDemand === true;
+function comesFromOwner({ outputs }: LiveObject, output: string, described: DescribedOutputs): boolean {
+  if (Object.hasOwn(outputs, output)) return outputs[output]?.onDemand === true;
+  return !Object.hasOwn(described, output) || described[output]?.portType === "event";
 }
 
 function isOlder({ ts }: PlainRecord, held: PlainRecord | undefined): boolean {

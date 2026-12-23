@@ -43,6 +43,16 @@ export const heatPump = defineType({
 
 `defineType` only returns the definition, which is plain data in the form described in [Ports](architecture.md#ports). TypeScript knows the ports and their values from it, so nothing is written twice. The SDK sends a type to F1 the first time an object uses it. `defineValueType` does the same for a value type. The shared types are ready to import: `import { light, switchable } from "@f1/sdk"`.
 
+```ts
+export const temperature = defineValueType({ name: "climate.temperature@1", valueType: { type: "number@1", unit: "°C" } });
+
+outputs: { inside: { portType: "state", valueType: temperature } }
+```
+
+- **A port can have a definition as its `valueType`**, so that TypeScript knows the values. In what is sent to F1, there is only the name.
+- **An event without a `valueType` carries no data.** Every other port must have one.
+- **A type can also be given by its name alone**, `type: ["acme.heat-pump@1"]`. TypeScript then accepts any output, but still checks those of the other types.
+
 ## Owning objects
 
 ```ts
@@ -96,7 +106,7 @@ whileNeeded: {
 }
 ```
 
-The function runs when the first subscriber comes, and the one it returns when the last has gone.
+The function runs when the first subscriber comes, and the one it returns when the last has gone. It can use the handle that `announce` returns, but then needs braces: `() => { lamp.emit("pressed"); }`. Without them, TypeScript cannot work out the type of the handle.
 
 - It is only for events and on-demand states, since other states are always sent.
 - It also stops when the object is removed and when the connection ends. If the object is announced again while the output is needed, the old function is stopped and the new one is started.
@@ -221,4 +231,4 @@ await hub.stop();
 
 ## Checked so far
 
-A sketch of the types was compiled with TypeScript 7.1. It understood objects with several types, units, choices, inputs, calls, configuration and queries, and refused wrong values, unknown outputs and misspelled choices.
+The types work with TypeScript 6. The examples that must be refused are in `packages/test-hub/test/types.check.ts`, and `bun run check` fails if one of them is accepted. An earlier sketch, compiled with 7.1, also covered inputs, calls, configuration and queries.

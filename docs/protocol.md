@@ -99,6 +99,7 @@ Every client must be approved by a user before it can do anything, from the firs
 - **A plugin that is installed in F1 needs no approval**, because installing it is the approval. A plugin that runs somewhere else asks like any other client.
 - **Only an administrator can approve others.** Otherwise a small approved sensor could let in new clients.
 - **The first administrator** is made with a command on the computer where F1 runs. It prints a code that is entered in the waiting browser, works once and expires after 10 minutes. The same command is the way back in if the only administrator is lost or the admin plugin does not work.
+- **A client cannot have a name that F1 uses for its own objects:** `f1`, `type`, `value-type`, `client`, `plugin`, `policy` and `IDX`.
 - An approved client may do everything else, except act as the owner of someone else's objects. Finer permissions come later.
 - Encryption is optional, because it takes a large part of the memory of a small device. Without it, someone listening on the network could copy a secret.
 
@@ -124,7 +125,7 @@ The log example from the [architecture document](architecture.md#subscriptions-a
 ```
 
 - **The owner is asked only when it matters:** for events and on-demand states. Everything else is already at the server. The hub asks once, however many clients subscribe.
-- **The hub asks for a whole output**, such as `outputs.power`, also when a client only wants `outputs.power.value`. It asks when the output is marked `onDemand`, or when the object does not have it, since it can then be an event. If it turns out to be a state that is always sent, the hub cancels.
+- **The hub asks for a whole output**, such as `outputs.power`, also when a client only wants `outputs.power.value`. It asks when the output is marked `onDemand`, and when the object does not have it but it can be an event, because its type says so or because nothing is known about it. If it turns out to be a state that is always sent, the hub cancels.
 - **The reply to the client waits until the owner has answered.** The owner answers with the latest value of an on-demand state, and with `null` for an event. If the owner disappears first, the client gets what is known. Messages from others are not delayed, and an event that arrives in the meantime is passed on.
 - **`get` does not ask the owner.** It gives the value of an on-demand state only while somebody subscribes to it.
 - **A subscription to a whole object does not include its events or its on-demand values.** They have to be subscribed to by their own address. Otherwise, opening an object in the Explorer would start everything it can produce.

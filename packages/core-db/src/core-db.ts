@@ -1,8 +1,23 @@
-import { applyPatch, F1Error, isRecord, ownerOf, parseAddress, readPath, type LiveObject, type ObjectChange, type PlainRecord } from "@f1/protocol";
+import {
+  applyPatch,
+  F1Error,
+  frameworkName,
+  isRecord,
+  ownerOf,
+  parseAddress,
+  prefixOf,
+  readPath,
+  type LiveObject,
+  type ObjectChange,
+  type OutputDefinition,
+  type PlainRecord,
+} from "@f1/protocol";
 import { changedParts, replacingPatch } from "./changes.ts";
+import { describedOutputs, readDefinition } from "./definitions.ts";
 import { splitOnDemand } from "./on-demand.ts";
 import { readOwnerParts, refuseUnbuiltParts } from "./owner-parts.ts";
 import { withTimestamps } from "./timestamps.ts";
+import { isTypeId, readTypeObject } from "./type-objects.ts";
 
 export interface Write {
   id: string;
@@ -18,7 +33,12 @@ export interface Write {
 export interface CoreDb {
   /** The object, or the part of it that the address leads to. `undefined` if there is none. */
   get(address: string): Promise<unknown>;
-  /** Creates the object, or replaces the owner's parts of it. Returns what changed. */
+  /** The outputs that the types of the object and its own definition describe. Empty if nothing is known. */
+  describedOutputs(id: string): Promise<Record<string, OutputDefinition>>;
+  /**
+   * Creates the object, or replaces the owner's parts of it. Returns what changed. Any client can also
+   * define a type in this way, and F1 then owns the object.
+   */
   set(write: Write): Promise<ObjectChange[]>;
   /** Changes only what the data contains. `null` as data removes the object. Returns what changed. */
   patch(write: Write): Promise<ObjectChange[]>;
@@ -47,29 +67,62 @@ export function createCoreDb(): CoreDb {
     return change.data === undefined && change.onDemand === undefined ? [] : [change];
   }
 
+  function findType(name: string) {
+    return objects.get(`type/${name}`)?.definition;
+  }
+
+  /**
+   * Refuses a definition with the wrong form, and a port that is described in two ways. Returns the parts
+   * with a patch that leads to the checked definition. `current` is what the parts are a change to.
+   */
+  function withCheckedDefinition(id: string, parts: PlainRecord, current?: LiveObject): PlainRecord {
+    const { definition: change, type = current?.type } = parts;
+    if (change === undefined && parts.type === undefined) return parts;
+    const result = change === undefined ? current?.definition : applyPatch(current?.definition, change);
+    const definition = result === undefined ? undefined : readDefinition(id, result);
+    describedOutputs({ type: type as string[], definition }, findType, (output, first, second) => {
+      throw new F1Error("conflict", `"${id}" is refused, because its output "${output}" is described differently by ${first} and ${second}`);
+    });
+    if (change === undefined) return parts;
+    return { ...parts, definition: definition ? replacingPatch(current?.definition, definition) : null };
+  }
+
   return {
     async get(address) {
       const { id, path } = parseAddress(address);
-      if (ownerOf(id) === "IDX") throw new F1Error("invalid", "Live queries are not built yet");
+      if (prefixOf(id) === "IDX") throw new F1Error("invalid", "Live queries are not built yet");
       return readPath(objects.get(id), path);
+    },
+
+    async describedOutputs(id) {
+      const object = objects.get(id);
+      return object ? describedOutputs(object, findType) : {};
     },
 
     async set({ id, data, from }) {
       refuseUnbuiltParts(data);
+      if (isTypeId(id)) {
+        const parts = readTypeObject(id, data, from, objects.get(id));
+        return store(id, replacingPatch(objects.get(id), applyPatch(emptyObject(id, frameworkName), parts)) as PlainRecord);
+      }
       requireOwner(id, from);
       const parts = readOwnerParts(id, data);
       if (!parts.type) throw new F1Error("invalid", `"${id}" must have at least one type`);
-      const empty = { id, owner: from, online: true, outputs: { error: { value: [] } } };
-      return store(id, replacingPatch(objects.get(id), applyPatch(empty, parts)) as PlainRecord);
+      return store(id, replacingPatch(objects.get(id), applyPatch(emptyObject(id, from), withCheckedDefinition(id, parts))) as PlainRecord);
     },
 
     async patch({ id, data, from }) {
       if (!objects.has(id)) throw new F1Error("not-found", `"${id}" does not exist`);
       refuseUnbuiltParts(data);
       requireOwner(id, from);
-      return store(id, data === null ? null : readOwnerParts(id, data));
+      return store(id, data === null ? null : withCheckedDefinition(id, readOwnerParts(id, data), objects.get(id)));
     },
   };
+}
+
+/** What an object has before its owner has said anything about it. */
+function emptyObject(id: string, owner: string): PlainRecord {
+  return { id, owner, online: true, outputs: { error: { value: [] } } };
 }
 
 function requireOwner(id: string, client: string): void {

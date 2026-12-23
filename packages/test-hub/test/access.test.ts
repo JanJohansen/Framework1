@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { startTestHub, type TestHub } from "@f1/test-hub";
-import type { AnnouncedObject, Client, F1Error, ObjectPatch } from "@f1/sdk";
+import type { Announcement, Client, F1Error, ObjectPatch } from "@f1/sdk";
 import { expectError, settle } from "./helpers.ts";
 
 let hub: TestHub;
@@ -46,13 +46,13 @@ test("an object with the wrong form is refused, and the owner is told why", asyn
   const errors: { error: F1Error; address: string | undefined }[] = [];
   plugin.onError((error, { address }) => errors.push({ error, address }));
 
-  const wrong = { name: "No type" } as unknown as AnnouncedObject;
+  const wrong = { name: "No type" } as unknown as Announcement;
   plugin.announce("lamp-1", wrong);
   plugin.announce("lamp-2", { type: [] });
   plugin.announce("lamp-3", { type: ["lamp@1"], tags: { room: "kitchen" as unknown as string[] } });
   plugin.announce("lamp-4", { type: ["lamp@1"], outputs: { on: true as never } });
   plugin.announce("lamp-5", { type: ["lamp@1"], outputs: { on: { value: true, ts: "today" as unknown as number } } });
-  plugin.announce("lamp-6", { type: ["lamp@1"], outputs: { error: { value: "It fell" } } });
+  plugin.announce("lamp-6", { type: ["lamp@1"], outputs: { error: { value: "It fell" as unknown as string[] } } });
   await settle(plugin);
 
   expect(errors.map(({ error }) => error.code)).toEqual(Array(6).fill("invalid"));

@@ -5,7 +5,7 @@ export type WhileNeeded = () => (() => void) | void;
 
 /** What the SDK remembers about an object that this client has announced. */
 interface Owned {
-  whileNeeded: Record<string, WhileNeeded>;
+  whileNeeded: Record<string, WhileNeeded | undefined>;
   /** The outputs that the hub has asked for. */
   needed: Set<string>;
   /** Those of them whose production has started, each with what stops it. */
@@ -22,7 +22,7 @@ interface Owned {
  */
 export interface OwnedObjects {
   /** What the hub already needs from an object with this ID is still needed when it is announced again. */
-  announce<Data extends object>(id: string, object: Data, whileNeeded: Record<string, WhileNeeded>): Data;
+  announce<Data extends object>(id: string, object: Data, whileNeeded: Record<string, WhileNeeded | undefined>): Data;
   /** To be called after `announce`, when the author has got the object that `whileNeeded` may use. */
   startNeeded(id: string): void;
   /** `undefined` when everything was held back. */

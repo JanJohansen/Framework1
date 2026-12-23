@@ -19,7 +19,11 @@ afterEach(async () => {
 });
 
 /** What F1 itself has set. */
-const untouched = { error: { value: [], ts: expect.any(Number) }, disabled: { value: false, ts: expect.any(Number) } };
+const untouched = {
+  error: { value: [], ts: expect.any(Number) },
+  disabled: { value: false, ts: expect.any(Number) },
+  server: { value: false, ts: expect.any(Number) },
+};
 
 async function until(condition: () => boolean): Promise<void> {
   while (!condition()) await Bun.sleep(1);

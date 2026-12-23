@@ -14,6 +14,8 @@ export interface PluginDescription {
   uiProblem?: string;
   /** Such as "to approve new devices". The plugin can then not be disabled, and whoever tries is told this. */
   neededFor?: string;
+  /** Whether the plugin has a plugin server, which runs in a process of its own. A plugin with only UI has none. */
+  hasServer?: boolean;
 }
 
 /** The calls are added to its definition where they are made. */
@@ -24,6 +26,7 @@ const pluginType = {
     outputs: {
       disabled: { portType: "state", valueType: "boolean@1", description: "Whether an administrator has stopped the plugin until it is enabled again" },
       ui: { portType: "state", valueType: "string@1", description: "Where the page gets the UI of the plugin" },
+      server: { portType: "state", valueType: "boolean@1", description: "Whether the plugin has a plugin server, which F1 starts and watches" },
     },
   },
 };
@@ -61,11 +64,11 @@ export async function announcePlugins(hub: Hub, plugins: readonly PluginDescript
 
   hub.answerCalls("plugin", calls);
   await hub.announce("type/plugin@1", { ...pluginType, definition: { ...pluginType.definition, calls: definitionOf(calls) } });
-  for (const { name, title, ui, uiProblem, neededFor } of plugins) {
+  for (const { name, title, ui, uiProblem, neededFor, hasServer } of plugins) {
     const id = `plugin/${name}`;
     const isNeeded = neededFor !== undefined;
     if (!isNeeded && (await hub.get(`${id}:outputs.disabled.value`)) === true) disabled.add(name);
-    const outputs = { disabled: { value: disabled.has(name) }, ...(ui !== undefined && { ui: { value: ui } }) };
+    const outputs = { disabled: { value: disabled.has(name) }, server: { value: hasServer === true }, ...(ui !== undefined && { ui: { value: ui } }) };
     // Without the call, a page can see that there is nothing to choose.
     await hub.announce(id, { type: ["plugin@1"], name: title, persist: true, outputs, calls: isNeeded ? {} : callsOn(calls) });
     if (uiProblem !== undefined) await hub.showPluginProblems(name, [uiProblem]);

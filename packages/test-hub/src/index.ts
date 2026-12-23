@@ -27,8 +27,11 @@ export interface TestHubOptions {
   approveAll?: boolean;
   /** The SQLite file with the saved data. A test hub that is started later with the same file continues from it. */
   file?: string;
-  /** The names of plugins that are to have an object, as if they were installed. The test runs the plugins itself. */
-  plugins?: readonly string[];
+  /**
+   * The names of plugins that are to have an object, as if they were installed. The test runs the plugins itself. A plugin given
+   * as `{ name, hasServer: true }` says that it has a plugin server, as `server` of its object shows.
+   */
+  plugins?: readonly (string | { name: string; hasServer?: boolean })[];
   /** The secret of those plugins. Without it, a test cannot connect as one while clients have to be approved. */
   pluginSecret?: string;
   /** Shorter times than in daily use, so that a test does not have to wait for the real ones. */
@@ -39,8 +42,9 @@ export interface TestHubOptions {
 export async function startTestHub({ approveAll = true, file, plugins = [], pluginSecret, times }: TestHubOptions = {}): Promise<TestHub> {
   const coreDb = createCoreDb({ file });
   const hub = startHub({ coreDb, port: 0, approveAll, times });
-  if (pluginSecret !== undefined) for (const name of plugins) hub.admitPlugin(name, pluginSecret);
-  if (plugins.length > 0) await announcePlugins(hub, plugins.map((name) => ({ name, title: name })));
+  const described = plugins.map((plugin) => (typeof plugin === "string" ? { name: plugin } : plugin)).map(({ name, hasServer }) => ({ name, title: name, hasServer }));
+  if (pluginSecret !== undefined) for (const { name } of described) hub.admitPlugin(name, pluginSecret);
+  if (described.length > 0) await announcePlugins(hub, described);
   const clients: Client[] = [];
 
   return {

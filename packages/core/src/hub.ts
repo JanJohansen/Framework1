@@ -107,6 +107,8 @@ interface Connection {
   name?: string;
   /** The version of the protocol, once the client has said hello. */
   protocol: number;
+  /** Whether the connection comes from a page of a browser, which says so in its `Origin`. Programs do not send one. */
+  fromBrowser: boolean;
   /** Whether the hub has ended the connection. What still arrives is ignored. */
   isEnded: boolean;
   /** How many pings have been sent since the client last showed that it reads. */
@@ -189,7 +191,8 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     fetch(request, server) {
       if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return respond(request);
       if (!isFromOwnPage(request.headers)) return new Response("Only the page of Framework1 can connect", { status: 403 });
-      if (server.upgrade(request, { data: { protocol: 0, isEnded: false, silentPings: 0 } })) return;
+      const fromBrowser = request.headers.get("origin") !== null;
+      if (server.upgrade(request, { data: { protocol: 0, isEnded: false, silentPings: 0, fromBrowser } })) return;
       return expectWebSocket();
     },
     websocket: {
@@ -268,7 +271,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
         return end(socket, "no-common-version");
       }
       socket.data.protocol = Math.max(...common);
-      await clients.greet(socket, message);
+      await clients.greet(socket, message, socket.data.fromBrowser);
       if (!clients.whyWaiting(socket)) return;
       sendWaiting(socket);
       if (message.adminCode !== undefined) await clients.enterAdministratorCode(socket, message.adminCode);

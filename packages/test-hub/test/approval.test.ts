@@ -45,7 +45,7 @@ test("connect is finished when the client is approved, and shows a code until th
   expect(code).toMatch(/^\d{3} \d{3}$/);
   await enterAdministratorCode(await hub.createAdministratorCode());
   const browser = await connected;
-  expect(await outputsOf(browser, "client/browser-1")).toEqual({ waiting: false, administrator: true, disabled: false, connections: 1, error: [] });
+  expect(await outputsOf(browser, "client/browser-1")).toEqual({ waiting: false, administrator: true, disabled: false, connections: 1, kind: "device", error: [] });
 });
 
 test("a program that does not handle waiting writes its code to the console", async () => {
@@ -148,7 +148,7 @@ test("each client is an object owned by F1, which shows whether it waits and how
   await waiting.next();
 
   expect(await browser.get("client/kitchen")).toMatchObject({ type: ["client@1"], owner: "f1", description: "The tablet in the kitchen" });
-  expect(await outputsOf(browser, "client/kitchen")).toEqual({ waiting: true, administrator: false, disabled: false, connections: 1, code: "482 913", error: [] });
+  expect(await outputsOf(browser, "client/kitchen")).toEqual({ waiting: true, administrator: false, disabled: false, connections: 1, kind: "device", code: "482 913", error: [] });
   await expectError(browser.patch("client/kitchen", { outputs: { waiting: { value: false } } }), "not-allowed");
 
   const connections = browser.subscribe("client/browser-1:outputs.connections.value");
@@ -217,7 +217,7 @@ test("an approval and the types survive a restart, and only hashes of secrets ar
     saved = await start();
     await expectError(saved.connect("browser-1", { secret: "another secret" }), "not-allowed");
     const after = await saved.connect("browser-1", { secret: secretOf("browser-1") });
-    expect(await outputsOf(after, "client/browser-1")).toEqual({ waiting: false, administrator: true, disabled: false, connections: 1, error: [] });
+    expect(await outputsOf(after, "client/browser-1")).toEqual({ waiting: false, administrator: true, disabled: false, connections: 1, kind: "device", error: [] });
     expect(await after.get("type/browser-1.panel@1")).toMatchObject({ owner: "f1", persist: true });
     expect(Object.keys(await after.get({ type: "client@1" }))).toEqual(["client/browser-1"]);
     await expectError(after.get("browser-1/panel"), "not-found");

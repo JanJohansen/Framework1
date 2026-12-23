@@ -33,7 +33,9 @@ export async function startPlugins(hub: Hub, plugins: readonly InstalledPlugin[]
     // Nobody is told the secret, so the name stays reserved.
     else hub.admitPlugin(name, createSecret());
   }
-  const disabled = await announcePlugins(hub, plugins, (name, isDisabled) => {
+  // The path of the server stays here. The object only says whether there is one.
+  const described = plugins.map(({ serverFile, ...plugin }) => ({ ...plugin, hasServer: serverFile !== undefined }));
+  const disabled = await announcePlugins(hub, described, (name, isDisabled) => {
     const plugin = watched.get(name);
     if (isDisabled) void plugin?.stop("SIGKILL");
     else plugin?.start();

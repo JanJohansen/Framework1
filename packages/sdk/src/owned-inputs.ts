@@ -13,8 +13,11 @@ export interface DescribedInputs {
 
 /**
  * Carries out what others ask of the inputs of one object. Each value is checked and then given to the
- * function of the author. When that fails, there is a text about it, until a later value succeeds or `forget`
- * is called. `createOwnedInputs` is given what to call when the texts have changed.
+ * function of the author, one at a time for each input. Of those that arrive in the meantime, only the latest
+ * is carried out, so that a slider does not leave the owner far behind.
+ *
+ * When something fails, there is a text about it, until a later value succeeds or `forget` is called.
+ * `createOwnedInputs` is given what to call when the texts have changed.
  */
 export interface OwnedInputs {
   /** To be called first, and again when the author has said something else. */
@@ -31,6 +34,9 @@ export interface OwnedInputs {
 /** What is known about an input that somebody has set. */
 interface UsedInput {
   problem?: string;
+  isBusy: boolean;
+  /** The latest value that has not been given to the function yet. */
+  next?: { value: unknown };
 }
 
 export function createOwnedInputs(onProblems: () => void): OwnedInputs {
@@ -61,13 +67,22 @@ export function createOwnedInputs(onProblems: () => void): OwnedInputs {
       described = inputs;
     },
     async carryOut(input, value) {
-      const state = used.getOrInsertComputed(input, () => ({}));
-      const problem = await attempt(input, value);
-      if (used.get(input) !== state) return;
-      const hadProblem = forget(input);
-      state.problem = problem;
-      // Also when it is the same text as before. It is then sent again, and gets a new timestamp.
-      if (hadProblem || problem !== undefined) onProblems();
+      const state = used.getOrInsertComputed(input, () => ({ isBusy: false }));
+      state.next = { value };
+      if (state.isBusy) return;
+      state.isBusy = true;
+      while (state.next) {
+        const { value: latest } = state.next;
+        state.next = undefined;
+        const problem = await attempt(input, latest);
+        // The input has been removed. If it has returned, that is a new beginning.
+        if (used.get(input) !== state) return;
+        const hadProblem = forget(input);
+        state.problem = problem;
+        // Also when it is the same text as before. It is then sent again, and gets a new timestamp.
+        if (hadProblem || problem !== undefined) onProblems();
+      }
+      state.isBusy = false;
     },
     problems: () => [...used].flatMap(([input, { problem }]) => (problem === undefined ? [] : `${input}: ${problem}`)),
     forget,

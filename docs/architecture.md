@@ -240,7 +240,7 @@ F1 itself defines these types, because it needs them to work:
 | --- | --- | --- |
 | `switchable@1` | `on`: `boolean@1`, also as an input | Anything that can be turned on and off, such as a lamp or an outlet |
 | `light@1` | None | A lamp of any kind |
-| `dimmable-light@1` | `brightness`: `number@1`, 0 to 100 % | A lamp that can be dimmed |
+| `dimmable-light@1` | `brightness`: `number@1`, 0 to 100 %, also as an input | A lamp that can be dimmed |
 | `color-temperature-light@1` | `colorTemperature`: `number@1`, K | A lamp that can change between warm and cold white |
 | `color-light@1` | `color`: `rgb-color@1` | A lamp with colours |
 

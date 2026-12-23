@@ -64,9 +64,9 @@ export function startPluginServer({ f1, address, token, times = {} }: PluginServ
   }
 
   /** The connection can be another one than when the lamp was announced. */
-  const callService: CallService = async (service, entityId) => {
+  const callService: CallService = async (...call) => {
     if (!connection) throw new Error(noConnection);
-    return connection.callService(service, entityId);
+    return connection.callService(...call);
   };
 
   function remove(entityId: string) {

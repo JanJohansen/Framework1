@@ -24,10 +24,13 @@ export const switchable = defineType({
 /** Has no ports. It only says what the object is, so that a lamp can be told apart from an outlet. */
 export const light = defineType({ name: "light@1", description: "A lamp of any kind" });
 
+const percent = { type: "number@1", min: 0, max: 100, unit: "%" } as const;
+
 export const dimmableLight = defineType({
   name: "dimmable-light@1",
   description: "A lamp that can be dimmed",
-  outputs: { brightness: { portType: "state", valueType: { type: "number@1", min: 0, max: 100, unit: "%" }, description: "How bright it is" } },
+  inputs: { brightness: { portType: "state", valueType: percent, description: "Changes how bright it is" } },
+  outputs: { brightness: { portType: "state", valueType: percent, description: "How bright it is" } },
 });
 
 export const colorTemperatureLight = defineType({

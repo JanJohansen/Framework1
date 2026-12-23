@@ -65,7 +65,7 @@ export function announceEntity(f1: Client, entityId: string, first: KnownAboutEn
       tags,
       ...(definition && { definition }),
       // Only lamps can be switched, although other entities have the type switchable@1 too.
-      ...(domainOf(entityId) === "light" && { onInput: inputsOfLight(entityId, callService) }),
+      ...(domainOf(entityId) === "light" && { onInput: inputsOfLight(entityId, type, callService) }),
       outputs: { ...outputs, attributes: { onDemand: true }, error: { value: error } },
     });
     // Those who already subscribe to the attributes keep what they have, and only a patch can remove a part of it.

@@ -38,7 +38,7 @@ test("a lamp becomes an object with its ID, name, tags, types and values", async
     tags: expect.anything(),
     owner: "home-assistant",
     online: true,
-    inputs: { on: {} },
+    inputs: { on: {}, brightness: {} },
     outputs: {
       on: { value: true, ts: 1700000000120 },
       brightness: { value: 50.2, ts: 1700000002500 },

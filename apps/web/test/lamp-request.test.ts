@@ -24,7 +24,20 @@ test("a request is not under way any more when the lamp gets an error", () => {
   expect(isUnderWay({ on: true, errorBefore: 5 }, { ...reported(false), error: { value: [], ts: 6 } })).toBe(true);
 });
 
+test("a lamp has the brightness that was asked for when it is as close as it can come", () => {
+  const at = (brightness: number | undefined, on = true) => ({ on: { value: on }, brightness: { value: brightness } });
+  expect(isUnderWay({ brightness: 40 }, at(80))).toBe(true);
+  expect(isUnderWay({ brightness: 40 }, at(undefined, false))).toBe(true);
+  // Some lamps keep saying how bright they were.
+  expect(isUnderWay({ brightness: 40 }, at(40, false))).toBe(true);
+  expect(isUnderWay({ brightness: 40 }, at(39.6))).toBe(false);
+  expect(isUnderWay({ brightness: 0 }, at(40))).toBe(true);
+  expect(isUnderWay({ brightness: 0 }, at(undefined, false))).toBe(false);
+});
+
 test("the text says what is under way", () => {
+  expect(progressOf({ brightness: 40 })).toBe("Changing to 40 % …");
+  expect(progressOf({ brightness: 0 })).toBe("Turning off …");
   expect(progressOf({ on: true })).toBe("Turning on …");
   expect(progressOf({ on: false })).toBe("Turning off …");
 });

@@ -142,3 +142,37 @@ test("the text about a refused command disappears when the lamp is switched at t
   home.change("light.reading_lamp", { state: "on", changed: 1700000010 });
   await lamp.until((object) => isOn(true)(object) && (object?.outputs.error?.value as string[]).length === 0);
 });
+
+const dimmable = { state: "off", attributes: { supported_color_modes: ["brightness"] }, changed };
+const dim = (brightness: number) => browser.patch(id, { inputs: { brightness: { value: brightness } } });
+
+test("the brightness goes from 0 to 100 % into 0 to 255, turns the lamp on, and 0 turns it off", async () => {
+  await start({ "light.reading_lamp": dimmable });
+  const lamp = await running.follow("light.reading_lamp");
+  for (const [percent, sent] of [[100, 255], [50.2, 128], [40, 102], [0.1, 1], [0, 0]] as const) {
+    await dim(percent);
+    await waitUntil(() => home.calls.at(-1)?.data?.brightness === sent);
+    await lamp.until(isOn(sent > 0));
+  }
+  expect(new Set(home.calls.map(({ service }) => service))).toEqual(new Set(["light.turn_on"]));
+  expect(home.calls).toHaveLength(5);
+
+  await dim(40);
+  await lamp.until((object) => object?.outputs.brightness?.value === 40);
+  await dim(140);
+  await lamp.until((object) => (object?.outputs.error?.value as string[]).length > 0);
+  expect(lamp.data?.outputs.error?.value).toEqual(["brightness: 140 is above the highest value, 100"]);
+  await expectCalls(6);
+});
+
+test("only a lamp that can be dimmed has the input for it, also when that changes", async () => {
+  await start({ "light.reading_lamp": simple });
+  const lamp = await running.follow("light.reading_lamp");
+  expect(lamp.data?.inputs).toEqual({ on: {} });
+  expect(await errorOf(dim(40))).toBe("not-found");
+  home.change("light.reading_lamp", { attributes: dimmable.attributes, updated: 1700000010 });
+  await lamp.until((object) => object?.inputs?.brightness !== undefined);
+  await dim(40);
+  await expectCalls(1);
+  expect(await browser.get("type/dimmable-light@1:definition.inputs.brightness.valueType")).toMatchObject({ min: 0, max: 100, unit: "%" });
+});

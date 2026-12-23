@@ -291,3 +291,37 @@ test("two different descriptions of an input are refused, on a type and on an ob
   expect(errors).toEqual(["conflict type/plug@1 true", "conflict hue/lamp true"]);
   expect(await browser.get("hue/dial:definition")).toEqual({ outputs: { on: number } });
 });
+
+test("while a value is being carried out, the next one waits, and those that have been overtaken are skipped", async () => {
+  const finish: (() => void)[] = [];
+  const slowly = (value: unknown) => {
+    asked.push(value);
+    return new Promise<void>((resolve) => finish.push(resolve));
+  };
+  plugin.announce("lamp-3", { type: ["lamp@1"], onInput: { level: slowly, on: (value: unknown) => void asked.push(value) } });
+  await settle(plugin);
+  for (const value of [1, 2, 3, 4]) await browser.patch("hue/lamp-3", { inputs: { level: { value } } });
+  // Other inputs do not wait.
+  await browser.patch("hue/lamp-3", { inputs: { on: { value: true } } });
+  await settle(plugin);
+  expect(asked).toEqual([1, true]);
+  finish.shift()!();
+  await settle(plugin);
+  expect(asked).toEqual([1, true, 4]);
+  finish.shift()!();
+  await settle(plugin);
+  expect(asked).toEqual([1, true, 4]);
+  expect(finish).toEqual([]);
+});
+
+test("a value that waits is given up when its input is removed", async () => {
+  const first = Promise.withResolvers<void>();
+  const lamp = plugin.announce("lamp-3", { type: ["lamp@1"], onInput: { level: (value: unknown) => (asked.push(value), first.promise) } });
+  await settle(plugin);
+  for (const value of [1, 2]) await browser.patch("hue/lamp-3", { inputs: { level: { value } } });
+  await settle(plugin);
+  lamp.patch({ inputs: { level: null } });
+  first.resolve();
+  await settle(plugin);
+  expect(asked).toEqual([1]);
+});

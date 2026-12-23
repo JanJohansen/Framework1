@@ -1,4 +1,4 @@
-import type { HubMessage } from "@f1/protocol";
+import { isRecord, type HubMessage } from "@f1/protocol";
 import { withNextPatch, type WaitingPatch } from "./waiting-patch.ts";
 
 type Patch = Extract<HubMessage, { op: "patch" }>;
@@ -23,7 +23,8 @@ export interface OutboxSocket {
  * client has caught up.
  *
  * Of the states, only the latest values are kept, and of the events the latest 1,000 for each address.
- * Everything else is kept as it is.
+ * What others ask of an input is a state too, but it is never combined with the changes to the same object
+ * that its owner follows. Everything else is kept as it is.
  */
 export interface Outbox {
   send(message: HubMessage): void;
@@ -37,6 +38,7 @@ export interface Outbox {
 type Waiting =
   | { kind: "message"; message: HubMessage }
   | { kind: "patch"; address: string; patch: WaitingPatch }
+  | { kind: "request"; input: string; message: Patch }
   | { kind: "event"; message: Event };
 
 interface WaitingEvents {
@@ -51,6 +53,8 @@ export function createOutbox(socket: OutboxSocket): Outbox {
   const queue = new Set<Waiting>();
   /** The patches that a later one can be combined with, by the ID of the object. */
   const openPatches = new Map<string, Extract<Waiting, { kind: "patch" }>>();
+  /** What was last asked of each input, by the address of the input. */
+  const requests = new Map<string, Waiting>();
   const eventsByAddress = new Map<string, WaitingEvents>();
   let mustWait = false;
 
@@ -62,7 +66,7 @@ export function createOutbox(socket: OutboxSocket): Outbox {
   }
 
   function keep(message: HubMessage) {
-    if (message.op === "patch") return keepPatch(message);
+    if (message.op === "patch") return message.from === undefined ? keepPatch(message) : keepRequest(message);
     if (message.op === "emit") return keepEvent(message);
     // A reply holds the current data. A later change must come after it, and not be moved to a patch before it.
     openPatches.clear();
@@ -78,6 +82,19 @@ export function createOutbox(socket: OutboxSocket): Outbox {
     const waiting = { kind: "patch", address, patch: { removals: undefined, latest: data } } as const satisfies Waiting;
     openPatches.set(address, waiting);
     queue.add(waiting);
+  }
+
+  /** The inputs are kept one by one, since each can have been set last by somebody else. */
+  function keepRequest(message: Patch) {
+    const inputs = isRecord(message.data) && isRecord(message.data.inputs) ? message.data.inputs : {};
+    for (const [name, value] of Object.entries(inputs)) {
+      const input = `${message.address}:inputs.${name}`;
+      const overtaken = requests.get(input);
+      if (overtaken) queue.delete(overtaken);
+      const waiting = { kind: "request", input, message: { ...message, data: { inputs: { [name]: value } } } } as const;
+      requests.set(input, waiting);
+      queue.add(waiting);
+    }
   }
 
   function keepEvent(message: Event) {
@@ -102,6 +119,9 @@ export function createOutbox(socket: OutboxSocket): Outbox {
         if (openPatches.get(address) === waiting) openPatches.delete(address);
         return [patch.removals, patch.latest].filter((data) => data !== undefined).map((data) => ({ op: "patch", address, data }));
       }
+      case "request":
+        requests.delete(waiting.input);
+        return [waiting.message];
       case "event": {
         const { address } = waiting.message;
         const sameAddress = eventsByAddress.get(address)!;
@@ -131,6 +151,7 @@ export function createOutbox(socket: OutboxSocket): Outbox {
     finish(message) {
       queue.clear();
       openPatches.clear();
+      requests.clear();
       eventsByAddress.clear();
       sendNow(message);
     },

@@ -1,4 +1,4 @@
-import { colorLight, colorTemperatureLight, dimmableLight, light, switchable, type ValueOf } from "@f1/sdk";
+import { colorLight, colorTemperatureLight, dimmableLight, light, switchable, type TypeReference, type ValueOf } from "@f1/sdk";
 import { entity } from "../types/entity.ts";
 import type { EntityState } from "./entity-states.ts";
 import type { HomeAssistantConnection } from "./home-assistant-connection.ts";
@@ -32,10 +32,19 @@ export interface LightValues {
 export type CallService = HomeAssistantConnection["callService"];
 
 /** What a lamp does when somebody asks for something. The values change only when Home Assistant reports it. */
-export function inputsOfLight(entityId: string, callService: CallService) {
+export function inputsOfLight(entityId: string, types: readonly TypeReference[], callService: CallService) {
   return {
     on: (value: boolean) => callService(value ? "light.turn_on" : "light.turn_off", entityId),
+    // Home Assistant turns the lamp on as well, and turns it off when the brightness is 0.
+    ...(types.includes(dimmableLight) && {
+      brightness: (percent: number) => callService("light.turn_on", entityId, { brightness: fromPercent(percent) }),
+    }),
   };
+}
+
+/** The opposite of what `valuesOfLight` does. A little light must not become none. */
+function fromPercent(percent: number): number {
+  return percent > 0 ? Math.max(1, Math.round((percent / 100) * 255)) : 0;
 }
 
 export function valuesOfLight({ attributes }: EntityState): LightValues {

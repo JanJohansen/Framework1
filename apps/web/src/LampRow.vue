@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, shallowRef, watchEffect } from "vue";
 import { useF1 } from "@f1/sdk/vue";
-import { isUnderWay, progressOf, type LampRequest } from "./lamp-request.ts";
+import { isUnderWay, progressOf, type LampRequest, type Wish } from "./lamp-request.ts";
 import type { Lamp } from "./lamp.ts";
 import { nameOf } from "./rooms.ts";
 
@@ -13,6 +13,8 @@ const state = computed(() => {
   const on = lamp.outputs.on?.value;
   return on === true ? "on" : on === false ? "off" : "unknown";
 });
+
+const action = computed(() => (state.value === "on" ? "Turn off" : "Turn on"));
 
 const brightness = computed(() => {
   const value = lamp.outputs.brightness?.value;
@@ -32,19 +34,38 @@ const errors = computed(() => [...(lamp.outputs.error?.value ?? []), ...(refusal
 
 let latest: LampRequest | undefined;
 
-async function ask(on: boolean) {
-  const asked: LampRequest = { on, errorBefore: lamp.outputs.error?.ts };
+async function ask(wish: Wish) {
+  const asked: LampRequest = { ...wish, errorBefore: lamp.outputs.error?.ts };
   latest = asked;
   request.value = asked;
   refusal.value = undefined;
   try {
-    await f1.patch(lamp.id, { inputs: { on: { value: on } } });
+    await f1.patch(lamp.id, { inputs: wish.brightness === undefined ? { on: { value: wish.on } } : { brightness: { value: wish.brightness } } });
   } catch (error) {
     // Something else can have been asked for in the meantime.
     if (latest !== asked) return;
     request.value = undefined;
     refusal.value = error instanceof Error ? error.message : String(error);
   }
+}
+
+/** Where the user has moved the slider to, until it is released. The lamp can report something in the meantime. */
+const moved = shallowRef<number>();
+
+/** While a request is under way, the slider stays where it was released, so that the next key starts from there. */
+const position = computed(() => {
+  const reported = lamp.outputs.brightness?.value;
+  const actual = state.value !== "off" && typeof reported === "number" ? reported : 0;
+  return Math.round(moved.value ?? request.value?.brightness ?? actual);
+});
+
+function move(event: Event) {
+  moved.value = (event.target as HTMLInputElement).valueAsNumber;
+}
+
+function release(event: Event) {
+  moved.value = undefined;
+  void ask({ brightness: (event.target as HTMLInputElement).valueAsNumber });
 }
 </script>
 
@@ -54,7 +75,19 @@ async function ask(on: boolean) {
     <span v-if="request" class="progress" role="status">{{ progressOf(request) }}</span>
     <span v-if="brightness" class="brightness">{{ brightness }}</span>
     <span class="state">{{ state }}</span>
-    <button v-if="lamp.inputs.on" type="button" @click="ask(state !== 'on')">{{ state === "on" ? "Turn off" : "Turn on" }}</button>
+    <button v-if="lamp.inputs.on" type="button" :aria-label="`${action} ${nameOf(lamp)}`" @click="ask({ on: state !== 'on' })">{{ action }}</button>
+    <input
+      v-if="lamp.inputs.brightness"
+      type="range"
+      min="0"
+      max="100"
+      :value="position"
+      :aria-label="`Brightness of ${nameOf(lamp)}`"
+      :aria-valuetext="`${position} %`"
+      @input="move"
+      @change="release"
+      @blur="moved = undefined"
+    />
     <span v-if="!lamp.online" class="outdated">May be outdated, since the plugin is not running</span>
     <span v-for="error in errors" :key="error" class="error">{{ error }}</span>
   </li>

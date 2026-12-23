@@ -40,8 +40,8 @@ interface Report {
 }
 
 /** Starts the client that stops reading, and waits until it does. */
-async function startPaused(requests = 0) {
-  const client = Bun.spawn([process.execPath, `${import.meta.dir}/slow-client.ts`, hub.url], { stdin: "pipe", stdout: "pipe", stderr: "inherit" });
+async function startPaused<Result = Report>(requests = 0, program = "slow-client.ts") {
+  const client = Bun.spawn([process.execPath, `${import.meta.dir}/${program}`, hub.url], { stdin: "pipe", stdout: "pipe", stderr: "inherit" });
   endings.push(() => client.kill());
   const lines = client.stdout.pipeThrough(new TextDecoderStream()).getReader();
   let text = "";
@@ -62,7 +62,7 @@ async function startPaused(requests = 0) {
   return {
     process: client,
     /** Lets it read again, and returns what it has received when it has read everything. */
-    async resume(): Promise<Report> {
+    async resume(): Promise<Result> {
       control.emit("finish");
       await settle(plugin);
       client.stdin.write("\n");
@@ -144,6 +144,25 @@ test("replies are never dropped", async () => {
   for (let number = 0; number < 3000; number++) lamp.emit("log", { number, padding });
   await settle(plugin);
   expect((await slow.resume()).replies).toBe(3000);
+}, 20_000);
+
+test("an owner that reads slowly gets the latest value of each input, in the order they were asked for", async () => {
+  const page = await hub.connect("page");
+  const { resume } = await startPaused<{ asked: [string, unknown][]; inputs: unknown }>(0, "slow-owner.ts");
+  const text = "x".repeat(100_000);
+  // Much more than the system keeps for a connection, and only one of the inputs is about it.
+  for (let number = 1; number <= 300; number++) {
+    const sender = number % 2 ? page : plugin;
+    await sender.patch("slow/lamp", { inputs: { on: { value: `${number} ${text}` }, level: { value: number } } });
+  }
+  await page.patch("slow/lamp", { inputs: { on: { value: "last" } } });
+  const { asked, inputs } = await resume();
+  expect(asked.slice(-2)).toEqual([["level", 300], ["on", "last"]]);
+  // It got the first ones, which were on their way when it stopped.
+  expect(asked[0]).toEqual(["on", `1 ${text}`]);
+  expect(asked.length).toBeLessThan(300);
+  // It also follows its own object, and that is something else than being asked.
+  expect(inputs).toMatchObject({ on: { value: "last" }, level: { value: 300 } });
 }, 20_000);
 
 test("a client that reads nothing for a long time is disconnected", async () => {

@@ -153,6 +153,7 @@ Bun drops messages without telling the client when its limit is reached, so the 
 
 - **The hub stops as soon as Bun reports that data is waiting**, and goes on when Bun says that the client has caught up.
 - **The changes to one object are combined.** Usually that gives one patch. If a part was removed and then made again, it gives two, with the removal first, so that nothing old is left in the new part.
+- **What others ask of an owner is combined for each input**, so that the latest value of each arrives. It is never combined with the changes that the owner gets because it subscribes to its own object.
 - **A reply keeps its place.** It holds the data of its moment, so a change that comes after it is never combined with one from before it.
 - `lost` is sent just before the first event that is left. The program can therefore tell where the gap is, and the SDK [tells the author](framework-sdk.md#using-the-objects-of-others).
 - A client that reads slowly but steadily is not disconnected, even if it has not come to the ping yet. One that only sends is, because that does not show that it reads.

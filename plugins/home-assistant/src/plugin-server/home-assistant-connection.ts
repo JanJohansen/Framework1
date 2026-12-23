@@ -30,7 +30,7 @@ const oneLamp = /^light\.[a-z0-9_]+$/;
  */
 export interface HomeAssistantConnection {
   command(type: string, fields?: object, onEvent?: (event: unknown) => void): Promise<unknown>;
-  callService(service: string, entityId: string): Promise<void>;
+  callService(service: string, entityId: string, data?: { brightness: number }): Promise<void>;
   /** Nothing more is heard from it. */
   close(): void;
 }
@@ -99,12 +99,12 @@ export async function connectToHomeAssistant({ address, token, onEnd, times }: C
       if (!readCommands.has(type)) throw new Error(`"${type}" was not sent, because it is not on the list of what the plugin may read`);
       return send(type, fields, onEvent);
     },
-    async callService(service, entityId) {
+    async callService(service, entityId, data) {
       if (!services.has(service) || typeof entityId !== "string" || !oneLamp.test(entityId)) {
         throw new Error(`"${service}" for "${entityId}" was not sent, because the plugin may only switch one lamp at a time`);
       }
       const [domain, name] = service.split(".");
-      await send("call_service", { domain, service: name, target: { entity_id: entityId } });
+      await send("call_service", { domain, service: name, target: { entity_id: entityId }, service_data: data });
     },
     close: () => end(),
   };

@@ -43,11 +43,17 @@ export function createQueries(objects: ReadonlyMap<string, LiveObject>): Queries
 
   return {
     find(id) {
-      const query = openQueries.get(id) ?? read(id);
+      const { conditions, registeredUnder } = openQueries.get(id) ?? read(id);
+      /** One set for each of the terms, so an object that has several of them is in several sets. */
+      const idsWith = (terms: string[]) => terms.flatMap((term) => idsByTerm.get(term) ?? []);
+      // There can be many candidates, so they are looked up in the index. Making the terms of each is far slower.
+      const otherConditions = conditions.filter((terms) => terms !== registeredUnder).map(idsWith);
       const matches: Matches = {};
-      for (const candidate of new Set(query.registeredUnder.flatMap((term) => [...(idsByTerm.get(term) ?? [])]))) {
-        const object = objects.get(candidate)!;
-        if (isMatch(query, termsOf(object))) matches[candidate] = summaryOf(object);
+      for (const candidates of idsWith(registeredUnder)) {
+        for (const candidate of candidates) {
+          const meetsAll = otherConditions.every((accepted) => accepted.some((ids) => ids.has(candidate)));
+          if (meetsAll) matches[candidate] = summaryOf(objects.get(candidate)!);
+        }
       }
       return matches;
     },

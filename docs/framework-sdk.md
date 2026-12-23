@@ -94,7 +94,8 @@ const lamp = f1.announce("lamp-3", {
   - **It can return a promise.** The SDK runs one at a time for each input. If more values arrive in the meantime, it continues with the latest and skips the rest.
   - **The text about an error is removed** when a later value for the input succeeds, when the output with the same name gets a new value, or when the input is removed. It is kept apart from the texts that the author sets.
 - `onCall` returns the result. If it throws an error, the caller gets `failed` with the text.
-  - **The object has the calls that it has a function for**, as with inputs, and shows them in `calls`.
+  - **The object has the calls that it has a function for**, as with inputs, and shows them in `calls`. `lamp.patch({ calls: { blink: null } })` removes one that cannot be made right now, and `{ blink: {} }` returns it.
+  - **Every error is `failed` for the caller**, also an `F1Error` from something else that the function has used. Such an error does not mean that nothing has happened.
   - **The arguments are checked first** against the definition. If they do not fit, the caller gets `invalid`, and the function is not called.
   - **Calls do not wait for each other**, and none is skipped, unlike the values of an input.
 - `lamp.config` holds the configuration, with default values filled in. `onConfig` is called when it changes.
@@ -147,6 +148,7 @@ await f1.call("hue/lamp-3:calls.blink", { times: 3 });
 - **A match is shown when all its parts have arrived.** A value on its way is therefore not mistaken for one that is missing.
 - `get` takes a query too, but no parts.
 - With a type definition instead of a name, TypeScript knows the values. If a query lists several types, it knows a value only when all of them have that output.
+- **A call without a result gives `null`.** The argument `f1Timeout` is the longest time to wait, in milliseconds.
 - `get`, `patch` and `call` work as in the [Core DB design](core-db.md#operations). An error is thrown as an `F1Error` with the `code` from the protocol.
 - **Errors that nobody waits for go to `f1.onError((error, { about, address }) => ...)`**, such as an announced object that is refused. `announce`, and `patch` and `remove` on its handle, return nothing to wait for. A subscription that is refused is told there too, unless the author waits for `ready`. Without a listener, these errors are written to the console.
 - `onChange` is also called when the first data arrives, and with `undefined` when the object is gone. A listener that throws does not stop the others, and its error is written to the console.

@@ -132,6 +132,7 @@ test("useF1 has the rest of the interface too", async () => {
   });
   expect(await f1!.get(`${on}.value`)).toBe(false);
   await expectError(f1!.subscribe("IDX/?").ready, "invalid");
+  await expectError(f1!.call("hue/reading:calls.blink"), "not-found");
   const subscription = f1!.subscribe(on);
   await subscription.ready;
   subscription.cancel();

@@ -41,6 +41,8 @@ export interface OwnerRequests<Owner> {
 type DescribedOutputs = Record<string, OutputDefinition>;
 
 export interface OwnerMessages<Owner> {
+  /** A request number that nothing else sent to an owner has. */
+  nextRequest(): number;
   subscribe(owner: Owner, request: number, address: string): void;
   unsubscribe(owner: Owner, address: string): void;
 }
@@ -65,10 +67,9 @@ export function createOwnerRequests<Owner>(messages: OwnerMessages<Owner>): Owne
    * away, so these are remembered for as long as somebody subscribes, unlike what is held.
    */
   const delivered = new Map<string, Map<string, unknown>>();
-  let lastRequest = 0;
 
   function ask(id: string, output: string, owner: Owner) {
-    const request = ++lastRequest;
+    const request = messages.nextRequest();
     requests.set(request, { id, output });
     objects.getOrInsertComputed(id, () => new Map()).set(output, { owner, request, isAnswered: false, waiting: [] });
     messages.subscribe(owner, request, addressOfOutput(id, output));

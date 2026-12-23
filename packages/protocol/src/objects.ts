@@ -28,6 +28,8 @@ export interface LiveObject {
   definition?: Definition;
   /** Those that can be set right now. The types can describe more. */
   inputs?: Record<string, InputState>;
+  /** Those that can be made right now. Nothing is said about each but its name. */
+  calls?: Record<string, {}>;
   outputs: Record<string, OutputState>;
 }
 
@@ -45,6 +47,8 @@ export interface ObjectPatch {
   definition?: Definition | null;
   /** Anybody can give an input a value. Only the owner can add one, as `{}`, and remove one, with `null`. */
   inputs?: Record<string, { value?: unknown } | null>;
+  /** Only the owner can change which there are: `{}` adds one, and `null` removes it. */
+  calls?: Record<string, {} | null>;
   outputs?: Record<string, Removable<OutputState> | null>;
 }
 

@@ -16,7 +16,7 @@ export {
 export type { WhileNeeded } from "./owned-objects.ts";
 export type { PluginObject } from "./own-plugin.ts";
 export type { Match, ObjectQuery, QuerySubscription } from "./queries.ts";
-export type { Announcement, Changes, ErrorListener, OwnedObject, Scope } from "./scope.ts";
+export type { Announcement, CallArguments, Changes, ErrorListener, OwnedObject, Scope } from "./scope.ts";
 export { colorLight, colorTemperatureLight, dimmableLight, light, rgbColor, switchable } from "./shared-types.ts";
 export type { Subscription } from "./subscriptions.ts";
 export { F1Error, type ErrorCode, type InputState, type LiveObject, type ObjectPatch, type OutputState } from "@f1/protocol";

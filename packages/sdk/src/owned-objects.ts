@@ -1,4 +1,4 @@
-import { applyPatch, F1Error, isOlder, isRecord, outputIn, parseAddress, readPath, type PlainRecord } from "@f1/protocol";
+import { applyPatch, callIn, F1Error, isOlder, isRecord, outputIn, parseAddress, readPath, type PlainRecord } from "@f1/protocol";
 import type { ObjectDefinition, TypeReference } from "./define.ts";
 import { createOwnedInputs, type InputFunctions, type OwnedInputs } from "./owned-inputs.ts";
 import { isSameData } from "./same-data.ts";
@@ -6,12 +6,16 @@ import { isSameData } from "./same-data.ts";
 /** Starts producing the data of an output. What it returns stops it again. */
 export type WhileNeeded = () => (() => void) | void;
 
+/** A function for each call. What it accepts has been checked in the editor. */
+export type CallFunctions = Record<string, ((given: never) => unknown) | undefined>;
+
 /** What the SDK remembers about an object that this client has announced. */
 interface Owned {
   /** Everything the author has said about it, so that it can be announced again. */
   latest: unknown;
   whileNeeded: Record<string, WhileNeeded | undefined>;
   onInput: InputFunctions;
+  onCall: CallFunctions;
   /** The same as `described` was given, with all changes. */
   described: Described;
   /** Stays when the object is announced again. */
@@ -37,6 +41,8 @@ interface Owned {
 export interface OwnedObjects {
   /** Gives each input that has been set to its function. An input that has been removed since is passed over. */
   carryOut(id: string, inputs: PlainRecord): void;
+  /** Runs the function of the call that the address leads to. Calls do not wait for each other. Fails with what the caller is to be told. */
+  call(address: string, given: PlainRecord): Promise<unknown>;
   /** What the hub already needs from an object with this ID is still needed when it is announced again. */
   announce<Data extends object>(id: string, object: Data, described: Described, functions: AuthorFunctions): Data;
   /** To be called after `announce`, when the author has got the object that `whileNeeded` may use. */
@@ -64,6 +70,7 @@ export interface OwnedObjects {
 export interface AuthorFunctions {
   whileNeeded: Record<string, WhileNeeded | undefined>;
   onInput: InputFunctions;
+  onCall: CallFunctions;
 }
 
 /** What says which values the ports have. In what is sent to F1, there are only names instead of definitions. */
@@ -121,18 +128,18 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
   }
 
   return {
-    announce(id, given, described, { whileNeeded, onInput }) {
-      const names = Object.keys(onInput).filter((name) => onInput[name] !== undefined);
-      const available = Object.fromEntries(names.map((name) => [name, {}]));
-      const inputs = { ...available, ...("inputs" in given && isRecord(given.inputs) ? given.inputs : {}) };
-      requireFunctions(id, inputs, onInput);
-      const object = Object.keys(inputs).length > 0 ? { ...given, inputs } : given;
+    announce(id, given, described, { whileNeeded, onInput, onCall }) {
+      const inputs = { ...availableIn(onInput), ...namesIn(given, "inputs") };
+      const calls = { ...availableIn(onCall), ...namesIn(given, "calls") };
+      requireFunctions(id, { inputs, calls }, { onInput, onCall });
+      const object = { ...given, ...(!isEmpty(inputs) && { inputs }), ...(!isEmpty(calls) && { calls }) };
       const previous = objects.get(id);
       if (previous) stopProducing(previous);
       const owned: Owned = {
         latest: withChanges(undefined, object),
         whileNeeded,
         onInput,
+        onCall,
         described,
         inputs: previous?.inputs ?? createOwnedInputs(() => showProblems(id)),
         needed: previous?.needed ?? new Set(),
@@ -152,6 +159,20 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
         if (isAvailable && isRecord(input)) owned!.inputs.carryOut(name, input.value);
       }
     },
+    async call(address, given) {
+      const { id, path } = parseAddress(address);
+      const owned = objects.get(id);
+      const name = callIn(path);
+      // It can have been removed while the call was on its way.
+      const isAvailable = name !== undefined && readPath(owned?.latest, ["calls", name]) !== undefined;
+      if (!isAvailable) throw new F1Error("not-found", `"${address}" does not exist right now`);
+      try {
+        return await (owned!.onCall[name] as (given: PlainRecord) => unknown)(given);
+      } catch (error) {
+        // Also for an F1Error. That something else was offline does not mean that nothing has happened here.
+        throw new F1Error("failed", error instanceof Error ? error.message : String(error));
+      }
+    },
     startNeeded(id) {
       const owned = objects.get(id);
       for (const output of owned?.needed ?? []) startProducing(owned!, output);
@@ -159,7 +180,7 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
     patch(id, changes, { type, definition }) {
       const owned = objects.get(id);
       if (!owned) return changes;
-      if ("inputs" in changes && isRecord(changes.inputs)) requireFunctions(id, changes.inputs, owned.onInput);
+      requireFunctions(id, { inputs: namesIn(changes, "inputs"), calls: namesIn(changes, "calls") }, owned);
       const previous = owned.latest;
       owned.latest = withChanges(previous, changes);
       if (type) owned.described = { ...owned.described, type };
@@ -242,7 +263,7 @@ function forgetProblems({ inputs, latest }: Owned, previous: unknown): boolean {
   return hadProblem.includes(true);
 }
 
-function namesIn(object: unknown, part: "inputs" | "outputs"): PlainRecord {
+function namesIn(object: unknown, part: "inputs" | "outputs" | "calls"): PlainRecord {
   const ports = readPath(object, [part]);
   return isRecord(ports) ? ports : {};
 }
@@ -299,10 +320,20 @@ function withoutInputValues(object: PlainRecord): PlainRecord {
   return { ...object, inputs: Object.fromEntries(Object.keys(object.inputs).map((name) => [name, {}])) };
 }
 
-/** An input that nobody carries out would accept everything and do nothing. */
-function requireFunctions(id: string, inputs: PlainRecord, onInput: InputFunctions): void {
-  const missing = Object.keys(inputs).find((name) => inputs[name] !== null && !(Object.hasOwn(onInput, name) && onInput[name]));
-  if (missing !== undefined) throw new F1Error("invalid", `The input "${missing}" of "${id}" needs a function in onInput`);
+/** The ports that the author has given a function for, as they are when nothing else is said about them. */
+function availableIn(functions: InputFunctions | CallFunctions): PlainRecord {
+  return Object.fromEntries(Object.keys(functions).filter((name) => functions[name] !== undefined).map((name) => [name, {}]));
+}
+
+/** An input or a call that nobody carries out would accept everything and do nothing. */
+function requireFunctions(id: string, { inputs, calls }: Record<"inputs" | "calls", PlainRecord>, { onInput, onCall }: Pick<AuthorFunctions, "onInput" | "onCall">): void {
+  const missingIn = (ports: PlainRecord, functions: InputFunctions | CallFunctions) => {
+    return Object.keys(ports).find((name) => ports[name] !== null && !(Object.hasOwn(functions, name) && functions[name]));
+  };
+  const input = missingIn(inputs, onInput);
+  if (input !== undefined) throw new F1Error("invalid", `The input "${input}" of "${id}" needs a function in onInput`);
+  const call = missingIn(calls, onCall);
+  if (call !== undefined) throw new F1Error("invalid", `The call "${call}" of "${id}" needs a function in onCall`);
 }
 
 /** The timestamp says when the value was measured, since it may be sent much later. */

@@ -143,7 +143,6 @@ test("an operation that is not built yet gives invalid, with a text that says so
   const notBuilt = { code: "invalid", message: expect.stringContaining("not built yet") };
   const unbuilt = [
     { op: "emit", address: "hue/lamp-3:outputs.pressed", age: 5000 },
-    { op: "call", address: "hue/lamp-3:calls.blink", data: {} },
     { op: "open", address: "hue/lamp-3:outputs.video", formats: [] },
     { op: "patch", address: "hue/lamp-3", data: { config: { transition: 2 } } },
     { op: "get", address: "hue/lamp-3:outputs.on", history: { entries: 100 } },
@@ -157,8 +156,8 @@ test("an operation that is not built yet gives invalid, with a text that says so
     expect(await client.next()).toEqual({ op: "reply", request: 7, error: notBuilt });
   }
 
-  client.send({ op: "call", address: "hue/lamp-3:calls.blink" });
-  expect(await client.next()).toEqual({ op: "error", about: "call", address: "hue/lamp-3:calls.blink", error: notBuilt });
+  client.send({ op: "open", address: "hue/lamp-3:outputs.video" });
+  expect(await client.next()).toEqual({ op: "error", about: "open", address: "hue/lamp-3:outputs.video", error: notBuilt });
 });
 
 test("somebody who may not change an object still learns that configuration is not built yet", async () => {

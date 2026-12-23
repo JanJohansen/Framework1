@@ -1,4 +1,4 @@
-export { addressOfOutput, frameworkName, isReservedName, outputIn, ownerOf, parseAddress, prefixOf, type Address } from "./address.ts";
+export { addressOfOutput, callIn, frameworkName, isReservedName, outputIn, ownerOf, parseAddress, prefixOf, type Address } from "./address.ts";
 export { isTypeName, type Definition, type InputDefinition, type OutputDefinition, type ValueType } from "./definitions.ts";
 export { F1Error, type ErrorCode, type ErrorData } from "./errors.ts";
 export { protocolVersions, type ClientMessage, type CloseReason, type Hello, type HubMessage, type Reply } from "./messages.ts";

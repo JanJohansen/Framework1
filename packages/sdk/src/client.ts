@@ -1,4 +1,4 @@
-import { addressOfOutput, F1Error, isRecord, readPath } from "@f1/protocol";
+import { addressOfOutput, F1Error, isRecord, readPath, type PlainRecord } from "@f1/protocol";
 import { completeSettings, type ClientSettings } from "./client-settings.ts";
 import { openConnection, type ConnectionState, type EnterAdministratorCode, type ErrorSource, type Request } from "./connection.ts";
 import { createDefinitionMessages } from "./definition-messages.ts";
@@ -7,6 +7,9 @@ import { createOwnPlugin } from "./own-plugin.ts";
 import { idOfQuery, subscribeToQuery } from "./queries.ts";
 import { createScope, type Changes, type ErrorListener, type Scope } from "./scope.ts";
 import { callListener, createSubscriptions, type Subscription } from "./subscriptions.ts";
+
+/** JavaScript lets a timer with a longer time, in milliseconds, run out at once. It is more than 24 days. */
+const longestTimer = 2 ** 31 - 1;
 
 /** The outermost scope, which lasts as long as the program. Closing it ends the connection. */
 export type Client = Scope;
@@ -38,6 +41,7 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
       const inputs = readPath(data, ["inputs"]);
       if (isRecord(inputs)) owned.carryOut(id, inputs);
     },
+    onCall: owned.call,
     onEmit: (address, event) => subscriptions.receiveEvent(address, event),
     onEventsLost: (address, count) => subscriptions.receiveLost(address, count),
     onSubscribe: owned.start,
@@ -95,6 +99,23 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
     return promise;
   }
 
+  /** The time limit is kept here, because the hub has none. A reply that comes after it makes no difference. */
+  async function call(address: string, given: PlainRecord): Promise<unknown> {
+    const { f1Timeout } = given;
+    if (f1Timeout !== undefined && !(typeof f1Timeout === "number" && f1Timeout > 0)) {
+      throw new F1Error("invalid", "f1Timeout must be a number of milliseconds above 0");
+    }
+    const { promise, resolve, reject } = Promise.withResolvers<unknown>();
+    const mayHaveHappened = `so nobody knows whether the call to "${address}" had an effect`;
+    connection.request(
+      { op: "call", address, data: given },
+      { resolve, reject, lost: () => reject(new F1Error("result-unknown", `The connection to Framework1 was lost, ${mayHaveHappened}`)) },
+    );
+    if (f1Timeout === undefined || f1Timeout > longestTimer) return promise;
+    const timer = setTimeout(() => reject(new F1Error("timeout", `There was no answer within ${f1Timeout} ms, ${mayHaveHappened}`)), f1Timeout);
+    return promise.finally(() => clearTimeout(timer));
+  }
+
   /** Sent again when the connection is back, if it is lost before F1 has answered. */
   function sendRemoval(id: string) {
     connection.request(
@@ -113,9 +134,9 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
 
   return createScope(
     {
-      announce(objectName, { whileNeeded = {}, onInput = {}, ...object }) {
+      announce(objectName, { whileNeeded = {}, onInput = {}, onCall = {}, ...object }) {
         const id = `${name}/${objectName}`;
-        connection.send({ op: "set", address: id, data: owned.announce(id, withTypeNames(object), object, { whileNeeded, onInput }) });
+        connection.send({ op: "set", address: id, data: owned.announce(id, withTypeNames(object), object, { whileNeeded, onInput, onCall }) });
         connection.decideLater(() => owned.startNeeded(id));
         return {
           id,
@@ -146,6 +167,7 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
         const data = owned.patch(id, changes, {});
         if (data !== undefined) await request({ op: "patch", address: id, data });
       },
+      call: (address, given = {}) => call(address, given),
       plugin: ownPlugin,
       get connection() {
         return connection.state;

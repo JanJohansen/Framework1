@@ -205,7 +205,7 @@ If the owner is not there, the sender gets an error. The value is not saved for 
 **Calling.** The hub passes the call on with a number of its own, and returns the result. It sets no time limit of its own, because some calls take long. If the owner disappears, the caller gets `result-unknown`. A call is never repeated automatically, because that could open a door twice.
 
 - **An object shows which calls it has right now** in `calls`, as with inputs. Its types and its own definition can describe them: a description, named arguments with a value type each, which can be optional, and the value type of the result. Two different descriptions of one call are refused with `conflict`.
-- **The errors tell whether anything can have happened.** With `not-found`, `offline`, `not-allowed`, `invalid` and `conflict`, the call was not carried out. `failed` means that the owner tried. After `result-unknown` and `timeout`, nobody knows.
+- **The errors tell whether anything can have happened.** With `not-found`, `offline`, `not-allowed`, `invalid` and `conflict`, the call was not carried out. `failed` means that the owner tried. After `result-unknown` and `timeout`, nobody knows. A caller that loses its own connection during a call gets `result-unknown` too, from its client library.
 - **Messages from others are not delayed** while the hub waits for the result.
 - **F1 answers calls on its own objects**, such as those on `client@1`, by the same rules.
 

@@ -2,6 +2,7 @@ import type { CoreDb } from "@f1/core-db";
 import {
   addressOfOutput,
   applyPatch,
+  callIn,
   F1Error,
   frameworkName,
   isQueryId,
@@ -25,6 +26,7 @@ import { createOfflineObjects } from "./offline-objects.ts";
 import { isFromOwnPage } from "./origin.ts";
 import { createOutbox, type Outbox } from "./outbox.ts";
 import { createOwnerRequests } from "./owner-requests.ts";
+import { createPendingCalls } from "./pending-calls.ts";
 import { readMessage } from "./read-message.ts";
 import { createSubscriptions } from "./subscriptions.ts";
 
@@ -109,7 +111,12 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
   const owningConnections = new Map<string, Socket>();
   const pluginContacts = new Map<string, PluginContact>();
   const subscriptions = createSubscriptions<Socket>();
+  const pendingCalls = createPendingCalls<Socket>();
+  let lastRequest = 0;
+  /** One series for everything that owners are asked, since they answer all of it with the same kind of reply. */
+  const nextRequest = () => ++lastRequest;
   const ownerRequests = createOwnerRequests<Socket>({
+    nextRequest,
     subscribe: (owner, request, address) => send(owner, { op: "subscribe", request, address }),
     unsubscribe: (owner, address) => send(owner, { op: "unsubscribe", address }),
   });
@@ -248,6 +255,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
       const message = readMessage(received);
       if (message.op === "reply") return await receiveReply(socket, message);
       if (message.op === "subscribe") return await subscribe(socket, message.request, message.address);
+      if (message.op === "call") return await call(socket, client, message);
       const data = await carryOut(socket, client, message);
       if ("request" in message && message.request !== undefined) send(socket, { op: "reply", request: message.request, data });
     } catch (error) {
@@ -256,7 +264,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
   }
 
   /** Returns the data for the reply. */
-  async function carryOut(socket: Socket, client: string, message: Exclude<ClientMessage, { op: "subscribe" | "reply" }>): Promise<unknown> {
+  async function carryOut(socket: Socket, client: string, message: Exclude<ClientMessage, { op: "subscribe" | "call" | "reply" }>): Promise<unknown> {
     switch (message.op) {
       case "hello":
         throw new F1Error("invalid", "The client has already said hello");
@@ -305,7 +313,23 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     });
   }
 
+  /** Passes the call on to the owner. The caller gets the reply when the owner has answered, and nobody else waits for that. */
+  async function call(caller: Socket, client: string, { request, address, data }: Extract<ClientMessage, { op: "call" }>) {
+    const { id, path } = parseAddress(address);
+    const object = (await coreDb.get(id)) as LiveObject | undefined;
+    if (!object) throw new F1Error("not-found", `"${id}" does not exist`);
+    const owner = ownerRequests.ownerOf(id);
+    if (!owner && ownerOf(id) !== frameworkName) throw new F1Error("offline", `"${ownerOf(id)}" is not connected`);
+    const name = callIn(path)!;
+    if (!owner || !Object.hasOwn(object.calls ?? {}, name)) throw new F1Error("not-found", `"${id}" has no call "${name}" right now`);
+    const ownRequest = nextRequest();
+    pendingCalls.add(ownRequest, { owner, caller, request, address });
+    send(owner, { op: "call", request: ownRequest, address, data, from: client });
+  }
+
   async function receiveReply(socket: Socket, reply: Reply) {
+    const finished = pendingCalls.finish(socket, reply.request);
+    if (finished) return send(finished.caller, { ...reply, request: finished.request });
     const requested = ownerRequests.requestedOutput(socket, reply.request);
     // The request may have been cancelled while the answer was on its way.
     if (!requested) return;
@@ -397,6 +421,10 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     await clients.leave(socket);
     const { name } = socket.data;
     if (name !== undefined && owningConnections.get(name) === socket) owningConnections.delete(name);
+    for (const { caller, request, address } of pendingCalls.connectionGone(socket)) {
+      const message = `The connection to "${name}" was lost during the call to "${address}", so nobody knows whether it had an effect`;
+      send(caller, { op: "reply", request, error: { code: "result-unknown", message } });
+    }
     offlineObjects.lost(await ownerRequests.ownerGone(socket));
     for (const id of subscriptions.removeAll(socket)) await reviewNeeds(id);
   }

@@ -1,4 +1,5 @@
 import type { ErrorData } from "./errors.ts";
+import type { PlainRecord } from "./patch.ts";
 
 /** The versions of the protocol that this package knows. */
 export const protocolVersions: readonly number[] = [1];
@@ -25,6 +26,8 @@ export type ClientMessage =
   | { op: "set"; request?: number; address: string; data: unknown }
   | { op: "patch"; request?: number; address: string; data: unknown }
   | { op: "emit"; request?: number; address: string; data?: unknown; ts?: number }
+  /** `data` holds the arguments by their names. */
+  | { op: "call"; request: number; address: string; data: PlainRecord }
   /** Only asks for a reply, which shows that the hub is still there. */
   | { op: "ping"; request: number }
   | Reply;
@@ -39,6 +42,8 @@ export type HubMessage =
   | Reply
   | { op: "subscribe"; request: number; address: string }
   | { op: "unsubscribe"; address: string }
+  /** That client calls an object of the owner, who replies with the result. */
+  | { op: "call"; request: number; address: string; data: PlainRecord; from: string }
   /** With `from`, it is what that client asks the owner of the object to do. Without it, it is a change to follow. */
   | { op: "patch"; address: string; data: unknown; from?: string }
   | { op: "emit"; address: string; data?: unknown; ts: number; from: string }

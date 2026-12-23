@@ -22,6 +22,11 @@ export function outputIn(path: readonly string[]): string | undefined {
   return path[0] === "outputs" ? path[1] : undefined;
 }
 
+/** The call that the path leads to, or `undefined` for everything else. */
+export function callIn(path: readonly string[]): string | undefined {
+  return path[0] === "calls" && path.length === 2 ? path[1] : undefined;
+}
+
 /** The address of a whole output. */
 export function addressOfOutput(id: string, output: string): string {
   return `${id}:outputs.${output}`;

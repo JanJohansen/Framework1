@@ -1,4 +1,4 @@
-import { F1Error, protocolVersions, type ClientMessage, type ErrorData, type HubMessage } from "@f1/protocol";
+import { F1Error, protocolVersions, type ClientMessage, type ErrorData, type HubMessage, type PlainRecord } from "@f1/protocol";
 import type { ClientSettings } from "./client-settings.ts";
 
 type Unnumbered<Message> = Message extends { op: "reply" } ? never : Message extends { request?: number } ? Omit<Message, "request"> : never;
@@ -7,6 +7,8 @@ export type Request = Unnumbered<ClientMessage>;
 export interface ReplyHandler {
   resolve(data: unknown): void;
   reject(error: F1Error): void;
+  /** Called instead of `reject` when the message has been sent and the connection is lost before the reply. */
+  lost?(): void;
 }
 
 /** What messages to the hub are sent with. It is part of the `Connection`, and `decideLater` gives one that sends at once. */
@@ -61,6 +63,8 @@ export interface ConnectionEvents {
   onPatch(id: string, data: unknown): void;
   /** Another client asks for something from an object that this client owns. */
   onRequest(id: string, data: unknown): void;
+  /** Another client calls an object that this client owns. Returns the result, or fails with what the caller is told. */
+  onCall(address: string, given: PlainRecord): Promise<unknown>;
   onEmit(address: string, event: OutputEvent): void;
   /** The hub has dropped this many events, because the program read too slowly. They would have come before the next one. */
   onEventsLost(address: string, count: number): void;
@@ -242,7 +246,10 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
     for (const entered of enteredCodes.splice(0)) entered.reject(noConnection());
     const handlers = [...requests.values()];
     requests.clear();
-    for (const handler of handlers) handler.reject(noConnection());
+    for (const { lost, reject } of handlers) {
+      if (lost) lost();
+      else reject(noConnection());
+    }
   }
 
   function welcome() {
@@ -272,6 +279,8 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
       case "patch":
         if (message.from !== undefined) return events.onRequest(message.address, message.data);
         return events.onPatch(message.address, message.data);
+      case "call":
+        return void answerCall(message.request, message.address, message.data);
       case "emit":
         return events.onEmit(message.address, { data: message.data, ts: message.ts, from: message.from });
       case "lost":
@@ -301,8 +310,21 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
     try {
       connection.send({ op: "reply", request, data: events.onSubscribe(address) ?? null });
     } catch (error) {
-      const { code, message } = error instanceof F1Error ? error : new F1Error("failed", String(error));
-      connection.send({ op: "reply", request, error: { code, message } });
+      connection.send({ op: "reply", request, error: errorData(error) });
+    }
+  }
+
+  async function answerCall(request: number, address: string, given: PlainRecord) {
+    const asked = socket;
+    /** After the connection has been lost, the number can mean something else, and nobody waits for the answer. */
+    const reply = (answer: { data: unknown } | { error: ErrorData }) => {
+      if (socket === asked) connection.send({ op: "reply", request, ...answer });
+    };
+    try {
+      // Fails here too when the result cannot be sent as JSON.
+      reply({ data: (await events.onCall(address, given)) ?? null });
+    } catch (error) {
+      reply({ error: errorData(error) });
     }
   }
 
@@ -316,6 +338,11 @@ function openSocket(url: string): WebSocket {
   } catch {
     throw new F1Error("invalid", `"${url}" is not the address of a hub. It looks like "ws://localhost:1234"`);
   }
+}
+
+function errorData(error: unknown): ErrorData {
+  if (error instanceof F1Error) return { code: error.code, message: error.message };
+  return { code: "failed", message: error instanceof Error ? error.message : String(error) };
 }
 
 function toF1Error({ code, message }: ErrorData): F1Error {

@@ -1,6 +1,8 @@
-import { F1Error, isRecord, isReservedName, outputIn, parseAddress, type ClientMessage, type Hello } from "@f1/protocol";
+import { callIn, F1Error, isRecord, isReservedName, outputIn, parseAddress, type ClientMessage, type ErrorCode, type Hello } from "@f1/protocol";
 
-const notBuilt = ["call", "open"];
+const notBuilt = ["open"];
+/** What an owner can say about a call. Everything else is decided by the hub, or means that the owner has failed. */
+const errorsFromOwner: readonly unknown[] = ["failed", "invalid", "not-found"] satisfies ErrorCode[];
 
 /** Checks that a message from a client has the right form. Fields that nobody knows are ignored. */
 export function readMessage(message: unknown): ClientMessage {
@@ -29,6 +31,8 @@ export function readMessage(message: unknown): ClientMessage {
       if (parseAddress(address).path.length > 0) throw invalid(`"${op}" must have the ID of an object as its address`);
       if (data === undefined) throw invalid(`"${op}" must have data`);
       return { op, request, address, data };
+    case "call":
+      return readCall(address, request, data);
     case "emit":
       return readEmit(address, request, message);
     default:
@@ -62,12 +66,19 @@ function readEmit(address: string, request: number | undefined, { data, ts, age 
   return { op: "emit", request, address, data, ts };
 }
 
+function readCall(address: string, request: number | undefined, data: unknown): ClientMessage {
+  if (request === undefined) throw invalid('"call" must have a request number');
+  if (callIn(parseAddress(address).path) === undefined) throw invalid('"call" must have the address of a call, such as "hue/lamp-3:calls.blink"');
+  if (data !== undefined && !isRecord(data)) throw invalid('The data of a "call" must be an object with the arguments by their names');
+  return { op: "call", request, address, data: data ?? {} };
+}
+
 function readReply({ request, data, error }: Record<string, unknown>): ClientMessage {
   if (typeof request !== "number") throw invalid('"reply" must have a request number');
   if (error === undefined) return { op: "reply", request, data };
   if (!isRecord(error)) throw invalid('The error in a "reply" must be an object');
-  // The hub only needs to know that the owner had no data to give.
-  return { op: "reply", request, error: { code: "failed", message: String(error.message) } };
+  const code = errorsFromOwner.includes(error.code) ? (error.code as ErrorCode) : "failed";
+  return { op: "reply", request, error: { code, message: String(error.message) } };
 }
 
 function invalid(message: string): F1Error {

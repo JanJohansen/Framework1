@@ -33,8 +33,15 @@ export interface Announcement<Types extends readonly TypeReference[] = readonly 
   whileNeeded?: NoInfer<{ [Name in OutputName<Types, Own>]?: WhileNeeded }>;
   /** Called with the value when somebody has asked for one. The object has the inputs that it has a function for. */
   onInput?: NoInfer<InputListeners<Types, Own>>;
+  /**
+   * Called with the arguments when somebody makes the call. What it returns, or its promise, is the result, and
+   * when it throws, the caller gets the text. The object has the calls that it has a function for.
+   */
+  onCall?: { [name: string]: (given: never) => unknown };
   /** Only for what is special from the start: `null` for an input that cannot be used yet, or the value that it has. */
   inputs?: NoInfer<ChangedInputs<Types, Own>>;
+  /** Only for a call that cannot be made yet, with `null`. */
+  calls?: { [name: string]: {} | null };
 }
 
 /** Only what is given changes, and `null` removes a part. */
@@ -46,6 +53,8 @@ export interface Changes<Types extends readonly TypeReference[] = readonly strin
   definition?: ObjectDefinition | null;
   /** A value corrects an input, `null` removes one that cannot be used right now, and `{}` returns it. */
   inputs?: ChangedInputs<Types, Own>;
+  /** `null` removes a call that cannot be made right now, and `{}` returns it. */
+  calls?: { [name: string]: {} | null };
   outputs?: ChangedOutputs<Types, Own>;
 }
 
@@ -56,6 +65,13 @@ export interface OwnedObject<Types extends readonly TypeReference[] = readonly s
   /** Sends an event, if anybody subscribes to it. */
   emit<Name extends EventName<Types, Own>>(output: Name, ...data: EventData<Types, Own, Name>): void;
   remove(): void;
+}
+
+/** The arguments of a call, by their names. */
+export interface CallArguments {
+  readonly [name: string]: unknown;
+  /** How long to wait for the result, in milliseconds. The owner gets it too. Without it, there is no limit. */
+  readonly f1Timeout?: number;
 }
 
 export type ErrorListener = (error: F1Error, source: ErrorSource) => void;
@@ -97,6 +113,12 @@ export interface Scope {
    */
   patch(id: string, changes: ObjectPatch | null): Promise<void>;
   /**
+   * Asks an object to do something, and waits for the result, which is `null` if there is none. The address is
+   * that of the call, such as `hue/lamp-3:calls.blink`. After `failed`, the owner has tried. After
+   * `result-unknown` and `timeout`, nobody knows whether anything has happened. After any other error, nothing has.
+   */
+  call(address: string, given?: CallArguments): Promise<unknown>;
+  /**
    * Tells about errors that nobody waits for, such as an announced object that is refused. They are
    * written to the console as long as there is no listener.
    */
@@ -121,6 +143,7 @@ export interface SharedClient {
   get(target: string | ObjectQuery): Promise<unknown>;
   subscribe(target: string | ObjectQuery, parts?: readonly string[]): Subscription<unknown>;
   patch(id: string, changes: ObjectPatch | null): Promise<void>;
+  call(address: string, given?: CallArguments): Promise<unknown>;
   readonly connection: ConnectionState;
   /** Returns what removes the listener. */
   addConnectionListener(listener: (state: ConnectionState) => void): () => void;
@@ -159,6 +182,7 @@ export function createScope(client: SharedClient, onClose: () => void): Scope {
       return subscription;
     }) as SharedClient["subscribe"] as Scope["subscribe"],
     patch: client.patch,
+    call: client.call,
     onError(listener) {
       requireOpen();
       endWithScope(client.addErrorListener(listener));

@@ -14,6 +14,7 @@ const ownerParts: Record<string, { isValid(value: unknown): boolean; form: strin
   },
   persist: { isValid: (value) => value === null || typeof value === "boolean", form: "true or false" },
   inputs: { isValid: isInputs, form: "an object for each input, and its value cannot be null" },
+  calls: { isValid: isCalls, form: "an empty object for each call" },
   outputs: { isValid: isOutputs, form: "an object for each output, with a number as ts" },
 };
 
@@ -41,6 +42,7 @@ export function readOwnerParts(id: string, data: unknown): PlainRecord {
     throw new F1Error("invalid", `The output "error" of "${id}" must have a list of texts as its value, and cannot be removed`);
   }
   if (isRecord(parts.inputs)) parts.inputs = withOnlyValues(parts.inputs);
+  if (isRecord(parts.calls)) parts.calls = Object.fromEntries(Object.entries(parts.calls).map(([name, call]) => [name, call && {}]));
   if (isRecord(parts.outputs)) parts.outputs = withKnownFields(id, parts.outputs);
   // Checked together with the types, since a patch can hold only a piece of a definition.
   if (Object.hasOwn(data, "definition")) parts.definition = data.definition;
@@ -86,6 +88,10 @@ function isRemovableText(value: unknown): boolean {
 
 function isInputs(value: unknown): value is Record<string, PlainRecord | null> {
   return isRecord(value) && Object.values(value).every((input) => input === null || (isRecord(input) && input.value !== null));
+}
+
+function isCalls(value: unknown): boolean {
+  return isRecord(value) && Object.values(value).every((call) => call === null || isRecord(call));
 }
 
 function isOutputs(value: unknown): boolean {

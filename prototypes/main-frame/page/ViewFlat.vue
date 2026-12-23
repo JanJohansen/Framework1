@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Version C. The bar of B across the whole page, and below it flat panels that touch each other.
+// Versions C and D. The bar of B across the whole page, and below it flat panels that touch each other.
 import PanelButton from "./PanelButton.vue";
 import Splitter from "./Splitter.vue";
 import { usePanels, viewEvents, viewProps } from "./panels.ts";
@@ -35,8 +35,8 @@ const { panels, leftOpen, rightOpen } = usePanels(props, emit);
 .view { display: flex; height: 100%; min-width: 0; }
 main { background: var(--f1-surface); display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .panel { background: var(--f1-background); box-sizing: border-box; display: flex; flex: none; flex-direction: column; min-width: 0; }
-.left { border-right: 1px solid var(--f1-border); }
-.right { border-left: 1px solid var(--f1-border); }
+.left { border-right: var(--f1-panel-line, 1px solid var(--f1-border)); }
+.right { border-left: var(--f1-panel-line, 1px solid var(--f1-border)); }
 .panel > header { align-items: center; color: var(--f1-quiet); display: flex; font-size: 0.8rem; font-weight: 600; justify-content: space-between; padding: 0.75rem 0.75rem 0; }
 h1 { font-size: 1.05rem; font-weight: 600; margin: 0; white-space: nowrap; }
 .toolbar { display: flex; flex: 1; gap: var(--f1-space); justify-content: flex-end; min-width: 0; }

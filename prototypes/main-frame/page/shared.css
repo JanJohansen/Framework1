@@ -42,6 +42,7 @@
       &::before { background: white; border-radius: 50%; content: ""; height: 0.95rem; left: 0.15rem; position: absolute; top: 0.15rem; transition: left 0.1s; width: 0.95rem; }
       &:checked { background: var(--f1-accent); }
       &:checked::before { left: 1.15rem; }
+      &:disabled { cursor: not-allowed; opacity: 0.4; }
     }
     table { border-collapse: collapse; width: 100%; }
     th, td { border-bottom: 1px solid var(--f1-border); padding: 0.4rem 0.6rem; text-align: left; }

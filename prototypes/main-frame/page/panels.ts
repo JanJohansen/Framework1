@@ -19,5 +19,5 @@ export function usePanels(props: any, emit: any) {
     });
   return { panels, leftOpen: openOf("left"), rightOpen: openOf("right"), isNarrow };
 }
-export const viewProps = { plugin: { type: String, required: true }, title: String, /** The content goes to the edges, for a view that wants all the space. */ edgeToEdge: Boolean, leftTitle: String, rightTitle: String, leftOpen: { type: Boolean, default: undefined }, rightOpen: { type: Boolean, default: undefined } } as const;
+export const viewProps = { plugin: { type: String, required: true }, title: String, path: String, /** The content goes to the edges, for a view that wants all the space. */ edgeToEdge: Boolean, leftTitle: String, rightTitle: String, leftOpen: { type: Boolean, default: undefined }, rightOpen: { type: Boolean, default: undefined } } as const;
 export const viewEvents = ["update:leftOpen", "update:rightOpen"];

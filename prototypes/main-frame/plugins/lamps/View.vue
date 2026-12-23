@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useHome, ViewTemplate } from "../../sdk/index.ts";
+const { path } = defineProps<{ path?: string }>();
 const home = useHome();
 const lamps = computed<any[]>(() => home.objects.filter((object: any) => object.types.includes("light@1")));
 const rooms = computed(() => [...new Set(lamps.value.map(({ room }) => room))]);
@@ -10,7 +11,8 @@ const selected = ref<any>();
 const rightOpen = ref(false);
 const shown = (name: string) => lamps.value.filter((lamp) => lamp.room === name && (!onlyOn.value || lamp.outputs.on));
 const numberOn = (name: string) => lamps.value.filter((lamp) => lamp.room === name && lamp.outputs.on).length;
-function select(lamp: any) { selected.value = lamp; rightOpen.value = true; }
+watch(() => path, () => { selected.value = lamps.value.find(({ id }) => id === path); rightOpen.value = !!selected.value; }, { immediate: true });
+function select(lamp: any) { location.hash = `#/lamps/${lamp.id}`; rightOpen.value = true; }
 </script>
 
 <template>

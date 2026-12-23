@@ -2,10 +2,10 @@
 // Not a part of the design. Switches between the versions, and between light and dark.
 import { ref, watch } from "vue";
 const variant = defineModel<string>({ required: true });
-const names: Record<string, string> = { A: "Docked panels", B: "Top bar and cards", C: "Top bar and flat panels" };
-const look = ref("light dark");
-watch(look, () => (document.documentElement.style.colorScheme = look.value));
-const flip = (step: number) => (variant.value = "ABC"[("ABC".indexOf(variant.value) + step + 3) % 3]!);
+const names: Record<string, string> = { A: "Docked panels", B: "Top bar and cards", C: "Top bar and flat panels", D: "One dark frame" };
+const look = ref(new URLSearchParams(location.search).get("look") ?? "dark");
+watch(look, () => (document.documentElement.style.colorScheme = look.value), { immediate: true });
+const flip = (step: number) => (variant.value = "ABCD"[("ABCD".indexOf(variant.value) + step + 4) % 4]!);
 watch(variant, () => {
   const url = new URL(location.href);
   url.searchParams.set("variant", variant.value);

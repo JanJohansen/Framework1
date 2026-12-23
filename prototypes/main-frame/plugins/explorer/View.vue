@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useHome, ViewTemplate } from "../../sdk/index.ts";
+// What is selected is a part of the web address, so that a link or the search can open it.
+const { path } = defineProps<{ path?: string }>();
 const home = useHome();
 const search = ref("");
 const type = ref<string>();
@@ -9,7 +11,8 @@ const rightOpen = ref(false);
 const types = computed(() => [...new Set<string>(home.objects.flatMap((object: any) => object.types))].sort());
 const count = (name: string) => home.objects.filter((object: any) => object.types.includes(name)).length;
 const shown = computed(() => home.objects.filter((object: any) => (!type.value || object.types.includes(type.value)) && `${object.id} ${object.name}`.toLowerCase().includes(search.value.toLowerCase())));
-function select(object: any) { selected.value = object; rightOpen.value = true; }
+watch(() => path, () => { selected.value = home.objects.find((object: any) => object.id === path); rightOpen.value = !!selected.value; }, { immediate: true });
+function select(object: any) { location.hash = `#/explorer/${object.id}`; rightOpen.value = true; }
 </script>
 
 <template>

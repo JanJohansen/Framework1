@@ -207,21 +207,41 @@ The exact format is settled together with the object model.
 
 ### Interface
 
-**From the project owner, being discussed.** Which operations the Core DB offers, such as publish, subscribe, set and get. An earlier experiment is worth building on: a query for a type delivered an object with one property for each match, named after its ID. In Vue, the browser could then subscribe to each match and put the data in its place, which gave one neat tree.
+**From the project owner.**
 
-**Proposed.** One set of operations for every client. The client does not see whether the hub or the Core DB answers.
+- `get` reads once, and `subscribe` delivers what is there now and then every change.
+- Changes are made with `patch`: the ID of an object and only what needs to change. A property is removed by setting it to `null`.
+- Events are sent with `emit`. Calls need an operation too.
+- An earlier experiment is worth building on: an index is an object of its own, named after what it finds. It has one property for each match, named after the ID of the match. In Vue, the browser could then subscribe to each match and put the data in its place, which gave one neat tree.
 
-| Operation | Used by | What it does |
+**Proposed, being discussed.** The same operations for every client. The client does not see whether the hub or the Core DB answers.
+
+| Operation | What it does | Cost grows with |
 | --- | --- | --- |
-| `announce`, `withdraw` | The owner | Adds or removes an object |
-| `publish` | The owner | Says what a state is now, or that an event happened |
-| `get` | Anyone | Reads once: an object, or all matches of a query |
-| `subscribe` | Anyone | Delivers what is there now, then every change, until cancelled |
-| `set` | Anyone | Asks for a new value of a state input. The owner decides what happens |
-| `configure`, `tag` | Users | Changes what the Core DB itself stores. It is saved before the reply |
-| `call` | Anyone | Asks an object to do something, and returns the result |
+| `get` | Reads an object or a query once | One object: nothing. A query: the number of objects that meet its rarest condition |
+| `subscribe` | The same, and then every change until cancelled | As `get` |
+| `set` | Creates or replaces an object. Only for the owner | The queries registered under something the object has |
+| `patch` | Changes parts of an existing object | The same for what queries can find. Otherwise only the number of subscribers |
+| `delete` | Removes an object | As `set` |
+| `emit` | Sends an event. Only for the owner | The number of subscribers |
+| `call` | Asks an object to do something, and returns the result | Nothing |
 
-The tree from the experiment becomes the form in which the client library shows a query. The network carries only the changes.
+- **`emit` is not a patch.** Patches may be combined into the latest value when a receiver is slow. Two presses of a doorbell must stay two.
+- **`call` covers call-outs too.** When an object uses its own call-out, the hub follows the link to the call at the other end.
+- **A patch replaces a whole array**, and `null` can never be a value.
+- **A patch to an object that does not exist is an error**, so that a misspelled ID does not create a new object.
+
+**Proposed. The part of the object decides who may change it and what happens:**
+
+| Part | Changed by | What happens |
+| --- | --- | --- |
+| `type`, `tags`, ports | The owner | Stored. Queries are updated |
+| `outputs.on.value` | The owner | Stored, and sent to subscribers |
+| `inputs.on.value` | Anyone | Passed on to the owner, who decides. An error if the owner is offline |
+| `config` | Users | Saved before the reply, then passed on to the owner |
+| `userTags` | Users | Saved before the reply. Queries search both `tags` and `userTags` |
+
+When an owner starts again and uses `set`, only its own parts are replaced. What users have set is kept.
 
 ### Persistence
 
@@ -395,7 +415,7 @@ All of it is optional, and more can be added later.
 
 A plugin should not be able to tell the difference, so the API is asynchronous and exchanges only plain data in both cases.
 
-**From the project owner.** Agreed. The Core DB normally runs inside the server process, but it must be possible to move it to a process of its own if it causes trouble. The API therefore hides how the two are connected. Only the server's own settings can let a plugin run inside the server, and the Core DB is the only one for now.
+**From the project owner.** Agreed. The Core DB normally runs inside the server process, but it must be possible to move it to a process of its own if it causes trouble. The API therefore hides how the two are connected. Only the server's own settings can let a plugin run inside the server, and the Core DB is the only one for now. F1 starts the Core DB first and then loads the plugins. The plugins to start, and their configuration, are persistent objects. Whether the Core DB should still be called a plugin is being discussed.
 
 ### What a plugin contains
 
@@ -538,6 +558,7 @@ What must stay stable for this to work is therefore small: the protocol, the fra
 **Proposed.**
 
 - The flow engine and the flow editor belong to one plugin: the engine is its plugin server, and the editor is its UI.
+- Agreed: a node that shows an object from another plugin has no object of its own. The flow, which is persistent, stores the ID of the object, its types, and the position and links of the node. If the object is missing, the node can still be drawn, marked as missing. Nodes that exist only in the flow have a persistent object.
 - A node either **refers to** an existing object, such as a lamp owned by another plugin, or **is created by** the flow, such as a script node. In the second case the flow engine owns the object. Deleting the first kind of node leaves the lamp alone, and deleting the second removes the object.
 - A link between two nodes in the same engine is handled inside the engine. It reaches the hub only when someone outside subscribes, for instance to show live values in the editor.
 - Script nodes run user-written code, so an endless loop in one must not stop the engine. How to isolate them is a design topic of its own.
@@ -674,7 +695,7 @@ The function `defineType` is only an example. Before anything is published for o
 
 Each step ends with something agreed or something that runs.
 
-**Current step: 2.** Agreed so far: the performance targets, what a query can express and returns, what a crash may lose, when offline objects are removed, and where the Core DB runs. Index designs and SQLite have been [measured](research/core-db-performance.md). Being discussed: the [interface](#interface), which values are always sent to the server, and what is saved for a user (question 4). After that come configuration (question 3) and history (questions 5 and 6).
+**Current step: 2.** Agreed so far: the performance targets, what a query can express and returns, what a crash may lose, when offline objects are removed, and where the Core DB runs. Index designs and SQLite have been [measured](research/core-db-performance.md). Being discussed: the [interface](#interface), which values are always sent to the server, and what is saved for a user (question 4), whether types are objects, and whether the Core DB is a plugin. After that come configuration (question 3) and history (questions 5 and 6).
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, searchable state, configuration and history. Result: a design document.

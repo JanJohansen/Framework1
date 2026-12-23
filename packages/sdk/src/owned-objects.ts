@@ -1,0 +1,154 @@
+import { applyPatch, F1Error, isRecord, outputIn, parseAddress, type PlainRecord } from "@f1/protocol";
+
+/** Starts producing the data of an output. What it returns stops it again. */
+export type WhileNeeded = () => (() => void) | void;
+
+/** What the SDK remembers about an object that this client has announced. */
+interface Owned {
+  whileNeeded: Record<string, WhileNeeded>;
+  /** The outputs that the hub has asked for. */
+  needed: Set<string>;
+  /** Those of them whose production has started, each with what stops it. */
+  running: Map<string, (() => void) | undefined>;
+  /** The latest value and timestamp of each on-demand state, also when nobody needs it. */
+  onDemand: Map<string, PlainRecord>;
+}
+
+/**
+ * Decides what leaves the process from the objects that this client owns. The author always sends, and
+ * this holds back events and on-demand values as long as the hub has not asked for them. It sends
+ * nothing itself: everything an author writes goes through `announce` or `patch`, which return what is
+ * left to send. `start` and `stop` are called when the hub asks for an output and cancels it.
+ */
+export interface OwnedObjects {
+  /** What the hub already needs from an object with this ID is still needed when it is announced again. */
+  announce<Data extends object>(id: string, object: Data, whileNeeded: Record<string, WhileNeeded>): Data;
+  /** To be called after `announce`, when the author has got the object that `whileNeeded` may use. */
+  startNeeded(id: string): void;
+  /** `undefined` when everything was held back. */
+  patch<Data extends object>(id: string, changes: Data): Data | undefined;
+  remove(id: string): void;
+  isNeeded(id: string, output: string): boolean;
+  /** The hub needs the output. Returns the latest value of an on-demand state, and `null` for an event. */
+  start(address: string): unknown;
+  /** The hub no longer needs the output. */
+  stop(address: string): void;
+  /** Nobody can be reached any longer. */
+  stopAll(): void;
+}
+
+export function createOwnedObjects(): OwnedObjects {
+  const objects = new Map<string, Owned>();
+
+  function startProducing(owned: Owned, output: string) {
+    if (owned.running.has(output)) return;
+    const start = Object.hasOwn(owned.whileNeeded, output) ? owned.whileNeeded[output] : undefined;
+    owned.running.set(output, callAuthor(start) ?? undefined);
+  }
+
+  function stopProducing({ running }: Owned) {
+    for (const stop of running.values()) callAuthor(stop);
+    running.clear();
+  }
+
+  /** Remembers the on-demand values in the data, and returns the data without those that nobody needs. */
+  function holdBack<Data extends object>(owned: Owned, data: Data): Data {
+    if (!("outputs" in data) || !isRecord(data.outputs)) return data;
+    const outputs: PlainRecord = {};
+    for (const [name, output] of Object.entries(data.outputs)) {
+      const toSend = isRecord(output) ? holdBackOutput(owned, name, output) : output;
+      if (toSend === null) owned.onDemand.delete(name);
+      if (toSend !== undefined) outputs[name] = toSend;
+    }
+    return { ...data, outputs };
+  }
+
+  /** `undefined` when there is nothing left to send. */
+  function holdBackOutput({ onDemand, needed }: Owned, name: string, output: PlainRecord): PlainRecord | undefined {
+    const latest = onDemand.get(name);
+    const isOnDemand = output.onDemand === undefined ? latest !== undefined : output.onDemand === true;
+    if (!isOnDemand) {
+      onDemand.delete(name);
+      // A state that is no longer on demand is always sent, so the hub needs the value it did not get.
+      return latest ? { ...latest, ...output } : output;
+    }
+    const { value, ts, ...rest } = output;
+    onDemand.set(name, latestOf(latest ?? {}, value, ts));
+    if (needed.has(name)) return output;
+    return Object.keys(rest).length > 0 ? rest : undefined;
+  }
+
+  return {
+    announce(id, object, whileNeeded) {
+      const previous = objects.get(id);
+      if (previous) stopProducing(previous);
+      const owned: Owned = { whileNeeded, needed: previous?.needed ?? new Set(), running: new Map(), onDemand: new Map() };
+      objects.set(id, owned);
+      return holdBack(owned, object);
+    },
+    startNeeded(id) {
+      const owned = objects.get(id);
+      for (const output of owned?.needed ?? []) startProducing(owned!, output);
+    },
+    patch(id, changes) {
+      const owned = objects.get(id);
+      if (!owned) return changes;
+      const toSend = holdBack(owned, changes);
+      const isHeldBack = Object.keys(changes).every((part) => part === "outputs") && "outputs" in toSend && isEmpty(toSend.outputs);
+      return isHeldBack && !isEmpty((changes as PlainRecord).outputs) ? undefined : toSend;
+    },
+    remove(id) {
+      const owned = objects.get(id);
+      objects.delete(id);
+      if (owned) stopProducing(owned);
+    },
+    isNeeded: (id, output) => objects.get(id)?.needed.has(output) ?? false,
+    start(address) {
+      const { id, path } = parseAddress(address);
+      const owned = objects.get(id);
+      const output = outputIn(path);
+      if (!owned || output === undefined) throw new F1Error("not-found", `"${address}" does not exist`);
+      // Needed before production starts, so that what it sends at once is not dropped.
+      owned.needed.add(output);
+      startProducing(owned, output);
+      return owned.onDemand.get(output) ?? null;
+    },
+    stop(address) {
+      const { id, path } = parseAddress(address);
+      const owned = objects.get(id);
+      const output = outputIn(path);
+      if (!owned || output === undefined) return;
+      const stop = owned.running.get(output);
+      owned.needed.delete(output);
+      owned.running.delete(output);
+      callAuthor(stop);
+    },
+    stopAll() {
+      for (const owned of objects.values()) {
+        stopProducing(owned);
+        owned.needed.clear();
+      }
+    },
+  };
+}
+
+/** The timestamp says when the value was measured, since it may be sent much later. */
+function latestOf(latest: PlainRecord, value: unknown, ts: unknown): PlainRecord {
+  if (value === undefined) return latest;
+  if (typeof ts === "number" && typeof latest.ts === "number" && ts < latest.ts) return latest;
+  return { value: applyPatch(latest.value, value), ts: ts ?? Date.now() };
+}
+
+function isEmpty(value: unknown): boolean {
+  return isRecord(value) && Object.keys(value).length === 0;
+}
+
+/** A mistake in what the author wrote must not disturb the connection. */
+function callAuthor<Result>(run: (() => Result) | undefined): Result | undefined {
+  try {
+    return run?.();
+  } catch (error) {
+    console.error(error);
+    return undefined;
+  }
+}

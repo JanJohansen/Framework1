@@ -1,1 +1,1 @@
-export { startHub, type Hub, type HubOptions } from "./hub.ts";
+export { startHub, type Hub, type HubOptions, type SubscriptionCount } from "./hub.ts";

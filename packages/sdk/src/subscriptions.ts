@@ -1,6 +1,12 @@
-import { applyPatch, isRecord, parseAddress, readPath, type F1Error } from "@f1/protocol";
-import type { ReplyHandler } from "./connection.ts";
+import { applyPatch, isRecord, outputIn, parseAddress, readPath, type F1Error, type PlainRecord } from "@f1/protocol";
+import type { OutputEvent, ReplyHandler, Sender } from "./connection.ts";
 
+/**
+ * What an author gets from `subscribe`. Read `data` for the latest value, and use `onChange` to hear when
+ * it changes, or `onEvent` when the address leads to an event. It lasts until `cancel` is called or its
+ * scope is closed. If another part of the program already subscribes to the address, `data` is there at
+ * once, and `onChange` is first called for the next change.
+ */
 export interface Subscription<Data> {
   /** Always the latest, until it is cancelled. `undefined` until it has arrived, and while it does not exist. */
   readonly data: Data | undefined;
@@ -8,6 +14,8 @@ export interface Subscription<Data> {
   readonly ready: Promise<void>;
   /** Called each time the data has changed, with `undefined` when it is gone. */
   onChange(listener: (data: Data | undefined) => void): void;
+  /** Called once for each event, when the address leads to an output that is an event. */
+  onEvent(listener: (event: OutputEvent) => void): void;
   cancel(): void;
 }
 
@@ -15,6 +23,8 @@ export interface Subscription<Data> {
 interface SharedSubscription {
   path: string[];
   data: unknown;
+  /** Whether the hub has been asked. */
+  requested: boolean;
   answered: boolean;
   ready: PromiseWithResolvers<void>;
   subscribers: Set<Subscriber>;
@@ -24,6 +34,7 @@ interface SharedSubscription {
 interface Subscriber {
   data: unknown;
   listeners: ((data: unknown) => void)[];
+  eventListeners: ((event: OutputEvent) => void)[];
   waitsForReady: boolean;
 }
 
@@ -34,14 +45,18 @@ interface ObservedObject {
 }
 
 export interface SubscriptionHost {
-  requestSubscribe(address: string, handler: ReplyHandler): void;
-  sendUnsubscribe(address: string): void;
+  decideLater(decide: (sender: Sender) => void): void;
   reportRefused(address: string, error: F1Error): void;
 }
 
+/**
+ * All subscriptions in the program. It asks the hub once for each address, however many use it, keeps the
+ * latest data, and shares out what `receivePatch` and `receiveEvent` are given.
+ */
 export interface Subscriptions {
   subscribe(address: string): Subscription<unknown>;
   receivePatch(id: string, patch: unknown): void;
+  receiveEvent(address: string, event: OutputEvent): void;
 }
 
 export function createSubscriptions(host: SubscriptionHost): Subscriptions {
@@ -74,6 +89,7 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
     const shared: SharedSubscription = {
       path,
       data: undefined,
+      requested: false,
       answered: false,
       ready: Promise.withResolvers(),
       subscribers: new Set(),
@@ -81,23 +97,51 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
     // Those who do not wait for `ready` hear about a refusal through reportRefused.
     shared.ready.promise.catch(() => {});
     object.shared.set(address, shared);
-    host.requestSubscribe(address, {
+    decideLater(address, id, shared);
+    return shared;
+  }
+
+  /**
+   * Asks the hub or cancels, depending on whether anybody uses the subscription when the running code
+   * has finished. Nothing is sent when one user has been replaced by another.
+   */
+  function decideLater(address: string, id: string, shared: SharedSubscription) {
+    host.decideLater((sender) => {
+      if (!isCurrent(address, id, shared)) return;
+      if (shared.subscribers.size > 0) {
+        if (!shared.requested) request(sender, address, id, shared);
+        return;
+      }
+      forget(address, id);
+      if (shared.requested) sender.send({ op: "unsubscribe", address });
+      else shared.ready.resolve();
+    });
+  }
+
+  function request(sender: Sender, address: string, id: string, shared: SharedSubscription) {
+    shared.requested = true;
+    const handler: ReplyHandler = {
       resolve(data) {
-        if (object.shared.get(address) === shared) {
-          object.data = replacePart(object.data, path, data);
+        const object = objects.get(id);
+        if (object && isCurrent(address, id, shared)) {
+          object.data = replacePart(object.data, shared.path, data);
           shared.answered = true;
-          update([{ shared, data: readPath(object.data, path) }]);
+          update([{ shared, data: viewOf(object.data, shared.path) }]);
         }
         shared.ready.resolve();
       },
       reject(error) {
-        if (object.shared.get(address) === shared) forget(address, id);
+        if (isCurrent(address, id, shared)) forget(address, id);
         shared.ready.reject(error);
         const everybodyWaits = [...shared.subscribers].every((subscriber) => subscriber.waitsForReady);
         if (!everybodyWaits) host.reportRefused(address, error);
       },
-    });
-    return shared;
+    };
+    sender.request({ op: "subscribe", address }, handler);
+  }
+
+  function isCurrent(address: string, id: string, shared: SharedSubscription): boolean {
+    return objects.get(id)?.shared.get(address) === shared;
   }
 
   function forget(address: string, id: string) {
@@ -110,7 +154,7 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
     subscribe(address) {
       const { id, path } = parseAddress(address);
       const shared = share(address, id, path);
-      const subscriber: Subscriber = { data: shared.data, listeners: [], waitsForReady: false };
+      const subscriber: Subscriber = { data: shared.data, listeners: [], eventListeners: [], waitsForReady: false };
       shared.subscribers.add(subscriber);
 
       return {
@@ -124,11 +168,11 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
         onChange(listener) {
           subscriber.listeners.push(listener);
         },
+        onEvent(listener) {
+          subscriber.eventListeners.push(listener);
+        },
         cancel() {
-          if (!shared.subscribers.delete(subscriber) || shared.subscribers.size > 0) return;
-          if (objects.get(id)?.shared.get(address) !== shared) return;
-          forget(address, id);
-          host.sendUnsubscribe(address);
+          if (shared.subscribers.delete(subscriber) && shared.subscribers.size === 0) decideLater(address, id, shared);
         },
       };
     },
@@ -138,13 +182,22 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
       if (!object) return;
       object.data = applyPatch(object.data, patch);
       const answered = [...object.shared.values()].filter((shared) => shared.answered);
-      update(answered.map((shared) => ({ shared, data: readPath(object.data, shared.path) })));
+      update(answered.map((shared) => ({ shared, data: viewOf(object.data, shared.path) })));
+    },
+
+    receiveEvent(address, event) {
+      const shared = objects.get(parseAddress(address).id)?.shared.get(address);
+      for (const subscriber of [...(shared?.subscribers ?? [])]) {
+        for (const listener of subscriber.eventListeners) {
+          if (shared?.subscribers.has(subscriber)) callListener(listener, event);
+        }
+      }
     },
   };
 }
 
 /** A mistake in one listener must not keep the change from the others. */
-function callListener(listener: (data: unknown) => void, data: unknown) {
+function callListener<Data>(listener: (data: Data) => void, data: Data) {
   try {
     listener(data);
   } catch (error) {
@@ -166,5 +219,37 @@ function isSameData(first: unknown, second: unknown): boolean {
 function replacePart(data: unknown, path: string[], part: unknown): unknown {
   const nested = (value: unknown) => path.reduceRight((inner, key) => ({ [key]: inner }), value);
   const without = readPath(data, path) === undefined ? data : applyPatch(data, nested(null));
-  return part === null ? without : applyPatch(without, nested(part));
+  if (part === null) return without;
+  return withOnDemandValues(applyPatch(without, nested(part)), data);
+}
+
+/**
+ * A subscription to a whole object does not include its on-demand values. When it is answered, those that
+ * another subscription in the program has received must not be lost.
+ */
+function withOnDemandValues(data: unknown, previous: unknown): unknown {
+  let result = data;
+  for (const [name, output] of onDemandOutputs(data)) {
+    const received = readPath(previous, ["outputs", name]);
+    if (!isRecord(received) || "value" in output) continue;
+    const { value, ts } = received;
+    result = applyPatch(result, { outputs: { [name]: { value, ts } } });
+  }
+  return result;
+}
+
+/** What a subscription to the path sees: on-demand values only when the path leads to that output. */
+function viewOf(data: unknown, path: string[]): unknown {
+  if (outputIn(path) !== undefined) return readPath(data, path);
+  let visible = data;
+  for (const [name, output] of onDemandOutputs(data)) {
+    if ("value" in output || "ts" in output) visible = applyPatch(visible, { outputs: { [name]: { value: null, ts: null } } });
+  }
+  return readPath(visible, path);
+}
+
+function onDemandOutputs(data: unknown): [string, PlainRecord][] {
+  const outputs = readPath(data, ["outputs"]);
+  if (!isRecord(outputs)) return [];
+  return Object.entries(outputs).filter((entry): entry is [string, PlainRecord] => isRecord(entry[1]) && entry[1].onDemand === true);
 }

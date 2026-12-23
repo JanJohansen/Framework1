@@ -98,6 +98,10 @@ whileNeeded: {
 
 The function runs when the first subscriber comes, and the one it returns when the last has gone.
 
+- It is only for events and on-demand states, since other states are always sent.
+- It also stops when the object is removed and when the connection ends. If the object is announced again while the output is needed, the old function is stopped and the new one is started.
+- If it throws an error, the error is written to the console, and the subscription goes on.
+
 ## Using the objects of others
 
 ```ts
@@ -119,6 +123,8 @@ await f1.call("hue/lamp-3:calls.blink", { times: 3 });
 - `get`, `patch` and `call` work as in the [Core DB design](core-db.md#operations). An error is thrown as an `F1Error` with the `code` from the protocol.
 - **Errors that nobody waits for go to `f1.onError((error, { about, address }) => ...)`**, such as an announced object that is refused. `announce`, and `patch` and `remove` on its handle, return nothing to wait for. A subscription that is refused is told there too, unless the author waits for `ready`. Without a listener, these errors are written to the console.
 - `onChange` is also called when the first data arrives, and with `undefined` when the object is gone. A listener that throws does not stop the others, and its error is written to the console.
+- If another part of the program already subscribes to the same address, `data` is there at once, and `onChange` is first called for the next change. Read `data` first, and then listen.
+- `onEvent` gets `{ data, ts, from }`: what the event carries, when it happened, and the name of the client that sent it.
 - After `cancel`, `data` keeps the last value it had.
 
 ### What an object has
@@ -152,10 +158,12 @@ const { outputs, inputs, calls, callOuts, config } = await f1.describe("home-ass
 
 - **Both have the whole interface**: `subscribe`, `get`, `patch`, `call` and the rest. A component uses its scope and never needs the connection.
 - **When a scope is closed**, its subscriptions are cancelled and its listeners removed. The connection sends `unsubscribe` when nobody else on the page uses the address.
-- **What to send is decided when the running code has finished**, and not after a waiting time. When one page is replaced by another that shows the same lamps, nothing is sent.
+- **What to send is decided when the running code has finished**, and not after a waiting time. When one page is replaced by another that shows the same lamps, nothing is sent. All other messages wait in the same way, so that they arrive in the order they were written.
 - **A scope can be made anywhere**, with `f1.scope()`, and `scope.close()` ends it. The flow engine can give each script a scope, and no subscription is left when the script is deleted.
 - **What `connect` returns is a scope too**: the outermost one, which lasts as long as the program.
 - **A scope can contain others**, since it has the whole interface. Closing the scope of a flow closes those of its scripts.
+- **A closed scope refuses** `subscribe`, `onError` and `scope` with an error, since nobody would end what they start. The rest still works, such as a `patch` that saves something while a component is being removed.
+- **Announced objects belong to the client and not to the scope.** They stay when the scope is closed.
 
 ### In Vue
 
@@ -209,7 +217,7 @@ await hub.stop();
 - Clients connect over a real WebSocket on the same computer, so the protocol is tested too.
 - `startTestHub` takes options: without automatic approval, with the saved data of an earlier test hub, and with shorter times, so that a test does not wait 30 seconds for a client that hangs.
 - `hub.url` is the address, for a test that connects in its own way.
-- `hub.subscriptions(address)` tells how many clients subscribe and whether the owner has been asked. This is what the [log example](architecture.md#subscriptions-and-fan-out) checks.
+- `hub.subscriptions(address)` gives `{ clients, ownerAsked }`: how many clients subscribe to exactly that address, where each connection counts as one, and whether the owner has been asked for the output. This is what the [log example](architecture.md#subscriptions-and-fan-out) checks.
 
 ## Checked so far
 

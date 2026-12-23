@@ -1,6 +1,6 @@
-import { F1Error, isRecord, parseAddress, type ClientMessage } from "@f1/protocol";
+import { F1Error, isRecord, outputIn, parseAddress, type ClientMessage } from "@f1/protocol";
 
-const notBuilt = ["emit", "call", "open"];
+const notBuilt = ["call", "open"];
 
 /** Checks that a message from a client has the right form. Fields that nobody knows are ignored. */
 export function readMessage(message: unknown): ClientMessage {
@@ -9,6 +9,7 @@ export function readMessage(message: unknown): ClientMessage {
   if (notBuilt.includes(op)) throw invalid(`"${op}" is not built yet`);
   if (request !== undefined && typeof request !== "number") throw invalid("request must be a number");
   if (op === "hello") return readHello(message);
+  if (op === "reply") return readReply(message);
 
   if (typeof address !== "string") throw invalid(`"${op}" must have an address`);
   switch (op) {
@@ -24,6 +25,8 @@ export function readMessage(message: unknown): ClientMessage {
       if (parseAddress(address).path.length > 0) throw invalid(`"${op}" must have the ID of an object as its address`);
       if (data === undefined) throw invalid(`"${op}" must have data`);
       return { op, request, address, data };
+    case "emit":
+      return readEmit(address, request, message);
     default:
       throw invalid(`"${op}" is not something a client can ask for`);
   }
@@ -37,6 +40,22 @@ function readHello({ protocol, name }: Record<string, unknown>): ClientMessage {
     throw invalid("hello must have a name without slashes and colons");
   }
   return { op: "hello", protocol, name };
+}
+
+function readEmit(address: string, request: number | undefined, { data, ts, age }: Record<string, unknown>): ClientMessage {
+  const { path } = parseAddress(address);
+  if (path.length !== 2 || outputIn(path) === undefined) throw invalid('"emit" must have the address of an output');
+  if (age !== undefined) throw invalid('"age" is not built yet');
+  if (ts !== undefined && typeof ts !== "number") throw invalid("ts must be a number");
+  return { op: "emit", request, address, data, ts };
+}
+
+function readReply({ request, data, error }: Record<string, unknown>): ClientMessage {
+  if (typeof request !== "number") throw invalid('"reply" must have a request number');
+  if (error === undefined) return { op: "reply", request, data };
+  if (!isRecord(error)) throw invalid('The error in a "reply" must be an object');
+  // The hub only needs to know that the owner had no data to give.
+  return { op: "reply", request, error: { code: "failed", message: String(error.message) } };
 }
 
 function invalid(message: string): F1Error {

@@ -1,5 +1,6 @@
 import { applyPatch, F1Error, isRecord, ownerOf, parseAddress, readPath, type LiveObject, type ObjectChange, type PlainRecord } from "@f1/protocol";
 import { changedParts, replacingPatch } from "./changes.ts";
+import { splitOnDemand } from "./on-demand.ts";
 import { readOwnerParts, refuseUnbuiltParts } from "./owner-parts.ts";
 import { withTimestamps } from "./timestamps.ts";
 
@@ -26,16 +27,24 @@ export interface CoreDb {
 export function createCoreDb(): CoreDb {
   const objects = new Map<string, LiveObject>();
 
+  /** Applies a checked patch, and returns only what it changed. On-demand values are passed on without being stored. */
   function store(id: string, patch: PlainRecord | null): ObjectChange[] {
     const current = objects.get(id);
+    let onDemand: PlainRecord = {};
     if (isRecord(patch?.outputs)) {
-      patch = { ...patch, outputs: withTimestamps(current?.outputs ?? {}, patch.outputs, Date.now()) };
+      const currentOutputs = current?.outputs ?? {};
+      const split = splitOnDemand(currentOutputs, withTimestamps(currentOutputs, patch.outputs, Date.now()));
+      onDemand = split.onDemand;
+      patch = { ...patch, outputs: split.stored };
     }
-    const data = changedParts(current, patch) as ObjectChange["data"] | undefined;
-    if (data === undefined) return [];
+    const data = changedParts(current, patch) as ObjectChange["data"];
     if (data === null) objects.delete(id);
-    else objects.set(id, applyPatch(current, data) as LiveObject);
-    return [{ id, data }];
+    else if (data !== undefined) objects.set(id, applyPatch(current, data) as LiveObject);
+
+    const change: ObjectChange = { id };
+    if (data !== undefined) change.data = data;
+    if (Object.keys(onDemand).length > 0) change.onDemand = onDemand;
+    return change.data === undefined && change.onDemand === undefined ? [] : [change];
   }
 
   return {

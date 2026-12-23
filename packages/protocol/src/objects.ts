@@ -35,8 +35,11 @@ export interface ObjectPatch {
   outputs?: Record<string, Removable<OutputState> | null>;
 }
 
-/** A change to one object. The data is a patch, or `null` when the object is gone. */
+/** A change to one object. */
 export interface ObjectChange {
   id: string;
-  data: Record<string, unknown> | null;
+  /** A patch, or `null` when the object is gone. Missing when nothing that is stored has changed. */
+  data?: Record<string, unknown> | null;
+  /** New values of on-demand states, by the name of the output. The Core DB does not store them. */
+  onDemand?: Record<string, unknown>;
 }

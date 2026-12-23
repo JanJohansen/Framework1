@@ -1,14 +1,22 @@
 import type { CoreDb } from "@f1/core-db";
 import {
+  applyPatch,
   F1Error,
   isRecord,
+  outputIn,
+  ownerOf,
+  parseAddress,
   protocolVersions,
+  readPath,
   type ClientMessage,
   type CloseReason,
   type ErrorData,
   type HubMessage,
+  type LiveObject,
   type ObjectChange,
+  type Reply,
 } from "@f1/protocol";
+import { createOwnerRequests } from "./owner-requests.ts";
 import { readMessage } from "./read-message.ts";
 import { createSubscriptions } from "./subscriptions.ts";
 
@@ -19,8 +27,21 @@ export interface HubOptions {
   port: number;
 }
 
+export interface SubscriptionCount {
+  /** How many clients subscribe to exactly this address. Each connection counts as one. */
+  clients: number;
+  /** Whether the owner has been asked for the output that the address leads to. */
+  ownerAsked: boolean;
+}
+
+/**
+ * The hub accepts connections from clients, carries their messages, and sends each change to those who
+ * subscribe to it. Objects are kept by the Core DB it is given. `startHub` starts it, and `stop` closes
+ * all connections.
+ */
 export interface Hub {
   readonly url: string;
+  subscriptions(address: string): SubscriptionCount;
   stop(): Promise<void>;
 }
 
@@ -34,6 +55,10 @@ type Socket = Bun.ServerWebSocket<Connection>;
 
 export function startHub({ coreDb, hostname, port }: HubOptions): Hub {
   const subscriptions = createSubscriptions<Socket>();
+  const ownerRequests = createOwnerRequests<Socket>({
+    subscribe: (owner, request, address) => send(owner, { op: "subscribe", request, address }),
+    unsubscribe: (owner, address) => send(owner, { op: "unsubscribe", address }),
+  });
 
   // Messages from all clients are handled one at a time. A subscriber then never misses a change
   // that comes between reading the object and registering the subscription.
@@ -55,7 +80,7 @@ export function startHub({ coreDb, hostname, port }: HubOptions): Hub {
         inOrder(() => receive(socket, String(text)));
       },
       close(socket) {
-        inOrder(() => subscriptions.removeAll(socket));
+        inOrder(() => removeClient(socket));
       },
     },
   });
@@ -101,41 +126,126 @@ export function startHub({ coreDb, hostname, port }: HubOptions): Hub {
   async function handle(socket: Socket, client: string, received: unknown) {
     try {
       const message = readMessage(received);
-      const data = await dataForReply(socket, client, message);
+      if (message.op === "reply") return await receiveReply(socket, message);
+      if (message.op === "subscribe") return await subscribe(socket, message.request, message.address);
+      const data = await carryOut(socket, client, message);
       if ("request" in message && message.request !== undefined) send(socket, { op: "reply", request: message.request, data });
     } catch (error) {
       sendError(socket, received, error);
     }
   }
 
-  async function dataForReply(socket: Socket, client: string, message: ClientMessage): Promise<unknown> {
+  /** Returns the data for the reply. */
+  async function carryOut(socket: Socket, client: string, message: Exclude<ClientMessage, { op: "subscribe" | "reply" }>): Promise<unknown> {
     switch (message.op) {
       case "hello":
         throw new F1Error("invalid", "The client has already said hello");
       case "get": {
-        const data = await coreDb.get(message.address);
+        const data = await read(message.address);
         if (data === undefined) throw new F1Error("not-found", `"${message.address}" does not exist`);
         return data;
       }
-      case "subscribe": {
-        const data = await coreDb.get(message.address);
-        subscriptions.add(socket, message.address);
-        return data ?? null;
-      }
       case "unsubscribe":
         subscriptions.remove(socket, message.address);
+        await reviewOwnerRequests(parseAddress(message.address).id);
         return null;
       case "set":
-      case "patch":
-        distribute(await coreDb[message.op]({ id: message.address, data: message.data, from: client }));
+      case "patch": {
+        const changes = await coreDb[message.op]({ id: message.address, data: message.data, from: client });
+        if (message.op === "set") ownerRequests.announced(message.address, socket);
+        await applied(message.address, changes);
+        return null;
+      }
+      case "emit":
+        await emit(client, message);
         return null;
     }
   }
 
-  function distribute(changes: ObjectChange[]) {
-    for (const change of changes) {
-      subscriptions.distribute(change, (socket, data) => send(socket, { op: "patch", address: change.id, data }));
+  /**
+   * Registers the subscription and replies with the current data. For an event or an on-demand state, the
+   * reply waits until the owner has answered, but the messages from other clients do not.
+   */
+  async function subscribe(socket: Socket, request: number, address: string) {
+    const { id, path } = parseAddress(address);
+    // Fails for an address that cannot be subscribed to, before anything is registered.
+    await coreDb.get(address);
+    subscriptions.add(socket, address);
+    await reviewOwnerRequests(id);
+    await ownerRequests.whenAnswered(id, outputIn(path), async () => {
+      const data = await read(address);
+      subscriptions.markAnswered(socket, address);
+      send(socket, { op: "reply", request, data: data ?? null });
+    });
+  }
+
+  async function receiveReply(socket: Socket, reply: Reply) {
+    const requested = ownerRequests.requestedOutput(socket, reply.request);
+    // The request may have been cancelled while the answer was on its way.
+    if (!requested) return;
+    const { id, output } = requested;
+    try {
+      if ("data" in reply && reply.data !== null && reply.data !== undefined) {
+        ownerRequests.forgetHeld(id, output);
+        const patch = { outputs: { [output]: reply.data } };
+        await applied(id, await coreDb.patch({ id, data: patch, from: ownerOf(id) }));
+      }
+    } finally {
+      // Those who wait get an answer also when the owner has sent something that is not accepted.
+      await ownerRequests.finishAnswer(id, output);
     }
+  }
+
+  /** What the Core DB has, together with the on-demand value that the hub holds while somebody needs it. */
+  async function read(address: string): Promise<unknown> {
+    const { id, path } = parseAddress(address);
+    const output = outputIn(path);
+    const held = output === undefined ? undefined : ownerRequests.held(id, output);
+    if (held === undefined) return coreDb.get(address);
+    const stored = await coreDb.get(`${id}:outputs.${output}`);
+    return readPath(applyPatch(stored, held), path.slice(2));
+  }
+
+  /** Tells everybody who should know about a write to an object that the Core DB has accepted. */
+  async function applied(id: string, changes: ObjectChange[]) {
+    for (const change of changes) {
+      if (change.data === null) ownerRequests.removed(change.id);
+      if (change.data !== undefined) subscriptions.distribute(change.id, change.data, sendPatch(change.id));
+    }
+    // An output may have become on demand, and its value is held only once the owner has been asked.
+    await reviewOwnerRequests(id);
+    for (const change of changes) {
+      for (const [output, value] of Object.entries(change.onDemand ?? {})) {
+        if (!ownerRequests.hold(change.id, output, value)) continue;
+        subscriptions.distributeOnDemand(change.id, output, value, sendPatch(change.id));
+      }
+    }
+  }
+
+  function sendPatch(id: string) {
+    return (socket: Socket, data: unknown) => send(socket, { op: "patch", address: id, data });
+  }
+
+  async function reviewOwnerRequests(id: string) {
+    const wanted = subscriptions.outputsOf(id);
+    const object = wanted.size > 0 ? await coreDb.get(id) : undefined;
+    await ownerRequests.review(id, wanted, object as LiveObject | undefined);
+  }
+
+  /** The connection has ended, so it neither owns nor needs anything. */
+  async function removeClient(socket: Socket) {
+    await ownerRequests.ownerGone(socket);
+    for (const id of subscriptions.removeAll(socket)) await reviewOwnerRequests(id);
+  }
+
+  /** Sends an event to each client that subscribes to it. Nothing is kept. */
+  async function emit(client: string, { address, data, ts }: Extract<ClientMessage, { op: "emit" }>) {
+    const { id } = parseAddress(address);
+    if ((await coreDb.get(id)) === undefined) throw new F1Error("not-found", `"${id}" does not exist`);
+    if (client !== ownerOf(id)) throw new F1Error("not-allowed", `Only "${ownerOf(id)}" can send events from "${id}"`);
+    const now = Date.now();
+    const event: HubMessage = { op: "emit", address, data, ts: Math.min(ts ?? now, now), from: client };
+    for (const subscriber of subscriptions.subscribersOf(address)) send(subscriber, event);
   }
 
   function send(socket: Socket, message: HubMessage) {
@@ -146,7 +256,8 @@ export function startHub({ coreDb, hostname, port }: HubOptions): Hub {
   function sendError(socket: Socket, received: unknown, reason: unknown) {
     const { request, op, address } = isRecord(received) ? received : {};
     const error = errorData(reason);
-    if (typeof request === "number") return send(socket, { op: "reply", request, error });
+    // The number in a reply was chosen by the hub, and could be mistaken for one of the client's own.
+    if (typeof request === "number" && op !== "reply") return send(socket, { op: "reply", request, error });
     send(socket, {
       op: "error",
       about: typeof op === "string" ? op : undefined,
@@ -157,6 +268,14 @@ export function startHub({ coreDb, hostname, port }: HubOptions): Hub {
 
   return {
     url: `ws://${server.hostname}:${server.port}`,
+    subscriptions(address) {
+      const { id, path } = parseAddress(address);
+      const output = outputIn(path);
+      return {
+        clients: subscriptions.subscribersOf(address).length,
+        ownerAsked: output !== undefined && ownerRequests.isAsked(id, output),
+      };
+    },
     async stop() {
       await server.stop(true);
       await work;

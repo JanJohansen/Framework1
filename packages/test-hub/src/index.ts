@@ -1,11 +1,19 @@
-import { startHub } from "@f1/core";
+import { startHub, type SubscriptionCount } from "@f1/core";
 import { createCoreDb } from "@f1/core-db";
 import { connect, type Client } from "@f1/sdk";
 
+export type { SubscriptionCount };
+
+/**
+ * A hub that runs inside a test. Get one from `startTestHub`, connect as many clients as the test needs,
+ * and call `stop` at the end, which also closes the clients.
+ */
 export interface TestHub {
   /** The address of the hub, for a test that sends messages of its own. */
   readonly url: string;
   connect(name: string): Promise<Client>;
+  /** How many clients subscribe to the address, and whether the owner has been asked for it. */
+  subscriptions(address: string): SubscriptionCount;
   stop(): Promise<void>;
 }
 
@@ -21,6 +29,7 @@ export async function startTestHub(): Promise<TestHub> {
       clients.push(client);
       return client;
     },
+    subscriptions: hub.subscriptions,
     async stop() {
       for (const client of clients) client.close();
       await hub.stop();

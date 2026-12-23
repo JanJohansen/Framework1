@@ -124,6 +124,9 @@ The log example from the [architecture document](architecture.md#subscriptions-a
 ```
 
 - **The owner is asked only when it matters:** for events and on-demand states. Everything else is already at the server. The hub asks once, however many clients subscribe.
+- **The hub asks for a whole output**, such as `outputs.power`, also when a client only wants `outputs.power.value`. It asks when the output is marked `onDemand`, or when the object does not have it, since it can then be an event. If it turns out to be a state that is always sent, the hub cancels.
+- **The reply to the client waits until the owner has answered.** The owner answers with the latest value of an on-demand state, and with `null` for an event. If the owner disappears first, the client gets what is known. Messages from others are not delayed, and an event that arrives in the meantime is passed on.
+- **`get` does not ask the owner.** It gives the value of an on-demand state only while somebody subscribes to it.
 - **A subscription to a whole object does not include its events or its on-demand values.** They have to be subscribed to by their own address. Otherwise, opening an object in the Explorer would start everything it can produce.
 - **Cancelling happens at once**, when the last one that needs the data is gone.
 - **An object that disappears** is a patch with `"data": null`. The subscription stays, and the object is sent again if it returns.

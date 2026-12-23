@@ -1,0 +1,162 @@
+import { applyPatch, isRecord, type LiveObject, type PlainRecord } from "@f1/protocol";
+
+/**
+ * What the hub has asked the owners of objects to send. Most values are already in the Core DB, so an
+ * owner is asked only for events and on-demand states, and once however many clients subscribe.
+ *
+ * The hub calls `review` whenever the subscriptions to an object or the object itself may have changed,
+ * and this decides what to ask for and what to cancel. It also holds the latest value of each on-demand
+ * state, for as long as the owner is asked for it.
+ */
+export interface OwnerRequests<Owner> {
+  /** The owner has announced the object, and is the one to ask from now on. */
+  announced(id: string, owner: Owner): void;
+  /** The object is gone, and so is its owner until it is announced again. */
+  removed(id: string): void;
+  /** Asks for the outputs that are wanted, and cancels those that no longer are. */
+  review(id: string, wanted: ReadonlySet<string>, object: LiveObject | undefined): Promise<void>;
+  /** Calls `answer` when the owner has answered, or at once if there is nothing to wait for. */
+  whenAnswered(id: string, output: string | undefined, answer: () => Promise<void>): Promise<void>;
+  /** The output that a request was about. `undefined` if it has been cancelled since. */
+  requestedOutput(owner: Owner, request: number): { id: string; output: string } | undefined;
+  /** Answers the clients that have been waiting. */
+  finishAnswer(id: string, output: string): Promise<void>;
+  /** Keeps a new on-demand value. Returns `false` if nobody needs it, or if it is older than the one held. */
+  hold(id: string, output: string, value: unknown): boolean;
+  /** The latest on-demand value with its timestamp, or `undefined` if there is none. */
+  held(id: string, output: string): PlainRecord | undefined;
+  /** The owner is about to give the whole value, so the next one replaces it and is not merged into it. */
+  forgetHeld(id: string, output: string): void;
+  isAsked(id: string, output: string): boolean;
+  /** The connection of the owner has ended. */
+  ownerGone(owner: Owner): Promise<void>;
+}
+
+export interface OwnerMessages<Owner> {
+  subscribe(owner: Owner, request: number, address: string): void;
+  unsubscribe(owner: Owner, address: string): void;
+}
+
+interface Asked<Owner> {
+  owner: Owner;
+  request: number;
+  isAnswered: boolean;
+  /** Answers to clients that have to wait for the owner. */
+  waiting: (() => Promise<void>)[];
+  /** The latest value and timestamp of an on-demand state. */
+  held?: PlainRecord;
+}
+
+export function createOwnerRequests<Owner>(messages: OwnerMessages<Owner>): OwnerRequests<Owner> {
+  const owners = new Map<string, Owner>();
+  /** By the ID of the object, and then by the name of the output. */
+  const objects = new Map<string, Map<string, Asked<Owner>>>();
+  const requests = new Map<number, { id: string; output: string }>();
+  let lastRequest = 0;
+
+  function ask(id: string, output: string, owner: Owner) {
+    const request = ++lastRequest;
+    requests.set(request, { id, output });
+    objects.getOrInsertComputed(id, () => new Map()).set(output, { owner, request, isAnswered: false, waiting: [] });
+    messages.subscribe(owner, request, addressOf(id, output));
+  }
+
+  async function forget(id: string, output: string, asked: Asked<Owner>) {
+    requests.delete(asked.request);
+    const outputs = objects.get(id);
+    outputs?.delete(output);
+    if (outputs?.size === 0) objects.delete(id);
+    await answerWaiting(asked);
+  }
+
+  async function answerWaiting({ waiting }: Asked<Owner>) {
+    for (const answer of waiting.splice(0)) await answer();
+  }
+
+  return {
+    announced(id, owner) {
+      owners.set(id, owner);
+    },
+
+    removed(id) {
+      owners.delete(id);
+    },
+
+    async review(id, wanted, object) {
+      const owner = owners.get(id);
+      const isNeeded = (output: string) => wanted.has(output) && object !== undefined && comesFromOwner(object, output);
+      for (const [output, asked] of [...(objects.get(id) ?? [])]) {
+        if (asked.owner === owner && isNeeded(output)) continue;
+        messages.unsubscribe(asked.owner, addressOf(id, output));
+        await forget(id, output, asked);
+      }
+      if (owner === undefined) return;
+      for (const output of wanted) {
+        if (isNeeded(output) && !objects.get(id)?.has(output)) ask(id, output, owner);
+      }
+    },
+
+    async whenAnswered(id, output, answer) {
+      const asked = output === undefined ? undefined : objects.get(id)?.get(output);
+      if (asked && !asked.isAnswered) asked.waiting.push(answer);
+      else await answer();
+    },
+
+    requestedOutput(owner, request) {
+      const requested = requests.get(request);
+      if (!requested) return undefined;
+      return objects.get(requested.id)?.get(requested.output)?.owner === owner ? requested : undefined;
+    },
+
+    async finishAnswer(id, output) {
+      const asked = objects.get(id)?.get(output);
+      if (!asked) return;
+      asked.isAnswered = true;
+      requests.delete(asked.request);
+      await answerWaiting(asked);
+    },
+
+    hold(id, output, value) {
+      const asked = objects.get(id)?.get(output);
+      if (!asked || !isRecord(value) || isOlder(value, asked.held)) return false;
+      asked.held = applyPatch(asked.held, value) as PlainRecord;
+      return true;
+    },
+
+    held: (id, output) => objects.get(id)?.get(output)?.held,
+
+    forgetHeld(id, output) {
+      const asked = objects.get(id)?.get(output);
+      if (asked) asked.held = undefined;
+    },
+
+    isAsked: (id, output) => objects.get(id)?.has(output) ?? false,
+
+    async ownerGone(gone) {
+      for (const [id, owner] of [...owners]) {
+        if (owner === gone) owners.delete(id);
+      }
+      for (const [id, outputs] of [...objects]) {
+        for (const [output, asked] of [...outputs]) {
+          if (asked.owner === gone) await forget(id, output, asked);
+        }
+      }
+    },
+  };
+}
+
+/**
+ * Whether the output has to be asked for. An event is not in the Core DB, and until types are known, any
+ * output that is missing there can be one.
+ */
+function comesFromOwner({ outputs }: LiveObject, output: string): boolean {
+  return !Object.hasOwn(outputs, output) || outputs[output]?.onDemand === true;
+}
+
+function isOlder({ ts }: PlainRecord, held: PlainRecord | undefined): boolean {
+  return typeof ts === "number" && typeof held?.ts === "number" && ts < held.ts;
+}
+
+function addressOf(id: string, output: string): string {
+  return `${id}:outputs.${output}`;
+}

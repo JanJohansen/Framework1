@@ -6,6 +6,7 @@ export interface RawClient {
   next(): Promise<unknown>;
   /** Finished when the hub has closed the connection. */
   readonly closed: Promise<void>;
+  close(): void;
 }
 
 export async function openRawClient(url: string): Promise<RawClient> {
@@ -29,6 +30,7 @@ export async function openRawClient(url: string): Promise<RawClient> {
     sendText: (text) => socket.send(text),
     next: () => (received.length > 0 ? Promise.resolve(received.shift()) : new Promise((resolve) => waiting.push(resolve))),
     closed: closed.promise,
+    close: () => socket.close(),
   };
 }
 

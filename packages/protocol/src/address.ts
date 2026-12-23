@@ -17,6 +17,11 @@ export function parseAddress(address: string): Address {
   return { id, path };
 }
 
+/** The output that the path leads to or into. `undefined` for everything else, also for all outputs together. */
+export function outputIn(path: readonly string[]): string | undefined {
+  return path[0] === "outputs" ? path[1] : undefined;
+}
+
 export function ownerOf(id: string): string {
   return id.slice(0, id.indexOf("/"));
 }

@@ -1,6 +1,6 @@
 import { F1Error, protocolVersions, type ClientMessage, type ErrorData, type HubMessage } from "@f1/protocol";
 
-type Unnumbered<Message> = Message extends { request?: number } ? Omit<Message, "request"> : never;
+type Unnumbered<Message> = Message extends { op: "reply" } ? never : Message extends { request?: number } ? Omit<Message, "request"> : never;
 export type Request = Unnumbered<ClientMessage>;
 
 export interface ReplyHandler {
@@ -8,14 +8,33 @@ export interface ReplyHandler {
   reject(error: F1Error): void;
 }
 
-export interface Connection {
+export interface Sender {
   send(message: ClientMessage): void;
   /**
    * Sends the message with a request number. The handler is called directly when the reply arrives,
    * and therefore always before the next message is handled.
    */
   request(message: Request, handler: ReplyHandler): void;
+}
+
+/**
+ * The WebSocket to the hub, shared by all scopes in a program. It numbers requests, finds the handler of
+ * each reply, and passes everything else from the hub to the `ConnectionEvents` it was opened with.
+ * Messages leave when the running code has finished, in the order they were given.
+ */
+export interface Connection extends Sender {
+  /** Waits until the running code has finished to decide what to send, but keeps the place in the order. */
+  decideLater(decide: (sender: Sender) => void): void;
   close(): void;
+}
+
+/** Something that has happened, as told by an output. */
+export interface OutputEvent {
+  data: unknown;
+  /** Milliseconds since 1970 in UTC, when it happened. */
+  ts: number;
+  /** The name of the client that sent it. */
+  from: string;
 }
 
 /** What failed: the operation, and the address it was meant for. */
@@ -26,8 +45,14 @@ export interface ErrorSource {
 
 export interface ConnectionEvents {
   onPatch(id: string, data: unknown): void;
+  onEmit(address: string, event: OutputEvent): void;
+  /** The hub needs an output of an object that this client owns. Returns the data for the reply. */
+  onSubscribe(address: string): unknown;
+  onUnsubscribe(address: string): void;
   /** Something failed that nobody waits for a reply to. */
   onError(error: F1Error, source: ErrorSource): void;
+  /** Nothing can be sent or received any longer. */
+  onEnd(): void;
 }
 
 /** Finished when the hub has welcomed the client. */
@@ -37,23 +62,51 @@ export async function openConnection(url: string, name: string, events: Connecti
   const requests = new Map<number, ReplyHandler>();
   let lastRequest = 0;
   let isWelcomed = false;
+  let outbox: (() => void)[] = [];
 
+  function whenCodeHasFinished(step: () => void) {
+    if (outbox.length === 0) queueMicrotask(emptyOutbox);
+    outbox.push(step);
+  }
+
+  function emptyOutbox() {
+    const steps = outbox;
+    outbox = [];
+    for (const step of steps) step();
+  }
+
+  /** The message is written down at once, since the author may change the data afterwards. */
+  function createSender(run: (step: () => void) => void): Sender {
+    return {
+      send(message) {
+        const text = JSON.stringify(message);
+        run(() => socket.send(text));
+      },
+      request(message, handler) {
+        const request = ++lastRequest;
+        const text = JSON.stringify({ ...message, request });
+        run(() => {
+          if (socket.readyState !== WebSocket.OPEN) return handler.reject(connectionEnded());
+          requests.set(request, handler);
+          socket.send(text);
+        });
+      },
+    };
+  }
+
+  const atOnce = createSender((step) => step());
   const connection: Connection = {
-    send(message) {
-      socket.send(JSON.stringify(message));
-    },
-    request(message, handler) {
-      if (socket.readyState !== WebSocket.OPEN) return handler.reject(connectionEnded());
-      const request = ++lastRequest;
-      requests.set(request, handler);
-      connection.send({ ...message, request } as ClientMessage);
+    ...createSender(whenCodeHasFinished),
+    decideLater(decide) {
+      whenCodeHasFinished(() => decide(atOnce));
     },
     close() {
+      emptyOutbox();
       socket.close();
     },
   };
 
-  socket.onopen = () => connection.send({ op: "hello", protocol: protocolVersions, name });
+  socket.onopen = () => atOnce.send({ op: "hello", protocol: protocolVersions, name });
   socket.onmessage = (event) => {
     const received = JSON.parse(event.data) as HubMessage | HubMessage[];
     for (const message of Array.isArray(received) ? received : [received]) receive(message);
@@ -62,6 +115,7 @@ export async function openConnection(url: string, name: string, events: Connecti
     welcomed.reject(new F1Error("offline", `Could not connect to ${url}`));
     for (const handler of requests.values()) handler.reject(connectionEnded());
     requests.clear();
+    events.onEnd();
   };
 
   function receive(message: HubMessage) {
@@ -77,12 +131,27 @@ export async function openConnection(url: string, name: string, events: Connecti
       }
       case "patch":
         return events.onPatch(message.address, message.data);
+      case "emit":
+        return events.onEmit(message.address, { data: message.data, ts: message.ts, from: message.from });
+      case "subscribe":
+        return answer(message.request, message.address);
+      case "unsubscribe":
+        return events.onUnsubscribe(message.address);
       case "error": {
         const { about, address } = message;
         const error = toF1Error(message.error);
         if (!isWelcomed) return welcomed.reject(error);
         return events.onError(error, { about, address });
       }
+    }
+  }
+
+  function answer(request: number, address: string) {
+    try {
+      connection.send({ op: "reply", request, data: events.onSubscribe(address) ?? null });
+    } catch (error) {
+      const { code, message } = error instanceof F1Error ? error : new F1Error("failed", String(error));
+      connection.send({ op: "reply", request, error: { code, message } });
     }
   }
 

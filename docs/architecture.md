@@ -228,8 +228,8 @@ F1 itself defines these types, because it needs them to work:
 | `value-type@1` | A value type |
 | `index@1` | An index object |
 | `link@1` | A [link](protocol.md#links) from an output to an input |
-| `client@1` | A connected program or device, with its version and computer. F1 itself is one of them |
-| `plugin@1` | An installed plugin: its configuration, whether it is running, and calls to start and stop it |
+| `client@1` | A connected program or device, with its version and computer. F1 itself is one of them. An administrator [approves, disables and withdraws it](protocol.md#who-may-connect) with calls |
+| `plugin@1` | An installed plugin: its configuration, what is wrong with it, where its UI is, and whether it is [disabled](#disabling-a-plugin) |
 | `recording-policy@1` | How recorded history is compacted and deleted as it ages |
 
 ### Shared types
@@ -299,7 +299,7 @@ The protocol has a [design document of its own](protocol.md). Messages are JSON 
 - Node definitions for flows
 - UI for nodes and for objects
 
-All of it is optional, and more can be added later.
+All of it is optional, and more can be added later. A plugin with only UI has no process.
 
 ### Where a plugin runs
 
@@ -308,6 +308,16 @@ Every plugin runs in a process of its own. A crash affects only that plugin, whi
 **From the project owner.** The Core DB is not a plugin but a part of F1, and normally runs inside the server process. Every query goes through it, so a separate process would add a hop to all of them. It must still be possible to move it to its own process if it causes trouble. Its interface is therefore asynchronous, exchanges only plain data and hides how the two are connected.
 
 F1 starts the Core DB first and then loads the plugins. The plugins to start, and their configuration, are persistent objects owned by F1, so that a stopped plugin is still visible.
+
+### Disabling a plugin
+
+An administrator can disable a plugin that causes trouble, while everything else runs. The object of the plugin, `plugin@1`, has the call `setDisabled` and the outputs `disabled` and `ui` for this. The rules for who may call it are [those for clients](protocol.md#who-may-connect).
+
+- **Its process is stopped and not started again**, also after F1 has restarted. Enabling starts it at once.
+- **Its UI disappears from every open page at once**, and returns when it is enabled.
+- **The admin plugin cannot be disabled.** The list of installed plugins says so, and the hub does not know its name.
+- **`ui` tells the page where the finished UI is.** The address changes when the content does. It is missing for a plugin without UI and for one that could not be compiled, and `error` then says why.
+- **`disabled` and `ui` belong to F1.** A plugin may set the other outputs of its own object, as [before](protocol.md#inputs-calls-and-errors-on-objects).
 
 ### What a plugin contains
 
@@ -413,6 +423,7 @@ The source code of a plugin is the same in both ways, so a plugin can be moved f
 
 - The compiler and the running Vue always have the same version, which removes the case that Vue makes no promises about.
 - A plugin can no longer bring its own Vue by mistake, because F1 controls the build.
+- The plugins in this repo are compiled when F1 starts, and only if the source code of the plugin, the SDK or the version of Vue has changed.
 - When F1 gets a new version of Vue, it builds all plugins again. It can also do this as a test before the upgrade, and list the plugins that would fail.
 - F1 notices before the plugin starts if it needs something that the Vue in F1 does not have.
 
@@ -519,7 +530,8 @@ packages/
 plugins/
   flow/           Flow engine and flow editor
     sdk/          The flow SDK: what other plugins need to provide nodes
-  admin/          Approve clients, and withdraw approvals
+  admin/          Approve, disable and withdraw clients, and disable plugins
+  lamps/          Show and switch the lamps of all plugins
   explorer/       Browse all objects, and configure them in the property editor
     sdk/          The Explorer SDK: what other plugins need to provide object UI
   home-assistant/ Everything in Home Assistant as objects
@@ -589,9 +601,9 @@ The function `defineType` is only an example. Before anything is published for o
 
 Each step ends with something agreed or something that runs.
 
-**Current step: 5, which is being designed.** Steps 1 to 4 are finished. Step 4 consists of the [first working slice](../.scratch/first-working-slice/spec.md) and [switching lamps](../.scratch/switching-lamps/spec.md), and the owner confirmed on 2026-12-23 that everything in it works.
+**Current step: 5, whose first part is about to be built.** Steps 1 to 4 are finished. Step 4 consists of the [first working slice](../.scratch/first-working-slice/spec.md) and [switching lamps](../.scratch/switching-lamps/spec.md), and the owner confirmed on 2026-12-23 that everything in it works.
 
-The step is built in [four parts](main-frame.md#decided-by-the-owner). The first is the [main frame](main-frame.md) and the admin plugin. Its layout and look are decided with the help of a prototype, and its [spec](../.scratch/main-frame-and-admin/spec.md) is written. **Next: the owner approves the spec**, most of all the [choices](../.scratch/main-frame-and-admin/spec.md#choices-made-in-this-spec) that are new. Then its rules are added to the design documents, and after a yes, `/to-tickets` splits it into tickets. Until the admin plugin is built, a browser is approved with the [administrator code](protocol.md#who-may-connect).
+The step is built in [four parts](main-frame.md#decided-by-the-owner). The first is the [main frame](main-frame.md) and the admin plugin. The owner approved its [spec](../.scratch/main-frame-and-admin/spec.md) on 2026-12-23, and its rules are in the design documents. **Next: the owner approves how it is split into tickets**, which are then written in `.scratch/main-frame-and-admin/issues/`. Until the admin plugin is built, a browser is approved with the [administrator code](protocol.md#who-may-connect).
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, on-demand values, configuration and history. Result: a design document.

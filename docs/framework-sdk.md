@@ -2,14 +2,14 @@
 
 Status: approved by the project owner, 2026-12-23. It is being built in the [first working slice](../.scratch/first-working-slice/spec.md).
 
-The framework SDK, `@f1/sdk`, is what every plugin and page uses to talk to F1. This first part covers connecting, defining types, owning objects and subscribing. Templates, slots and the property editor come before step 5.
+The framework SDK, `@f1/sdk`, is what every plugin and page uses to talk to F1. This first part covers connecting, defining types, owning objects and subscribing. [Templates](#templates) were added with the [main frame](../.scratch/main-frame-and-admin/spec.md). The property editor comes later in step 5.
 
 It hides the [protocol](protocol.md): messages, request numbers, reconnecting, sharing of subscriptions, and what to send when nobody is listening. An author works with objects and values.
 
 | Import | Contains | Used by |
 | --- | --- | --- |
 | `@f1/sdk` | Everything below, without Vue, and the [shared types](architecture.md#shared-types) | Plugin servers, pages and other programs |
-| `@f1/sdk/vue` | `useF1`, which gives a component the same interface with [reactive data](#in-vue) | Vue components |
+| `@f1/sdk/vue` | `useF1`, which gives a component the same interface with [reactive data](#in-vue), and the [templates](#templates) | Vue components |
 | `@f1/test-hub` | A hub for tests | Tests only |
 
 ## Connecting
@@ -23,7 +23,7 @@ const f1 = await connect();
 - **A plugin that F1 has started needs no arguments.** F1 gives the process its address, name and secret, in the environment variables `F1_ADDRESS`, `F1_NAME` and `F1_SECRET`.
 - **A page needs none either.** The address is where the page came from. The first time, it makes a name such as `browser-7f3a` and a secret, and the browser keeps both. They belong to the address, so a browser that opens the page as both `localhost` and `192.168.1.20` is two clients.
 - Any other program gives `{ url, name, description, secret }`. What is left out is filled in as above, if possible.
-- `connect` is finished when F1 has approved the client. Until then, `onWaiting: (code, enterAdministratorCode) => ...` gives the code to show to the user. A page calls the second argument with the [administrator code](protocol.md#who-may-connect) when the user has entered it. It returns a promise that fails with `not-allowed` if the code is not valid, and the user can then try another. Without `onWaiting`, the code is written to the console.
+- `connect` is finished when F1 has approved the client. Until then, `onWaiting: (code, enterAdministratorCode) => ...` gives the code to show to the user. A page calls the second argument with the [administrator code](protocol.md#who-may-connect) when the user has entered it. It returns a promise that fails with `not-allowed` if the code is not valid, and the user can then try another. Without `onWaiting`, the code is written to the console. A client that has been [disabled](protocol.md#disabling-and-withdrawing-a-client) waits too, and the program is told that this is the reason.
 - **If the connection is lost or [goes silent](protocol.md#when-a-client-fails), the SDK connects again**, announces the objects and renews the subscriptions. The author does nothing. It tries at once, then after 1, 2 and 4 seconds, and then every 5 seconds.
   - **In the meantime**, subscriptions keep their data, and new ones wait. `get` and `patch` fail with `offline`. What is changed with the handle of an object is sent when the connection is back, also that it has been removed, and events are dropped until [recording](core-db.md#history) exists.
   - **`f1.connection`** is `connecting`, `waiting`, `connected` or `closed`, and `f1.onConnection` tells about changes. `useF1` makes it reactive.
@@ -94,6 +94,9 @@ const lamp = f1.announce("lamp-3", {
   - **It can return a promise.** The SDK runs one at a time for each input. If more values arrive in the meantime, it continues with the latest and skips the rest.
   - **The text about an error is removed** when a later value for the input succeeds, when the output with the same name gets a new value, or when the input is removed. It is kept apart from the texts that the author sets.
 - `onCall` returns the result. If it throws an error, the caller gets `failed` with the text.
+  - **The object has the calls that it has a function for**, as with inputs, and shows them in `calls`.
+  - **The arguments are checked first** against the definition. If they do not fit, the caller gets `invalid`, and the function is not called.
+  - **Calls do not wait for each other**, and none is skipped, unlike the values of an input.
 - `lamp.config` holds the configuration, with default values filled in. `onConfig` is called when it changes.
 - `f1.plugin` is the handle of the [plugin's own object](protocol.md#inputs-calls-and-errors-on-objects), with its `config`. The plugin sets the outputs there with `f1.plugin.patch({ outputs: { error: { value: ["No answer from 10.0.0.5"] } } })`, and they are sent again after a lost connection.
 
@@ -226,6 +229,15 @@ const app = createApp(LampList);
 provideF1(app, await connect());
 app.mount("#app");
 ```
+
+### Templates
+
+A [template](architecture.md#when-one-plugin-builds-on-another) is a component with a name, a version and named slots. The SDK has a function that defines one, and the [four templates of the main frame](main-frame.md#four-templates).
+
+- **A plugin fills the slots with ordinary Vue code.** The page, or the plugin that owns the template, provides what is around them.
+- **A slot can be left out, filled, or filled with nothing.** The SDK contains the component that tells the last two apart, which every template must use.
+- **A template that nobody provides** shows a short text, and does not fail.
+- **A view gets the rest of the web address** as a property, and changes it with a function of the SDK. The address is `#/<plugin>/<rest>`, and the rest can be the ID of an object, slashes included.
 
 ### One connection for all plugins on a page
 

@@ -1,8 +1,8 @@
 # Spec: main frame and admin plugin
 
-**Status:** draft, 2026-12-23. Waiting for the project owner to approve it, with the [choices](#choices-made-in-this-spec) that are new
+**Status:** ready-for-agent. Approved by the project owner, 2026-12-23
 
-This is the first of the [four parts of step 5](../../docs/main-frame.md#decided-by-the-owner). Plugins get a place on the page, and the owner can approve clients there instead of with a command. The layout and the look are decided. This spec says what is built now, and settles what the design left open. The choices that the owner has not seen before are [listed at the end](#choices-made-in-this-spec).
+This is the first of the [four parts of step 5](../../docs/main-frame.md#decided-by-the-owner). Plugins get a place on the page, and the owner can approve clients there instead of with a command. The layout and the look are decided. This spec says what is built now, and settles what the design left open. The choices that were new to the owner are [listed at the end](#choices-made-in-this-spec).
 
 [Main frame](../../docs/main-frame.md) · [Protocol](../../docs/protocol.md#inputs-calls-and-errors-on-objects) · [Framework SDK](../../docs/framework-sdk.md) · [Plugins](../../docs/architecture.md#plugins) · [ADR 0003](../../docs/adr/0003-plugins-extend-ui-with-vue-slots.md) · [Slots across plugins](../../docs/research/slots-across-plugins.md) · [Glossary](../../GLOSSARY.md)
 
@@ -249,7 +249,7 @@ The framework SDK gets a function that defines a template, and the four template
 
 ### Choices made in this spec
 
-The owner has not seen these before:
+These were new to the owner, who approved them with the spec:
 
 1. **Calls are built completely**, except call-outs, and not only for the administration. The rest is small once the hub can carry them.
 2. **A disabled client keeps waiting with an open connection**, so that it returns by itself. Refusing it would mean that someone has to reload the page on the device.
@@ -259,9 +259,9 @@ The owner has not seen these before:
 6. **The lamps plugin has the icon with the lamps that are on**, but not "Turn all off".
 7. **The page is tested in Edge**, with a command of its own.
 
-### When it is approved
+### Where the rules are
 
-The new rules are added to the design documents, as for the [switching of lamps](../switching-lamps/spec.md): the calls and `disabled` in the protocol, `onCall` and the templates in the framework SDK, `plugin@1` in the architecture document. The status of [main-frame.md](../../docs/main-frame.md) is updated.
+The new rules are in the design documents since the approval: the calls and `disabled` in the [protocol](../../docs/protocol.md#who-may-connect), `onCall` and the [templates](../../docs/framework-sdk.md#templates) in the framework SDK, and `plugin@1` in the [architecture document](../../docs/architecture.md#disabling-a-plugin).
 
 ### Uncertain
 

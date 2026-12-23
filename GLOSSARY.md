@@ -123,8 +123,16 @@ _Avoid_: Session, context, service
 A user's permission for a client to use Framework1 under a certain name. Without it, a client can only ask for one.
 _Avoid_: Registration, pairing, login
 
+**Disabled**:
+Shut out by an administrator until it is enabled again. A disabled client keeps its approval, and a disabled plugin stays installed.
+_Avoid_: Blocked, banned, paused, inactive
+
+**Withdraw**:
+To take back an approval for good. The client is forgotten, and must ask again like a new one.
+_Avoid_: Revoke, remove, delete
+
 **Administrator**:
-A client that may approve other clients.
+A client that may approve, disable and withdraw other clients, and disable plugins.
 _Avoid_: Superuser, root
 
 **Administrator code**:
@@ -132,7 +140,7 @@ A code that approves a waiting client and makes it an administrator. It is made 
 _Avoid_: Password, PIN, token
 
 **Admin plugin**:
-The plugin in which a user approves clients and withdraws approvals.
+The plugin in which an administrator approves, disables and withdraws clients, and disables plugins.
 _Avoid_: Management view
 
 **Plugin**:
@@ -152,7 +160,7 @@ A named component with slots that one plugin provides and other plugins can fill
 _Avoid_: Frame, layout, skeleton
 
 **Main frame**:
-What is always on the page whichever plugin is shown: the navigation column, the title bar, the panels and the footer. It belongs to Framework1, and plugins place their UI in it.
+What is always on the page whichever plugin is shown: the top bar, the navigation column, the panels and the footer. It belongs to Framework1, and plugins place their UI in it.
 _Avoid_: Shell, layout, workbench
 
 **View**:

@@ -23,7 +23,7 @@ Messages are JSON over WebSocket. Each one is an object with the operation in `o
 | `op` | Sent by | Other fields | Reply |
 | --- | --- | --- | --- |
 | `hello` | Client | `protocol`, `name`, `description`, `secret`, `code`, `adminCode`, `maxMessage`, `wakesEvery` | `waiting` or `welcome` |
-| `waiting` | Hub | | |
+| `waiting` | Hub | `disabled` | |
 | `welcome` | Hub | `protocol`, `time`, `saved` | |
 | `get` | Client | `address`, `history` | The data |
 | `subscribe` | Client, and hub to owner | `address`, `history` | The current data |
@@ -68,7 +68,7 @@ A program reacts to `code`, and a person reads `message`.
 | `offline` | The owner is not connected |
 | `not-allowed` | The client may not do this |
 | `invalid` | The message has the wrong form |
-| `conflict` | It clashes with something that exists, such as a second link to a state input |
+| `conflict` | It clashes with something that exists, such as a second link to a state input, or cannot be done now, such as disabling the last administrator |
 | `not-linked` | A call-out has no link |
 | `failed` | The owner tried to carry out the call, and it failed |
 | `result-unknown` | The connection to the owner was lost during a call |
@@ -96,10 +96,10 @@ Every client must be approved by a user before it can do anything, from the firs
 1. The first time, a client makes a long random secret and saves it. It connects with its name, a description, the secret and a short code, such as `482 913`. The hub answers `waiting`, and the connection stays open. Anything else it sends is answered with `not-allowed`, except `ping`.
 2. It is shown as waiting in the admin plugin. The code is also shown in the browser or in the log of the device, so that the user can see that it is the right one.
 3. The user approves it, and the hub sends `welcome`. From then on, the name works only with that secret.
-4. The user can withdraw the approval at any time, for example for a lost phone.
+4. The user can [disable the client or withdraw its approval](#disabling-and-withdrawing-a-client) at any time, for example for a lost phone.
 
 - **A plugin that is installed in F1 needs no approval**, because installing it is the approval. A plugin that runs somewhere else asks like any other client.
-- **Only an administrator can approve others.** Otherwise a small approved sensor could let in new clients.
+- **Only an administrator can approve others**, and only while it is not disabled itself. Otherwise a small approved sensor could let in new clients.
 - **The first administrator** is made with a command on the computer where F1 runs. It prints a code that is entered in the waiting browser, works once and expires after 10 minutes. The command is `bun run administrator-code`. The same command is the way back in if the only administrator is lost or the admin plugin does not work.
 - **The administrator code is sent in a second `hello`** on the connection that waits, in `adminCode`. The answer is `welcome`, or an `error` with `not-allowed`, and the client then still waits. A code is worthless after 10 wrong attempts, from whatever client, so that it cannot be found by trying. Somebody on the home network can therefore spoil a code, but not get in.
 - **A client that waits is not saved.** If it disconnects, it is forgotten and its name is free. All connections with the same name and secret wait together and are approved together.
@@ -110,7 +110,32 @@ Every client must be approved by a user before it can do anything, from the firs
 - **The server accepts connections from the home network.** Only the computer itself can use the page of `bun run dev`.
 - Encryption is optional, because it takes a large part of the memory of a small device. Without it, someone listening on the network could copy a secret.
 
-Each approved client is a persistent object, such as `client/kitchen-tablet`, with the type `client@1`. F1 owns it. It shows whether the client is waiting, whether it is an administrator and how many connections it has, and `code` while it waits. It has the calls `approve` and `withdraw`. The admin plugin therefore needs nothing special in the core. F1 saves only a hash of each secret.
+Each approved client is a persistent object, such as `client/kitchen-tablet`, with the type `client@1`. F1 owns it. It shows whether the client is waiting, whether it is an administrator and how many connections it has, and `code` while it waits. The output `disabled` tells whether it has been shut out. F1 saves only a hash of each secret.
+
+It also has four calls, so the admin plugin needs nothing special in the core:
+
+| Call | Arguments | Refused when |
+| --- | --- | --- |
+| `approve` | `administrator`, optional | The client is not waiting |
+| `setAdministrator` | `value` | The client is not approved, or it is the last administrator |
+| `setDisabled` | `value` | The client is not approved, or it is the last administrator |
+| `withdraw` | None | The client is not disabled |
+
+- **They are calls and not inputs**, because whoever asks must learn at once whether it was refused. An input tells only that the value was passed on.
+- **Only an administrator that is not disabled may make them.** Everyone else gets `not-allowed`. What cannot be done now gives `conflict`, with a text that a page can show.
+- **The last administrator** is the only approved administrator that is not disabled. Whether it is connected does not matter.
+- **The client object of an installed plugin refuses all four.** [Its plugin is disabled instead](architecture.md#disabling-a-plugin).
+- Everything is saved before the caller gets the answer.
+
+### Disabling and withdrawing a client
+
+Disabling shuts a client out for a while, and withdrawing forgets it. A client must be disabled before it can be withdrawn, because withdrawing cannot be undone.
+
+- **Both end the connections of the client** without the message `close`, so its SDK connects again by itself. A disabled client then waits. A withdrawn one is new, and waits for approval with its code.
+- **`waiting` has the field `disabled: true`** when that is the reason. The hub sends `welcome` on the same connection as soon as the client is enabled, so nothing has to be done on the device.
+- **A disabled client is not among those that wait for approval**, and `waiting` on its object stays `false`.
+- **The administrator code also enables a disabled client**, since it is the way back in.
+- **The objects of a disabled client** go offline and are removed as after a [lost connection](#when-a-client-fails). Those of a withdrawn client are removed at once, and its secret is forgotten.
 
 ### Several connections with one name
 
@@ -178,6 +203,11 @@ Bun drops messages without telling the client when its limit is reached, so the 
 If the owner is not there, the sender gets an error. The value is not saved for later, because a lamp could then turn on hours after someone asked for it. A [link](#links) can exist before the object does, since it gives the input the current value when the object appears.
 
 **Calling.** The hub passes the call on with a number of its own, and returns the result. It sets no time limit of its own, because some calls take long. If the owner disappears, the caller gets `result-unknown`. A call is never repeated automatically, because that could open a door twice.
+
+- **An object shows which calls it has right now** in `calls`, as with inputs. Its types and its own definition can describe them: a description, named arguments with a value type each, which can be optional, and the value type of the result. Two different descriptions of one call are refused with `conflict`.
+- **The errors tell whether anything can have happened.** With `not-found`, `offline`, `not-allowed`, `invalid` and `conflict`, the call was not carried out. `failed` means that the owner tried. After `result-unknown` and `timeout`, nobody knows.
+- **Messages from others are not delayed** while the hub waits for the result.
+- **F1 answers calls on its own objects**, such as those on `client@1`, by the same rules.
 
 The caller can set a time limit in milliseconds with the argument `f1Timeout`:
 

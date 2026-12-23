@@ -78,11 +78,18 @@ const clientType = {
         valueType: { type: "list@1", items: "string@1" },
         description: "The addresses that the client subscribes to, queries included. F1 computes it only while somebody follows it",
       },
+      _requests: {
+        portType: "state",
+        valueType: { type: "list@1", items: { type: "record@1", fields: { address: "string@1", ts: "number@1" } } },
+        description: "The inputs and calls that the client has used, each with its address and when it last did. Not the values",
+      },
     },
   },
 };
 
-/** `_subscriptions` is on demand: F1 computes it while somebody follows it, and does not keep it. */
+/** The debug outputs that F1 computes for each client. They are on demand: F1 computes them while somebody follows them, and does not keep them. */
+const onDemandOutputs = { _subscriptions: { onDemand: true }, _requests: { onDemand: true } };
+
 const newClient = {
   type: ["client@1"],
   outputs: {
@@ -90,7 +97,7 @@ const newClient = {
     administrator: { value: false },
     disabled: { value: false },
     connections: { value: 0 },
-    _subscriptions: { onDemand: true },
+    ...onDemandOutputs,
   },
 };
 
@@ -232,7 +239,7 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
         const { disabled } = await outputsOf(id.slice("client/".length));
         await patch(id, {
           calls: callsOn(calls),
-          outputs: { connections: { value: 0 }, disabled: { value: disabled?.value === true }, _subscriptions: { onDemand: true } },
+          outputs: { connections: { value: 0 }, disabled: { value: disabled?.value === true }, ...onDemandOutputs },
         });
       }
     },

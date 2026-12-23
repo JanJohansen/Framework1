@@ -29,6 +29,7 @@ import { createOutbox, type Outbox } from "./outbox.ts";
 import { createOwnerRequests } from "./owner-requests.ts";
 import { answerOwnCall, type OwnCalls } from "./own-calls.ts";
 import { createOwnOnDemand } from "./own-on-demand.ts";
+import { createRequestLog } from "./request-log.ts";
 import { createPendingCalls } from "./pending-calls.ts";
 import { readMessage } from "./read-message.ts";
 import { createSubscriptions } from "./subscriptions.ts";
@@ -127,9 +128,16 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
   const subscriptions = createSubscriptions<Socket>();
   /** The on-demand outputs that F1 computes for its own objects, which are kept only while somebody subscribes to them. */
   const ownOnDemand = createOwnOnDemand({
-    computations: { client: { _subscriptions: (id) => addressesOfClient(id.slice("client/".length)) } },
+    computations: {
+      client: {
+        _subscriptions: (id) => addressesOfClient(clientNameOf(id)),
+        _requests: (id) => requestLog.of(clientNameOf(id)),
+      },
+    },
     publish: (id, output, value) => subscriptions.distributeOnDemand(id, output, value, sendPatch(id)),
   });
+  /** The inputs and calls that each client has used. They are noted all the time, also while nobody looks. */
+  const requestLog = createRequestLog();
   const pendingCalls = createPendingCalls<Socket>();
   let lastRequest = 0;
   /** One series for everything that owners are asked, since they answer all of it with the same kind of reply. */
@@ -371,6 +379,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     if (ownerOf(id) === frameworkName) {
       const change = async (changes: object) => applied(id, await coreDb.patch({ id, data: changes, from: frameworkName }));
       const afterwards = await answerOwnCall(ownCalls, { id, call: name, given: data, isAdministrator: await clients.isAdministrator(client), change });
+      requestLog.note(client, address);
       send(caller, { op: "reply", request, data: null });
       return afterwards?.();
     }
@@ -379,6 +388,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     if (!Object.hasOwn(object.calls ?? {}, name)) throw new F1Error("not-found", `"${id}" has no call "${name}" right now`);
     const ownRequest = nextRequest();
     pendingCalls.add(ownRequest, { owner, caller, request, address });
+    requestLog.note(client, address);
     send(owner, { op: "call", request: ownRequest, address, data, from: client });
   }
 
@@ -413,6 +423,8 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     if (!owner && ownerOf(id) !== frameworkName) throw new F1Error("offline", `"${ownerOf(id)}" is not connected`);
     const { changes, inputs } = await coreDb.request({ id, data });
     await applied(id, changes);
+    const given = readPath(data, ["inputs"]);
+    if (isRecord(given)) for (const name of Object.keys(given)) requestLog.note(client, `${id}:inputs.${name}`);
     if (owner && Object.keys(inputs).length > 0) send(owner, { op: "patch", address: id, data: { inputs }, from: client });
   }
 
@@ -486,6 +498,8 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
   async function removeClient(socket: Socket) {
     await clients.leave(socket);
     const { name } = socket.data;
+    // The requests of a client are forgotten when its last connection ends, so that a reconnecting client starts again.
+    if (name !== undefined && ![...sockets].some((other) => other !== socket && other.data.name === name)) requestLog.forget(name);
     if (name !== undefined && owningConnections.get(name) === socket) owningConnections.delete(name);
     for (const { caller, request, address } of pendingCalls.connectionGone(socket)) {
       const message = `The connection to "${name}" was lost during the call to "${address}", so nobody knows whether it had an effect`;
@@ -565,6 +579,11 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
       offlineObjects.stop();
     },
   };
+}
+
+/** The name of the client whose object has this ID, such as `kitchen-tablet` for `client/kitchen-tablet`. */
+function clientNameOf(id: string): string {
+  return id.slice("client/".length);
 }
 
 function expectWebSocket(): Response {

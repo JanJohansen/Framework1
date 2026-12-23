@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { hostname } from "node:os";
 import { connect } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { expectError } from "./helpers.ts";
@@ -30,12 +31,21 @@ test("a page from another website cannot connect", async () => {
   expect(await isAccepted({})).toBe(true);
   expect(await isAccepted({ origin: `http://${host}` })).toBe(true);
   expect(await isAccepted({ origin: `http://localhost:${port}`, host: `localhost:${port}` })).toBe(true);
+  // From another device in the home, by address or by the name of the computer.
+  const computer = hostname().toLowerCase();
+  for (const name of ["192.168.1.20", "[fd00::20]", computer, `${computer}.local`]) {
+    expect(await isAccepted({ origin: `http://${name}:${port}`, host: `${name}:${port}` })).toBe(true);
+  }
 
   expect(await isAccepted({ origin: "https://example.com" })).toBe(false);
   // Another program on the same computer that serves a page.
   expect(await isAccepted({ origin: "http://localhost:1", host: `localhost:${port}` })).toBe(false);
+  // A page on another device in the home.
+  expect(await isAccepted({ origin: "http://192.168.1.30", host: `192.168.1.20:${port}` })).toBe(false);
   // A website whose name has been made to lead to this computer.
-  expect(await isAccepted({ origin: `http://example.com:${port}`, host: `example.com:${port}` })).toBe(false);
+  for (const name of ["example.com", `${computer}.example.com`, "192.168.1.20.example.com"]) {
+    expect(await isAccepted({ origin: `http://${name}:${port}`, host: `${name}:${port}` })).toBe(false);
+  }
   // A page in a sandbox, or a file.
   expect(await isAccepted({ origin: "null" })).toBe(false);
 });
@@ -53,6 +63,10 @@ test("a program that F1 has started connects without arguments", async () => {
 });
 
 test("a page connects to where it came from, and keeps the name it makes the first time", async () => {
+  // Over plain HTTP, browsers leave out the rest of `crypto`, except on the computer itself.
+  const complete = globalThis.crypto;
+  const getRandomValues = complete.getRandomValues.bind(complete);
+  Object.defineProperty(globalThis, "crypto", { value: { getRandomValues }, configurable: true, writable: true });
   const saved = new Map<string, string>();
   const { host } = new URL(hub.url);
   const browser = {
@@ -71,6 +85,7 @@ test("a page connects to where it came from, and keeps the name it makes the fir
     expect(names[1]).toBe(names[0]!);
     expect([...saved.values()].some((value) => /^[0-9a-f]{64}$/.test(value))).toBe(true);
   } finally {
+    Object.defineProperty(globalThis, "crypto", { value: complete, configurable: true, writable: true });
     for (const name of Object.keys(browser)) delete (globalThis as Record<string, unknown>)[name];
   }
 });

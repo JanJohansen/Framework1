@@ -4,7 +4,7 @@
 
 **Blocked by:** 02, 04, 05
 
-**Status:** in-progress
+**Status:** done
 
 **Design:** [Vue in the SDK](../../../docs/framework-sdk.md#in-vue), [folders](../../../docs/architecture.md#proposed-folders), [where a plugin runs](../../../docs/architecture.md#where-a-plugin-runs)
 
@@ -19,13 +19,13 @@
 - [x] The import for Vue is separate, so a plugin server does not load Vue
 - [x] **The server accepts connections only from its own computer**, because clients are not approved until ticket 07. A page from another website cannot connect through the browser either
 - [x] The new dependencies are `vue`, `vite`, `@vitejs/plugin-vue` and `vue-tsc`. The type check covers Vue files
-- [ ] The owner has seen their own lamps on the page
+- [x] The owner has seen their own lamps on the page
 
 ## Comments
 
 Built 2026-12-23. The tests are `vue` and `connecting` in `packages/test-hub/test`, `server` in `apps/server/test`, `program` in `plugins/home-assistant/test` and `rooms` in `apps/web/test`.
 
-**What is left:** the owner looks at the page. Run `bun start` and open `http://localhost:4100`.
+The owner saw their own lamps on the page on 2026-12-23, and that they change when one is turned on.
 
 Both commands were also tried by hand in Edge with a made-up Home Assistant: lamps changed, appeared and disappeared on the page, an edit to the page was shown at once with `bun run dev`, and no process was left. With the real installation, `bun start` announced 35 lamps, and the token was not in the output.
 

@@ -127,6 +127,10 @@ _Avoid_: Registration, pairing, login
 A client that may approve other clients.
 _Avoid_: Superuser, root
 
+**Administrator code**:
+A code that approves a waiting client and makes it an administrator. It is made with a command on the computer where Framework1 runs, and works once.
+_Avoid_: Password, PIN, token
+
 **Admin plugin**:
 The plugin in which a user approves clients and withdraws approvals.
 _Avoid_: Management view

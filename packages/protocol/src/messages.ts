@@ -3,9 +3,22 @@ import type { ErrorData } from "./errors.ts";
 /** The versions of the protocol that this package knows. */
 export const protocolVersions: readonly number[] = [1];
 
+/** What a client says first. While it waits for approval, it says it again with the administrator code. */
+export interface Hello {
+  op: "hello";
+  protocol: readonly number[];
+  name: string;
+  description?: string;
+  /** Proves that the client is the one that was approved under its name. */
+  secret?: string;
+  /** Lets a user recognise the client while it waits for approval. It is not a secret. */
+  code?: string;
+  adminCode?: string;
+}
+
 /** `request` is a number chosen by the sender, which asks for a reply by including it. */
 export type ClientMessage =
-  | { op: "hello"; protocol: readonly number[]; name: string; description?: string; secret?: string }
+  | Hello
   | { op: "get"; request: number; address: string }
   | { op: "subscribe"; request: number; address: string }
   | { op: "unsubscribe"; address: string }
@@ -16,9 +29,10 @@ export type ClientMessage =
 
 export type Reply = { op: "reply"; request: number; data: unknown } | { op: "reply"; request: number; error: ErrorData };
 
-export type CloseReason = "no-common-version" | "invalid-hello";
+export type CloseReason = "no-common-version" | "invalid-hello" | "name-taken";
 
 export type HubMessage =
+  | { op: "waiting" }
   | { op: "welcome"; protocol: number; time: number }
   | Reply
   | { op: "subscribe"; request: number; address: string }

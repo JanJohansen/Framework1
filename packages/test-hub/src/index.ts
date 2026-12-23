@@ -1,6 +1,6 @@
-import { startHub, type SubscriptionCount } from "@f1/core";
+import { createAdministratorCode, startHub, type SubscriptionCount } from "@f1/core";
 import { createCoreDb } from "@f1/core-db";
-import { connect, type Client } from "@f1/sdk";
+import { connect, type Client, type ConnectOptions } from "@f1/sdk";
 
 export type { SubscriptionCount };
 
@@ -11,7 +11,10 @@ export type { SubscriptionCount };
 export interface TestHub {
   /** The address of the hub, for a test that sends messages of its own. */
   readonly url: string;
-  connect(name: string): Promise<Client>;
+  /** The options are those of `connect` in the SDK, such as the secret. */
+  connect(name: string, options?: Partial<ConnectOptions>): Promise<Client>;
+  /** Makes the code that approves a waiting client, as the command on the computer of the server does. */
+  createAdministratorCode(): Promise<string>;
   /** How many clients subscribe to the address, and whether the owner has been asked for it. */
   subscriptions(address: string): SubscriptionCount;
   /** The IDs of the index objects that exist, one for each query that somebody subscribes to. */
@@ -19,24 +22,33 @@ export interface TestHub {
   stop(): Promise<void>;
 }
 
-/** Starts the real hub and Core DB with everything in memory, and with every client approved. */
-export async function startTestHub(): Promise<TestHub> {
-  const coreDb = createCoreDb();
-  const hub = startHub({ coreDb, hostname: "127.0.0.1", port: 0 });
+export interface TestHubOptions {
+  /** `false` makes every client wait for approval, as in daily use. */
+  approveAll?: boolean;
+  /** The SQLite file with the saved data. A test hub that is started later with the same file continues from it. */
+  file?: string;
+}
+
+/** Starts the real hub and Core DB. Unless the options say otherwise, everything is in memory and every client is approved. */
+export async function startTestHub({ approveAll = true, file }: TestHubOptions = {}): Promise<TestHub> {
+  const coreDb = createCoreDb({ file });
+  const hub = startHub({ coreDb, port: 0, approveAll });
   const clients: Client[] = [];
 
   return {
     url: hub.url,
-    async connect(name) {
-      const client = await connect({ url: hub.url, name });
+    async connect(name, options) {
+      const client = await connect({ url: hub.url, name, ...options });
       clients.push(client);
       return client;
     },
+    createAdministratorCode: () => createAdministratorCode(coreDb),
     subscriptions: hub.subscriptions,
     queries: coreDb.openQueries,
     async stop() {
       for (const client of clients) client.close();
       await hub.stop();
+      await coreDb.close();
     },
   };
 }

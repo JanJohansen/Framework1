@@ -18,6 +18,7 @@ import {
   type ObjectChange,
   type Reply,
 } from "@f1/protocol";
+import { createClients } from "./clients.ts";
 import { isFromOwnPage } from "./origin.ts";
 import { createOwnerRequests } from "./owner-requests.ts";
 import { readMessage } from "./read-message.ts";
@@ -25,11 +26,14 @@ import { createSubscriptions } from "./subscriptions.ts";
 
 export interface HubOptions {
   coreDb: CoreDb;
-  hostname: string;
+  /** Whether other computers can connect, and not only programs on this one. */
+  isOpenToNetwork?: boolean;
   /** 0 picks a free port. */
   port: number;
   /** Answers requests that are not for a WebSocket, so that the web page can have the same address as the hub. */
   respond?(request: Request): Response | Promise<Response>;
+  /** Lets in every client under any name. Only for tests. */
+  approveAll?: boolean;
 }
 
 export interface SubscriptionCount {
@@ -40,14 +44,17 @@ export interface SubscriptionCount {
 }
 
 /**
- * The hub accepts connections from clients, carries their messages, and sends each change to those who
- * subscribe to it. Objects are kept by the Core DB it is given. `startHub` starts it, and `stop` closes
- * all connections.
+ * The hub accepts connections from clients that a user has approved, carries their messages, and sends
+ * each change to those who subscribe to it. Objects are kept by the Core DB it is given. `startHub` starts
+ * it, and `stop` closes all connections.
  */
 export interface Hub {
+  /** The address for programs on the same computer. */
   readonly url: string;
   /** Creates or replaces an object that F1 itself owns. */
   announce(id: string, data: object): Promise<void>;
+  /** Lets in an installed plugin with this name and secret. To be called at once, before a client can ask for the name. */
+  admitPlugin(name: string, secret: string): void;
   subscriptions(address: string): SubscriptionCount;
   stop(): Promise<void>;
 }
@@ -55,33 +62,47 @@ export interface Hub {
 interface Connection {
   /** The name of the client, once it has been welcomed. */
   name?: string;
+  /** The version of the protocol, once the client has said hello. */
+  protocol: number;
   refused: boolean;
 }
 
 type Socket = Bun.ServerWebSocket<Connection>;
 
-export function startHub({ coreDb, hostname, port, respond = expectWebSocket }: HubOptions): Hub {
+export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expectWebSocket, approveAll = false }: HubOptions): Hub {
   const subscriptions = createSubscriptions<Socket>();
   const ownerRequests = createOwnerRequests<Socket>({
     subscribe: (owner, request, address) => send(owner, { op: "subscribe", request, address }),
     unsubscribe: (owner, address) => send(owner, { op: "unsubscribe", address }),
   });
 
+  const clients = createClients<Socket>({
+    coreDb,
+    approveAll,
+    set: async (id, data) => applied(id, await coreDb.set({ id, data, from: frameworkName })),
+    patch: async (id, data) => applied(id, await coreDb.patch({ id, data, from: frameworkName })),
+    welcome(socket, name) {
+      socket.data.name = name;
+      send(socket, { op: "welcome", protocol: socket.data.protocol, time: Date.now() });
+    },
+  });
+
   // Messages from all clients are handled one at a time. A subscriber then never misses a change
   // that comes between reading the object and registering the subscription.
-  let work = Promise.resolve();
+  let work = clients.prepare();
+  let hasStopped = false;
   function inOrder(step: () => void | Promise<void>) {
     // A failure here must not stop the messages after it.
-    work = work.then(step).catch(console.error);
+    work = work.then(() => (hasStopped ? undefined : step())).catch(console.error);
   }
 
   const server = Bun.serve<Connection>({
-    hostname,
+    hostname: isOpenToNetwork ? "0.0.0.0" : "127.0.0.1",
     port,
     fetch(request, server) {
       if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return respond(request);
       if (!isFromOwnPage(request.headers)) return new Response("Only the page of Framework1 can connect", { status: 403 });
-      if (server.upgrade(request, { data: { refused: false } })) return;
+      if (server.upgrade(request, { data: { protocol: 0, refused: false } })) return;
       return expectWebSocket();
     },
     websocket: {
@@ -103,14 +124,16 @@ export function startHub({ coreDb, hostname, port, respond = expectWebSocket }: 
     }
     for (const message of Array.isArray(received) ? received : [received]) {
       if (socket.data.refused) return;
-      if (socket.data.name === undefined) greet(socket, message);
+      if (socket.data.name === undefined) await greet(socket, message);
       else await handle(socket, socket.data.name, message);
     }
   }
 
-  function greet(socket: Socket, received: unknown) {
+  /** Handles everything from a client that has not been welcomed. */
+  async function greet(socket: Socket, received: unknown) {
     try {
       const message = readMessage(received);
+      if (clients.isWaiting(socket)) return await receiveWhileWaiting(socket, message);
       if (message.op !== "hello") throw new F1Error("invalid", "A client must say hello first");
       const common = protocolVersions.filter((version) => message.protocol.includes(version));
       if (common.length === 0) {
@@ -118,12 +141,22 @@ export function startHub({ coreDb, hostname, port, respond = expectWebSocket }: 
         sendError(socket, received, new F1Error("invalid", versions));
         return refuse(socket, "no-common-version");
       }
-      socket.data.name = message.name;
-      send(socket, { op: "welcome", protocol: Math.max(...common), time: Date.now() });
+      socket.data.protocol = Math.max(...common);
+      await clients.greet(socket, message);
+      if (!clients.isWaiting(socket)) return;
+      send(socket, { op: "waiting" });
+      if (message.adminCode !== undefined) await clients.enterAdministratorCode(socket, message.adminCode);
     } catch (error) {
       sendError(socket, received, error);
-      refuse(socket, "invalid-hello");
+      if (clients.isWaiting(socket)) return;
+      refuse(socket, error instanceof F1Error && error.code === "not-allowed" ? "name-taken" : "invalid-hello");
     }
+  }
+
+  async function receiveWhileWaiting(socket: Socket, message: ClientMessage) {
+    if (message.op !== "hello") throw new F1Error("not-allowed", "The client can do nothing until a user has approved it");
+    if (message.adminCode === undefined) throw new F1Error("invalid", "The client is already waiting for approval");
+    await clients.enterAdministratorCode(socket, message.adminCode);
   }
 
   function refuse(socket: Socket, reason: CloseReason) {
@@ -250,6 +283,7 @@ export function startHub({ coreDb, hostname, port, respond = expectWebSocket }: 
 
   /** The connection has ended, so it neither owns nor needs anything. */
   async function removeClient(socket: Socket) {
+    await clients.leave(socket);
     await ownerRequests.ownerGone(socket);
     for (const id of subscriptions.removeAll(socket)) await reviewNeeds(id);
   }
@@ -283,12 +317,13 @@ export function startHub({ coreDb, hostname, port, respond = expectWebSocket }: 
   }
 
   return {
-    url: `ws://${server.hostname}:${server.port}`,
+    url: `ws://127.0.0.1:${server.port}`,
     announce(id, data) {
       const { promise, resolve, reject } = Promise.withResolvers<void>();
       inOrder(() => coreDb.set({ id, data, from: frameworkName }).then((changes) => applied(id, changes)).then(resolve, reject));
       return promise;
     },
+    admitPlugin: clients.admitPlugin,
     subscriptions(address) {
       const { id, path } = parseAddress(address);
       const output = outputIn(path);
@@ -300,6 +335,8 @@ export function startHub({ coreDb, hostname, port, respond = expectWebSocket }: 
     async stop() {
       await server.stop(true);
       await work;
+      // The Core DB may be closed from now on.
+      hasStopped = true;
     },
   };
 }

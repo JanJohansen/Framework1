@@ -1,1 +1,1 @@
-export { createCoreDb, type CoreDb } from "./core-db.ts";
+export { createCoreDb, type CoreDb, type CoreDbOptions } from "./core-db.ts";

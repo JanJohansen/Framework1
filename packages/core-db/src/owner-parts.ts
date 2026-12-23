@@ -1,6 +1,6 @@
-import { F1Error, isRecord, type PlainRecord } from "@f1/protocol";
+import { F1Error, frameworkName, isRecord, type PlainRecord } from "@f1/protocol";
 
-const notBuilt = ["persist", "inputs", "config", "userTags", "recording"];
+const notBuilt = ["inputs", "config", "userTags", "recording"];
 const outputFields = ["value", "ts", "onDemand"];
 const decidedByFramework = ["owner", "online"];
 
@@ -12,12 +12,15 @@ const ownerParts: Record<string, { isValid(value: unknown): boolean; form: strin
     isValid: (value) => value === null || (isRecord(value) && Object.values(value).every((texts) => texts === null || isTextList(texts))),
     form: "a list of texts for each tag",
   },
+  persist: { isValid: (value) => value === null || typeof value === "boolean", form: "true or false" },
   outputs: { isValid: isOutputs, form: "an object for each output, with a number as ts" },
 };
 
-export function refuseUnbuiltParts(data: unknown): void {
+/** Only F1 itself has persistent objects until a plugin is given what was saved for it. */
+export function refuseUnbuiltParts(data: unknown, from: string): void {
   if (!isRecord(data)) return;
-  const part = notBuilt.find((name) => Object.hasOwn(data, name));
+  const unbuilt = from === frameworkName ? notBuilt : [...notBuilt, "persist"];
+  const part = unbuilt.find((name) => Object.hasOwn(data, name));
   if (part) throw new F1Error("invalid", `"${part}" is not built yet`);
 }
 

@@ -47,6 +47,7 @@ Messages are JSON over WebSocket. Each one is an object with the operation in `o
 | --- | --- |
 | `no-common-version` | The client and the hub know no common version of the protocol |
 | `invalid-hello` | The first message was not a `hello` with the right form |
+| `name-taken` | Another client has the name, or the secret is not the one that was approved |
 | `replaced` | [Another connection](#several-connections-with-one-name) with the same name has taken over |
 
 - When a `hello` is refused, an `error` with a text for a person comes just before `close`.
@@ -91,21 +92,24 @@ A program reacts to `code`, and a person reads `message`.
 
 Every client must be approved by a user before it can do anything, from the first version:
 
-1. The first time, a client makes a long random secret and saves it. It connects with its name, a description, the secret and a short code, such as `482 913`. The hub answers `waiting`, and the connection stays open.
+1. The first time, a client makes a long random secret and saves it. It connects with its name, a description, the secret and a short code, such as `482 913`. The hub answers `waiting`, and the connection stays open. Anything else it sends is answered with `not-allowed`.
 2. It is shown as waiting in the admin plugin. The code is also shown in the browser or in the log of the device, so that the user can see that it is the right one.
 3. The user approves it, and the hub sends `welcome`. From then on, the name works only with that secret.
 4. The user can withdraw the approval at any time, for example for a lost phone.
 
 - **A plugin that is installed in F1 needs no approval**, because installing it is the approval. A plugin that runs somewhere else asks like any other client.
 - **Only an administrator can approve others.** Otherwise a small approved sensor could let in new clients.
-- **The first administrator** is made with a command on the computer where F1 runs. It prints a code that is entered in the waiting browser, works once and expires after 10 minutes. The same command is the way back in if the only administrator is lost or the admin plugin does not work.
+- **The first administrator** is made with a command on the computer where F1 runs. It prints a code that is entered in the waiting browser, works once and expires after 10 minutes. The command is `bun run administrator-code`. The same command is the way back in if the only administrator is lost or the admin plugin does not work.
+- **The administrator code is sent in a second `hello`** on the connection that waits, in `adminCode`. The answer is `welcome`, or an `error` with `not-allowed`, and the client then still waits. A code is worthless after 10 wrong attempts, from whatever client, so that it cannot be found by trying. Somebody on the home network can therefore spoil a code, but not get in.
+- **A client that waits is not saved.** If it disconnects, it is forgotten and its name is free. All connections with the same name and secret wait together and are approved together.
+- **The name of an installed plugin is reserved for it**, also while the plugin is not running.
 - **A client cannot have a name that F1 uses for its own objects:** `f1`, `type`, `value-type`, `client`, `plugin`, `policy` and `IDX`.
 - An approved client may do everything else, except act as the owner of someone else's objects. Finer permissions come later.
-- **A page from another website cannot connect.** A browser lets any website open a WebSocket to F1, but tells where the page came from. The hub lets in only the page that F1 serves itself, under a name of the computer that F1 runs on.
-- **Until clients are approved, the server accepts connections only from its own computer.**
+- **A page from another website cannot connect.** A browser lets any website open a WebSocket to F1, but tells where the page came from. The hub lets in only the page that F1 serves itself. Its address must be an IP address, `localhost`, or the name of the computer that F1 runs on, alone or with `.local`. The owner of a website can make any other name lead to F1.
+- **The server accepts connections from the home network.** Only the computer itself can use the page of `bun run dev`.
 - Encryption is optional, because it takes a large part of the memory of a small device. Without it, someone listening on the network could copy a secret.
 
-Each client is a persistent object, such as `client/kitchen-tablet`, with the type `client@1`. F1 owns it. It shows whether the client is waiting, whether it is an administrator and how many connections it has, and it has the calls `approve` and `withdraw`. The admin plugin therefore needs nothing special in the core. F1 saves only a hash of each secret.
+Each approved client is a persistent object, such as `client/kitchen-tablet`, with the type `client@1`. F1 owns it. It shows whether the client is waiting, whether it is an administrator and how many connections it has, and `code` while it waits. It has the calls `approve` and `withdraw`. The admin plugin therefore needs nothing special in the core. F1 saves only a hash of each secret.
 
 ### Several connections with one name
 

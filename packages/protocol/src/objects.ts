@@ -15,6 +15,8 @@ export interface LiveObject {
   tags?: Record<string, string[]>;
   owner: string;
   online: boolean;
+  /** Whether the object is saved, and exists again after a restart of F1. */
+  persist?: boolean;
   /** Ports that this object has in addition to those of its types. */
   definition?: Definition;
   outputs: Record<string, OutputState>;

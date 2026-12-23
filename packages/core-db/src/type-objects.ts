@@ -1,4 +1,4 @@
-import { applyPatch, F1Error, isRecord, isTypeName, prefixOf, type Definition, type LiveObject, type PlainRecord } from "@f1/protocol";
+import { applyPatch, F1Error, frameworkName, isRecord, isTypeName, prefixOf, type Definition, type LiveObject, type PlainRecord } from "@f1/protocol";
 import { isSameOutput, readDefinition, readValueTypeDefinition } from "./definitions.ts";
 
 /** The type that an object under each of these prefixes must have. */
@@ -26,10 +26,11 @@ export function readTypeObject(id: string, data: unknown, from: string, existing
   if (description !== undefined && typeof description !== "string") throw invalid(`"description" of "${id}" must be a text`);
   const definition = prefix === "type" ? readDefinition(id, data.definition ?? {}) : readValueTypeDefinition(id, data.definition);
   const typeObject = (text: string | undefined, defined: unknown): PlainRecord => {
-    return { type: data.type, definition: defined, ...(text !== undefined && { description: text }) };
+    return { type: data.type, persist: true, definition: defined, ...(text !== undefined && { description: text }) };
   };
 
-  const isOwnType = name.startsWith(`${from}.`);
+  // The types that F1 defines itself, such as `client@1`, follow the version of F1 that is running.
+  const isOwnType = from === frameworkName || name.startsWith(`${from}.`);
   if (!existing || isOwnType) return typeObject(description, definition);
   requireSameMeaning(id, existing.definition ?? {}, definition);
   return typeObject(existing.description ?? description, applyPatch(definition, existing.definition));

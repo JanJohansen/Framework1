@@ -18,6 +18,7 @@ import { splitOnDemand } from "./on-demand.ts";
 import { readOwnerParts, refuseUnbuiltParts } from "./owner-parts.ts";
 import { concernsQueries, createQueries } from "./queries.ts";
 import { withTimestamps } from "./timestamps.ts";
+import { openSavedData } from "./saved-data.ts";
 import { isTypeId, readTypeObject } from "./type-objects.ts";
 
 export interface Write {
@@ -27,8 +28,13 @@ export interface Write {
   from: string;
 }
 
+export interface CoreDbOptions {
+  /** The SQLite file with what survives a restart. It is made if it does not exist. Without it, nothing survives. */
+  file?: string;
+}
+
 /**
- * The live store of all objects. It is asynchronous and exchanges only plain data, so that it can be
+ * The live store of all objects. Persistent ones are saved before `set` and `patch` are finished. It is asynchronous and exchanges only plain data, so that it can be
  * moved to a process of its own. Failures are rejections with an `F1Error`.
  */
 export interface CoreDb {
@@ -49,11 +55,19 @@ export interface CoreDb {
   closeQuery(id: string): Promise<void>;
   /** The IDs of the index objects that exist. */
   openQueries(): Promise<string[]>;
+  /** What F1 keeps for itself under this name, or `undefined`. It is not part of any object, and no client can read it. */
+  getPrivate(name: string): Promise<unknown>;
+  /** Saved when it is finished. `null` removes it. Another program that has the same file open can read it at once. */
+  savePrivate(name: string, data: unknown): Promise<void>;
+  /** Nothing else can be called afterwards. */
+  close(): Promise<void>;
 }
 
-export function createCoreDb(): CoreDb {
-  const objects = new Map<string, LiveObject>();
+export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
+  const saved = openSavedData(file);
+  const objects = new Map(saved.objects().map((object) => [object.id, object]));
   const queries = createQueries(objects);
+  for (const object of objects.values()) queries.update(undefined, object);
 
   /**
    * Applies a checked patch, and returns only what it changed, also in index objects. On-demand values are
@@ -69,14 +83,21 @@ export function createCoreDb(): CoreDb {
       patch = { ...patch, outputs: split.stored };
     }
     const data = changedParts(current, patch) as ObjectChange["data"];
-    if (data === null) objects.delete(id);
-    else if (data !== undefined) objects.set(id, applyPatch(current, data) as LiveObject);
+    if (data !== undefined) replace(id, current, data === null ? undefined : (applyPatch(current, data) as LiveObject));
 
     const change: ObjectChange = { id };
     if (data !== undefined) change.data = data;
     if (Object.keys(onDemand).length > 0) change.onDemand = onDemand;
     const changes = change.data === undefined && change.onDemand === undefined ? [] : [change];
     return data !== undefined && concernsQueries(data) ? [...changes, ...queries.update(current, objects.get(id))] : changes;
+  }
+
+  /** Saves first, so that nobody sees a change that could not be saved. */
+  function replace(id: string, current: LiveObject | undefined, next: LiveObject | undefined) {
+    if (next?.persist) saved.saveObject(next);
+    else if (current?.persist) saved.removeObject(id);
+    if (next) objects.set(id, next);
+    else objects.delete(id);
   }
 
   function findType(name: string) {
@@ -119,13 +140,23 @@ export function createCoreDb(): CoreDb {
 
     openQueries: async () => queries.openIds(),
 
+    getPrivate: async (name) => saved.getPrivate(name),
+
+    async savePrivate(name, data) {
+      saved.savePrivate(name, data);
+    },
+
+    async close() {
+      saved.close();
+    },
+
     async describedOutputs(id) {
       const object = objects.get(id);
       return object ? describedOutputs(object, findType) : {};
     },
 
     async set({ id, data, from }) {
-      refuseUnbuiltParts(data);
+      refuseUnbuiltParts(data, from);
       if (isTypeId(id)) {
         const parts = readTypeObject(id, data, from, objects.get(id));
         return store(id, replacingPatch(objects.get(id), applyPatch(emptyObject(id, frameworkName), parts)) as PlainRecord);
@@ -138,7 +169,7 @@ export function createCoreDb(): CoreDb {
 
     async patch({ id, data, from }) {
       if (!objects.has(id)) throw new F1Error("not-found", `"${id}" does not exist`);
-      refuseUnbuiltParts(data);
+      refuseUnbuiltParts(data, from);
       requireOwner(id, from);
       return store(id, data === null ? null : withCheckedDefinition(id, readOwnerParts(id, data), objects.get(id)));
     },

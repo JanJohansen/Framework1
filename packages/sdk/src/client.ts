@@ -1,6 +1,6 @@
 import type { F1Error } from "@f1/protocol";
 import { completeSettings, type ClientSettings } from "./client-settings.ts";
-import { openConnection, type ErrorSource, type Request } from "./connection.ts";
+import { openConnection, type EnterAdministratorCode, type ErrorSource, type Request } from "./connection.ts";
 import { createDefinitionMessages } from "./definition-messages.ts";
 import { createOwnedObjects } from "./owned-objects.ts";
 import { idOfQuery, subscribeToQuery } from "./queries.ts";
@@ -10,16 +10,26 @@ import { createSubscriptions, type Subscription } from "./subscriptions.ts";
 /** The outermost scope, which lasts as long as the program. Closing it ends the connection. */
 export type Client = Scope;
 
+export interface ConnectOptions extends ClientSettings {
+  /**
+   * Called if the client is new and has to be approved. `code` is to be shown to the user, who then
+   * recognises the client. A page calls `enterAdministratorCode` with what the user enters. Without this
+   * function, the code is written to the console.
+   */
+  onWaiting?(code: string, enterAdministratorCode: EnterAdministratorCode): void;
+}
+
 /**
- * Connects to F1, and is finished when the client has been welcomed. Everything else is done with the
- * scope it returns. A plugin that F1 has started, and a page that F1 serves, need no options.
+ * Connects to F1, and is finished when the client has been approved and welcomed. Everything else is done
+ * with the scope it returns. A plugin that F1 has started, and a page that F1 serves, need no options.
  */
-export async function connect(options: Partial<ClientSettings> = {}): Promise<Client> {
-  const settings = completeSettings(options);
+export async function connect({ onWaiting = writeCode, ...given }: Partial<ConnectOptions> = {}): Promise<Client> {
+  const settings = completeSettings(given);
   const { name } = settings;
   const errorListeners = new Set<{ listener: ErrorListener }>();
   const owned = createOwnedObjects();
   const connection = await openConnection(settings, {
+    onWaiting: (enterAdministratorCode) => onWaiting(settings.code, enterAdministratorCode),
     onPatch: (id, data) => subscriptions.receivePatch(id, data),
     onEmit: (address, event) => subscriptions.receiveEvent(address, event),
     onSubscribe: owned.start,
@@ -96,4 +106,8 @@ export async function connect(options: Partial<ClientSettings> = {}): Promise<Cl
     },
     connection.close,
   );
+}
+
+function writeCode(code: string): void {
+  console.log(`Waiting to be approved in Framework1. The code is ${code}`);
 }

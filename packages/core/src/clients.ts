@@ -1,0 +1,149 @@
+import type { CoreDb } from "@f1/core-db";
+import { applyPatch, F1Error, queryId, type Hello, type LiveObject, type PlainRecord } from "@f1/protocol";
+import { useAdministratorCode } from "./administrator-code.ts";
+import { hashOf, isSameHash } from "./hashes.ts";
+
+export interface ClientsOptions<Connection> {
+  coreDb: CoreDb;
+  /** Lets in every client under any name, for tests. */
+  approveAll: boolean;
+  /** Creates or replaces an object that F1 owns, and tells those who subscribe to it. */
+  set(id: string, data: object): Promise<void>;
+  /** Changes an object that F1 owns, or removes it with `null`. */
+  patch(id: string, data: object | null): Promise<void>;
+  /** The client may do everything from now on. */
+  welcome(connection: Connection, name: string): void;
+}
+
+/**
+ * Decides who may use F1, and shows each client as an object, such as `client/kitchen-tablet`. The hub
+ * calls `greet` when a connection says hello and `leave` when it ends. A client that nobody has approved
+ * waits, until one of its connections enters the administrator code.
+ *
+ * An approval consists of the object, which says that the client is not waiting, and the hash of its
+ * secret, which the Core DB keeps as private data. One without the other is not an approval.
+ */
+export interface Clients<Connection> {
+  /** To be called once, before any client is greeted. */
+  prepare(): Promise<void>;
+  /** Installing a plugin is its approval. Nobody else can use its name. */
+  admitPlugin(name: string, secret: string): void;
+  /** Welcomes the client or lets it wait. Fails if it is refused. */
+  greet(connection: Connection, hello: Hello): Promise<void>;
+  isWaiting(connection: Connection): boolean;
+  /** Approves the client and makes it an administrator. Fails if the code is not valid. */
+  enterAdministratorCode(connection: Connection, code: string): Promise<void>;
+  leave(connection: Connection): Promise<void>;
+}
+
+interface ConnectedClient<Connection> {
+  name: string;
+  secretHash: string;
+  isWaiting: boolean;
+  connections: Set<Connection>;
+}
+
+const clientType = {
+  type: ["type@1"],
+  description: "A program or device that uses Framework1",
+  definition: {
+    outputs: {
+      waiting: { portType: "state", valueType: "boolean@1", description: "Whether the client waits for a user to approve it" },
+      administrator: { portType: "state", valueType: "boolean@1", description: "Whether the client may approve others" },
+      connections: { portType: "state", valueType: "number@1", description: "How many connections the client has now" },
+      code: { portType: "state", valueType: "string@1", description: "What the client shows while it waits, so that a user can recognise it" },
+    },
+  },
+};
+
+const newClient = {
+  type: ["client@1"],
+  outputs: { waiting: { value: false }, administrator: { value: false }, connections: { value: 0 } },
+};
+
+export function createClients<Connection>({ coreDb, approveAll, set, patch, welcome }: ClientsOptions<Connection>): Clients<Connection> {
+  const pluginHashes = new Map<string, string>();
+  const connected = new Map<string, ConnectedClient<Connection>>();
+  const clientOf = new Map<Connection, ConnectedClient<Connection>>();
+
+  /** In one step, so that nobody sees a new client that looks approved for a moment. */
+  async function describe(name: string, changes: PlainRecord) {
+    const id = `client/${name}`;
+    if ((await coreDb.get(id)) === undefined) await set(id, applyPatch(newClient, changes) as object);
+    else await patch(id, changes);
+  }
+
+  async function approvedHash(name: string): Promise<string | undefined> {
+    if (pluginHashes.has(name)) return pluginHashes.get(name);
+    const isApproved = (await coreDb.get(`client/${name}:outputs.waiting.value`)) === false;
+    return isApproved ? ((await coreDb.getPrivate(secretOf(name))) as string | undefined) : undefined;
+  }
+
+  return {
+    async prepare() {
+      await set("type/client@1", clientType);
+      // The numbers are from when F1 was last running.
+      for (const id of Object.keys((await coreDb.get(queryId({ type: "client@1" }))) as Record<string, LiveObject>)) {
+        await patch(id, { outputs: { connections: { value: 0 } } });
+      }
+    },
+
+    admitPlugin(name, secret) {
+      pluginHashes.set(name, hashOf(secret));
+    },
+
+    async greet(connection, { name, description, secret, code }) {
+      if (secret === undefined && !approveAll) throw new F1Error("invalid", "hello must have a secret");
+      const secretHash = hashOf(secret ?? "");
+      const approved = await approvedHash(name);
+      const known = approved ?? connected.get(name)?.secretHash;
+      if (!approveAll && known !== undefined && !isSameHash(known, secretHash)) {
+        throw new F1Error("not-allowed", `Another client is called "${name}", or this one has lost the secret it was approved with`);
+      }
+
+      const client = connected.getOrInsertComputed(name, () => {
+        return { name, secretHash, isWaiting: !approveAll && approved === undefined, connections: new Set() };
+      });
+      client.connections.add(connection);
+      clientOf.set(connection, client);
+      await describe(name, {
+        ...(description !== undefined && { description }),
+        outputs: {
+          connections: { value: client.connections.size },
+          ...(client.isWaiting && { waiting: { value: true }, ...(code !== undefined && { code: { value: code } }) }),
+        },
+      });
+      if (!client.isWaiting) welcome(connection, name);
+    },
+
+    isWaiting: (connection) => clientOf.get(connection)?.isWaiting ?? false,
+
+    async enterAdministratorCode(connection, code) {
+      const client = clientOf.get(connection)!;
+      if (!(await useAdministratorCode(coreDb, code))) {
+        throw new F1Error("not-allowed", "The administrator code is wrong, or it is too old or has been used");
+      }
+      // The object comes last, since it is what makes the approval valid.
+      await coreDb.savePrivate(secretOf(client.name), client.secretHash);
+      await describe(client.name, { persist: true, outputs: { waiting: { value: false }, administrator: { value: true }, code: null } });
+      client.isWaiting = false;
+      for (const waiting of client.connections) welcome(waiting, client.name);
+    },
+
+    async leave(connection) {
+      const client = clientOf.get(connection);
+      if (!client) return;
+      clientOf.delete(connection);
+      client.connections.delete(connection);
+      if (client.connections.size === 0) connected.delete(client.name);
+      // A client that gives up is forgotten, so that it does not keep its name from others.
+      if (client.isWaiting && client.connections.size === 0) await patch(`client/${client.name}`, null);
+      else await describe(client.name, { outputs: { connections: { value: client.connections.size } } });
+    },
+  };
+}
+
+/** The private data in the Core DB that holds the hash of the secret. */
+function secretOf(name: string): string {
+  return `secret/${name}`;
+}

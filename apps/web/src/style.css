@@ -59,3 +59,36 @@ li {
   flex-basis: 100%;
   font-size: 0.9rem;
 }
+
+.waiting .code {
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+
+.waiting form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.waiting label {
+  flex-basis: 100%;
+}
+
+.waiting input {
+  flex: 1;
+  font: inherit;
+  min-width: 0;
+  padding: 0.5rem;
+  text-transform: uppercase;
+}
+
+.waiting input::placeholder {
+  text-transform: none;
+}
+
+.waiting button {
+  font: inherit;
+  padding: 0.5rem 1rem;
+}

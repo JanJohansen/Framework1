@@ -67,6 +67,7 @@ test("a type becomes an object owned by F1 the first time an object uses it", as
     description: "A heat pump from Acme",
     owner: "f1",
     online: true,
+    persist: true,
     definition: {
       outputs: {
         power: { portType: "state", valueType: { type: "number@1", unit: "W" }, description: "Power used right now" },

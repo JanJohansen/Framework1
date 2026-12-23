@@ -2,6 +2,7 @@
  * Starts all of F1. `--development` serves the page with Vite, which updates it while it is edited.
  * Otherwise the finished page is served, after it has been built if its source code has changed.
  */
+import { usualDataFolder } from "./data-folder.ts";
 import { installedPlugins } from "./installed-plugins.ts";
 import { startServer } from "./server.ts";
 
@@ -20,14 +21,15 @@ for (const signal of ["SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"] as const) {
 
 async function startForDailyUse(): Promise<() => Promise<void>> {
   const { buildPageIfNeeded } = await import("@f1/web");
-  const server = await startServer({ port, plugins: installedPlugins, pageFolder: await buildPageIfNeeded() });
+  const server = await startServer({ port, plugins: installedPlugins, dataFolder: usualDataFolder, pageFolder: await buildPageIfNeeded() });
   console.log(`Framework1 is running. Open ${server.address}`);
+  if (server.networkAddresses.length > 0) console.log(`On other devices in the home: ${server.networkAddresses.join(" or ")}`);
   return server.stop;
 }
 
 async function startForDevelopment(): Promise<() => Promise<void>> {
   const { startDevelopmentPage } = await import("@f1/web");
-  const server = await startServer({ port, plugins: installedPlugins });
+  const server = await startServer({ port, plugins: installedPlugins, dataFolder: usualDataFolder });
   const page = await startDevelopmentPage(server.hubUrl);
   console.log(`Framework1 is running for development. Open ${page.address}`);
   return async () => {

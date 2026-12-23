@@ -45,7 +45,7 @@ test("a query finds objects by ID, type, tag, owner, and online or offline", asy
   expect(await find({ id: "hue/outlet" })).toEqual(["hue/outlet"]);
   expect(await find({ tags: { room: "kitchen" } })).toEqual(["hue/ceiling", "hue/outlet"]);
   expect(await find({ owner: "sonos" })).toEqual(["sonos/speaker"]);
-  expect(await find({ online: true })).toHaveLength(4);
+  expect(await find({ online: true, owner: ["hue", "sonos"] })).toHaveLength(4);
   expect(await find({ online: false })).toEqual([]);
   expect(await find({ owner: "nobody" })).toEqual([]);
 });
@@ -226,15 +226,16 @@ test("identical queries share one index object, whatever order they are written 
 test("other queries do not find index objects", async () => {
   await announceHome();
   await browser.subscribe({ type: "light@1" }).ready;
-  expect(await find({ online: true })).toHaveLength(4);
   expect(await find({ type: "index" })).toEqual([]);
-  expect(await find({ owner: "f1" })).toEqual([]);
+  for (const query of [{ online: true }, { owner: "f1" }]) {
+    expect((await find(query)).filter((id) => id.startsWith("IDX/"))).toEqual([]);
+  }
 });
 
 test("types can be found like everything else", async () => {
   hue.announce("reading", { type: [light, switchable] });
   await settle(hue);
-  expect(await find({ type: "type@1" })).toEqual(["type/light@1", "type/switchable@1"]);
+  expect(await find({ type: "type@1" })).toEqual(["type/client@1", "type/light@1", "type/switchable@1"]);
 });
 
 test("values with special characters work in a query", async () => {

@@ -21,12 +21,12 @@ const f1 = await connect();
 ```
 
 - **A plugin that F1 has started needs no arguments.** F1 gives the process its address, name and secret, in the environment variables `F1_ADDRESS`, `F1_NAME` and `F1_SECRET`.
-- **A page needs none either.** The address is where the page came from. The first time, it makes a name such as `browser-7f3a` and a secret, and the browser keeps both.
+- **A page needs none either.** The address is where the page came from. The first time, it makes a name such as `browser-7f3a` and a secret, and the browser keeps both. They belong to the address, so a browser that opens the page as both `localhost` and `192.168.1.20` is two clients.
 - Any other program gives `{ url, name, description, secret }`. What is left out is filled in as above, if possible.
-- `connect` is finished when F1 has approved the client. Until then, `onWaiting: (code, enterAdministratorCode) => ...` gives the code to show to the user. A page calls the second argument with the [administrator code](protocol.md#who-may-connect) when the user has entered it.
+- `connect` is finished when F1 has approved the client. Until then, `onWaiting: (code, enterAdministratorCode) => ...` gives the code to show to the user. A page calls the second argument with the [administrator code](protocol.md#who-may-connect) when the user has entered it. It returns a promise that fails with `not-allowed` if the code is not valid, and the user can then try another. Without `onWaiting`, the code is written to the console.
 - **If the connection is lost, the SDK connects again**, announces the objects and renews the subscriptions. The author does nothing. `f1.connection` is `connecting`, `waiting` or `connected`, and `f1.onConnection` tells about changes.
 
-- If F1 refuses the client or cannot be reached, `connect` fails with an `F1Error`. The code is `offline` when there is no contact, and `invalid` when the client or the address is refused.
+- If F1 refuses the client or cannot be reached, `connect` fails with an `F1Error`. The code is `offline` when there is no contact, `not-allowed` when [another client has the name](protocol.md#who-may-connect), and `invalid` when the client or the address is refused for another reason.
 - `f1.close()` ends the connection.
 
 ## Defining types
@@ -238,7 +238,8 @@ await hub.stop();
 - It is a package of its own, so that the SDK does not depend on the core. A plugin has it only as a development dependency.
 - The tests of the protocol, the hub, the Core DB and the SDK are in `packages/test-hub/test`, because only this package may use all of them.
 - Clients connect over a real WebSocket on the same computer, so the protocol is tested too.
-- `startTestHub` takes options: without automatic approval, with the saved data of an earlier test hub, and with shorter times, so that a test does not wait 30 seconds for a client that hangs.
+- `startTestHub` takes options: `approveAll: false` makes clients wait for approval, and `file` is a SQLite file with the saved data, which a later test hub can continue from. Shorter times come with [ticket 08](../.scratch/first-working-slice/issues/08-lost-connections.md), so that a test does not wait 30 seconds for a client that hangs.
+- `hub.connect` takes the options of `connect` as its second argument, and `hub.createAdministratorCode()` makes a code as the command does.
 - `hub.url` is the address, for a test that connects in its own way.
 - `hub.subscriptions(address)` gives `{ clients, ownerAsked }`: how many clients subscribe to exactly that address, where each connection counts as one, and whether the owner has been asked for the output. This is what the [log example](architecture.md#subscriptions-and-fan-out) checks.
 

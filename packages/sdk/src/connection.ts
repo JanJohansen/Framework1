@@ -44,7 +44,12 @@ export interface ErrorSource {
   address: string | undefined;
 }
 
+/** Sends the administrator code. Fails if it is not valid, and another one can then be entered. */
+export type EnterAdministratorCode = (administratorCode: string) => Promise<void>;
+
 export interface ConnectionEvents {
+  /** The client is new, and nothing else happens until a user has approved it. */
+  onWaiting(enterAdministratorCode: EnterAdministratorCode): void;
   onPatch(id: string, data: unknown): void;
   onEmit(address: string, event: OutputEvent): void;
   /** The hub needs an output of an object that this client owns. Returns the data for the reply. */
@@ -56,13 +61,15 @@ export interface ConnectionEvents {
   onEnd(): void;
 }
 
-/** Finished when the hub has welcomed the client. */
-export async function openConnection({ url, ...client }: ClientSettings, events: ConnectionEvents): Promise<Connection> {
+/** Finished when the hub has welcomed the client. `code` is what the user recognises it by until then. */
+export async function openConnection({ url, ...client }: ClientSettings & { code: string }, events: ConnectionEvents): Promise<Connection> {
   const socket = openSocket(url);
   const welcomed = Promise.withResolvers<Connection>();
   const requests = new Map<number, ReplyHandler>();
   let lastRequest = 0;
   let isWelcomed = false;
+  /** The administrator codes that the hub has not answered yet. */
+  let enteredCodes: PromiseWithResolvers<void>[] = [];
   let outbox: (() => void)[] = [];
 
   function whenCodeHasFinished(step: () => void) {
@@ -107,13 +114,24 @@ export async function openConnection({ url, ...client }: ClientSettings, events:
     },
   };
 
-  socket.onopen = () => atOnce.send({ op: "hello", protocol: protocolVersions, ...client });
+  const hello = { op: "hello", protocol: protocolVersions, ...client } as const;
+  const enterAdministratorCode: EnterAdministratorCode = async (adminCode) => {
+    if (isWelcomed) return;
+    if (socket.readyState !== WebSocket.OPEN) throw connectionEnded();
+    const entered = Promise.withResolvers<void>();
+    enteredCodes.push(entered);
+    atOnce.send({ ...hello, adminCode });
+    return entered.promise;
+  };
+
+  socket.onopen = () => atOnce.send(hello);
   socket.onmessage = (event) => {
     const received = JSON.parse(event.data) as HubMessage | HubMessage[];
     for (const message of Array.isArray(received) ? received : [received]) receive(message);
   };
   socket.onclose = () => {
     welcomed.reject(new F1Error("offline", `Could not connect to ${url}`));
+    for (const entered of enteredCodes) entered.reject(connectionEnded());
     for (const handler of requests.values()) handler.reject(connectionEnded());
     requests.clear();
     events.onEnd();
@@ -121,8 +139,12 @@ export async function openConnection({ url, ...client }: ClientSettings, events:
 
   function receive(message: HubMessage) {
     switch (message.op) {
+      case "waiting":
+        return events.onWaiting(enterAdministratorCode);
       case "welcome":
         isWelcomed = true;
+        for (const entered of enteredCodes) entered.resolve();
+        enteredCodes = [];
         return welcomed.resolve(connection);
       case "reply": {
         const handler = requests.get(message.request);
@@ -141,6 +163,9 @@ export async function openConnection({ url, ...client }: ClientSettings, events:
       case "error": {
         const { about, address } = message;
         const error = toF1Error(message.error);
+        // The hub answers the codes in the order they were entered.
+        const entered = enteredCodes.shift();
+        if (entered) return entered.reject(error);
         if (!isWelcomed) return welcomed.reject(error);
         return events.onError(error, { about, address });
       }

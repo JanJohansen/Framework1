@@ -1,4 +1,4 @@
-import { F1Error, isRecord, isReservedName, outputIn, parseAddress, type ClientMessage } from "@f1/protocol";
+import { F1Error, isRecord, isReservedName, outputIn, parseAddress, type ClientMessage, type Hello } from "@f1/protocol";
 
 const notBuilt = ["call", "open"];
 
@@ -32,7 +32,7 @@ export function readMessage(message: unknown): ClientMessage {
   }
 }
 
-function readHello({ protocol, name }: Record<string, unknown>): ClientMessage {
+function readHello({ protocol, name, ...others }: Record<string, unknown>): ClientMessage {
   if (!Array.isArray(protocol) || !protocol.every((version) => typeof version === "number")) {
     throw invalid("hello must have a list of protocol versions");
   }
@@ -40,7 +40,14 @@ function readHello({ protocol, name }: Record<string, unknown>): ClientMessage {
     throw invalid("hello must have a name without slashes and colons");
   }
   if (isReservedName(name)) throw invalid(`The name "${name}" is used by Framework1 itself`);
-  return { op: "hello", protocol, name };
+  const hello: Hello = { op: "hello", protocol, name };
+  for (const field of ["description", "secret", "code", "adminCode"] as const) {
+    const text = others[field];
+    if (text === undefined) continue;
+    if (typeof text !== "string") throw invalid(`"${field}" in hello must be a text`);
+    hello[field] = text;
+  }
+  return hello;
 }
 
 function readEmit(address: string, request: number | undefined, { data, ts, age }: Record<string, unknown>): ClientMessage {

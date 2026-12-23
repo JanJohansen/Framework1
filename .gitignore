@@ -1,6 +1,9 @@
 node_modules/
 dist/
 
+# What F1 has saved, such as approved clients
+/data/
+
 # Secrets
 .env
 .env.*

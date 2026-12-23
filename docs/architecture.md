@@ -563,7 +563,7 @@ The function `defineType` is only an example. Before anything is published for o
 
 Each step ends with something agreed or something that runs.
 
-**Current step: 3.** Steps 1 and 2 are finished, and the [Core DB design](core-db.md) is approved. The next session starts with the protocol, using [Subscriptions and fan-out](#subscriptions-and-fan-out), [Network protocol](#network-protocol) and the open questions for step 3. Investigations [6 and 7](investigations.md) are needed before the protocol is agreed.
+**Current step: 3.** Steps 1 and 2 are finished, and the [Core DB design](core-db.md) is approved. The next session starts with the protocol, using [Subscriptions and fan-out](#subscriptions-and-fan-out), [Network protocol](#network-protocol) and the open questions for step 3. Investigations [6 and 7](investigations.md) are finished: see [plugin processes and messages](research/plugin-processes-and-messages.md) and [small devices](research/small-devices.md).
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
 2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, on-demand values, configuration and history. Result: a design document.

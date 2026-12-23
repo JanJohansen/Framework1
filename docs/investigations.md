@@ -11,8 +11,8 @@ When one is finished, its answer is recorded where it belongs (the architecture 
 | 3 | Styling: how do plugins share a common look without their styles affecting each other? | Deciding what the framework SDK contains | Prototype, together with 1 | Not started |
 | 4 | Indexes and live queries: which design finds the affected queries fast enough, with 1,000 and with 100,000 objects? | Core DB design is agreed | Prototype with measurements | Done, [the design is chosen by measurement](research/core-db-performance.md) |
 | 5 | SQLite: how many changes per second can be saved and recorded without delaying live updates? | Core DB design is agreed | Prototype with measurements | Done, [history needs its own thread](research/core-db-performance.md#saving). Remaining: compaction, and a slow disk |
-| 6 | Plugin processes: how much memory and start-up time does each one cost, and how is a crashed one restarted? | Protocol design is agreed | Prototype with measurements | Not started |
-| 7 | Small devices: can an ESP32 handle the protocol as planned, with JSON over WebSocket? | Protocol design is agreed | Research | Not started |
+| 6 | Plugin processes: how much memory and start-up time does each one cost, and how is a crashed one restarted? | Protocol design is agreed | Prototype with measurements | Done, [processes are affordable, but a plugin that hangs is not noticed by itself](research/plugin-processes-and-messages.md). Remaining: Linux, and a slower computer |
+| 7 | Small devices: can an ESP32 handle the protocol as planned, with JSON over WebSocket? | Protocol design is agreed | Research | Done, [yes, with small messages](research/small-devices.md). Remaining: a trial on a real device |
 | 8 | Node code: how is one faulty node prevented from stopping other flows? | Flow engine design is agreed | Research, then prototype | Not started |
 | 9 | Home Assistant: how do its entities, devices and areas map to objects, types, ports and tags, and how are changes received? | First working slice | Research, then a trial against the real server, reading only | Not started |
 

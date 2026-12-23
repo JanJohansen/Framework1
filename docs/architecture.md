@@ -90,7 +90,7 @@ Points for that discussion:
 
 - Configuration is set by a user and must survive a restart, while state is published by the owner. The Core DB therefore has to store it permanently and hand it to the owner when the owner connects.
 - A type should describe its configuration fields just as it describes ports, so the generic property editor can show them.
-- When a field is enabled as an input and linked, there are two values: the stored one and the incoming one. See [question 3](#open-questions).
+- When a field is enabled as an input and linked, there are two values: the stored one and the incoming one. See [question 4](#open-questions).
 - The term for a single field is not settled. "Property" is a candidate, as the project owner uses that word for TypeScript objects.
 
 ## Types
@@ -198,7 +198,7 @@ The exact format is settled together with the object model.
 **Proposed.**
 
 - **A saved object exists before its owner does.** After a server restart it is present but offline until its owner connects.
-- **What a user has set must not disappear silently.** A user can tag or configure an object that is not marked. Either that is saved anyway, or the object becomes persistent at that moment. See [question 4](#open-questions).
+- **What a user has set must not disappear silently.** A user can tag or configure an object that is not marked. Either that is saved anyway, or the object becomes persistent at that moment. See [question 5](#open-questions).
 - **History is saved in SQLite too, but in a separate file**, because it grows far larger and is written far more often.
 
 ### Searchable state
@@ -391,7 +391,18 @@ A plugin that others can build on therefore publishes a small **plugin SDK** nex
 </NodeTemplate>
 ```
 
-**A node can replace as much as it wants.** The template of the flow editor has default content for everything: heading, inputs, outputs, body and footer. A plugin can replace one of them, or everything, and show only one big button or one large text instead. It then decides itself where to place the ports that should still be visible, since a link needs a port to attach to. This has been tried and works.
+**From the project owner. A node decides for each slot what happens to it:**
+
+| The plugin | Result | Example |
+| --- | --- | --- |
+| Leaves the slot out | The default of the flow editor is shown | Only `body` is filled, with a button. Heading, inputs and outputs stay, and the button is below them |
+| Fills the slot | The content of the plugin is shown | A heading with an icon |
+| Fills the slot with nothing | The part is removed | An empty `title` gives a node without a heading |
+| Fills the slot `node`, which is around all the others | Everything is replaced | Only one big button, or one large text |
+
+A node that removes or replaces its inputs and outputs decides itself where to place the ports that should still be visible, since a link needs a port to attach to.
+
+All of this has been tried and works. The third row needs help from the SDK: a plain Vue slot that is filled with nothing shows its default again. The framework SDK therefore contains a small component for the parts of a template, which every template must use.
 
 What follows from this ([ADR 0003](adr/0003-plugins-extend-ui-with-vue-slots.md)):
 
@@ -435,6 +446,15 @@ The source code of a plugin is the same in both ways, so a plugin can be moved f
 - The manifest says what the plugin needs: the protocol version, the templates it uses, and the version of Vue it was built with. F1 checks this before it starts the plugin, and says clearly what is wrong if something does not fit.
 - Installing, updating or removing a plugin starts or stops only that plugin server. Open pages can load the UI of a new plugin at once. After an update, an open page keeps the old UI until it is reloaded, so it should tell the user.
 
+**Proposed by the project owner, not yet agreed: F1 compiles the UI of a plugin when it is installed.** The plugin then contains the source code of its UI instead of a built version, and F1 builds it with its own version of Vue. This has been [tried and works](research/slots-across-plugins.md#compiling-at-installation).
+
+- The compiler and the running Vue always have the same version, which removes the case that Vue makes no promises about.
+- A plugin can no longer bring its own Vue by mistake, because F1 controls the build.
+- When F1 gets a new version of Vue, it builds all plugins again. It can also do this as a test before the upgrade, and list the plugins that would fail.
+- A plugin that needs something newer than the Vue in F1 is refused at installation, with the reason.
+
+It does not solve everything. A new major version of Vue can still require changes in a plugin's source code. A library that is already compiled is not compiled again. F1 must contain the build tools, and everyone who installs a plugin can read its source code.
+
 **Proposed.** Libraries used in the UI are built into the plugin's UI. Libraries used by the plugin server are installed in the plugin's own folder. Some npm packages contain code for one operating system only, so installing must happen on the computer where the plugin runs.
 
 What must stay stable for this to work is therefore small: the protocol, the framework SDK, and the names and versions of types and templates.
@@ -472,7 +492,7 @@ What the drawings show:
 - **An input with a tip on its left side accepts events.** That is every call input and a normal state input.
 - **An empty port is an outline, and a linked port is filled.**
 - **While a link is drawn**, the inputs that can accept it light up, and the others are dimmed.
-- **A "combining" state input** has no tip and does not accept events. What it does is not yet described. See [question 2](#open-questions).
+- **A "combining" state input** has no tip and does not accept events. What it does is not yet described. See [question 3](#open-questions).
 
 ## User interface
 
@@ -607,17 +627,18 @@ Questions for step 2 come first in the next session. The others wait for their s
 
 | # | Question | Blocks step | Suggested answer |
 | --- | --- | --- | --- |
-| 1 | What does the framework SDK contain? | 3 | A discussion of its own, after the Core DB and the investigation of [Vue versions](investigations.md#1-vue-versions-across-plugins). |
-| 2 | What is a combining state input, and how many links can an input have? | 3 | A normal state input has one link from a state. A combining input has several and joins their values by a rule, such as "any is on". |
-| 3 | What happens to the stored value when a configuration field is enabled as an input and linked? | 2 | The incoming value applies while linked. The stored value is kept and returns afterwards. |
-| 4 | What does `persist: true` save, and who sets it? | 2 | The object record, user's tags, configuration and latest states. The type sets it, and a user can change it for each object. |
-| 5 | Who decides what is recorded, and with which policy? | 2 | The type suggests, the user decides for each object. |
-| 6 | May a single recording be kept longer than the overall settings allow? | 2 | Only if a user exempts it explicitly. |
-| 7 | May trusted plugins run inside the server process? | 2 | Yes, with the same API. |
-| 8 | When is an offline object removed? | 2 | When its owner withdraws it or a user deletes it. |
-| 9 | Who may connect, and what may they do? | 3 | Start on a trusted network with a token per client. Design permissions before any wider use. |
-| 10 | Will there be more than one server? | 3 | One for now. |
-| 11 | Do flow edits take effect immediately or on an explicit deploy? | 6 | Explicit deploy. |
-| 12 | Can calls and streams be recorded too? | None | Decide after states and events work. |
-| 13 | Can two clients exchange stream data directly? | None | Decide when the server becomes a bottleneck. |
-| 14 | Which shared object types should exist, such as one for everything that can be switched? | None | Decide when there are concrete examples. |
+| 1 | Does F1 [compile the UI of a plugin](#developing-and-deploying-plugins-separately) when it is installed? | Now | Yes, as the only way, so that all plugins work alike. |
+| 2 | What does the framework SDK contain? | 3 | A discussion of its own, after the Core DB and the investigation of [Vue versions](investigations.md#1-vue-versions-across-plugins). |
+| 3 | What is a combining state input, and how many links can an input have? | 3 | A normal state input has one link from a state. A combining input has several and joins their values by a rule, such as "any is on". |
+| 4 | What happens to the stored value when a configuration field is enabled as an input and linked? | 2 | The incoming value applies while linked. The stored value is kept and returns afterwards. |
+| 5 | What does `persist: true` save, and who sets it? | 2 | The object record, user's tags, configuration and latest states. The type sets it, and a user can change it for each object. |
+| 6 | Who decides what is recorded, and with which policy? | 2 | The type suggests, the user decides for each object. |
+| 7 | May a single recording be kept longer than the overall settings allow? | 2 | Only if a user exempts it explicitly. |
+| 8 | May trusted plugins run inside the server process? | 2 | Yes, with the same API. |
+| 9 | When is an offline object removed? | 2 | When its owner withdraws it or a user deletes it. |
+| 10 | Who may connect, and what may they do? | 3 | Start on a trusted network with a token per client. Design permissions before any wider use. |
+| 11 | Will there be more than one server? | 3 | One for now. |
+| 12 | Do flow edits take effect immediately or on an explicit deploy? | 6 | Explicit deploy. |
+| 13 | Can calls and streams be recorded too? | None | Decide after states and events work. |
+| 14 | Can two clients exchange stream data directly? | None | Decide when the server becomes a bottleneck. |
+| 15 | Which shared object types should exist, such as one for everything that can be switched? | None | Decide when there are concrete examples. |

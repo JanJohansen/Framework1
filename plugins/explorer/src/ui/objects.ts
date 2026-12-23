@@ -14,7 +14,10 @@ export interface ObjectRow {
   types: string[];
   /** The title of the plugin that owns the object, or else the owner itself, such as a browser. */
   owner: string;
+  /** The name of the owner, which is what the filter for owners chooses by. */
+  ownerId: string;
   online: boolean;
+  tags: Record<string, string[]>;
 }
 
 const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
@@ -26,6 +29,6 @@ const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "
 export function listOf(objects: Record<string, ListedObject>): ObjectRow[] {
   const ownerTitle = (owner: string) => objects[`plugin/${owner}`]?.name ?? owner;
   return Object.values(objects)
-    .map(({ id, name, type, owner, online }): ObjectRow => ({ id, name: name ?? id, types: type, owner: ownerTitle(owner), online }))
+    .map(({ id, name, type, owner, online, tags }): ObjectRow => ({ id, name: name ?? id, types: type, owner: ownerTitle(owner), ownerId: owner, online, tags: tags ?? {} }))
     .sort((first, second) => compare(first.name, second.name) || compare(first.id, second.id));
 }

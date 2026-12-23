@@ -1,6 +1,10 @@
-import { computed, ref } from "vue";
+import { ref, shallowRef, onScopeDispose } from "vue";
 import { useF1 } from "@f1/sdk/vue";
-import { listOf } from "./objects.ts";
+import { listOf, type ObjectRow } from "./objects.ts";
+import { throttle } from "./throttle.ts";
+
+/** How long the list waits for more objects to arrive before it is made again. */
+const refreshWait = 100;
 
 /**
  * Every object that exists, whether it is online or not, as rows of the table. The subscription lasts as long as the
@@ -11,5 +15,10 @@ export function useObjects() {
   const objects = useF1().subscribe({ online: [true, false] });
   const isLoaded = ref(false);
   objects.ready.then(() => (isLoaded.value = true));
-  return { rows: computed(() => listOf(objects.data)), isLoaded };
+  const rows = shallowRef<ObjectRow[]>(listOf(objects.data));
+  // Thousands of objects can arrive one by one when the page opens. The list is sorted once for each batch of them, not for each.
+  const refresh = throttle(() => (rows.value = listOf(objects.data)), refreshWait);
+  objects.onChange(refresh.request);
+  onScopeDispose(refresh.cancel);
+  return { rows, isLoaded };
 }

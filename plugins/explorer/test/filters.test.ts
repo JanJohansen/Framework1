@@ -1,0 +1,108 @@
+import { expect, test } from "bun:test";
+import { filterRows, groupsOf, type Query } from "../src/ui/filters.ts";
+import { listOf, type ListedObject, type ObjectRow } from "../src/ui/objects.ts";
+
+/** An object with the given values. The owner "hue" is a plugin, whose object is called "Hue", so its owner is shown as that. */
+function object(id: string, data: Partial<ListedObject> = {}): [string, ListedObject] {
+  return [id, { id, type: ["light@1"], owner: "hue", online: true, ...data }];
+}
+
+const rowsOf = (...objects: [string, ListedObject][]): ObjectRow[] => listOf({ ...Object.fromEntries(objects), "plugin/hue": { id: "plugin/hue", type: ["plugin@1"], owner: "f1", online: true, name: "Hue" } });
+
+const none: Query = { selection: {}, search: "" };
+const namesOf = (rows: ObjectRow[]) => rows.map(({ name }) => name);
+
+/** The values of a group, as the left panel shows them: label, and how many objects there would be with it. */
+function valuesOf(rows: ObjectRow[], query: Query, title: string) {
+  const group = groupsOf(rows, query).find((group) => group.title === title);
+  return group?.values.map(({ label, count }) => [label, count]);
+}
+
+const home = rowsOf(
+  object("hue/reading", { name: "Reading lamp", type: ["light@1", "lamp@1"], tags: { room: ["living room"] } }),
+  object("hue/ceiling", { name: "Ceiling", type: ["light@1"], tags: { room: ["kitchen", "hall"], floor: ["1"] } }),
+  object("hue/outlet", { name: "Outlet", type: ["outlet@1"], tags: { room: ["kitchen"] } }),
+  object("sonos/speaker", { name: "Speaker", type: ["speaker@1"], owner: "sonos", tags: { room: ["living room"] } }),
+);
+
+test("there is a group for the owner, one for the type and one for each tag with few values", () => {
+  expect(groupsOf(home, none).map(({ title }) => title)).toEqual(["Owner", "Type", "floor", "room"]);
+});
+
+test("a tag with a different value for nearly every object gets no group, and the Explorer knows no names of tags", () => {
+  const devices = Array.from({ length: 30 }, (_, number) => object(`hue/entity-${number}`, { name: `Entity ${number}`, tags: { device: [`device-${number}`], room: ["hall"] } }));
+  const titles = groupsOf(rowsOf(...devices), none).map(({ title }) => title);
+  expect(titles).toEqual(["Owner", "Type", "room"]);
+});
+
+test("a tag with more than 50 values gets no group, even when they are shared", () => {
+  const shelves = Array.from({ length: 120 }, (_, number) => object(`hue/book-${number}`, { name: `Book ${number}`, tags: { shelf: [`shelf ${number % 60}`] } }));
+  expect(groupsOf(rowsOf(...shelves), none).map(({ title }) => title)).toEqual(["Owner", "Type"]);
+});
+
+test("the number beside a value is how many objects there would be with it, given the other groups and the search", () => {
+  expect(valuesOf(home, none, "room")).toEqual([
+    ["hall", 1],
+    ["kitchen", 2],
+    ["living room", 2],
+  ]);
+  expect(valuesOf(home, { selection: { type: ["light@1"] }, search: "" }, "room")).toEqual([
+    ["hall", 1],
+    ["kitchen", 1],
+    ["living room", 1],
+  ]);
+  expect(valuesOf(home, { selection: {}, search: "speaker" }, "room")).toEqual([["living room", 1]]);
+});
+
+test("a value that gives nothing is hidden, except one that is chosen", () => {
+  // The plugin itself is an object too, and is owned by F1, which has nothing with the hall.
+  expect(valuesOf(home, { selection: { "tag:room": ["hall"] }, search: "" }, "Owner")).toEqual([["Hue", 1]]);
+  expect(valuesOf(home, { selection: { "tag:room": ["hall"] }, search: "outlet" }, "room")).toEqual([
+    ["hall", 0],
+    ["kitchen", 1],
+  ]);
+});
+
+test("values in a group are alternatives, and groups must all fit", () => {
+  expect(namesOf(filterRows(home, { selection: { "tag:room": ["kitchen", "hall"] }, search: "" }))).toEqual(["Ceiling", "Outlet"]);
+  expect(namesOf(filterRows(home, { selection: { "tag:room": ["kitchen"], type: ["light@1"] }, search: "" }))).toEqual(["Ceiling"]);
+  expect(namesOf(filterRows(home, { selection: { "tag:room": ["living room"], owner: ["sonos"] }, search: "" }))).toEqual(["Speaker"]);
+  expect(namesOf(filterRows(home, { selection: { "tag:room": ["living room"], owner: ["sonos"], type: ["light@1"] }, search: "" }))).toEqual([]);
+});
+
+test("the search needs every word to be found somewhere, in any order, and matches in the name come first", () => {
+  expect(namesOf(filterRows(home, { selection: {}, search: "light kitchen" }))).toEqual(["Ceiling"]);
+  expect(namesOf(filterRows(home, { selection: {}, search: "kitchen ceiling" }))).toEqual(["Ceiling"]);
+  expect(namesOf(filterRows(home, { selection: {}, search: "kitchen" }))).toEqual(["Ceiling", "Outlet"]);
+  expect(namesOf(filterRows(home, { selection: {}, search: "living" }))).toEqual(["Reading lamp", "Speaker"]);
+  // The room of the outlet and of the ceiling is the kitchen, but only the name of the ceiling says so.
+  const named = rowsOf(object("hue/a", { name: "Kitchen light" }), object("hue/b", { name: "Hall light", tags: { room: ["kitchen"] } }), object("hue/c", { name: "Kitchen fan" }));
+  expect(namesOf(filterRows(named, { selection: {}, search: "kitchen" }))).toEqual(["Kitchen fan", "Kitchen light", "Hall light"]);
+});
+
+test("the search looks in the name, ID, types, tags and owner, without regard to capitals", () => {
+  expect(namesOf(filterRows(home, { selection: {}, search: "HUE/CEILING" }))).toEqual(["Ceiling"]);
+  expect(namesOf(filterRows(home, { selection: {}, search: "lamp@1" }))).toEqual(["Reading lamp"]);
+  expect(namesOf(filterRows(home, { selection: {}, search: "hall" }))).toEqual(["Ceiling"]);
+  expect(namesOf(filterRows(home, { selection: {}, search: "hue" }))).toEqual(["Hue", "Ceiling", "Outlet", "Reading lamp"]);
+  expect(namesOf(filterRows(home, { selection: {}, search: "sonos" }))).toEqual(["Speaker"]);
+});
+
+test("with nothing chosen and nothing searched, every object is shown", () => {
+  expect(filterRows(home, none)).toHaveLength(5);
+});
+
+test("filters and search work together", () => {
+  expect(namesOf(filterRows(home, { selection: { "tag:room": ["kitchen"] }, search: "light" }))).toEqual(["Ceiling"]);
+});
+
+test("a large home is filtered and counted quickly", () => {
+  const many = rowsOf(
+    ...Array.from({ length: 3000 }, (_, number) => object(`hue/lamp-${number}`, { name: `Lamp ${number}`, type: [number % 2 ? "light@1" : "outlet@1"], tags: { room: [`room ${number % 30}`], floor: [`${number % 4}`] } })),
+  );
+  const started = performance.now();
+  const shown = filterRows(many, { selection: { "tag:room": ["room 3", "room 4"], "tag:floor": ["1"] }, search: "lamp 1" });
+  groupsOf(many, { selection: { type: ["light@1"] }, search: "lamp" });
+  expect(performance.now() - started).toBeLessThan(100);
+  expect(shown.length).toBeGreaterThan(0);
+});

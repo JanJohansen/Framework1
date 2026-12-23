@@ -1,0 +1,170 @@
+import type { ObjectRow } from "./objects.ts";
+
+/**
+ * What the user has chosen in the left panel and typed in the search. Values in one group are alternatives, so an object
+ * needs one of them, and the groups must all fit. The keys of `selection` are `owner`, `type`, or `tag:` and the name of a tag,
+ * so that a tag called `type` cannot be mistaken for the type of an object.
+ */
+export interface Query {
+  readonly selection: Readonly<Record<string, readonly string[]>>;
+  readonly search: string;
+}
+
+/** One value that the left panel shows, with how many objects there would be with it. */
+export interface FilterValue {
+  readonly value: string;
+  readonly label: string;
+  readonly count: number;
+  readonly isChosen: boolean;
+}
+
+/** A group of the left panel: the owner, the type, or one tag. */
+export interface FilterGroup {
+  readonly key: string;
+  readonly title: string;
+  readonly values: FilterValue[];
+}
+
+/** A tag gets a group only when it has at most this many values, since a group with more would be as long as the table. */
+const maximumValues = 50;
+/** Up to this many values are always few enough, even when most objects have their own. */
+const fewValues = 10;
+
+const ownerKey = "owner";
+const typeKey = "type";
+const tagPrefix = "tag:";
+
+const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+/**
+ * What the filters know of a list of rows: the groups there are, the values of each row in each group, and the text that the
+ * search looks in. It is made once for each list, since typing a search asks for it again and again.
+ */
+interface Index {
+  /** The groups that exist, in the order they are shown, and their titles. */
+  readonly keys: string[];
+  readonly titles: Map<string, string>;
+  /** The values of each row in each group, by the key of the group. */
+  readonly valuesOf: Map<string, string[]>[];
+  /** The name of the owner, by its ID. */
+  readonly ownerTitles: Map<string, string>;
+  /** For each row, the lower-case text that the search looks in, and the lower-case name that matches in the name come first. */
+  readonly searchable: string[];
+  readonly names: string[];
+}
+
+const indexes = new WeakMap<readonly ObjectRow[], Index>();
+
+/**
+ * Groups for the owner, the type, and each tag that has few values, in that order and with the tags sorted by name. A tag
+ * with a different value for nearly every object gets none, such as the ID of a device. The Explorer knows no names of tags.
+ */
+export function groupsOf(rows: readonly ObjectRow[], query: Query): FilterGroup[] {
+  const index = indexOf(rows);
+  const words = wordsOf(query.search);
+  const searched = rows.map((_, number) => matchesSearch(index, number, words));
+
+  return index.keys.map((key): FilterGroup => {
+    // The counts leave out the group itself, so that choosing one value shows what the others would give.
+    const counts = new Map<string, number>();
+    const domain = new Set<string>();
+    rows.forEach((_, number) => {
+      const values = index.valuesOf[number]!.get(key) ?? [];
+      for (const value of values) domain.add(value);
+      if (!searched[number] || !fits(index.valuesOf[number]!, query.selection, key)) return;
+      for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+    });
+    const chosen = new Set(query.selection[key] ?? []);
+    const values = [...domain]
+      .map((value): FilterValue => ({ value, label: key === ownerKey ? (index.ownerTitles.get(value) ?? value) : value, count: counts.get(value) ?? 0, isChosen: chosen.has(value) }))
+      .filter(({ count, isChosen }) => count > 0 || isChosen)
+      .sort((first, second) => compare(first.label, second.label));
+    return { key, title: index.titles.get(key)!, values };
+  });
+}
+
+/**
+ * The rows that match the query: each chosen group must fit, and every word of the search must be found. Matches in the name
+ * come first, and the rest keeps the order of the rows, which is by name.
+ */
+export function filterRows(rows: readonly ObjectRow[], query: Query): ObjectRow[] {
+  const index = indexOf(rows);
+  const words = wordsOf(query.search);
+  const matching: number[] = [];
+  rows.forEach((_, number) => {
+    if (matchesSearch(index, number, words) && fits(index.valuesOf[number]!, query.selection)) matching.push(number);
+  });
+  const inName = (number: number) => words.every((word) => index.names[number]!.includes(word));
+  return [...matching.filter(inName), ...matching.filter((number) => !inName(number))].map((number) => rows[number]!);
+}
+
+/** Whether a row has one of the chosen values in every group, except `skipped` one. A group with nothing chosen fits everything. */
+function fits(valuesOf: Map<string, string[]>, selection: Query["selection"], skipped?: string): boolean {
+  for (const [key, chosen] of Object.entries(selection)) {
+    if (key === skipped || chosen.length === 0) continue;
+    const values = valuesOf.get(key);
+    if (!values || !chosen.some((value) => values.includes(value))) return false;
+  }
+  return true;
+}
+
+/** The index of a list of rows, made once for each list, which is a new array each time the rows change. */
+function indexOf(rows: readonly ObjectRow[]): Index {
+  const known = indexes.get(rows);
+  if (known) return known;
+  const tags = tagStatistics(rows);
+  const groupedTags = [...tags].filter(([, { values, holders }]) => isGrouped(values.size, holders)).map(([name]) => name).sort(compare);
+  const titles = new Map<string, string>([
+    [ownerKey, "Owner"],
+    [typeKey, "Type"],
+    ...groupedTags.map((name): [string, string] => [tagPrefix + name, name]),
+  ]);
+  const valuesOf = rows.map((row) => {
+    const values = new Map<string, string[]>([
+      [ownerKey, [row.ownerId]],
+      [typeKey, row.types],
+    ]);
+    for (const name of groupedTags) if (row.tags[name]) values.set(tagPrefix + name, row.tags[name]);
+    return values;
+  });
+  const index: Index = {
+    keys: [...titles.keys()],
+    titles,
+    valuesOf,
+    ownerTitles: new Map(rows.map(({ ownerId, owner }) => [ownerId, owner])),
+    searchable: rows.map((row) => [row.name, row.id, row.owner, row.ownerId, ...row.types, ...Object.values(row.tags).flat()].join("\n").toLowerCase()),
+    names: rows.map(({ name }) => name.toLowerCase()),
+  };
+  indexes.set(rows, index);
+  return index;
+}
+
+/** For each tag: its values, and how many objects have it. */
+function tagStatistics(rows: readonly ObjectRow[]): Map<string, { values: Set<string>; holders: number }> {
+  const statistics = new Map<string, { values: Set<string>; holders: number }>();
+  for (const { tags } of rows) {
+    for (const [name, values] of Object.entries(tags)) {
+      if (values.length === 0) continue;
+      const entry = statistics.get(name) ?? { values: new Set<string>(), holders: 0 };
+      entry.holders++;
+      for (const value of values) entry.values.add(value);
+      statistics.set(name, entry);
+    }
+  }
+  return statistics;
+}
+
+/** Whether a tag with this many different values, on this many objects, is worth a group. */
+function isGrouped(distinct: number, holders: number): boolean {
+  return distinct <= maximumValues && (distinct <= fewValues || distinct * 2 <= holders);
+}
+
+/** The words of the search, in lower case. Any order will do. */
+function wordsOf(search: string): string[] {
+  return search.trim().toLowerCase().split(/\s+/).filter((word) => word !== "");
+}
+
+/** Whether every word of the search is found in the texts that the search looks in. */
+function matchesSearch(index: Index, number: number, words: readonly string[]): boolean {
+  return words.every((word) => index.searchable[number]!.includes(word));
+}

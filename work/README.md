@@ -23,7 +23,7 @@ In progress. The [spec](5.2-explorer/spec.md) and the tickets are approved.
 | Ticket | Status |
 | --- | --- |
 | 01 [Everything in one table](5.2-explorer/tickets/01-everything-in-one-table.md) | Done |
-| 02 [Filters and search](5.2-explorer/tickets/02-filters-and-search.md) | Not started |
+| 02 [Filters and search](5.2-explorer/tickets/02-filters-and-search.md) | Done |
 | 03 [The selected object](5.2-explorer/tickets/03-the-selected-object.md) | Not started |
 | 04 [Following events and on-demand values](5.2-explorer/tickets/04-following.md) | Not started |
 | 05 [Links between objects](5.2-explorer/tickets/05-links-between-objects.md) | Not started |

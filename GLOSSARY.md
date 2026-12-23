@@ -25,7 +25,11 @@ _Avoid_: Saved object, permanent object
 
 **Live query**:
 A description of which live objects someone wants to know about. It gives the matches now, and then every change to them, until it is cancelled.
-_Avoid_: Search, filter, index object
+_Avoid_: Search, filter
+
+**Index object**:
+An object that holds the matches of a live query, with one property for each match. It exists only while someone uses it.
+_Avoid_: Result set, list
 
 **Node**:
 The appearance of a live object in a flow. One object can be a node in several flows, or in none.
@@ -52,6 +56,10 @@ _Avoid_: Variable, attribute
 **Event**:
 A port type for something that happens at a moment. It can carry data but has no current value. A tape deck has for example the events started, paused and stopped.
 _Avoid_: Message, signal, trigger
+
+**On-demand value**:
+The value of a state that is sent only while someone subscribes to it, because it changes very often. The producer of the object decides this.
+_Avoid_: Fast value, lazy value
 
 **Call**:
 A request made to a live object, which can return a result. As a port, it is an input: something others can ask the object to do.

@@ -19,14 +19,15 @@ Three goals drive the design:
 - TypeScript everywhere, in one monorepo.
 - Bun on the backend, Vue on the frontend.
 - A small core that loads nearly everything else as plugins, and never depends on one.
-- The Core DB, a live key-object store with indexing, is itself a plugin.
+- The Core DB, a live key-object store with indexing, is a fixed part of F1 with an interface of its own. It is not a plugin.
 - The Core DB is designed in detail before anything is built on top of it.
-- The Core DB and the clients hold as few values as possible: only the latest value of each state they handle a subscription for.
-- A type can mark a state as searchable. The Core DB always holds and indexes the latest value of such a state ([ADR 0001](adr/0001-core-db-holds-few-values.md)).
+- Clients hold only the latest value of each state they subscribe to.
+- The value of a state is always sent to the server, unless the owner marks it `onDemand: true` because it changes very often ([ADR 0001](adr/0001-values-are-sent-unless-on-demand.md)).
 - Objects marked `persist: true` are saved in SQLite by the Core DB. The provider of the object sets the mark, not the user.
 - What a user has set is saved before the user gets a confirmation. A crash may lose up to a minute of everything else.
-- A query filters on ID, type, tag, owner, online or offline, and searchable states. It returns object records, not values.
-- The Core DB normally runs inside the server process, but can be moved to its own process without changing its API.
+- A query filters on ID, type, tag, owner, online or offline, and the values of states. It returns basic information about objects, not values.
+- Changes are made with patches. Object types, value types and indexes are objects themselves.
+- The Core DB normally runs inside the server process, but can be moved to its own process without changing its interface.
 - The Core DB can record the history of selected states and events. Configurable policies decide how recordings are compacted and deleted as they age.
 - A subscription can ask for history, by time or by number of entries.
 - Type names contain a version, and a plugin's own types start with its name: `hue.lamp@1`.
@@ -46,7 +47,7 @@ Three goals drive the design:
 | Client library   |<-->|   hub: message routing    |<-->| Client library   |
 |   one sub per    |    |        and fan-out        |    |   owns objects,  |
 |   output         |    |                           |    |   sends only if  |
-+------------------+    | Core DB (plugin)          |    |   subscribed     |
++------------------+    | Core DB                   |    |   subscribed     |
                         |   objects, types, indexes |    +------------------+
                         |   history                 |
                         +---------------------------+
@@ -104,10 +105,11 @@ Points for that discussion:
 
 **Proposed.**
 
-- **A type describes ports.** Announcements stay small because an object names its types and does not repeat their definitions.
+- **From the project owner: a type is an object too.** `lamp@1` is an object with the type `type@1`, and a lamp refers to it by name. No separate operation is needed to register a type, and the Explorer can show them all. The ports are under `definition`, since the type itself has no ports. Type objects are persistent, so that a lamp can be understood while its plugin is offline.
+- **A type describes ports.**
 - **An object may add its own ports.** A script needs this, since every script can have different ones.
 - **`type` is an ordered list, not a hierarchy.** An object with `["device@1", "lamp@1"]` has the ports of both. The order matters only for the UI (see [User interface](#user-interface)).
-- **Definitions are readable at runtime.** The generic property editor and the flow editor need to know the form of each value, which TypeScript types alone cannot tell them. Send JSON Schema over the network and derive the TypeScript types from the same source.
+- **Definitions are readable at runtime.** The generic property editor and the flow editor need to know the form of each value, which TypeScript types alone cannot tell them. See [Value types](#value-types).
 
 ## Ports
 
@@ -160,45 +162,80 @@ An object that receives something cannot tell, and need not know, whether an eve
 
 ### Value types
 
-**From the project owner.** A value type has a `type` that gives its name and version, just like an object type. The framework defines the standard ones, such as number, boolean, string, date and time. Plugins can add their own.
+**From the project owner.** A value type has a `type` that gives its name and version, just like an object type. The framework defines the standard ones, and plugins can add their own. A value type can have options, such as a range for a number, a list of choices for an enum, and a default value. Objects and ports have an optional description, which the UI shows. It should be filled in whenever possible.
+
+Every port type needs value types: a state has one for its value, an event for its data, a stream for its content, and a call has one for its arguments and one for its result. Two ports can be linked when their value types match.
+
+**Proposed, being discussed.** `valueType` is a name, or a name with options:
 
 ```ts
-{ type: "climate.temperature@1", base: "number@1", unit: "°C" }
+outputs: {
+  on: { portType: "state", valueType: "boolean@1", description: "Whether the lamp gives light" },
+  brightness: { portType: "state", valueType: { type: "number@1", min: 0, max: 100, unit: "%" } },
+  mode: { portType: "state", valueType: { type: "enum@1", choices: [{ value: "auto", name: "Automatic" }, { value: "manual", name: "Manual" }] } },
+}
 ```
 
-The exact format is settled together with the object model.
+| Value type | Options |
+| --- | --- |
+| `boolean@1` | |
+| `number@1` | `min`, `max`, `step`, `unit` |
+| `string@1` | `maxLength`, `multiline` |
+| `enum@1` | `choices`, each with a value, and optionally a name and a description |
+| `date@1`, `time@1`, `date-time@1` | `min`, `max` |
+| `duration@1` | `min`, `max` |
+| `list@1` | `items`, `maxItems` |
+| `record@1` | `fields`, each with a value type of its own |
+| `bytes@1` | `format`, such as `audio/pcm`. For streams |
+| `any@1` | For scripts and debugging |
 
-**Proposed.** Every port type needs value types: a state has one for its value, an event for its data, a stream for its content, and a call has one for its arguments and one for its result. Two ports can be linked when their value types match.
+- **A default value is allowed for configuration, inputs and arguments, but not for outputs.** An output with a default would look like a real measurement.
+- **Values from others are checked:** inputs, configuration and arguments. Outputs are checked only during development.
+- **The format is our own instead of JSON Schema**, which was the earlier proposal. JSON Schema has no units and no names for choices, and it can be generated from this format if another tool needs it.
+
+A plugin gives a value type a name of its own when it is used in many places: `climate.temperature@1`, based on `number@1` with the unit °C.
+
+### Base types
+
+**Proposed, being discussed.** Every object can have these fields, whatever its type: `id`, `type`, `name`, `description`, `tags`, `userTags`, `owner`, `online`, `persist`, `config`, `inputs`, `outputs`, `calls` and `callOuts`.
+
+F1 itself defines only the types that it needs to work:
+
+| Type | Represents |
+| --- | --- |
+| `type@1` | An object type |
+| `value-type@1` | A value type |
+| `index@1` | An index object |
+| `client@1` | A connected program or device, with its version and computer. F1 itself is one of them |
+| `plugin@1` | An installed plugin: its configuration, whether it is running, and calls to start and stop it |
 
 ## Core DB
 
-**From the project owner.** A live key-object store with indexing that collects node data.
+**From the project owner.** A live key-object store with indexing that collects node data. It is a fixed part of F1 in `packages/core-db`, because F1 must start it before any plugin and nothing works without it. It can be separated later if there is a reason.
 
-**Proposed split with the core.** The core handles connections, message routing and fan-out. The Core DB stores objects and types, and answers queries.
-
-**Proposed contents.**
+The core handles connections, message routing and fan-out. The Core DB stores objects and types, and answers queries.
 
 | Data | Kept in the Core DB? | Survives a server restart? |
 | --- | --- | --- |
-| Object records: ID, types, owner's tags | Yes | With `persist: true`. Otherwise owners announce them again |
-| Type definitions | Yes | No need, plugins register them again |
-| User's tags, configuration, flows | Yes | Yes, see [Persistence](#persistence) |
-| Latest value of a [searchable state](#searchable-state) | Yes | No need, owners send it again |
-| Latest value of any other state | No, the hub holds it while someone subscribes | No |
+| Objects: ID, types, owner's tags, ports | Yes | If persistent. Otherwise owners announce them again |
+| Types | Yes | Yes, as persistent objects |
+| User's tags and configuration | Yes, stored separately but shown on the object | Yes, for every object |
+| Latest value of a state | Yes | If the object is persistent |
+| Latest value of an on-demand state | No, the hub holds it while someone subscribes | No |
 | [History](#history) of a recorded state or event | Yes, up to a limit | Yes |
 | Stream data | No | No |
 
-**Indexes.** ID, type, tag, owner, and searchable state.
+The value of an offline object is kept but marked as possibly outdated.
 
 **From the project owner. What a query can express:**
 
-- It can filter on ID, type, tag, owner, online or offline, and searchable states.
+- It can filter on ID, type, tag, owner, online or offline, and the values of states.
 - All conditions must be true, but each condition can list several values, such as "room is kitchen or living room". A tag has an array of strings, just like the types, and any string in it can match.
 - General "or", "not", sorting and comparing numbers are left out. The client sorts the results itself. Comparing numbers, such as "battery below 20", can be added later as one more kind of condition without changing existing queries.
 
 **Live queries.** "All objects of type `lamp` in the living room" is something a client subscribes to. It receives the current matches, then changes as objects appear, change or disappear. Identical queries share one subscription, like outputs do.
 
-**From the project owner. A query delivers object records only:** ID, types, tags, owner and whether the object is online. Values are subscribed to separately, and the client library can do that for all matches in one message. Whether some values should come without being asked for is [being discussed](#interface).
+**From the project owner. A query delivers basic information about each object:** ID, types, name, tags, user's tags, owner and whether it is online. Ports, values, configuration and descriptions are subscribed to separately, and the client library can do that for all matches in one message.
 
 **From the project owner. When an owner disconnects**, its objects are marked offline.
 
@@ -207,41 +244,66 @@ The exact format is settled together with the object model.
 
 ### Interface
 
-**From the project owner.**
+**From the project owner.** The same operations for every client. The client does not see whether the hub or the Core DB answers.
 
-- `get` reads once, and `subscribe` delivers what is there now and then every change.
-- Changes are made with `patch`: the ID of an object and only what needs to change. A property is removed by setting it to `null`.
-- Events are sent with `emit`. Calls need an operation too.
-- An earlier experiment is worth building on: an index is an object of its own, named after what it finds. It has one property for each match, named after the ID of the match. In Vue, the browser could then subscribe to each match and put the data in its place, which gave one neat tree.
-
-**Proposed, being discussed.** The same operations for every client. The client does not see whether the hub or the Core DB answers.
-
-| Operation | What it does | Cost grows with |
-| --- | --- | --- |
-| `get` | Reads an object or a query once | One object: nothing. A query: the number of objects that meet its rarest condition |
-| `subscribe` | The same, and then every change until cancelled | As `get` |
-| `set` | Creates or replaces an object. Only for the owner | The queries registered under something the object has |
-| `patch` | Changes parts of an existing object | The same for what queries can find. Otherwise only the number of subscribers |
-| `delete` | Removes an object | As `set` |
-| `emit` | Sends an event. Only for the owner | The number of subscribers |
-| `call` | Asks an object to do something, and returns the result | Nothing |
+| Operation | What it does |
+| --- | --- |
+| `get` | Reads an object or an index once |
+| `subscribe` | The same, and then every change until cancelled |
+| `patch` | Creates or changes an object. Contains only what changes, and `null` removes |
+| `emit` | Sends an event |
+| `call` | Asks an object to do something, and returns the result |
 
 - **`emit` is not a patch.** Patches may be combined into the latest value when a receiver is slow. Two presses of a doorbell must stay two.
+- **`emit` is for the owner, and for a developer** who wants to test. The event says who sent it.
 - **`call` covers call-outs too.** When an object uses its own call-out, the hub follows the link to the call at the other end.
 - **A patch replaces a whole array**, and `null` can never be a value.
-- **A patch to an object that does not exist is an error**, so that a misspelled ID does not create a new object.
 
-**Proposed. The part of the object decides who may change it and what happens:**
+**From the project owner. The part of the object decides who may change it and what happens:**
 
 | Part | Changed by | What happens |
 | --- | --- | --- |
-| `type`, `tags`, ports | The owner | Stored. Queries are updated |
-| `outputs.on.value` | The owner | Stored, and sent to subscribers |
-| `inputs.on.value` | Anyone | Passed on to the owner, who decides. An error if the owner is offline |
-| `config` | Users | Saved before the reply, then passed on to the owner |
-| `userTags` | Users | Saved before the reply. Queries search both `tags` and `userTags` |
+| `type`, `tags`, `outputs` | The owner | Stored, and sent to subscribers |
+| `inputs` | Anyone | Passed on to the owner, who decides |
+| `config`, `userTags` | Users | Saved before the reply. Kept when the owner announces the object again. Queries search both `tags` and `userTags` |
 
-When an owner starts again and uses `set`, only its own parts are replaced. What users have set is kept.
+General rules for access are a later discussion.
+
+**From the project owner. Indexes are objects.** Each open query is an index object with a name made from its conditions, such as `IDX:type=lamp@1`. It has one property for each match, named after the ID and containing the basic information.
+
+- A new match is a patch that adds a property, and a lost match sets it to `null`. Objects and queries therefore use the same messages.
+- Identical queries get the same name, and share a subscription.
+- An index object exists only while it is used, and is not found by other queries.
+- `IDX:?` lists all index objects that exist, for the Explorer and for debugging.
+- Programmers write `{ type: "lamp@1" }`, and the client library makes the name.
+
+**Proposed, being discussed.**
+
+- **No separate operations to replace or delete.** Patching a whole object to `null` removes it. When an owner starts again, it announces an object with `patch(id, object, { replace: true })`, which replaces the owner's parts in one step. Two steps, first `null` and then the new object, would show the lamp disappearing for everyone.
+- **A request can arrive before the owner.** If someone sets an input while the owner is offline, or before the object exists, the request waits for up to five minutes and is delivered when the owner announces the object. Until then the Explorer shows an object that is waiting for its owner. A call to an offline object is still an error.
+- **The ID decides the owner.** `hue/lamp-3` belongs to the client named `hue`, and `hue.lamp@1` to the plugin `hue`. Types without a prefix belong to F1. A client name can be used by one client at a time, except that a plugin in development takes the place of the installed one.
+- **An address is an ID, `#` and a path:** `hue/lamp-3#outputs.on`. A dot alone would be ambiguous, since IDs such as `hue.lamp@1` contain dots. On an index object, the path applies to every match: `IDX:type=lamp@1#outputs.on`.
+- **`IDX:type=?` and `IDX:tags.room=?`** list the values that exist, such as all rooms.
+- **Only values of type boolean and enum can be searched.** An index of exact temperatures or texts costs memory and is of little use. Any other query on a value is refused with a clear error.
+- **A type is removed when nobody needs it:** its plugin is not installed, and no object or other type uses it. This is checked at start and when a plugin is updated or removed, not when F1 closes, since a crash would skip it.
+
+#### How the cost grows
+
+With hash-based indexes. Nothing depends directly on the total number of objects.
+
+| Operation | Cost | Where |
+| --- | --- | --- |
+| `get` an object | O(d) | d: depth of the path |
+| `get` or `subscribe` to a query | O(c) | c: objects that meet the rarest condition. If someone has it open already, only the number of matches |
+| `patch` a value that cannot be searched | O(d + s) | s: subscribers |
+| `patch` something that can be searched | O(t + q + s) | t: types, tags and searchable values of the object. q: queries registered under them |
+| Create or remove an object | O(t + q + s) | |
+| `emit` | O(s) | |
+| `call` | O(1) | |
+| An owner goes offline | O(n × (t + q)) | n: objects of that owner |
+| Read history | O(log h + r) | h: entries saved. r: entries returned |
+
+The index needs memory for every searchable value of every object, O(objects × t). The worst cases are a query whose rarest condition is still common, such as all lamps, and many different queries registered under the same condition. The [measurements](research/core-db-performance.md) agree: a change took no longer with 100,000 objects than with 1,000.
 
 ### Persistence
 
@@ -252,33 +314,24 @@ When an owner starts again and uses `set`, only its own parts are replaced. What
 - Devices from Home Assistant are normally not persistent, because the plugin announces them again after a restart.
 - What a user has set must not be lost, so it is saved before the user gets a confirmation. For everything else, a crash may lose up to a minute.
 
-The two are told apart by the operation, not by marking data: users and owners [use different operations](#interface).
-
-**Proposed.**
+The two are told apart by [the part of the object](#interface) that is changed.
 
 - **A saved object exists before its owner does.** After a server restart it is present but offline until its owner connects.
-- **What a user sets on an object is saved by ID, whether or not the object is persistent.** A lamp from Home Assistant is then not recreated by the Core DB, but gets its user's tags back as soon as it is announced. See [question 4](#open-questions).
+- **What a user sets on an object is saved by ID, whether or not the object is persistent.** A lamp from Home Assistant is then not recreated by the Core DB, but gets its user's tags back as soon as it is announced.
 - **History is saved in SQLite too, but in a separate file**, because it grows far larger and is written far more often.
 
-### Searchable state
+### On-demand values
 
-**From the project owner.** A query such as "all lamps that are on" should work, even though most values are not stored. A type therefore marks a state as searchable in its definition, with `searchable: true`. Events are not affected, because they have no current value.
+**From the project owner.** The producer of an object decides. Normally it always sends the value of a state, and the Core DB holds the latest one. If a value changes very often, the producer marks the state `onDemand: true`, and it is sent only while someone subscribes ([ADR 0001](adr/0001-values-are-sent-unless-on-demand.md)). Events have no value and are always on demand.
 
 ```ts
 outputs: {
-  on: { portType: "state", valueType: "boolean@1", searchable: true },
-  power: { portType: "state", valueType: "number@1" },
+  on: { value: false },
+  power: { onDemand: true },
 }
 ```
 
-The exact format is settled together with the object model.
-
-**Proposed.** The Core DB subscribes to a searchable output on every object of the type, keeps the latest value and indexes it.
-
-- **The cost is low**, because only changes are sent. A lamp switched ten times a day costs ten small messages.
-- **Mistakes are visible.** The author of a type cannot always foresee how often a value will change. The hub counts updates per output, so the architecture view can point out a searchable state that changes too often.
-- **Querying a state that is not searchable is refused** with a clear error. Later, the Core DB could answer such a query by subscribing to that output on all matching objects for as long as the query is open. Queries would be written the same way.
-- **The value of an offline object is kept** but marked as possibly outdated.
+A producer cannot always foresee how often a value will change. The hub counts updates per output, so the architecture view can point out a state that should be marked.
 
 ### History
 
@@ -338,7 +391,7 @@ A temperature sent once a minute then takes about 53,000 entries over five years
 | --- | --- |
 | Objects | 100,000 |
 | Different open queries | 1,000 |
-| Changes to objects and searchable states | 10,000 per second |
+| Changes to objects and searchable values | 10,000 per second |
 | Answering a new query with up to 1,000 matches | Within 10 ms |
 | From a change to the affected queries | Within 10 ms |
 
@@ -408,14 +461,11 @@ All of it is optional, and more can be added later.
 
 ### Where a plugin runs
 
-**Proposed.** The Core DB is a plugin, but every other plugin needs it in order to register anything, and every query goes through it. Putting it in a separate process would add a hop to all of that. Two ways of hosting are therefore needed, with one plugin API:
+Every plugin runs in a process of its own. A crash affects only that plugin, which the core restarts.
 
-- **Own process**, the default. A crash affects only that plugin, which the core restarts.
-- **Inside the server process**, for trusted infrastructure such as the Core DB.
+**From the project owner.** The Core DB is not a plugin but a part of F1, and normally runs inside the server process. Every query goes through it, so a separate process would add a hop to all of them. It must still be possible to move it to its own process if it causes trouble. Its interface is therefore asynchronous, exchanges only plain data and hides how the two are connected.
 
-A plugin should not be able to tell the difference, so the API is asynchronous and exchanges only plain data in both cases.
-
-**From the project owner.** Agreed. The Core DB normally runs inside the server process, but it must be possible to move it to a process of its own if it causes trouble. The API therefore hides how the two are connected. Only the server's own settings can let a plugin run inside the server, and the Core DB is the only one for now. F1 starts the Core DB first and then loads the plugins. The plugins to start, and their configuration, are persistent objects. Whether the Core DB should still be called a plugin is being discussed.
+F1 starts the Core DB first and then loads the plugins. The plugins to start, and their configuration, are persistent objects owned by F1, so that a stopped plugin is still visible.
 
 ### What a plugin contains
 
@@ -622,9 +672,9 @@ apps/
 packages/
   protocol/       Messages between clients and the hub
   core/           Plugin loading, hub, fan-out
+  core-db/        Object store, indexes, queries, history
   sdk/            The framework SDK: what every plugin needs
 plugins/
-  core-db/        Object store, indexes, queries, history
   flow/           Flow engine and flow editor
     sdk/          The flow SDK: what other plugins need to provide nodes
   explorer/       Browse all objects, and configure them in the property editor
@@ -695,10 +745,10 @@ The function `defineType` is only an example. Before anything is published for o
 
 Each step ends with something agreed or something that runs.
 
-**Current step: 2.** Agreed so far: the performance targets, what a query can express and returns, what a crash may lose, when offline objects are removed, and where the Core DB runs. Index designs and SQLite have been [measured](research/core-db-performance.md). Being discussed: the [interface](#interface), which values are always sent to the server, and what is saved for a user (question 4), whether types are objects, and whether the Core DB is a plugin. After that come configuration (question 3) and history (questions 5 and 6).
+**Current step: 2.** Agreed so far: performance targets, queries, index objects, operations, who may change what, persistence, on-demand values, and that types are objects. Being discussed: the points marked "being discussed" under [Value types](#value-types), [Base types](#base-types) and [Interface](#interface). After that come configuration (question 3) and history (questions 5 and 6).
 
 1. **Object model.** Agree on objects, types and ports. Result: `GLOSSARY.md` and the first ADRs.
-2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, searchable state, configuration and history. Result: a design document.
+2. **Core DB.** Agree on its interface, contents, performance targets, indexes, live queries, persistence, on-demand values, configuration and history. Result: a design document.
 3. **Protocol and subscriptions.** Agree on messages, fan-out rules and reconnecting. Result: a design document.
 4. **First working slice.** A server, the Core DB, the Home Assistant plugin in its own process, and a page that lists the lamps and shows their live state. Switching them follows when reading works. It is finished when a test proves the log example above, without recording: two panels in one browser and one in another cause exactly one subscription at the owner, and none after all have closed.
 5. **Explorer, with an architecture view.** A plugin showing clients, plugins, objects and live subscriptions. It comes early because it is the core of the vision and helps debug everything after it.
@@ -716,7 +766,6 @@ Questions for step 2 come first in the next session. The others wait for their s
 | 1 | What does the framework SDK contain? | 3 | A discussion of its own, after the Core DB and the investigation of [Vue versions](investigations.md#1-vue-versions-across-plugins). |
 | 2 | What is a combining state input, and how many links can an input have? | 3 | A normal state input has one link from a state. A combining input has several and joins their values by a rule, such as "any is on". |
 | 3 | What happens to the stored value when a configuration field is enabled as an input and linked? | 2 | The incoming value applies while linked. The stored value is kept and returns afterwards. |
-| 4 | Is what a user sets on an object saved even if the object is not persistent, and are latest values saved? | 2 | Yes, by the ID of the object. Latest values are saved only for searchable states of persistent objects. |
 | 5 | Who decides what is recorded, and with which policy? | 2 | The type suggests, the user decides for each object. |
 | 6 | May a single recording be kept longer than the overall settings allow? | 2 | Only if a user exempts it explicitly. |
 | 9 | Who may connect, and what may they do? | 3 | Start on a trusted network with a token per client. Design permissions before any wider use. |

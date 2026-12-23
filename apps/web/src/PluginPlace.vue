@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * The place on the page of something from a plugin, given as its content. If it fails, the place says so, and the rest
+ * The place on the page of something from a plugin, given as its content. The styles of the plugin count only here, and not in
+ * the parts that the page puts around the slots of a template, which it marks with `data-frame`. If it fails, the place says so, and the rest
  * of the page goes on. What Vue could still draw stays below the text, since a click that fails does not have to spoil the rest.
  * The slot `failed` is for a place that is too small for a text, and is then shown instead of the content.
  */
@@ -36,11 +37,16 @@ onErrorCaptured((error) => {
       <strong>{{ title }} does not work as it should</strong>
       <p>{{ text }}</p>
     </div>
-    <slot />
+    <div class="place" :data-plugin="plugin"><slot /></div>
   </template>
 </template>
 
 <style scoped>
+/* It makes no difference to where anything is. */
+.place {
+  display: contents;
+}
+
 .failed {
   border: 1px solid var(--f1-bad);
   border-radius: var(--f1-radius);

@@ -47,7 +47,7 @@ async function send() {
       <form @submit.prevent="send">
         <label for="administrator-code">Enter the administrator code that it prints</label>
         <input id="administrator-code" v-model="entered" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" />
-        <button :disabled="isChecking">{{ isDisabled ? "Enable" : "Approve" }}</button>
+        <button class="primary" :disabled="isChecking">{{ isDisabled ? "Enable" : "Approve" }}</button>
         <p v-if="problem" class="error" role="alert">{{ problem }}</p>
       </form>
     </template>
@@ -85,18 +85,11 @@ label {
 
 input {
   flex: 1;
-  font: inherit;
   min-width: 0;
-  padding: 0.5rem;
   text-transform: uppercase;
 }
 
 input::placeholder {
   text-transform: none;
-}
-
-button {
-  font: inherit;
-  padding: 0.5rem 1rem;
 }
 </style>

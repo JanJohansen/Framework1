@@ -20,6 +20,17 @@ const browserOptions = [
 const commandLimit = 5000;
 const waitLimit = 5000;
 
+/** The keys that a test can press, with the numbers that browsers know them by, and the character if they have one. */
+const keys = {
+  Tab: { code: 9 },
+  Enter: { code: 13, text: "\r" },
+  Escape: { code: 27 },
+  Space: { code: 32, text: " " },
+  ArrowLeft: { code: 37 },
+  ArrowRight: { code: 39 },
+} as const;
+export type Key = keyof typeof keys;
+
 /** A message from the browser. Only what is used here is described. */
 interface BrowserMessage {
   id?: number;
@@ -42,10 +53,12 @@ export interface Page {
   click(selector: string, text?: string): Promise<void>;
   /** Clicks a text field, and types instead of what it had. */
   type(selector: string, text: string): Promise<void>;
-  /** Presses a key that has no character, for what has the focus. */
-  press(key: "Tab" | "Enter"): Promise<void>;
+  /** Presses a key for what has the focus. */
+  press(key: Key): Promise<void>;
   /** In pixels. */
   resize(width: number, height: number): Promise<void>;
+  /** Pretends that the user has chosen these colours for the whole device. */
+  imitateDevice(colours: "dark" | "light"): Promise<void>;
   /** Goes to the page before, as the back button does. */
   goBack(): Promise<void>;
   /** Runs JavaScript in each page that is opened from now on, before anything of the page itself. */
@@ -248,11 +261,13 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
       await send("Input.insertText", { text });
     },
     async press(key) {
-      const code = { Tab: 9, Enter: 13 }[key];
-      await send("Input.dispatchKeyEvent", { type: "keyDown", key, code: key, windowsVirtualKeyCode: code, ...(key === "Enter" && { text: "\r" }) });
-      await send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, windowsVirtualKeyCode: code });
+      const { code, ...text } = keys[key];
+      const pressed = { key: key === "Space" ? " " : key, code: key, windowsVirtualKeyCode: code };
+      await send("Input.dispatchKeyEvent", { ...pressed, ...text, type: "keyDown" });
+      await send("Input.dispatchKeyEvent", { ...pressed, type: "keyUp" });
     },
     resize,
+    imitateDevice: (colours) => send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: colours }] }),
     goBack: () => evaluate("history.back()"),
     prepare: async (source) => void (await send("Page.addScriptToEvaluateOnNewDocument", { source })),
     savePicture: async (path) => void (await Bun.write(path, Buffer.from((await send("Page.captureScreenshot")).data, "base64"))),

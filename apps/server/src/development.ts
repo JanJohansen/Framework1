@@ -18,7 +18,8 @@ export async function startForDevelopment({ plugins, preparedFolder, pagePort, .
   // Nothing is compiled here, because Vite stops showing edits in a program that it has also built something in.
   const served = plugins.map(({ uiFile, ...plugin }) => ({ ...plugin, ...(uiFile !== undefined && { ui: addressWhileEditing(uiFile) }) }));
   const server = await startServer({ ...options, plugins: served });
-  const page = await startDevelopmentPage(server.hubUrl, { ...(preparedFolder !== undefined && { preparedFolder }), ...(pagePort !== undefined && { pagePort }) });
+  const withUi = plugins.flatMap(({ name, uiFile }) => (uiFile === undefined ? [] : [{ name, uiFile }]));
+  const page = await startDevelopmentPage(server.hubUrl, { plugins: withUi, ...(preparedFolder !== undefined && { preparedFolder }), ...(pagePort !== undefined && { pagePort }) });
   return {
     address: page.address,
     networkAddresses: [],

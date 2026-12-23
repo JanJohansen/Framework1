@@ -2,6 +2,7 @@
 /** The main frame: the top bar, the navigation, the view that is open, and the footer. It works also if every plugin fails. */
 import { computed, provide, shallowReactive, watch, watchEffect, watchPostEffect } from "vue";
 import { provideViewPath, useF1 } from "@f1/sdk/vue";
+import ColourChoice from "./ColourChoice.vue";
 import ConnectionStatus from "./ConnectionStatus.vue";
 import NavigationEntry from "./NavigationEntry.vue";
 import { frameKey } from "./places.ts";
@@ -53,6 +54,7 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? "Framework1
     <header>
       <strong class="brand">F1</strong>
       <h1>{{ shownTitle }}</h1>
+      <div class="tools"><ColourChoice /></div>
     </header>
     <nav aria-label="Views">
       <template v-for="(group, index) in groups" :key="index">
@@ -117,12 +119,17 @@ header {
 
 h1 {
   font-size: 1.05rem;
+  flex: 1;
   font-weight: 600;
   margin: 0;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.tools {
+  display: flex;
 }
 
 nav {

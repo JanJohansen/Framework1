@@ -9,7 +9,8 @@ export const viteConfig: InlineConfig = {
   configFile: false,
   root: `${import.meta.dir}/..`,
   plugins: [vue(), shareVue()],
-  build: { outDir: usualPageFolder, emptyOutDir: true, rolldownOptions: { external: ["vue"] } },
+  // Vite would otherwise replace `light-dark` for older browsers with something that does not follow what the user chooses.
+  build: { outDir: usualPageFolder, emptyOutDir: true, cssTarget: "esnext", rolldownOptions: { external: ["vue"] } },
 };
 
 /**

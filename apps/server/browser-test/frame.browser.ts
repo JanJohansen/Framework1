@@ -61,7 +61,7 @@ const names = (): Promise<string[]> => page.evaluate(`[...document.querySelector
 const heading = () => page.evaluate(`document.querySelector("header h1").textContent`);
 /** The place of an element on the screen. */
 const boxOf = (selector: string): Promise<{ x: number; y: number; width: number; height: number }> => page.evaluate(`document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect().toJSON()`);
-const focused = () => page.evaluate(`document.activeElement.textContent.trim()`);
+const focused = () => page.evaluate(`document.activeElement.textContent.trim() || document.activeElement.ariaLabel`);
 
 test("the entries are sorted by title, those that ask for it are at the bottom, and the first is shown", async () => {
   await page.waitFor("header h1", "All animals");
@@ -70,7 +70,7 @@ test("the entries are sorted by title, those that ask for it are at the bottom, 
   expect(await page.evaluate(`document.querySelector("nav [aria-current=page] .name").textContent`)).toBe("Animals");
   expect(await page.evaluate("document.title")).toBe("All animals – Framework1");
   await page.waitFor("nav a .badge", "3");
-  const [music, attic] = [await boxOf("nav a:nth-of-type(3)"), await boxOf("nav a:nth-of-type(4)")];
+  const [music, attic] = [await boxOf('nav a[href="#/music"]'), await boxOf('nav a[href="#/attic"]')];
   expect(attic.y).toBeGreaterThan(music.y + music.height + 100);
 });
 
@@ -140,11 +140,11 @@ test("everything in the frame can be reached and used with the keyboard", async 
   await page.goTo(home.address);
   await waitForEntries(page, 4);
   const reached: string[] = [];
-  for (let presses = 0; presses < 5; presses++) {
+  for (let presses = 0; presses < 6; presses++) {
     await page.press("Tab");
     reached.push(await focused());
   }
-  expect(reached).toEqual([expect.stringContaining("Animals"), expect.stringContaining("Lamps"), expect.stringContaining("music"), expect.stringContaining("attic"), "«"]);
+  expect(reached).toEqual(["Colours", expect.stringContaining("Animals"), expect.stringContaining("Lamps"), expect.stringContaining("music"), expect.stringContaining("attic"), "«"]);
   expect(await page.evaluate("getComputedStyle(document.activeElement).outlineStyle")).toBe("solid");
   await page.press("Enter");
   await page.waitFor("nav button", "»");

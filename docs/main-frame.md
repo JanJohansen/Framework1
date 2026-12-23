@@ -43,7 +43,7 @@ The top bar has the logo, the title and toolbar of the open view, and the icons 
 - **The UI of a plugin is trusted.** It has the same rights as the browser it runs in, so in the browser of an administrator it could approve a client. Accepted for now. It must be reconsidered before plugins from strangers are installed.
 - **The top bar and the navigation have the names and the title as in version B, and the panels are flat**, not cards. A button hides the names in the navigation, to make it narrower.
 - **The colours are dark.** The top bar, the navigation and the footer are one connected area without lines between them. The view lies in it with rounded corners on the left. The panels and the content have the same colour, which is the darkest, with a thin line between them.
-- **Dark is what everyone gets.** A user can choose light, or the setting of the device. The light colours are those of version D.
+- **Dark is what everyone gets.** A user can choose light, or the setting of the device. The light colours are those of version D, except for a few that were too weak to be read easily.
 - **A place in the top bar that is always there**, whichever view is open. Each plugin that uses it shows an icon. For the Explorer it is a search.
 - **Clients and plugins can be disabled**, with a switch in the admin plugin like the one for administrators.
 - **The navigation is in alphabetical order**, with Admin at the bottom. The user can change the order later, when there are enough plugins to need it.
@@ -104,6 +104,14 @@ A plugin fills up to four templates. It can leave out any of them, so a plugin w
 **The styles of a plugin cannot reach outside it.** A plugin that forgets `scoped` would otherwise change the buttons of everyone. F1 compiles the plugin, so it can put all its CSS inside `@scope`, which limits it to the places that the plugin fills.
 
 Components are needed only for what plain elements cannot do.
+
+As built:
+
+- **The look covers** buttons, selects, text fields, checkboxes, radio buttons, switches, sliders, tables and `<h2>`. A switch is `<input type="checkbox" role="switch">`.
+- **Two classes are there for those who want them:** `primary` for the most important button, and `quiet` for one that looks like text.
+- **The variables** are in `apps/web/src/style.css`. `--f1-control` is the height of what can be touched, which is larger on a phone.
+- **The styles are limited while a plugin is edited too.** The page marks the places of a plugin with `data-plugin`, and its own parts inside them with `data-frame`.
+- **What a plugin moves to `body`** is outside its places and gets none of its styles. A `popover` or a `<dialog>` that stays where it is written works.
 
 ## What the prototype showed
 

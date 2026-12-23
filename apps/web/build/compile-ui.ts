@@ -29,7 +29,7 @@ export async function frameworkFingerprint(): Promise<string> {
  * Compiles the UI of one plugin on its own, unless that has been done since the plugin or the framework changed.
  * Returns the path of the finished file, seen from `folder`. It is one JavaScript module, which brings its styles with it and gets Vue from
  * the page. The path contains what the UI was made from, so it changes with it, and a browser can keep the file for
- * good. Nothing is written in the folder of the plugin. If it cannot be done, the error says why in one line, for a person.
+ * good. Its styles count only in the places that the plugin fills. Nothing is written in the folder of the plugin. If it cannot be done, the error says why in one line, for a person.
  */
 export async function compileUiIfNeeded({ name, uiFile }: UiSource, folder: string, framework: string): Promise<string> {
   const pluginFolder = await packageFolderOf(uiFile);
@@ -56,13 +56,14 @@ export async function compileUiIfNeeded({ name, uiFile }: UiSource, folder: stri
 /** The finished files by their paths. Vite is loaded only when there is something to compile. */
 async function compile(name: string, pluginFolder: string, uiFile: string): Promise<Map<string, string | Uint8Array>> {
   const { default: vue } = await import("@vitejs/plugin-vue");
+  const { limitStyles } = await import("./limit-styles.ts");
   const config: InlineConfig = {
     configFile: false,
     envDir: false,
     publicDir: false,
     root: pluginFolder,
     logLevel: "warn",
-    plugins: [vue()],
+    plugins: [vue(), limitStyles(() => name)],
     // A library normally leaves this to the program that uses it, but nothing else is built after this.
     define: { "process.env.NODE_ENV": '"production"' },
     build: {
@@ -112,7 +113,8 @@ function asText(content: string | Uint8Array): string {
   return typeof content === "string" ? content : new TextDecoder().decode(content);
 }
 
-async function packageFolderOf(file: string): Promise<string> {
+/** The folder of the package that the file belongs to. */
+export async function packageFolderOf(file: string): Promise<string> {
   let folder = dirname(file);
   while (!(await Bun.file(`${folder}/package.json`).exists())) {
     const parent = dirname(folder);

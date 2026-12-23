@@ -11,7 +11,7 @@ watchEffect(() => viewTitles.set(plugin, title));
 </script>
 
 <template>
-  <TemplateSlot as="div" class="content" :content="$slots.default" />
+  <TemplateSlot as="div" class="content" data-frame :data-plugin="plugin" :content="$slots.default" />
 </template>
 
 <style scoped>

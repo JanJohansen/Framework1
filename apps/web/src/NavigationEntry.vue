@@ -13,10 +13,10 @@ watchEffect(() => navigationTitles.set(plugin, title));
 </script>
 
 <template>
-  <a :href="addressOf(plugin)" :class="{ current: isCurrent, compact: !showsNames }" :aria-current="isCurrent ? 'page' : undefined" :title="showsNames ? undefined : title">
-    <TemplateSlot as="span" class="icon" :content="$slots.icon">{{ title.slice(0, 1) }}</TemplateSlot>
+  <a data-frame :href="addressOf(plugin)" :class="{ current: isCurrent, compact: !showsNames }" :aria-current="isCurrent ? 'page' : undefined" :title="showsNames ? undefined : title">
+    <TemplateSlot as="span" class="icon" :data-plugin="plugin" :content="$slots.icon">{{ title.slice(0, 1) }}</TemplateSlot>
     <span class="name">{{ title }}</span>
-    <TemplateSlot v-if="$slots.badge" as="span" class="badge" :content="$slots.badge" />
+    <TemplateSlot v-if="$slots.badge" as="span" class="badge" :data-plugin="plugin" :content="$slots.badge" />
   </a>
 </template>
 
@@ -97,6 +97,7 @@ a:hover {
 @media (max-width: 700px) {
   a {
     flex: 1;
+    min-width: 2.75rem;
   }
 }
 </style>

@@ -72,6 +72,16 @@ test("an edit of a style is shown at once", async () => {
   await expectTheRestToBeKept();
 });
 
+test("the styles of a plugin reach nothing else while it is edited either", async () => {
+  await edit("View.vue", view("Changed", "rgb(1, 2, 3); } button, nav, h1 { outline: 5px solid rgb(4, 5, 6)"));
+  const outlined = `[...document.querySelectorAll("*")].filter((element) => getComputedStyle(element).outlineColor === "rgb(4, 5, 6)").map(({ className }) => className)`;
+  await page.waitUntil("the careless style", `${outlined}.length > 0`);
+  expect(await page.evaluate(outlined)).toEqual(["edited"]);
+  await edit("View.vue", view("Changed", "rgb(1, 2, 3)"));
+  await page.waitUntil("the careless style to be gone", `${outlined}.length === 0`);
+  await expectTheRestToBeKept();
+});
+
 test("an edit of code that a component uses is shown at once, and the rest of the page keeps its state", async () => {
   await edit("greeting.ts", greeting("lights"));
   await page.waitFor(".edited", "Changed lights 0 of 2");

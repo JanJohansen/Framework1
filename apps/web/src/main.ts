@@ -2,11 +2,13 @@ import { connect, type Client, type EnterAdministratorCode } from "@f1/sdk";
 import { NavigationTemplate, provideF1, provideTemplate, ViewTemplate } from "@f1/sdk/vue";
 import { createApp, type App } from "vue";
 import MainPage from "./App.vue";
+import { followColours } from "./colours.ts";
 import NavigationEntry from "./NavigationEntry.vue";
 import PluginView from "./PluginView.vue";
 import WaitingScreen from "./WaitingScreen.vue";
 import "./style.css";
 
+followColours();
 const place = document.querySelector("#app")!;
 let shown: App | undefined;
 let isWaiting = false;

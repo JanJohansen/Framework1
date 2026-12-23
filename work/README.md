@@ -33,8 +33,8 @@ In progress. [Spec](5.1-main-frame-and-admin/spec.md)
 | 09 [When the UI of a plugin fails](5.1-main-frame-and-admin/tickets/09-when-the-ui-fails.md) | Done |
 | 10 [Disabling a plugin](5.1-main-frame-and-admin/tickets/10-disabling-a-plugin.md) | Done |
 | 11 [The frame](5.1-main-frame-and-admin/tickets/11-the-frame.md) | Done |
-| 12 [The common look](5.1-main-frame-and-admin/tickets/12-the-common-look.md) | Not started |
-| 13 [Panels](5.1-main-frame-and-admin/tickets/13-panels.md) | Not started |
+| 12 [The common look](5.1-main-frame-and-admin/tickets/12-the-common-look.md) | Done |
+| 13 [Panels](5.1-main-frame-and-admin/tickets/13-panels.md) | In progress |
 | 14 [The selected lamp](5.1-main-frame-and-admin/tickets/14-the-selected-lamp.md) | Not started |
 | 15 [Lamps from every view](5.1-main-frame-and-admin/tickets/15-lamps-from-every-view.md) | Not started |
 | 16 [The admin plugin](5.1-main-frame-and-admin/tickets/16-the-admin-plugin.md) | Not started |

@@ -10,6 +10,10 @@ export interface PluginUi {
    * the view, if there is one, and `useViewPath` changes it.
    */
   readonly view?: Component;
+  /** Fills `StatusTemplate`, and is always shown in the footer. */
+  readonly status?: Component;
+  /** Fills `ToolTemplate`, and is always shown as an icon in the top bar. */
+  readonly tool?: Component;
   /** Puts the entry at the bottom of the navigation, for what is seldom used. The others are sorted by title. */
   readonly isAtBottom?: boolean;
 }
@@ -59,6 +63,21 @@ export const ViewTemplate = defineTemplate<
     footer: {};
   }
 >("f1.view@1");
+
+/** Something short in the footer, such as how many lamps are on. It is always shown. When it is filled with nothing, it takes no room. */
+export const StatusTemplate = defineTemplate<{}, { default: {} }>("f1.status@1");
+
+/** An icon in the top bar that is always there, and opens a small window. The content of the window exists only while it is open. */
+export const ToolTemplate = defineTemplate<
+  { title: string },
+  {
+    icon: {};
+    default: {
+      /** Closes the window. The user can also do it with Escape, or with a click outside it. */
+      close: () => void;
+    };
+  }
+>("f1.tool@1");
 
 /** Changes the part of the web address that belongs to the view. Without a path, the view is shown as when it was chosen in the navigation. */
 export type ChangeViewPath = (path?: string) => void;

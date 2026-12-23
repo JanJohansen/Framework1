@@ -88,6 +88,7 @@ A plugin fills up to four templates. It can leave out any of them, so a plugin w
 - **The navigation is a template of its own**, because the entry must be there while the view is closed. The badge can then show how many clients wait for approval.
 - **A panel exists while its slot is filled.** A view without panels has no buttons for them either.
 - **A view can open a panel itself**, with `v-model:right-open`. Selecting a lamp then shows it, also if the user has collapsed the panel.
+- **The status and tools are sorted by the title of the plugin**, as the navigation is. The window of a tool is closed by its content with `close`, with Escape, or by a click outside it, and its content exists only while it is open.
 - **`edge-to-edge`** removes the space around the content, for a view such as the flow editor.
 - **On a phone**, the navigation is at the bottom, a panel covers the view, and the toolbar has a line of its own. Panels are closed there when a view is opened, and opening one closes the other.
 - **The edge of a panel** is dragged, or moved with the arrow keys. A double click gives the usual size, and Enter collapses the panel.

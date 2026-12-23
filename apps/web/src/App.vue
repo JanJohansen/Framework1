@@ -9,6 +9,7 @@ import { frameKey } from "./places.ts";
 import PluginPlace from "./PluginPlace.vue";
 import { usePluginUis, type LoadedUi } from "./plugin-uis.ts";
 import { useRemembered } from "./remembered.ts";
+import ToolButton from "./ToolButton.vue";
 import { useAddress } from "./use-address.ts";
 
 const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
@@ -23,7 +24,11 @@ const viewTitles = shallowReactive(new Map<string, string>());
 /** One that could not be loaded has an entry too, which leads to the reason. */
 const withView = computed(() => uis.value.filter(({ ui, problem }) => ui?.view || problem !== undefined));
 const titleOf = ({ name, title }: LoadedUi) => navigationTitles.get(name) ?? title;
-const sorted = computed(() => withView.value.toSorted((first, second) => compare(titleOf(first), titleOf(second))));
+const byTitle = (first: LoadedUi, second: LoadedUi) => compare(titleOf(first), titleOf(second));
+const sorted = computed(() => withView.value.toSorted(byTitle));
+/** What these plugins show is there whichever view is open. */
+const withTool = computed(() => uis.value.filter(({ ui }) => ui?.tool).sort(byTitle));
+const withStatus = computed(() => uis.value.filter(({ ui }) => ui?.status).sort(byTitle));
 const groups = computed(() => [sorted.value.filter(({ ui }) => !ui?.isAtBottom), sorted.value.filter(({ ui }) => ui?.isAtBottom)]);
 
 const current = computed(() => address.value?.plugin);
@@ -59,7 +64,15 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? "Framework1
       <span ref="before-title" class="of-view" />
       <h1>{{ shownTitle }}</h1>
       <span ref="after-title" class="of-view" />
-      <div class="tools"><ColourChoice /></div>
+      <div class="tools">
+        <PluginPlace v-for="{ name, title, ui } in withTool" :key="name" :plugin="name" :title="title">
+          <component :is="ui!.tool" />
+          <template #failed="{ problem }">
+            <ToolButton :title="`${title} does not work as it should`"><template #icon>!</template>{{ problem }}</ToolButton>
+          </template>
+        </PluginPlace>
+        <ColourChoice />
+      </div>
     </header>
     <nav aria-label="Views">
       <template v-for="(group, index) in groups" :key="index">
@@ -89,6 +102,10 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? "Framework1
     </main>
     <footer>
       <ConnectionStatus />
+      <PluginPlace v-for="{ name, title, ui } in withStatus" :key="name" :plugin="name" :title="title">
+        <component :is="ui!.status" />
+        <template #failed="{ problem }"><span :title="problem">{{ title }} !</span></template>
+      </PluginPlace>
       <span ref="in-footer" class="in-footer" />
     </footer>
   </div>
@@ -213,8 +230,9 @@ footer {
   align-items: center;
   color: var(--f1-quiet);
   display: flex;
+  flex-wrap: wrap;
   font-size: 0.75rem;
-  gap: 1.25rem;
+  gap: 0 1.25rem;
   grid-area: footer;
   min-height: 1.6rem;
   padding: 0 0.75rem;

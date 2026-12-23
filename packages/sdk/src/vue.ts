@@ -3,7 +3,7 @@ import type { Client } from "./client.ts";
 import type { Scope } from "./scope.ts";
 import type { Subscription } from "./subscriptions.ts";
 
-export { definePluginUi, NavigationTemplate, provideViewPath, useViewPath, ViewTemplate, type ChangeViewPath, type PluginUi } from "./frame-templates.ts";
+export { definePluginUi, NavigationTemplate, provideViewPath, StatusTemplate, ToolTemplate, useViewPath, ViewTemplate, type ChangeViewPath, type PluginUi } from "./frame-templates.ts";
 export { defineTemplate, isFilled, provideTemplate, TemplateSlot, type SlotData, type Template } from "./templates.ts";
 
 /**

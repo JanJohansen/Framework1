@@ -13,7 +13,7 @@ export function groupByRoom<Item extends Pick<Match<unknown, never>, "id" | "nam
   const inRooms = objects.flatMap((object) => (object.tags?.room ?? [undefined]).map((room) => ({ room, object })));
   const rooms = [...Map.groupBy(inRooms, ({ room }) => room)].map(([room, members]) => ({
     room,
-    objects: members.map(({ object }) => object).sort((first, second) => compare(nameOf(first), nameOf(second))),
+    objects: members.map(({ object }) => object).sort(byName),
   }));
   return rooms.sort((first, second) => {
     if (first.room === undefined || second.room === undefined) return first.room === undefined ? 1 : -1;
@@ -21,7 +21,14 @@ export function groupByRoom<Item extends Pick<Match<unknown, never>, "id" | "nam
   });
 }
 
+/** For sorting objects by what they are called on the screen. */
+export function byName(first: Named, second: Named): number {
+  return compare(nameOf(first), nameOf(second));
+}
+
+type Named = { name?: string; id: string };
+
 /** What to call the object on the screen. */
-export function nameOf({ name, id }: { name?: string; id: string }): string {
+export function nameOf({ name, id }: Named): string {
   return name ?? id;
 }

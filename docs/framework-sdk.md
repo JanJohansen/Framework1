@@ -235,7 +235,7 @@ app.mount("#app");
 
 ### Templates
 
-A [template](architecture.md#when-one-plugin-builds-on-another) is a component with a name, a version and named slots. The SDK has a function that defines one, and the [four templates of the main frame](main-frame.md#four-templates). `NavigationTemplate` and `ViewTemplate` are built so far.
+A [template](architecture.md#when-one-plugin-builds-on-another) is a component with a name, a version and named slots. The SDK has a function that defines one, and the [four templates of the main frame](main-frame.md#four-templates). They are `NavigationTemplate`, `ViewTemplate`, `StatusTemplate` and `ToolTemplate`.
 
 ```ts
 import { defineTemplate, provideTemplate } from "@f1/sdk/vue";
@@ -270,7 +270,7 @@ import LampsView from "./LampsView.vue";
 export default definePluginUi({ navigation: LampsNavigation, view: LampsView });
 ```
 
-The entry point of the UI exports the components that the plugin wants to place in the main frame. Each of them fills the [template](main-frame.md#four-templates) for its place. `navigation` and `view` are built so far.
+The entry point of the UI exports the components that the plugin wants to place in the main frame. Each of them fills the [template](main-frame.md#four-templates) for its place. They are `navigation`, `view`, `status` and `tool`, and any of them can be left out.
 
 - **A plugin with a view always has an entry.** Without `navigation`, it has the name of the plugin and its first letter.
 - **`isAtBottom: true`** puts the entry at the bottom of the navigation. The others are sorted by title.

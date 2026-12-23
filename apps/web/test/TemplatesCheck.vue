@@ -4,7 +4,7 @@ one is refused. It shows that the editor knows the properties and slots of a tem
 -->
 <script setup lang="ts">
 import { ref } from "vue";
-import { defineTemplate, NavigationTemplate, TemplateSlot, ViewTemplate } from "@f1/sdk/vue";
+import { defineTemplate, NavigationTemplate, StatusTemplate, TemplateSlot, ToolTemplate, ViewTemplate } from "@f1/sdk/vue";
 
 const NodeTemplate = defineTemplate<{ title?: string; isWide?: boolean }, { heading: { selected: boolean }; default: {} }>("flow.node@1");
 const rightOpen = ref(false);
@@ -24,6 +24,11 @@ const expectText = (text: string) => text;
     <template v-if="rightOpen" #right>Details</template>
     <template #footer>All rooms</template>
   </ViewTemplate>
+  <StatusTemplate>4 lamps on</StatusTemplate>
+  <ToolTemplate title="Search">
+    <template #icon>?</template>
+    <template #default="{ close }"><button @click="close">Close</button></template>
+  </ToolTemplate>
   <NodeTemplate is-wide>
     <template #heading="{ selected }">{{ selected ? "Selected" : "" }}</template>
     Body
@@ -34,6 +39,8 @@ const expectText = (text: string) => text;
   <NavigationTemplate />
   <!-- @vue-expect-error: the title is a text -->
   <ViewTemplate :title="5">A list</ViewTemplate>
+  <!-- @vue-expect-error: the title is missing -->
+  <ToolTemplate>Search</ToolTemplate>
   <!-- @vue-expect-error: it is open or not -->
   <ViewTemplate title="Lamps" :right-open="5">A list</ViewTemplate>
   <NavigationTemplate title="Lamps">

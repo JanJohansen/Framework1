@@ -1,23 +1,17 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from "vue";
-import { light } from "@f1/sdk";
-import { useF1, useViewPath, ViewTemplate } from "@f1/sdk/vue";
+import { useViewPath, ViewTemplate } from "@f1/sdk/vue";
 import LampDetails from "./LampDetails.vue";
 import LampRow from "./LampRow.vue";
-import { isOn, lampParts, type Lamp } from "./lamp.ts";
+import { isOn, type Lamp } from "./lamp.ts";
 import { groupByRoom, nameOf, type Room } from "./rooms.ts";
+import { useLamps } from "./use-lamps.ts";
 
 /** The ID of the selected lamp. */
 const { path } = defineProps<{ path?: string }>();
 const changePath = useViewPath();
-const f1 = useF1();
-const lamps = f1.subscribe({ type: light }, lampParts);
-const all = computed(() => Object.values(lamps.data));
+const { byId, all, isLoaded } = useLamps();
 const rooms = computed(() => groupByRoom(all.value));
-
-/** So that the view does not say that there are no lamps before it knows. */
-const isLoaded = ref(false);
-lamps.ready.then(() => (isLoaded.value = true));
 
 /** The room that the user has selected, as it was then. All rooms are shown without it. */
 const chosen = shallowRef<Room<Lamp>>();
@@ -30,7 +24,7 @@ const shown = computed(() =>
     .filter(({ objects }) => objects.length > 0),
 );
 
-const selected = computed(() => (path === undefined ? undefined : lamps.data[path]));
+const selected = computed(() => (path === undefined ? undefined : byId.value[path]));
 const showsDetails = ref(true);
 // Also when the user has collapsed the panel, since a lamp is selected in order to see it.
 watch(() => path, () => (showsDetails.value = true));

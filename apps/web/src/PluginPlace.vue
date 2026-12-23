@@ -3,11 +3,12 @@
  * The place on the page of something from a plugin, given as its content. The styles of the plugin count only here, and not in
  * the parts that the page puts around the slots of a template, which it marks with `data-frame`. If it fails, the place says so, and the rest
  * of the page goes on. What Vue could still draw stays below the text, since a click that fails does not have to spoil the rest.
- * The slot `failed` is for a place that is too small for a text, and is then shown instead of the content.
+ * The slot `failed` is for a place that is too small for a text, and is then shown instead of the content. It gets the text as `problem`.
  */
 import { computed, onErrorCaptured, provide, shallowRef } from "vue";
 import { pluginKey } from "./places.ts";
 
+defineSlots<{ default(): unknown; failed?(data: { problem: string }): unknown }>();
 const { plugin, title, problem } = defineProps<{
   /** The name of the plugin. Another plugin must get another place. */
   plugin: string;
@@ -31,7 +32,7 @@ onErrorCaptured((error) => {
 </script>
 
 <template>
-  <slot v-if="text !== undefined && $slots.failed" name="failed" />
+  <slot v-if="text !== undefined && $slots.failed" name="failed" :problem="text" />
   <template v-else>
     <div v-if="text !== undefined" class="failed" role="alert">
       <strong>{{ title }} does not work as it should</strong>

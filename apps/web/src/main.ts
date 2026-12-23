@@ -1,10 +1,12 @@
 import { connect, type Client, type EnterAdministratorCode } from "@f1/sdk";
-import { NavigationTemplate, provideF1, provideTemplate, ViewTemplate } from "@f1/sdk/vue";
+import { NavigationTemplate, provideF1, provideTemplate, StatusTemplate, ToolTemplate, ViewTemplate } from "@f1/sdk/vue";
 import { createApp, type App } from "vue";
 import MainPage from "./App.vue";
 import { followColours } from "./colours.ts";
 import NavigationEntry from "./NavigationEntry.vue";
 import PluginView from "./PluginView.vue";
+import StatusEntry from "./StatusEntry.vue";
+import ToolEntry from "./ToolEntry.vue";
 import WaitingScreen from "./WaitingScreen.vue";
 import "./style.css";
 
@@ -32,6 +34,8 @@ function showPlugins(f1: Client) {
   provideF1(app, f1);
   provideTemplate(app, NavigationTemplate, NavigationEntry);
   provideTemplate(app, ViewTemplate, PluginView);
+  provideTemplate(app, StatusTemplate, StatusEntry);
+  provideTemplate(app, ToolTemplate, ToolEntry);
   show(app);
 }
 

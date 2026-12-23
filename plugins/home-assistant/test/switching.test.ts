@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, spyOn, test, type Mock } from "bun:test";
 import { F1Error, type Client } from "@f1/sdk";
+import type { PluginTimes } from "../src/plugin-server/plugin-server.ts";
 import type { FakeHome, FakeHomeAssistant } from "./fake-home-assistant.ts";
 import { runPlugin, type FollowedObject, type RunningPlugin } from "./running-plugin.ts";
 import { waitUntil } from "./wait-until.ts";
@@ -19,8 +20,8 @@ afterEach(async () => {
   written.mockRestore();
 });
 
-async function start(entities: FakeHome["entities"]) {
-  running = await runPlugin({ entities });
+async function start(entities: FakeHome["entities"], times?: Partial<PluginTimes>) {
+  running = await runPlugin({ entities }, times);
   ({ browser, home } = running);
 }
 
@@ -107,15 +108,17 @@ test("nothing is changed unasked, whatever starts, restarts or connects again", 
   expect(home.calls).toHaveLength(1);
   const count = (type: string) => home.received.filter((received) => received === type).length;
 
-  home.disconnect();
-  await waitUntil(() => count("get_config") === 2);
   await running.crash().start();
-  expect(count("get_config")).toBe(3);
-  home.disconnect();
-  await waitUntil(() => count("get_config") === 4);
+  expect(count("get_config")).toBe(2);
   await expectCalls(1);
   // What was asked for can still be seen, but it is not asked again.
   expect(await browser.get("home-assistant/light.reading_lamp:inputs.on.value")).toBe(true);
+  home.disconnect();
+  await waitUntil(() => count("get_config") === 3);
+  await running.crash().start();
+  home.disconnect();
+  await waitUntil(() => count("get_config") === 5);
+  await expectCalls(1);
 });
 
 test("when Home Assistant refuses, the lamp says so without the token, until it works again", async () => {
@@ -175,4 +178,88 @@ test("only a lamp that can be dimmed has the input for it, also when that change
   await dim(40);
   await expectCalls(1);
   expect(await browser.get("type/dimmable-light@1:definition.inputs.brightness.valueType")).toMatchObject({ min: 0, max: 100, unit: "%" });
+});
+
+const hasInputs = (...names: string[]) => (object: FollowedObject["data"]) => Bun.deepEquals(Object.keys(object?.inputs ?? {}), names);
+
+test("a lamp that Home Assistant has no contact with cannot be switched until the contact returns", async () => {
+  await start({ "light.reading_lamp": dimmable, "light.unplugged": { ...dimmable, state: "unavailable" } });
+  const lamp = await running.follow("light.reading_lamp");
+  const unplugged = await running.follow("light.unplugged");
+  expect(lamp.data?.inputs).toEqual({ on: {}, brightness: {} });
+  expect(unplugged.data?.inputs ?? {}).toEqual({});
+
+  home.change("light.reading_lamp", { state: "unavailable", changed: 1700000010 });
+  await lamp.until(hasInputs());
+  expect(await errorOf(turn(true))).toBe("not-found");
+  expect(await errorOf(dim(40))).toBe("not-found");
+  await expectCalls(0);
+
+  home.change("light.reading_lamp", { state: "off", changed: 1700000020 });
+  await lamp.until(hasInputs("on", "brightness"));
+  home.change("light.unplugged", { state: "off", changed: 1700000020 });
+  await unplugged.until(hasInputs("on", "brightness"));
+  await turn(true);
+  await lamp.until(isOn(true));
+  await expectCalls(1);
+});
+
+test("without a connection to Home Assistant, no lamp can be switched, and nothing is asked again when it returns", async () => {
+  await start({ "light.reading_lamp": simple });
+  const lamp = await running.follow("light.reading_lamp");
+  await turn(true);
+  await lamp.until(isOn(true));
+  home.goDown();
+  await lamp.until(hasInputs());
+  expect(await errorOf(turn(false))).toBe("not-found");
+  home.comeBack();
+  await lamp.until(hasInputs("on"));
+  expect(lamp.data?.outputs.error?.value).toEqual([]);
+  await expectCalls(1);
+});
+
+test("a lamp that is missing after a restart of Home Assistant cannot be switched until it appears", async () => {
+  await start({ "light.reading_lamp": simple });
+  const lamp = await running.follow("light.reading_lamp");
+  home.goDown();
+  home.comeBack({});
+  await lamp.until((object) => (object?.outputs.error?.value as string[])[0] === "Home Assistant has no contact with it");
+  expect(lamp.data?.inputs).toEqual({});
+  home.add("light.reading_lamp", simple);
+  await lamp.until(hasInputs("on"));
+});
+
+test("when Home Assistant does not answer a command in time, the lamp says so", async () => {
+  await start({ "light.reading_lamp": simple }, { answerWithin: 50 });
+  const lamp = await running.follow("light.reading_lamp");
+  home.freeze();
+  await turn(true);
+  await lamp.until((object) => (object?.outputs.error?.value as string[]).length > 0);
+  expect(lamp.data?.outputs.error?.value).toEqual(["on: Home Assistant did not answer"]);
+  // The connection may still be there, so the lamp can be tried again.
+  expect(Object.keys(lamp.data?.inputs ?? {})).toEqual(["on"]);
+});
+
+test("a command that is under way when the connection is lost leaves no message behind", async () => {
+  await start({ "light.reading_lamp": simple });
+  const lamp = await running.follow("light.reading_lamp");
+  home.freeze();
+  await turn(true);
+  await waitUntil(() => home.calls.length === 1);
+  home.goDown();
+  await lamp.until(hasInputs());
+  await lamp.until((object) => Bun.deepEquals(object?.outputs.error?.value, ["No connection to Home Assistant"]));
+});
+
+test("while the plugin is gone, a request fails at once, and it is forgotten when the plugin returns", async () => {
+  await start({ "light.reading_lamp": simple });
+  const stopped = running.crash();
+  await waitUntil(() => running.f1.connection === "closed");
+  while ((await browser.get("client/home-assistant:outputs.connections.value")) !== 0) await Bun.sleep(1);
+  // The lamp still looks online for a moment, so that a quick restart is not visible.
+  expect(await browser.get("home-assistant/light.reading_lamp:online")).toBe(true);
+  expect(await errorOf(turn(true))).toBe("offline");
+  await stopped.start();
+  await expectCalls(0);
+  expect((await running.read("light.reading_lamp")).inputs).toEqual({ on: {} });
 });

@@ -30,7 +30,7 @@ export interface RunningPlugin {
 export const shortTimes: Partial<PluginTimes> = { retryAfter: 2, rereadAfter: 20 };
 
 /** Finished when the objects of the home are there. */
-export async function runPlugin(madeUp: FakeHome): Promise<RunningPlugin> {
+export async function runPlugin(madeUp: FakeHome, times: Partial<PluginTimes> = {}): Promise<RunningPlugin> {
   const hub = await startTestHub({ plugins: ["home-assistant"] });
   const browser = await hub.connect("browser-1");
   const home = startFakeHomeAssistant(madeUp);
@@ -38,7 +38,7 @@ export async function runPlugin(madeUp: FakeHome): Promise<RunningPlugin> {
   let plugin: PluginServer;
   async function start() {
     f1 = await hub.connect("home-assistant");
-    plugin = startPluginServer({ f1, address: home.address, token: home.token, times: shortTimes });
+    plugin = startPluginServer({ f1, address: home.address, token: home.token, times: { ...shortTimes, ...times } });
     await plugin.ready;
     // The hub answers in order, so it has handled what was sent before.
     await f1.get("nobody/nothing").catch(() => {});

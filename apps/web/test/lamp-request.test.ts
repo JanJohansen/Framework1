@@ -1,5 +1,10 @@
 import { expect, test } from "bun:test";
-import { isUnderWay, progressOf } from "../src/lamp-request.ts";
+import { isUnderWay as isUnderWayAt, progressOf, type LampReport, type Wish } from "../src/lamp-request.ts";
+
+/** Whether a request from the time 1000 is still under way a moment later. */
+function isUnderWay({ errorBefore, ...wish }: Wish & { errorBefore?: number }, report: LampReport, now = 1100) {
+  return isUnderWayAt({ ...wish, errorBefore, askedAt: 1000 }, report, now);
+}
 
 const reported = (on?: boolean) => ({ on: { value: on } });
 
@@ -33,6 +38,11 @@ test("a lamp has the brightness that was asked for when it is as close as it can
   expect(isUnderWay({ brightness: 40 }, at(39.6))).toBe(false);
   expect(isUnderWay({ brightness: 0 }, at(40))).toBe(true);
   expect(isUnderWay({ brightness: 0 }, at(undefined, false))).toBe(false);
+});
+
+test("after 10 seconds, the page does not wait any longer", () => {
+  expect(isUnderWay({ on: true }, reported(false), 10_999)).toBe(true);
+  expect(isUnderWay({ on: true }, reported(false), 11_000)).toBe(false);
 });
 
 test("the text says what is under way", () => {

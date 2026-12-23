@@ -31,6 +31,11 @@ export interface LightValues {
 /** Asks Home Assistant to do something with one lamp. */
 export type CallService = HomeAssistantConnection["callService"];
 
+/** The inputs of a lamp with these types. */
+export function namesOfInputs(types: readonly TypeReference[]): string[] {
+  return types.includes(dimmableLight) ? ["on", "brightness"] : ["on"];
+}
+
 /** What a lamp does when somebody asks for something. The values change only when Home Assistant reports it. */
 export function inputsOfLight(entityId: string, types: readonly TypeReference[], callService: CallService) {
   return {

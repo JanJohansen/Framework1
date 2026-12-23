@@ -37,7 +37,7 @@ export interface HomeAssistantConnection {
 
 /** In milliseconds. Tests use shorter ones. */
 export interface ConnectionTimes {
-  /** How long to wait for Home Assistant to accept the plugin. */
+  /** How long to wait for Home Assistant to accept the plugin, and to carry out a command. */
   answerWithin: number;
   /** The time between two pings. The connection is lost if nothing has been heard since the one before. */
   pingEvery: number;
@@ -84,9 +84,8 @@ export async function connectToHomeAssistant({ address, token, onEnd, times }: C
   const givingUp = setTimeout(() => end(noAnswer), answerWithin);
 
   /** Whoever calls it has checked that the plugin may send this. */
-  async function send(type: string, fields: object, onEvent?: (event: unknown) => void): Promise<unknown> {
+  async function send(type: string, fields: object, onEvent?: (event: unknown) => void, id = ++lastId): Promise<unknown> {
     if (hasEnded) throw new Error("The connection to Home Assistant has ended");
-    const id = ++lastId;
     if (onEvent) listeners.set(id, onEvent);
     const answer = Promise.withResolvers<unknown>();
     waiting.set(id, answer);
@@ -104,7 +103,16 @@ export async function connectToHomeAssistant({ address, token, onEnd, times }: C
         throw new Error(`"${service}" for "${entityId}" was not sent, because the plugin may only switch one lamp at a time`);
       }
       const [domain, name] = service.split(".");
-      await send("call_service", { domain, service: name, target: { entity_id: entityId }, service_data: data });
+      const id = ++lastId;
+      const waitingInVain = setTimeout(() => {
+        waiting.get(id)?.reject(new Error("Home Assistant did not answer"));
+        waiting.delete(id);
+      }, answerWithin);
+      try {
+        await send("call_service", { domain, service: name, target: { entity_id: entityId }, service_data: data }, undefined, id);
+      } finally {
+        clearTimeout(waitingInVain);
+      }
     },
     close: () => end(),
   };

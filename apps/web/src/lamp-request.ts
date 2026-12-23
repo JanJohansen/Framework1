@@ -5,6 +5,8 @@ export type Wish = { on: boolean; brightness?: undefined } | { brightness: numbe
 export type LampRequest = Wish & {
   /** The timestamp that the errors of the lamp had at that moment, to recognise a new one. */
   errorBefore?: number;
+  /** Milliseconds since 1970. */
+  askedAt: number;
 };
 
 /** What the lamp reports, as far as it matters here. */
@@ -14,11 +16,15 @@ export interface LampReport {
   error?: { value?: unknown[]; ts?: number };
 }
 
+/** How long the page waits for the lamp, in milliseconds. After that, what the lamp reports is all there is to say. */
+export const longestWait = 10_000;
+
 /** How far from what was asked for a lamp can be, in %. Each kind of lamp has its own steps. */
 const allowedDifference = 1;
 
-/** Whether the lamp has neither reported what it was asked for, nor that something is wrong. */
-export function isUnderWay(request: LampRequest, report: LampReport): boolean {
+/** Whether the lamp can still be expected to do what it was asked for. It has not reported it, and not that something is wrong. */
+export function isUnderWay(request: LampRequest, report: LampReport, now: number): boolean {
+  if (now - request.askedAt >= longestWait) return false;
   const { error } = report;
   const hasNewError = (error?.value ?? []).length > 0 && error?.ts !== request.errorBefore;
   return !hasNewError && !isFulfilled(request, report);
@@ -32,7 +38,7 @@ function isFulfilled({ on: asked, brightness: percent }: LampRequest, { on, brig
 }
 
 /** Tells the user that something is on its way. */
-export function progressOf({ on, brightness }: LampRequest): string {
+export function progressOf({ on, brightness }: Wish): string {
   if (brightness) return `Changing to ${brightness} % …`;
   return on ? "Turning on …" : "Turning off …";
 }

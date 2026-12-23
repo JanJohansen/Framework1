@@ -2,7 +2,7 @@ import { switchable, type Changes, type Client, type ObjectDefinition, type Owne
 import { entity } from "../types/entity.ts";
 import { visibleAttributes } from "./attributes.ts";
 import type { EntityState } from "./entity-states.ts";
-import { inputsOfLight, typesOfLight, valuesOfLight, type CallService } from "./light.ts";
+import { inputsOfLight, namesOfInputs, typesOfLight, valuesOfLight, type CallService } from "./light.ts";
 import { replacingPatch, type PlainRecord } from "./patches.ts";
 import { domainOf, type Tags } from "./registry.ts";
 import { isSwitchable, onOff, readerFor, readState } from "./state-values.ts";
@@ -40,6 +40,8 @@ interface Description {
 interface Shown extends Pick<Description, "type" | "definition"> {
   name: string | undefined;
   tags: Tags;
+  /** Those of a lamp. `null` for each as long as it cannot be switched. */
+  inputs: Record<string, {} | null>;
   /** The timestamp of a value that is gone says when it went away, so that the next is not taken for an older one. */
   outputs: Record<string, { value?: unknown; ts: number }>;
   attributes: PlainRecord;
@@ -58,14 +60,14 @@ export function announceEntity(f1: Client, entityId: string, first: KnownAboutEn
   let object = announce(shown, {}, known.state);
 
   function announce(next: Shown, previousAttributes: PlainRecord, { updatedAt }: EntityState): OwnedObject {
-    const { type, definition, name, tags, outputs, attributes, error } = next;
+    const { type, definition, name, tags, inputs, outputs, attributes, error } = next;
     const announced: OwnedObject = f1.announce(entityId, {
       type: type as string[],
       name,
       tags,
       ...(definition && { definition }),
       // Only lamps can be switched, although other entities have the type switchable@1 too.
-      ...(domainOf(entityId) === "light" && { onInput: inputsOfLight(entityId, type, callService) }),
+      ...(isLight(entityId) && { onInput: inputsOfLight(entityId, type, callService), inputs }),
       outputs: { ...outputs, attributes: { onDemand: true }, error: { value: error } },
     });
     // Those who already subscribe to the attributes keep what they have, and only a patch can remove a part of it.
@@ -89,6 +91,10 @@ export function announceEntity(f1: Client, entityId: string, first: KnownAboutEn
   };
 }
 
+function isLight(entityId: string): boolean {
+  return domainOf(entityId) === "light";
+}
+
 function describe(entityId: string, state: EntityState): Description {
   const domain = domainOf(entityId);
   if (!isSwitchable(domain)) {
@@ -102,10 +108,9 @@ function describe(entityId: string, state: EntityState): Description {
     };
   }
   const { value, problem } = readState(onOff, state);
-  const isLight = domain === "light";
   return {
-    type: isLight ? typesOfLight(state) : [switchable, entity],
-    values: { ...(isLight && valuesOfLight(state)), on: value },
+    type: isLight(entityId) ? typesOfLight(state) : [switchable, entity],
+    values: { ...(isLight(entityId) && valuesOfLight(state)), on: value },
     problem: problem && `on: ${problem}`,
   };
 }
@@ -118,11 +123,16 @@ function show(entityId: string, { state, registryTags, trouble }: KnownAboutEnti
   const deviceClass = typeof currentClass === "string" ? [currentClass] : kept?.tags["device-class"];
   const described = kept ? undefined : describe(entityId, state);
   const problem = trouble ?? (isUnavailable ? noContact : described?.problem);
+  const type = kept?.type ?? described!.type;
+  // Home Assistant would answer that all is well, and do nothing.
+  const canBeSwitched = trouble === undefined && !isUnavailable;
+  const inputs = isLight(entityId) ? namesOfInputs(type) : [];
   return {
-    type: kept?.type ?? described!.type,
+    type,
     definition: kept ? kept.definition : described!.definition,
     name: typeof name === "string" ? name : undefined,
     tags: deviceClass ? { ...registryTags, "device-class": deviceClass } : registryTags,
+    inputs: Object.fromEntries(inputs.map((input) => [input, canBeSwitched ? {} : null])),
     outputs: kept?.outputs ?? latestOutputs(described!.values, state, previous?.outputs),
     attributes: visibleAttributes(state.attributes),
     error: problem === undefined ? [] : [problem],
@@ -150,6 +160,7 @@ function differences(previous: Shown, next: Shown, { updatedAt }: EntityState): 
 
   const changes: Changes = {};
   if (Object.keys(outputs).length > 0) changes.outputs = outputs;
+  if (!Bun.deepEquals(next.inputs, previous.inputs)) changes.inputs = next.inputs;
   if (next.name !== previous.name) changes.name = next.name ?? null;
   if (!Bun.deepEquals(next.tags, previous.tags)) changes.tags = replacingPatch(previous.tags, next.tags) as Changes["tags"];
   return changes;

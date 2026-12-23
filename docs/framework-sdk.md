@@ -129,7 +129,10 @@ await f1.call("hue/lamp-3:calls.blink", { times: 3 });
 
 - `subscribe` takes an address or a query. Two that ask for the same thing share one subscription to the hub.
 - `data` is always the latest, and `await lamps.ready` waits for the first.
-- With a type definition instead of a name, TypeScript knows the values.
+- **A query can have a list of parts**, such as `["outputs.on", "description"]`, which the subscriber gets for every match. Without it, a match has only its [basic information](core-db.md#queries-and-index-objects). `data` of a query is empty until the first answer, and never `undefined`.
+- **A match is shown when all its parts have arrived.** A value on its way is therefore not mistaken for one that is missing.
+- `get` takes a query too, but no parts.
+- With a type definition instead of a name, TypeScript knows the values. If a query lists several types, it knows a value only when all of them have that output.
 - `get`, `patch` and `call` work as in the [Core DB design](core-db.md#operations). An error is thrown as an `F1Error` with the `code` from the protocol.
 - **Errors that nobody waits for go to `f1.onError((error, { about, address }) => ...)`**, such as an announced object that is refused. `announce`, and `patch` and `remove` on its handle, return nothing to wait for. A subscription that is refused is told there too, unless the author waits for `ready`. Without a listener, these errors are written to the console.
 - `onChange` is also called when the first data arrives, and with `undefined` when the object is gone. A listener that throws does not stop the others, and its error is written to the console.

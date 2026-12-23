@@ -2,10 +2,10 @@ import {
   applyPatch,
   F1Error,
   frameworkName,
+  isQueryId,
   isRecord,
   ownerOf,
   parseAddress,
-  prefixOf,
   readPath,
   type LiveObject,
   type ObjectChange,
@@ -16,6 +16,7 @@ import { changedParts, replacingPatch } from "./changes.ts";
 import { describedOutputs, readDefinition } from "./definitions.ts";
 import { splitOnDemand } from "./on-demand.ts";
 import { readOwnerParts, refuseUnbuiltParts } from "./owner-parts.ts";
+import { concernsQueries, createQueries } from "./queries.ts";
 import { withTimestamps } from "./timestamps.ts";
 import { isTypeId, readTypeObject } from "./type-objects.ts";
 
@@ -31,7 +32,7 @@ export interface Write {
  * moved to a process of its own. Failures are rejections with an `F1Error`.
  */
 export interface CoreDb {
-  /** The object, or the part of it that the address leads to. `undefined` if there is none. */
+  /** The object, or the part of it that the address leads to. `undefined` if there is none. For an index object, the matches. */
   get(address: string): Promise<unknown>;
   /** The outputs that the types of the object and its own definition describe. Empty if nothing is known. */
   describedOutputs(id: string): Promise<Record<string, OutputDefinition>>;
@@ -42,12 +43,22 @@ export interface CoreDb {
   set(write: Write): Promise<ObjectChange[]>;
   /** Changes only what the data contains. `null` as data removes the object. Returns what changed. */
   patch(write: Write): Promise<ObjectChange[]>;
+  /** Creates the index object if it does not exist. What `set` and `patch` return then includes changes to it. */
+  openQuery(id: string): Promise<void>;
+  /** Nobody needs the index object any longer. */
+  closeQuery(id: string): Promise<void>;
+  /** The IDs of the index objects that exist. */
+  openQueries(): Promise<string[]>;
 }
 
 export function createCoreDb(): CoreDb {
   const objects = new Map<string, LiveObject>();
+  const queries = createQueries(objects);
 
-  /** Applies a checked patch, and returns only what it changed. On-demand values are passed on without being stored. */
+  /**
+   * Applies a checked patch, and returns only what it changed, also in index objects. On-demand values are
+   * passed on without being stored.
+   */
   function store(id: string, patch: PlainRecord | null): ObjectChange[] {
     const current = objects.get(id);
     let onDemand: PlainRecord = {};
@@ -64,7 +75,8 @@ export function createCoreDb(): CoreDb {
     const change: ObjectChange = { id };
     if (data !== undefined) change.data = data;
     if (Object.keys(onDemand).length > 0) change.onDemand = onDemand;
-    return change.data === undefined && change.onDemand === undefined ? [] : [change];
+    const changes = change.data === undefined && change.onDemand === undefined ? [] : [change];
+    return data !== undefined && concernsQueries(data) ? [...changes, ...queries.update(current, objects.get(id))] : changes;
   }
 
   function findType(name: string) {
@@ -90,9 +102,22 @@ export function createCoreDb(): CoreDb {
   return {
     async get(address) {
       const { id, path } = parseAddress(address);
-      if (prefixOf(id) === "IDX") throw new F1Error("invalid", "Live queries are not built yet");
+      if (isQueryId(id)) {
+        if (path.length > 0) throw new F1Error("invalid", `"${address}" leads into a query, which can only be read as a whole`);
+        return queries.find(id);
+      }
       return readPath(objects.get(id), path);
     },
+
+    async openQuery(id) {
+      queries.open(id);
+    },
+
+    async closeQuery(id) {
+      queries.close(id);
+    },
+
+    openQueries: async () => queries.openIds(),
 
     async describedOutputs(id) {
       const object = objects.get(id);

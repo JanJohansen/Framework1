@@ -120,3 +120,27 @@ export function refusedDefinitions(): void {
   // @ts-expect-error: the unit is a text
   defineValueType({ name: "acme.percent@1", valueType: { type: "number@1", unit: 5 } });
 }
+
+export function queries(f1: Client): void {
+  const pumps = f1.subscribe({ type: heatPump }, ["outputs.power", "outputs.mode.value", "outputs.error"]);
+  const pump = pumps.data["acme/pump"];
+  const power: number | undefined = pump?.outputs.power?.value;
+  const mode: "auto" | "manual" | undefined = pump?.outputs.mode?.value;
+  const error: string[] | undefined = pump?.outputs.error?.value;
+  const either = f1.subscribe({ type: [heatPump, switchable], online: true }, ["outputs.on"]).data["acme/pump"]?.outputs.on?.value;
+  const byName = f1.subscribe({ type: "acme.heat-pump" }, ["outputs.power"]).data["acme/pump"]?.outputs.power?.value;
+  console.log(power, mode, error);
+
+  // @ts-expect-error: the power is a number
+  const text: string | undefined = pump?.outputs.power?.value;
+  // @ts-expect-error: an object that is only a heat pump can have another output with this name
+  const on: boolean | undefined = either;
+  // @ts-expect-error: nothing is known about a type given by its name
+  const unknownPower: number | undefined = byName;
+  // @ts-expect-error: this part was not asked for
+  console.log(text, on, unknownPower, pump?.outputs.load);
+  // @ts-expect-error: a misspelled condition
+  f1.subscribe({ typo: heatPump });
+  // @ts-expect-error: without parts there are no outputs
+  console.log(f1.subscribe({ type: heatPump }).data["acme/pump"]?.outputs);
+}

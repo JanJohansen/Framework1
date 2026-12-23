@@ -144,7 +144,9 @@ Each open query is an **index object** with a name made from its conditions, suc
 - A new match is a patch that adds a property, and a lost match sets it to `null`. Queries and objects therefore use the same messages.
 - Identical queries have the same name and share a subscription.
 - An index object exists only while it is used, and other queries do not find it.
-- Programmers write `{ type: "lamp@1" }`, and the client library makes the name. A colon inside a value is encoded.
+- Programmers write `{ type: "lamp@1" }`, and the client library makes the name. The characters `% : = & , ?` inside a value are encoded as in a web address, so a colon becomes `%3A`.
+- The name has one condition for each property, joined by `&`, and a comma between the values: `IDX/tags.room=hall,kitchen&type=lamp@1`. Conditions and values are in alphabetical order. A name in another order is refused with an error that gives the right one, because changes are sent with the name.
+- A query must have at least one condition, and it can only be read as a whole.
 - `IDX/?` lists all index objects that exist, for the Explorer and for debugging.
 - `IDX/type=?` and `IDX/tags.room=?` list the values that exist, such as all rooms.
 

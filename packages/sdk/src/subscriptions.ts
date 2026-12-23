@@ -7,16 +7,24 @@ import type { OutputEvent, ReplyHandler, Sender } from "./connection.ts";
  * scope is closed. If another part of the program already subscribes to the address, `data` is there at
  * once, and `onChange` is first called for the next change.
  */
-export interface Subscription<Data> {
+export interface Subscription<Data, Missing = undefined> {
   /** Always the latest, until it is cancelled. `undefined` until it has arrived, and while it does not exist. */
-  readonly data: Data | undefined;
+  readonly data: Data | Missing;
   /** Waits for the first answer, also if the answer is that there is nothing yet. */
   readonly ready: Promise<void>;
   /** Called each time the data has changed, with `undefined` when it is gone. */
-  onChange(listener: (data: Data | undefined) => void): void;
+  onChange(listener: (data: Data | Missing) => void): void;
   /** Called once for each event, when the address leads to an output that is an event. */
   onEvent(listener: (event: OutputEvent) => void): void;
   cancel(): void;
+}
+
+/** What the SDK itself also needs to know about a subscription to an address. */
+export interface AddressSubscription extends Subscription<unknown> {
+  /** Whether the first answer has arrived, also if it was that there is nothing yet. */
+  readonly isAnswered: boolean;
+  /** Called when that happens. Not called if it already has. */
+  onAnswer(listener: () => void): void;
 }
 
 /** What one address is subscribed to with, however many subscriptions in the program use it. */
@@ -35,6 +43,7 @@ interface Subscriber {
   data: unknown;
   listeners: ((data: unknown) => void)[];
   eventListeners: ((event: OutputEvent) => void)[];
+  answerListeners: (() => void)[];
   waitsForReady: boolean;
 }
 
@@ -54,7 +63,7 @@ export interface SubscriptionHost {
  * latest data, and shares out what `receivePatch` and `receiveEvent` are given.
  */
 export interface Subscriptions {
-  subscribe(address: string): Subscription<unknown>;
+  subscribe(address: string): AddressSubscription;
   receivePatch(id: string, patch: unknown): void;
   receiveEvent(address: string, event: OutputEvent): void;
 }
@@ -127,6 +136,7 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
           object.data = replacePart(object.data, shared.path, data);
           shared.answered = true;
           update([{ shared, data: viewOf(object.data, shared.path) }]);
+          for (const subscriber of [...shared.subscribers]) for (const listener of subscriber.answerListeners) listener();
         }
         shared.ready.resolve();
       },
@@ -154,7 +164,7 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
     subscribe(address) {
       const { id, path } = parseAddress(address);
       const shared = share(address, id, path);
-      const subscriber: Subscriber = { data: shared.data, listeners: [], eventListeners: [], waitsForReady: false };
+      const subscriber: Subscriber = { data: shared.data, listeners: [], eventListeners: [], answerListeners: [], waitsForReady: false };
       shared.subscribers.add(subscriber);
 
       return {
@@ -164,6 +174,12 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
         get ready() {
           subscriber.waitsForReady = true;
           return shared.ready.promise.then();
+        },
+        get isAnswered() {
+          return shared.answered;
+        },
+        onAnswer(listener) {
+          subscriber.answerListeners.push(listener);
         },
         onChange(listener) {
           subscriber.listeners.push(listener);
@@ -197,7 +213,7 @@ export function createSubscriptions(host: SubscriptionHost): Subscriptions {
 }
 
 /** A mistake in one listener must not keep the change from the others. */
-function callListener<Data>(listener: (data: Data) => void, data: Data) {
+export function callListener<Data>(listener: (data: Data) => void, data: Data) {
   try {
     listener(data);
   } catch (error) {

@@ -2,8 +2,9 @@ import type { F1Error } from "@f1/protocol";
 import { openConnection, type ErrorSource, type Request } from "./connection.ts";
 import { createDefinitionMessages } from "./definition-messages.ts";
 import { createOwnedObjects } from "./owned-objects.ts";
+import { idOfQuery, subscribeToQuery } from "./queries.ts";
 import { createScope, type Changes, type ErrorListener, type Scope } from "./scope.ts";
-import { createSubscriptions } from "./subscriptions.ts";
+import { createSubscriptions, type Subscription } from "./subscriptions.ts";
 
 export interface ConnectOptions {
   url: string;
@@ -79,8 +80,11 @@ export async function connect({ url, name }: ConnectOptions): Promise<Client> {
           },
         };
       },
-      get: (address) => request({ op: "get", address }),
-      subscribe: subscriptions.subscribe,
+      get: (target) => request({ op: "get", address: typeof target === "string" ? target : idOfQuery(target) }),
+      subscribe(target, parts = []) {
+        if (typeof target === "string") return subscriptions.subscribe(target);
+        return subscribeToQuery(subscriptions.subscribe, target, parts) as Subscription<unknown>;
+      },
       async patch(id, changes) {
         if (changes === null) owned.remove(id);
         const data = changes === null ? null : owned.patch(id, changes);

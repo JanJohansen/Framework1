@@ -14,12 +14,15 @@ export interface TestHub {
   connect(name: string): Promise<Client>;
   /** How many clients subscribe to the address, and whether the owner has been asked for it. */
   subscriptions(address: string): SubscriptionCount;
+  /** The IDs of the index objects that exist, one for each query that somebody subscribes to. */
+  queries(): Promise<string[]>;
   stop(): Promise<void>;
 }
 
 /** Starts the real hub and Core DB with everything in memory, and with every client approved. */
 export async function startTestHub(): Promise<TestHub> {
-  const hub = startHub({ coreDb: createCoreDb(), hostname: "127.0.0.1", port: 0 });
+  const coreDb = createCoreDb();
+  const hub = startHub({ coreDb, hostname: "127.0.0.1", port: 0 });
   const clients: Client[] = [];
 
   return {
@@ -30,6 +33,7 @@ export async function startTestHub(): Promise<TestHub> {
       return client;
     },
     subscriptions: hub.subscriptions,
+    queries: coreDb.openQueries,
     async stop() {
       for (const client of clients) client.close();
       await hub.stop();

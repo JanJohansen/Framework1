@@ -13,6 +13,8 @@ export interface Subscriptions<Subscriber> {
   remove(subscriber: Subscriber, address: string): void;
   /** Returns the IDs of the objects it subscribed to. */
   removeAll(subscriber: Subscriber): string[];
+  /** Whether anybody subscribes to the object or a part of it. */
+  has(id: string): boolean;
   /** Those who subscribe to exactly this address. */
   subscribersOf(address: string): Subscriber[];
   /** The outputs of the object that somebody subscribes to by their own address. */
@@ -71,6 +73,7 @@ export function createSubscriptions<Subscriber>(): Subscriptions<Subscriber> {
     removeAll(subscriber) {
       return [...objects.keys()].filter((id) => forget(id, subscriber));
     },
+    has: (id) => objects.has(id),
     subscribersOf(address) {
       const subscribers = objects.get(parseAddress(address).id) ?? [];
       return [...subscribers].filter(([, addresses]) => addresses.has(address)).map(([subscriber]) => subscriber);

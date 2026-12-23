@@ -163,9 +163,9 @@ test("a subscription that is refused is reported, also when nobody waits for it"
   const reported: unknown[] = [];
   browser.onError((error, source) => reported.push([error.code, source]));
 
-  const subscription = browser.subscribe("IDX/type=lamp@1");
+  const subscription = browser.subscribe("IDX/?");
   await settle(browser);
-  expect(reported).toEqual([["invalid", { about: "subscribe", address: "IDX/type=lamp@1" }]]);
+  expect(reported).toEqual([["invalid", { about: "subscribe", address: "IDX/?" }]]);
   await expectError(subscription.ready, "invalid");
   expect(() => browser.subscribe("lamp-3")).toThrow(F1Error);
 });
@@ -231,6 +231,6 @@ test("a subscription that a listener cancels does not hear the change being told
 test("a refused subscription is not reported when the author waits for it", async () => {
   const reported: unknown[] = [];
   browser.onError((error) => reported.push(error));
-  await expectError(browser.subscribe("IDX/type=lamp@1").ready, "invalid");
+  await expectError(browser.subscribe("IDX/?").ready, "invalid");
   expect(reported).toEqual([]);
 });

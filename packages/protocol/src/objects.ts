@@ -20,6 +20,9 @@ export interface LiveObject {
   outputs: Record<string, OutputState>;
 }
 
+/** What a query shows of each object that matches. */
+export type ObjectSummary = Pick<LiveObject, "id" | "type" | "name" | "tags" | "owner" | "online">;
+
 export type Removable<Value> = { [Key in keyof Value]?: Value[Key] | null };
 
 /** Holds only what changes. `null` removes a property, and an array is replaced as a whole. */
@@ -32,7 +35,7 @@ export interface ObjectPatch {
   outputs?: Record<string, Removable<OutputState> | null>;
 }
 
-/** A change to one object. */
+/** A change to one object, which can be an index object. */
 export interface ObjectChange {
   id: string;
   /** A patch, or `null` when the object is gone. Missing when nothing that is stored has changed. */

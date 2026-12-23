@@ -1,0 +1,184 @@
+import { applyPatch, F1Error, parseAddress, queryId, type LiveObject, type ObjectSummary, type OutputState } from "@f1/protocol";
+import type { State, TypeReference, ValueOf } from "./define.ts";
+import { callListener, type AddressSubscription, type Subscription } from "./subscriptions.ts";
+
+type OneOrMore<Value> = Value | readonly Value[];
+
+/** Which objects to find. All conditions must be true, and a list of values means any of them. */
+export interface ObjectQuery<Types extends OneOrMore<TypeReference> = OneOrMore<TypeReference>> {
+  id?: OneOrMore<string>;
+  /** A definition, or a name. `lamp` finds every version of the type, and `lamp@1` only that one. */
+  type?: Types;
+  tags?: Record<string, OneOrMore<string>>;
+  owner?: OneOrMore<string>;
+  online?: boolean;
+}
+
+/** The names of the outputs that the parts lead to, such as `on` for `outputs.on.value`. */
+type OutputsIn<Part> = Part extends `outputs.${infer Path}` ? (Path extends `${infer Name}.${string}` ? Name : Path) : Part extends "outputs" ? string : never;
+
+/** The value, if every type in the query says what it is. An object can otherwise have something else there. */
+type ValueIn<Type, Name> = Name extends "error"
+  ? string[]
+  : Type extends { readonly outputs: infer Outputs }
+    ? Name extends keyof Outputs
+      ? Outputs[Name] extends { readonly valueType: infer Value }
+        ? ValueOf<Value>
+        : unknown
+      : unknown
+    : unknown;
+
+type TypeIn<Types> = Types extends readonly (infer Type)[] ? Type : Types;
+
+/** An object that matches a query, with the parts that were asked for. */
+export type Match<Types, Part extends string> = ObjectSummary &
+  Pick<LiveObject, Extract<Part, "description" | "definition">> &
+  ([OutputsIn<Part>] extends [never] ? {} : { outputs: { [Name in OutputsIn<Part>]?: State<ValueIn<TypeIn<Types>, Name>> } });
+
+/** The matches of a query, by their ID. `data` is empty until they have arrived. */
+export type QuerySubscription<Types, Part extends string> = Subscription<Record<string, Match<Types, Part>>, never>;
+
+type AnyMatch = ObjectSummary & { outputs?: Record<string, OutputState> };
+
+/** A match and the subscriptions to the parts of it. */
+interface Followed {
+  summary: ObjectSummary;
+  parts: { path: string[]; subscription: AddressSubscription }[];
+}
+
+/** The ID of the index object that holds the matches. */
+export function idOfQuery({ type, ...others }: ObjectQuery): string {
+  const nameOf = (reference: TypeReference) => (typeof reference === "string" ? reference : reference.name);
+  const names = Array.isArray(type) ? type.map(nameOf) : type && nameOf(type as TypeReference);
+  return queryId({ ...others, type: names });
+}
+
+/**
+ * Subscribes to a query, and to the parts of each match for as long as it matches. The hub sends the
+ * query and each part once, since `subscribe` shares them with the rest of the program. This puts them
+ * together. A match is shown when all its parts have arrived, so that a value on its way is not taken
+ * for one that is missing.
+ */
+export function subscribeToQuery(
+  subscribe: (address: string) => AddressSubscription,
+  query: ObjectQuery,
+  parts: readonly string[],
+): Subscription<Record<string, AnyMatch>, never> {
+  for (const part of parts) requirePart(part);
+  const summaries = subscribe(idOfQuery(query));
+  const followed = new Map<string, Followed>();
+  const listeners: ((data: Record<string, AnyMatch>) => void)[] = [];
+  let data: Record<string, AnyMatch> = {};
+  /** The matches that have changed since the data was put together. */
+  const changed = new Set<string>();
+  let hasNews = false;
+  let willTell = false;
+  let isCancelled = false;
+
+  /** What arrives in one message is put together before the listeners are told. */
+  function tellLater() {
+    if (willTell) return;
+    willTell = true;
+    queueMicrotask(() => {
+      willTell = false;
+      refresh();
+      if (!hasNews) return;
+      hasNews = false;
+      for (const listener of listeners) {
+        if (!isCancelled) callListener(listener, data);
+      }
+    });
+  }
+
+  function change(id: string) {
+    changed.add(id);
+    tellLater();
+  }
+
+  function follow(id: string, summary: ObjectSummary) {
+    const subscribed = parts.map((part) => ({ path: part.split("."), subscription: subscribe(`${id}:${part}`) }));
+    followed.set(id, { summary, parts: subscribed });
+    for (const { subscription } of subscribed) {
+      subscription.onChange(() => change(id));
+      subscription.onAnswer(() => change(id));
+    }
+  }
+
+  /** Follows new matches, and leaves those that no longer match. */
+  function review() {
+    const found = (summaries.data ?? {}) as Record<string, ObjectSummary>;
+    for (const [id, { parts }] of [...followed]) {
+      if (Object.hasOwn(found, id)) continue;
+      followed.delete(id);
+      for (const { subscription } of parts) subscription.cancel();
+      change(id);
+    }
+    for (const [id, summary] of Object.entries(found)) {
+      const match = followed.get(id);
+      // A summary that has not changed is still the same object.
+      if (match?.summary === summary) continue;
+      if (match) match.summary = summary;
+      else follow(id, summary);
+      change(id);
+    }
+  }
+
+  function refresh() {
+    for (const id of changed) {
+      const match = followed.get(id);
+      if (match && !match.parts.every(({ subscription }) => subscription.isAnswered)) continue;
+      if (!match && !Object.hasOwn(data, id)) continue;
+      const { [id]: _, ...others } = data;
+      data = match ? { ...data, [id]: assemble(match) } : others;
+      hasNews = true;
+    }
+    changed.clear();
+  }
+
+  summaries.onChange(review);
+  summaries.onAnswer(() => {
+    if (followed.size > 0) return;
+    hasNews = true;
+    tellLater();
+  });
+  review();
+
+  return {
+    get data() {
+      if (!isCancelled) refresh();
+      return data;
+    },
+    get ready() {
+      return summaries.ready.then(async () => {
+        await Promise.all([...followed.values()].flatMap(({ parts }) => parts.map(({ subscription }) => subscription.ready)));
+      });
+    },
+    onChange(listener) {
+      listeners.push(listener);
+    },
+    onEvent() {
+      throw new F1Error("invalid", "A query has no events. Subscribe to the address of the event instead");
+    },
+    cancel() {
+      if (isCancelled) return;
+      refresh();
+      isCancelled = true;
+      summaries.cancel();
+      for (const { parts } of followed.values()) for (const { subscription } of parts) subscription.cancel();
+    },
+  };
+}
+
+function assemble({ summary, parts }: Followed): AnyMatch {
+  let match: unknown = parts.some(({ path }) => path[0] === "outputs") ? { ...summary, outputs: {} } : summary;
+  for (const { path, subscription } of parts) {
+    if (subscription.data === undefined) continue;
+    match = applyPatch(match, path.reduceRight((inner, key) => ({ [key]: inner }), subscription.data));
+  }
+  return match as AnyMatch;
+}
+
+/** Fails for a part that cannot be a path in an address, before anything is subscribed to. */
+function requirePart(part: string) {
+  parseAddress(`any/object:${part}`);
+}

@@ -11,6 +11,7 @@ export {
   type ValueTypeReference,
 } from "./define.ts";
 export type { WhileNeeded } from "./owned-objects.ts";
+export type { Match, ObjectQuery, QuerySubscription } from "./queries.ts";
 export type { Announcement, Changes, ErrorListener, OwnedObject, Scope } from "./scope.ts";
 export { colorLight, colorTemperatureLight, dimmableLight, light, rgbColor, switchable } from "./shared-types.ts";
 export type { Subscription } from "./subscriptions.ts";

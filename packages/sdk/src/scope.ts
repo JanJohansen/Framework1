@@ -2,6 +2,7 @@ import { F1Error, type LiveObject, type ObjectPatch } from "@f1/protocol";
 import type { ErrorSource } from "./connection.ts";
 import type { AnnouncedOutputs, ChangedOutputs, EventData, EventName, ObjectDefinition, OutputName, TypeReference } from "./define.ts";
 import type { WhileNeeded } from "./owned-objects.ts";
+import type { Match, ObjectQuery, QuerySubscription } from "./queries.ts";
 import type { Subscription } from "./subscriptions.ts";
 
 /** The whole object for an ID. What a part contains is not known. */
@@ -68,8 +69,18 @@ export interface Scope {
     object: Announcement<Types, Own>,
   ): OwnedObject<Types, Own>;
   get<Address extends string>(address: Address): Promise<DataAt<Address>>;
+  /** The objects that match the query, by their ID. */
+  get(query: ObjectQuery): Promise<Record<string, Match<unknown, never>>>;
   /** Subscriptions to the same address share one at the hub, in whatever scope they are. */
   subscribe<Address extends string>(address: Address): Subscription<DataAt<Address>>;
+  /**
+   * Follows all objects that match the query. `parts` are paths, such as `outputs.on`, of what is wanted
+   * from each of them in addition to the basic information.
+   */
+  subscribe<const Types extends TypeReference | readonly TypeReference[] = string, const Part extends string = never>(
+    query: ObjectQuery<Types>,
+    parts?: readonly Part[],
+  ): QuerySubscription<Types, Part>;
   /** Changes only what is given, and waits until the hub has accepted it. `null` removes the object. */
   patch(id: string, changes: ObjectPatch | null): Promise<void>;
   /**
@@ -86,8 +97,8 @@ export interface Scope {
 /** What the scopes of a program share. */
 export interface SharedClient {
   announce(name: string, object: Announcement<readonly TypeReference[]>): OwnedObject;
-  get(address: string): Promise<unknown>;
-  subscribe(address: string): Subscription<unknown>;
+  get(target: string | ObjectQuery): Promise<unknown>;
+  subscribe(target: string | ObjectQuery, parts?: readonly string[]): Subscription<unknown>;
   patch(id: string, changes: ObjectPatch | null): Promise<void>;
   /** Returns what removes the listener. */
   addErrorListener(listener: ErrorListener): () => void;
@@ -115,15 +126,13 @@ export function createScope(client: SharedClient, onClose: () => void): Scope {
   return {
     // What was checked in the editor makes no difference to what is sent.
     announce: client.announce as Scope["announce"],
-    get<Address extends string>(address: Address) {
-      return client.get(address) as Promise<DataAt<Address>>;
-    },
-    subscribe<Address extends string>(address: Address) {
+    get: client.get as Scope["get"],
+    subscribe: ((target, parts) => {
       requireOpen();
-      const subscription = client.subscribe(address);
+      const subscription = client.subscribe(target, parts);
       subscription.cancel = endWithScope(subscription.cancel);
-      return subscription as Subscription<DataAt<Address>>;
-    },
+      return subscription;
+    }) as SharedClient["subscribe"] as Scope["subscribe"],
     patch: client.patch,
     onError(listener) {
       requireOpen();

@@ -48,7 +48,7 @@ test("closing a scope cancels its subscriptions, removes its listeners and close
   expect(hub.subscriptions(on).clients).toBe(0);
 
   lamp.patch({ outputs: { on: { value: 2 } } });
-  browser.subscribe("IDX/type=lamp@1");
+  browser.subscribe("IDX/?");
   await settle(plugin, browser);
   expect(seen).toEqual([1]);
   expect(reported).toEqual([]);

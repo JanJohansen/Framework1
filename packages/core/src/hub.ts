@@ -2,6 +2,7 @@ import type { CoreDb } from "@f1/core-db";
 import {
   applyPatch,
   F1Error,
+  isQueryId,
   isRecord,
   outputIn,
   ownerOf,
@@ -147,7 +148,7 @@ export function startHub({ coreDb, hostname, port }: HubOptions): Hub {
       }
       case "unsubscribe":
         subscriptions.remove(socket, message.address);
-        await reviewOwnerRequests(parseAddress(message.address).id);
+        await reviewNeeds(parseAddress(message.address).id);
         return null;
       case "set":
       case "patch": {
@@ -171,7 +172,7 @@ export function startHub({ coreDb, hostname, port }: HubOptions): Hub {
     // Fails for an address that cannot be subscribed to, before anything is registered.
     await coreDb.get(address);
     subscriptions.add(socket, address);
-    await reviewOwnerRequests(id);
+    await reviewNeeds(id);
     await ownerRequests.whenAnswered(id, outputIn(path), async () => {
       const data = await read(address);
       subscriptions.markAnswered(socket, address);
@@ -226,6 +227,12 @@ export function startHub({ coreDb, hostname, port }: HubOptions): Hub {
     return (socket: Socket, data: unknown) => send(socket, { op: "patch", address: id, data });
   }
 
+  /** What is needed may have changed, because somebody has subscribed or left. */
+  async function reviewNeeds(id: string) {
+    if (!isQueryId(id)) return reviewOwnerRequests(id);
+    await (subscriptions.has(id) ? coreDb.openQuery(id) : coreDb.closeQuery(id));
+  }
+
   async function reviewOwnerRequests(id: string) {
     const wanted = subscriptions.outputsOf(id);
     const object = wanted.size > 0 ? await coreDb.get(id) : undefined;
@@ -236,7 +243,7 @@ export function startHub({ coreDb, hostname, port }: HubOptions): Hub {
   /** The connection has ended, so it neither owns nor needs anything. */
   async function removeClient(socket: Socket) {
     await ownerRequests.ownerGone(socket);
-    for (const id of subscriptions.removeAll(socket)) await reviewOwnerRequests(id);
+    for (const id of subscriptions.removeAll(socket)) await reviewNeeds(id);
   }
 
   /** Sends an event to each client that subscribes to it. Nothing is kept. */

@@ -138,7 +138,8 @@ test("an operation that is not built yet gives invalid, with a text that says so
     { op: "patch", address: "hue/lamp-3", data: { config: { transition: 2 } } },
     { op: "get", address: "hue/lamp-3:outputs.on", history: { entries: 100 } },
     { op: "subscribe", address: "hue/lamp-3:outputs.on", history: { entries: 100 } },
-    { op: "subscribe", address: "IDX/type=lamp@1" },
+    { op: "subscribe", address: "IDX/?" },
+    { op: "get", address: "IDX/type=?" },
     { op: "patch", address: "hue/lamp-3", data: { outputs: { on: { value: true, age: 5000 } } } },
   ];
   for (const message of unbuilt) {

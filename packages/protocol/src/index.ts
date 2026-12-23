@@ -2,5 +2,6 @@ export { frameworkName, isReservedName, outputIn, ownerOf, parseAddress, prefixO
 export { isTypeName, type Definition, type OutputDefinition, type ValueType } from "./definitions.ts";
 export { F1Error, type ErrorCode, type ErrorData } from "./errors.ts";
 export { protocolVersions, type ClientMessage, type CloseReason, type HubMessage, type Reply } from "./messages.ts";
-export type { LiveObject, ObjectChange, ObjectPatch, OutputState, Removable } from "./objects.ts";
+export type { LiveObject, ObjectChange, ObjectPatch, ObjectSummary, OutputState, Removable } from "./objects.ts";
 export { applyPatch, isRecord, readPath, type PlainRecord } from "./patch.ts";
+export { isQueryId, queryId, queryTerm, readQueryId, type Query, type QueryCondition } from "./query.ts";

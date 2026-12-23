@@ -1,14 +1,3 @@
-Create AGENTS.md and CLAUDE.md in the root of this project.
-
-- They must work with Claude Code, GitHub Copilot and Google Antigravity.
-- AGENTS.md contains all shared instructions. CLAUDE.md imports it with
-  @AGENTS.md and contains only what is specific to Claude Code.
-- The project's skills are in .claude/skills. Antigravity does not read that
-  folder, so AGENTS.md must tell it where the skills are.
-- Do not restore older versions of these files from the recycle bin.
-
-Before you write the files, ask me which rules I want for language, code style
-and ways of working.
 
 
 Initial prompt: 

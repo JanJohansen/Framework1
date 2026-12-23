@@ -4,7 +4,7 @@ Shared instructions for every AI coding assistant in this repo.
 
 Framework1 is a plugin-based framework in a TypeScript monorepo: a Bun backend, a Vue frontend, and a small core that loads nearly everything else as plugins. Plugins and other clients can run in their own processes and share live, typed objects through a central registry.
 
-The project is in its design phase. [Notes.md](Notes.md) holds the owner's original ideas. Treat it as background, not as settled decisions.
+The project is in its design phase. [docs/architecture.md](docs/architecture.md) holds the current design, the plan and the open questions. [JJ_Scratchpad.md](JJ_Scratchpad.md) holds the owner's original ideas. Treat it as background, not as settled decisions.
 
 ## Language
 
@@ -23,6 +23,14 @@ Use English everywhere: chat replies, code, comments, docs and commit messages.
 - Core never depends on a plugin.
 
 ## Ways of working
+
+### Lead the work
+
+The user makes the decisions, and you run the process. [docs/workflow.md](docs/workflow.md) describes it in full.
+
+- Start a session by reading the plan and the open questions in `docs/architecture.md`. Say which step the project is at and what you suggest doing next.
+- Ask before moving to the next step, committing, pushing, publishing, adding a dependency or choosing a tool.
+- Record decisions as they are made, and keep the current step in the plan up to date.
 
 ### Design before code
 
@@ -59,7 +67,7 @@ Use these when the task matches:
 | `standards-and-spec-review` | Reviewing a branch, a PR or work in progress |
 | `tdd` | Building a feature or fixing a bug test-first |
 
-Use these only when the user asks for them by name:
+Suggest these when they fit, but start them only after the user says yes or asks for them by name:
 
 | Skill | What it does |
 | --- | --- |

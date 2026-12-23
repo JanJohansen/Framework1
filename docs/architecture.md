@@ -446,14 +446,29 @@ The source code of a plugin is the same in both ways, so a plugin can be moved f
 - The manifest says what the plugin needs: the protocol version, the templates it uses, and the version of Vue it was built with. F1 checks this before it starts the plugin, and says clearly what is wrong if something does not fit.
 - Installing, updating or removing a plugin starts or stops only that plugin server. Open pages can load the UI of a new plugin at once. After an update, an open page keeps the old UI until it is reloaded, so it should tell the user.
 
-**Proposed by the project owner, not yet agreed: F1 compiles the UI of a plugin when it is installed.** The plugin then contains the source code of its UI instead of a built version, and F1 builds it with its own version of Vue. This has been [tried and works](research/slots-across-plugins.md#compiling-at-installation).
+**Proposed by the project owner, not yet agreed: F1 compiles the UI of a plugin when it is installed.** The plugin contains the source code of its UI, and F1 builds it with its own version of Vue. This has been [tried and works](research/slots-across-plugins.md#compiling-at-installation).
 
 - The compiler and the running Vue always have the same version, which removes the case that Vue makes no promises about.
 - A plugin can no longer bring its own Vue by mistake, because F1 controls the build.
 - When F1 gets a new version of Vue, it builds all plugins again. It can also do this as a test before the upgrade, and list the plugins that would fail.
-- A plugin that needs something newer than the Vue in F1 is refused at installation, with the reason.
+- F1 notices before the plugin starts if it needs something that the Vue in F1 does not have.
 
-It does not solve everything. A new major version of Vue can still require changes in a plugin's source code. A library that is already compiled is not compiled again. F1 must contain the build tools, and everyone who installs a plugin can read its source code.
+F1 must contain the build tools for this, and everyone who installs a plugin can read its source code.
+
+**Proposed by the project owner, not yet agreed: a plugin also contains a finished build, as a fallback.** An update of F1 then does not have to wait until all plugins have been updated. The finished build contains the Vue that the plugin was written for. F1 uses it when it cannot compile the plugin itself. This has been [tried and works](research/slots-across-plugins.md#fallback-with-the-plugins-own-vue), and the plugin's source code is the same in both cases.
+
+1. When F1 or a plugin is updated, F1 compiles the UI of the plugin with its own Vue.
+2. If that fails, or if a function is missing, F1 uses the finished build in the plugin.
+3. The Explorer shows which plugins run in the fallback, so that the user knows they need an update.
+
+How the fallback can fill slots: the plugin's own Vue creates finished HTML elements, such as a button. F1 draws the node and leaves empty places for the slots, and the plugin puts its elements there. The two versions of Vue never use each other's internals. Only plain data, functions and HTML elements cross the border.
+
+- A finished build is better than letting F1 build with an old Vue, because old build tools may not work in a future F1.
+- The SDK makes the finished build when the developer packages the plugin, so it is no extra work.
+- F1 cannot detect every problem. A plugin that compiles but behaves wrongly must be switched to the fallback by the user.
+- Sharing data through Vue's `provide` and `inject` does not work across the border. The SDK must offer another way for what plugins need, such as F1's own objects.
+
+**The plugin server does not have this problem**, since it runs in its own process with its own packages. It depends only on the protocol. For the same reason as above, F1 must keep supporting older versions of the protocol and of the templates for some time.
 
 **Proposed.** Libraries used in the UI are built into the plugin's UI. Libraries used by the plugin server are installed in the plugin's own folder. Some npm packages contain code for one operating system only, so installing must happen on the computer where the plugin runs.
 
@@ -627,7 +642,7 @@ Questions for step 2 come first in the next session. The others wait for their s
 
 | # | Question | Blocks step | Suggested answer |
 | --- | --- | --- | --- |
-| 1 | Does F1 [compile the UI of a plugin](#developing-and-deploying-plugins-separately) when it is installed? | Now | Yes, as the only way, so that all plugins work alike. |
+| 1 | Does F1 [compile the UI of a plugin](#developing-and-deploying-plugins-separately) when it is installed, with a finished build in the plugin as the fallback? | Now | Yes, both. |
 | 2 | What does the framework SDK contain? | 3 | A discussion of its own, after the Core DB and the investigation of [Vue versions](investigations.md#1-vue-versions-across-plugins). |
 | 3 | What is a combining state input, and how many links can an input have? | 3 | A normal state input has one link from a state. A combining input has several and joins their values by a rule, such as "any is on". |
 | 4 | What happens to the stored value when a configuration field is enabled as an input and linked? | 2 | The incoming value applies while linked. The stored value is kept and returns afterwards. |

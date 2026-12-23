@@ -2,7 +2,7 @@
 
 Result of a prototype, 2026-12-23. The question was whether a plugin that is built separately can fill slots in another plugin with Vue's normal slot syntax, through a generic SDK.
 
-**Yes.** All 36 checks passed. The code is on the branch `prototype/vue-slots`, in `prototypes/vue-slots`.
+**Yes.** All 55 checks passed. The code is on the branch `prototype/vue-slots`, in `prototypes/vue-slots`.
 
 ## How it works
 
@@ -55,9 +55,32 @@ The idea is that a plugin contains the source code of its UI, and that F1 compil
 
 The refusal needs a check of our own. The build does not notice a missing function, since Vue is not a part of the build. Large plugins and plugins with many libraries were not measured. Plugins that contain Vue libraries that are already compiled were not tested.
 
+## Fallback with the plugin's own Vue
+
+If F1 cannot compile a plugin with its own Vue, the plugin can run in the Vue it was written for. The question was whether it can still fill slots, since two copies of Vue cannot normally be mixed.
+
+**It can.** The plugin's Vue creates finished HTML elements and places them in empty places that F1 has prepared in its template. When a slot contains another template, such as a port or a property field, F1 places that one inside the plugin's elements in the same way. The source code of the plugin is not changed.
+
+| Tested with the lamp plugin in its own Vue 3.4, on a page with 3.5 | Result |
+| --- | --- |
+| All the slot cases above: default, filled, removed, one big button with a port | Works |
+| Data from the flow editor, and live values in both directions | Works |
+| Property editor: one field replaced, and a layout of its own | Works |
+| The plugin that F1 had to refuse, because it needs Vue 3.6 | Works in the fallback |
+
+| 200 lamp nodes, headless browser on the development computer | Shared Vue | Fallback |
+| --- | --- | --- |
+| Time to show them all | 14 ms | 45 ms |
+| Time to update them all | 1 ms | 7 ms |
+| Extra download for each plugin, compressed | None | About 30 kB |
+
+The times are the median of seven runs with very simple nodes. They show that the fallback is slower, but not a problem.
+
+**Not tested:** a different major version of Vue. The two sides share nothing that depends on Vue, so it should work, but there is no Vue 4 to try it with. The way it was built is a sketch of about 100 lines, and cases such as moving focus, dragging and animations were not tried.
+
 ## What to remember
 
-- **All plugins must use the Vue copy of the page.** This confirms the recommendation in [Vue versions across plugins](vue-versions-across-plugins.md). The page must check it, because the failure is silent.
+- **Plugins must use the Vue copy of the page, or be kept apart by the fallback.** Mixing two copies directly fails. This confirms the recommendation in [Vue versions across plugins](vue-versions-across-plugins.md). The page must check it, because the failure is silent.
 - **The newer version worked, but that is not a promise.** The plugin used no feature that is new in 3.6. Vue does not guarantee this direction.
 - **The SDKs do not have to be shared.** Each plugin contained its own copy of them. They meet through the name of the template, so a plugin does not depend on the SDK version of the page.
 - **Live updates need two things:** a small addition to the Vite setup, which points `vue` to the page, and the development version of Vue in the page. The SDK should provide both.
@@ -70,8 +93,7 @@ Vue's `<Teleport>` also places content somewhere else on the page. [According to
 ## Not tested
 
 - Styling, and whether the styles of plugins affect each other
-- Speed with many nodes, such as 200
+- Speed with many large or complicated nodes
 - A graph library, which must find connection points inside the plugin's part of a node
 - Several plugins that all want to fill the same template for the same object
 - Updating a plugin that is already loaded
-- A plugin in an empty area with its own Vue, the exception in the research report

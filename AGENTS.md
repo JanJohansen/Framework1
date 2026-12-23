@@ -15,7 +15,9 @@ Use English everywhere: chat replies, code, comments, docs and commit messages.
 - No formatter or linter has been chosen yet. Match the surrounding code, and leave the choice of tool to the user.
 - Vue components use the Composition API with `<script setup lang="ts">`. Do not use the Options API.
 - Use clear, unabbreviated names.
-- Write few comments. A comment explains why, not what. Do not leave commented-out code.
+- Start every class with a short introduction: what it does and how it is used. Do the same for what plays the role of a class here, such as an interface together with the `create...` function that makes it.
+- Comment functions too, and complex parts inside them, when it helps the reader. Explain purpose, use and reasons, and do not repeat what the code already says.
+- Do not leave commented-out code.
 
 ## Secrets
 

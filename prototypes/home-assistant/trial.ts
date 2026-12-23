@@ -101,6 +101,9 @@ print("Value type by the proposed rules", count(classified.map(({ valueType }) =
 print("Text, by domain", count(classified.filter(({ valueType }) => valueType === "string@1").map(({ id }) => domainOf(id))));
 print("Value does not fit its value type", count(classified.filter(({ fits }) => !fits).map(({ id, valueType }) => (showNames ? `${id} ${valueType}` : `${domainOf(id)} ${valueType}`))));
 
+const secretNames = /token|password|secret|api_key/i;
+print("Attributes that may hold a secret, by domain", count(all.flatMap(([id, { attributes }]) => Object.entries(attributes).flatMap(([name, value]) => (secretNames.test(name) ? [`${domainOf(id)} ${name}`] : typeof value === "string" && /[?&](token|access_token|authSig)=/.test(value) ? [`${domainOf(id)} ${name} (inside an address)`] : [])))));
+
 console.log(`\nReading changes for ${seconds} seconds`);
 await Bun.sleep(seconds * 1000);
 const sum = (pick: (entity: Entity) => number) => [...entities.values()].reduce((total, entity) => total + pick(entity), 0);

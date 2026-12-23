@@ -549,8 +549,8 @@ Each step ends with something agreed or something that runs.
 
 **Current step: 4.** Steps 1 to 3 are finished, and the [Core DB design](core-db.md) and the [protocol design](protocol.md) are approved. Before anything is built, the next session settles:
 
-1. **How Home Assistant's data becomes objects** ([investigation 9](investigations.md)): research first, then a trial against the real server, reading only. The trial needs the address of the server and an access token in `.env`, which the owner provides.
-2. **The first part of the framework SDK** ([question 1](#open-questions)): connecting, defining types, owning objects, subscribing, and a small hub for tests. The result is a design document.
+1. **How Home Assistant's data becomes objects** ([investigation 9](investigations.md)): research first, then a trial against the real server, reading only. The trial needs the address of the server and an access token in `.env`, which the owner provides. A [proposal](home-assistant.md) is waiting for the owner's answers.
+2. **The first part of the framework SDK** ([question 1](#open-questions)): connecting, defining types, owning objects, subscribing, and a small hub for tests. The result is a design document. A [proposal](framework-sdk.md) is waiting for the owner's answers.
 
 Then the step continues as a [building step](workflow.md#a-building-step), with a spec and tickets. The admin plugin comes in step 5, so until then a browser is approved with the [administrator code](protocol.md#who-may-connect).
 

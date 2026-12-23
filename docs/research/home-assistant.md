@@ -1,0 +1,91 @@
+# Home Assistant's data
+
+Research, 2026-12-23, for [investigation 9](../investigations.md): what does Home Assistant offer over its network interface, and how are changes received?
+
+**One connection gives everything a plugin needs, without administrator rights.** Three lists describe what exists, and one subscription delivers all values and then only what changes. Two things need care: every state is a text, and a token cannot be limited to reading.
+
+The sources are the [developer documentation](https://developers.home-assistant.io/docs/api/websocket) and the source code of Home Assistant on 2026-12-23, when the newest release was 2026.12.3. The code was read from the development version, so details can differ from an installed one. Nothing has been tried on a real installation yet.
+
+## How it is organised
+
+| In Home Assistant | Is | Source |
+| --- | --- | --- |
+| Entity | One thing with one state, such as `light.reading_lamp`. The part before the dot is its **domain**. It also has attributes, such as brightness | [Entity](https://developers.home-assistant.io/docs/core/entity) |
+| Device | Something physical, or a service. It has one or more entities: a sensor device can have temperature, humidity and battery level | [Device registry](https://developers.home-assistant.io/docs/device_registry_index) |
+| Area | A place, such as a room. It can belong to a floor | [Area registry](https://developers.home-assistant.io/docs/area_registry_index) |
+
+- **An entity ID can be changed by the user.** An entity that has a unique ID is kept in a registry, where it also has an internal ID that does not change. An entity without a unique ID [is not in the registry](https://developers.home-assistant.io/docs/entity_registry_index).
+- **An entity can have an area of its own.** If it has none, the area of its device applies.
+- **A device can now have child devices**, such as the outlets of a power strip, each with an area of its own.
+- **Disabled entities have no state**, and are found only in the registry.
+
+## Connecting
+
+The address is `/api/websocket`. The client sends an access token, and then numbered commands ([WebSocket API](https://developers.home-assistant.io/docs/api/websocket)).
+
+| Command | Gives |
+| --- | --- |
+| `config/entity_registry/list` | Registered entities, with name, device, area, integration and whether they are disabled or hidden |
+| `config/device_registry/list` | Devices |
+| `config/area_registry/list` | Areas |
+| `subscribe_entities` | The state and attributes of every entity, and then every change |
+| `get_config` | Among other things, whether Home Assistant is still starting |
+
+- **None of these need an administrator** ([commands](https://github.com/home-assistant/core/blob/dev/homeassistant/components/websocket_api/commands.py), [entity registry](https://github.com/home-assistant/core/blob/dev/homeassistant/components/config/entity_registry.py)). The events that tell about changes in the three lists are also [open to every user](https://github.com/home-assistant/core/blob/dev/homeassistant/auth/permissions/events.py).
+- **A long-lived token [is valid for ten years](https://developers.home-assistant.io/docs/auth_api#long-lived-access-token)** and acts as its user. The documentation mentions no token that can only read, so the plugin itself must make sure that it only reads.
+
+## Receiving changes
+
+`subscribe_entities` is what Home Assistant's own page uses. It is not in the documentation, but the [source code](https://github.com/home-assistant/core/blob/dev/homeassistant/components/websocket_api/messages.py) shows the form:
+
+```json
+{ "a": { "light.reading_lamp": { "s": "on", "a": { "brightness": 128 }, "c": "...", "lc": 1798034700.12 } } }
+{ "c": { "light.reading_lamp": { "+": { "a": { "brightness": 200 }, "lu": 1798034702.5 } } } }
+{ "r": ["light.reading_lamp"] }
+```
+
+- `a` is added, `c` is changed and `r` is removed. Inside a change, `+` is new or changed, and `-` lists attributes that are gone.
+- `s` is the state, `a` the attributes, and `c` who caused it.
+- `lc` is when the state last changed, and `lu` when anything last changed, in seconds since 1970. `lu` is left out when it is the same as `lc`.
+- The full state and the changes come from one request, so nothing is lost between them.
+- **The alternative, `subscribe_events`**, is documented, but sends the whole old and new state every time.
+- A measurement that gives the same value as before is not sent.
+- **A client that is too slow is disconnected** when [4,096 messages are waiting](https://github.com/home-assistant/core/blob/dev/homeassistant/components/websocket_api/const.py). Messages can be combined if the client asks for it.
+
+## States and attributes
+
+**The state is always a text**, of at most 255 characters, such as `"on"` or `"21.5"`. What it means must be worked out from the domain and the attributes:
+
+| Attribute | Says |
+| --- | --- |
+| `unit_of_measurement`, `state_class` | A sensor with one of them has [a number](https://github.com/home-assistant/core/blob/dev/homeassistant/components/sensor/entity.py) |
+| `device_class` | What is measured, such as `temperature`. The classes `date`, `timestamp`, `uptime` and `enum` are not numbers, and the others are |
+| `options` | The possible texts, for a choice |
+
+- **`unavailable`** means that Home Assistant has no contact with the entity. Its other values are then missing, but what describes it, such as the unit, is still there ([source](https://github.com/home-assistant/core/blob/dev/homeassistant/helpers/entity.py)).
+- **`unknown`** means that there is contact, but no value yet.
+- **During a restart of Home Assistant**, entities appear little by little. When it has started, registered entities that have not appeared are added as `unavailable` ([source](https://github.com/home-assistant/core/blob/dev/homeassistant/helpers/entity_registry.py)).
+- **An `event` entity**, such as a doorbell, has the time of the latest event as its state, and [what happened as an attribute](https://developers.home-assistant.io/docs/core/entity/event).
+
+## Lights
+
+A light tells what it can do in `supported_color_modes` ([Light](https://developers.home-assistant.io/docs/core/entity/light)):
+
+| Mode | Can do |
+| --- | --- |
+| `onoff` | Only on and off |
+| `brightness` | Also be dimmed |
+| `color_temp` | Also be dimmed, and change between warm and cold white |
+| `hs`, `xy`, `rgb`, `rgbw`, `rgbww` | Also be dimmed, and have a colour |
+
+- Brightness is a number from 0 to 255.
+- Colour is given in several forms at once, among them hue and saturation, whichever mode the light uses.
+- **Brightness and colour have no value while the light is off.**
+
+## What a trial must still show
+
+The trial is ready on the branch `prototype/home-assistant`, and only reads. It needs an address and a token.
+
+- How many entities do not fit the rules, and which domains end up as text?
+- How many are not in the registry, and how many have an area?
+- How often do values change, and how much of it is only attributes?

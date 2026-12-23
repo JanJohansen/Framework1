@@ -26,13 +26,20 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
 - **[Debug ports](architecture.md#debug-ports)** are in a section called "Debug", which is closed until the user opens it.
 - **Everything that leads to an object is a link:** a type, an owner, or the value of a tag that is the ID of an object. It works backwards too: a type lists its objects, a client what it owns, and a device its entities. The Explorer knows nothing about Home Assistant for this.
 
-### The architecture view
+### Programs and architecture
+
+The Explorer has three parts: **Objects**, the table above, **Programs**, version C of the prototype, and **Architecture**, version D.
 
 The [prototype](#what-the-prototype-showed) changed this part. It was first agreed to draw F1 in the middle with the programs around it, but the owner wants to see how the plugins and browsers interact, and every line then ended at F1.
 
-- **What is running is shown as in version C:** F1 as a bar, and below it a card for each plugin server, browser and device, with how many objects it owns, how many subscriptions it has, and a small graph of its traffic.
-- **The architecture view shows how they interact:** a line goes from the owner of objects to whoever uses them. It follows from the subscriptions, and later from the [links](protocol.md#links) too. It could be extended with devices, which makes a very large diagram. How it looks is [still open](#still-open).
-- **It draws every connected client**, and each installed plugin whose process should be running but is not, clearly marked. A switch shows the clients that are not connected too.
+- **Programs shows what is running, and how busy it is:** F1 as a bar, and below it a card for each plugin server, browser and device, with how many objects it owns, how many subscriptions it has, and a small graph of its traffic.
+- **Architecture shows how they interact:** a line goes from the owner of objects to whoever uses them. It follows from the subscriptions, and later from the [links](protocol.md#links) too. Those who only own are on the left, those who only use on the right, and those who do both in the middle.
+- **Both directions can be seen:** what a program gets, and what it asks for by setting inputs and making calls. How F1 knows the second is [still open](#still-open).
+- **Every program is closed at first, and can be opened** to see what is inside, such as the devices of Home Assistant. That keeps a very large diagram manageable. Only what somebody uses now is listed, with a line for how many others there are. What belongs together is found by the links between objects that are described above.
+- **Something inside a program can be selected**, such as a lamp. Its lines are highlighted, to the program that uses it, or to the part of it, such as a script, if that program is open and the part is known.
+- **The thickness of a line is the number of objects**, and not the traffic. Programs shows how busy each one is. `_traffic` can be divided by owner later if it is missed.
+- **The objects of F1 itself are left out**, with a switch that shows them. Every browser uses the list of plugins, so there would be a line from F1 to each.
+- **Both show every connected client**, and each installed plugin whose process should be running but is not, clearly marked. A switch shows the clients that are not connected too.
 - **A plugin with only UI is not drawn.** It runs inside the browsers, and F1 does not know which of them use it. It is in the table.
 - **When an object is selected**, only its path is shown: the owner, and every client that subscribes to it.
 - **The lines of a path say what is sent**, such as `on` and `brightness`. The line from the owner shows whether a value is always sent, or only because somebody subscribes right now. The owner agreed to this for now, and wants to see how it works in use.
@@ -69,12 +76,11 @@ The code is on the branch `prototype/explorer`, in `plugins/explorer`, and its `
 | A, a star around F1 | With 24 programs, or on a phone, it must be scrolled in both directions |
 | B, owners to the left and subscribers to the right of F1 | Shows the path of one object well. A program that does both is there twice |
 | C, cards below a bar | The one that the owner likes best, for what is running |
-| D, who uses what, without F1 | Made after the owner had seen the others. Not judged yet |
+| D, who uses what, without F1 | Made after the owner had seen the others, and chosen for the architecture. On a phone it must be scrolled sideways |
 
 **Learned from D:** a line must never run behind a program, because it then looks as if it came from there. Lines that pass a column get a place of their own above it.
 
 ## Still open
 
-- Whether version D of the prototype is the architecture view that the owner has in mind, and what can be seen inside a program
-- Whether the lines show traffic. `_traffic` tells it only for each client, and not between two of them
-- Whether objects that F1 itself owns are in it
+- How F1 knows what a client asks for. A subscription lasts, but setting an input or making a call is over at once. Proposed: a third debug output, `_requests`, with the address of each input and call that the client has used, and when it last did
+- How F1 knows which part of a program uses something. The hub knows only the client, and not which script in it has subscribed. A link has the IDs of both objects, so this is known for everything that is linked. Proposed: until there are links, in step 6, a line leads to the program

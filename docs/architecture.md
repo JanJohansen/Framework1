@@ -192,11 +192,11 @@ outputs: {
 
 When a source offers several formats, the receiver chooses one when it opens the stream. The details belong to step 3.
 
-**Proposed, being discussed.** `json@1`, for plain data whose form is not known in advance, such as the reply of a web service.
-
 - **A default value is allowed for configuration, inputs and arguments, but not for outputs.** An output with a default would look like a real measurement.
 - **Values from others are checked:** inputs, configuration and arguments. Outputs are checked only during development.
 - **The format is our own instead of JSON Schema**, which was the earlier proposal. JSON Schema has no units and no names for choices, and it can be generated from this format if another tool needs it.
+
+**Proposed, being discussed.** `json@1`, for plain data whose form is not known in advance, such as the reply of a web service.
 
 A plugin gives a value type a name of its own when it is used in many places: `climate.temperature@1`, based on `number@1` with the unit °C.
 

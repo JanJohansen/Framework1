@@ -67,6 +67,19 @@ th {
   background: var(--f1-selected);
 }
 
+/* The whole row shows that it can be clicked, so the name does not need its own hover. A selected row keeps its colour. */
+.row {
+  cursor: pointer;
+}
+
+.row:hover:not(.selected) {
+  background: var(--f1-raised);
+}
+
+.choose:hover {
+  background: none;
+}
+
 /* The room of the table, not the window, decides: the ID goes first when it is little, and then the types. A phone keeps the name and the owner. */
 .list {
   container: objects / inline-size;

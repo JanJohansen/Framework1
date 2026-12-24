@@ -10,6 +10,7 @@ const described: Described = {
   },
   inputs: { on: { portType: "state", valueType: "boolean@1", description: "Turns it on or off" } },
   calls: { blink: { description: "Blinks once" } },
+  config: {},
 };
 
 /** An object that has the outputs `on` and `error`, which the type does not describe, and no `brightness`. */

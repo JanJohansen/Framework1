@@ -25,7 +25,7 @@ In progress. The [spec](5.3-property-editor/spec.md) and the tickets were answer
 | 1 [Configuration in the Core DB](5.3-property-editor/tickets/01-configuration-in-the-core-db.md) | Done (defaults from the type later) |
 | 2 [Secret configuration](5.3-property-editor/tickets/02-secret-configuration.md) | Done (logs and history not yet checked) |
 | 3 [User tags](5.3-property-editor/tickets/03-user-tags.md) | Done in the Core DB and hub (Explorer part in 6) |
-| 4 [Simple checks from the type](5.3-property-editor/tickets/04-simple-checks-from-the-type.md) | Not started |
+| 4 [Simple checks from the type](5.3-property-editor/tickets/04-simple-checks-from-the-type.md) | Done (required text not built) |
 | 5 [The property editor](5.3-property-editor/tickets/05-the-property-editor.md) | Not started |
 | 6 [User tags in the panel](5.3-property-editor/tickets/06-user-tags-in-the-panel.md) | Not started |
 | 7 [Inputs and calls with controls](5.3-property-editor/tickets/07-inputs-and-calls-with-controls.md) | Not started |

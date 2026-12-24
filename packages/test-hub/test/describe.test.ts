@@ -45,7 +45,7 @@ test("a type that is missing is left out, and the rest is still described", asyn
 test("a type object has no ports, since it describes the ports of others", async () => {
   hue.announce("reading", { type: [switchable] });
   await settle(hue);
-  expect(await browser.describe("type/switchable@1")).toEqual({ outputs: {}, inputs: {}, calls: {} });
+  expect(await browser.describe("type/switchable@1")).toEqual({ outputs: {}, inputs: {}, calls: {}, config: {} });
 });
 
 test("describing an object starts no event and no on-demand value, and nor does subscribing to all of it", async () => {
@@ -89,4 +89,14 @@ test("subscribing to an on-demand value starts it, which is what Follow will do"
   await settle(browser, hue);
   expect(started).toBe(1);
   subscription.cancel();
+});
+
+test("describe gives the configuration fields of the types and of the object, and the object's own come last", async () => {
+  hue.announce("reading", { type: [switchable] });
+  await settle(hue);
+  await hue.patch("hue/reading", { definition: { config: { transition: { valueType: "number@1", description: "Seconds to fade" } } } });
+  await settle(hue);
+  expect(await browser.describe("hue/reading")).toMatchObject({
+    config: { transition: { valueType: "number@1", description: "Seconds to fade" } },
+  });
 });

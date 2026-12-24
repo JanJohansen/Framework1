@@ -1,5 +1,6 @@
 export { addressOfOutput, callIn, frameworkName, isReservedName, outputIn, ownerOf, parseAddress, prefixOf, type Address } from "./address.ts";
 export { problemWithArguments, problemWithValue } from "./check-value.ts";
+export { describedConfig } from "./described-config.ts";
 export {
   isReservedArgument,
   isTypeName,

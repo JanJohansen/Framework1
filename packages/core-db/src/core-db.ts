@@ -1,5 +1,6 @@
 import {
   applyPatch,
+  describedConfig,
   problemWithValue,
   F1Error,
   frameworkName,
@@ -17,7 +18,7 @@ import {
   type PlainRecord,
 } from "@f1/protocol";
 import { changedParts } from "./changes.ts";
-import { describedConfig, describedPorts, portParts, readDefinition, singular } from "./definitions.ts";
+import { describedPorts, portParts, readDefinition, singular } from "./definitions.ts";
 import { splitOnDemand } from "./on-demand.ts";
 import { isTags, readOwnerParts, readRequest, refuseUnbuiltParts } from "./owner-parts.ts";
 import { concernsQueries, createQueries } from "./queries.ts";

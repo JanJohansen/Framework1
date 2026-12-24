@@ -220,21 +220,23 @@ The last part, `config`, is what users have set on single objects such as a lamp
 
 ## History
 
-The Core DB can record states and events. Recording calls and streams may be added later.
+The Core DB can record states and events. What inputs are asked for is not recorded, and neither are [debug ports](../architecture.md#debug-ports). Recording calls and streams may be added later.
 
 ### Policies
 
-A policy is a named strategy for how entries are compacted and deleted as they age. Each policy is a persistent object, such as `policy/measurement`, with the type `recording-policy@1`. It is edited in the property editor, and users can add their own.
+A policy is a named strategy for how entries are compacted and deleted as they age. Each policy is a persistent object of F1, such as `policy/measurement`, with the type `recording-policy@1`. Its ages are configuration, so an administrator changes them in the property editor.
 
 F1 comes with three:
 
-| Policy | Keeps |
-| --- | --- |
-| `measurement` | Everything for 30 days, then one entry per hour for a year |
-| `on-off` | Everything for a year. For on/off values and choices |
-| `log` | Everything for 30 days |
+| Policy | Every entry | Then one for each hour | Then one for each day | Is for |
+| --- | --- | --- | --- | --- |
+| `measurement` | 30 days | Until 1 year old | Until 5 years old | Numbers |
+| `on-off` | 1 year | | Until 5 years old | True and false, and choices |
+| `log` | 30 days | | | Texts and everything else that cannot be compacted |
 
-Overall limits then apply to all recordings: one entry per day after a year, and deletion after five years. A recording is kept longer only if a user exempts it.
+The fields are `everyEntry`, `eachHour` and `eachDay`, and each is the age in days up to which entries are kept like that. History is therefore deleted after five years unless an administrator writes a higher age.
+
+Users cannot add policies of their own yet.
 
 ### Choosing what is recorded
 
@@ -242,27 +244,48 @@ A policy can be chosen at four levels. The most specific one applies:
 
 | Level | Set by | Example |
 | --- | --- | --- |
-| 1. A type | The author of the type, as a suggestion | All thermometers record `temperature` as `measurement` |
-| 2. A type | A user | No thermometers are recorded |
-| 3. An object | A user | Everything on this heat pump is recorded |
-| 4. A port | A user | But not its `log` |
+| 1. The definition of an output | The author of the type or of the object, as a suggestion | All thermometers record `temperature` as `measurement` |
+| 2. A type | An administrator | No thermometers are recorded |
+| 3. An object | An administrator | Everything on this heat pump is recorded |
+| 4. A port of an object | An administrator | But not its `log` |
 
-A user's choices are in the `recording` part of the object, or of the type object:
+The author writes `recording` on the output:
+
+```ts
+outputs: { temperature: { portType: "state", valueType: { type: "number@1", unit: "°C" }, recording: "measurement" } }
+```
+
+An administrator's choices are in the `recording` part of the object, or of the type object. `null` takes a choice away, so that the level before it applies again:
 
 ```ts
 f1.patch("heating/pump", { recording: { all: "measurement", "outputs.log": "off" } });
 ```
 
-Without a choice at any level, nothing is recorded. A state that is always sent costs no extra traffic to record. An on-demand state or an event does, because the Core DB then subscribes to it all the time.
+- Without a choice at any level, nothing is recorded.
+- **Only administrators choose,** as for [configuration](../decisions/0007-administrators-change-configuration-and-user-tags.md). The choices are kept for the object also while it is gone.
+- A type can also have a choice for one of its ports, and that comes before its `all`. If an object has several types with a choice, the first of them counts. The suggestion of the object itself comes before those of its types.
+- Like a name, a suggestion in a shared type can be changed by everybody who uses the type.
+- **A state that is always sent costs no extra traffic to record.** An on-demand state or an event does, because F1 then follows it all the time.
+
+### What an entry is
+
+[ADR 0010](../decisions/0010-history-holds-changes-and-what-is-not-known.md) says why.
+
+- **An entry of a state is a change.** It holds from its `ts` until the next entry. The same value sent again makes no entry.
+- **An entry of an event** is one occurrence, with its data.
+- **What F1 cannot know is an entry too:** the state has no value from then on. It is made when the object goes offline, when the value is taken away, when recording stops, and when F1 itself is not running. If the owner says afterwards that the value has been the same since before the gap, there was no gap, and the entry is removed.
+- F1 writes once a minute that it is running, so after a power failure the gap begins up to a minute early.
 
 ### Compacted entries
 
-| Kind of value | A compacted entry holds |
+| Value | A compacted entry holds |
 | --- | --- |
-| Number | Average weighted by time, minimum, maximum and count |
-| Boolean, enum | How long each value lasted |
-| Event | The count |
+| Number | Average weighted by time, minimum and maximum |
+| Boolean, choice | How long each value lasted |
+| Event | Only the count |
 | Text and everything else | Cannot be compacted, only kept or deleted |
+
+All of them have the period, how much of it is known, and the count of changes. A value that did not change for many hours is one entry for all of them. Days begin at midnight where the server is.
 
 ### Asking for history
 
@@ -272,17 +295,26 @@ f1.get("hue/sensor-1:outputs.temperature",
   { history: { from: new Date("2026-03-01"), to: new Date("2026-04-01"), maxEntries: 500 } });
 ```
 
+- **The answer has `entries`, the period `from` and `to`, and `recording`,** which is the policy that applies now, or `off`. `isCut` says that there are older entries in the period that were left out.
+- An entry is one of three: `{ ts, value }`, `{ ts, missing: true }` when nothing is known from then on, or a compacted one with `ts`, `until`, `known`, `count` and what the table above says.
+- The first entry can be from before `from`, since it is what the state was then.
+- With `maxEntries`, the server compacts the reply, so that a graph of a year does not fetch every entry. Without it, the limit is 1,000. What cannot be compacted is cut instead, and the latest are kept.
 - History and live entries come from one request, so nothing is lost or shown twice between them.
-- With `maxEntries`, the server compacts the reply, so that a graph of a year does not fetch every entry.
-- The reply says which period each entry covers, since old entries may be compacted.
 - `from` and `to` are timestamps. The client library also accepts a `Date`.
 - A duration such as `seconds` is counted back by the server, so a client with a wrong clock gets the right period.
+- **Every approved client can read all history,** also of objects that are gone.
+
+### Deleting it
+
+The object `f1/history` tells how much space history takes and what is wrong with it, such as a full disk. Its call `delete` removes the history of a port, or of everything on an object, and is for administrators. What is recorded goes on being recorded.
 
 ### Storing it
 
-- History has a SQLite file and a thread of its own. On the thread of the server, saving blocked live updates for up to 80 ms at a time.
+- History has a SQLite file and a thread of its own. On the thread of the server, saving blocked live updates for up to 80 ms at a time. The thread is started when something is recorded for the first time.
+- Entries are sent to the thread a few times a second, so a power failure can lose the last second.
+- Once an hour, the thread goes through the ports and compacts and deletes what is old enough, one port at a time. Saving and reading go on [in between](../research/core-db-performance.md#compacting-while-saving).
 - The storage has its own interface inside the Core DB, so a time-series database could replace it.
-- History is stored under the ID and stays when the object is gone. The object has it again when it returns.
+- History is stored under the ID and stays when the object is gone, until its policy deletes it. The object has it again when it returns. An object with a new ID starts with none.
 
 ## Performance
 

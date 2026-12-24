@@ -63,6 +63,18 @@ _Avoid_: Using "node" for the object itself
 Saving the earlier values of a state, or the earlier occurrences of an event, so that they can be read later.
 _Avoid_: Logging, archiving
 
+**History**:
+What has been recorded of one port. It consists of entries.
+_Avoid_: Log, trend, archive
+
+**Entry**:
+One change of a state, or one occurrence of an event, in the history of a port. A compacted entry stands for all of those in a period.
+_Avoid_: Sample, data point, record
+
+**Gap**:
+A period in the history of a port in which F1 could not know the value.
+_Avoid_: Hole, missing data
+
 **Recording policy**:
 A named strategy for how recorded entries are compacted and deleted as they get older.
 _Avoid_: Retention rule, profile

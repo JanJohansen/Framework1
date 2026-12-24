@@ -15,8 +15,18 @@ By the owner, 2026-12-24:
 - **SVG drawn by ourselves, or D3.** The owner is fine with either, and expects D3 to be useful in several places.
 - **The three policies and their limits** stay as the design has them.
 
+## Decided while the owner was away
+
+By the assistant, 2026-12-24, to be looked at by the owner:
+
+- What an entry is, and that F1 also saves what it could not know: [ADR 0010](../../docs/decisions/0010-history-holds-changes-and-what-is-not-known.md).
+- The limits that apply to all recordings are fields of each policy, `eachDay` among them, and not a setting beside the policies. A recording is exempted by giving its policy a higher age.
+- What is suggested for a shared type, such as `on` of a lamp, is written in the framework SDK.
+- History is deleted for a whole port or a whole object, and not for a period.
+
 ## Out of scope
 
+- Policies that users add themselves.
 - What somebody asked an input for. Only outputs and events are recorded.
 - History from Home Assistant, and a history browser. Both are under "Next" in the [plan](../README.md#next).
 
@@ -24,4 +34,11 @@ By the owner, 2026-12-24:
 
 | Ticket | Status |
 | --- | --- |
-| Written when the part starts | Not started |
+| [01 A storage for history](tickets/01-a-storage-for-history.md) | Not started |
+| [02 What is recorded](tickets/02-what-is-recorded.md) | Not started |
+| [03 Asking for history](tickets/03-asking-for-history.md) | Not started |
+| [04 What the home records](tickets/04-what-the-home-records.md) | Not started |
+| [05 The clock and its window](tickets/05-the-clock-and-its-window.md) | Not started |
+| [06 Choosing it in the Explorer](tickets/06-choosing-it-in-the-explorer.md) | Not started |
+| [07 Nothing lost with the connection](tickets/07-nothing-lost-with-the-connection.md) | Not started |
+| [08 Check and clean up](tickets/08-check-and-clean-up.md) | Not started |

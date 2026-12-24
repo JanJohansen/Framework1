@@ -65,8 +65,25 @@ History was tested with 10,000 entries per second on 1,000 ports, added to 5 mil
 
 The separate thread was busy for about a fifth of the time. An entry takes 31 bytes, so 1,000 entries per second is about 2.7 GB per day before compaction. Reading the 100 latest entries of a port takes 0.03 ms.
 
+## Compacting while saving
+
+Measured on 2026-12-24 with a prototype, on the same computer. SQLite was in a file of its own and on a thread of its own, with 1,000 ports and 5 million entries from 40 days. It got 1,000 new entries a second meanwhile, which is several hundred times as many as the home of the owner makes.
+
+| | Median | Slowest |
+| --- | --- | --- |
+| Compacting 10 days of one port into hours, and deleting them | 1.5 ms | 3.1 ms |
+| Saving 250 entries meanwhile, with the wait | 1.2 ms | 2.1 ms |
+| What the thread of the server was delayed by | | 2.1 ms |
+| Reading a day of one port, 125 entries | Under 0.1 ms | 0.4 ms |
+| Reading 30 days of one port, 3,750 entries | 0.7 ms | 0.9 ms |
+| Reading 2 million entries of one port | | 341 ms |
+
+- **All 1,000 ports took 1.7 seconds,** and 1.25 million entries were replaced by hourly ones. Compacting is therefore no problem when it is done one port at a time.
+- An entry took 27 bytes.
+- The file does not become smaller, but the space is used again. Giving 4 MB back to the disk took 7 ms.
+- A port with ten changes a second makes 26 million entries in 30 days. Reading them all takes seconds, so such a port should have a policy with a shorter age.
+
 ## What was not measured
 
 - Sending messages over the network, and turning them into JSON. Both probably cost more than the indexes.
 - A slower computer or disk, and an SD card.
-- Compacting and deleting old history while new entries are saved.

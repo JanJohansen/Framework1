@@ -12,4 +12,4 @@
 - [x] Only an administrator changes it; any other client, the owner included, gets `not-allowed`
 - [x] The owner's `tags` cannot be changed by a user, and the user's tags do not replace them
 - [x] Both kinds of tags are in the object (the Explorer part moved to ticket 06)
-- [ ] The Core DB finds objects by user tags, with `userTags.<name>` in a query. The Explorer's filter and search are in ticket 06
+- [x] The Core DB finds objects by user tags, with `userTags.<name>` in a query. The Explorer's filter and search are in ticket 06

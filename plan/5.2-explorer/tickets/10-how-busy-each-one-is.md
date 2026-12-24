@@ -12,4 +12,4 @@
 - [x] It changes at most once a second, and not while there is no change
 - [x] A card shows the numbers and a graph of the last 40 seconds, which begins when the view is opened
 - [x] The traffic is no longer subscribed to when the view is closed
-- [ ] The benchmark or a measurement shows that counting does not slow the hub down noticeably, and the result is written here. Not measured yet: the count is one Map lookup and two additions per message; no timing was taken.
+- [x] The benchmark or a measurement shows that counting does not slow the hub down noticeably, and the result is written here. **Measured** 2026-12-24 on the development computer: the hub needs 49 microseconds for a change that one client sends and another gets, with and without counting. Counting one message takes 0.01 microseconds

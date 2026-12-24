@@ -285,7 +285,7 @@ The new rules are in the design documents since the approval: what F1 tells abou
 | 07 [Who uses an object](tickets/07-who-uses-an-object.md) | Done |
 | 08 [Who asks for something](tickets/08-who-asks-for-something.md) | Done |
 | 09 [What is running](tickets/09-what-is-running.md) | Done, keyboard and phone to check |
-| 10 [How busy each one is](tickets/10-how-busy-each-one-is.md) | Done (benchmark open) |
+| 10 [How busy each one is](tickets/10-how-busy-each-one-is.md) | Done |
 | 11 [Who uses whose objects](tickets/11-who-uses-whose-objects.md) | Done (phone check open) |
 | 12 [Both directions](tickets/12-both-directions.md) | Done |
 | 13 [Inside a program](tickets/13-inside-a-program.md) | Done |

@@ -23,8 +23,6 @@ Small things that can be done at any time:
 
 - Choosing in the Explorer how all outputs of an object, or of a type, are recorded. F1 can do it already, but the page only offers it for one output at a time
 - Recording policies that users add themselves, such as one that keeps everything for ever. Until then, the ages of the three can be changed. It needs a call that makes the object, and a place in the Explorer
-- Tests that went away with the Lamps plugin: a failed command shown to the user, and what is shown when the plugin does not run
-- The first load of 3,000 objects takes 3 to 13 seconds, see [ticket 02 of the Explorer](5.2-explorer/tickets/02-filters-and-search.md)
 
 ## Steps and parts
 

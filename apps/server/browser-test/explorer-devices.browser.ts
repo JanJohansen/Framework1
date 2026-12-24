@@ -63,3 +63,26 @@ test("a device with several entities shows the ports of each of them", async () 
   expect(await portsIn("Outputs")).toEqual(["On", "Power", "Available"]);
   expect(await valueOf("Power")).toContain("12");
 });
+
+test("a command that Home Assistant refuses is said next to the switch, until one succeeds", async () => {
+  await page.click(".objects button", "Hall plug");
+  await page.waitFor(".object h2", "Hall plug");
+  home.homeAssistant.failWith("The plug does not answer");
+  await page.click('.object [aria-label="Inputs"] [role=switch]');
+  await page.waitFor('.object [aria-label="Inputs"] [role=alert]', "The plug does not answer");
+  home.homeAssistant.failWith(undefined);
+  await page.click('.object [aria-label="Inputs"] [role=switch]');
+  await page.waitUntilGone('.object [aria-label="Inputs"] [role=alert]');
+});
+
+test("while the plugin does not run, its devices are offline and cannot be used, and they return with it", async () => {
+  const administrator = await home.connectAdministrator();
+  await administrator.call("plugin/home-assistant:calls.setDisabled", { value: true });
+  await page.waitFor(".object", "The object is offline");
+  await page.click('.object [aria-label="Inputs"] [role=switch]');
+  await page.waitFor('.object [aria-label="Inputs"] [role=alert]', "not connected");
+  await administrator.call("plugin/home-assistant:calls.setDisabled", { value: false });
+  await page.waitUntilGone(".object", "The object is offline");
+  await page.click('.object [aria-label="Inputs"] [role=switch]');
+  await page.waitUntilGone('.object [aria-label="Inputs"] [role=alert]');
+});

@@ -16,9 +16,25 @@ A folder here is one part of a step: `5.1` is step 5, part 1. It holds a `spec.m
 | 6 | Flows | Not started, no spec yet |
 | 7 | Custom node UI | Not started, no spec yet |
 
+## 5.3 The property editor
+
+In progress. The [spec](5.3-property-editor/spec.md) and the tickets were answered by the owner on 2026-12-24, and are built in one go before the owner reviews it, and before 5.4 starts.
+
+| Ticket | Status |
+| --- | --- |
+| 1 [Configuration in the Core DB](5.3-property-editor/tickets/01-configuration-in-the-core-db.md) | Not started |
+| 2 [Secret configuration](5.3-property-editor/tickets/02-secret-configuration.md) | Not started |
+| 3 [User tags](5.3-property-editor/tickets/03-user-tags.md) | Not started |
+| 4 [Simple checks from the type](5.3-property-editor/tickets/04-simple-checks-from-the-type.md) | Not started |
+| 5 [The property editor](5.3-property-editor/tickets/05-the-property-editor.md) | Not started |
+| 6 [User tags in the panel](5.3-property-editor/tickets/06-user-tags-in-the-panel.md) | Not started |
+| 7 [Inputs and calls with controls](5.3-property-editor/tickets/07-inputs-and-calls-with-controls.md) | Not started |
+| 8 [Debug ports, read only](5.3-property-editor/tickets/08-debug-ports-read-only.md) | Not started |
+| 9 [The whole step in the browser](5.3-property-editor/tickets/09-the-whole-step-in-the-browser.md) | Not started |
+
 ## 5.2 The Explorer
 
-In progress. The [spec](5.2-explorer/spec.md) and the tickets are approved.
+Built. The [spec](5.2-explorer/spec.md) and the tickets are approved. Two checks are left for the owner: an object of the home, and the phone.
 
 | Ticket | Status |
 | --- | --- |

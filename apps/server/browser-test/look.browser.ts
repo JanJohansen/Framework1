@@ -81,10 +81,10 @@ const colourOf = (name: string): Promise<string> =>
 test("plain elements get the common look without a class", async () => {
   await page.click("nav a", "plain");
   await page.waitFor("button.usual");
-  expect(await style("button.usual", "borderRadius")).toBe("6px");
+  expect(await style("button.usual", "borderRadius")).toBe("8px");
   expect(await style("button.usual", "borderTopColor")).toBe(await colourOf("border"));
   for (const field of ["select", ".text", "textarea"]) {
-    expect(await style(field, "borderRadius")).toBe("6px");
+    expect(await style(field, "borderRadius")).toBe("8px");
     expect(await style(field, "color")).toBe(await colourOf("text"));
     expect(await style(field, "fontFamily")).toBe(await style("body", "fontFamily"));
   }
@@ -138,25 +138,25 @@ test("the user chooses dark, light or as the device, and the browser remembers i
   const surface = () => style("main", "backgroundColor");
   await page.imitateDevice("light");
   expect(await scheme()).toBe("dark");
-  expect(await surface()).toBe("rgb(15, 17, 21)");
+  expect(await surface()).toBe("rgb(14, 16, 20)");
   expect(await findUnreadable(page)).toEqual([]);
 
   await page.click("header button", "Colours");
   await page.click("label", "Light");
-  expect(await surface()).toBe("rgb(232, 235, 240)");
+  expect(await surface()).toBe("rgb(239, 241, 245)");
   expect(await findUnreadable(page)).toEqual([]);
   await page.reload();
   await page.waitFor("button.usual");
-  expect(await surface()).toBe("rgb(232, 235, 240)");
+  expect(await surface()).toBe("rgb(239, 241, 245)");
 
   await page.click("header button", "Colours");
   await page.click("label", "As the device");
   await page.imitateDevice("dark");
-  expect(await surface()).toBe("rgb(15, 17, 21)");
+  expect(await surface()).toBe("rgb(14, 16, 20)");
   await page.imitateDevice("light");
-  expect(await surface()).toBe("rgb(232, 235, 240)");
+  expect(await surface()).toBe("rgb(239, 241, 245)");
   await page.click("label", "Dark");
-  expect(await surface()).toBe("rgb(15, 17, 21)");
+  expect(await surface()).toBe("rgb(14, 16, 20)");
   await page.press("Escape");
   await page.waitUntilGone("label", "Light");
 });

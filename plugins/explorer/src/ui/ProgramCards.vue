@@ -99,7 +99,7 @@ function stateOf(program: Program): string {
 
 .bar {
   align-items: baseline;
-  border-bottom: 1px solid var(--f1-line, currentColor);
+  border-bottom: 1px solid var(--f1-line);
   display: flex;
   gap: 0.75rem;
   padding-bottom: 0.5rem;
@@ -107,9 +107,9 @@ function stateOf(program: Program): string {
 
 h3 {
   color: var(--f1-quiet);
-  font-size: 0.75rem;
-  margin: 0 0 0.35rem;
-  text-transform: uppercase;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin: 0 0 0.45rem;
 }
 
 p,
@@ -135,16 +135,17 @@ ul {
   flex-direction: column;
   gap: 0.25rem;
   inline-size: 100%;
+  padding: 0.7rem 1rem;
   text-align: start;
 }
 
 .card.selected {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--f1-accent);
 }
 
 .card.missing .state,
 .card .error {
-  color: var(--f1-warning);
+  color: var(--f1-bad);
 }
 
 .card.quiet {

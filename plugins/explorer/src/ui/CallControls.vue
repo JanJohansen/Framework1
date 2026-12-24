@@ -88,6 +88,7 @@ h4 {
   flex-wrap: wrap;
   gap: 0.25rem 0.5rem;
   margin-bottom: 0.5rem;
+  position: relative;
 }
 
 .problem {

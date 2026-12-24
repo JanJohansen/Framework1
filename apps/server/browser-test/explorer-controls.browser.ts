@@ -74,7 +74,7 @@ test("a control shows how the object is, follows it when it changes, and has the
   await page.waitFor("aside.right", "Time to wait");
   // Nobody has set any of them.
   await page.waitUntil("the switch shows that the lamp is on", `${attribute("#input-on", "aria-checked")} === "true"`);
-  expect(await page.evaluate(`document.querySelector("#input-glow").value`)).toBe("#ff000a");
+  expect(await page.evaluate(`document.querySelector("#input-glow").ariaLabel`)).toBe("Colour: #ff000a");
   // A slider could not hit a value among so many.
   expect(await page.evaluate(`[document.querySelector("#input-wait").type, document.querySelector("#input-wait").value]`)).toEqual(["number", "90"]);
 
@@ -87,4 +87,48 @@ test("a control shows how the object is, follows it when it changes, and has the
   // Without contact, nothing can be used.
   (lamp as { patch(changes: object): void }).patch({ inputs: { on: null }, calls: { find: null } });
   await page.waitUntil("neither can be used", `document.querySelector("#input-on").disabled && document.querySelector('[aria-label="Run Identify"]').disabled`);
+});
+
+test("a slider and a colour are sent once when the user stops, and not for every step on the way", async () => {
+  const asked: unknown[] = [];
+  const [level, glow] = [{ portType: "state", valueType: { type: "number@1", min: 0, max: 100, unit: "%" }, name: "Level", description: "How much light it gives" }, { portType: "state", valueType: "rgb-color@1", name: "Colour" }] as const;
+  owner.announce("strip", {
+    type: [switchable],
+    name: "Strip lamp",
+    definition: { inputs: { level, glow } },
+    onInput: { on: () => {}, level: (value: unknown) => void asked.push(value), glow: (value: unknown) => void asked.push(value) },
+  } as never);
+  await page.click("main tbody button", "Strip lamp");
+  // Nothing is known about it yet, and the controls say so.
+  await page.waitFor("aside.right .slider", "not set yet");
+  await page.waitFor("#input-glow", "not set yet");
+
+  await page.evaluate(`document.querySelector("#input-level").focus()`);
+  for (let step = 0; step < 3; step++) await page.press("ArrowRight");
+  await page.waitFor("aside.right .slider .value", "3%");
+  expect(asked).toEqual([]);
+  while (asked.length === 0) await Bun.sleep(20);
+  await Bun.sleep(100);
+  expect(asked).toEqual([3]);
+
+  await page.click("#input-glow");
+  await page.click(".color button", "Red");
+  await page.waitUntil("the colour that was chosen", `document.querySelector("#input-glow").ariaLabel === "Colour: #ff3b30"`);
+  await page.drag(".color .field", 60);
+  while (asked.length < 3) await Bun.sleep(20);
+  await Bun.sleep(100);
+  expect(asked[1]).toEqual({ red: 255, green: 59, blue: 48 });
+  // The middle of the field is a light cyan, and 60 pixels further it is a light violet. How much red it has depends on the width of the field.
+  const violet = asked[2] as { red: number; green: number; blue: number };
+  expect(violet).toMatchObject({ green: 128, blue: 255 });
+  expect(violet.red).toBeGreaterThan(128);
+  await page.press("Escape");
+  expect(await page.evaluate(`document.querySelector(".color").open`)).toBe(false);
+});
+
+test("a description is shown when its name has the focus, so that it does not need a mouse", async () => {
+  const isShown = () => page.evaluate(`[...document.querySelectorAll("aside.right [role=tooltip]")].filter((part) => part.checkVisibility()).map((part) => part.textContent)`);
+  expect(await isShown()).toEqual([]);
+  await page.evaluate(`[...document.querySelectorAll("aside.right .name")].find((name) => name.textContent === "Level").focus()`);
+  expect(await isShown()).toEqual(["How much light it gives"]);
 });

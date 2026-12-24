@@ -8,6 +8,7 @@
 import { reactive, ref, watch } from "vue";
 import { checkConfigValue, type ConfigRow } from "./configuration.ts";
 import type { InputRow } from "./port-controls.ts";
+import DescribedName from "./DescribedName.vue";
 import FieldControl from "./FieldControl.vue";
 
 const { inputs, setInput } = defineProps<{
@@ -72,7 +73,7 @@ watch(
   <section v-if="inputs.length > 0" aria-label="Inputs" class="inputs">
     <h3>Inputs</h3>
     <div v-for="row in inputs" :key="row.name" class="input">
-      <label :for="`input-${row.name}`" class="name" :title="row.description || undefined">{{ row.label }}</label>
+      <DescribedName :name="row.label" :description="row.description" />
       <div class="entry">
         <FieldControl :id="`input-${row.name}`" :row="row" :label="row.label" :disabled="!row.isPresent" :model-value="shownOf(row)" @update:model-value="(value) => changed(row, value)" />
         <button v-if="!sendsAtOnce(row)" type="button" :aria-label="`Set ${row.label}`" :disabled="!row.isPresent || drafts[row.name] === undefined || sending !== ''" @click="send(row)">Set</button>
@@ -97,12 +98,8 @@ h3 {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   margin-bottom: 0.6rem;
+  position: relative;
   row-gap: 0.25rem;
-}
-
-.name {
-  font-weight: 600;
-  overflow-wrap: anywhere;
 }
 
 .entry {

@@ -110,7 +110,7 @@ ul {
    A long value is broken into lines, so that it does not take the room of the name. */
 .ports > li {
   align-items: baseline;
-  border-bottom: 1px solid var(--f1-line, rgb(0 0 0 / 0.08));
+  border-bottom: 1px solid var(--f1-line);
   column-gap: 0.6rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr) fit-content(65%);

@@ -62,7 +62,7 @@ test("an input shows what it is now, and has its own control and button, once", 
   const inputs = await page.evaluate(`[...document.querySelectorAll('aside.right [aria-label="Inputs"] > *, aside.right [aria-label="Inputs"] li')].length`);
   expect(inputs).toBeGreaterThan(0);
   expect(await page.evaluate(`document.querySelectorAll('aside.right [aria-label="Set inputs"], aside.right [aria-label="Inputs"] ul.ports').length`)).toBe(0);
-  const onRow = await page.evaluate(`[...document.querySelectorAll('aside.right [aria-label="Inputs"] .input')].find((row) => row.querySelector("label")?.textContent.trim() === "On")?.textContent.replace(/\\s+/g, " ").trim()`);
+  const onRow = await page.evaluate(`[...document.querySelectorAll('aside.right [aria-label="Inputs"] .input')].find((row) => row.querySelector(".name")?.textContent.trim() === "On")?.textContent.replace(/\\s+/g, " ").trim()`);
   expect(onRow).toContain("false");
   expect(await page.evaluate(`document.querySelectorAll('aside.right [aria-label="Inputs"] button[role="switch"][aria-label="On"]').length`)).toBe(1);
   expect(await page.evaluate(`document.querySelectorAll('aside.right [aria-label="Inputs"] input[type="range"][aria-label="Brightness"]').length`)).toBe(1);

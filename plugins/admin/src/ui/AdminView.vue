@@ -15,7 +15,7 @@ const { ownName, isLoaded, waiting, approved, plugins, isAdministrator, canChang
     <p v-if="!isLoaded">Loading …</p>
     <template v-else>
       <p v-if="!isAdministrator" class="notice">This browser is not an administrator, so nothing can be changed here. An administrator can make it one, in the list of clients.</p>
-      <section aria-label="Waiting for approval">
+      <section class="card" aria-label="Waiting for approval">
         <h2>Waiting for approval</h2>
         <p v-if="waiting.length === 0">Nobody is waiting.</p>
         <template v-else>
@@ -25,7 +25,7 @@ const { ownName, isLoaded, waiting, approved, plugins, isAdministrator, canChang
           </ul>
         </template>
       </section>
-      <section aria-label="Clients">
+      <section class="card" aria-label="Clients">
         <h2>Clients</h2>
         <table>
           <thead>
@@ -36,7 +36,7 @@ const { ownName, isLoaded, waiting, approved, plugins, isAdministrator, canChang
           </tbody>
         </table>
       </section>
-      <section aria-label="Plugins">
+      <section class="card" aria-label="Plugins">
         <h2>Plugins</h2>
         <table>
           <thead>
@@ -52,8 +52,24 @@ const { ownName, isLoaded, waiting, approved, plugins, isAdministrator, canChang
 </template>
 
 <style scoped>
+section {
+  margin: 0 auto;
+  max-width: 60rem;
+  padding: 0.9rem 1rem;
+}
+
 section + section {
-  margin-top: 1.75rem;
+  margin-top: 1rem;
+}
+
+h2 {
+  color: var(--f1-text);
+  font-size: 1rem;
+}
+
+/* The border of the card is below the last row already. */
+tbody :deep(tr:last-child td) {
+  border-bottom: none;
 }
 
 p {

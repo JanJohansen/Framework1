@@ -4,23 +4,33 @@
     /* `colours.ts` changes it to what the user has chosen. */
     color-scheme: dark;
     /* Behind the top bar, the navigation and the footer. */
-    --f1-frame: light-dark(#bfc5d0, #1a1d23);
+    --f1-frame: light-dark(#dfe3ea, #14171c);
     /* Behind the view and its panels. */
-    --f1-surface: light-dark(#e8ebf0, #0f1115);
-    --f1-raised: light-dark(#cdd2db, #2e333d);
-    --f1-border: light-dark(#b9c0cb, #3a404b);
-    --f1-text: light-dark(#1c1f26, #e4e7ec);
-    --f1-quiet: light-dark(#3f4654, #9da5b4);
+    --f1-surface: light-dark(#eff1f5, #0e1014);
+    /* Behind what belongs together, which lies on the surface. */
+    --f1-card: light-dark(#ffffff, #171a20);
+    --f1-raised: light-dark(#e4e8ef, #242932);
+    /* Around what can be used, which must be easy to see. */
+    --f1-border: light-dark(#848d9c, #6f798a);
+    /* Between rows and around cards, which only divide. */
+    --f1-line: light-dark(#d9dee7, #262b34);
+    --f1-text: light-dark(#171a21, #eceff4);
+    --f1-quiet: light-dark(#4d5665, #a3acbb);
     --f1-accent: light-dark(#1747a8, #7aa5ff);
-    --f1-on-accent: light-dark(#ffffff, #10141c);
-    --f1-selected: light-dark(#c3d2f3, #2b3a59);
-    --f1-good: light-dark(#0a5a41, #5fd0a5);
+    --f1-on-accent: light-dark(#ffffff, #0d1220);
+    --f1-selected: light-dark(#d3dff8, #22304f);
+    --f1-good: light-dark(#0a5f44, #5fd0a5);
     --f1-warning: light-dark(#6b4500, #ffc857);
     --f1-bad: light-dark(#a3001d, #ff8a80);
+    /* The port types, wherever a port is drawn. */
+    --f1-state: light-dark(#2563eb, #5890ff);
+    --f1-event: light-dark(#b45309, #f5b942);
+    --f1-call: light-dark(#7e22ce, #c08cff);
+    --f1-stream: light-dark(#0f766e, #3ecfb8);
     --f1-space: 0.5rem;
-    --f1-radius: 0.375rem;
+    --f1-radius: 0.5rem;
     /* The height of everything that can be touched. */
-    --f1-control: 1.9rem;
+    --f1-control: 2rem;
     background: var(--f1-surface);
     color: var(--f1-text);
   }
@@ -34,7 +44,7 @@
 
   /* The font size is not set on :root, where it would change what rem means for every plugin. */
   body {
-    font: 0.875rem/1.45 system-ui, sans-serif;
+    font: 0.9rem/1.45 system-ui, sans-serif;
     margin: 0;
   }
 
@@ -93,6 +103,14 @@
 
     button.quiet:hover {
       background: var(--f1-raised);
+    }
+
+    /* What belongs together, such as a list or a group of settings. */
+    .card {
+      background: var(--f1-card);
+      border: 1px solid var(--f1-line);
+      border-radius: 0.8rem;
+      box-sizing: border-box;
     }
 
     :disabled {
@@ -232,7 +250,7 @@
 
     th,
     td {
-      border-bottom: 1px solid var(--f1-border);
+      border-bottom: 1px solid var(--f1-line);
       padding: 0.3rem 0.6rem;
       text-align: left;
     }

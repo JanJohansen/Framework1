@@ -40,7 +40,7 @@ button:hover {
 /* What lies on top of the view has the colour of the frame, to stand out from it. */
 .window {
   background: var(--f1-frame);
-  border: 1px solid var(--f1-border);
+  border: 1px solid var(--f1-line);
   border-radius: 0.75rem;
   box-shadow: 0 8px 28px #0008;
   box-sizing: border-box;

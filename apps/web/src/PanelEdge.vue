@@ -63,7 +63,7 @@ const move = (steps: number) => (size.value = withinLimits(size.value + steps * 
 <style scoped>
 /* Wider than it looks, so that it is easy to hit. */
 .edge {
-  background: linear-gradient(var(--f1-border)) center / 1px 100% no-repeat;
+  background: linear-gradient(var(--f1-line)) center / 1px 100% no-repeat;
   cursor: col-resize;
   flex: none;
   margin: 0 -4px;

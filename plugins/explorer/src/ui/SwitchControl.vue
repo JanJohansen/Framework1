@@ -1,41 +1,81 @@
 <script setup lang="ts">
 /**
- * An on-off switch for a yes-or-no value. It is a button that shows its state as `true` or `false`, so a screen reader and the keyboard
- * get the same as a mouse. Without a value it says so, instead of claiming that it is `false`. A click asks for the other value, and the parent decides what to do with it.
+ * An on-off switch for a yes-or-no value. It is a button that shows its state as `true` or `false` to the left of its track, so that
+ * switches above each other line up at the right. Without a value it says so, instead of claiming that it is `false`. A click asks for the
+ * other value, and the parent decides what to do with it.
  */
 const { id, label, modelValue, disabled = false } = defineProps<{ id?: string; label: string; modelValue: boolean | undefined; disabled?: boolean }>();
 const emit = defineEmits<{ "update:modelValue": [value: boolean] }>();
 </script>
 
 <template>
-  <button :id="id" type="button" role="switch" class="switch" :aria-checked="modelValue === true" :aria-label="label" :disabled="disabled" @click="emit('update:modelValue', !modelValue)">
-    {{ modelValue ?? "not set yet" }}
+  <button :id="id" type="button" role="switch" class="switch" :class="{ unset: modelValue === undefined }" :aria-checked="modelValue === true" :aria-label="label" :disabled="disabled" @click="emit('update:modelValue', !modelValue)">
+    {{ modelValue ?? "not set yet" }}<span class="track"><span class="thumb" /></span>
   </button>
 </template>
 
 <style scoped>
 .switch {
-  background: var(--f1-raised);
-  border: 1px solid var(--f1-quiet);
-  border-radius: 999px;
-  color: var(--f1-text);
+  align-items: center;
+  background: none;
+  border: none;
+  display: inline-flex;
   font-variant-numeric: tabular-nums;
-  min-width: 4.5rem;
-  padding: 0.2rem 0.9rem;
+  gap: 0.6rem;
+  justify-content: flex-end;
+  min-width: var(--f1-control);
+  padding: 0;
+}
+
+.switch:hover {
+  background: none;
 }
 
 .switch:focus-visible {
-  outline: 2px solid var(--f1-accent);
   outline-offset: 2px;
 }
 
-.switch[aria-checked="true"] {
-  background: var(--f1-accent);
-  border-color: var(--f1-accent);
-  color: var(--f1-on-accent);
+.track {
+  background: var(--f1-raised);
+  border: 1px solid var(--f1-border);
+  border-radius: 1rem;
+  box-sizing: border-box;
+  height: 1.4rem;
+  padding: 0.15rem;
+  width: 2.5rem;
 }
 
-.switch:disabled {
-  opacity: 0.5;
+.thumb {
+  background: var(--f1-border);
+  border-radius: 50%;
+  display: block;
+  height: 0.98rem;
+  transition: translate 0.12s;
+  width: 0.98rem;
+}
+
+[aria-checked="true"] .track {
+  background: var(--f1-accent);
+  border-color: var(--f1-accent);
+}
+
+[aria-checked="true"] .thumb {
+  background: var(--f1-on-accent);
+  translate: 1.1rem;
+}
+
+.unset {
+  color: var(--f1-quiet);
+}
+
+/* Nobody knows whether it is on. */
+.unset .thumb {
+  translate: 0.55rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thumb {
+    transition: none;
+  }
 }
 </style>

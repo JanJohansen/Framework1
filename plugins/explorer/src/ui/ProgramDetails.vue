@@ -60,15 +60,16 @@ const timeOf = (ts: number) => new Date(ts).toLocaleTimeString();
 }
 
 h2 {
+  color: var(--f1-text);
   font-size: 1.15rem;
   margin: 0;
 }
 
 h3 {
   color: var(--f1-quiet);
-  font-size: 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
   margin: 0 0 0.35rem;
-  text-transform: uppercase;
 }
 
 p,
@@ -89,6 +90,6 @@ ul {
 }
 
 .errors p {
-  color: var(--f1-warning);
+  color: var(--f1-bad);
 }
 </style>

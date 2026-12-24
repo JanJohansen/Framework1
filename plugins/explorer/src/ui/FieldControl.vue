@@ -48,12 +48,35 @@ function boundsOf({ min, max, step = 1 }: ConfigRow): { min: number; max: number
     :disabled="disabled"
     @update:model-value="(value) => emit('update:modelValue', value)"
   />
-  <input v-else-if="row.control === 'number'" :id="id" :disabled="disabled" :step="row.step ?? 'any'" :aria-label="label ?? row.label" type="number" :min="typeof row.min === 'number' ? row.min : undefined" :max="typeof row.max === 'number' ? row.max : undefined" :value="String(modelValue ?? '')" @change="emit('update:modelValue', valueFromText(row, targetOf($event as Event).value))" />
+  <span v-else-if="row.control === 'number'" class="number">
+    <input :id="id" :disabled="disabled" :step="row.step ?? 'any'" :aria-label="label ?? row.label" type="number" :min="typeof row.min === 'number' ? row.min : undefined" :max="typeof row.max === 'number' ? row.max : undefined" :value="String(modelValue ?? '')" @change="emit('update:modelValue', valueFromText(row, targetOf($event as Event).value))" />
+    <small v-if="row.unit">{{ row.unit }}</small>
+  </span>
   <ColorControl v-else-if="row.control === 'color'" :id="id" :label="label ?? row.label" :model-value="modelValue" :disabled="disabled" @update:model-value="(value) => emit('update:modelValue', value)" />
-  <select v-else-if="row.control === 'choice'" :id="id" :disabled="disabled" :value="row.choices.findIndex((choice) => choice === modelValue)" @change="emit('update:modelValue', row.choices[Number(targetOf($event as Event).value)])">
+  <select v-else-if="row.control === 'choice'" :id="id" :disabled="disabled" :aria-label="label ?? row.label" :value="row.choices.findIndex((choice) => choice === modelValue)" @change="emit('update:modelValue', row.choices[Number(targetOf($event as Event).value)])">
     <option value="-1" disabled>choose</option>
     <option v-for="(choice, index) in row.choices" :key="index" :value="index">{{ String(choice) }}</option>
   </select>
-  <input v-else-if="row.secret" :id="id" :disabled="disabled" type="password" autocomplete="new-password" :placeholder="row.isSet ? 'set, type to change' : 'not set'" @input="emit('update:modelValue', targetOf($event as Event).value)" />
-  <input v-else :id="id" :disabled="disabled" type="text" :value="String(modelValue ?? '')" @input="emit('update:modelValue', targetOf($event as Event).value)" />
+  <input v-else-if="row.secret" :id="id" :disabled="disabled" :aria-label="label ?? row.label" type="password" autocomplete="new-password" :placeholder="row.isSet ? 'set, type to change' : 'not set'" @input="emit('update:modelValue', targetOf($event as Event).value)" />
+  <input v-else :id="id" :disabled="disabled" :aria-label="label ?? row.label" type="text" :value="String(modelValue ?? '')" @input="emit('update:modelValue', targetOf($event as Event).value)" />
 </template>
+
+<style scoped>
+.number {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.5rem;
+}
+
+.number input {
+  width: 7rem;
+}
+
+small {
+  color: var(--f1-quiet);
+}
+
+select {
+  min-width: 9rem;
+}
+</style>

@@ -111,7 +111,9 @@ Components are needed only for what plain elements cannot do.
 As built:
 
 - **The look covers** buttons, selects, text fields, checkboxes, radio buttons, switches, sliders, tables and `<h2>`. A switch is `<input type="checkbox" role="switch">`.
-- **Two classes are there for those who want them:** `primary` for the most important button, and `quiet` for one that looks like text.
+- **Three classes are there for those who want them:** `primary` for the most important button, `quiet` for one that looks like text, and `card` for a box around what belongs together.
+- **Two colours are for lines:** `--f1-border` is around what can be used and is easy to see, and `--f1-line` only divides, such as rows and cards.
+- **Each port type has a colour,** such as `--f1-event`, wherever ports are drawn. They are those of the [architecture](../architecture.md#flows).
 - **The variables** are in `apps/web/src/style.css`. `--f1-control` is the height of what can be touched, which is larger on a phone.
 - **The styles are limited while a plugin is edited too.** The page marks the places of a plugin with `data-plugin`, and its own parts inside them with `data-frame`.
 - **What a plugin moves to `body`** is outside its places and gets none of its styles. A `popover` or a `<dialog>` that stays where it is written works.

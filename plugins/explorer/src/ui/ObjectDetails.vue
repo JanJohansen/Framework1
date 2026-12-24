@@ -10,13 +10,13 @@ import type { Described, LiveObject, Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import PortList from "./PortList.vue";
 import UsedBy from "./UsedBy.vue";
-import { errorsOf, latestEventCount, portsOf, type FollowedPort } from "./object-details.ts";
+import { errorsOf, latestEventCount, portsOf, sendingOf, type FollowedPort } from "./object-details.ts";
 import { linksFrom, linksTo, shownLinkCount, type LinkGroup } from "./links.ts";
 import type { ObjectRow } from "./objects.ts";
 
 /** The rows of all objects are what the links are worked out from, and the table is in the view that shows this panel. */
 const { id, rows } = defineProps<{ id: string; rows: readonly ObjectRow[] }>();
-const emit = defineEmits<{ select: [id: string]; showAll: [group: LinkGroup] }>();
+const emit = defineEmits<{ select: [id: string]; showAll: [group: LinkGroup]; showInArchitecture: [id: string] }>();
 const f1 = useF1();
 const object = f1.subscribe(id) as Subscription<LiveObject | undefined>;
 const isLoaded = ref(false);
@@ -30,6 +30,8 @@ f1.describe(id).then(
 
 const live = computed(() => object.data);
 const ports = computed(() => portsOf(described.value, live.value));
+/** How each output is sent, in words, for the section that says it. */
+const sendingNotes = computed(() => sendingOf(ports.value.outputs));
 const errors = computed(() => (live.value ? errorsOf(live.value) : []));
 const tags = computed(() => Object.entries(live.value?.tags ?? {}));
 
@@ -80,6 +82,7 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
       <header>
         <h2>{{ live.name ?? live.id }}</h2>
         <code>{{ live.id }}</code>
+        <button type="button" class="quiet architecture-link" @click="emit('showInArchitecture', live.id)">Show in Architecture</button>
         <p v-if="live.description" class="description">{{ live.description }}</p>
       </header>
       <p v-if="!live.online" class="notice" role="status">The object is offline, so its values may be outdated.</p>
@@ -90,6 +93,12 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
         </ul>
       </section>
       <p><span class="label">Types</span> {{ live.type.join(", ") }}</p>
+      <section v-if="sendingNotes.length > 0" aria-label="How values are sent" class="sending">
+        <h3>How values are sent</h3>
+        <ul>
+          <li v-for="note in sendingNotes" :key="note.name"><code>{{ note.name }}</code> {{ note.text }}</li>
+        </ul>
+      </section>
       <section v-if="linkGroups.length > 0" aria-label="Links" class="links">
         <h3>Links</h3>
         <div v-for="group in linkGroups" :key="group.title" class="group">

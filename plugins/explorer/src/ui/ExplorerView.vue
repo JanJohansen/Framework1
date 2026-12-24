@@ -6,7 +6,7 @@
  * made only while one of them is open.
  */
 import { computed, ref, watch } from "vue";
-import { useViewPath, ViewTemplate } from "@f1/sdk/vue";
+import { useF1, useViewPath, ViewTemplate } from "@f1/sdk/vue";
 import ArchitectureView from "./ArchitectureView.vue";
 import LineDetails from "./LineDetails.vue";
 import ObjectDetails from "./ObjectDetails.vue";
@@ -25,6 +25,7 @@ import { useObjects } from "./use-objects.ts";
 /** The part and the selection, which are the web address, as `location.ts` reads them. */
 const { path } = defineProps<{ path?: string }>();
 const changePath = useViewPath();
+const f1 = useF1();
 const { rows, isLoaded } = useObjects();
 const location = computed(() => locationOf(path));
 const part = computed(() => location.value.part);
@@ -35,7 +36,11 @@ const selectedName = computed(() => rows.value.find(({ id }) => id === location.
 
 /** Chooses a part, and keeps what is selected, so that it stays selected when the part is changed. */
 function setPart(next: Part) {
-  changePath(pathOf({ part: next, selection: location.value.selection }));
+  // An object stays selected from one part to the other: Objects shows it as its ID, and Architecture as an item inside a program.
+  const selection = location.value.selection;
+  if (next === "objects" && selectedObjectId.value !== undefined) changePath(pathOf({ part: next, selection: selectedObjectId.value }));
+  else if (next === "architecture" && part.value === "objects" && selection !== undefined) changePath(pathOf({ part: next, selection: `item:${selection}` }));
+  else changePath(pathOf({ part: next, selection }));
 }
 function select(id: string) {
   changePath(pathOf({ part: "objects", selection: id }));
@@ -145,6 +150,10 @@ function nameOfProgram(id: string): string {
 function selectInArchitecture(id: string) {
   changePath(pathOf({ part: "architecture", selection: id }));
 }
+/** Shows the object in Architecture, which changes the part and keeps the object selected. */
+function showInArchitecture(objectId: string) {
+  changePath(pathOf({ part: "architecture", selection: `item:${objectId}` }));
+}
 /** Opens a program that is closed, or closes one that is open. */
 function toggleOpen(id: string) {
   const next = new Set(openIds.value);
@@ -216,6 +225,7 @@ const rightTitle = computed(() => {
         :selected="location.selection"
         :shows-requests="showsRequests"
         :selected-object-id="selectedObjectId"
+        :panel-client-id="`client/${f1.name}`"
         @select="selectInArchitecture"
         @toggle="toggleOpen"
       />
@@ -236,10 +246,10 @@ const rightTitle = computed(() => {
     </template>
 
     <template v-if="part === 'objects' && location.selection !== undefined" #right>
-      <ObjectDetails :key="location.selection" :id="location.selection" :rows="rows" @select="select" @show-all="showAll" />
+      <ObjectDetails :key="location.selection" :id="location.selection" :rows="rows" @select="select" @show-all="showAll" @show-in-architecture="showInArchitecture" />
     </template>
     <template v-else-if="part === 'architecture' && selectedObjectId !== undefined" #right>
-      <ObjectDetails :key="selectedObjectId" :id="selectedObjectId" :rows="rows" @select="select" @show-all="showAll" />
+      <ObjectDetails :key="selectedObjectId" :id="selectedObjectId" :rows="rows" @select="select" @show-all="showAll" @show-in-architecture="showInArchitecture" />
     </template>
     <template v-else-if="part === 'architecture' && selectedLine !== undefined" #right>
       <LineDetails :line="selectedLine" :owner-name="nameOfProgram(selectedLine.ownerId)" :user-name="nameOfProgram(selectedLine.userId)" />

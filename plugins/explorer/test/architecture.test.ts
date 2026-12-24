@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { architectureOf, isLitNow, layoutArchitecture, lineWidthOf, litWindowMs, type ArchitectureBox } from "../src/ui/architecture.ts";
+import { architectureOf, isLitNow, layoutArchitecture, lineWidthOf, linesOfObject, litWindowMs, portsOfObject, type ArchitectureBox } from "../src/ui/architecture.ts";
 import type { Program } from "../src/ui/programs.ts";
 import type { ObjectFacts } from "../src/ui/inside.ts";
 
@@ -206,4 +206,17 @@ test("no line runs behind a program when all programs are open, in many made-up 
       }
     }
   }
+});
+
+test("the lines of one object are those that carry it, and its ports on a line are the ones that are used", () => {
+  const programs = [
+    program("client/hue", { ownedCount: 1 }),
+    program("client/kitchen", { subscriptions: ["hue/lamp:outputs.on", "hue/lamp:outputs.brightness"] }),
+    program("client/wall", { requests: [{ address: "hue/lamp:inputs.on", ts: 3 }] }),
+    program("client/hall", { subscriptions: ["hue/other"] }),
+  ];
+  const { lines } = architectureOf(programs, ownerOf, false, 0);
+  const forLamp = linesOfObject(lines, "hue/lamp");
+  expect(forLamp.map(({ id }) => id)).toEqual(["asks:client/hue>client/wall", "values:client/hue>client/kitchen"]);
+  expect(portsOfObject(forLamp[1]!, "hue/lamp")).toEqual(["output brightness", "output on"]);
 });

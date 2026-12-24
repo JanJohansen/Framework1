@@ -108,3 +108,28 @@ test("Close all closes the programs that were opened", async () => {
   await page.click("button", "Close all");
   await page.waitUntil("nothing inside", `!document.querySelector("main svg") || !document.querySelector("main svg .item")`);
 });
+
+test("an object found in Objects is shown in Architecture with its path lit and its ports written on the lines", async () => {
+  await page.evaluate(`location.hash = "#/explorer/test-administrator/desk"`);
+  await page.waitFor("aside.right", "How values are sent");
+  expect(await page.evaluate(`document.querySelector("aside.right").textContent`)).toContain("always sent");
+  await page.click("aside.right button", "Show in Architecture");
+  await page.waitFor("main svg", "everything");
+  expect(await page.evaluate(`decodeURIComponent(location.hash)`)).toBe("#/explorer/architecture:item:test-administrator/desk");
+  expect(await page.evaluate(`document.querySelectorAll("main svg .line.related").length`)).toBeGreaterThan(0);
+  expect(await page.evaluate(`document.querySelectorAll("main svg .dot").length`)).toBeGreaterThan(0);
+});
+
+test("choosing Objects keeps the object, and the view comes back the same after a reload", async () => {
+  await page.click(".parts button", "Objects");
+  expect(await page.evaluate(`decodeURIComponent(location.hash)`)).toBe("#/explorer/test-administrator/desk");
+  await page.evaluate(`location.hash = "#/explorer/architecture:item:test-administrator/desk"`);
+  await page.reload();
+  await page.waitFor("main svg", "everything");
+  expect(await page.evaluate(`document.querySelectorAll("main svg .line.values").length`)).toBeGreaterThan(0);
+});
+
+test("an object that nobody uses says so in Architecture", async () => {
+  await page.evaluate(`location.hash = "#/explorer/architecture:item:test-administrator/hub"`);
+  await page.waitFor("main", "Nobody uses test-administrator/hub now.");
+});

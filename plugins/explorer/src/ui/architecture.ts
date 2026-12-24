@@ -364,3 +364,13 @@ export function layoutArchitecture(nodes: readonly ArchitectureNode[], lines: re
     routes,
   };
 }
+
+/** The lines that carry an object, whether values or requests for it, in the order of the lines. */
+export function linesOfObject(lines: readonly ArchitectureLine[], objectId: string): ArchitectureLine[] {
+  return lines.filter((line) => line.objectIds.includes(objectId));
+}
+
+/** The ports of one object that a line carries, in words and sorted, such as `output on`. */
+export function portsOfObject(line: ArchitectureLine, objectId: string): string[] {
+  return line.parts.filter((part) => part.objectId === objectId).map(({ port }) => port);
+}

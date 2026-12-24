@@ -6,9 +6,20 @@
  * placement comes from `layoutArchitecture`, and this component only draws it.
  */
 import { computed, onMounted, onUnmounted, ref } from "vue";
-import { boxHeight, isLitNow, itemHeight, lineWidthOf, type ArchitectureBox, type ArchitectureLayout, type ArchitectureLine, type ArchitectureNode } from "./architecture.ts";
+import {
+  boxHeight,
+  isLitNow,
+  itemHeight,
+  linesOfObject,
+  lineWidthOf,
+  portsOfObject,
+  type ArchitectureBox,
+  type ArchitectureLayout,
+  type ArchitectureLine,
+  type ArchitectureNode,
+} from "./architecture.ts";
 
-const { layout, lines, apart, selected, selectedObjectId, showsRequests = true } = defineProps<{
+const { layout, lines, apart, selected, selectedObjectId, panelClientId, showsRequests = true } = defineProps<{
   layout: ArchitectureLayout;
   lines: readonly ArchitectureLine[];
   apart: readonly ArchitectureNode[];
@@ -16,6 +27,11 @@ const { layout, lines, apart, selected, selectedObjectId, showsRequests = true }
   selected?: string;
   /** The object inside a program that is selected, if one is. Its lines are drawn purple. */
   selectedObjectId?: string;
+  /**
+   * The client of this browser. The panel of the Explorer follows the selected object, so this client is not counted as a user of it,
+   * and "nobody uses it" is said when no other client does.
+   */
+  panelClientId?: string;
   /** Whether the green lines of what users ask for are drawn. */
   showsRequests?: boolean;
 }>();
@@ -58,9 +74,20 @@ function boxLabelOf(box: ArchitectureBox): string {
 function itemY(box: ArchitectureBox, index: number): number {
   return box.y + boxHeight + index * itemHeight;
 }
-/** Whether a line is the one to the selected object, which is drawn purple. */
-function isRelated(line: ArchitectureLine): boolean {
-  return selectedObjectId !== undefined && line.objectIds.includes(selectedObjectId);
+/** The lines that carry the selected object. Only these are drawn in full while an object is selected. */
+const objectLines = computed(() => (selectedObjectId === undefined ? [] : linesOfObject(lines, selectedObjectId).filter(({ userId }) => userId !== panelClientId)));
+const carriedIds = computed(() => new Set(objectLines.value.map(({ id }) => id)));
+/** Dots move along the lines of the object, unless the device asks for less motion. */
+const reducesMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** The route of a line as the path that an animated dot follows. */
+function pathOfLine(line: ArchitectureLine): string {
+  return "M " + layout.routes.get(line.id)!.map(({ x, y }) => `${x},${y}`).join(" L ");
+}
+/** Where the ports of the selected object are written on a line: at the middle corner of its route. */
+function portLabelOf(line: ArchitectureLine): { x: number; y: number; text: string } {
+  const route = layout.routes.get(line.id)!;
+  const corner = route[Math.floor(route.length / 2)]!;
+  return { x: corner.x + 4, y: corner.y - 6, text: portsOfObject(line, selectedObjectId!).join(", ") };
 }
 </script>
 
@@ -69,15 +96,22 @@ function isRelated(line: ArchitectureLine): boolean {
     <p class="legend">
       Blue: values that an owner sends to a user. Green: what a user asks its owner for. Select a program or a line to see what is behind it.
     </p>
+    <p v-if="selectedObjectId !== undefined && objectLines.length === 0" class="nobody" role="status">Nobody uses {{ selectedObjectId }} now.</p>
     <div class="drawing">
       <svg :viewBox="`0 0 ${layout.width} ${layout.height}`" :width="layout.width" :height="layout.height" role="group" aria-label="Who uses whose objects">
         <g
           v-for="line in drawnLines"
           :key="line.id"
           class="line"
-          :class="[line.kind, { selected: selected === line.id, lit: isLitNow(line, now), related: isRelated(line) }]"
+          :class="[line.kind, { selected: selected === line.id, lit: isLitNow(line, now), related: carriedIds.has(line.id), dimmed: selectedObjectId !== undefined && !carriedIds.has(line.id) }]"
         >
           <polyline :points="pointsOf(line)" fill="none" :stroke-width="lineWidthOf(line)" />
+          <template v-if="carriedIds.has(line.id)">
+            <circle v-if="!reducesMotion" r="3.5" class="dot">
+              <animateMotion :path="pathOfLine(line)" dur="2.5s" repeatCount="indefinite" />
+            </circle>
+            <text class="ports" :x="portLabelOf(line).x" :y="portLabelOf(line).y">{{ portLabelOf(line).text }}</text>
+          </template>
           <g
             role="button"
             tabindex="0"
@@ -200,6 +234,24 @@ svg {
 .line.related polyline:not(.hit) {
   stroke: #7c3aed;
   opacity: 1;
+}
+
+.line.dimmed polyline:not(.hit) {
+  opacity: 0.15;
+}
+
+.line .dot {
+  fill: #7c3aed;
+}
+
+.line text.ports {
+  fill: #7c3aed;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.nobody {
+  margin: 0 0 0.5rem;
 }
 
 .line.selected polyline:not(.hit) {

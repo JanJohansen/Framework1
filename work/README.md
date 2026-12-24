@@ -35,7 +35,7 @@ In progress. The [spec](5.2-explorer/spec.md) and the tickets are approved.
 | 11 [Who uses whose objects](5.2-explorer/tickets/11-who-uses-whose-objects.md) | Done (phone check open) |
 | 12 [Both directions](5.2-explorer/tickets/12-both-directions.md) | Done |
 | 13 [Inside a program](5.2-explorer/tickets/13-inside-a-program.md) | Done |
-| 14 [The path of an object](5.2-explorer/tickets/14-the-path-of-an-object.md) | Not started |
+| 14 [The path of an object](5.2-explorer/tickets/14-the-path-of-an-object.md) | Done (owner checks open) |
 
 ## 5.1 Main frame and admin plugin
 

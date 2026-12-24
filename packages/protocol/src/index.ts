@@ -5,6 +5,7 @@ export {
   isTypeName,
   type ArgumentDefinition,
   type CallDefinition,
+  type ConfigDefinition,
   type Definition,
   type InputDefinition,
   type OutputDefinition,

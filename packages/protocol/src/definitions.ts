@@ -44,10 +44,22 @@ export function isReservedArgument(name: string): boolean {
 }
 
 /** What a type, or a single object, says about its ports. */
+/** One field of the configuration that an object has. A text can be secret, so that only its owner sees it. */
+export interface ConfigDefinition {
+  readonly valueType: ValueType;
+  /** Used until an administrator sets the field. Must fit the value type. */
+  readonly default?: unknown;
+  readonly description?: string;
+  /** Only a text (`string@1`) can be secret. Others see only whether it is set. */
+  readonly secret?: boolean;
+}
+
 export interface Definition {
   readonly inputs?: { readonly [name: string]: InputDefinition };
   readonly outputs?: { readonly [name: string]: OutputDefinition };
   readonly calls?: { readonly [name: string]: CallDefinition };
   /** Only on an object that represents a value type: what the value type is based on. */
   readonly valueType?: ValueType;
+  /** The configuration fields that the owner describes, such as the time that a lamp takes to fade. */
+  readonly config?: { readonly [name: string]: ConfigDefinition };
 }

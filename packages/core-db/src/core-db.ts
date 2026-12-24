@@ -1,5 +1,6 @@
 import {
   applyPatch,
+  problemWithValue,
   F1Error,
   frameworkName,
   isQueryId,
@@ -14,7 +15,7 @@ import {
   type PlainRecord,
 } from "@f1/protocol";
 import { changedParts } from "./changes.ts";
-import { describedPorts, portParts, readDefinition, singular } from "./definitions.ts";
+import { describedConfig, describedPorts, portParts, readDefinition, singular } from "./definitions.ts";
 import { splitOnDemand } from "./on-demand.ts";
 import { readOwnerParts, readRequest, refuseUnbuiltParts } from "./owner-parts.ts";
 import { concernsQueries, createQueries } from "./queries.ts";
@@ -127,6 +128,14 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
     else objects.delete(id);
   }
 
+  /** The configuration of an object as it is read: the defaults of its descriptions, with what an administrator has set on top. */
+  function withDefaults(id: string): PlainRecord | undefined {
+    const object = objects.get(id);
+    if (!object) return undefined;
+    const defaults = Object.entries(describedConfig(object, findType)).filter(([, field]) => field.default !== undefined);
+    return { ...Object.fromEntries(defaults.map(([name, field]) => [name, field.default])), ...(object.config ?? {}) };
+  }
+
   function findType(name: string) {
     return objects.get(`type/${name}`)?.definition;
   }
@@ -156,6 +165,8 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
         if (path.length > 0) throw new F1Error("invalid", `"${address}" leads into a query, which can only be read as a whole`);
         return queries.find(id);
       }
+      // The configuration is read with the defaults of its descriptions filled in, so that a client never sees a field without a value.
+      if (path[0] === "config") return readPath(withDefaults(id), path.slice(1));
       return readPath(objects.get(id), path);
     },
 
@@ -226,6 +237,11 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
     async configure({ id, data }) {
       if (!objects.has(id)) throw new F1Error("not-found", `"${id}" does not exist`);
       if (!isRecord(data)) throw new F1Error("invalid", `The configuration of "${id}" must be an object`);
+      const described = describedConfig(objects.get(id)!, findType);
+      for (const [field, value] of Object.entries(data)) {
+        const problem = value === null || described[field] === undefined ? undefined : problemWithValue(described[field].valueType, value);
+        if (problem) throw new F1Error("invalid", `The value of "${field}" in the configuration of "${id}" is refused: ${problem}`);
+      }
       const merged = applyPatch(configs.get(id) ?? {}, data) as PlainRecord;
       const config = Object.keys(merged).length > 0 ? merged : undefined;
       if (config === undefined) configs.delete(id);

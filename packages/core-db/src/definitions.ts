@@ -3,7 +3,9 @@ import {
   isRecord,
   isReservedArgument,
   isTypeName,
+  problemWithValue,
   type CallDefinition,
+  type ConfigDefinition,
   type Definition,
   type InputDefinition,
   type LiveObject,
@@ -20,7 +22,7 @@ const singulars = { inputs: "input", outputs: "output", calls: "call" };
 export type PortPart = keyof typeof singulars;
 export const portParts = Object.keys(singulars) as PortPart[];
 
-const notBuilt = ["callOuts", "config"];
+const notBuilt = ["callOuts"];
 type Refuse = (problem: string) => F1Error;
 
 /** Checks the definition of a type or of a single object, and leaves out the parts that nobody knows. */
@@ -30,7 +32,7 @@ export function readDefinition(id: string, definition: unknown): Definition {
   const unbuilt = notBuilt.find((part) => Object.hasOwn(definition, part));
   if (unbuilt) throw refuse(`"${unbuilt}" is not built yet`);
 
-  const known: Partial<Record<PortPart, Record<string, unknown>>> = {};
+  const known: Partial<Record<PortPart, Record<string, unknown>>> & { config?: Record<string, ConfigDefinition> } = {};
   for (const part of portParts) {
     const ports = definition[part];
     if (ports === undefined) continue;
@@ -39,6 +41,7 @@ export function readDefinition(id: string, definition: unknown): Definition {
     const read = (name: string, port: unknown) => (part === "calls" ? readCall(name, port, refuse) : readPort(part, name, port, refuse));
     known[part] = Object.fromEntries(Object.entries(ports).map(([name, port]) => [name, read(name, port)]));
   }
+  if (definition.config !== undefined) known.config = readConfigFields(definition.config, refuse);
   return known as Definition;
 }
 
@@ -167,4 +170,67 @@ function expanded(part: unknown, isValueType = false): unknown {
   if (items !== undefined) result.items = expanded(items, true);
   if (isRecord(fields)) result.fields = Object.fromEntries(Object.entries(fields).map(([name, field]) => [name, expanded(field, true)]));
   return result;
+}
+
+/**
+ * The configuration fields of a definition. Each needs a description and a value type. A default must fit the value type, and only a
+ * text can be secret. The Core DB checks the form of values against these, and the owner judges the rest.
+ */
+function readConfigFields(fields: unknown, refuse: Refuse): Record<string, ConfigDefinition> {
+  if (!isRecord(fields)) throw refuse(`"config" must be an object with a definition for each field`);
+  return Object.fromEntries(
+    Object.entries(fields).map(([name, field]) => {
+      const what = `the configuration field "${name}"`;
+      if (!isRecord(field)) throw refuse(`${what} must be an object`);
+      const { valueType, default: fallback, description, secret } = field;
+      requireDescription(what, description, refuse);
+      if (valueType === undefined) throw refuse(`${what} needs a value type`);
+      const problem = problemWith(valueType);
+      if (problem) throw refuse(`${what}: ${problem}`);
+      if (secret !== undefined && typeof secret !== "boolean") throw refuse(`"secret" of ${what} must be true or false`);
+      if (secret === true && typeNameOf(valueType) !== "string@1") throw refuse(`${what}: only a text can be secret`);
+      if (fallback !== undefined) {
+        const wrongDefault = problemWithValue(valueType as ValueType, fallback);
+        if (wrongDefault) throw refuse(`the default of ${what} ${wrongDefault}`);
+      }
+      return [
+        name,
+        {
+          valueType: valueType as ValueType,
+          ...(fallback !== undefined && { default: fallback }),
+          ...(description !== undefined && { description: description as string }),
+          ...(secret !== undefined && { secret }),
+        },
+      ];
+    }),
+  );
+}
+
+/** The name of a value type, which is the name itself or the `type` of its options. */
+function typeNameOf(valueType: unknown): string | undefined {
+  return typeof valueType === "string" ? valueType : isRecord(valueType) ? (valueType.type as string) : undefined;
+}
+
+/**
+ * The configuration fields that the types of an object and its own definition describe together, in the same way as its ports. Where
+ * two describe a field differently, the first counts, and `onConflict` is told.
+ */
+export function describedConfig(
+  { type, definition }: Pick<LiveObject, "type" | "definition">,
+  findType: (name: string) => Definition | undefined,
+  onConflict?: (field: string, first: string, second: string) => void,
+): Record<string, ConfigDefinition> {
+  const fields: Record<string, ConfigDefinition> = {};
+  const sources = new Map<string, string>();
+  const definitions = type.map((name) => ({ source: `"${name}"`, definition: findType(name) }));
+  for (const { source, definition: described } of [...definitions, { source: "its own definition", definition }]) {
+    for (const [name, field] of Object.entries<ConfigDefinition>(described?.config ?? {})) {
+      const first = sources.get(name);
+      if (first === undefined) {
+        sources.set(name, source);
+        fields[name] = field;
+      } else if (!Bun.deepEquals(fields[name], field)) onConflict?.(name, first, source);
+    }
+  }
+  return fields;
 }

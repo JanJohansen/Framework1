@@ -57,7 +57,8 @@ test("a client that is not an administrator cannot change the configuration, and
   await expectError(device.patch("hue/lamp-3", { config: { transition: 2 } }), "not-allowed");
   await expectError(owner.patch("hue/lamp-3", { config: { transition: 2 } }), "not-allowed");
   await settle();
-  await expectError(administrator.get("hue/lamp-3:config"), "not-found");
+  // Nothing is set and nothing is described, so the configuration is empty.
+  expect(await administrator.get("hue/lamp-3:config")).toEqual({});
 });
 
 test("the configuration of an object that does not exist is refused", async () => {
@@ -75,4 +76,29 @@ test("the configuration survives a restart of F1, also for an object that is not
   again.announce("lamp-3", { type: [light] });
   await settle();
   expect(await administrator.get("hue/lamp-3:config")).toEqual({ transition: 2 });
+});
+
+test("the owner describes its configuration, and the defaults are read until an administrator changes them", async () => {
+  await owner.patch("hue/lamp-3", { definition: { config: { transition: { valueType: "number@1", description: "Seconds to fade", default: 1 } } } });
+  await settle();
+  expect(await administrator.get("hue/lamp-3:config")).toEqual({ transition: 1 });
+  await administrator.patch("hue/lamp-3", { config: { transition: 2 } });
+  await settle();
+  expect(await administrator.get("hue/lamp-3:config")).toEqual({ transition: 2 });
+});
+
+test("a value that does not fit the described field is refused, and an undescribed field is accepted", async () => {
+  await owner.patch("hue/lamp-3", { definition: { config: { transition: { valueType: { type: "number@1", min: 0 }, description: "Seconds to fade" } } } });
+  await settle();
+  await expectError(administrator.patch("hue/lamp-3", { config: { transition: "slow" } }), "invalid");
+  await expectError(administrator.patch("hue/lamp-3", { config: { transition: -1 } }), "invalid");
+  await administrator.patch("hue/lamp-3", { config: { anything: "goes" } });
+  await settle();
+  expect(await administrator.get("hue/lamp-3:config")).toEqual({ anything: "goes" });
+});
+
+test("a configuration field needs a value type, and a default must fit it", async () => {
+  // Written without a value type on purpose, which the types do not allow.
+  await expectError(owner.patch("hue/lamp-3", { definition: { config: { transition: { description: "Seconds", default: 1 } } } } as never), "invalid");
+  await expectError(owner.patch("hue/lamp-3", { definition: { config: { transition: { valueType: "number@1", description: "Seconds", default: "one" } } } }), "invalid");
 });

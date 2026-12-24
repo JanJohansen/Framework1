@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Described, LiveObject } from "@f1/sdk";
-import { errorsOf, isDebugName, portsOf, sendingOf, shortened, textOf } from "../src/ui/object-details.ts";
+import { errorsOf, isDebugName, portsOf, shortened, textOf } from "../src/ui/object-details.ts";
 
 const described: Described = {
   outputs: {
@@ -117,9 +117,3 @@ test("the errors of the object are its error output, as text", () => {
   expect(errorsOf({ outputs: {} } as unknown as LiveObject)).toEqual([]);
 });
 
-test("each output says whether it is always sent, or only while somebody subscribes to it", () => {
-  expect(sendingOf([{ name: "on", isFollowable: false }, { name: "motion", isFollowable: true }])).toEqual([
-    { name: "on", text: "always sent" },
-    { name: "motion", text: "only while somebody subscribes" },
-  ]);
-});

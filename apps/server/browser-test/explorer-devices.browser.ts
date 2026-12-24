@@ -22,7 +22,7 @@ afterAll(async () => {
 const panel = "aside.right";
 /** The names of the ports in a list of the panel, such as Inputs or Outputs. */
 const portsIn = (title: string): Promise<string[]> =>
-  page.evaluate(`[...document.querySelectorAll('${panel} section[aria-label="${title}"] li .name')].map((name) => name.textContent.trim())`);
+  page.evaluate(`[...document.querySelectorAll('${panel} section[aria-label="${title}"] .name')].map((name) => name.textContent.trim())`);
 /** The text of the value of a port in the panel, or undefined when there is no such port. */
 const valueOf = (name: string): Promise<string | undefined> =>
   page.evaluate(`[...document.querySelectorAll("${panel} li")].find((port) => port.querySelector(".name")?.textContent.trim() === ${JSON.stringify(name)})?.querySelector(".value")?.textContent.replace(/\\s+/g, " ").trim()`);
@@ -32,6 +32,7 @@ test("a device is found by its name in the Explorer, and its lamp shows its port
   await page.waitUntilGone("main tbody", "Ceiling");
   await page.click("main tbody button", "Reading lamp");
   await page.waitFor(`${panel} header`, "Reading lamp");
+  await page.waitFor(`${panel} [aria-label="Inputs"] .name`, "light-reading_lamp-brightness");
   expect(await portsIn("Inputs")).toEqual(["light-reading_lamp-brightness", "light-reading_lamp-on"]);
   expect(await portsIn("Outputs")).toEqual(expect.arrayContaining(["light-reading_lamp-on", "light-reading_lamp-brightness"]));
 });
@@ -54,6 +55,7 @@ test("a device with several entities shows the ports of each of them", async () 
   await page.waitUntilGone("main tbody", "Reading lamp");
   await page.click("main tbody button", "Hall plug");
   await page.waitFor(`${panel} header`, "Hall plug");
+  await page.waitFor(`${panel} [aria-label="Outputs"] .name`, "sensor-hall_plug_power");
   expect(await portsIn("Outputs")).toEqual(expect.arrayContaining(["switch-hall_plug-on", "sensor-hall_plug_power"]));
   expect(await valueOf("sensor-hall_plug_power")).toContain("12");
 });

@@ -143,11 +143,3 @@ function unitOf(valueType: unknown): string | undefined {
   const { unit } = valueType as { unit?: unknown };
   return typeof unit === "string" ? unit : undefined;
 }
-
-/**
- * How each output reaches its readers, in words. A state is always sent, while an event or an on-demand state is sent only while
- * somebody subscribes to it, which is what the panel of an object says in Architecture.
- */
-export function sendingOf(outputs: readonly { readonly name: string; readonly isFollowable: boolean }[]): { name: string; text: string }[] {
-  return outputs.map(({ name, isFollowable }) => ({ name, text: isFollowable ? "only while somebody subscribes" : "always sent" }));
-}

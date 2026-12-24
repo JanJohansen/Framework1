@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { light, type Client } from "@f1/sdk";
 import type { Page } from "./browser.ts";
-import { startTestHome, type TestHome } from "./home.ts";
+import { openPanelPart, startTestHome, type TestHome } from "./home.ts";
 
 // The panel of an object shows its configuration with a control for each field. The administrator changes it there, and a value that
 // does not fit its type is refused next to its field, without being sent. A secret text shows only that it is set.
@@ -26,7 +26,7 @@ beforeAll(async () => {
   await page.click("nav a", "Explorer");
   await page.waitFor("main tbody", "Desk lamp");
   await page.click("main tbody button", "Desk lamp");
-  await page.waitFor("aside.right", "Configuration");
+  await openPanelPart(page, "Configuration");
 });
 
 afterAll(async () => {
@@ -72,15 +72,16 @@ test("a secret is saved, shows that it is set, and its value is never shown", as
 });
 
 test("an administrator adds a user tag, which is shown apart from the owner's tags and found by the search, and removes it again", async () => {
+  await openPanelPart(page, "User tags");
   await page.type('input[aria-label="Tag name"]', "zone");
   await page.type('input[aria-label="Tag value"]', "upstairs");
   await page.click("button", "Add user tag");
-  await page.waitFor('aside.right section[aria-label="User tags"]', "upstairs");
+  await page.waitFor('aside.right [aria-label="User tags"]', "upstairs");
   expect(await owner.get("test-administrator/desk:userTags")).toEqual({ zone: ["upstairs"] });
   await page.type("input[type=search]", "upstairs");
   await page.waitFor("main tbody", "Desk lamp");
   await page.click("aside.right button", "remove");
-  await page.waitUntilGone('aside.right section[aria-label="User tags"] dd', "upstairs");
+  await page.waitUntilGone('aside.right [aria-label="User tags"] dd', "upstairs");
   let removed = false;
   try {
     await owner.get("test-administrator/desk:userTags");

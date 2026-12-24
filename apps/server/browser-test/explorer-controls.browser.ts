@@ -32,7 +32,7 @@ beforeAll(async () => {
   await page.click("nav a", "Explorer");
   await page.waitFor("main tbody", "Desk lamp");
   await page.click("main tbody button", "Desk lamp");
-  await page.waitFor("aside.right", "Run a call");
+  await page.waitFor('aside.right [aria-label="Calls"]', "Run greet");
 });
 
 afterAll(async () => {

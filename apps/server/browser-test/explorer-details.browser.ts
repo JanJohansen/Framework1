@@ -69,11 +69,11 @@ test("a value that its type describes, but that the object does not have, is dim
 test("a long value is shortened, and can be opened", async () => {
   await choose("Notes");
   await page.waitFor("aside.right h2", "Notes");
-  await page.waitFor("aside.right details summary", "x");
-  expect(await page.evaluate(`document.querySelector("aside.right details summary").textContent.length`)).toBe(121);
-  expect(await page.evaluate(`document.querySelector("aside.right details").open`)).toBe(false);
-  await page.click("aside.right details summary", "x");
-  expect(await page.evaluate(`document.querySelector("aside.right details").textContent.includes("x".repeat(300))`)).toBe(true);
+  await page.waitFor("aside.right li details summary", "x");
+  expect(await page.evaluate(`document.querySelector("aside.right li details summary").textContent.length`)).toBe(121);
+  expect(await page.evaluate(`document.querySelector("aside.right li details").open`)).toBe(false);
+  await page.click("aside.right li details summary", "x");
+  expect(await page.evaluate(`document.querySelector("aside.right li details").textContent.includes("x".repeat(300))`)).toBe(true);
 });
 
 test("an object that does not exist is said so, and is filled in by itself when it appears", async () => {
@@ -94,8 +94,8 @@ test("the back button returns to the object before", async () => {
 
 test("only the sections that change something have controls; everything else is read only, with links, Follow and Show in Architecture as buttons", async () => {
   // The configuration, the inputs, the calls and the user tags are the sections where a change is made. Nothing else has a control.
-  const changing = '.configuration, .set-inputs, .run-calls, .user-tags';
-  expect(await page.evaluate(`[...document.querySelectorAll("aside.right input, aside.right select, aside.right textarea")].filter((control) => !control.closest('${changing}')).length`)).toBe(0);
+  const changing = "[aria-label='Inputs'], [aria-label='Calls'], [aria-label='Configuration'], [aria-label='User tags']";
+  expect(await page.evaluate(`[...document.querySelectorAll("aside.right input, aside.right select, aside.right textarea")].filter((control) => !control.closest(${JSON.stringify(changing)})).length`)).toBe(0);
   // Links lead to other objects, Follow starts a value only to look at it, and Show in Architecture only changes the view, so none changes anything.
   expect(await page.evaluate(`[...document.querySelectorAll("aside.right button")].filter((button) => !button.closest(".links, .follow, ${changing}") && !button.classList.contains("architecture-link")).length`)).toBe(0);
 });

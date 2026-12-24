@@ -10,11 +10,12 @@ import type { Described, LiveObject, Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import PortList from "./PortList.vue";
 import UsedBy from "./UsedBy.vue";
-import { errorsOf, isDebugName, latestEventCount, portsOf, sendingOf, type FollowedPort } from "./object-details.ts";
+import { errorsOf, isDebugName, latestEventCount, portsOf, type FollowedPort } from "./object-details.ts";
 import { configRowsOf } from "./configuration.ts";
 import { userTagAfterAdding, userTagAfterRemoving } from "./user-tags.ts";
 import { callControlsOf, inputControlsOf, type CallPanel } from "./port-controls.ts";
-import PortControls from "./PortControls.vue";
+import InputControls from "./InputControls.vue";
+import CallControls from "./CallControls.vue";
 import ConfigurationEditor from "./ConfigurationEditor.vue";
 import { linksFrom, linksTo, shownLinkCount, type LinkGroup } from "./links.ts";
 import type { ObjectRow } from "./objects.ts";
@@ -35,8 +36,6 @@ f1.describe(id).then(
 
 const live = computed(() => object.data);
 const ports = computed(() => portsOf(described.value, live.value));
-/** How each output is sent, in words, for the section that says it. */
-const sendingNotes = computed(() => sendingOf(ports.value.outputs));
 const errors = computed(() => (live.value ? errorsOf(live.value) : []));
 const tags = computed(() => Object.entries(live.value?.tags ?? {}));
 /** This browser's own client, which says whether it is an administrator. The hub checks the same thing before it changes the configuration. */
@@ -153,56 +152,55 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
     <p v-else-if="live === undefined">There is no object with the ID “{{ id }}” right now. It is filled in by itself when it appears.</p>
     <template v-else>
       <header>
-        <h2>{{ live.name ?? live.id }}</h2>
+        <div class="title">
+          <h2>{{ live.name ?? live.id }}</h2>
+          <button type="button" class="quiet architecture-link" title="Show in Architecture" aria-label="Show in Architecture" @click="emit('showInArchitecture', live.id)">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1" /><rect x="15" y="3" width="6" height="6" rx="1" /><rect x="9" y="15" width="6" height="6" rx="1" /><path d="M6 9v3h12V9M12 12v3" /></svg>
+          </button>
+        </div>
         <code>{{ live.id }}</code>
-        <button type="button" class="quiet architecture-link" @click="emit('showInArchitecture', live.id)">Show in Architecture</button>
-        <p v-if="live.description" class="description">{{ live.description }}</p>
+        <p v-if="!live.online" class="notice" role="status">The object is offline, so its values may be outdated.</p>
       </header>
-      <p v-if="!live.online" class="notice" role="status">The object is offline, so its values may be outdated.</p>
       <section v-if="errors.length > 0" aria-label="Errors" class="errors">
         <h3>Errors</h3>
         <ul>
           <li v-for="error in errors" :key="error">{{ error }}</li>
         </ul>
       </section>
-      <p><span class="label">Types</span> {{ live.type.join(", ") }}</p>
-      <section v-if="sendingNotes.length > 0" aria-label="How values are sent" class="sending">
-        <h3>How values are sent</h3>
-        <ul>
-          <li v-for="note in sendingNotes" :key="note.name"><code>{{ note.name }}</code> {{ note.text }}</li>
-        </ul>
-      </section>
-      <section v-if="linkGroups.length > 0" aria-label="Links" class="links">
-        <h3>Links</h3>
-        <div v-for="group in linkGroups" :key="group.title" class="group">
-          <h4>{{ group.title }}</h4>
-          <ul>
-            <li v-for="linked in group.ids.slice(0, shownLinkCount)" :key="linked">
-              <button type="button" class="quiet" @click="emit('select', linked)">{{ nameOf(linked) }}</button>
-            </li>
-          </ul>
-          <p v-if="group.ids.length > shownLinkCount">
-            <button type="button" class="quiet" @click="emit('showAll', group)">Show all {{ group.ids.length }} in the table</button>
-          </p>
-        </div>
-      </section>
-      <UsedBy :id="id" :name-of="nameOf" />
-      <section v-if="tags.length > 0" aria-label="Tags">
-        <h3>Tags</h3>
-        <dl>
-          <template v-for="[name, values] in tags" :key="name">
-            <dt>{{ name }}</dt>
-            <dd>{{ values.join(", ") }}</dd>
-          </template>
-        </dl>
-      </section>
-      <section v-if="configRows.length > 0" aria-label="Configuration" class="configuration">
-        <h3>Configuration</h3>
-        <ConfigurationEditor :rows="configRows" :can-change="canChange" :failure="saveFailure" @save="saveConfiguration" />
-      </section>
-      <PortControls :inputs="inputControls" :calls="callPanels" :set-input="setInput" :run-call="runCall" />
-      <section v-if="canChange || userTags.length > 0" aria-label="User tags" class="user-tags">
-        <h3>User tags</h3>
+      <InputControls :inputs="inputControls" :set-input="setInput" />
+      <PortList title="Outputs" :ports="ports.outputs" :dimmed="!live.online" :followed="followed" @follow="follow" @stop="stop" />
+      <CallControls :calls="callPanels" :run-call="runCall" />
+      <details class="more">
+        <summary>Details</summary>
+        <p v-if="live.description" class="description">{{ live.description }}</p>
+        <p><span class="label">Types</span> {{ live.type.join(", ") }}</p>
+        <section v-if="tags.length > 0" aria-label="Tags">
+          <h3>Tags</h3>
+          <dl>
+            <template v-for="[name, values] in tags" :key="name">
+              <dt>{{ name }}</dt>
+              <dd>{{ values.join(", ") }}</dd>
+            </template>
+          </dl>
+        </section>
+        <section v-if="linkGroups.length > 0" aria-label="Links" class="links">
+          <h3>Links</h3>
+          <div v-for="group in linkGroups" :key="group.title" class="group">
+            <h4>{{ group.title }}</h4>
+            <ul>
+              <li v-for="linked in group.ids.slice(0, shownLinkCount)" :key="linked">
+                <button type="button" class="quiet" @click="emit('select', linked)">{{ nameOf(linked) }}</button>
+              </li>
+            </ul>
+            <p v-if="group.ids.length > shownLinkCount">
+              <button type="button" class="quiet" @click="emit('showAll', group)">Show all {{ group.ids.length }} in the table</button>
+            </p>
+          </div>
+        </section>
+        <UsedBy :id="id" :name-of="nameOf" />
+      </details>
+      <details v-if="canChange || userTags.length > 0" class="more" aria-label="User tags">
+        <summary>User tags</summary>
         <dl v-if="userTags.length > 0">
           <template v-for="[name, values] in userTags" :key="name">
             <dt>{{ name }}</dt>
@@ -220,11 +218,12 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
           <button type="submit">Add user tag</button>
         </form>
         <p v-if="userTagFailure" class="problem" role="alert">{{ userTagFailure }}</p>
-      </section>
-      <PortList title="Outputs" :ports="ports.outputs" :dimmed="!live.online" :followed="followed" @follow="follow" @stop="stop" />
-      <PortList title="Inputs" :ports="ports.inputs" :dimmed="!live.online" :followed="followed" @follow="follow" @stop="stop" />
-      <PortList title="Calls" :ports="ports.calls" :dimmed="!live.online" :followed="followed" @follow="follow" @stop="stop" />
-      <details v-if="ports.debug.length > 0" class="debug" @toggle="debugToggled">
+      </details>
+      <details v-if="configRows.length > 0" class="more" aria-label="Configuration">
+        <summary>Configuration</summary>
+        <ConfigurationEditor :rows="configRows" :can-change="canChange" :failure="saveFailure" @save="saveConfiguration" />
+      </details>
+      <details v-if="ports.debug.length > 0" class="more debug" @toggle="debugToggled">
         <summary>Debug</summary>
         <PortList :ports="ports.debug" :dimmed="!live.online" :followed="followed" show-kind @follow="follow" @stop="stop" />
       </details>
@@ -241,9 +240,36 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
   padding: 0.75rem 1rem;
 }
 
+header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.title {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+}
+
 h2 {
   font-size: 1.15rem;
   margin: 0;
+}
+
+header code {
+  color: var(--f1-quiet);
+  font-size: 0.85em;
+}
+
+.architecture-link {
+  align-items: center;
+  display: flex;
+  flex: none;
+  justify-content: center;
+  min-width: 2rem;
+  padding: 0.25rem;
 }
 
 h3 {
@@ -253,13 +279,15 @@ h3 {
   text-transform: uppercase;
 }
 
+h4 {
+  font-size: 0.85rem;
+  font-weight: normal;
+  margin: 0.2rem 0;
+}
+
 p,
 dl,
 ul {
-  margin: 0;
-}
-
-section p {
   margin: 0;
 }
 
@@ -278,6 +306,26 @@ section p {
 
 .errors li {
   color: var(--f1-warning);
+}
+
+.more {
+  border-top: 1px solid var(--f1-border);
+  padding-top: 0.5rem;
+}
+
+.more > summary {
+  color: var(--f1-quiet);
+  cursor: pointer;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.more[open] > summary {
+  margin-bottom: 0.5rem;
+}
+
+.more > :not(summary) {
+  margin-top: 0.5rem;
 }
 
 dl {
@@ -301,8 +349,5 @@ dd {
 
 .group h4 {
   color: var(--f1-quiet);
-  font-size: 0.85rem;
-  font-weight: normal;
-  margin: 0.2rem 0;
 }
 </style>

@@ -111,8 +111,7 @@ test("Close all closes the programs that were opened", async () => {
 
 test("an object found in Objects is shown in Architecture with its path lit and its ports written on the lines", async () => {
   await page.evaluate(`location.hash = "#/explorer/test-administrator/desk"`);
-  await page.waitFor("aside.right", "How values are sent");
-  expect(await page.evaluate(`document.querySelector("aside.right").textContent`)).toContain("always sent");
+  await page.waitFor("aside.right code", "test-administrator/desk");
   await page.click("aside.right button", "Show in Architecture");
   await page.waitFor("main svg", "everything");
   expect(await page.evaluate(`decodeURIComponent(location.hash)`)).toBe("#/explorer/architecture:item:test-administrator/desk");

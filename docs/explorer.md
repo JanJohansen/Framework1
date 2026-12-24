@@ -20,7 +20,7 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
 
 ### The selected object
 
-- **It is shown in the right panel**, so that the table stays visible: name, ID, description, errors, types, tags and all ports, with live values, units and times.
+- **It is shown in the right panel**, so that the table stays visible. Its top has the name, the ID and a small button that shows it in Architecture, then the errors, the inputs with what each one is now and the control that sets it, and the outputs with live values, units and times. The calls come next. The description, types, links, tags, user tags, configuration and debug ports are closed until they are opened, so the panel is not crowded.
 - **Events and on-demand values do not start by themselves.** Each has a button, "Follow", and following stops when something else is selected.
 - **An object that goes offline** keeps its last values, dimmed and marked as possibly outdated. When it disappears, the panel says that it does not exist right now, and is filled in again by itself if the object returns. A link to an object that is missing works the same way.
 - **[Debug ports](architecture.md#debug-ports)** are in a section called "Debug", which is closed until the user opens it.
@@ -44,7 +44,7 @@ The [prototype](#what-the-prototype-showed) changed this part. It was first agre
 - **Both show every connected client**, and each installed plugin whose process should be running but is not, clearly marked. A switch shows the clients that are not connected too.
 - **A plugin with only UI is not drawn.** It runs inside the browsers, and F1 does not know which of them use it. It is in the table.
 - **When an object is selected**, only its path is shown: the owner, and every client that subscribes to it.
-- **The lines of a path say what is sent**, such as `on` and `brightness`. The line from the owner shows whether a value is always sent, or only because somebody subscribes right now. The owner agreed to this for now, and wants to see how it works in use.
+- **The lines of a path say what is sent**, such as `on` and `brightness`. Whether a value is sent only while somebody follows it is shown by the Follow button of its port, and not in words in the panel. The owner decided on 2026-12-24 that the sentence about each value was not worth its space in the panel.
 - **Dots move along the lines**, and are still for those whose device asks for less motion. Agreed for now.
 - **We draw it ourselves**, in SVG and without a graph library.
 - **A browser tab is the smallest thing it can show.** The SDK in the page has already combined the subscriptions of its panels, so F1 never hears about each of them.

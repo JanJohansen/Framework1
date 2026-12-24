@@ -62,7 +62,7 @@ test("typing a search shows the table within a tenth of a second, also when it m
   // makes them slower, so the limit that is checked here is looser. The number in the log is the one to look at.
   expect(oneLamp).toBeLessThan(500);
   expect(manyLamps).toBeLessThan(500);
-  expect(await page.evaluate(`document.querySelector("footer").textContent`)).toContain(`200 of ${count + 15} objects`);
+  expect(await page.evaluate(`document.querySelector("footer").textContent`)).toContain(`200 of ${count + 12} objects`);
 });
 
 test("the table shows 200 objects at a time, and a button shows the next 200", async () => {

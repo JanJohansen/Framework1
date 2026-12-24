@@ -48,13 +48,23 @@ export async function startTestHome({ plugins = [], isDevelopment = false }: Tes
   await mkdir(dataFolder, { recursive: true });
   const homeAssistant = startFakeHomeAssistant({
     areas: [{ area_id: "living_room", name: "Living room" }, { area_id: "kitchen", name: "Kitchen" }],
+    // Each device has the entities that belong to it. The hall plug has two, so its ports are shown together.
+    devices: [
+      homeDevice("reading-lamp", "Reading lamp", "living_room"),
+      homeDevice("ceiling", "Ceiling", "kitchen"),
+      homeDevice("hall-plug", "Hall plug", "living_room"),
+    ],
     registry: [
-      { entity_id: "light.reading_lamp", area_id: "living_room" },
-      { entity_id: "light.ceiling", area_id: "kitchen" },
+      homeEntity("light.reading_lamp", "living_room", "reading-lamp"),
+      homeEntity("light.ceiling", "kitchen", "ceiling"),
+      homeEntity("switch.hall_plug", "living_room", "hall-plug"),
+      homeEntity("sensor.hall_plug_power", "living_room", "hall-plug"),
     ],
     entities: {
       "light.reading_lamp": { state: "off", attributes: { friendly_name: "Reading lamp", supported_color_modes: ["brightness"] }, changed: 1700000000 },
       "light.ceiling": { state: "on", attributes: { friendly_name: "Ceiling", supported_color_modes: ["onoff"] }, changed: 1700000000 },
+      "switch.hall_plug": { state: "off", attributes: { friendly_name: "Hall plug" }, changed: 1700000000 },
+      "sensor.hall_plug_power": { state: "12", attributes: { friendly_name: "Hall plug power", unit_of_measurement: "W", device_class: "power" }, changed: 1700000000 },
     },
   });
   // The plugin server gets these from F1, and they win over what is in the file .env.
@@ -123,6 +133,16 @@ export async function startTestHome({ plugins = [], isDevelopment = false }: Tes
       if (problems.length > 0) throw new Error(`The console of a page is not empty:\n${problems.join("\n")}`);
     },
   };
+}
+
+/** A device of the made-up Home Assistant, in the room with the given area. */
+function homeDevice(id: string, name: string, areaId: string) {
+  return { id, name, name_by_user: null, area_id: areaId, disabled_by: null, identifiers: [] };
+}
+
+/** An entity of the made-up Home Assistant, in the area and on the device given. */
+function homeEntity(entityId: string, areaId: string, deviceId: string) {
+  return { entity_id: entityId, area_id: areaId, device_id: deviceId, platform: "test", entity_category: null };
 }
 
 /** Until all plugins have come, the entries in the navigation can still move, and a click can hit the one next to it. */

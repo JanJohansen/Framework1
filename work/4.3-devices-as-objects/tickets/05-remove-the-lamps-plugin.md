@@ -4,10 +4,10 @@
 
 **Blocked by:** 01
 
-**Status:** not started
+**Status:** done. The Lamps plugin, its page and its browser test are gone. The browser tests that used the lamp view now use the Explorer, the fixture plugins, or the devices of the test home.
 
 **Design:** [ADR 0008](../../../../docs/adr/0008-devices-are-the-objects.md)
 
-- [ ] `plugins/lamps` and `apps/server/browser-test/lamps.browser.ts` are removed, with every reference to them
-- [ ] The Explorer's Objects, Programs and Architecture parts still work without them
-- [ ] `bun test`, `bun run check` and `bun run test:browser` pass
+- [x] `plugins/lamps` and `apps/server/browser-test/lamps.browser.ts` are removed, with every reference to them
+- [x] The Explorer's Objects, Programs and Architecture parts still work without them
+- [x] `bun test`, `bun run check` and `bun run test:browser` pass

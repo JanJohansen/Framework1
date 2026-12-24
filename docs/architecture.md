@@ -560,7 +560,6 @@ plugins/
   flow/           Flow engine and flow editor
     sdk/          The flow SDK: what other plugins need to provide nodes
   admin/          Approve, disable and withdraw clients, and disable plugins
-  lamps/          Show and switch the lamps of all plugins
   explorer/       Browse all objects, and configure them in the property editor
     sdk/          The Explorer SDK: what other plugins need to provide object UI
   home-assistant/ Everything in Home Assistant as objects

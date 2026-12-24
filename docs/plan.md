@@ -12,7 +12,7 @@ The tickets of each step, with their status, are in the [work list](../work/READ
 
 **Changed on 2026-12-24:** the Home Assistant plugin makes one object per device, not per entity, and the lamp overview goes. The owner accepted this as [ADR 0008](adr/0008-devices-are-the-objects.md). Its work is [step 4.3](#4-first-working-slice), with the [spec](../work/4.3-devices-as-objects/spec.md).
 
-**Next:** the owner's full review of 5.3, then step 4.3, then part 5.4 (not started).
+**Next:** the owner's full review of 5.3 and 4.3 (including the object inspector, which needs visual updates), then part 5.4 (not started).
 
 Part 5.1, the main frame and the admin plugin, is finished: the owner tried it on 2026-12-23.
 
@@ -48,7 +48,7 @@ A server, the Core DB, the Home Assistant plugin in its own process, and a page 
 
 - **4.1 [First working slice](../work/4.1-first-working-slice/spec.md)**, which only reads. It is finished when a test proves the [log example](architecture.md#subscriptions-and-fan-out), without recording: two panels in one browser and one in another cause exactly one subscription at the owner, and none after all have closed.
 - **4.2 [Switching lamps](../work/4.2-switching-lamps/spec.md)**, which adds the first way to change something.
-- **4.3 Devices as the objects** ([ADR 0008](adr/0008-devices-are-the-objects.md)). The Home Assistant plugin makes one object for each device, and each entity becomes ports of its device. The per-entity objects, the lamp overview and the Lamps plugin are removed, so the Explorer is where lamps are found and switched. Accepted by the owner on 2026-12-24, with its [spec](../work/4.3-devices-as-objects/spec.md) and six tickets. In progress: tickets 1 to 4 are done (entities are ports of their device, and lights are switched there). Tickets 5 and 6 remain. It comes after the owner's review of part 5.3 and before part 5.4, since it changes what the Explorer shows.
+- **4.3 Devices as the objects** ([ADR 0008](adr/0008-devices-are-the-objects.md)). The Home Assistant plugin makes one object for each device, and each entity becomes ports of its device. The per-entity objects, the lamp overview and the Lamps plugin are removed, so the Explorer is where lamps are found and switched. Accepted by the owner on 2026-12-24, with its [spec](../work/4.3-devices-as-objects/spec.md) and six tickets. All six tickets are built: entities are ports of their device, lights are switched there, the lamp overview and the Lamps plugin are gone, and the Explorer finds and switches a device. The owner's check of it by hand is open. It comes after the owner's review of part 5.3 and before part 5.4, since it changes what the Explorer shows.
 
 ### 5. Explorer and admin plugin
 

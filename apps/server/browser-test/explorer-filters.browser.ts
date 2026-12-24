@@ -97,7 +97,7 @@ test("the filters start empty each time the view is opened", async () => {
   await clearChosen();
   await choose("study");
   await waitForListed(["Desk lamp"]);
-  await page.click("nav a", "Lamps");
+  await page.click("nav a", "Admin");
   await page.click("nav a", "Explorer");
   await page.waitFor("main tbody", "Hall lamp");
   expect(await page.evaluate(`document.querySelectorAll("aside.left input:checked").length + document.querySelector("input[type=search]").value.length`)).toBe(0);

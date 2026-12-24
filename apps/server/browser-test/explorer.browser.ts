@@ -15,7 +15,7 @@ beforeAll(async () => {
   page = await home.openAsAdministrator();
   other = await home.connectAdministrator();
   desk = other.announce("desk", { type: ["light@1"], name: "Desk lamp" });
-  await waitForEntries(page, 3);
+  await waitForEntries(page, 2);
 });
 
 afterAll(async () => {
@@ -29,7 +29,7 @@ const rowsOnScreen = (): Promise<string[][]> =>
 const rowNamed = async (name: string): Promise<string[] | undefined> => (await rowsOnScreen()).find(([shown]) => shown?.startsWith(name));
 
 test("the Explorer is at the bottom of the navigation, next to Admin", async () => {
-  expect(await page.evaluate(`[...document.querySelectorAll("nav a .name")].map((name) => name.textContent)`)).toEqual(["Lamps", "Admin", "Explorer"]);
+  expect(await page.evaluate(`[...document.querySelectorAll("nav a .name")].map((name) => name.textContent)`)).toEqual(["Admin", "Explorer"]);
 });
 
 test("the table lists every object with its name, ID, types and owner, and types, clients and plugins too", async () => {
@@ -41,7 +41,7 @@ test("the table lists every object with its name, ID, types and owner, and types
   expect(lamp?.[2]).toBe("light@1");
   expect(lamp?.[3]).toBe("test-administrator");
   const everything = (await rowsOnScreen()).map(([, id]) => id);
-  expect(everything).toEqual(expect.arrayContaining(["type/light@1", "plugin/home-assistant", "client/test-administrator"]));
+  expect(everything).toEqual(expect.arrayContaining(["home-assistant/device/ceiling", "plugin/home-assistant", "client/test-administrator"]));
 });
 
 test("the owner of a plugin is shown with the title of the plugin", async () => {

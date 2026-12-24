@@ -15,29 +15,27 @@ async function edit(path: string, content: string) {
   await Bun.write(`${folder}/edited/${path}`, content);
 }
 
-/** It uses something from a file of its own, and shows what the lamps plugin shows too. */
+/** It uses something from a file of its own, and shows the devices of Home Assistant too. */
 const view = (text: string, colour = "teal") => `<script setup lang="ts">
 import { ref } from "vue";
-import { light } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import { greeting } from "./greeting.ts";
-const lamps = useF1().subscribe({ type: light }, ["outputs.on"]);
+const devices = useF1().subscribe({ type: "home-assistant.device@1" }, ["outputs"]);
 const count = ref<number>(0);
 </script>
-<template><button class="edited" @click="count++">${text} {{ greeting }} {{ count }} of {{ Object.keys(lamps.data).length }}</button></template>
+<template><button class="edited" @click="count++">${text} {{ greeting }} {{ count }} of {{ Object.keys(devices.data).length }}</button></template>
 <style>.edited { color: ${colour}; }</style>
 `;
 const greeting = (text: string) => `export const greeting = "${text}";\n`;
 
 beforeAll(async () => {
-  const plugins = [await writePlugin(folder, "edited", { "View.vue": view("Seen"), "greeting.ts": greeting("lamps") }), await writePlugin(folder, "other", { "View.vue": madeUpView("Other"), "index.ts": 'import View from "./View.vue";\nexport default { navigation: View, view: View };\n' })];
+  const plugins = [await writePlugin(folder, "edited", { "View.vue": view("Seen"), "greeting.ts": greeting("devices") }), await writePlugin(folder, "other", { "View.vue": madeUpView("Other"), "index.ts": 'import View from "./View.vue";\nexport default { navigation: View, view: View };\n' })];
   home = await startTestHome({ plugins, isDevelopment: true });
   page = await home.openAsAdministrator();
-  // The fourth one is only a button, which its plugin has put there itself.
-  await waitForEntries(page, 4);
+  await waitForEntries(page, 3);
   await page.waitFor(".made-up", "Other 0");
   await page.click("nav a", "edited");
-  await page.waitFor(".edited", "Seen lamps 0 of 2");
+  await page.waitFor(".edited", "Seen devices 0 of 3");
   // A page that is loaded again loses this, and starts counting from 0.
   await page.evaluate("void (window.isTheSame = true)");
   await page.click(".edited");
@@ -61,14 +59,14 @@ async function expectTheRestToBeKept() {
 
 test("an edit of a Vue template is shown at once, and even the component keeps its state", async () => {
   await edit("View.vue", view("Changed"));
-  await page.waitFor(".edited", "Changed lamps 1 of 2");
+  await page.waitFor(".edited", "Changed devices 1 of 3");
   await expectTheRestToBeKept();
 });
 
 test("an edit of a style is shown at once", async () => {
   await edit("View.vue", view("Changed", "rgb(1, 2, 3)"));
   await page.waitUntil("the new colour", `getComputedStyle(document.querySelector(".edited")).color === "rgb(1, 2, 3)"`);
-  await page.waitFor(".edited", "Changed lamps 1 of 2");
+  await page.waitFor(".edited", "Changed devices 1 of 3");
   await expectTheRestToBeKept();
 });
 
@@ -83,8 +81,8 @@ test("the styles of a plugin reach nothing else while it is edited either", asyn
 });
 
 test("an edit of code that a component uses is shown at once, and the rest of the page keeps its state", async () => {
-  await edit("greeting.ts", greeting("lights"));
-  await page.waitFor(".edited", "Changed lights 0 of 2");
+  await edit("greeting.ts", greeting("devices"));
+  await page.waitFor(".edited", "Changed devices 0 of 3");
   await expectTheRestToBeKept();
 });
 

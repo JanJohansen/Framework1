@@ -15,7 +15,7 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
 - **Filters and not a tree.** The left panel has owner, type and tags, such as room, each with a count. They are combined with each other and with a search field. A tree would force one order on objects that belong in several places.
 - **One table** with name, ID, types and owner. It lists everything, also types, clients and plugins.
 - **The search looks in name, ID, types, tags and owner.** Every word must be found somewhere, so "kitchen light" finds the lights in the kitchen, and matches in the name come first. It does not look in values or descriptions, because the page does not have them for every object. The icon in the top bar and the field above the table search in the same way.
-- **The filters start empty each time the view is opened**, as in the lamps view. A forgotten filter would make it look as if objects were missing. The web address holds the selected object, and whether the architecture view is open.
+- **The filters start empty each time the view is opened.** A forgotten filter would make it look as if objects were missing. The web address holds the selected object, and whether the architecture view is open.
 - **The table shows no values**, only what an object is and whether it is online. The page would otherwise subscribe to values from every object in the home.
 
 ### The selected object

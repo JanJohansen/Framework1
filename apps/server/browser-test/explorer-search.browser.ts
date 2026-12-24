@@ -28,7 +28,8 @@ const isWindowOpen = () => page.evaluate(`document.querySelector('[role="dialog"
 test("the top bar has a search for objects, which opens a window with a field that is ready to type in", async () => {
   await page.click("header button", "Search objects");
   await page.waitUntil("the window open", `document.querySelector('[role="dialog"][aria-label="Search objects"]').matches(":popover-open")`);
-  expect(await page.evaluate(`document.activeElement?.matches('[role="dialog"] input[type="search"]')`)).toBe(true);
+  // The field is put in focus once the window has its content, which comes just after it opens.
+  await page.waitUntil("the field to have the focus", `document.activeElement?.matches('[role="dialog"] input[type="search"]') === true`);
 });
 
 test("the search finds objects by name, shows the first 20, and says how many there are", async () => {

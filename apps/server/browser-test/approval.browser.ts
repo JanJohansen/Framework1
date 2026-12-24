@@ -30,11 +30,11 @@ test("a new browser waits with its code, and is let in with an administrator cod
 
   await page.type("input", await home.createAdministratorCode());
   await page.click("button", "Approve");
-  await page.waitFor("body", "Reading lamp");
-  expect(await loadedPlugins(page)).toEqual(["admin", "explorer", "lamps"]);
+  await page.waitFor("body", "Explorer");
+  expect(await loadedPlugins(page)).toEqual(["admin", "explorer"]);
 
   await page.reload();
-  await page.waitFor("body", "Reading lamp");
+  await page.waitFor("body", "Explorer");
 });
 
 test("another browser is somebody else, and waits too", async () => {
@@ -51,7 +51,7 @@ test("a browser is approved, disabled, enabled and withdrawn from somewhere else
   const client: string = await page.evaluate(`localStorage.getItem("f1.name")`);
 
   await call("approve");
-  await page.waitFor("body", "Reading lamp");
+  await page.waitFor("body", "Explorer");
   await call("setDisabled", { value: true });
   await page.waitFor("h1", "This browser is disabled");
   expect(await page.text()).not.toContain("Reading lamp");
@@ -60,7 +60,7 @@ test("a browser is approved, disabled, enabled and withdrawn from somewhere else
   await page.waitFor("h1", "This browser is disabled");
   expect(await page.text()).not.toMatch(/\d{3} \d{3}/);
   await call("setDisabled", { value: false });
-  await page.waitFor("body", "Reading lamp");
+  await page.waitFor("body", "Explorer");
 
   await call("setDisabled", { value: true });
   await page.waitFor("h1", "This browser is disabled");
@@ -80,6 +80,6 @@ test("a disabled browser can be let in with an administrator code, which is aske
   await page.click("button", "Use an administrator code");
   await page.type("input", await home.createAdministratorCode());
   await page.click("button", "Enable");
-  await page.waitFor("body", "Reading lamp");
+  await page.waitFor("body", "Explorer");
   administrator.close();
 });

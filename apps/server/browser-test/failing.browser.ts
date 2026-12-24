@@ -33,7 +33,7 @@ beforeAll(async () => {
   ];
   home = await startTestHome({ plugins });
   page = await home.openAsAdministrator();
-  await waitForEntries(page, 8);
+  await waitForEntries(page, 7);
 });
 
 afterAll(async () => {
@@ -68,9 +68,6 @@ test("an entry in the navigation that cannot be drawn is replaced by one that wo
 });
 
 test("the rest of the page works", async () => {
-  await page.click("nav a", "Lamps");
-  await page.click("section [role=switch]", "Reading lamp");
-  await page.waitFor("li.on", "Reading lamp");
   await page.click("nav a", "greeting");
   await page.click(".made-up", "Hello 0");
   await page.waitFor(".made-up", "Hello 1");

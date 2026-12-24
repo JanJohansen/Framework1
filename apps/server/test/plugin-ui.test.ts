@@ -165,8 +165,8 @@ test("nothing is written in the folder of the plugin", async () => {
 
 test("the plugins of this repo can be compiled, and contain no Vue of their own", async () => {
   const compiled = await compile(installedPlugins);
-  const lamps = compiled.find(({ name }) => name === "lamps")!;
-  const code = await Bun.file(`${folder}/finished${lamps.ui!.replace("/plugins", "")}`).text();
+  const explorer = compiled.find(({ name }) => name === "explorer")!;
+  const code = await Bun.file(`${folder}/finished${explorer.ui!.replace("/plugins", "")}`).text();
   expect(new Set(new Bun.Transpiler({ loader: "js" }).scanImports(code).map(({ path }) => path))).toEqual(new Set(["vue"]));
   expect(compiled.find(({ name }) => name === "home-assistant")).not.toHaveProperty("ui");
 });

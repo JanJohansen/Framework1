@@ -4,10 +4,10 @@
 
 **Blocked by:** 03, 05
 
-**Status:** not started
+**Status:** built. The owner's check by hand is open.
 
 **Design:** [ADR 0008](../../../../docs/adr/0008-devices-are-the-objects.md), [Switching lamps](../../../../docs/home-assistant.md#switching-lamps)
 
-- [ ] A browser test searches for a device by name, selects it, sets its light's input and sees the output change
-- [ ] A test shows that a device with several entities shows each one's ports
+- [x] A browser test searches for a device by name, selects it, sets its light's input and sees the output change
+- [x] A test shows that a device with several entities shows each one's ports
 - [ ] The owner has checked it by hand

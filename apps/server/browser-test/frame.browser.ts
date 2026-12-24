@@ -44,7 +44,7 @@ beforeAll(async () => {
     whileNeeded: { food: () => (needed++, () => void needed--) },
   });
   page = await home.openAsAdministrator();
-  await waitForEntries(page, 6);
+  await waitForEntries(page, 5);
 });
 
 afterAll(async () => {
@@ -65,7 +65,7 @@ const focused = () => page.evaluate(`document.activeElement.textContent.trim() |
 
 test("the entries are sorted by title, those that ask for it are at the bottom, and the first is shown", async () => {
   await page.waitFor("header h1", "All animals");
-  expect(await names()).toEqual(["Animals", "Lamps", "music", "Admin", "attic", "Explorer"]);
+  expect(await names()).toEqual(["Animals", "music", "Admin", "attic", "Explorer"]);
   expect(await hash()).toBe("#/zoo");
   expect(await page.evaluate(`document.querySelector("nav [aria-current=page] .name").textContent`)).toBe("Animals");
   expect(await page.evaluate("document.title")).toBe("All animals – Framework1");
@@ -77,10 +77,10 @@ test("the entries are sorted by title, those that ask for it are at the bottom, 
 test("the user chooses a view, and one that is closed is removed and ends its subscriptions", async () => {
   await page.waitFor(".path", "food: hay");
   expect(needed).toBe(1);
-  await page.click("nav a", "Lamps");
-  await page.waitFor("section li", "Reading lamp");
-  expect(await hash()).toBe("#/lamps");
-  expect(await heading()).toBe("Lamps");
+  await page.click("nav a", "Explorer");
+  await page.waitFor("main tbody", "Reading lamp");
+  expect(await hash()).toBe("#/explorer");
+  expect(await heading()).toBe("Explorer");
   expect(await page.text()).not.toContain("Path:");
   while (needed > 0) await Bun.sleep(5);
 });
@@ -94,7 +94,7 @@ test("a view has a part of the web address, and the back button works", async ()
   await page.goBack();
   await page.waitFor(".path", "Path: none");
   await page.goBack();
-  await page.waitFor("header h1", "Lamps");
+  await page.waitFor("header h1", "Explorer");
   // A link from somewhere else leads to the same.
   await page.goTo(`${home.address}/#/zoo/hall/cage%201%25`);
   await page.waitFor(".path", "Path: hall/cage 1%");
@@ -112,7 +112,7 @@ test("an address that leads to nothing says so, and shows the view when its plug
   await page.waitFor(".made-up", "Hello 0");
   await administrator.call("plugin/music:calls.setDisabled", { value: true });
   await page.waitFor("main", "There is no view called “music”");
-  expect(await names()).toEqual(["Animals", "Lamps", "Admin", "attic", "Explorer"]);
+  expect(await names()).toEqual(["Animals", "Admin", "attic", "Explorer"]);
   await administrator.call("plugin/music:calls.setDisabled", { value: false });
   await page.waitFor(".made-up", "Hello 0");
 });
@@ -123,10 +123,10 @@ test("the browser remembers the last view and whether the names are shown", asyn
   await page.waitUntil("a narrower navigation", `document.querySelector("nav").getBoundingClientRect().width < ${wide.width - 20}`);
   // A screen reader still reads them, but nobody sees them.
   expect((await boxOf("nav a .name")).width).toBeLessThanOrEqual(1);
-  expect(await names()).toEqual(["Animals", "Lamps", "music", "Admin", "attic", "Explorer"]);
+  expect(await names()).toEqual(["Animals", "music", "Admin", "attic", "Explorer"]);
   await page.goTo("about:blank");
   await page.goTo(home.address);
-  await waitForEntries(page, 6);
+  await waitForEntries(page, 5);
   await page.waitFor(".made-up", "Hello 0");
   expect(await hash()).toBe("#/music");
   expect((await boxOf("nav")).width).toBeLessThan(wide.width - 20);
@@ -138,13 +138,13 @@ test("everything in the frame can be reached and used with the keyboard", async 
   // The first press then leads to the first thing on the page.
   await page.goTo("about:blank");
   await page.goTo(home.address);
-  await waitForEntries(page, 6);
+  await waitForEntries(page, 5);
   const reached: string[] = [];
-  for (let presses = 0; presses < 10; presses++) {
+  for (let presses = 0; presses < 8; presses++) {
     await page.press("Tab");
     reached.push(await focused());
   }
-  expect(reached).toEqual(["Search objects", "Lamps that are on", "Colours", expect.stringContaining("Animals"), expect.stringContaining("Lamps"), expect.stringContaining("music"), expect.stringContaining("Admin"), expect.stringContaining("attic"), expect.stringContaining("Explorer"), "«"]);
+  expect(reached).toEqual(["Search objects", "Colours", expect.stringContaining("Animals"), expect.stringContaining("music"), expect.stringContaining("Admin"), expect.stringContaining("attic"), expect.stringContaining("Explorer"), "«"]);
   expect(await page.evaluate("getComputedStyle(document.activeElement).outlineStyle")).toBe("solid");
   await page.press("Enter");
   await page.waitFor("nav button", "»");
@@ -166,8 +166,8 @@ test("on a narrow screen, the navigation is at the bottom with its names, and no
   expect((await boxOf("nav a .name")).width).toBeGreaterThan(20);
   expect((await boxOf("nav a")).height).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(390);
-  await page.click("nav a", "Lamps");
-  await page.waitFor("section li", "Reading lamp");
+  await page.click("nav a", "Explorer");
+  await page.waitFor("main tbody", "Reading lamp");
   await page.resize(1280, 760);
   await page.click("nav button");
 });
@@ -185,9 +185,9 @@ test("everything works in a browser that refuses to save, until the page is clos
   await strict.waitFor("h1", "Waiting for approval");
   await strict.type("input", await home.createAdministratorCode());
   await strict.click("button", "Approve");
-  await waitForEntries(strict, 6);
-  await strict.click("nav a", "Lamps");
-  await strict.waitFor("section li", "Reading lamp");
+  await waitForEntries(strict, 5);
+  await strict.click("nav a", "Explorer");
+  await strict.waitFor("main tbody", "Reading lamp");
   await strict.click("nav button");
   await strict.waitFor("nav button", "»");
 });

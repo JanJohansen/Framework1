@@ -1,0 +1,104 @@
+import { F1Error, type History, type HistoryRequest } from "@f1/protocol";
+import type { HistoryAnswer, HistoryQuestion } from "./history-thread.ts";
+import { openHistoryStorage, type HistoryChange, type HistorySize, type HistoryStorage } from "./storage.ts";
+
+/**
+ * Saves and reads history without holding up the server. `createHistoryKeeper` makes it. What is saved is collected and handed over a few
+ * times a second, and an answer always includes everything that was saved before the question. With a file, the work is done on a thread
+ * of its own, which is started the first time there is something to do.
+ */
+export interface HistoryKeeper {
+  save(change: HistoryChange): void;
+  read(address: string, request: HistoryRequest): Promise<Omit<History, "recording">>;
+  /** Deletes the history of a port, or of all ports of an object. */
+  remove(target: string): Promise<void>;
+  size(): Promise<HistorySize>;
+  /** Everything is saved when it is finished. Nothing else can be called afterwards. */
+  close(): Promise<void>;
+}
+
+export interface HistoryKeeperOptions {
+  /** The SQLite file. Without it, history is kept in memory. */
+  file?: string;
+  /** Called with a text for a person when history cannot be saved, and with `undefined` when it can again. */
+  onProblem(problem: string | undefined): void;
+}
+
+/** How long what is saved is collected, in milliseconds. A power failure can lose as much. */
+const collectedFor = 250;
+
+export function createHistoryKeeper({ file, onProblem }: HistoryKeeperOptions): HistoryKeeper {
+  let collected: HistoryChange[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let worker: Worker | undefined;
+  let storage: HistoryStorage | undefined;
+  let lastQuestion = 0;
+  let closing: Promise<void> | undefined;
+  const waiting = new Map<number, PromiseWithResolvers<unknown>>();
+  let problem: string | undefined;
+
+  function setProblem(next: string | undefined) {
+    if (next === problem) return;
+    problem = next;
+    onProblem(next);
+  }
+
+  function startThread(file: string): Worker {
+    const started = new Worker(new URL("./history-thread.ts", import.meta.url).href);
+    started.postMessage({ op: "open", file } satisfies HistoryQuestion);
+    started.onmessage = ({ data }: MessageEvent<HistoryAnswer>) => {
+      if (data.op === "problem") return setProblem(data.problem);
+      const asked = waiting.get(data.question);
+      waiting.delete(data.question);
+      if (data.error === undefined) asked?.resolve(data.data);
+      else asked?.reject(new F1Error("failed", data.error));
+    };
+    started.onerror = ({ message }) => {
+      setProblem(`History cannot be saved: ${message}`);
+      for (const { reject } of waiting.values()) reject(new F1Error("failed", `History has stopped: ${message}`));
+      waiting.clear();
+    };
+    return started;
+  }
+
+  /** Hands over what has been collected, and then asks, if there is a question. */
+  function flush() {
+    clearTimeout(timer);
+    timer = undefined;
+    if (collected.length === 0) return;
+    const changes = collected;
+    collected = [];
+    if (file === undefined) (storage ??= openHistoryStorage()).save(changes);
+    else (worker ??= startThread(file)).postMessage({ op: "save", changes } satisfies HistoryQuestion);
+  }
+
+  /** Asks the thread, or does it here when there is no file. */
+  function ask<Result>(question: { op: "read"; address: string; request: HistoryRequest } | { op: "remove"; target: string } | { op: "size" } | { op: "close" }, here: (storage: HistoryStorage) => Result): Promise<Result> {
+    flush();
+    if (file === undefined) return Promise.try(() => here((storage ??= openHistoryStorage())));
+    worker ??= startThread(file);
+    const asked = Promise.withResolvers<unknown>();
+    waiting.set(++lastQuestion, asked);
+    worker.postMessage({ ...question, question: lastQuestion } satisfies HistoryQuestion);
+    return asked.promise as Promise<Result>;
+  }
+
+  async function close() {
+    if (collected.length === 0 && worker === undefined && storage === undefined) return;
+    // If it fails, there is nothing left to save it with.
+    await ask({ op: "close" }, (storage) => storage.close(Date.now())).catch((error: Error) => setProblem(error.message));
+    worker?.terminate();
+  }
+
+  return {
+    save(change) {
+      if (closing) return;
+      collected.push(change);
+      timer ??= setTimeout(flush, collectedFor);
+    },
+    read: (address, request) => ask({ op: "read", address, request }, (storage) => storage.read(address, request, Date.now())),
+    remove: (target) => ask({ op: "remove", target }, (storage) => storage.remove(target, Date.now())),
+    size: () => ask({ op: "size" }, (storage) => storage.size()),
+    close: () => (closing ??= close()),
+  };
+}

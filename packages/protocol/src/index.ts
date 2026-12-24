@@ -13,6 +13,7 @@ export {
   type ValueType,
 } from "./definitions.ts";
 export { F1Error, type ErrorCode, type ErrorData } from "./errors.ts";
+export type { CompactedEntry, History, HistoryEntry, HistoryRequest, MissingEntry, ValueEntry } from "./history.ts";
 export { protocolVersions, type ClientMessage, type CloseReason, type Hello, type HubMessage, type Reply } from "./messages.ts";
 export type { InputState, LiveObject, ObjectChange, ObjectPatch, ObjectSummary, OutputState, Removable } from "./objects.ts";
 export { applyPatch, isOlder, isRecord, readPath, replacingPatch, type PlainRecord } from "./patch.ts";

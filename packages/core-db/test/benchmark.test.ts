@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { measureCoreDb } from "../benchmark/measure.ts";
+import { measureHistory } from "../benchmark/measure-history.ts";
 import { summarise, writeResult, type Measurement } from "../benchmark/result.ts";
 
 const computer = { processor: "A processor", memory: "16 GB", system: "A system, Bun 1.0" };
@@ -26,9 +27,9 @@ test("a result shows each measurement next to its target, and says what was miss
 });
 
 test("the benchmark runs, here with a small home", async () => {
-  const measurements = await measureCoreDb({ objects: 500, queries: 20, changes: 200, newQueries: 20 });
+  const measurements = [...(await measureCoreDb({ objects: 500, queries: 20, changes: 200, newQueries: 20 })), ...(await measureHistory({ ports: 5, entries: 200 }))];
 
-  expect(measurements.length).toBeGreaterThanOrEqual(4);
+  expect(measurements.length).toBeGreaterThanOrEqual(8);
   for (const { numbers } of measurements) {
     for (const number of Object.values(numbers)) expect(number).toBeGreaterThan(0);
   }

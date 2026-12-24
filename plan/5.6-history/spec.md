@@ -34,7 +34,7 @@ By the assistant, 2026-12-24, to be looked at by the owner:
 
 | Ticket | Status |
 | --- | --- |
-| [01 A storage for history](tickets/01-a-storage-for-history.md) | Not started |
+| [01 A storage for history](tickets/01-a-storage-for-history.md) | Done |
 | [02 What is recorded](tickets/02-what-is-recorded.md) | Not started |
 | [03 Asking for history](tickets/03-asking-for-history.md) | Not started |
 | [04 What the home records](tickets/04-what-the-home-records.md) | Not started |

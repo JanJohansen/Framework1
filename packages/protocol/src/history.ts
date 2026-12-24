@@ -1,0 +1,60 @@
+/**
+ * What a client asks for when it wants the history of an output. Give `entries` for the latest ones, `seconds` for the time until now,
+ * or `from` and `to`. Everything is counted by the clock of the server.
+ */
+export interface HistoryRequest {
+  /** How many of the latest entries. */
+  readonly entries?: number;
+  /** How far back from now. */
+  readonly seconds?: number;
+  /** Milliseconds since 1970 in UTC. */
+  readonly from?: number;
+  /** Milliseconds since 1970 in UTC. It is now when it is left out. */
+  readonly to?: number;
+  /** The server compacts the answer when there are more. What cannot be compacted, such as texts, is cut, and the latest are kept. */
+  readonly maxEntries?: number;
+}
+
+/** A change of a state, which holds until the next entry, or an event with its data. */
+export interface ValueEntry {
+  readonly ts: number;
+  readonly value: unknown;
+}
+
+/** F1 could not know the value from here on, such as while it was not running. */
+export interface MissingEntry {
+  readonly ts: number;
+  readonly missing: true;
+  /** When F1 could hear the event again. A state is known again at the next entry. */
+  readonly until?: number;
+}
+
+/** Stands for everything in a period. */
+export interface CompactedEntry {
+  readonly ts: number;
+  readonly until: number;
+  /** For how many milliseconds of the period the value is known. */
+  readonly known: number;
+  /** How many times the state changed, or the event happened. */
+  readonly count: number;
+  /** Only of numbers. The average is weighted by time. */
+  readonly average?: number;
+  readonly min?: number;
+  readonly max?: number;
+  /** Only of true and false, and choices: how many milliseconds each value lasted. */
+  readonly durations?: readonly { readonly value: unknown; readonly duration: number }[];
+}
+
+export type HistoryEntry = ValueEntry | MissingEntry | CompactedEntry;
+
+/** The answer to a question about history. */
+export interface History {
+  readonly from: number;
+  readonly to: number;
+  /** In the order of time. The first can be from before `from`, since it says how the state was then. */
+  readonly entries: readonly HistoryEntry[];
+  /** Whether there are older entries in the period that have been left out. */
+  readonly isCut?: true;
+  /** The policy that the output is recorded with now, such as `measurement`, or `off`. */
+  readonly recording: string;
+}

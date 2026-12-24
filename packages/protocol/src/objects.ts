@@ -31,6 +31,8 @@ export interface LiveObject {
   /** Those that can be made right now. Nothing is said about each but its name. */
   calls?: Record<string, {}>;
   outputs: Record<string, OutputState>;
+  /** The configuration that an administrator has set, without the defaults. Only there when something is set. */
+  config?: Record<string, unknown>;
 }
 
 /** What a query shows of each object that matches. */
@@ -50,6 +52,8 @@ export interface ObjectPatch {
   /** Only the owner can change which there are: `{}` adds one, and `null` removes it. */
   calls?: Record<string, {} | null>;
   outputs?: Record<string, Removable<OutputState> | null>;
+  /** The configuration that an administrator sets. Only an administrator can patch it, and `null` in it removes a field. */
+  config?: Removable<Record<string, unknown>> | null;
 }
 
 /** A change to one object, which can be an index object. */

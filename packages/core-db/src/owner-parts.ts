@@ -1,6 +1,6 @@
 import { F1Error, frameworkName, isRecord, type PlainRecord } from "@f1/protocol";
 
-const notBuilt = ["config", "userTags", "recording"];
+const notBuilt = ["userTags", "recording"];
 const outputFields = ["value", "ts", "onDemand"];
 const decidedByFramework = ["owner", "online"];
 
@@ -31,6 +31,7 @@ export function readOwnerParts(id: string, data: unknown): PlainRecord {
   if (!isRecord(data)) throw new F1Error("invalid", `The data of "${id}" must be an object`);
   const decided = decidedByFramework.find((name) => Object.hasOwn(data, name));
   if (decided) throw new F1Error("not-allowed", `"${decided}" of "${id}" is decided by Framework1`);
+  if (Object.hasOwn(data, "config")) throw new F1Error("not-allowed", `"config" of "${id}" is changed by an administrator, not by its owner`);
 
   const parts: PlainRecord = {};
   for (const [name, { isValid, form }] of Object.entries(ownerParts)) {

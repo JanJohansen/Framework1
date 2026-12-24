@@ -1,5 +1,5 @@
 import { Database } from "bun:sqlite";
-import type { LiveObject } from "@f1/protocol";
+import type { LiveObject, PlainRecord } from "@f1/protocol";
 
 /**
  * What survives a restart, in a SQLite file: the persistent objects, and the private data that F1 keeps
@@ -11,6 +11,10 @@ export interface SavedData {
   objects(): LiveObject[];
   saveObject(object: LiveObject): void;
   removeObject(id: string): void;
+  /** The configuration that users have set, for every object, persistent or not. */
+  configs(): Record<string, PlainRecord>;
+  /** `null` removes the configuration of the object. */
+  saveConfig(id: string, config: PlainRecord | null): void;
   /** Always read from the file, since another program may have written it. */
   getPrivate(name: string): unknown;
   /** `null` removes it. */
@@ -29,10 +33,14 @@ export function openSavedData(file = ":memory:"): SavedData {
   database.run("PRAGMA synchronous = FULL");
   database.run("CREATE TABLE IF NOT EXISTS objects (id TEXT PRIMARY KEY, data TEXT NOT NULL)");
   database.run("CREATE TABLE IF NOT EXISTS private (name TEXT PRIMARY KEY, data TEXT NOT NULL)");
+  database.run("CREATE TABLE IF NOT EXISTS configs (id TEXT PRIMARY KEY, data TEXT NOT NULL)");
 
   const readObjects = database.query<{ data: string }, []>("SELECT data FROM objects");
   const writeObject = database.query("INSERT OR REPLACE INTO objects (id, data) VALUES (?, ?)");
   const deleteObject = database.query("DELETE FROM objects WHERE id = ?");
+  const readConfigs = database.query<{ id: string; data: string }, []>("SELECT id, data FROM configs");
+  const writeConfig = database.query("INSERT OR REPLACE INTO configs (id, data) VALUES (?, ?)");
+  const deleteConfig = database.query("DELETE FROM configs WHERE id = ?");
   const readPrivate = database.query<{ data: string }, [string]>("SELECT data FROM private WHERE name = ?");
   const writePrivate = database.query("INSERT OR REPLACE INTO private (name, data) VALUES (?, ?)");
   const deletePrivate = database.query("DELETE FROM private WHERE name = ?");
@@ -44,6 +52,13 @@ export function openSavedData(file = ":memory:"): SavedData {
     },
     removeObject(id) {
       deleteObject.run(id);
+    },
+    configs() {
+      return Object.fromEntries(readConfigs.all().map(({ id, data }) => [id, JSON.parse(data)]));
+    },
+    saveConfig(id, config) {
+      if (config === null) deleteConfig.run(id);
+      else writeConfig.run(id, JSON.stringify(config));
     },
     getPrivate(name) {
       const row = readPrivate.get(name);

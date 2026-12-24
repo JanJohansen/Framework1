@@ -22,7 +22,7 @@ In progress. The [spec](5.3-property-editor/spec.md) and the tickets were answer
 
 | Ticket | Status |
 | --- | --- |
-| 1 [Configuration in the Core DB](5.3-property-editor/tickets/01-configuration-in-the-core-db.md) | Not started |
+| 1 [Configuration in the Core DB](5.3-property-editor/tickets/01-configuration-in-the-core-db.md) | Done (defaults from the type later) |
 | 2 [Secret configuration](5.3-property-editor/tickets/02-secret-configuration.md) | Not started |
 | 3 [User tags](5.3-property-editor/tickets/03-user-tags.md) | Not started |
 | 4 [Simple checks from the type](5.3-property-editor/tickets/04-simple-checks-from-the-type.md) | Not started |

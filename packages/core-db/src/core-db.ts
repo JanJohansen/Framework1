@@ -68,6 +68,11 @@ export interface CoreDb {
   markOffline(id: string): Promise<ObjectChange[]>;
   /** Removes the object if it is offline and not persistent. */
   removeOffline(id: string): Promise<ObjectChange[]>;
+  /**
+   * Changes the configuration of an object, which only an administrator may do, and which the hub checks before it calls this.
+   * `data` holds the fields that change, and `null` removes one. Kept for the object, saved, and kept when it is announced again.
+   */
+  configure(write: { id: string; data: unknown }): Promise<ObjectChange[]>;
   /** Creates the index object if it does not exist. What `set` and `patch` return then includes changes to it. */
   openQuery(id: string): Promise<void>;
   /** Nobody needs the index object any longer. */
@@ -85,6 +90,7 @@ export interface CoreDb {
 export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
   const saved = openSavedData(file);
   const objects = new Map(saved.objects().map((object) => [object.id, object]));
+  const configs = new Map(Object.entries(saved.configs()));
   const queries = createQueries(objects);
   for (const object of objects.values()) queries.update(undefined, object);
 
@@ -94,6 +100,8 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
    */
   function store(id: string, patch: PlainRecord | null): ObjectChange[] {
     const current = objects.get(id);
+    // A configuration set before the object existed, such as a lamp that is announced again after a restart, is given to it when it appears.
+    if (current === undefined && patch !== null && configs.has(id) && !Object.hasOwn(patch, "config")) patch = { ...patch, config: configs.get(id) };
     let onDemand: PlainRecord = {};
     if (isRecord(patch?.outputs)) {
       const currentOutputs = current?.outputs ?? {};
@@ -213,6 +221,18 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
       // A request can hold only a part of a value that is a record, and the owner gets the whole of it.
       const inputs = Object.keys(asked).map((name) => [name, { value: objects.get(id)!.inputs![name]!.value }]);
       return { changes, inputs: Object.fromEntries(inputs) };
+    },
+
+    async configure({ id, data }) {
+      if (!objects.has(id)) throw new F1Error("not-found", `"${id}" does not exist`);
+      if (!isRecord(data)) throw new F1Error("invalid", `The configuration of "${id}" must be an object`);
+      const merged = applyPatch(configs.get(id) ?? {}, data) as PlainRecord;
+      const config = Object.keys(merged).length > 0 ? merged : undefined;
+      if (config === undefined) configs.delete(id);
+      else configs.set(id, config);
+      saved.saveConfig(id, config ?? null);
+      // A replacing patch, since the merged configuration is what the object must hold, and removed fields must go.
+      return store(id, { config: config === undefined ? null : (replacingPatch(objects.get(id)?.config, config) as PlainRecord) });
     },
 
     async markOffline(id) {

@@ -105,15 +105,21 @@ test("a view has a part of the web address, and the back button works", async ()
   expect(await hash()).toBe("#/zoo");
 });
 
-test("an address that leads to nothing says so, and shows the view when its plugin returns", async () => {
-  await page.goTo(`${home.address}/#/nowhere`);
-  await page.waitFor("main", "There is no view called “nowhere”");
+test("an address that leads to a disabled plugin says so, and shows the view when it returns", async () => {
   await page.click("nav a", "music");
   await page.waitFor(".made-up", "Hello 0");
   await administrator.call("plugin/music:calls.setDisabled", { value: true });
   await page.waitFor("main", "There is no view called “music”");
   expect(await names()).toEqual(["Animals", "Admin", "attic", "Explorer"]);
   await administrator.call("plugin/music:calls.setDisabled", { value: false });
+  await page.waitFor(".made-up", "Hello 0");
+});
+
+test("an address that leads to a plugin that is not installed opens the view that was open last", async () => {
+  await page.click("nav a", "music");
+  await page.waitFor(".made-up", "Hello 0");
+  await page.evaluate(`void (location.hash = "#/nowhere/at/all")`);
+  await page.waitUntil("another address", `location.hash === "#/music"`);
   await page.waitFor(".made-up", "Hello 0");
 });
 

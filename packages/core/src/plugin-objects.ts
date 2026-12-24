@@ -1,4 +1,4 @@
-import { F1Error } from "@f1/protocol";
+import { F1Error, queryId } from "@f1/protocol";
 import type { Hub } from "./hub.ts";
 import { callsOn, definitionOf, type OwnCalls } from "./own-calls.ts";
 
@@ -36,6 +36,9 @@ const pluginType = {
  * An administrator can disable the plugin there, and it then stays disabled, also when F1 is started again.
  * `onDisabled` is called each time that changes.
  *
+ * A plugin that was installed when F1 last ran and is not any more leaves nothing behind but what a user has set, which is there again
+ * if the plugin is.
+ *
  * Returns the names of those that are disabled, and always knows how it is now.
  */
 export async function announcePlugins(hub: Hub, plugins: readonly PluginDescription[], onDisabled?: (name: string, isDisabled: boolean) => void): Promise<ReadonlySet<string>> {
@@ -61,6 +64,11 @@ export async function announcePlugins(hub: Hub, plugins: readonly PluginDescript
       },
     },
   };
+
+  for (const id of Object.keys((await hub.get(queryId({ type: "plugin@1" }))) as object)) {
+    const name = id.slice("plugin/".length);
+    if (!installed.has(name)) await hub.forgetPlugin(name);
+  }
 
   hub.answerCalls("plugin", calls);
   await hub.announce("type/plugin@1", { ...pluginType, definition: { ...pluginType.definition, calls: definitionOf(calls) } });

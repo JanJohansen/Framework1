@@ -25,6 +25,7 @@ import { concernsQueries, createQueries } from "./queries.ts";
 import { withInputTimestamps, withKnownInputs, withKnownTimestamps, withTimestamps } from "./timestamps.ts";
 import { openSavedData } from "./saved-data.ts";
 import { isTypeId, readTypeObject } from "./type-objects.ts";
+import { unusedTypesOf } from "./unused-types.ts";
 
 export interface Write {
   id: string;
@@ -85,6 +86,11 @@ export interface CoreDb {
   closeQuery(id: string): Promise<void>;
   /** The IDs of the index objects that exist. */
   openQueries(): Promise<string[]>;
+  /**
+   * The IDs of the types of this client that can be removed, because nothing uses them. Those that have been sent since the Core DB was
+   * started are left out, since the client still has them, unless `isGone` says that it has no use for any.
+   */
+  unusedTypes(client: string, isGone?: boolean): Promise<string[]>;
   /** What F1 keeps for itself under this name, or `undefined`. It is not part of any object, and no client can read it. */
   getPrivate(name: string): Promise<unknown>;
   /** Saved when it is finished. `null` removes it. Another program that has the same file open can read it at once. */
@@ -100,6 +106,8 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
   const configs = new Map(Object.entries(saved.configs()));
   // The user tags that administrators have given. Like the configuration, they are attached to an object when it first appears.
   const userTags = new Map(Object.entries(saved.userTags()));
+  /** The types that somebody has sent since the start. The others are only what was saved. */
+  const sentTypes = new Set<string>();
   const queries = createQueries(objects);
   for (const object of objects.values()) queries.update(undefined, object);
 
@@ -204,6 +212,8 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
 
     openQueries: async () => queries.openIds(),
 
+    unusedTypes: async (client, isGone = false) => unusedTypesOf(client, objects, (id) => !isGone && sentTypes.has(id)),
+
     getPrivate: async (name) => saved.getPrivate(name),
 
     async savePrivate(name, data) {
@@ -223,6 +233,7 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
       refuseUnbuiltParts(data, from);
       if (isTypeId(id)) {
         const parts = readTypeObject(id, data, from, objects.get(id));
+        sentTypes.add(id);
         return store(id, replacingPatch(objects.get(id), applyPatch(emptyObject(id, frameworkName), parts)) as PlainRecord);
       }
       requireOwner(id, from);

@@ -39,7 +39,10 @@ import { createSubscriptions } from "./subscriptions.ts";
 export interface HubTimes {
   /** How long the objects of a client that has gone still look online, so that a quick restart is not visible. */
   offlineAfter: number;
-  /** How long objects that are not persistent are kept offline. */
+  /**
+   * How long objects that are not persistent are kept offline. Types that a client has stopped using are removed when it has been
+   * connected for as long.
+   */
   removedAfter: number;
   /** The time between two pings. A client that has not answered three of them is disconnected at the next. */
   pingEvery: number;
@@ -91,6 +94,8 @@ export interface Hub {
    * from now on. What the plugin has said before is removed.
    */
   showPluginProblems(name: string, texts: readonly string[]): Promise<void>;
+  /** Removes the object of a plugin that is not installed any more, and its types. What a user has set on the object is kept. */
+  forgetPlugin(name: string): Promise<void>;
   subscriptions(address: string): SubscriptionCount;
   stop(): Promise<void>;
 }
@@ -149,6 +154,8 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
   /** The messages and bytes of each client, while somebody follows it. */
   const traffic = createTrafficCounter();
   const pendingCalls = createPendingCalls<Socket>();
+  /** The clients that were connected when the types were last looked through. */
+  let connectedBefore = new Set<string>();
   let lastRequest = 0;
   /** One series for everything that owners are asked, since they answer all of it with the same kind of reply. */
   const nextRequest = () => ++lastRequest;
@@ -243,6 +250,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
       }
     }
   }, pingEvery);
+  const reviewingTypes = setInterval(() => inOrder(removeUnusedTypes), removedAfter);
 
   const offlineObjects = createOfflineObjects({
     offlineAfter,
@@ -492,6 +500,21 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     }
   }
 
+  /**
+   * Removes the types that a client had in an earlier version and does not use any more. A client sends each type the first time one of its
+   * objects has it, so it is given the time between two of these. One that is removed too early comes back when it is used.
+   */
+  async function removeUnusedTypes() {
+    const connected = new Set([...sockets].map((socket) => socket.data.name).filter((name) => name !== undefined));
+    for (const client of connected) if (connectedBefore.has(client)) for (const id of await coreDb.unusedTypes(client)) await remove(id);
+    connectedBefore = connected;
+  }
+
+  /** Removes an object of F1 itself. */
+  async function remove(id: string) {
+    await applied(id, await coreDb.patch({ id, data: null, from: frameworkName }));
+  }
+
   function sendPatch(id: string) {
     return (socket: Socket, data: unknown) => send(socket, { op: "patch", address: id, data });
   }
@@ -604,6 +627,15 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
       // When it is its turn among the messages, so that what the plugin sent earlier is removed too.
       return write("patch", `plugin/${name}`, { outputs: { error: { value: texts } } }, () => pluginProblems.set(name, texts));
     },
+    forgetPlugin(name) {
+      const { promise, resolve, reject } = Promise.withResolvers<void>();
+      const forget = async () => {
+        await remove(`plugin/${name}`);
+        for (const id of await coreDb.unusedTypes(name, true)) await remove(id);
+      };
+      inOrder(() => forget().then(resolve, reject));
+      return promise;
+    },
     subscriptions(address) {
       const { id, path } = parseAddress(address);
       const output = outputIn(path);
@@ -614,6 +646,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     },
     async stop() {
       clearInterval(pinging);
+      clearInterval(reviewingTypes);
       ownOnDemand.stop();
       await server.stop(true);
       await work;

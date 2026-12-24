@@ -178,7 +178,9 @@ Each open query is an **index object** with a name made from its conditions, suc
 | --- | --- |
 | Object, not persistent | Its owner removes it, or after five minutes offline. A [device that sleeps](protocol.md#devices-that-sleep) is not offline |
 | Object, persistent | Its owner removes it or a user deletes it. Being missing when the owner reconnects never removes it |
-| Type | Its plugin is not installed, and no object or other type uses it. Checked at start, and when a plugin is updated or removed |
+| Object of a plugin, such as `plugin/hue` | The plugin is not installed when F1 starts |
+| Type of a plugin | No object or other type uses it, and its plugin is not installed when F1 starts, or has been connected for five minutes without using it |
+| Type without the name of a client in front | Never |
 | What a user has set on an object | A user deletes it |
 | History | It is too old for its policy, or a user deletes it |
 | Index object | The last subscription to it is cancelled |

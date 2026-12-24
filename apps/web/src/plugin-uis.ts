@@ -16,6 +16,8 @@ export interface LoadedUi {
 
 export interface PluginUis {
   readonly uis: ComputedRef<LoadedUi[]>;
+  /** Whether the plugin is installed, also if it has no UI or is disabled. Only sure when `isLoaded`. */
+  isInstalled(name: string): boolean;
   /** Whether there is nothing left to wait for. */
   readonly isLoaded: ComputedRef<boolean>;
 }
@@ -82,6 +84,7 @@ export function usePluginUis(f1: Scope): PluginUis {
         return [{ name, title, ui, problem, isOutdated: loaded !== address }];
       }),
     ),
+    isInstalled: (name) => plugins.data[`plugin/${name}`] !== undefined,
     isLoaded: computed(() => isKnown.value && !found.value.some(({ name }) => isOnItsWay(name))),
   };
 }

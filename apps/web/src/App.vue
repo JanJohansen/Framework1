@@ -14,7 +14,7 @@ import { useAddress } from "./use-address.ts";
 
 const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
-const { uis, isLoaded } = usePluginUis(useF1());
+const { uis, isLoaded, isInstalled } = usePluginUis(useF1());
 const { address, open, replace } = useAddress();
 const lastPlugin = useRemembered<string>("last-view", "");
 const showsNames = useRemembered<boolean>("shows-names", true);
@@ -45,10 +45,11 @@ provide(frameKey, { current, showsNames, navigationTitles, viewTitles, placeBefo
 provideViewPath((path) => current.value !== undefined && open(current.value, path));
 provideOpenView((plugin, path) => open(plugin, path));
 
-// An address that says what to show is never changed, also when it cannot be shown right now. The plugin may return.
+// An address that leads to an installed plugin is never changed, also when it cannot be shown right now. The plugin may be enabled again.
+// One that leads to a plugin that is gone, such as an old bookmark, is changed to something that exists.
 // This comes after the entries have been drawn, since only then is it known what they are called, and which is the first.
 watchPostEffect(() => {
-  if (address.value) return;
+  if (address.value && (!isLoaded.value || isInstalled(address.value.plugin))) return;
   const last = withView.value.find(({ name }) => name === lastPlugin.value);
   // The first is not known until all have come.
   const chosen = last ?? (isLoaded.value ? groups.value.flat()[0] : undefined);

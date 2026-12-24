@@ -30,6 +30,7 @@ export interface TestHubOptions {
   /**
    * The names of plugins that are to have an object, as if they were installed. The test runs the plugins itself. A plugin given
    * as `{ name, hasServer: true }` says that it has a plugin server, as `server` of its object shows.
+   * With an empty list, those that were installed when the same file was last used are not any more.
    */
   plugins?: readonly (string | { name: string; hasServer?: boolean })[];
   /** The secret of those plugins. Without it, a test cannot connect as one while clients have to be approved. */
@@ -39,12 +40,12 @@ export interface TestHubOptions {
 }
 
 /** Starts the real hub and Core DB. Unless the options say otherwise, everything is in memory and every client is approved. */
-export async function startTestHub({ approveAll = true, file, plugins = [], pluginSecret, times }: TestHubOptions = {}): Promise<TestHub> {
+export async function startTestHub({ approveAll = true, file, plugins, pluginSecret, times }: TestHubOptions = {}): Promise<TestHub> {
   const coreDb = createCoreDb({ file });
   const hub = startHub({ coreDb, port: 0, approveAll, times });
-  const described = plugins.map((plugin) => (typeof plugin === "string" ? { name: plugin } : plugin)).map(({ name, hasServer }) => ({ name, title: name, hasServer }));
-  if (pluginSecret !== undefined) for (const { name } of described) hub.admitPlugin(name, pluginSecret);
-  if (described.length > 0) await announcePlugins(hub, described);
+  const described = plugins?.map((plugin) => (typeof plugin === "string" ? { name: plugin } : plugin)).map(({ name, hasServer }) => ({ name, title: name, hasServer }));
+  if (pluginSecret !== undefined) for (const { name } of described ?? []) hub.admitPlugin(name, pluginSecret);
+  if (described) await announcePlugins(hub, described);
   const clients: Client[] = [];
 
   return {

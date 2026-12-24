@@ -38,7 +38,10 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
   const { name } = settings;
   const errorListeners = new Set<{ listener: ErrorListener }>();
   const connectionListeners = new Set<{ listener: (state: ConnectionState) => void }>();
-  const owned = createOwnedObjects((id, data) => connection.send({ op: "patch", address: id, data }));
+  const owned = createOwnedObjects(
+    (id, data) => connection.send({ op: "patch", address: id, data }),
+    () => connection.now(),
+  );
   const connection = await openConnection(settings, {
     onWaiting: (enterAdministratorCode, isDisabled) => onWaiting(settings.code, enterAdministratorCode, isDisabled),
     onPatch: (id, data) => subscriptions.receivePatch(id, data),
@@ -56,9 +59,12 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
       owned.contactLost();
       subscriptions.lost();
     },
-    onReconnect(serverTime) {
+    onReconnect() {
       definitions.sendAgain();
-      for (const message of owned.contactBack(serverTime)) connection.send(message);
+      for (const message of owned.contactBack()) connection.send(message);
+      // The hub answers in order. If the contact is lost before, all of it is sent again the next time.
+      const confirm = () => owned.contactConfirmed().forEach(connection.send);
+      connection.request({ op: "ping" }, { resolve: confirm, reject: () => {} });
       for (const id of owned.removed()) sendRemoval(id);
       ownPlugin.sendAgain();
       subscriptions.renew();

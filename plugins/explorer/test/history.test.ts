@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { CompactedEntry, HistoryEntry } from "@f1/sdk";
-import { coloursOf, decimalsOf, durationText, earlierThan, fittingPolicy, formOf, happeningsOf, keptText, laterThan, linesOf, numberText, periodOf, rangeOf, rowsOf, spansOf, statisticsOf, stepsOf, tickText, timesOf, unknownIn, type Span } from "../src/ui/history.ts";
+import { coloursOf, decimalsOf, durationText, earlierThan, fittingPolicy, lookOf, happeningsOf, keptText, laterThan, linesOf, numberText, periodOf, rangeOf, rowsOf, spansOf, statisticsOf, stepsOf, tickText, timesOf, unknownIn, type Span } from "../src/ui/history.ts";
 
 const hour = 3_600_000;
 const day = 24 * hour;
@@ -89,14 +89,14 @@ test("with more choices than colours, those that happened have the colours, and 
 test("the entries say whether they are a graph, a band or a list", () => {
   const event = { isEvent: true, valueType: { type: "enum@1", choices: [] } };
   const state = (valueType: unknown) => ({ isEvent: false, valueType });
-  expect(formOf(event, [])).toBe("list");
-  expect(formOf(state({ type: "number@1", unit: "%" }), [])).toBe("graph");
-  expect(formOf(state("boolean@1"), [])).toBe("band");
-  expect(formOf(state({ type: "enum@1", choices: [] }), [])).toBe("band");
-  expect(formOf(state("string@1"), [{ ts: 1, value: "Hello" }])).toBe("list");
+  expect(lookOf(event, [])).toBe("list");
+  expect(lookOf(state({ type: "number@1", unit: "%" }), [])).toBe("graph");
+  expect(lookOf(state("boolean@1"), [])).toBe("band");
+  expect(lookOf(state({ type: "enum@1", choices: [] }), [])).toBe("band");
+  expect(lookOf(state("string@1"), [{ ts: 1, value: "Hello" }])).toBe("list");
   // Nothing describes it, as when the object is gone or the type of the value is one of a plugin.
-  expect(formOf(state(undefined), [{ ts: 1, missing: true }, { ts: 2, value: 4 }])).toBe("graph");
-  expect(formOf(state("acme.level@1"), [compacted(0, 1, { durations: [] })])).toBe("band");
+  expect(lookOf(state(undefined), [{ ts: 1, missing: true }, { ts: 2, value: 4 }])).toBe("graph");
+  expect(lookOf(state("acme.level@1"), [compacted(0, 1, { durations: [] })])).toBe("band");
 });
 
 test("how long something lasted is written with its two largest parts", () => {

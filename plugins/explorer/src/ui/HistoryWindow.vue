@@ -4,12 +4,13 @@
  * and `change` asks for another one. Below it is how the output is recorded.
  */
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
+import { addressOfOutput } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import HistoryBand from "./HistoryBand.vue";
 import HistoryGraph from "./HistoryGraph.vue";
 import HistoryRecording from "./HistoryRecording.vue";
 import HistoryTable from "./HistoryTable.vue";
-import { earlierThan, formOf, happeningsOf, laterThan, periodOf, rangeLengths, rowsOf, spansOf, unknownIn, type HistoryPlace, type HistoryRange } from "./history.ts";
+import { earlierThan, lookOf, happeningsOf, laterThan, notRecorded, periodOf, rangeLengths, rowsOf, spansOf, unknownIn, type HistoryPlace, type HistoryRange } from "./history.ts";
 import { textOf, type PortLine } from "./object-details.ts";
 import { periodText } from "./time.ts";
 import { useHistory } from "./use-history.ts";
@@ -27,14 +28,16 @@ const { id, port, place, choices, canChange } = defineProps<{
 }>();
 const emit = defineEmits<{ change: [place: HistoryPlace]; close: []; showPolicy: [id: string] }>();
 
-const { shown, isLoading, failure, reload } = useHistory(useF1(), `${id}:outputs.${port.name}`, () => place);
+const { shown, isLoading, failure, reload } = useHistory(useF1(), addressOfOutput(id, port.name), () => place);
 
-const form = computed(() => formOf(port, shown.value?.history.entries ?? []));
-const spans = computed(() => (shown.value && !port.isEvent ? spansOf(shown.value.history.entries, shown.value.from, shown.value.to) : []));
+/** The history says it too, since there can be history of an output that nobody describes any more. */
+const isEvent = computed(() => port.isEvent || shown.value?.history.portType === "event");
+const look = computed(() => lookOf({ ...port, isEvent: isEvent.value }, shown.value?.history.entries ?? []));
+const spans = computed(() => (shown.value && !isEvent.value ? spansOf(shown.value.history.entries, shown.value.from, shown.value.to) : []));
 const rows = computed(() => {
   if (!shown.value) return [];
   const { history, from, to } = shown.value;
-  return port.isEvent ? happeningsOf(history.entries, from, to) : rowsOf(spans.value, unknownIn(spans.value, from, to));
+  return isEvent.value ? happeningsOf(history.entries, from, to) : rowsOf(spans.value, unknownIn(spans.value, from, to));
 });
 /**
  * Whether there is something to show. What is not recorded has only its latest value, and a graph of that is of use only when it has lasted for a
@@ -44,11 +47,11 @@ const hasContent = computed(() => {
   if (!shown.value) return false;
   const { from, to, history } = shown.value;
   const known = rows.value.filter((row) => "value" in row || "compacted" in row);
-  if (history.recording !== "off" || port.isEvent || known.length > 1) return known.length > 0;
+  if (history.recording !== notRecorded || isEvent.value || known.length > 1) return known.length > 0;
   return known.some((row) => row.to - row.from > (to - from) / 20);
 });
 const possible = computed(() => [...(port.choices?.keys() ?? [])]);
-const valueText = (value: unknown) => (port.isEvent && value === null ? "Happened" : (port.choices?.get(value) ?? textOf(value)));
+const valueText = (value: unknown) => (isEvent.value && value === null ? "Happened" : (port.choices?.get(value) ?? textOf(value)));
 
 const showsTable = ref(false);
 const ranges = Object.keys(rangeLengths) as HistoryRange[];
@@ -85,16 +88,16 @@ onBeforeUnmount(() => window.value?.close());
           </button>
           <button type="button" :aria-pressed="place.to === undefined" @click="emit('change', { port: place.port, range: place.range })">Now</button>
         </div>
-        <button v-if="form !== 'list'" type="button" class="as-table" :aria-pressed="showsTable" @click="showsTable = !showsTable">Table</button>
+        <button v-if="look !== 'list'" type="button" class="as-table" :aria-pressed="showsTable" @click="showsTable = !showsTable">Table</button>
       </div>
       <p class="period">{{ periodText(period.from, period.to) }}</p>
 
-      <div class="shown" :class="{ waiting: isLoading && shown, low: !hasContent || (form === 'band' && !showsTable) }" :aria-busy="isLoading">
+      <div class="shown" :class="{ waiting: isLoading && shown, low: !hasContent || (look === 'band' && !showsTable) }" :aria-busy="isLoading">
         <p v-if="failure" class="failure" role="alert">{{ failure }}</p>
         <p v-else-if="!shown">Loading …</p>
-        <p v-else-if="!hasContent">{{ shown.history.recording === "off" ? "Nothing has been recorded in this time." : port.isEvent ? "It has not happened in this time, as far as F1 knows." : "Nothing is known of this time." }}</p>
-        <HistoryTable v-else-if="form === 'list' || showsTable" :rows="rows" :form="form" :is-event="port.isEvent" :unit="port.unit" :text-of="valueText" />
-        <HistoryGraph v-else-if="form === 'graph'" :spans="spans" :from="shown.from" :to="shown.to" :unit="port.unit" :label="`Graph of ${port.label}`" />
+        <p v-else-if="!hasContent">{{ shown.history.recording === notRecorded ? "Nothing has been recorded in this time." : isEvent ? "It has not happened in this time, as far as F1 knows." : "Nothing is known of this time." }}</p>
+        <HistoryTable v-else-if="look === 'list' || showsTable" :rows="rows" :look="look" :is-event="isEvent" :unit="port.unit" :text-of="valueText" />
+        <HistoryGraph v-else-if="look === 'graph'" :spans="spans" :from="shown.from" :to="shown.to" :unit="port.unit" :label="`Graph of ${port.label}`" />
         <HistoryBand v-else :spans="spans" :from="shown.from" :to="shown.to" :choices="possible" :text-of="valueText" :label="`${port.label} over time`" />
         <p v-if="shown?.history.isCut && hasContent" class="cut">Only the latest {{ shown.history.entries.length }} are shown.</p>
       </div>
@@ -102,7 +105,7 @@ onBeforeUnmount(() => window.value?.close());
         v-if="shown"
         :id="id"
         :port="port"
-        :form="form"
+        :look="look"
         :recording="shown.history.recording"
         :choices="choices"
         :can-change="canChange"

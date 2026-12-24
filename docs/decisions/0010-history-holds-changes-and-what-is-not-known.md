@@ -9,8 +9,8 @@ F1 records states and events for years. Most states in a home change seldom, F1 
 ## Decision
 
 - **An entry of a state is a change, and holds until the next one.** A value that is sent again is not saved again.
-- **When F1 cannot know a value, that is saved as well.** The history has an entry without a value from the moment when the object went offline, recording stopped or F1 stopped. A graph can then show a hole instead of a straight line.
-- **What the owner says about the time counts.** Owners give each value the time when it was measured. If a value is the same after a gap, and its time is from before it, nothing changed meanwhile, and the gap is removed. After a restart of F1, a lamp that has been on all the time has no hole.
+- **When F1 cannot know a value, that is saved as well.** The history has an entry without a value from the moment when the object went offline, recording stopped or F1 stopped. A graph can then show a gap instead of a straight line.
+- **What the owner says about the time counts.** Owners give each value the time when it was measured. If a value is the same after a gap, and its time is from before it, nothing changed meanwhile, and the gap is removed. After a restart of F1, a lamp that has been on all the time has no gap.
 - **A compacted entry says how much of its period is known,** and averages are weighted by time. Compacted entries can therefore be compacted again, from hours into days, without becoming wrong.
 - **History belongs to the ID of an object and the name of a port.** It stays when the object is gone, and is not moved when an ID changes.
 

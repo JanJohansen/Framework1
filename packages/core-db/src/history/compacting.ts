@@ -86,6 +86,8 @@ export function* compact(parts: Iterable<Part>, form: HistoryForm, periods: Peri
     } else if ("until" in part) {
       const start = periods.startOf(part.ts);
       if (part.until - part.ts >= periods.endOf(start) - start) {
+        // It can begin inside the period, which then ends there.
+        if (sum) sum.until = Math.min(sum.until, part.ts);
         yield* finish();
         yield part;
         after = part.until;

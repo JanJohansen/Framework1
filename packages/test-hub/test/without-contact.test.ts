@@ -43,10 +43,10 @@ async function untilContact(isExpected: boolean) {
 }
 
 /** Runs the function while there is no contact, for so long that F1 has noticed it. */
-async function withoutContact(work: () => void) {
+async function withoutContact(work: () => void | Promise<void>) {
   relay.holdBack();
   await untilContact(false);
-  work();
+  await work();
   while ((await browser.get("acme/a:online")) === true) await Bun.sleep(1);
   relay.leadTo(hub.url);
   await untilContact(true);
@@ -113,6 +113,34 @@ test("of more than 1,000, the oldest are lost, and nothing is known until the fi
   // The last of those that were lost is known, since the next one is only what is different from it.
   expect(entries.slice(0, 4).map((entry) => ("value" in entry ? entry.value : "missing"))).toEqual([1, "missing", 105, 106]);
   expect(entries.at(-1)).toMatchObject({ value: 1105 });
+});
+
+test("an output whose changes are all among the lost ones has a gap too", async () => {
+  await withoutContact(async () => {
+    object.patch({ outputs: { mode: { value: "boost" } } });
+    await Bun.sleep(3);
+    object.patch({ outputs: { mode: { value: "eco" } } });
+    for (let step = 1; step <= 1001; step++) object.patch({ outputs: { level: { value: 100 + step } } });
+  });
+  expect((await historyOf("mode")).map((entry) => ("value" in entry ? entry.value : "missing"))).toEqual(["eco", "missing", "eco"]);
+});
+
+test("nothing is lost when F1 has been restarted meanwhile and knows nothing of the object", async () => {
+  relay.holdBack();
+  await untilContact(false);
+  for (const value of ["boost", "off"]) {
+    object.patch({ outputs: { mode: { value } } });
+    await Bun.sleep(2);
+  }
+  // Another hub knows as little as one that has been restarted.
+  const restarted = await startTestHub();
+  relay.leadTo(restarted.url);
+  await untilContact(true);
+  browser = await restarted.connect("browser-1");
+  await settle(acme, browser);
+  const entries = await historyOf("mode");
+  await restarted.stop();
+  expect(entries.map((entry) => ("value" in entry ? entry.value : "missing"))).toEqual(["eco", "boost", "off"]);
 });
 
 test("an object that is new, one that is announced again, and one that is removed meanwhile", async () => {

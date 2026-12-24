@@ -24,6 +24,9 @@ export interface HistoryKeeperOptions {
   onProblem(problem: string | undefined): void;
 }
 
+/** A question that gets an answer, before it has its number. */
+type Asked = HistoryQuestion extends infer Question ? (Question extends { question: number } ? Omit<Question, "question"> : never) : never;
+
 /** How long what is saved is collected, in milliseconds. A power failure can lose as much. */
 const collectedFor = 250;
 
@@ -61,7 +64,7 @@ export function createHistoryKeeper({ file, onProblem }: HistoryKeeperOptions): 
     return started;
   }
 
-  /** Hands over what has been collected, and then asks, if there is a question. */
+  /** Hands over what has been collected. */
   function flush() {
     clearTimeout(timer);
     timer = undefined;
@@ -73,7 +76,7 @@ export function createHistoryKeeper({ file, onProblem }: HistoryKeeperOptions): 
   }
 
   /** Asks the thread, or does it here when there is no file. */
-  function ask<Result>(question: { op: "read"; address: string; request: HistoryRequest } | { op: "remove"; target: string } | { op: "size" } | { op: "close" }, here: (storage: HistoryStorage) => Result): Promise<Result> {
+  function ask<Result>(question: Asked, here: (storage: HistoryStorage) => Result): Promise<Result> {
     flush();
     if (file === undefined) return Promise.try(() => here((storage ??= openHistoryStorage())));
     worker ??= startThread(file);

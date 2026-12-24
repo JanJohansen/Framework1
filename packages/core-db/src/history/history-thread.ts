@@ -4,6 +4,7 @@
  */
 import type { HistoryRequest } from "@f1/protocol";
 import { openHistoryStorage, type HistoryChange, type HistoryStorage } from "./storage.ts";
+import { createUnsavedChanges } from "./unsaved-changes.ts";
 
 declare const self: Worker;
 
@@ -30,10 +31,16 @@ const answer = (message: HistoryAnswer) => self.postMessage(message);
 let file: string | undefined;
 let storage: HistoryStorage | undefined;
 let isClosed = false;
+const unsaved = createUnsavedChanges();
 
 /** Tries again each time if the file could not be opened, since the disk can have become free again. */
 function opened(): HistoryStorage {
   return (storage ??= openHistoryStorage(file));
+}
+
+/** Does nothing, and opens no file, when everything has been saved. */
+function saveWaiting() {
+  unsaved.saveWith((changes) => opened().save(changes));
 }
 
 /** Tells whether saving works, since nobody waits for an answer to that. */
@@ -62,7 +69,10 @@ function carryOut(asked: Exclude<HistoryQuestion, { op: "open" | "save" }>): unk
 
 self.onmessage = ({ data }: MessageEvent<HistoryQuestion>) => {
   if (data.op === "open") return void (file = data.file);
-  if (data.op === "save") return saving(() => opened().save(data.changes));
+  if (data.op === "save") unsaved.add(data.changes);
+  // Also before a question, so that what could not be saved before is in the answer.
+  saving(saveWaiting);
+  if (data.op === "save") return;
   try {
     answer({ op: "answer", question: data.question, data: carryOut(data) });
   } catch (error) {
@@ -77,7 +87,13 @@ function compactNext() {
   setTimeout(compactNext, isMore ? pause : compactEvery);
 }
 setTimeout(compactNext, minute);
-setInterval(() => !isClosed && saving(() => opened().running(Date.now())), minute);
+setInterval(() => {
+  if (isClosed) return;
+  saving(() => {
+    saveWaiting();
+    opened().running(Date.now());
+  });
+}, minute);
 
 function textOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);

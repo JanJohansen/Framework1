@@ -34,6 +34,8 @@ export type ConnectionState = "connecting" | "waiting" | "connected" | "closed";
  */
 export interface Connection extends Sender {
   readonly state: ConnectionState;
+  /** What the clock of the hub shows, in milliseconds since 1970 in UTC, as far as it is known. The one here can be wrong. */
+  now(): number;
   /** Waits until the running code has finished to decide what to send, but keeps the place in the order. */
   decideLater(decide: (sender: Sender) => void): void;
   close(): void;
@@ -75,8 +77,8 @@ export interface ConnectionEvents {
   onError(error: F1Error, source: ErrorSource): void;
   /** The connection is lost, and the hub has forgotten everything that this client asked for. */
   onConnectionLost(): void;
-  /** The connection is back after it was lost. `serverTime` is what the clock of the hub shows, in milliseconds since 1970 in UTC. */
-  onReconnect(serverTime: number): void;
+  /** The connection is back after it was lost. */
+  onReconnect(): void;
   /** There will be no more connection. The error says why, unless the program closed it itself. */
   onClosed(reason: F1Error | undefined): void;
   /** Called after everything else that the change leads to. */
@@ -107,6 +109,8 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
   let lastRequest = 0;
   let hasBeenWelcomed = false;
   let failedAttempts = 0;
+  /** How much the clock of the hub is ahead of the one here, in milliseconds. */
+  let clockError = 0;
   let nextAttempt: ReturnType<typeof setTimeout> | undefined;
   let checking: ReturnType<typeof setInterval> | undefined;
   /** How many checks there have been since something last arrived. */
@@ -155,6 +159,7 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
     get state() {
       return state;
     },
+    now: () => Date.now() + clockError,
     decideLater(decide) {
       whenCodeHasFinished(() => decide(atOnce));
     },
@@ -253,10 +258,11 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
   }
 
   function welcome(serverTime: number) {
+    clockError = serverTime - Date.now();
     state = "connected";
     failedAttempts = 0;
     for (const entered of enteredCodes.splice(0)) entered.resolve();
-    if (hasBeenWelcomed) events.onReconnect(serverTime);
+    if (hasBeenWelcomed) events.onReconnect();
     hasBeenWelcomed = true;
     firstWelcome.resolve(connection);
     events.onState(state);

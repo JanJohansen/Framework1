@@ -10,18 +10,18 @@ In the suggested order. Everything that is put off until later is added here at 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | [5.6 History](5.6-history/spec.md): F1 records values and events as the [design](../docs/design/core-db.md#history) says, and each output has a button that shows them. It starts with measuring how SQLite does with compaction | Nothing. The owner has answered everything about 1 and 2, and the assistant builds them alone |
-| 2 | [5.4 Object UI from plugins](5.4-object-ui-from-plugins/spec.md). It also decides how plugins share the controls of the Explorer. It starts with a design, and it needs that a plugin can describe configuration, see the small things below | 1 |
-| 3 | A review of the code of 5.2, 5.3 and 4.3 against their specs and our rules. It was built quickly, by a smaller model and without the review that [How we work](../docs/how-we-work.md#building-a-part) asks for. The checklists of tickets 02 and 03 of 4.3 are not ticked either, and some lines in tickets of 5.2 and 5.3 are open, such as an owner's refusal that is not shown beside its input | 2. The owner agreed on 2026-12-24 that the assistant does it, and the small things below, if there is time |
-| 4 | "Type" instead of "kind" everywhere, in code, protocol and documents, as the [glossary](../GLOSSARY.md) says. Left: the output `kind` of a client in the protocol with its tests, `ClientKind`, `outbox.ts`, `own-calls.ts` and `own-on-demand.ts` in the core, `KindsOfLight` in the Home Assistant plugin, and the documents. In the Explorer, `PortType` now means input, output or call, while the glossary uses "port type" for state, event, call and stream, so it needs another name | The owner says when |
-| 5 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | A design discussion |
-| 6 | History from Home Assistant, which has recorded for longer than F1. It could fill the time before F1 recorded, and the gaps when F1 was not running. The owner would like it. Its states are kept for some days, and its averages for each hour for much longer | 1, and a design |
-| 7 | A history browser: a page of its own that shows history in much more detail, such as several values in one graph, events beside them, and zoom | 1 |
-| 8 | The token of Home Assistant in the configuration of the plugin instead of in `.env`. It would then be saved in the database of F1 as readable text, and be changed from a page, so it first needs a decision about how secrets are kept | A discussion of security |
-| 9 | The settings for the brightness of Matter lamps in percent. Home Assistant has them from 0 to 255, where 255 means that nothing is set, so a percentage also needs a way to say "nothing" | Nothing |
+| 1 | [5.4 Object UI from plugins](5.4-object-ui-from-plugins/spec.md). It also decides how plugins share the controls of the Explorer. It starts with a design, and it needs that a plugin can describe configuration, see the small things below | Nothing. The owner has answered everything about it, and the assistant builds it alone |
+| 2 | A review of the code of 5.2, 5.3 and 4.3 against their specs and our rules. It was built quickly, by a smaller model and without the review that [How we work](../docs/how-we-work.md#building-a-part) asks for. The checklists of tickets 02 and 03 of 4.3 are not ticked either, and some lines in tickets of 5.2 and 5.3 are open, such as an owner's refusal that is not shown beside its input | 1. The owner agreed on 2026-12-24 that the assistant does it, and the small things below, if there is time |
+| 3 | "Type" instead of "kind" everywhere, in code, protocol and documents, as the [glossary](../GLOSSARY.md) says. Left: the output `kind` of a client in the protocol with its tests, `ClientKind`, `outbox.ts`, `own-calls.ts` and `own-on-demand.ts` in the core, `KindsOfLight` in the Home Assistant plugin, and the documents. In the Explorer, `PortType` now means input, output or call, while the glossary uses "port type" for state, event, call and stream, so it needs another name | The owner says when |
+| 4 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | A design discussion |
+| 5 | History from Home Assistant, which has recorded for longer than F1. It could fill the time before F1 recorded, and the gaps when F1 was not running. The owner would like it. Its states are kept for some days, and its averages for each hour for much longer | A design |
+| 6 | A history browser: a page of its own that shows history in much more detail, such as several values in one graph, events beside them, and zoom | The owner has tried 5.6 |
+| 7 | The token of Home Assistant in the configuration of the plugin instead of in `.env`. It would then be saved in the database of F1 as readable text, and be changed from a page, so it first needs a decision about how secrets are kept | A discussion of security |
+| 8 | The settings for the brightness of Matter lamps in percent. Home Assistant has them from 0 to 255, where 255 means that nothing is set, so a percentage also needs a way to say "nothing" | Nothing |
 
 Small things that can be done at any time:
 
+- Choosing in the Explorer how all outputs of an object, or of a type, are recorded. F1 can do it already, but the page only offers it for one output at a time
 - Recording policies that users add themselves, such as one that keeps everything for ever. Until then, the ages of the three can be changed. It needs a call that makes the object, and a place in the Explorer
 - Tests that went away with the Lamps plugin: a failed command shown to the user, and what is shown when the plugin does not run
 - A plugin cannot describe the configuration of its objects or types yet. The SDK leaves `config` out of the definition that it sends, without saying so (`definition-messages.ts`), and its types do not have it. Only a patch of the definition works. A plugin with settings needs it, so it comes before 5.4 at the latest
@@ -43,9 +43,9 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | **5. The page** | [5.1 Main frame and admin plugin](5.1-main-frame-and-admin/spec.md) | Done |
 | | [5.2 The Explorer](5.2-explorer/spec.md): everything that exists, and how it is connected | Done |
 | | [5.3 The property editor](5.3-property-editor/spec.md): configuration, tags, inputs and calls | Done |
-| | [5.4 Object UI from plugins](5.4-object-ui-from-plugins/spec.md): a plugin decides how its own objects look | Not started |
+| | [5.4 Object UI from plugins](5.4-object-ui-from-plugins/spec.md): a plugin decides how its own objects look | Started |
 | | [5.5 The look of the UI](5.5-the-look-of-the-ui/spec.md). It comes before 5.4 | Done. The owner has not seen tickets 08 to 13 yet |
-| | [5.6 History](5.6-history/spec.md): what is recorded, and seeing it on each output. It comes before 5.4 | Not started |
+| | [5.6 History](5.6-history/spec.md): what is recorded, and seeing it on each output. It comes before 5.4 | Done. The owner has not seen it yet |
 | **6. Flows** | First the flow engine, then the flow editor with the generic node look and property editor | Not started |
 | **7. Custom node UI** | A graph node and a script node are the first two examples | Not started |
 

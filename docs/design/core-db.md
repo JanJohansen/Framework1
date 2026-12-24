@@ -224,7 +224,7 @@ The Core DB can record states and events. What inputs are asked for is not recor
 
 ### Policies
 
-A policy is a named strategy for how entries are compacted and deleted as they age. Each policy is a persistent object of F1, such as `policy/measurement`, with the type `recording-policy@1`. Its ages are configuration, so an administrator changes them in the property editor.
+A policy is a named strategy for how entries are compacted and deleted as they age. Each policy is an object of F1 that is made when it starts, such as `policy/measurement`, with the type `recording-policy@1`. Its ages are configuration, so an administrator changes them in the property editor, and what was chosen is kept.
 
 F1 comes with three:
 
@@ -262,7 +262,7 @@ f1.patch("heating/pump", { recording: { all: "measurement", "outputs.log": "off"
 ```
 
 - Without a choice at any level, nothing is recorded.
-- **Only administrators choose,** as for [configuration](../decisions/0007-administrators-change-configuration-and-user-tags.md). The choices are kept for the object also while it is gone.
+- **Only administrators choose,** see [ADR 0011](../decisions/0011-administrators-decide-what-is-recorded.md). The choices are kept for the object also while it is gone.
 - A type can also have a choice for one of its ports, and that comes before its `all`. If an object has several types with a choice, the first of them counts. The suggestion of the object itself comes before those of its types.
 - Like a name, a suggestion in a shared type can be changed by everybody who uses the type.
 - **A state that is always sent costs no extra traffic to record.** An on-demand state or an event does, because F1 then follows it all the time.
@@ -274,6 +274,7 @@ f1.patch("heating/pump", { recording: { all: "measurement", "outputs.log": "off"
 - **An entry of a state is a change.** It holds from its `ts` until the next entry. The same value sent again makes no entry.
 - **An entry of an event** is one occurrence, with its data.
 - **What F1 cannot know is an entry too:** the state has no value from then on. It is made when the object goes offline, when the value is taken away, when recording stops, and when F1 itself is not running. If the owner says afterwards that the value has been the same since before the gap, there was no gap, and the entry is removed. If the owner says that it changed after the last entry but before the gap, the change is added at its own time, and there was no gap either.
+- **If the clock of the server is set back,** changes get the time of the latest entry until the clock has passed it, so that they stay in their order.
 - F1 writes once a minute that it is running, so after a power failure the gap begins up to a minute early.
 
 ### Compacted entries
@@ -295,7 +296,7 @@ f1.get("hue/sensor-1:outputs.temperature",
   { history: { from: new Date("2026-03-01"), to: new Date("2026-04-01"), maxEntries: 500 } });
 ```
 
-- **The answer has `entries`, the period `from` and `to`, and `recording`,** which is the policy that applies now, or `off`. `isCut` says that there are older entries in the period that were left out.
+- **The answer has `entries`, the period `from` and `to`, and `recording`,** which is the policy that applies now, or `off`. `isCut` says that there are older entries in the period that were left out, and `portType` whether it is a state or an event, also when the object is gone.
 - An entry is one of three: `{ ts, value }`, `{ ts, missing: true }` when nothing is known from then on, or a compacted one with `ts`, `until`, `known`, `count` and what the table above says.
 - The first entry can be from before `from`, since it is what the state was then.
 - With `maxEntries`, the server compacts the reply, so that a graph of a year does not fetch every entry. Without it, the limit is 1,000. What cannot be compacted is cut instead, and the latest are kept.
@@ -308,6 +309,8 @@ f1.get("hue/sensor-1:outputs.temperature",
 ### Deleting it
 
 The object `f1/history` tells how much space history takes and what is wrong with it, such as a full disk. Its call `delete` removes the history of a port, or of everything on an object, and is for administrators. What is recorded goes on being recorded.
+
+What cannot be saved is kept in memory and tried again. After 100,000 changes, only the latest value of each port is left, with a gap before it.
 
 ### Storing it
 

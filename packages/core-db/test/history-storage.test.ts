@@ -3,7 +3,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { HistoryRequest } from "@f1/protocol";
-import { openHistoryStorage, type HistoryForm, type HistoryStorage, type PolicyAges } from "../src/history/storage.ts";
+import type { HistoryForm } from "../src/history/compacting.ts";
+import { openHistoryStorage, type HistoryStorage, type PolicyAges } from "../src/history/storage.ts";
 
 const second = 1000;
 const hour = 3600 * second;
@@ -311,4 +312,79 @@ test("history survives a restart, and what happened while F1 did not run is a ga
   first.close(start + 100);
   second.close(start + 600);
   await rm(folder, { recursive: true, force: true });
+});
+
+test("when the clock has been set back, a change is saved with the time of the latest entry, and nothing is lost", () => {
+  record(temperature, "number");
+  measured(temperature, [hour, 20], [10, 21], [20, 22], [2 * hour, 23]);
+  expect(read(temperature)).toEqual([
+    { ts: hour, value: 20 },
+    { ts: hour, value: 21 },
+    { ts: hour, value: 22 },
+    { ts: 2 * hour, value: 23 },
+  ]);
+});
+
+test("nor is one after a gap that began later than what the clock says now", () => {
+  record(on, "choice");
+  measured(on, [0, true]);
+  storage.save([{ op: "unknown", address: on, ts: start + hour }]);
+  storage.save([{ op: "state", address: on, ts: start - 10, value: false, now: start + 5 }]);
+  expect(read(on)).toEqual([
+    { ts: 0, value: true },
+    { ts: hour, missing: true },
+    { ts: hour, value: false },
+  ]);
+});
+
+for (const [name, ages] of [["hours", measurement], ["nothing", log]] as const) {
+  test(`there was no gap either when it is so old that it has been compacted into ${name}`, () => {
+    record(temperature, "number", ages);
+    measured(temperature, [0, 20]);
+    storage.save([{ op: "unknown", address: temperature, ts: start + 5.5 * hour }]);
+    compact(start + 40 * day);
+    storage.save([{ op: "state", address: temperature, ts: start, value: 20, now: start + 40 * day }]);
+    const entries = read(temperature, {}, start + 41 * day);
+    expect(entries.some((entry) => "missing" in entry)).toBe(false);
+    expect(entries.at(-1)).toMatchObject({ value: 20 });
+    // Also when F1 has been restarted in between, which reads what is there.
+    measured(temperature, [41 * day, 21]);
+    expect(read(temperature, { entries: 1 }, start + 42 * day)).toEqual([{ ts: 41 * day, value: 21 }]);
+  });
+}
+
+test("entries for days do not overlap one that lasts for several days", () => {
+  const ages = { everyEntry: 1, eachHour: 2, eachDay: 1825 };
+  record(temperature, "number", ages);
+  measured(temperature, [0, 20], [hour, 21], [9 * hour, 22], [111 * hour, 23], [112 * hour, 24], [130 * hour, 25]);
+  for (const age of [3, 6, 9, 9, 20]) compact(start + age * day);
+  const entries = read(temperature, {}, start + 21 * day).filter((entry) => "until" in entry) as { ts: number; until: number; known: number }[];
+  for (const [index, { ts }] of entries.entries()) expect(ts).toBeGreaterThanOrEqual(entries[index - 1]?.until ?? 0);
+  expect(entries.every(({ ts, until, known }) => known <= until - ts)).toBe(true);
+  expect(entries[0]).toMatchObject({ ts: 0, until: 9 * hour, known: 9 * hour, count: 2 });
+});
+
+test("a port keeps its own history when saving has failed", async () => {
+  const folder = await mkdtemp(join(tmpdir(), "f1-history-"));
+  const file = join(folder, "history.sqlite");
+  const first = openHistoryStorage(file, start);
+  const cannotBeSaved = { op: "state", address: on, ts: start, value: 1n, now: start } as const;
+  expect(() => first.save([{ op: "record", address: on, form: "choice", ages: measurement }, { op: "record", address: temperature, form: "number", ages: measurement }, cannotBeSaved])).toThrow();
+  // Nothing of it counts, so all of it can be given again.
+  first.save([{ op: "record", address: temperature, form: "number", ages: measurement }, { op: "state", address: temperature, ts: start, value: 20, now: start }]);
+  expect(() => first.save([{ op: "state", address: temperature, ts: start + 5, value: 21, now: start + 5 }, cannotBeSaved, { op: "record", address: on, form: "choice", ages: measurement }, cannotBeSaved])).toThrow();
+  first.save([{ op: "state", address: temperature, ts: start + 5, value: 21, now: start + 5 }]);
+  first.close(start + 10);
+  const again = openHistoryStorage(file, start + 10);
+  expect(read(temperature, {}, start + hour, again)).toEqual([{ ts: 0, value: 20 }, { ts: 5, value: 21 }, { ts: 10, missing: true }]);
+  expect(read(on, {}, start + hour, again)).toEqual([]);
+  again.close(start + 20);
+  await rm(folder, { recursive: true });
+});
+
+test("the answer says whether it is about a state or an event, as soon as something is recorded", () => {
+  record(pressed, "event");
+  record(on, "choice");
+  const portTypeOf = (address: string) => storage.read(address, {}, start).portType;
+  expect([pressed, on, temperature].map(portTypeOf)).toEqual(["event", "state", undefined]);
 });

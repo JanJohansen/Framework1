@@ -21,7 +21,7 @@ const probe = defineType({
 let object: OwnedObject<[typeof probe]>;
 
 beforeEach(async () => {
-  hub = await startTestHub();
+  hub = await startTestHub({ times: { offlineAfter: 10 } });
   acme = await hub.connect("acme");
   relay = await startRelay(hub.url);
   browser = await hub.connect("browser-1", { url: relay.url });
@@ -135,4 +135,15 @@ test("after compacted entries comes what the state is now, so that it is known w
   object.patch({ outputs: { level: { value: 41 } } });
   await settle(acme, browser);
   expect(valuesIn(levels)!.slice(-2)).toEqual([40, 41]);
+});
+
+test("when the object goes offline, nothing is known from then on, and it is seen at once", async () => {
+  const levels = browser.subscribe("acme/a:outputs.level", { history: { seconds: 60 } });
+  const compacted = browser.subscribe("acme/a:outputs.level", { history: { seconds: 60, maxEntries: 5 } });
+  for (let level = 2; level <= 40; level++) object.patch({ outputs: { level: { value: level } } });
+  await settle(acme);
+  await Promise.all([levels.ready, compacted.ready]);
+  acme.close();
+  // A compacted entry says until when something was known, and a value would hold from then on.
+  await until(() => "missing" in levels.data!.entries.at(-1)! && "until" in compacted.data!.entries.at(-1)!);
 });

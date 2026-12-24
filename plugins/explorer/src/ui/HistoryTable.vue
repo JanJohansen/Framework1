@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /** The history as text, with the latest first. It is how events and texts are shown, and the other way to read a graph or a band. */
 import { computed } from "vue";
-import { durationText, numbersOf, numberText, valuesOf, type HistoryForm, type Period, type Span } from "./history.ts";
+import { durationText, numbersOf, numberText, valuesOf, type HistoryLook, type Period, type Span } from "./history.ts";
 import { exactly, periodText } from "./time.ts";
 
-const { rows, form, isEvent, unit, textOf } = defineProps<{
+const { rows, look, isEvent, unit, textOf } = defineProps<{
   rows: readonly (Span | Period)[];
-  form: HistoryForm;
+  look: HistoryLook;
   isEvent: boolean;
   unit?: string;
   textOf: (value: unknown) => string;
@@ -14,7 +14,7 @@ const { rows, form, isEvent, unit, textOf } = defineProps<{
 
 const isKnown = (row: Span | Period): row is Span => "value" in row || "compacted" in row;
 /** Only the numbers of a compacted entry have a lowest and a highest. */
-const hasRange = computed(() => form === "graph" && rows.some((row) => "compacted" in row));
+const hasRange = computed(() => look === "graph" && rows.some((row) => "compacted" in row));
 
 function valueText(row: Span): string {
   if ("value" in row) return textOf(row.value);

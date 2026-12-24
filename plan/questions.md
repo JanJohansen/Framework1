@@ -18,7 +18,7 @@ What is not decided yet, and what must be investigated first. A question is remo
 | --- | --- | --- |
 | How is one faulty node prevented from stopping other flows? | 6 | Research, then prototype |
 | Does the common look work in Firefox and Safari? | Somebody uses them | Trial |
-| How does SQLite do with compaction, and on a slow disk? | Recording history | Measurement |
+| How does the history do on a slow disk? | F1 runs on a computer with one | Measurement |
 | What do plugin processes cost on Linux, and on a slower computer? | F1 runs there | Measurement |
 | Can a real ESP32 use the protocol as well as the research says? | The first small device | Trial |
 

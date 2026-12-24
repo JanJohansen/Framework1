@@ -4,16 +4,16 @@
  * recorded. Everybody else reads how it is. F1 checks the same thing before it changes anything.
  */
 import { computed, ref } from "vue";
-import type { LiveObject, Subscription } from "@f1/sdk";
+import { addressOfOutput, type LiveObject, type Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
-import { fittingPolicy, keptText, type HistoryForm, type PolicyAges } from "./history.ts";
+import { fittingPolicy, keptText, notRecorded, type HistoryLook, type PolicyAges } from "./history.ts";
 import { messageOf, type PortLine } from "./object-details.ts";
 
-const { id, port, form, recording, choices, canChange } = defineProps<{
+const { id, port, look, recording, choices, canChange } = defineProps<{
   /** The ID of the object. */
   id: string;
   port: Pick<PortLine, "name" | "label" | "recording">;
-  form: HistoryForm;
+  look: HistoryLook;
   /** The policy that applies now, or `off`. */
   recording: string;
   /** What administrators have chosen for the object, by the address of a port in it, and `all` for the rest. */
@@ -27,7 +27,7 @@ const policies = f1.subscribe({ type: "recording-policy@1" }, ["config"]) as unk
 /** By the name that a definition and a choice use, such as `on-off` for `policy/on-off`. */
 const policyNames = computed(() => Object.keys(policies.data ?? {}).map((policyId) => policyId.slice("policy/".length)));
 const policyOf = (name: string) => policies.data?.[`policy/${name}`];
-const titleOf = (name: string) => (name === "off" ? "Not recorded" : (policyOf(name)?.name ?? name));
+const titleOf = (name: string) => (name === notRecorded ? "Not recorded" : (policyOf(name)?.name ?? name));
 const ages = computed(() => policyOf(recording)?.config as unknown as PolicyAges | undefined);
 
 const choice = computed(() => choices[`outputs.${port.name}`]);
@@ -53,34 +53,41 @@ async function run(work: () => Promise<unknown>) {
     isBusy.value = false;
   }
 }
-const choose = (policy: string) => run(() => f1.patch(id, { recording: { [`outputs.${port.name}`]: policy || null } }));
-function start() {
-  // Without a choice, it is recorded as suggested, unless something else has been chosen for the whole object.
-  return choose(port.recording !== undefined && choices.all === undefined ? "" : fittingPolicy(port.recording, form));
-}
+const save = (policy: string) => f1.patch(id, { recording: { [`outputs.${port.name}`]: policy || null } });
+const choose = (policy: string) => run(() => save(policy));
+/** Without a choice, it is recorded as suggested, unless something else has been chosen for the whole object or for its types. */
+const start = () =>
+  run(async () => {
+    if (choice.value === notRecorded) {
+      await save("");
+      const { recording: now } = await f1.get(addressOfOutput(id, port.name) as `${string}:outputs.${string}`, { history: { entries: 1 } });
+      if (now !== notRecorded) return;
+    }
+    await save(fittingPolicy(port.recording, look));
+  });
 async function remove() {
-  await run(() => f1.call("f1/history:calls.delete", { target: `${id}:outputs.${port.name}` }));
+  await run(() => f1.call("f1/history:calls.delete", { target: addressOfOutput(id, port.name) }));
   isAsking.value = false;
 }
 </script>
 
 <template>
   <footer>
-    <div v-if="recording === 'off'" class="row">
+    <div v-if="recording === notRecorded" class="row">
       <span>This is not recorded.</span>
       <button v-if="canChange" type="button" class="primary" :disabled="isBusy" @click="start">Start recording</button>
       <small v-else>An administrator can start it.</small>
     </div>
     <div class="row">
-      <label v-if="canChange && recording !== 'off'">
+      <label v-if="canChange && recording !== notRecorded">
         Recorded as
         <select :value="choice ?? ''" :disabled="isBusy" @change="choose(($event.target as HTMLSelectElement).value)">
           <option value="">{{ otherwise }}</option>
           <option v-for="name in policyNames" :key="name" :value="name">{{ titleOf(name) }}</option>
-          <option value="off">Not recorded</option>
+          <option :value="notRecorded">Not recorded</option>
         </select>
       </label>
-      <span v-else-if="recording !== 'off'">Recorded as {{ titleOf(recording) }}</span>
+      <span v-else-if="recording !== notRecorded">Recorded as {{ titleOf(recording) }}</span>
       <template v-if="canChange">
         <button v-if="!isAsking" type="button" class="delete" @click="isAsking = true">Delete history …</button>
         <span v-else class="asking" role="group" aria-label="Delete history">

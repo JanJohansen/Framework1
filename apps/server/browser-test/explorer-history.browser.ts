@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
-import type { Client, OwnedObject } from "@f1/sdk";
+import { defineType, type Client, type OwnedObject } from "@f1/sdk";
 import type { Page } from "./browser.ts";
 import { openPanelPart, startTestHome, type TestHome } from "./home.ts";
 import { findTooSmall, findUnreadable } from "./usable.ts";
@@ -159,6 +159,36 @@ test("an administrator starts recording an output, chooses another policy, and s
   await page.waitFor("dialog footer .kept", "Every entry is kept for 30 days. ");
   await page.choose("dialog footer select", "As the plugin suggests");
   await page.waitFor("dialog footer", "This is not recorded");
+});
+
+/** Its objects are recorded, and so is what happens to them. */
+const boiler = defineType({
+  name: "test-administrator.boiler@1",
+  outputs: {
+    running: { portType: "state", valueType: "boolean@1", recording: "on-off" },
+    rung: { portType: "event", recording: "log" },
+  },
+});
+
+test("recording starts also when a whole type is not recorded, whatever the plugin suggests", async () => {
+  other.announce("boiler", { name: "Boiler", type: [boiler], outputs: { running: { value: true } } });
+  await other.patch("type/test-administrator.boiler@1", { recording: { all: "off" } });
+  await page.goTo(`${home.address}#/explorer/test-administrator/boiler:history:running:day`);
+  await page.waitFor("dialog footer", "This is not recorded");
+  await page.click("dialog button", "Start recording");
+  await page.waitFor("dialog footer .kept", "until 5 years");
+  await other.patch("type/test-administrator.boiler@1", { recording: { all: null } });
+});
+
+test("the history of an event is a list also when its object is gone", async () => {
+  const gone = other.announce("gone", { type: [boiler] });
+  await other.get("test-administrator/gone");
+  await Bun.sleep(100);
+  gone.emitAt(Date.now() - minute, "rung");
+  await other.get("test-administrator/gone");
+  gone.remove();
+  await page.goTo(`${home.address}#/explorer/test-administrator/gone:history:rung:day`);
+  await page.waitFor("dialog table", "Happened");
 });
 
 test("the list says what the plugin suggests, and what is chosen instead can be taken back", async () => {

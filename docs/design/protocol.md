@@ -270,7 +270,7 @@ A client starts again from the beginning: it announces its objects, subscribes a
 
 While there is no connection, the client library keeps up to 1,000 values and events and sends them afterwards with their original time. They go into the history if they are recorded. An event older than 10 seconds does not trigger links, so that an old press of a doorbell does not start anything. Of the values, a link carries only the one that is current in the end, so that a lamp does not blink through all that has happened.
 
-- **An object with something to tell is first announced as it was when the contact was lost**, then come its changes and events in order, and then the object as it is now. F1 so sees by itself that nothing is missing in between.
+- **An object with something to tell is first announced as it was when the contact was lost**, then come its changes and events in order, and then the object as it is now. F1 so sees by itself that nothing is missing in between, also if it has been restarted meanwhile. All of it is kept until F1 has answered, and sent again if the contact is lost before.
 - **If there were more than 1,000, the oldest are lost**, and nothing is known of those outputs from the first that was lost until the last that was.
 - **What has no time from its author gets the one when it was sent**, corrected with the `time` in `welcome` if the clock of the client is wrong.
 - **What is only produced when somebody needs it is not kept**, since the hub needs nothing while it is away. This is so for an [on-demand value](framework-sdk.md#events-and-on-demand-values), and for an event that nobody had asked for when the contact was lost.

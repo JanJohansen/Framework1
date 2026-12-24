@@ -161,16 +161,19 @@ export function coloursOf(choices: readonly unknown[], occurring: readonly unkno
   );
 }
 
-/** Numbers are a graph, true and false and choices a band, and everything else a list. */
-export type HistoryForm = "graph" | "band" | "list";
+/** What F1 says instead of a policy when an output is not recorded, and what an administrator chooses for it. */
+export const notRecorded = "off";
 
-const formByType: Readonly<Record<string, HistoryForm>> = { "number@1": "graph", "boolean@1": "band", "enum@1": "band" };
+/** Numbers are a graph, true and false and choices a band, and everything else a list. */
+export type HistoryLook = "graph" | "band" | "list";
+
+const lookByType: Readonly<Record<string, HistoryLook>> = { "number@1": "graph", "boolean@1": "band", "enum@1": "band" };
 
 /** The value type decides it, or otherwise the entries, such as when the object is gone or the value type is one that a plugin has made. */
-export function formOf({ isEvent, valueType }: { readonly isEvent: boolean; readonly valueType?: unknown }, entries: readonly HistoryEntry[]): HistoryForm {
+export function lookOf({ isEvent, valueType }: { readonly isEvent: boolean; readonly valueType?: unknown }, entries: readonly HistoryEntry[]): HistoryLook {
   if (isEvent) return "list";
   const name = typeof valueType === "object" && valueType !== null && "type" in valueType ? valueType.type : valueType;
-  const described = formByType[String(name)];
+  const described = lookByType[String(name)];
   if (described) return described;
   const known = entries.flatMap((entry) => ("missing" in entry ? [] : [entry]));
   const isAll = (condition: (entry: { value?: unknown; average?: number; durations?: unknown }) => boolean) => known.length > 0 && known.every((entry) => condition(entry));
@@ -275,6 +278,6 @@ function ageText(days: number): string {
 }
 
 /** The policy to begin with when an administrator starts recording an output. */
-export function fittingPolicy(suggested: string | undefined, form: HistoryForm): string {
-  return suggested ?? { graph: "measurement", band: "on-off", list: "log" }[form];
+export function fittingPolicy(suggested: string | undefined, look: HistoryLook): string {
+  return suggested ?? { graph: "measurement", band: "on-off", list: "log" }[look];
 }

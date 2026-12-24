@@ -55,6 +55,8 @@ export interface History {
   readonly entries: readonly HistoryEntry[];
   /** Whether there are older entries in the period that have been left out. */
   readonly isCut?: true;
+  /** What the output is, also when its object is gone. Left out when nothing has been recorded. */
+  readonly portType?: "state" | "event";
   /** The policy that the output is recorded with now, such as `measurement`, or `off`. */
   readonly recording: string;
 }

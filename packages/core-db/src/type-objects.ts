@@ -40,7 +40,7 @@ export function readTypeObject(id: string, data: unknown, from: string, existing
   // What is there already counts, so that nobody can make the secret of somebody else's object readable.
   const merged = withAdditions(existing.definition ?? {}, definition);
   if (name.includes(".")) return typeObject(existing.description ?? description, merged);
-  return typeObject(description ?? existing.description, applyPatch(merged, textsIn(definition)));
+  return typeObject(description ?? existing.description, applyPatch(merged, withoutMeaningIn(definition)));
 }
 
 /** The definition with the ports and configuration fields that only the other one has. Those that both have are not mixed. */
@@ -50,14 +50,14 @@ function withAdditions(existing: Definition, sent: Definition): Definition {
 }
 
 /** Only what does not change the meaning: the names, the descriptions and what is suggested for recording, as a patch of a definition. */
-function textsIn(definition: Definition): PlainRecord {
-  const textsOf = ({ name, description, recording }: { name?: string; description?: string; recording?: string }) => ({
+function withoutMeaningIn(definition: Definition): PlainRecord {
+  const withoutMeaning = ({ name, description, recording }: { name?: string; description?: string; recording?: string }) => ({
     ...(name !== undefined && { name }),
     ...(description !== undefined && { description }),
     ...(recording !== undefined && { recording }),
   });
   const parts = describedParts.filter((part) => definition[part] !== undefined);
-  return Object.fromEntries(parts.map((part) => [part, Object.fromEntries(Object.entries(definition[part]!).map(([name, described]) => [name, textsOf(described)]))]));
+  return Object.fromEntries(parts.map((part) => [part, Object.fromEntries(Object.entries(definition[part]!).map(([name, described]) => [name, withoutMeaning(described)]))]));
 }
 
 function requireSameMeaning(id: string, existing: Definition, sent: Definition): void {

@@ -2,8 +2,6 @@ import { Database } from "bun:sqlite";
 import type { CompactedEntry, History, HistoryEntry, HistoryRequest } from "@f1/protocol";
 import { compact, dayLength, days, equalPeriods, hours, joined, type HistoryForm, type Part, type Periods } from "./compacting.ts";
 
-export type { HistoryForm };
-
 /** The ages in days up to which every entry is kept, then one for each hour, and then one for each day. An age that is not higher than the one before it means nothing. */
 export interface PolicyAges {
   readonly everyEntry: number;
@@ -28,6 +26,7 @@ export type HistoryChange =
  * some milliseconds, so in daily use it runs on a thread of its own, behind `HistoryKeeper`.
  */
 export interface HistoryStorage {
+  /** If it fails, nothing of it is saved, and all of it can be given again. */
   save(changes: readonly HistoryChange[]): void;
   /** The history without what the Core DB knows about how the port is recorded now. */
   read(address: string, request: HistoryRequest, now: number): Omit<History, "recording">;
@@ -120,7 +119,7 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
     setGap: database.query("UPDATE series SET gap = ? WHERE id = ?"),
     add: database.query("INSERT INTO entries (series, ts, seq, value) VALUES (?1, ?2, coalesce((SELECT max(seq) FROM entries WHERE series = ?1 AND ts = ?2), -1) + 1, ?3)"),
     keep: database.query("INSERT OR REPLACE INTO entries (series, ts, seq, value) VALUES (?, ?, -1, ?)"),
-    removeGap: database.query("DELETE FROM entries WHERE series = ? AND ts = ? AND value IS NULL"),
+    remove: database.query("DELETE FROM entries WHERE series = ? AND ts = ? AND seq = ?"),
     lastKnown: database.query<Row, [number]>("SELECT ts, seq, value FROM entries WHERE series = ? AND value IS NOT NULL ORDER BY ts DESC, seq DESC LIMIT 1"),
     lastBefore: database.query<Row, [number, number]>("SELECT ts, seq, value FROM entries WHERE series = ? AND ts < ? ORDER BY ts DESC, seq DESC LIMIT 1"),
     between: database.query<Row, [number, number, number, number]>("SELECT ts, seq, value FROM entries WHERE series = ? AND ts >= ? AND ts < ? ORDER BY ts, seq LIMIT ?"),
@@ -130,7 +129,7 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
     compactedBetween: database.query<CompactedRow, [number, number, number]>(`SELECT ${compactedFields} FROM compacted WHERE series = ? AND until > ? AND ts < ? ORDER BY ts`),
     compactedFromLatest: database.query<{ ts: number }, [number, number, number]>("SELECT ts FROM compacted WHERE series = ? AND ts < ? ORDER BY ts DESC LIMIT 1 OFFSET ?"),
     lastCompacted: database.query<CompactedRow, [number]>(`SELECT ${compactedFields} FROM compacted WHERE series = ? ORDER BY ts DESC LIMIT 1`),
-    shortCompacted: database.query<CompactedRow, [number, number, number]>(`SELECT ${compactedFields} FROM compacted WHERE series = ? AND until <= ? AND until - ts < ? ORDER BY ts`),
+    firstShort: database.query<{ ts: number | null }, [number, number, number]>("SELECT min(ts) AS ts FROM compacted WHERE series = ? AND until <= ? AND until - ts < ?"),
     saveCompacted: database.query(`INSERT OR REPLACE INTO compacted (series, ${compactedFields}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`),
     removeCompacted: database.query("DELETE FROM compacted WHERE series = ? AND ts = ?"),
     removeCompactedBefore: database.query("DELETE FROM compacted WHERE series = ? AND until <= ?"),
@@ -138,13 +137,34 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
   };
 
   const known = new Map<string, Series>();
-  for (const { address, ages, ...series } of database.query<{ id: number; address: string; form: HistoryForm; ages: string; gap: number | null }, []>("SELECT * FROM series").all()) {
-    const last = series.form === "event" ? undefined : sql.lastKnown.get(series.id);
-    known.set(address, { ...series, ages: JSON.parse(ages), ...(last && { last: { ts: last.ts, saved: last.value } }) });
+  /** The ports that are left to compact. */
+  let left: Series[] = [];
+  /** Finds out from the file how everything is. */
+  function readKnown() {
+    known.clear();
+    left = [];
+    for (const { address, ages, ...series } of database.query<{ id: number; address: string; form: HistoryForm; ages: string; gap: number | null }, []>("SELECT * FROM series").all()) {
+      const last = series.form === "event" ? undefined : sql.lastKnown.get(series.id);
+      known.set(address, { ...series, ages: JSON.parse(ages), ...(last && { last: { ts: last.ts, saved: last.value } }) });
+    }
   }
+  readKnown();
   const lastRunning = database.query<{ ts: number }, []>("SELECT ts FROM running").get()?.ts;
 
-  const save = database.transaction((changes: readonly HistoryChange[]) => {
+  /** Carries out all of it or nothing, also in what is remembered here. A port would otherwise go on with a number that the file gives to another one. */
+  function atomic<Given extends unknown[]>(carryOut: (...given: Given) => void): (...given: Given) => void {
+    const inFile = database.transaction(carryOut);
+    return (...given) => {
+      try {
+        inFile(...given);
+      } catch (error) {
+        readKnown();
+        throw error;
+      }
+    };
+  }
+
+  const save = atomic((changes: readonly HistoryChange[]) => {
     for (const change of changes) {
       const series = known.get(change.address);
       if (change.op === "record") record(series, change);
@@ -153,7 +173,7 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
       else if (change.op === "event") sql.add.run(series.id, change.ts, JSON.stringify(change.data ?? null));
       else if (change.op === "unknown") beginGap(series, change.ts);
       else if (series.gap !== null) {
-        sql.add.run(series.id, change.ts, heardAgain);
+        sql.add.run(series.id, Math.max(change.ts, series.gap), heardAgain);
         setGap(series, null);
       }
     }
@@ -179,15 +199,33 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
     const isSame = last !== undefined && isSameValue(last.saved, saved);
     if (gap !== null) {
       setGap(series, null);
-      if (isSame && ts <= gap) return void sql.removeGap.run(series.id, gap);
-      if (last !== undefined && ts < gap) {
-        // It is what F1 did not hear just before the gap, and holds since then. An even older one is from when F1 believed something else.
-        if (ts > last.ts) sql.removeGap.run(series.id, gap);
-        else ts = now;
+      // It has held since before the gap: it is the one that F1 knew, or one that F1 did not hear just before the gap.
+      const isFromBefore = isSame ? ts <= gap : ts < gap;
+      if (isFromBefore && (isSame || last === undefined || ts > last.ts)) {
+        const compactedTo = removeGap(series.id, gap);
+        if (compactedTo !== undefined) {
+          keepAt(series.id, compactedTo, saved);
+          series.last = { ts: compactedTo, saved };
+          return;
+        }
+        if (isSame) return;
+      } else {
+        // An even older one is from when F1 believed something else.
+        ts = Math.max(isFromBefore ? now : ts, gap);
       }
-    } else if (isSame || (last !== undefined && ts < last.ts)) return;
+    } else if (isSame) return;
+    // The clock can have been set back, and the order of arrival then decides.
+    ts = Math.max(ts, last?.ts ?? ts);
     sql.add.run(series.id, ts, saved);
     series.last = { ts, saved };
+  }
+
+  /** Removes the mark of the gap that the port ends with. If what was before it has been compacted, it returns until when. */
+  function removeGap(id: number, gap: number): number | undefined {
+    const mark = sql.lastBefore.get(id, Infinity);
+    if (mark?.value !== null) return undefined;
+    sql.remove.run(id, mark.ts, mark.seq);
+    return mark.ts > gap ? mark.ts : undefined;
   }
 
   function beginGap(series: Series, ts: number) {
@@ -268,24 +306,34 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
     sql.saveCompacted.run(id, ts, until, known, count, average ?? null, min ?? null, max ?? null, durations ? JSON.stringify(durations) : null);
   }
 
-  /** Turns entries for hours into entries for days. */
+  /** Turns entries for hours into entries for days. One that is already for a day or more stays as it is. */
   function compactHours({ id, form }: Series, until: number) {
-    const short = sql.shortCompacted.all(id, days.startOf(until), nearlyDay).map(entryOf);
-    if (short.length === 0) return;
-    const merged = [...compact(short, form, days)];
-    for (const { ts } of short) sql.removeCompacted.run(id, ts);
+    const end = days.startOf(until);
+    const from = sql.firstShort.get(id, end, nearlyDay)?.ts ?? undefined;
+    if (from === undefined) return;
+    // With those that begin before or end after these days, so that nothing is made that overlaps them.
+    const hourly = sql.compactedBetween.all(id, days.startOf(from), end).map(entryOf);
+    const last = hourly.at(-1)!;
+    // It waits until the day in which it ends is old enough.
+    const isWaiting = last.until > end && last.until - last.ts < nearlyDay;
+    if (isWaiting) hourly.pop();
+    const merged = [...compact(hourly, form, days, isWaiting ? last.ts : undefined)];
+    // What is left beside an entry for several days is never a whole day, and is found again each time.
+    if (Bun.deepEquals(merged, hourly)) return;
+    for (const { ts } of hourly) sql.removeCompacted.run(id, ts);
     for (const entry of merged) saveCompacted(id, entry);
   }
 
-  /** The ports that are left to go through. */
-  let left: Series[] = [];
   const compactPort = database.transaction((series: Series, now: number): boolean => {
     const { everyEntry, eachHour, eachDay } = series.ages;
     const ageOf = (age: number) => now - age * dayLength;
     const periods = eachHour > everyEntry ? hours : eachDay > everyEntry ? days : undefined;
-    if (compactEntries(series, ageOf(everyEntry), periods)) return true;
+    const oldest = ageOf(Math.max(everyEntry, eachHour, eachDay));
+    // The owner can still say that there was no gap, so one that goes on is not compacted before it is old enough to be deleted.
+    const until = series.gap !== null && series.gap > oldest ? Math.min(ageOf(everyEntry), series.gap) : ageOf(everyEntry);
+    if (compactEntries(series, until, periods)) return true;
     if (eachHour > everyEntry && eachDay > eachHour) compactHours(series, ageOf(eachHour));
-    sql.removeCompactedBefore.run(series.id, ageOf(Math.max(everyEntry, eachHour, eachDay)));
+    sql.removeCompactedBefore.run(series.id, oldest);
     return false;
   });
 
@@ -299,6 +347,7 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
     const asked = seconds !== undefined ? now - seconds * 1000 : request.from;
     if (series === undefined) return { from: asked ?? to, to, entries: [] };
     const { id, form } = series;
+    const portType = form === "event" ? "event" : "state";
 
     const from = latest !== undefined ? Math.max(startOfLatest(id, before, most), asked ?? -Infinity) : (asked ?? firstOf(id) ?? to);
     const compacted = sql.compactedBetween.all(id, from, to).map(entryOf);
@@ -308,11 +357,11 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
     const count = sql.countBetween.get(id, from, before)!.count + compacted.length;
     if (latest !== undefined || count <= most) {
       const isCut = latest !== undefined && (sql.lastBefore.get(id, from) !== null || (sql.compactedBetween.all(id, -Infinity, from).length > 0));
-      return { from, to, entries: listOf([...held, ...sql.between.iterate(id, from, before, -1)], compacted, form), ...(isCut && { isCut }) };
+      return { from, to, portType, entries: listOf([...held, ...sql.between.iterate(id, from, before, -1)], compacted, form), ...(isCut && { isCut }) };
     }
     if (form === "other") {
       const start = startOfLatest(id, before, most);
-      return { from, to, entries: listOf(sql.between.all(id, start, before, -1), [], form), isCut: true };
+      return { from, to, portType, entries: listOf(sql.between.all(id, start, before, -1), [], form), isCut: true };
     }
     const periods = equalPeriods(from, Math.max(1, Math.ceil((to - from) / most)));
     const firstEntry = held[0]?.ts ?? sql.between.get(id, from, before, 1)?.ts ?? to;
@@ -326,7 +375,7 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
       const end = compacted.at(-1)?.until ?? from;
       yield* partsOf(rows(), form, form === "event" ? Math.max(from, end) : Math.max(from, Math.min(firstEntry, to), end), to);
     };
-    return { from, to, entries: withGaps([...compact(parts(), form, periods, to)], form) };
+    return { from, to, portType, entries: withGaps([...compact(parts(), form, periods, to)], form) };
   }
 
   /** The time of the entry that is as many back from `to`. */
@@ -352,7 +401,7 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
       if (!compactPort(next, now)) left.pop();
       return left.length > 0;
     },
-    remove: database.transaction((target: string, now: number) => {
+    remove: atomic((target: string, now: number) => {
       for (const [address, series] of known) {
         if (address !== target && !address.startsWith(`${target}:`)) continue;
         sql.removeBefore.run(series.id, Infinity);

@@ -27,6 +27,7 @@ import { concernsQueries, createQueries } from "./queries.ts";
 import { withInputTimestamps, withKnownInputs, withKnownTimestamps, withTimestamps } from "./timestamps.ts";
 import { openSavedData, type KeptParts } from "./saved-data.ts";
 import { createHistoryKeeper } from "./history/history-keeper.ts";
+import type { HistorySize } from "./history/storage.ts";
 import { createRecorder } from "./history/recorder.ts";
 import { isTypeId, readTypeObject } from "./type-objects.ts";
 import { unusedTypesOf } from "./unused-types.ts";
@@ -55,10 +56,7 @@ export interface CoreDbOptions {
 }
 
 /** How history is doing. */
-export interface HistoryStatus {
-  bytes: number;
-  /** How many ports there is history of. */
-  ports: number;
+export interface HistoryStatus extends HistorySize {
   /** Why nothing can be saved, for a person. */
   problem?: string;
 }

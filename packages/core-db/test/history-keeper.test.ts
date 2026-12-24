@@ -71,4 +71,8 @@ test("a file that cannot be used is a problem that is told, and whoever reads ge
   saveTwo();
   await expect(keeper.read(address, {})).rejects.toMatchObject({ code: "failed" });
   expect(problems.at(-1)).toContain("History cannot be saved");
+  // When it can be used again, nothing is missing.
+  await rm(file, { recursive: true });
+  expect((await keeper.read(address, {})).entries).toEqual(both);
+  expect(problems.at(-1)).toBeUndefined();
 });

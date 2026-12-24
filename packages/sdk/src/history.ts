@@ -1,4 +1,4 @@
-import { type F1Error, type History, type HistoryEntry, type HistoryRequest as SentRequest } from "@f1/protocol";
+import { parseAddress, type F1Error, type History, type HistoryEntry, type HistoryRequest as SentRequest } from "@f1/protocol";
 import type { ConnectionState, OutputEvent } from "./connection.ts";
 import { isSameData } from "./same-data.ts";
 import { callListener, type AddressSubscription, type Subscription } from "./subscriptions.ts";
@@ -27,12 +27,14 @@ export interface HistoryHost {
 
 /**
  * Subscribes to an output together with its history. `data` is the history, and what happens afterwards is added to its `entries`. An
- * entry that comes both live and with the history is there once. After compacted entries comes what the state is now. After the connection has been lost, the history is asked for again, so
- * that what happened meanwhile is there too.
+ * entry that comes both live and with the history is there once. After compacted entries comes what the state is now. The history is asked for again
+ * after the connection has been lost, so that what happened meanwhile is there too, and when the object goes offline or comes back, since only F1
+ * knows whether something is unknown then.
  */
 export function followHistory(host: HistoryHost, address: string, request: HistoryRequest): Subscription<History | undefined> {
   const asked = sentRequest(request);
   const live = host.subscribe(address);
+  const online = host.subscribe(`${parseAddress(address).id}:online`);
   const listeners: ((history: History | undefined) => void)[] = [];
   const answered = Promise.withResolvers<void>();
   answered.promise.catch(() => {});
@@ -56,12 +58,12 @@ export function followHistory(host: HistoryHost, address: string, request: Histo
 
   /**
    * What the state is now, if the last entry is compacted, since that says what it was on average, and not what holds from then on. An
-   * event has no value.
+   * event has no value, and of an object that is offline nothing is known.
    */
   function stateAfter(entries: readonly HistoryEntry[]): HistoryEntry[] {
     const last = entries.at(-1);
     const value = (live.data as { value?: unknown } | undefined)?.value;
-    if (last === undefined || !("known" in last) || value === undefined) return [];
+    if (last === undefined || !("known" in last) || value === undefined || online.data !== true) return [];
     return [{ ts: last.until, value }];
   }
 
@@ -95,6 +97,18 @@ export function followHistory(host: HistoryHost, address: string, request: Histo
     add(value === undefined ? { ts: ts ?? Date.now(), missing: true } : { ts: ts ?? Date.now(), value });
   });
   live.onEvent(({ ts, data }: OutputEvent) => add({ ts, value: data ?? null }));
+  let isOnlineKnown = false;
+  online.ready.then(
+    () => (isOnlineKnown = true),
+    () => {},
+  );
+  online.onChange((isOnline) => {
+    if (!isOnlineKnown) return;
+    if (data?.recording !== "off") return ask();
+    // F1 has nothing of it, so what has been seen here is all there is.
+    const { value } = (live.data ?? {}) as { value?: unknown };
+    if (value !== undefined) add(isOnline === true ? { ts: Date.now(), value } : { ts: Date.now(), missing: true });
+  });
   let wasConnected = true;
   const removeListener = host.addConnectionListener((state) => {
     if (state === "connected" && !wasConnected) ask();
@@ -117,6 +131,7 @@ export function followHistory(host: HistoryHost, address: string, request: Histo
       isCancelled = true;
       removeListener();
       live.cancel();
+      online.cancel();
       answered.resolve();
     },
   };

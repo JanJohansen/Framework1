@@ -27,6 +27,8 @@ interface Owned {
   running: Map<string, (() => void) | undefined>;
   /** The latest value and timestamp of each on-demand state, also when nobody needs it. */
   onDemand: Map<string, PlainRecord>;
+  /** When each value without a time from the author was sent, by the clock of F1. */
+  sentAt: Map<string, number>;
 }
 
 /**
@@ -65,10 +67,12 @@ export interface OwnedObjects {
   /** The hub is gone, and needs nothing until it asks again. What the author sends from now on is kept. */
   contactLost(): void;
   /**
-   * The hub is back, and has forgotten everything. Returns what announces all objects again, with what has happened to them meanwhile. `serverTime` is
-   * what its clock shows.
+   * The hub is back, and has forgotten everything. Returns what announces all objects again, with what has happened to them meanwhile. If the contact is
+   * lost before `contactConfirmed`, all of it is returned again the next time.
    */
-  contactBack(serverTime: number): ClientMessage[];
+  contactBack(): ClientMessage[];
+  /** The hub has got what `contactBack` returned. Returns what is left to send. */
+  contactConfirmed(): ClientMessage[];
   /** There will be no more contact. */
   stopAll(): void;
 }
@@ -86,10 +90,11 @@ export interface Described {
   definition?: ObjectDefinition | null;
 }
 
-export function createOwnedObjects(sendErrors: (id: string, data: object) => void): OwnedObjects {
+/** `now` is what the clock of the hub shows. */
+export function createOwnedObjects(sendErrors: (id: string, data: object) => void, now: () => number): OwnedObjects {
   const objects = new Map<string, Owned>();
   const removals = new Set<string>();
-  const unsent = createUnsent();
+  const unsent = createUnsent(now);
 
   /** All objects as they are now, by ID, to be announced again. The hub has not asked for anything yet. */
   function all(): [id: string, object: PlainRecord][] {
@@ -97,6 +102,26 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
       const object = withoutInputValues(withoutOnDemandValues(owned.latest));
       return [id, withProblems(owned, object, owned.inputs.problems().length > 0)];
     });
+  }
+
+  /** The object with the time of each value, also of those that the author gave none. */
+  function withTimes(object: PlainRecord, { sentAt }: Owned): PlainRecord {
+    if (!isRecord(object.outputs)) return object;
+    const outputs = Object.entries(object.outputs).map(([name, output]) => {
+      const isWithoutTime = isRecord(output) && output.value !== undefined && output.ts === undefined && sentAt.has(name);
+      return [name, isWithoutTime ? { ...output, ts: sentAt.get(name) } : output];
+    });
+    return { ...object, outputs: Object.fromEntries(outputs) };
+  }
+
+  /** Notes when the values that the author gives without a time are sent. `previous` is left out when they are sent also if they are the same. */
+  function noteTimes({ sentAt }: Owned, outputs: PlainRecord, previous?: Owned) {
+    for (const [name, output] of Object.entries(outputs)) {
+      if (!isRecord(output) || output.value === undefined || output.ts !== undefined) continue;
+      const earlier = previous?.sentAt.get(name);
+      const isSame = earlier !== undefined && isSameData(output.value, readPath(previous!.latest, ["outputs", name, "value"]));
+      sentAt.set(name, isSame ? earlier : now());
+    }
   }
 
   function stopAll() {
@@ -176,13 +201,15 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
         needed: previous?.needed ?? new Set(),
         running: new Map(),
         onDemand: new Map(),
+        sentAt: new Map(),
       };
+      noteTimes(owned, namesIn(object, "outputs"), previous);
       describeInputs(owned);
       if (previous) forgetProblems(owned, previous.latest);
       objects.set(id, owned);
       removals.delete(id);
       if (previous && unsent.hasObject(id)) keepValues(id, owned, previous.latest, Object.keys(namesIn(object, "outputs")));
-      else if (!unsent.hasObject(id)) unsent.addObject(id, withoutInputValues(withoutOnDemandValues(owned.latest)));
+      else if (!unsent.hasObject(id)) unsent.addObject(id, withTimes(withoutInputValues(withoutOnDemandValues(owned.latest)), owned));
       return withProblems(owned, holdBack(owned, object), owned.inputs.problems().length > 0);
     },
     carryOut(id, inputs) {
@@ -221,6 +248,7 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
       requireFunctions(id, { inputs: namesIn(changes, "inputs"), calls: namesIn(changes, "calls") }, owned);
       const previous = owned.latest;
       owned.latest = withChanges(previous, changes);
+      noteTimes(owned, namesIn(changes, "outputs"));
       if (type) owned.described = { ...owned.described, type };
       if (definition !== undefined) {
         owned.described = { ...owned.described, definition: applyPatch(owned.described.definition, definition) as ObjectDefinition | undefined };
@@ -247,10 +275,11 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
     },
     contactLost() {
       const needed = [...objects].flatMap(([id, owned]) => [...owned.needed].map((output) => addressOfOutput(id, output)));
-      unsent.begin(all(), needed);
+      unsent.begin(all().map(([id, object]) => [id, withTimes(object, objects.get(id)!)]), needed);
       stopAll();
     },
-    contactBack: (serverTime) => unsent.finish(all(), serverTime),
+    contactBack: () => unsent.messages(all()),
+    contactConfirmed: unsent.done,
     start(address) {
       const { id, path } = parseAddress(address);
       const owned = objects.get(id);

@@ -42,4 +42,4 @@ export {
   weather,
 } from "./shared-types.ts";
 export type { Subscription } from "./subscriptions.ts";
-export { describedConfig, F1Error, problemWithValue, type ConfigDefinition, type CompactedEntry, type ErrorCode, type History, type HistoryEntry, type InputState, type LiveObject, type ObjectPatch, type OutputState } from "@f1/protocol";
+export { addressOfOutput, describedConfig, F1Error, problemWithValue, type ConfigDefinition, type CompactedEntry, type ErrorCode, type History, type HistoryEntry, type InputState, type LiveObject, type ObjectPatch, type OutputState } from "@f1/protocol";

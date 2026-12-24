@@ -89,6 +89,21 @@ Each entity of a device that has a state gives its ports. Those of the main enti
 - **Whether a button is held down right now** is an output beside it, "Button 1 is held down", when Home Assistant knows. Matter has it as "Current switch position", which is 0 or 1, and Home Assistant keeps it among what is for finding faults. For older remotes, it is disabled in Home Assistant, and F1 can only see it when it is enabled there.
 - **The choices of all entities have a name** that can be read, since many integrations give them as words in code: "Max plus" for `max_plus`.
 
+### What is recorded
+
+The plugin [suggests](core-db.md#choosing-what-is-recorded) how each output is recorded, so the home has a history without anybody choosing it. An administrator can choose otherwise.
+
+| Output | Suggested policy |
+| --- | --- |
+| A number | `measurement` |
+| True or false, and a choice | `on-off` |
+| An event | `log` |
+| A text, a colour, a date, a time or a moment | None |
+| A setting (`config`), and what is for finding faults (`diagnostic`) | None, except for a battery |
+
+- **The main entity is recorded by the shared types,** which suggest the same for `on`, `brightness` and `colorTemperature`.
+- **The owner's home records 381 of its 916 outputs,** which is about 480,000 entries and 11 MB a day. Nearly all of them come from 11 Shelly devices, whose power, voltage and current change every few seconds. The others change about 5,000 times a day together. An administrator who wants a smaller file turns those off, or lowers `everyEntry` of `policy/measurement`.
+
 ### Entities without a device
 
 They get no object and no port. The owner decided this on 2026-12-24. Most of them are automations, scripts, the sun, the weather and groups.

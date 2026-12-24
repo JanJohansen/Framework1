@@ -67,7 +67,7 @@ The separate thread was busy for about a fifth of the time. An entry takes 31 by
 
 ## Compacting while saving
 
-Measured on 2026-12-24 with a prototype, on the same computer. SQLite was in a file of its own and on a thread of its own, with 1,000 ports and 5 million entries from 40 days. It got 1,000 new entries a second meanwhile, which is several hundred times as many as the home of the owner makes.
+Measured on 2026-12-24 with a prototype, on the same computer. SQLite was in a file of its own and on a thread of its own, with 1,000 ports and 5 million entries from 40 days. It got 1,000 new entries a second meanwhile, which is about 180 times as many as the home of the owner makes.
 
 | | Median | Slowest |
 | --- | --- | --- |
@@ -82,6 +82,21 @@ Measured on 2026-12-24 with a prototype, on the same computer. SQLite was in a f
 - An entry took 27 bytes.
 - The file does not become smaller, but the space is used again. Giving 4 MB back to the disk took 7 ms.
 - A port with ten changes a second makes 26 million entries in 30 days. Reading them all takes seconds, so such a port should have a policy with a shorter age.
+
+## A port that changes every two seconds
+
+The power, voltage and current of the owner's Shelly devices change this often, which is about 40,000 entries a day for each. Measured on 2026-12-24 with the finished storage, three such ports and 32 days, 3.8 million entries in all. Each answer has at most 500 entries.
+
+| Reading of one port | Time |
+| --- | --- |
+| An hour | 2 to 5 ms |
+| A day | 26 to 29 ms |
+| A week | 135 to 149 ms |
+| 30 days, 1.2 million entries | 590 to 610 ms |
+
+- This is on the thread of history. Live updates do not wait for it, but other questions about history do.
+- An entry took 24 bytes. The owner's home, with about 480,000 entries a day, therefore needs about 11 MB a day, and 340 MB for the 30 days in which every entry is kept.
+- If reading a month becomes too slow, hourly entries could be made at once and kept beside the others. Nothing needs it now.
 
 ## What was not measured
 

@@ -58,7 +58,7 @@ test("the state of an entity is a port of its device, with the value type that f
   for (const [entityId, , , valueType, value] of rows) {
     const { definition, outputs } = await running.readPorts(entityId);
     const name = portName(entityId);
-    expect({ entityId, definition: definition?.outputs?.[name], state: outputs[name], error: outputs.error?.value }).toEqual({
+    expect({ entityId, definition: { ...definition?.outputs?.[name], recording: undefined }, state: outputs[name], error: outputs.error?.value }).toEqual({
       entityId,
       definition: { portType: "state", valueType: valueType as string, name: expect.any(String), description: expect.any(String) },
       state: { value, ts: changed * 1000 },

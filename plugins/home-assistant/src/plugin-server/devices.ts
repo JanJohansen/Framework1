@@ -8,6 +8,7 @@ import { replacingPatch, type PlainRecord } from "./patches.ts";
 import { namesOfPorts, ownNameOf } from "./port-names.ts";
 import { knownTextOf } from "./known-texts.ts";
 import { notExplained } from "./reading-texts.ts";
+import { suggestedRecording } from "./recording.ts";
 import { domainOf, nameOfDevice, type DeviceEntry, type EntityEntry, type Registry, type Tags } from "./registry.ts";
 
 /**
@@ -58,6 +59,7 @@ interface EntityOnDevice {
   tellsType: boolean;
   /** Whether it is the one entity that the device is for, so that its ports have the names of the shared types. */
   isMain: boolean;
+  category: EntityEntry["entity_category"];
   /** Whether it only says that a button is held down, which Home Assistant has as a position. */
   isHeldDown: boolean;
   /** What its most important port is, where more is known than its state tells. */
@@ -150,7 +152,7 @@ export function createDevices(f1: Client): Devices {
           const isMain = main.has(entity.entity_id);
           // The ports of the main entity have names that say what they are, and not which entity they belong to.
           const ownName = isMain ? undefined : ownNameOf(entity, registry.devices.get(deviceId)!);
-          return [entity.entity_id, { deviceId, place, ownName, tellsType: tellsTypeOfDevice(entity), isMain, isHeldDown: heldDown.has(entity.entity_id), texts: textsOf(entity) }];
+          return [entity.entity_id, { deviceId, place, ownName, tellsType: tellsTypeOfDevice(entity), isMain, category: entity.entity_category, isHeldDown: heldDown.has(entity.entity_id), texts: textsOf(entity) }];
         }),
       );
 
@@ -236,6 +238,11 @@ function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: st
         { ...described, name: names.get(port), ...(text !== undefined && port === entityPorts.mainPort && { description: text }) },
       ]);
       Object.assign(definition[part], Object.fromEntries(named));
+    }
+    for (const port of Object.keys(entityPorts.definition.outputs)) {
+      const described = definition.outputs[port];
+      const recording = described && entity && suggestedRecording(described, entityPorts, entity.category);
+      if (recording !== undefined) definition.outputs[port] = { ...described!, recording };
     }
     Object.assign(inputs, entityPorts.inputs);
     Object.assign(onInput, entityPorts.onInput);

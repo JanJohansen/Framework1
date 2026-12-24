@@ -20,6 +20,8 @@ export interface PortDefinition {
   /** What it is called by itself, such as "Brightness". The device puts the name of the entity to it. */
   name: string;
   description: string;
+  /** The policy that is suggested for recording it. The device adds it to its outputs. */
+  recording?: string;
 }
 
 /** Something that the device can be asked to do. None of them has arguments. */
@@ -53,6 +55,8 @@ export interface PortsOfEntity {
   outputs: Record<string, { value?: unknown; ts: number }>;
   /** The latest of each event. An event that has a later time than the one before it has just happened, or happened while there was no contact. */
   events: Record<string, LastEvent>;
+  /** Whether it is about a battery: its level, or whether it is low. */
+  isBattery: boolean;
   /** What is wrong with the entity, if anything. */
   problem?: string;
   /** Whether Home Assistant can reach the entity now. A device is available when one of its entities is. */
@@ -93,7 +97,7 @@ export function portName(entityId: string, part?: string): string {
 }
 
 /** The part of the ports that comes from the state, before anything is kept from earlier. */
-interface Description extends Pick<PortsOfEntity, "mainPort" | "types" | "sharedNames" | "definition" | "onInput" | "onCall"> {
+interface Description extends Pick<PortsOfEntity, "mainPort" | "types" | "sharedNames" | "definition" | "isBattery" | "onInput" | "onCall"> {
   values: Record<string, unknown>;
   events: PortsOfEntity["events"];
   problem?: string;
@@ -106,7 +110,7 @@ interface Description extends Pick<PortsOfEntity, "mainPort" | "types" | "shared
 function show(entityId: string, { state, trouble }: KnownAboutEntity, callService: CallService, previous?: PortsOfEntity): PortsOfEntity {
   const isUnavailable = state.state === "unavailable";
   const described = isUnavailable && previous ? undefined : describe(entityId, state, callService);
-  const { mainPort, types, sharedNames, definition, onInput, onCall } = described ?? previous!;
+  const { mainPort, types, sharedNames, definition, isBattery, onInput, onCall } = described ?? previous!;
   const problem = trouble ?? (isUnavailable ? noContact : described?.problem);
   // Home Assistant would answer that all is well to a request for a lamp it cannot reach, and do nothing.
   const canBeUsed = trouble === undefined && !isUnavailable;
@@ -117,6 +121,7 @@ function show(entityId: string, { state, trouble }: KnownAboutEntity, callServic
     types,
     sharedNames,
     definition,
+    isBattery,
     inputs: usable(onInput),
     calls: usable(onCall),
     onInput,
@@ -137,6 +142,7 @@ function describe(entityId: string, state: EntityState, callService: CallService
     types: typesOfEntity(entityId, state, parts),
     sharedNames: Object.fromEntries(parts.flatMap(({ part }) => (part === undefined ? [] : [[portName(entityId, part), part]]))),
     definition: { inputs: {}, outputs: {}, calls: {} },
+    isBattery: state.attributes.device_class === "battery",
     onInput: {},
     onCall: {},
     values: {},

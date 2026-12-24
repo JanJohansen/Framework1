@@ -45,6 +45,8 @@ test("full power uses as much as the configuration allows", async () => {
   await browser.patch("demo/heat-pump", { config: { maximumPower: 1500 } });
   expect(await browser.call("demo/heat-pump:calls.boost", { minutes: 5 })).toBe("Full power for 5 minutes");
   await untilIs("demo/heat-pump:outputs.power.value", 1500);
+  await browser.patch("demo/heat-pump", { inputs: { mode: { value: "cool" } } });
+  await untilIs("demo/heat-pump:outputs.error.value", ["mode: The mode cannot be changed until it is no longer at full power"]);
 });
 
 test("a day has been made up the first time, and only then", async () => {

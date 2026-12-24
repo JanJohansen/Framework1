@@ -192,6 +192,29 @@ export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb 
     return held;
   }
 
+  /**
+   * Hides what has been set in a field that a description now marks as secret, after `changes` to the object or the type with this ID. Until then, it
+   * was an ordinary text that everybody could read.
+   */
+  function withSecretsHidden(id: string, changes: ObjectChange[]): ObjectChange[] {
+    const data = changes.find((change) => change.id === id)?.data;
+    if (!data || !(Object.hasOwn(data, "type") || Object.hasOwn(data, "definition"))) return changes;
+    const described = isTypeId(id) ? [...configs.keys()].filter((other) => objects.get(other)?.type.some((type) => `type/${type}` === id)) : [id];
+    return [...changes, ...described.flatMap(hideSecrets)];
+  }
+
+  function hideSecrets(id: string): ObjectChange[] {
+    const stored = configs.get(id);
+    const object = objects.get(id);
+    if (!stored || !object) return [];
+    const secrets = [...new Set([...stored.secrets, ...secretNamesOf(describedConfig(object, findType))])];
+    if (secrets.length === stored.secrets.length) return [];
+    const kept = { ...stored, secrets };
+    configs.set(id, kept);
+    saved.configs.save(id, kept);
+    return store(id, { config: replacingPatch(object.config, shownConfig(kept.values, new Set(secrets))) as PlainRecord });
+  }
+
   /** Saves what an administrator has decided about an object, and shows it on the object. `null` in the data takes something away. */
   function decide<Part extends keyof typeof decided>(part: Part, table: KeptParts<any>, id: string, data: PlainRecord): ObjectChange[] {
     const merged = applyPatch(decided[part].get(id) ?? {}, data) as PlainRecord;
@@ -286,7 +309,7 @@ export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb 
         const parts = readTypeObject(id, data, from, objects.get(id));
         sentTypes.add(id);
         const type = applyPatch(emptyObject(id, frameworkName), parts) as PlainRecord;
-        return store(id, replacingPatch(objects.get(id), { ...type, ...heldParts(objects.get(id)) }) as PlainRecord);
+        return withSecretsHidden(id, store(id, replacingPatch(objects.get(id), { ...type, ...heldParts(objects.get(id)) }) as PlainRecord));
       }
       requireOwner(id, from);
       const parts = readOwnerParts(id, data);
@@ -295,7 +318,7 @@ export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb 
       const announced = applyPatch(emptyObject(id, from), withCheckedDefinition(id, parts)) as PlainRecord;
       if (isRecord(announced.outputs)) announced.outputs = withKnownTimestamps(current?.outputs ?? {}, announced.outputs);
       if (isRecord(announced.inputs)) announced.inputs = withKnownInputs(current?.inputs ?? {}, announced.inputs, Date.now());
-      return store(id, replacingPatch(current, { ...announced, ...heldParts(current) }) as PlainRecord);
+      return withSecretsHidden(id, store(id, replacingPatch(current, { ...announced, ...heldParts(current) }) as PlainRecord));
     },
 
     async patch({ id, data, from }) {
@@ -306,7 +329,7 @@ export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb 
       if (data === null) return store(id, null);
       const parts = withCheckedDefinition(id, readOwnerParts(id, data), objects.get(id));
       if (isRecord(parts.inputs)) parts.inputs = withInputTimestamps(parts.inputs, Date.now());
-      return store(id, parts);
+      return withSecretsHidden(id, store(id, parts));
     },
 
     async request({ id, data }) {

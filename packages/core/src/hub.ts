@@ -370,11 +370,12 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
           await passOn(client, message.address, message.data);
           return null;
         }
+        const hadConfig = message.op === "patch" && (await coreDb.configForOwner(message.address)) !== undefined;
         const changes = await coreDb[message.op]({ id: message.address, data: withPluginProblems(client, message.address, message.data), from: client });
         if (message.op === "set" && ownerOf(message.address) === client) await becomeOwner(socket, client, message.address);
         await applied(message.address, changes);
         const isDescribedAgain = message.op === "set" || (isRecord(message.data) && (Object.hasOwn(message.data, "type") || Object.hasOwn(message.data, "definition")));
-        if (isDescribedAgain && ownerOf(message.address) === client) await tellConfig(message.address, client);
+        if (isDescribedAgain && ownerOf(message.address) === client) await tellConfig(message.address, client, hadConfig);
         return null;
       }
       case "emit":
@@ -489,19 +490,23 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
   async function changeByAdministrator(client: string, id: string, data: PlainRecord) {
     if (!(await clients.isAdministrator(client))) throw new F1Error("not-allowed", `Only an administrator can change the configuration, the user tags or the recording of "${id}"`);
     if ((await coreDb.get(id)) === undefined) throw new F1Error("not-found", `"${id}" does not exist`);
-    if (Object.hasOwn(data, "config")) await applied(id, await coreDb.configure({ id, data: data.config }));
+    if (Object.hasOwn(data, "config")) {
+      await applied(id, await coreDb.configure({ id, data: data.config }));
+      // Before the rest, which can be refused.
+      await tellConfig(id, client, true);
+    }
     if (Object.hasOwn(data, "userTags")) await applied(id, await coreDb.tagAsUser({ id, data: data.userTags }));
     if (Object.hasOwn(data, "recording")) await applied(id, await coreDb.chooseRecording({ id, data: data.recording }));
-    if (Object.hasOwn(data, "config")) await tellConfig(id, client);
   }
 
   /**
    * Gives the owner the configuration of its object, with the defaults and the real value of secret texts. It is always the whole of it, so that an
-   * owner needs neither the definitions nor what it was told before. `from` is who caused it. Nothing is sent for an object that has none.
+   * owner needs neither the definitions nor what it was told before. `from` is who caused it. Nothing is sent for an object that has none, unless it `hadOne`: then
+   * the owner is told that it is empty now.
    */
-  async function tellConfig(id: string, from: string) {
+  async function tellConfig(id: string, from: string, hadOne: boolean) {
     const owner = ownerRequests.ownerOf(id);
-    const config = owner && (await coreDb.configForOwner(id));
+    const config = owner && ((await coreDb.configForOwner(id)) ?? (hadOne ? {} : undefined));
     if (config) send(owner, { op: "patch", address: id, data: { config }, from });
   }
 

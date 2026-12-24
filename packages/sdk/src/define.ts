@@ -172,7 +172,7 @@ export type CallDefinitions = { readonly [name: string]: CallDefinition };
 /** Something that an administrator can set on an object, such as how long a lamp takes to fade. */
 export interface ConfigFieldDefinition {
   readonly valueType: ValueTypeReference;
-  /** Used as long as nobody has set the field. */
+  /** Used as long as nobody has set the field. A secret one cannot have it, since everybody can read a description. */
   readonly default?: unknown;
   /** What people call it. Without it, the Explorer makes a name from the name of the field. */
   readonly name?: string;
@@ -201,7 +201,7 @@ export type TypeReference = TypeDefinition | string;
 
 /** What a definition must also be, so that the default of each configuration field fits its value type. */
 export type FittingDefaults<Defined> = Defined extends { readonly config: infer Fields }
-  ? { readonly config: { readonly [Name in keyof Fields]: Fields[Name] extends { readonly valueType: infer Type } ? { readonly default?: ValueOf<Type> } : unknown } }
+  ? { readonly config: { readonly [Name in keyof Fields]: Fields[Name] extends { readonly secret: true } ? { readonly default?: never } : Fields[Name] extends { readonly valueType: infer Type } ? { readonly default?: ValueOf<Type> } : unknown } }
   : unknown;
 
 /**

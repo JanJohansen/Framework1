@@ -1,4 +1,4 @@
-import { climate, device, pushButton, switchable, type Client } from "@f1/sdk";
+import { climate, device, F1Error, pushButton, switchable, type Client } from "@f1/sdk";
 import { doorbell, heatPump } from "../types/index.ts";
 import { heatPumpAfter, isRunning, outdoorAt, powerOf, type HeatPumpSettings, type HeatPumpState } from "./heat-pump.ts";
 
@@ -33,9 +33,12 @@ export async function startDemo(f1: Client, { step = 10_000, ring = 3000 }: Part
   };
 }
 
-/** An object that has never been there has no history, which is not an error here. */
+/** An object that has never been there has no history. After any other error, nobody knows, and a day must not be made up on top of a real one. */
 async function hasHistory(f1: Client, address: string): Promise<boolean> {
-  const history = await f1.get(address, { history: { from: Date.now() - day } }).catch(() => undefined);
+  const history = await f1.get(address, { history: { from: Date.now() - day } }).catch((error) => {
+    if (error instanceof F1Error && error.code === "not-found") return undefined;
+    throw error;
+  });
   return (history?.entries.length ?? 0) > 0;
 }
 
@@ -65,7 +68,11 @@ async function startHeatPump(f1: Client, step: number): Promise<() => void> {
     onInput: {
       on: (on) => change({ on }),
       target: (target) => change({ target }),
-      mode: (mode) => change({ mode }),
+      mode(mode) {
+        // Whoever has asked sees the text next to the input.
+        if (Date.now() < (state.boostUntil ?? 0)) throw new Error("The mode cannot be changed until it is no longer at full power");
+        change({ mode });
+      },
     },
     onCall: {
       boost({ minutes }) {

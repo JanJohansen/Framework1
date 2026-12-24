@@ -44,6 +44,13 @@ test("its other look is a panel with the controls of F1", async () => {
   await page.waitFor(".panel", "21° wanted");
 });
 
+test("a value that is refused does not stay in the control, and the reason is shown", async () => {
+  // It is still at full power.
+  await page.choose(".panel select", "Cooling");
+  await page.waitFor(".panel [role=alert]", "until it is no longer at full power");
+  await page.waitUntil("the mode is as before", `document.querySelector(".panel select").selectedOptions[0].textContent === "Heating"`);
+});
+
 test("the generic look has everything", async () => {
   await page.choose(".look select", "Generic");
   await page.waitFor("[aria-label=Outputs]", "Service code");

@@ -1,4 +1,4 @@
-import { connect, type Client, type EnterAdministratorCode } from "@f1/sdk";
+import { connect, F1Error, type Client, type EnterAdministratorCode } from "@f1/sdk";
 import * as sdk from "@f1/sdk/vue";
 import { createApp, type App } from "vue";
 import MainPage from "./App.vue";
@@ -49,15 +49,27 @@ function showPlugins(f1: Client) {
   show(app);
 }
 
-try {
-  const f1 = await connect({ onWaiting: showWaitingScreen });
-  showPlugins(f1);
-  f1.onConnection((state) => {
-    if (state === "connected" && isWaiting) showPlugins(f1);
-  });
-} catch (error) {
-  shown?.unmount();
-  const reason = document.createElement("p");
-  reason.textContent = `Framework1 cannot be used right now. ${error instanceof Error ? error.message : error}`;
-  place.replaceChildren(reason);
+/** In milliseconds. */
+const pauseBetweenAttempts = 2000;
+
+/** Connects, and shows the page or why it cannot be shown. */
+async function start() {
+  try {
+    const f1 = await connect({ onWaiting: showWaitingScreen });
+    showPlugins(f1);
+    f1.onConnection((state) => {
+      if (state === "connected" && isWaiting) showPlugins(f1);
+    });
+  } catch (error) {
+    shown?.unmount();
+    shown = undefined;
+    // Once it has been let in, the SDK connects again by itself. Until then, the page has to, such as when F1 is restarted while a browser waits.
+    const canTryAgain = error instanceof F1Error && error.code === "offline";
+    const reason = document.createElement("p");
+    reason.textContent = `Framework1 cannot be used right now. ${error instanceof Error ? error.message : error}${canTryAgain ? ". Trying again." : ""}`;
+    place.replaceChildren(reason);
+    if (canTryAgain) setTimeout(start, pauseBetweenAttempts);
+  }
 }
+
+await start();

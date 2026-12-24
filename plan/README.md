@@ -10,7 +10,7 @@ In the suggested order. Everything that is put off until later is added here at 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | [5.4 Object UI from plugins](5.4-object-ui-from-plugins/spec.md). It also decides how plugins share the controls of the Explorer. | Nothing. The owner has answered everything about it, and the assistant builds it alone |
+| 1 | The owner tries [5.4](5.4-object-ui-from-plugins/spec.md) with `bun start --demo`, [5.5](5.5-the-look-of-the-ui/spec.md) from ticket 08 and [5.6](5.6-history/spec.md). What the owner says about them becomes tickets | The owner |
 | 2 | A review of the code of 5.2, 5.3 and 4.3 against their specs and our rules. It was built quickly, by a smaller model and without the review that [How we work](../docs/how-we-work.md#building-a-part) asks for. The checklists of tickets 02 and 03 of 4.3 are not ticked either, and some lines in tickets of 5.2 and 5.3 are open, such as an owner's refusal that is not shown beside its input | 1. The owner agreed on 2026-12-24 that the assistant does it, and the small things below, if there is time |
 | 3 | "Type" instead of "kind" everywhere, in code, protocol and documents, as the [glossary](../GLOSSARY.md) says. Left: the output `kind` of a client in the protocol with its tests, `ClientKind`, `outbox.ts`, `own-calls.ts` and `own-on-demand.ts` in the core, `KindsOfLight` in the Home Assistant plugin, and the documents. In the Explorer, `PortType` now means input, output or call, while the glossary uses "port type" for state, event, call and stream, so it needs another name | The owner says when |
 | 4 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | A design discussion |
@@ -42,7 +42,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | **5. The page** | [5.1 Main frame and admin plugin](5.1-main-frame-and-admin/spec.md) | Done |
 | | [5.2 The Explorer](5.2-explorer/spec.md): everything that exists, and how it is connected | Done |
 | | [5.3 The property editor](5.3-property-editor/spec.md): configuration, tags, inputs and calls | Done |
-| | [5.4 Object UI from plugins](5.4-object-ui-from-plugins/spec.md): a plugin decides how its own objects look | Started |
+| | [5.4 Object UI from plugins](5.4-object-ui-from-plugins/spec.md): a plugin decides how its own objects look | Done. The owner has not seen it yet |
 | | [5.5 The look of the UI](5.5-the-look-of-the-ui/spec.md). It comes before 5.4 | Done. The owner has not seen tickets 08 to 13 yet |
 | | [5.6 History](5.6-history/spec.md): what is recorded, and seeing it on each output. It comes before 5.4 | Done. The owner has not seen it yet |
 | **6. Flows** | First the flow engine, then the flow editor with the generic node look and property editor | Not started |

@@ -83,3 +83,11 @@ test("a disabled browser can be let in with an administrator code, which is aske
   await page.waitFor("body", "Explorer");
   administrator.close();
 });
+
+test("a page that cannot connect says so and tries again by itself, also while it waits for approval", async () => {
+  const page = await home.openPage();
+  await page.waitFor("h1", "Waiting for approval");
+  await home.restart(() => page.waitFor("body", "Framework1 cannot be used right now"));
+  await page.waitFor("h1", "Waiting for approval");
+  page.problems.splice(0);
+});

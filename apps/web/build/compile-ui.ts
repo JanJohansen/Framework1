@@ -125,13 +125,22 @@ export async function packageFolderOf(file: string): Promise<string> {
 }
 
 /**
- * The folders of the packages that a plugin depends on and that are developed on this computer, such as the SDK of another plugin. They are linked, as a
- * workspace does it, and can change without a new version.
+ * The folders of the packages that a plugin depends on, directly or through another of them, and that are developed on this computer, such as the SDK of
+ * another plugin. They are linked, as a workspace does it, and can change without a new version.
  */
 async function linkedPackages(pluginFolder: string): Promise<string[]> {
-  const { dependencies = {} } = (await Bun.file(`${pluginFolder}/package.json`).json()) as { dependencies?: Record<string, string> };
-  const found = await Promise.all(Object.keys(dependencies).sort().map((name) => installedFolder(name, pluginFolder)));
-  return found.filter((folder) => folder !== undefined && !folder.split(/[\\/]/).includes("node_modules")) as string[];
+  const found = new Set<string>();
+  async function follow(folder: string) {
+    const { dependencies = {} } = (await Bun.file(`${folder}/package.json`).json()) as { dependencies?: Record<string, string> };
+    for (const name of Object.keys(dependencies)) {
+      const linked = await installedFolder(name, folder);
+      if (linked === undefined || found.has(linked) || linked.split(/[\\/]/).includes("node_modules")) continue;
+      found.add(linked);
+      await follow(linked);
+    }
+  }
+  await follow(pluginFolder);
+  return [...found].sort();
 }
 
 /** Where a package really is, looked for as an import does it. */

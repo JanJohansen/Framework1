@@ -3,6 +3,7 @@
  * The place on the page of something from a plugin, given as its content. It can be inside something of another plugin. The styles of the plugin count only here, and not in
  * the parts that the page puts around the slots of a template, which it marks with `data-frame`. If it fails, the place says so, and the rest
  * of the page goes on. What Vue could still draw stays below the text, since a click that fails does not have to spoil the rest.
+ * A component of the plugin can wait for something before it is drawn, with `await` in its `setup`. The place is empty until then.
  * The slot `failed` is for a place that is too small for a text, and is then shown instead of the content. It gets the text as `problem`.
  */
 import { computed, onErrorCaptured, shallowRef } from "vue";
@@ -18,7 +19,11 @@ const { plugin, title, problem } = defineProps<{
   problem?: string;
 }>();
 
-const emit = defineEmits<{ problem: [text: string] }>();
+const emit = defineEmits<{
+  problem: [text: string];
+  /** All of it is there, also what had to wait. */
+  drawn: [];
+}>();
 providePluginName(plugin);
 
 const thrown = shallowRef<string>();
@@ -40,7 +45,7 @@ onErrorCaptured((error) => {
       <strong>{{ title }} does not work as it should</strong>
       <p>{{ text }}</p>
     </div>
-    <div class="place" data-frame :data-plugin="plugin"><slot /></div>
+    <div class="place" data-frame :data-plugin="plugin"><Suspense @resolve="emit('drawn')"><slot /></Suspense></div>
   </template>
 </template>
 

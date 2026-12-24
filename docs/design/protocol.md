@@ -112,7 +112,7 @@ Every client must be approved by a user before it can do anything, from the firs
 - **Only an administrator can approve others**, and only while it is not disabled itself. Otherwise a small approved sensor could let in new clients.
 - **The first administrator** is made with a command on the computer where F1 runs. It prints a code that is entered in the waiting browser, works once and expires after 10 minutes. The command is `bun run administrator-code`. The same command is the way back in if the only administrator is lost or the admin plugin does not work.
 - **The administrator code is sent in a second `hello`** on the connection that waits, in `adminCode`. The answer is `welcome`, or an `error` with `not-allowed`, and the client then still waits. A code is worthless after 10 wrong attempts, from whatever client, so that it cannot be found by trying. Somebody on the home network can therefore spoil a code, but not get in.
-- **A client that waits is not saved.** If it disconnects, it is forgotten and its name is free. All connections with the same name and secret wait together and are approved together.
+- **A client that waits is not saved.** If it disconnects, it is forgotten and its name is free. All connections with the same name and secret wait together and are approved together. The page of F1 connects again by itself when the contact is lost while it waits, for example because F1 was restarted.
 - **The name of an installed plugin is reserved for it**, also while the plugin is not running.
 - **A client cannot have a name that F1 uses for its own objects:** `f1`, `type`, `value-type`, `client`, `plugin`, `policy` and `IDX`.
 - An approved client may do everything else, except act as the owner of someone else's objects. Finer permissions come later.
@@ -235,9 +235,9 @@ If the owner is not there, the sender gets an error. The value is not saved for 
 { "op": "patch", "address": "hue/lamp-3", "data": { "config": { "transition": 2, "token": "abc" } }, "from": "browser-7f3a" }
 ```
 
-- **The owner gets it when it has announced the object**, when it has changed the types or the definition, and after each change. Nothing is sent for an object that has no configuration.
+- **The owner gets it when it has announced the object**, when it has changed the types or the definition, and after each change. Nothing is sent for an object that has no configuration, but an empty one is when the last of it has been removed.
 - **It is always the whole configuration**, with the defaults filled in. A small device therefore needs neither the definitions nor what it was told before.
-- **Only the owner gets the text of a secret field.** Everybody else sees `{ "set": true }`, and so does the owner when it reads its object.
+- **Only the owner gets the text of a secret field.** Everybody else sees `{ "set": true }`, and so does the owner when it reads its object. What was set before the field was described as secret is hidden from then on. A secret field cannot have a default, since everybody can read a description.
 
 **Calling.** The hub passes the call on with a number of its own, and returns the result. It sets no time limit of its own, because some calls take long. If the owner disappears, the caller gets `result-unknown`. A call is never repeated automatically, because that could open a door twice.
 

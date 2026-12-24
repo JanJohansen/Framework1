@@ -206,6 +206,7 @@ function readConfigFields(fields: unknown, refuse: Refuse): Record<string, Confi
       if (problem) throw refuse(`${what}: ${problem}`);
       if (secret !== undefined && typeof secret !== "boolean") throw refuse(`"secret" of ${what} must be true or false`);
       if (secret === true && typeNameOf(valueType) !== "string@1") throw refuse(`${what}: only a text can be secret`);
+      if (secret === true && fallback !== undefined) throw refuse(`${what} cannot have a default, since it is secret and everybody can read a description`);
       if (fallback !== undefined) {
         const wrongDefault = problemWithValue(valueType as ValueType, fallback);
         if (wrongDefault) throw refuse(`the default of ${what} ${wrongDefault}`);

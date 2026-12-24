@@ -15,7 +15,7 @@ import { choicesOf, numberFrom, numberOptionsOf, sliderBoundsOf } from "./value-
 const { id, label, valueType, modelValue, disabled = false } = defineProps<{ id?: string; label: string; valueType: AnyValueType; modelValue?: unknown; disabled?: boolean }>();
 const emit = defineEmits<{ "update:modelValue": [value: unknown] }>();
 
-const kind = computed(() => controlFor(valueType));
+const control = computed(() => controlFor(valueType));
 const options = computed(() => numberOptionsOf(valueType));
 const bounds = computed(() => sliderBoundsOf(options.value));
 /** What is the same for all of them. */
@@ -24,14 +24,14 @@ const typedIn = (event: Event) => (event.target as HTMLInputElement).value;
 </script>
 
 <template>
-  <SwitchControl v-if="kind === 'switch'" v-bind="common" :model-value="typeof modelValue === 'boolean' ? modelValue : undefined" />
-  <SliderControl v-else-if="kind === 'number' && bounds" v-bind="{ ...common, ...options, ...bounds }" :model-value="modelValue === undefined ? undefined : Number(modelValue)" />
-  <span v-else-if="kind === 'number'" class="number" data-frame>
+  <SwitchControl v-if="control === 'switch'" v-bind="common" :model-value="typeof modelValue === 'boolean' ? modelValue : undefined" />
+  <SliderControl v-else-if="control === 'number' && bounds" v-bind="{ ...common, ...options, ...bounds }" :model-value="modelValue === undefined ? undefined : Number(modelValue)" />
+  <span v-else-if="control === 'number'" class="number" data-frame>
     <input :id="id" type="number" :disabled="disabled" :aria-label="label" :min="options.min" :max="options.max" :step="options.step ?? 'any'" :value="String(modelValue ?? '')" @change="emit('update:modelValue', numberFrom(typedIn($event)))" />
     <small v-if="options.unit">{{ options.unit }}</small>
   </span>
-  <ColorControl v-else-if="kind === 'color'" v-bind="common" :model-value="modelValue" />
-  <ChoiceControl v-else-if="kind === 'choice'" v-bind="common" :choices="choicesOf(valueType)" :model-value="modelValue" />
+  <ColorControl v-else-if="control === 'color'" v-bind="common" :model-value="modelValue" />
+  <ChoiceControl v-else-if="control === 'choice'" v-bind="common" :choices="choicesOf(valueType)" :model-value="modelValue" />
   <input v-else :id="id" class="text" data-frame type="text" :disabled="disabled" :aria-label="label" :value="String(modelValue ?? '')" @input="emit('update:modelValue', typedIn($event))" />
 </template>
 

@@ -30,4 +30,4 @@ By the owner, 2026-12-24:
 | [03 A look for a type](tickets/03-a-look-for-a-type.md) | Done |
 | [04 Building blocks of the Explorer](tickets/04-building-blocks-of-the-explorer.md) | Done |
 | [05 The demo plugin](tickets/05-the-demo-plugin.md) | Done |
-| [06 Check and clean up](tickets/06-check-and-clean-up.md) | In progress |
+| [06 Check and clean up](tickets/06-check-and-clean-up.md) | Done |

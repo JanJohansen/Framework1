@@ -221,3 +221,44 @@ test("the owner is told again when it has described its configuration in another
   await settle(owner, administrator, owner);
   expect(told).toEqual([{ interval: 3 }]);
 });
+
+test("a text that somebody has already set is hidden from the moment its field is described as secret", async () => {
+  const following = administrator.subscribe("hue/lamp-3:config");
+  await administrator.patch("hue/lamp-3", { config: { token: "abc", room: "hall" } });
+  await owner.patch("hue/lamp-3", { definition: { config: { token: { valueType: "string@1", secret: true } } } });
+  expect(await administrator.get("hue/lamp-3:config")).toEqual({ token: { set: true }, room: "hall" });
+  await settle(administrator);
+  expect(following.data).toEqual({ token: { set: true }, room: "hall" });
+  // The same when it is a type that describes it, also one that comes after the object.
+  owner.announce("valve", { type: ["hue.valve@1"] });
+  await settle(owner);
+  await administrator.patch("hue/valve", { config: { token: "abc" } });
+  owner.announce("another-valve", { type: [defineType({ name: "hue.valve@1", config: { token: { valueType: "string@1", secret: true } } })] });
+  await settle(owner);
+  expect(await administrator.get("hue/valve:config")).toEqual({ token: { set: true } });
+  expect(JSON.stringify(await administrator.get("hue/valve"))).not.toContain("abc");
+});
+
+test("a secret text cannot have a default, since everybody can read a description", async () => {
+  await expectError(owner.patch("hue/lamp-3", { definition: { config: { token: { valueType: "string@1", secret: true, default: "admin" } } } }), "invalid");
+});
+
+test("the owner is told when the last of its configuration is gone, and also when the rest of the change is refused", async () => {
+  const told: unknown[] = [];
+  const pump = owner.announce("pump", { type: [light], onConfig: (config) => void told.push(config) });
+  await settle(owner);
+  await administrator.patch("hue/pump", { config: { transition: 2 } });
+  await administrator.patch("hue/pump", { config: { transition: null } });
+  await settle(owner, administrator, owner);
+  expect(told).toEqual([{ transition: 2 }, {}]);
+  pump.patch({ definition: { config: { interval: { valueType: "number@1", default: 3 } } } });
+  await settle(owner);
+  pump.patch({ definition: null });
+  await settle(owner, administrator, owner);
+  expect(told.slice(2)).toEqual([{ interval: 3 }, {}]);
+  expect(pump.config).toEqual({});
+
+  await expectError(administrator.patch("hue/pump", { config: { transition: 4 }, userTags: "wrong" as never }), "invalid");
+  await settle(owner, administrator, owner);
+  expect(told[4]).toEqual({ transition: 4 });
+});

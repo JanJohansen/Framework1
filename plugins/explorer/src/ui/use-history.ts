@@ -19,11 +19,11 @@ export interface ShownHistory extends Period {
 }
 
 /**
- * Fetches the history of an output for the period in `place`, and follows what happens when the period ends now. What was shown before stays in
- * `shown` until the next has arrived. Call it in `setup`.
+ * Fetches the history of the output at `address` for the period in `place`, and follows what happens when the period ends now. Both can change. What was
+ * shown of the same output before stays in `shown` until the next has arrived. Call it in `setup`.
  */
-export function useHistory(f1: Scope, address: string, place: () => HistoryPlace) {
-  const answer = shallowRef<{ place: HistoryPlace; history: History; clockError: number }>();
+export function useHistory(f1: Scope, address: () => string, place: () => HistoryPlace) {
+  const answer = shallowRef<{ address: string; place: HistoryPlace; history: History; clockError: number }>();
   const isLoading = ref(true);
   const failure = ref("");
   const time = ref(Date.now());
@@ -35,6 +35,7 @@ export function useHistory(f1: Scope, address: string, place: () => HistoryPlace
   function load() {
     stopLast();
     const asked = place();
+    const askedAddress = address() as `${string}:outputs.${string}`;
     let isStopped = false;
     let clockError: number | undefined;
     isLoading.value = true;
@@ -44,7 +45,7 @@ export function useHistory(f1: Scope, address: string, place: () => HistoryPlace
       // The times are those of the server, whose clock can be another than that of this computer.
       clockError ??= history.to - Date.now();
       time.value = Date.now();
-      answer.value = { place: asked, history, clockError: asked.to === undefined ? clockError : 0 };
+      answer.value = { address: askedAddress, place: asked, history, clockError: asked.to === undefined ? clockError : 0 };
       isLoading.value = false;
     };
     const fail = (error: unknown) => {
@@ -54,11 +55,11 @@ export function useHistory(f1: Scope, address: string, place: () => HistoryPlace
     };
 
     if (asked.to !== undefined) {
-      f1.get(address as `${string}:outputs.${string}`, { history: { ...periodOf(asked, asked.to), maxEntries: shownEntries } }).then(show, fail);
+      f1.get(askedAddress, { history: { ...periodOf(asked, asked.to), maxEntries: shownEntries } }).then(show, fail);
       stopLast = () => (isStopped = true);
       return;
     }
-    const following = f1.subscribe(address as `${string}:outputs.${string}`, { history: { seconds: rangeLengths[asked.range] / 1000, maxEntries: shownEntries } }) as Subscription<History>;
+    const following = f1.subscribe(askedAddress, { history: { seconds: rangeLengths[asked.range] / 1000, maxEntries: shownEntries } }) as Subscription<History>;
     const changed = throttle(() => {
       const history = following.data;
       if (history && history.entries.length > mostEntries) round.value++;
@@ -73,14 +74,14 @@ export function useHistory(f1: Scope, address: string, place: () => HistoryPlace
     };
   }
 
-  watch([() => JSON.stringify(place()), round], load, { immediate: true });
+  watch([address, () => JSON.stringify(place()), round], load, { immediate: true });
   onScopeDispose(() => {
     clearInterval(clock);
     stopLast();
   });
 
   const shown = computed<ShownHistory | undefined>(() => {
-    if (!answer.value) return undefined;
+    if (answer.value?.address !== address()) return undefined;
     const { place, history, clockError } = answer.value;
     // What has just happened can be later than the clock here says.
     const now = Math.max(time.value + clockError, history.entries.at(-1)?.ts ?? 0);

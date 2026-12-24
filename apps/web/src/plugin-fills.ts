@@ -1,4 +1,4 @@
-import { defineComponent, h, onMounted, type Component } from "vue";
+import { defineComponent, h, type Component } from "vue";
 import type { AvailableFill, PluginUi } from "@f1/sdk/vue";
 import PluginPlace from "./PluginPlace.vue";
 
@@ -18,8 +18,7 @@ function inPlaceOf(plugin: string, title: string, component: Component): Compone
     emits: { failed: (_reason: string) => true },
     setup(_properties, { attrs, emit }) {
       let isDrawn = false;
-      onMounted(() => (isDrawn = true));
-      return () => h(PluginPlace, { plugin, title, onProblem: (reason: string) => isDrawn || emit("failed", reason) }, { default: () => h(component, attrs) });
+      return () => h(PluginPlace, { plugin, title, onDrawn: () => (isDrawn = true), onProblem: (reason: string) => isDrawn || emit("failed", reason) }, { default: () => h(component, attrs) });
     },
   });
 }

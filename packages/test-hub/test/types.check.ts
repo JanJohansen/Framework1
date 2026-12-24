@@ -151,6 +151,8 @@ export function configuration(f1: Client): void {
   defineType({ name: "acme.boiler@1", config: { interval: { valueType: "number@1", default: "10" } } });
   // @ts-expect-error: a misspelled choice
   defineType({ name: "acme.boiler@1", config: { mode: { valueType: { type: "enum@1", choices: [{ value: "eco" }] }, default: "ecco" } } });
+  // @ts-expect-error: a secret has no default, since everybody can read a description
+  defineType({ name: "acme.boiler@1", config: { password: { valueType: "string@1", secret: true, default: "admin" } } });
   // @ts-expect-error: a configuration field needs a value type
   defineType({ name: "acme.boiler@1", config: { interval: { default: 10 } } });
 }

@@ -138,6 +138,16 @@ test("the UI is compiled again when a package that is developed next to the plug
   const second = await addressOf(plugin);
   expect(second).not.toBe(first);
   expect(await Bun.file(`${folder}/finished${second!.replace("/plugins", "")}`).text()).toContain("second");
+
+  // Also one that only the other package uses.
+  await Bun.write(`${folder}/tools/package.json`, JSON.stringify({ name: "@acme/tools", exports: "./index.ts" }));
+  await Bun.write(`${folder}/tools/index.ts`, "export const tool = 1;");
+  await mkdir(`${folder}/kit/node_modules/@acme`, { recursive: true });
+  await symlink(`${folder}/tools`, `${folder}/kit/node_modules/@acme/tools`, "junction");
+  await Bun.write(`${folder}/kit/package.json`, JSON.stringify({ name: "@acme/kit", exports: "./index.ts", dependencies: { "@acme/tools": "workspace:*" } }));
+  const third = await addressOf(plugin);
+  await Bun.write(`${folder}/tools/index.ts`, "export const tool = 2;");
+  expect(await addressOf(plugin)).not.toBe(third);
 });
 
 /** A plugin whose UI cannot be used, but whose plugin server works. Returns what its object says while it runs. */

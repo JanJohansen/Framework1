@@ -55,7 +55,7 @@ This shows one output differently, adds a graph below the outputs, and removes t
 - **Of several for the same type,** that of the owner of the object is first, and then the plugin that was installed first.
 - **The user can always see the generic look.** With one UI, there is a small button for it. With several, a small list has all of them and "Generic".
 - **The choice is for all objects with the same types,** and lasts until the page is loaded again. It is not saved, so that a UI that was once turned off does not stay forgotten.
-- **One that cannot be shown is replaced by the generic look,** and a line above it says why. If it fails later, such as after a click, it stays, with the text above it.
+- **One that cannot be shown is replaced by the generic look,** and a line above it says why. If it fails later, such as after a click, it stays, with the text above it. It can wait for something before it is drawn, with `await` in its `setup`.
 - **What the plugin cannot change** is the choice itself and the [history window](explorer.md#the-history-of-an-output).
 
 ## What a plugin can build with
@@ -71,10 +71,11 @@ This shows one output differently, adds a graph below the outputs, and removes t
 | | `ValueControl` | The control that fits a value type, also for a number or a text |
 | `@f1/explorer-sdk` | `ObjectPort` | The generic row of one port of the object, with its control or value |
 | | `Card` | The box around the ports, with a title. `count` tells how many things are in it, and `spaced` puts space around what is not a row |
-| | `Row` | A row with a name, a description and anything at its right edge. The slot `below` has the whole width |
-| | `HistoryGraph` | The history of an output: a graph, a band or a list, as in the history window |
+| | `Row` | A row with a name, a description and anything at its right edge. The slot `below` has the whole width, and `dimmed` is for what cannot be used |
+| | `HistoryGraph` | The history of an output: a graph, a band or a list, as in the history window. `range` is an hour, a day, a week, a month or a year, up to now, and `object` is for the output of another object |
 
 - **All controls work the same way:** `label`, `v-model` and `disabled`. A slider tells the value when the user lets go, and not all the way.
+- **A control shows what it is given,** and cannot know that a value was refused. Give it what the user asked for until the object has it or has refused it, as `use-inputs.ts` in the demo plugin does.
 - **Those of the Explorer work only in the Explorer.** Elsewhere, there is a short text in their place.
 - **In a slot of a port, `ObjectPort` is the generic row,** so that a plugin can put something around it. What the plugin adds with `besidePort` and `belowPort` is not in a row that it places itself.
 
@@ -82,7 +83,7 @@ This shows one output differently, adds a graph below the outputs, and removes t
 
 - **The page only connects names,** as it does for [the frame](main-frame.md#four-templates). `fills` in the UI of a plugin says: for this template and this type, use this component. `useFills(ObjectTemplate)` gives the Explorer all of them, and the flow editor will do the same for nodes.
 - **Styles stay where they belong.** Those of the plugin count only in what it fills, and those of the Explorer only in the rest, although the two are inside each other. The SDK marks the borders each time a plugin provides a template, so neither has to think of it.
-- **The UI of a plugin is compiled again when a plugin SDK that it uses has changed,** and so has any other package that it depends on and that is developed next to it.
+- **The UI of a plugin is compiled again when a plugin SDK that it uses has changed,** or any other package that it depends on, directly or through another, and that is developed next to it.
 
 ## The demo plugin
 
@@ -91,7 +92,7 @@ This shows one output differently, adds a graph below the outputs, and removes t
 | Object | Look | Shows |
 | --- | --- | --- |
 | Made-up heat pump | "Heat pump" | The generic look with parts that are added, replaced and removed |
-| | "Control panel" | A look that is entirely its own, with the controls of F1 and a history graph |
+| | "Control panel" | A look that is entirely its own, with the controls of F1 and a history graph. It shows what the owner refuses, such as another mode while the pump is at full power |
 | Made-up doorbell | "Doorbell" | A large button at the top, a list of visitors instead of the events, and configuration with a value that it refuses: an empty greeting |
 
 The first time, it makes up a day of history, so that the graphs have something to show.

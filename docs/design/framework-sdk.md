@@ -101,7 +101,7 @@ const lamp = f1.announce("lamp-3", {
   - **When nobody knows the arguments**, because nothing describes the call, the function must say what it expects: `({ times }: { times: number }) => ...`. Nothing is checked then.
   - **Calls do not wait for each other**, and none is skipped, unlike the values of an input.
 - `onConfig` gets the whole configuration, with the defaults filled in and the text of secret fields: once when F1 has got the object, and each time it has changed.
-  - **It is described with `config`** in the type or in the definition of the object: `config: { transition: { valueType: "number@1", default: 1 } }`. A field can also have a `name`, a `description` and `secret: true`. The default must fit the value type, and the editor checks it.
+  - **It is described with `config`** in the type or in the definition of the object: `config: { transition: { valueType: "number@1", default: 1 } }`. A field can also have a `name`, a `description` and `secret: true`. The default must fit the value type, and the editor checks it. A secret field cannot have one, since everybody can read a description.
   - **A field without a default is missing** until an administrator has set it, and TypeScript knows that.
   - **If it throws an error**, the text is in the `error` output as `Configuration: ...`, until a later configuration succeeds. It can return a promise, and then the latest configuration waits for it.
   - `lamp.config` holds what F1 last told, and is empty until then.

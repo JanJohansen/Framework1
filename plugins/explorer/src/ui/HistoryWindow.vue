@@ -25,7 +25,7 @@ const { id, port, place, choices, canChange } = defineProps<{
 }>();
 const emit = defineEmits<{ change: [place: HistoryPlace]; close: []; showPolicy: [id: string] }>();
 
-const { shown, isLoading, failure, reload } = useHistory(useF1(), addressOfOutput(id, port.name), () => place);
+const { shown, isLoading, failure, reload } = useHistory(useF1(), () => addressOfOutput(id, port.name), () => place);
 
 const picture = computed(() => pictureOf(port, shown.value));
 

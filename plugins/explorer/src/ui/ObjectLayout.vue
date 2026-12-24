@@ -45,7 +45,7 @@ provideObjectSlots(slots);
     </TemplateSlot>
     <TemplateSlot :content="slots.configuration" :data="{ object: shown.object }">
       <ObjectPart v-if="shown.configRows.length > 0" title="Configuration">
-        <ConfigurationEditor :rows="shown.configRows" :can-change="shown.canChange" :failure="shown.configurationFailure" @save="shown.saveConfiguration" />
+        <ConfigurationEditor :rows="shown.configRows" :can-change="shown.canChange" :failures="shown.configurationProblems" @save="shown.saveConfiguration" />
       </ObjectPart>
     </TemplateSlot>
     <TemplateSlot :content="slots.debug" :data="{ object: shown.object }">

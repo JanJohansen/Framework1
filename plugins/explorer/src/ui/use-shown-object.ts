@@ -10,7 +10,7 @@ import type { Described, LiveObject, OutputState, Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import { configRowsOf } from "./configuration.ts";
 import { factsOf, linksTo, type LinkGroup } from "./links.ts";
-import { errorsOf, isDebugName, labelOf, latestEventCount, messageOf, outputsByPortType, portsOf, presentFirst, type FollowedPort } from "./object-details.ts";
+import { errorsAbout, errorsOf, isDebugName, labelOf, latestEventCount, messageOf, outputsByPortType, portsOf, presentFirst, type FollowedPort } from "./object-details.ts";
 import type { ObjectRow } from "./objects.ts";
 import { callControlsOf, inputControlsOf, type CallPanel } from "./port-controls.ts";
 
@@ -145,6 +145,8 @@ function makeShownObject(id: string, rows: () => readonly ObjectRow[], ways: Way
   );
   onScopeDispose(() => [...followed.keys()].forEach(stop));
 
+  const errors = computed(() => (object.value ? errorsOf(object.value) : []));
+
   return {
     id,
     object,
@@ -159,12 +161,13 @@ function makeShownObject(id: string, rows: () => readonly ObjectRow[], ways: Way
     debug: computed(() => ports.value.debug),
     isDebugOpen,
     followed,
-    errors: computed(() => (object.value ? errorsOf(object.value) : [])),
+    errors,
     /** Whether this browser can change the configuration, the user tags and the recording. */
     canChange: computed(() => me.data?.outputs?.administrator?.value === true),
     /** The configuration fields that the types and the object describe, as rows for the editor. */
     configRows: computed(() => configRowsOf(described.value?.config ?? {}, object.value?.config)),
-    configurationFailure,
+    /** Why it was not saved, or else what the owner says about it. */
+    configurationProblems: computed(() => (configurationFailure.value ? [configurationFailure.value] : errorsAbout(errors.value, "Configuration"))),
     saveConfiguration,
     /** They are kept apart from the owner's tags, and are changed only by an administrator. */
     userTags: computed(() => object.value?.userTags ?? {}),

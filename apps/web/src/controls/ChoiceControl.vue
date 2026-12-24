@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** One of several values, in the list of the browser. Until one is chosen, it says so. The values can be of any kind, so the list has their places. */
+/** One of several values, in the list of the browser. Until one is chosen, it says so. `ValueControl` uses it for values that are not text too, so the list has their places. */
 import { computed } from "vue";
 
 const { id, label, choices, modelValue, disabled = false } = defineProps<{

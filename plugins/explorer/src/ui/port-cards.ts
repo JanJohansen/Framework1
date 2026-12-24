@@ -1,3 +1,5 @@
+import type { PortInfo } from "@f1/explorer-sdk";
+
 /** What a card of the selected object holds. */
 export type CardKey = "inputs" | "outputs" | "calls" | "events";
 
@@ -20,8 +22,8 @@ const allCards: readonly Omit<PortCard, "count">[] = [
   { key: "events", title: "Events", portType: "event", side: "out" },
 ];
 
-/** What the ports of a card are. An event is an output. */
-export function portTypeOf(card: CardKey): "input" | "output" | "call" {
+/** What the slots call the ports of a card. An event is an output there. */
+export function typeOfPortsIn(card: CardKey): PortInfo["type"] {
   return card === "inputs" ? "input" : card === "calls" ? "call" : "output";
 }
 

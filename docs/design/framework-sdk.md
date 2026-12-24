@@ -282,6 +282,10 @@ provideTemplate(app, NodeTemplate, FlowNode);
 - **A slot can be left out, filled, or filled with nothing.** `TemplateSlot` tells the last two apart, which `<slot>` cannot, so every template must use it. What is inside it is the default. When the slot is filled with nothing, the element in `as` is gone too.
 - **`isFilled($slots.right)`** tells whether a slot has any content, for something that exists only while it has, such as a panel with a button.
 - **A template that nobody provides** shows a short text, and does not fail.
+- **`provideTemplateInside(NodeTemplate, FlowNode)`** is for a plugin that owns a template. Call it in `setup` of the component that has the others inside it. It also keeps the styles of the two plugins apart.
+- **What is about a type is registered, and not placed.** `fillTemplate(NodeTemplate, { type: lamp, title: "Lamp", component: LampNode })` says that a component shows everything with this type. The plugin gives it to the page with [`fills`](#the-ui-of-a-plugin), and the owner of the template finds all of them with `useFills(NodeTemplate)`, in the order in which the plugins were installed. The [object UI](object-ui.md) in the Explorer is made with this.
+- **The controls of the common look are templates without slots,** such as `SwitchControl`. The [main frame](main-frame.md) lists them.
+- **Helpers for a plugin that makes controls or menus of its own:** `controlFor(valueType)` tells which control fits a value type, and `standardTypeOf` what it is based on, with its limits. `colorText` and `colorValue` change between a colour as F1 has it and as a browser does. `useClosingMenu` from `@f1/sdk/vue` closes a menu when the user clicks outside it or presses Escape.
 - **The plugin and the page meet through the name**, since each has its own copy of the SDK. A name without a version is refused.
 - **The editor knows the slots and properties.** What it must refuse is in `apps/web/test/TemplatesCheck.vue`, which `bun run check` checks.
 - **A view gets [its part of the web address](#the-ui-of-a-plugin)** as a property. The address is `#/<plugin>/<rest>`, and the rest can be the ID of an object, slashes included.
@@ -296,7 +300,7 @@ import LampsView from "./LampsView.vue";
 export default definePluginUi({ navigation: LampsNavigation, view: LampsView });
 ```
 
-The entry point of the UI exports the components that the plugin wants to place in the main frame. Each of them fills the [template](main-frame.md#four-templates) for its place. They are `navigation`, `view`, `status` and `tool`, and any of them can be left out.
+The entry point of the UI exports the components that the plugin wants to place in the main frame. Each of them fills the [template](main-frame.md#four-templates) for its place. They are `navigation`, `view`, `status` and `tool`, and any of them can be left out. `fills` is a list of what the plugin shows in the templates of other plugins, such as [its own objects in the Explorer](object-ui.md).
 
 - **A plugin with a view always has an entry.** Without `navigation`, it has the name of the plugin and its first letter.
 - **`isAtBottom: true`** puts the entry at the bottom of the navigation. The others are sorted by title.

@@ -22,6 +22,7 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
 
 ### The selected object
 
+- **This is the generic look.** A plugin can change, replace or add to it for its own types, as the [object UI design](object-ui.md) describes. The user can always see the generic look instead.
 - **It has the rest of the page**, beside the list. On a phone, one sees either the list or the object. In Architecture it is in the right panel, so that the drawing stays visible.
 - **Its top says what is known of it:** the name, whether it is online, its description, its tags, types, owner and ID, and a small button that shows it in Architecture. What is an object itself is a link.
 - **Each port type has a card,** with its shape and colour. What goes into the object is on the left, inputs and then calls. What comes out of it is on the right, outputs and then events. A [node in a flow](../architecture.md#flows) has the same sides. With little room there is one column: inputs, outputs, calls, events. Buttons above the cards show one of them alone. Streams and call-outs get their cards when they are built.
@@ -29,7 +30,7 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
 - **Below the cards** are the links, subscribers, user tags, configuration and debug ports, closed until they are opened, so that the object is not crowded.
 - **The ports are in the order in which the object describes its outputs.** An input that has an output with the same name has the same place, so that the two sides match. The Explorer has no rule for what matters most, since only the owner of the object knows it.
 - **A port has the name that its description gives it,** or otherwise one made from the last part of its ID.
-- **The control of an input shows how the object is.** An input holds what was last asked for, and the output with the same name how it is. The later of the two is shown, so the control follows a lamp that is switched on the wall, and is right when nobody has asked for anything. If a request is refused, the control goes on showing what was asked for until the output changes, and the error is shown. "not set yet" is shown only when neither is known.
+- **The control of an input shows how the object is.** An input holds what was last asked for, and the output with the same name how it is. The later of the two is shown, so the control follows a lamp that is switched on the wall, and is right when nobody has asked for anything. If a request is refused, the control goes on showing what was asked for until the output changes, and the error is shown below the control. "not set yet" is shown only when neither is known.
 - **An input or call that the object does not have right now** cannot be used, such as those of a lamp without contact.
 - **A boolean is shown as `true` or `false`** everywhere.
 - **A type and a choice are shown with the name that they have,** such as "Colour light" and "Pressed twice". The name in the protocol, such as `color-light@1`, is shown on hover.

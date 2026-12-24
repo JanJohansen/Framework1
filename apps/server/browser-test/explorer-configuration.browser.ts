@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { light, type Client } from "@f1/sdk";
+import { defineType, light, type Client } from "@f1/sdk";
 import type { Page } from "./browser.ts";
 import { openPanelPart, startTestHome, type TestHome } from "./home.ts";
 
@@ -8,10 +8,12 @@ import { openPanelPart, startTestHome, type TestHome } from "./home.ts";
 let home: TestHome;
 let page: Page;
 let owner: Client;
+let administrator: Client;
 
 beforeAll(async () => {
   home = await startTestHome();
   owner = await home.connectAdministrator();
+  administrator = await home.connectAdministrator("another-administrator");
   owner.announce("desk", { type: [light], name: "Desk lamp" });
   await owner.patch("test-administrator/desk", {
     definition: {
@@ -60,8 +62,8 @@ test("a value that does not fit its type is refused next to its field, and is no
 test("a valid value is saved as one change, and the control then shows what the owner has", async () => {
   await typeInto("transition", "3");
   await page.click("button", "Save configuration");
-  await page.waitUntil("the saved value is shown", `document.querySelector('#config-transition').value === '3'`);
-  expect(await owner.get("test-administrator/desk:config")).toMatchObject({ transition: 3 });
+  while (((await owner.get("test-administrator/desk:config")) as { transition: number }).transition !== 3) await Bun.sleep(5);
+  expect(await page.evaluate(`document.querySelector('#config-transition').value`)).toBe("3");
 });
 
 test("a secret is saved, shows that it is set, and its value is never shown", async () => {
@@ -83,6 +85,7 @@ test("an administrator adds a user tag, which is shown apart from the owner's ta
   await page.waitFor(".objects", "Desk lamp");
   await page.click(".object button", "Remove zone upstairs");
   await page.waitUntilGone('.object [aria-label="User tags"] .user-tag', "upstairs");
+  await page.type("input[type=search]", "");
   let removed = false;
   try {
     await owner.get("test-administrator/desk:userTags");
@@ -90,4 +93,58 @@ test("an administrator adds a user tag, which is shown apart from the owner's ta
     removed = true;
   }
   expect(removed).toBe(true);
+});
+
+test("what the owner refuses is said next to the input and next to the configuration, until it has been corrected", async () => {
+  const fussy = defineType({
+    name: "test-administrator.fussy@1",
+    inputs: { speed: { portType: "state", valueType: { type: "number@1", min: 0, max: 10 } } },
+    config: { limit: { valueType: "number@1", default: 5 } },
+  });
+  let limit = 5;
+  owner.announce("fussy", {
+    type: [fussy],
+    name: "Fussy fan",
+    onInput: {
+      speed(speed) {
+        if (speed > limit) throw new Error(`Not faster than ${limit}`);
+      },
+    },
+    onConfig(config) {
+      if (config.limit > 8) throw new Error("The motor stops at 8");
+      limit = config.limit;
+    },
+  });
+  await page.waitFor(".objects button", "Fussy fan");
+  await page.click(".objects button", "Fussy fan");
+  await page.waitFor("#input-speed");
+  await administrator.patch("test-administrator/fussy", { inputs: { speed: { value: 7 } } });
+  await page.waitFor('[aria-label="Inputs"] [role=alert]', "Not faster than 5");
+  await openPanelPart(page, "Configuration");
+  await typeInto("limit", "9");
+  await page.click("button", "Save configuration");
+  await page.waitFor("form [role=alert]", "The motor stops at 8");
+  await typeInto("limit", "8");
+  await page.click("button", "Save configuration");
+  await page.waitUntilGone("form [role=alert]");
+  await administrator.patch("test-administrator/fussy", { inputs: { speed: { value: 7 } } });
+  await page.waitUntilGone('[aria-label="Inputs"] [role=alert]');
+});
+
+test("somebody who is not an administrator sees the configuration and the user tags, and cannot change them", async () => {
+  await administrator.patch("test-administrator/desk", { userTags: { zone: ["upstairs"] } });
+  const visitor = await home.openPage();
+  await visitor.waitFor("h1", "Waiting for approval");
+  await administrator.call(`client/${await visitor.evaluate(`localStorage.getItem("f1.name")`)}:calls.approve`);
+  await visitor.waitUntilGone("h1", "Waiting for approval");
+  await visitor.click("nav a", "Explorer");
+  await visitor.waitFor(".objects button", "Desk lamp");
+  await visitor.click(".objects button", "Desk lamp");
+  await openPanelPart(visitor, "Configuration");
+  await visitor.waitFor('.object [aria-label="Configuration"]', "3 s");
+  await openPanelPart(visitor, "User tags");
+  await visitor.waitFor('.object [aria-label="User tags"]', "upstairs");
+  const controls = `[...document.querySelectorAll('.object [aria-label="Configuration"], .object [aria-label="User tags"]')].flatMap((part) => [...part.querySelectorAll("input, select, button, form")]).length`;
+  expect(await visitor.evaluate(controls)).toBe(0);
+  expect(await page.evaluate(`document.querySelectorAll('.object [aria-label="Configuration"] form').length`)).toBe(1);
 });

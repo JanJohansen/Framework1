@@ -9,7 +9,7 @@
 import { computed, ref, watch } from "vue";
 import { checkConfigValue } from "./configuration.ts";
 import FieldControl from "./FieldControl.vue";
-import { messageOf } from "./object-details.ts";
+import { errorsAbout, messageOf } from "./object-details.ts";
 import { portInfoOf } from "./object-slots.ts";
 import type { InputRow } from "./port-controls.ts";
 import PortRow from "./PortRow.vue";
@@ -22,6 +22,8 @@ const shown = useShownObject();
 const draft = ref<unknown>();
 const failure = ref("");
 const isSending = ref(false);
+/** What did not fit or could not be sent, or else what the owner says about it. */
+const problems = computed(() => (failure.value ? [failure.value] : errorsAbout(shown.errors, input.name)));
 const sendsAtOnce = computed(() => input.control !== "text");
 
 /** The user has changed the control. */
@@ -61,7 +63,7 @@ watch(
       <button v-if="!sendsAtOnce" type="button" :aria-label="`Set ${input.label}`" :disabled="!input.isPresent || draft === undefined || isSending" @click="send">Set</button>
     </span>
     <small v-if="!input.isPresent">not there right now</small>
-    <template v-if="failure" #below><p class="problem" role="alert">{{ failure }}</p></template>
+    <template v-if="problems.length > 0" #below><p v-for="problem in problems" :key="problem" class="problem" role="alert">{{ problem }}</p></template>
   </PortRow>
 </template>
 

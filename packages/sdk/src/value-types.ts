@@ -25,10 +25,10 @@ export function standardTypeOf(valueType: unknown): StandardValueType {
 const colorType = "rgb-color@1";
 
 /** What a user sets a value with. */
-export type ControlKind = "switch" | "number" | "choice" | "color" | "text";
+export type ControlType = "switch" | "number" | "choice" | "color" | "text";
 
 /** The control that fits a value type, which is the one that `ValueControl` shows. All but a text have a new value only when the user is done. */
-export function controlFor(valueType: AnyValueType): ControlKind {
+export function controlFor(valueType: AnyValueType): ControlType {
   const { type, choices } = standardTypeOf(valueType);
   if (Array.isArray(choices) && choices.length > 0) return "choice";
   if (type === "boolean@1") return "switch";

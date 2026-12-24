@@ -8,7 +8,7 @@
 
 **Design:** [Configuration](../spec.md#configuration), [Core DB configuration](../../../docs/design/core-db.md#configuration), [ADR 0007](../../../docs/decisions/0007-administrators-change-configuration-and-user-tags.md)
 
-- [ ] The `config` part of an object holds its configuration, with defaults from the type filled in. Not done: types cannot describe configuration fields yet (`config` is still "not built" in `definitions.ts`)
+- [x] The `config` part of an object holds its configuration, with defaults from the type filled in. **As built:** with [ticket 10](10-types-describe-configuration.md)
 - [x] Only the values a user has changed are stored, so that a better default reaches everyone who has not changed a field
 - [x] An administrator changes `config` with a patch; any other client gets `not-allowed`
 - [x] The owner receives the change as a patch of `config`

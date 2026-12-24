@@ -18,6 +18,8 @@ export interface DescribedInputs {
  *
  * When something fails, there is a text about it, until a later value succeeds or `forget` is called.
  * `createOwnedInputs` is given what to call when the texts have changed.
+ *
+ * The configuration of an object is carried out in the same way, by one of these with a single name in it.
  */
 export interface OwnedInputs {
   /** To be called first, and again when the author has said something else. */

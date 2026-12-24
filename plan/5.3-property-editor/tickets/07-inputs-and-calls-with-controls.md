@@ -10,5 +10,5 @@
 
 - [x] An input has a control that fits its type, and setting it sends one patch
 - [x] A call has a field for each argument, and running it shows the result or the error, with its name (the error path is by code, not yet in the browser)
-- [ ] An input or call that the owner refuses shows the owner's text from `error` next to it (a call's error is shown next to it; an input's refusal is in the object's Errors section, not yet next to the input)
+- [x] An input or call that the owner refuses shows the owner's text from `error` next to it
 - [x] Nothing is sent by a control that has not been used

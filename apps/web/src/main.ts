@@ -1,6 +1,5 @@
 import { connect, type Client, type EnterAdministratorCode } from "@f1/sdk";
-import * as frame from "@f1/sdk/vue";
-import { provideF1, provideTemplate } from "@f1/sdk/vue";
+import * as sdk from "@f1/sdk/vue";
 import { createApp, type App } from "vue";
 import MainPage from "./App.vue";
 import { followColours } from "./colours.ts";
@@ -37,16 +36,16 @@ function showWaitingScreen(code: string, enterAdministratorCode: EnterAdministra
 function showPlugins(f1: Client) {
   isWaiting = false;
   const app = createApp(MainPage);
-  provideF1(app, f1);
-  provideTemplate(app, frame.NavigationTemplate, NavigationEntry);
-  provideTemplate(app, frame.ViewTemplate, PluginView);
-  provideTemplate(app, frame.StatusTemplate, StatusEntry);
-  provideTemplate(app, frame.ToolTemplate, ToolEntry);
-  provideTemplate(app, frame.SwitchControl, SwitchControl);
-  provideTemplate(app, frame.SliderControl, SliderControl);
-  provideTemplate(app, frame.ChoiceControl, ChoiceControl);
-  provideTemplate(app, frame.ColorControl, ColorControl);
-  provideTemplate(app, frame.ValueControl, ValueControl);
+  sdk.provideF1(app, f1);
+  sdk.provideTemplate(app, sdk.NavigationTemplate, NavigationEntry);
+  sdk.provideTemplate(app, sdk.ViewTemplate, PluginView);
+  sdk.provideTemplate(app, sdk.StatusTemplate, StatusEntry);
+  sdk.provideTemplate(app, sdk.ToolTemplate, ToolEntry);
+  sdk.provideTemplate(app, sdk.SwitchControl, SwitchControl);
+  sdk.provideTemplate(app, sdk.SliderControl, SliderControl);
+  sdk.provideTemplate(app, sdk.ChoiceControl, ChoiceControl);
+  sdk.provideTemplate(app, sdk.ColorControl, ColorControl);
+  sdk.provideTemplate(app, sdk.ValueControl, ValueControl);
   show(app);
 }
 

@@ -417,7 +417,8 @@ What follows from this ([ADR 0003](decisions/0003-plugins-extend-ui-with-vue-slo
 | --- | --- |
 | Connecting, objects, types, subscriptions, and the function that defines a template | Framework SDK |
 | Slots of a node, server code of a node | Flow SDK |
-| Slots and fields of the property editor, used by the object UI | Explorer SDK |
+| Controls, such as a switch and a slider | Framework SDK, and the page provides them |
+| The slots of an object, and its rows, cards and history graphs | Explorer SDK, see the [object UI design](design/object-ui.md) |
 
 **The property editor is a part of the Explorer**, not a plugin of its own. The flow editor shows the same property editor for the selected node, through the Explorer SDK. If the Explorer is not installed, the flow editor still works, but its nodes cannot be configured there. The two are therefore installed together by default.
 
@@ -449,7 +450,7 @@ The source code of a plugin is the same in both ways, so a plugin can be moved f
 
 - The compiler and the running Vue always have the same version, which removes the case that Vue makes no promises about.
 - A plugin can no longer bring its own Vue by mistake, because F1 controls the build.
-- The plugins in this repo are compiled when F1 starts, and only if the source code of the plugin, the SDK or the version of Vue has changed.
+- The plugins in this repo are compiled when F1 starts, and only if the source code of the plugin, of an SDK that it uses or the version of Vue has changed.
 - The result is one JavaScript file that brings its own styles. It is kept in `apps/web/dist/plugins`, and nothing is written in the folder of the plugin. Its address contains a fingerprint of what it was made from.
 - The page has Vue as a file of its own, and an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap) tells the browser that this is what `vue` means, for the page and the plugins alike.
 - When F1 gets a new version of Vue, it builds all plugins again. It can also do this as a test before the upgrade, and list the plugins that would fail.

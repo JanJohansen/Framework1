@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Described, LiveObject } from "@f1/sdk";
-import { errorsOf, isDebugName, labelOf, outputsByPortType, portsOf, shortened, textOf } from "../src/ui/object-details.ts";
+import { errorsAbout, errorsOf, isDebugName, labelOf, outputsByPortType, portsOf, shortened, textOf } from "../src/ui/object-details.ts";
 
 const described: Described = {
   outputs: {
@@ -168,4 +168,11 @@ test("inputs come in the order of the outputs with the same names, and the other
   const port = { portType: "state", valueType: "boolean@1" };
   const { inputs } = portsOf({ outputs: { on: port, warmth: port, color: port }, inputs: { on: port, only: port, color: port, warmth: port } } as unknown as Described, undefined);
   expect(inputs.map(({ name }) => name)).toEqual(["on", "only", "warmth", "color"]);
+});
+
+test("an error that begins with the name of a part is about that part", () => {
+  const errors = ["No contact", "on: The fuse is gone", "online: Something else", "Configuration: Too slow"];
+  expect(errorsAbout(errors, "on")).toEqual(["The fuse is gone"]);
+  expect(errorsAbout(errors, "Configuration")).toEqual(["Too slow"]);
+  expect(errorsAbout(errors, "off")).toEqual([]);
 });

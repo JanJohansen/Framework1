@@ -12,7 +12,12 @@ import PortRow from "./PortRow.vue";
 import { textOf } from "./object-details.ts";
 import { changesOf, shownValueOf, type ConfigRow } from "./configuration.ts";
 
-const { rows, canChange, failure = "" } = defineProps<{ rows: readonly ConfigRow[]; canChange: boolean; failure?: string }>();
+const { rows } = defineProps<{
+  rows: readonly ConfigRow[];
+  canChange: boolean;
+  /** What is wrong with the configuration as a whole, such as why the owner cannot use it. */
+  failures: readonly string[];
+}>();
 const emit = defineEmits<{ save: [changes: Record<string, unknown>] }>();
 
 /** What the user has typed or chosen, by field name. */
@@ -72,7 +77,7 @@ function readingOf(row: ConfigRow): string {
       <template v-if="problems[row.name]" #below><p class="problem" role="alert">{{ problems[row.name] }}</p></template>
     </PortRow>
     <p class="actions">
-      <span v-if="failure" class="problem" role="alert">{{ failure }}</span>
+      <span v-for="failure in failures" :key="failure" class="problem" role="alert">{{ failure }}</span>
       <button type="submit">Save configuration</button>
     </p>
   </form>

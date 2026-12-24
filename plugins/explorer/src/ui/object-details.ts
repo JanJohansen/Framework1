@@ -162,6 +162,15 @@ export function errorsOf(object: Live): string[] {
   return Array.isArray(errors) ? errors.filter((error): error is string => typeof error === "string") : [];
 }
 
+/**
+ * What the errors say about one part of the object, which is the name of an input, or `Configuration`. The SDK of the owner begins its texts with it
+ * when a value has been refused.
+ */
+export function errorsAbout(errors: readonly string[], part: string): string[] {
+  const start = `${part}: `;
+  return errors.filter((error) => error.startsWith(start)).map((error) => error.slice(start.length));
+}
+
 interface DescribedPort {
   readonly name?: string;
   readonly description?: string;

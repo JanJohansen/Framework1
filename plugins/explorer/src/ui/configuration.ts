@@ -3,7 +3,7 @@
  * with the control that fits its value type. The checks of the type are made here before a value is sent, so that an obvious mistake
  * is shown at once. The rest is left to the owner, which decides whether a value is right. These are plain functions, tested without the page.
  */
-import { controlFor, problemWithValue, standardTypeOf, type ConfigDefinition, type ControlKind } from "@f1/sdk";
+import { controlFor, problemWithValue, standardTypeOf, type ConfigDefinition, type ControlType } from "@f1/sdk";
 import { labelOf } from "./object-details.ts";
 
 /** One field of the configuration, with what the editor needs to show and check it. */
@@ -13,7 +13,7 @@ export interface ConfigRow {
   readonly label: string;
   readonly description?: string;
   readonly unit?: string;
-  readonly control: ControlKind;
+  readonly control: ControlType;
   /** The value type as the type says it, which the checks use as they are. */
   readonly valueType: ConfigDefinition["valueType"];
   readonly defaultValue?: unknown;

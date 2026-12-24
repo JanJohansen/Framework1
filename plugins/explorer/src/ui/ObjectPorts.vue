@@ -11,7 +11,7 @@ import InputPort from "./InputPort.vue";
 import type { PortLine } from "./object-details.ts";
 import { portInfoOf, useObjectSlots } from "./object-slots.ts";
 import OutputPort from "./OutputPort.vue";
-import { belowCard, cardsOf, portTypeOf, type CardKey, type PortCard as Card } from "./port-cards.ts";
+import { belowCard, cardsOf, typeOfPortsIn, type CardKey, type PortCard as Card } from "./port-cards.ts";
 import type { CallPanel, InputRow } from "./port-controls.ts";
 import PortCard from "./PortCard.vue";
 import { useShownObject } from "./use-shown-object.ts";
@@ -21,7 +21,7 @@ const slots = useObjectSlots();
 
 /** The ports that a card shows. Those that a plugin has removed are not counted. */
 function portsIn(card: CardKey) {
-  const type = portTypeOf(card);
+  const type = typeOfPortsIn(card);
   return shown[card].filter((port) => !slots.isRemoved(`${type}:${port.name}`, portInfoOf(type, port)));
 }
 /** These are functions, and are called while the page is drawn, since that is when it is known what a plugin has put in the slots. */
@@ -50,7 +50,7 @@ const columnsOf = (all: readonly Card[]) => (["in", "out"] as const).map((side) 
           <TemplateSlot :content="slots.find(card.key)" :data="slots.dataOf()">
             <PortCard v-if="card.count > 0" :card="card">
               <ul class="ports">
-                <TemplateSlot v-for="port in portsIn(card.key)" :key="port.name" as="li" :content="slots.find(`${portTypeOf(card.key)}:${port.name}`)" :data="slots.dataOf(portInfoOf(portTypeOf(card.key), port))">
+                <TemplateSlot v-for="port in portsIn(card.key)" :key="port.name" as="li" :content="slots.find(`${typeOfPortsIn(card.key)}:${port.name}`)" :data="slots.dataOf(portInfoOf(typeOfPortsIn(card.key), port))">
                   <InputPort v-if="card.key === 'inputs'" :input="port as InputRow" />
                   <CallPort v-else-if="card.key === 'calls'" :call="port as CallPanel" />
                   <OutputPort v-else :port="port as PortLine" />

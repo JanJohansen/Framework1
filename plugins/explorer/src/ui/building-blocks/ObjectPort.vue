@@ -1,13 +1,14 @@
 <script setup lang="ts">
 /** The generic row of one port of the object. It is `ObjectPort` for the plugins. */
 import { computed } from "vue";
+import type { PortInfo } from "@f1/explorer-sdk";
 import CallPort from "../CallPort.vue";
 import InputPort from "../InputPort.vue";
 import { provideNoObjectSlots } from "../object-slots.ts";
 import OutputPort from "../OutputPort.vue";
 import { useShownObject } from "../use-shown-object.ts";
 
-const { type, name } = defineProps<{ type: "input" | "output" | "call"; name: string }>();
+const { type, name } = defineProps<{ type: PortInfo["type"]; name: string }>();
 const shown = useShownObject();
 // It can be in the slot of the same port.
 provideNoObjectSlots();

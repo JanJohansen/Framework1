@@ -6,6 +6,7 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
+| Does the main light or outlet of a device give its ports the names of the shared types, such as `on` and `brightness`, so that the device can have `light@1` and `switchable@1`? It changes [ADR 0008](../docs/decisions/0008-devices-are-the-objects.md) | [Ticket 12 of 5.5](5.5-the-look-of-the-ui/tickets/12-types-that-say-what-a-device-is.md), and so 5.6 and 5.4 | Yes. The ports of all other entities keep their names, and every device also has `device@1` |
 | Who may set which inputs? Is a protected object marked with a tag? | Other people than the owner use F1 | A design discussion of its own |
 | Whose UI is used when two plugins offer UI for the same shared type, such as `light@1`? | 5.4 | The one from the plugin that owns the object, and otherwise the first that was installed |
 | Do flow edits take effect immediately or on an explicit deploy? | 6 | Explicit deploy |

@@ -57,6 +57,19 @@ By the owner, 2026-12-24:
 - **Programs and Architecture stay as they are,** with the selected object in the right panel.
 - **History is the next part,** before plugins get their own object UI.
 
+## What the owner said after trying it, 2026-12-24
+
+The owner approved 4.3, 4.4, 5.2 and 5.3, and had these points. They are kept together here, although some are about the Home Assistant plugin or the core, since they came from trying the new look.
+
+- It is good that the lamps have their transition times.
+- The help text of many settings is generic, "Changes what it is set to". Names and texts should make sense for a home and its devices. Ticket 09.
+- The output "Firmware" should perhaps be "Update available". Ticket 09.
+- A search word in "double quotes" should match precisely. Ticket 10.
+- The filter for the type should have dimmable lamp, switchable and the other types of F1, and not "home-assistant.device". Ticket 12.
+- "Integration" at the top of an object may be right for a lamp, but the Explorer is for everything in F1. Ticket 11.
+- The filter "Device id" is far too specific. Ticket 11.
+- There is still a strange page for the Lamps plugin. Ticket 08.
+
 ## Out of scope
 
 - History, streams and call-outs, which the prototype shows and F1 does not have. Streams and call-outs get their cards when they are built, and call-outs need links, which come with the flows.
@@ -73,3 +86,8 @@ By the owner, 2026-12-24:
 | 05 [A card for each port type](tickets/05-a-card-for-each-port-type.md) | Done |
 | 06 [The rest of the object](tickets/06-the-rest-of-the-object.md) | Done |
 | 07 [Check and clean up](tickets/07-check-and-clean-up.md) | Done |
+| 08 [A plugin that is gone leaves nothing behind](tickets/08-a-plugin-that-is-gone.md) | Not started |
+| 09 [Names and texts that help](tickets/09-names-and-texts-that-help.md) | Not started |
+| 10 [An exact search](tickets/10-an-exact-search.md) | Not started |
+| 11 [Only what people look for](tickets/11-only-what-people-look-for.md) | Not started |
+| 12 [Types that say what a device is](tickets/12-types-that-say-what-a-device-is.md) | Not started, needs an answer from the owner |

@@ -10,9 +10,9 @@ The tickets of each step, with their status, are in the [work list](../work/READ
 
 **Step 5, part 3: the property editor** has its [spec](../work/5.3-property-editor/spec.md), ten tickets and the decision in [ADR 0007](adr/0007-administrators-change-configuration-and-user-tags.md). It is built: configuration, secrets, user tags, the checks, the panel editor, inputs and calls, and debug ports. The browser suite passes. Open: the owner's own refusal shown next to a field, the device view in the browser, and the owner's hand check.
 
-**Changed on 2026-12-24:** the Home Assistant plugin makes one object per device, not per entity, and the lamp overview goes. The owner accepted this as [ADR 0008](adr/0008-devices-are-the-objects.md). Its work is [step 4.3](#4-first-working-slice), with the [spec](../work/4.3-devices-as-objects/spec.md).
+**Changed on 2026-12-24:** the Home Assistant plugin makes one object per device, not per entity, and the lamp overview goes. The owner accepted this as [ADR 0008](adr/0008-devices-are-the-objects.md). It is built as [step 4.3](#4-first-working-slice), and waits for the owner's review.
 
-**Next:** the owner's full review of 5.3 and 4.3 (including the object inspector, which needs visual updates), then part 5.4 (not started).
+**Next:** the list of [what comes next](../work/README.md#next). It begins with two discussions with the owner, about how we work and about the look of the UI. Part 5.4 is not started.
 
 Part 5.1, the main frame and the admin plugin, is finished: the owner tried it on 2026-12-23.
 
@@ -25,7 +25,7 @@ The first browser is approved with the [administrator code](protocol.md#who-may-
 | 1. [Object model](#1-object-model) | Done |
 | 2. [Core DB](#2-core-db) | Done |
 | 3. [Protocol and subscriptions](#3-protocol-and-subscriptions) | Done |
-| 4. [First working slice](#4-first-working-slice) | Done |
+| 4. [First working slice](#4-first-working-slice) | Built, 4.3 waits for the owner's review |
 | 5. [Explorer and admin plugin](#5-explorer-and-admin-plugin) | In progress |
 | 6. [Flows](#6-flows) | Not started |
 | 7. [Custom node UI](#7-custom-node-ui) | Not started |
@@ -48,7 +48,7 @@ A server, the Core DB, the Home Assistant plugin in its own process, and a page 
 
 - **4.1 [First working slice](../work/4.1-first-working-slice/spec.md)**, which only reads. It is finished when a test proves the [log example](architecture.md#subscriptions-and-fan-out), without recording: two panels in one browser and one in another cause exactly one subscription at the owner, and none after all have closed.
 - **4.2 [Switching lamps](../work/4.2-switching-lamps/spec.md)**, which adds the first way to change something.
-- **4.3 Devices as the objects** ([ADR 0008](adr/0008-devices-are-the-objects.md)). The Home Assistant plugin makes one object for each device, and each entity becomes ports of its device. The per-entity objects, the lamp overview and the Lamps plugin are removed, so the Explorer is where lamps are found and switched. Accepted by the owner on 2026-12-24, with its [spec](../work/4.3-devices-as-objects/spec.md) and six tickets. All six tickets are built: entities are ports of their device, lights are switched there, the lamp overview and the Lamps plugin are gone, and the Explorer finds and switches a device. The owner's check of it by hand is open. It comes after the owner's review of part 5.3 and before part 5.4, since it changes what the Explorer shows.
+- **4.3 Devices as the objects** ([ADR 0008](adr/0008-devices-are-the-objects.md)). The Home Assistant plugin makes one object for each device, and each entity becomes ports of its device. The per-entity objects, the lamp overview and the Lamps plugin are removed, so the Explorer is where lamps are found and switched. Accepted by the owner on 2026-12-24, with its [spec](../work/4.3-devices-as-objects/spec.md) and six tickets. All six tickets are built: entities are ports of their device, lights are switched there, the lamp overview and the Lamps plugin are gone, and the Explorer finds and switches a device. The owner's check of it by hand is open.
 
 ### 5. Explorer and admin plugin
 

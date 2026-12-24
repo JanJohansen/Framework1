@@ -40,6 +40,7 @@ The user makes the decisions, and you run the process. [docs/workflow.md](docs/w
 - Ask before moving to the next step, publishing anything where others can see it, adding a dependency or choosing a tool.
 - Say when it is a good time to start a new session, and make sure first that the repo holds everything the next one needs.
 - Record decisions as they are made.
+- Add what is put off until later to the list "Next" in `work/README.md` in the same turn. Something that is only said in the chat is lost.
 - When a ticket starts or is finished, update its status in the ticket itself and in `work/README.md`, and "Where we are" in `docs/plan.md`.
 
 ### Design before code

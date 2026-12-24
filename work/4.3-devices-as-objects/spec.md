@@ -1,6 +1,13 @@
 # Spec: devices as the objects
 
-**Status:** approved by the project owner, 2026-12-24, with [ADR 0008](../../docs/adr/0008-devices-are-the-objects.md). Not started.
+**Status:** approved by the project owner, 2026-12-24, with [ADR 0008](../../docs/adr/0008-devices-are-the-objects.md). Built, and waits for the owner's review.
+
+**Changed by the owner after it was built,** 2026-12-24. The [design](../../docs/home-assistant.md) has the result:
+
+- Attributes are not shown at all, so ticket 04 was undone.
+- The maker, model and software version are the description of the device, and not outputs.
+- The description of a port says in words what it is, and not its domain, device class and category.
+- The ports are in order of importance.
 
 This is part of step 4 of the [plan](../../docs/plan.md). It changes the [Home Assistant design](../../docs/home-assistant.md), which the owner approved on 2026-12-23. The owner's decisions of 2026-12-24 are:
 

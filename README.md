@@ -8,7 +8,8 @@ This page is the readers guide. It says where to find what.
 
 | Question | Read |
 | --- | --- |
-| **How far are we, and what is next?** | The [plan](docs/plan.md) |
+| **How far are we?** | The [plan](docs/plan.md) |
+| **What is next, and what is put off until later?** | The list [Next](work/README.md#next) |
 | **Which tickets are there, and which are done?** | The [work list](work/README.md) |
 | **How does F1 work?** | The [architecture](docs/architecture.md), which links to the design of each part |
 | **What does a word mean?** | The [glossary](GLOSSARY.md) |
@@ -36,7 +37,7 @@ The numbers follow the plan: `5.1` is step 5, part 1.
 | --- | --- |
 | `apps/` | The server and the page |
 | `packages/` | The core, the Core DB, the protocol, the SDK and a hub for tests |
-| `plugins/` | The plugins, such as Home Assistant and the lamps |
+| `plugins/` | The plugins, such as Home Assistant and the Explorer |
 
 ## Commands
 

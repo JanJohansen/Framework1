@@ -1,6 +1,6 @@
 # Spec: the Explorer
 
-**Status:** not started. Approved by the project owner, 2026-12-23
+**Status:** built. Approved by the project owner, 2026-12-23. The panel of the selected object has changed since, see the [design](../../docs/explorer.md#the-selected-object)
 
 This is the second of the four parts of step 5 in the [plan](../../docs/plan.md#5-explorer-and-admin-plugin). A developer or an administrator can find everything that exists in Framework1, look at it, and see how it is connected. This part only reads. The [design](../../docs/explorer.md) is approved. This spec says what is built, and settles what the design left open. The choices that were new to the owner are [listed at the end](#choices-made-in-this-spec).
 

@@ -6,7 +6,7 @@
 
 **Status:** built. The owner's check by hand is open.
 
-**Design:** [ADR 0008](../../../../docs/adr/0008-devices-are-the-objects.md), [Switching lamps](../../../../docs/home-assistant.md#switching-lamps)
+**Design:** [ADR 0008](../../../docs/adr/0008-devices-are-the-objects.md), [Switching lamps](../../../docs/home-assistant.md#switching-lamps)
 
 - [x] A browser test searches for a device by name, selects it, sets its light's input and sees the output change
 - [x] A test shows that a device with several entities shows each one's ports

@@ -1,8 +1,8 @@
 # Home Assistant plugin design
 
-Status: approved by the project owner, 2026-12-23, and [tried on a real installation](research/home-assistant.md#trial). The first version is built in the [first working slice](../work/4.1-first-working-slice/spec.md), and [switching lamps](../work/4.2-switching-lamps/spec.md) too. **Changed on 2026-12-24** by [ADR 0008](adr/0008-devices-are-the-objects.md): devices are the objects, and their entities are their ports. This is not built yet; the [plan](plan.md#4-first-working-slice) has the step, and its [spec](../work/4.3-devices-as-objects/spec.md) the tickets. The owner's decisions of 2026-12-24 are: entities without a device get nothing, the port names below are used, and the lamp overview and the Lamps plugin go.
+Status: approved by the project owner, 2026-12-23, and [tried on a real installation](research/home-assistant.md#trial). The first version is built in the [first working slice](../work/4.1-first-working-slice/spec.md), and [switching lamps](../work/4.2-switching-lamps/spec.md) too. **Changed on 2026-12-24** by [ADR 0008](adr/0008-devices-are-the-objects.md): devices are the objects, and their entities are their ports. This is built as [step 4.3](../work/4.3-devices-as-objects/spec.md). The owner's decisions of 2026-12-24 are: entities without a device get nothing, the port names below are used, and the lamp overview and the Lamps plugin go.
 
-The Home Assistant plugin shows the devices of a Home Assistant installation as live objects, and lets their lamps and switches be changed. The facts are in the [research](research/home-assistant.md). "Entity", "device" and "area" are Home Assistant's own words here.
+The Home Assistant plugin shows the devices of a Home Assistant installation as live objects, and lets their lamps be switched and dimmed. The facts are in the [research](research/home-assistant.md). "Entity", "device" and "area" are Home Assistant's own words here.
 
 ## Devices are the objects
 
@@ -35,8 +35,8 @@ The Home Assistant plugin shows the devices of a Home Assistant installation as 
 
 - **The ID is Home Assistant's own ID of the device.** It cannot be read, but a device has no other that is unique. The name is what people see.
 - **`integration` is where its entities come from**, together with what the device itself says. A device can therefore have several.
-- **`room` is the area of the device**, or of the entity if the device has none.
-- **A child device** is not nested. It is its own object. Home Assistant's `parent_device_id` is not shown.
+- **`room` is the area of the device.**
+- **A child device** is not nested. It is its own object. The tag `device-id` has the ID of its parent's object, from Home Assistant's `parent_device_id`.
 - **Not persistent**, since the plugin announces the objects again.
 - **The device describes its ports itself**, in its `definition`, since a device with several entities has ports that no shared type describes. Its type is only `home-assistant.device@1`.
 
@@ -49,15 +49,15 @@ Each entity of a device that has a state gives its ports. A port is named after 
 | Kind of entity | Ports | Named |
 | --- | --- | --- |
 | A light | An input `on`, an input `brightness` if it can be dimmed, and an output for each | `light-reading_lamp-on`, `light-reading_lamp-brightness` |
-| A switch or other switchable entity | An input and an output `on` | `switch-coffee-on` |
-| Any other entity | One output, `state` | `sensor-outside`, `binary_sensor-door` |
+| A switch or other switchable entity | An output `on`. Only lights have inputs so far | `switch-coffee-on` |
+| Any other entity | One output | `sensor-outside`, `binary_sensor-door` |
 
 - **An entity with several values has one port for each,** named with the value after the entity, such as `light-reading_lamp-brightness`.
 - **The description of the device** says what it is: its maker, model and software version, for example "Signify LCA001, software 1.122.2". These do not change, so they are not outputs.
 - **The description of each port** says what the port is, in words, such as "Whether the light is on", "Sets the desired brightness of the light" or, for a sensor, "Temperature measured by the sensor" by its device class. It does not name the domain, device class or category, and it does not change when the entity is renamed.
-- **The ports come in order of importance:** a light's `on` first, then its brightness, then its colour temperature and colour, and the device's `available` last. The Explorer shows them in that order.
+- **The ports come in order of importance,** and the Explorer shows them in that order. First what the device is for, with lights and switches before sensors, then its settings (`config`), then what is for finding faults (`diagnostic`), and `available` last. A light has `on` first, then brightness, colour temperature and colour.
 - **The output `available`** of a device is `false` when Home Assistant cannot reach it, which is when every one of its entities is unavailable or the connection is down. A device without entities has no `available` output.
-- **Entities in the category `diagnostic` or `config` keep their ports**, but the Explorer shows them as closed, as it does for debug ports.
+- **Entities in the category `diagnostic` or `config` keep their ports.** The first design had them in a closed section in the Explorer. That is not built, and belongs to [settings and buttons of a device](../work/README.md#next).
 
 ### Entities without a device
 

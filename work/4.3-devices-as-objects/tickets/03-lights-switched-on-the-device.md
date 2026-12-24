@@ -6,7 +6,7 @@
 
 **Status:** done, built with ticket 02 (the switching tests check the device inputs and the errors).
 
-**Design:** [Switching lamps](../../../../docs/home-assistant.md#switching-lamps)
+**Design:** [Switching lamps](../../../docs/home-assistant.md#switching-lamps)
 
 - [ ] The inputs `light-<id>-on` and `light-<id>-brightness` exist on the device of the light, and are described in its `definition`
 - [ ] Setting one sends `light.turn_on` or `light.turn_off` for that entity only, and the output changes only when Home Assistant reports it

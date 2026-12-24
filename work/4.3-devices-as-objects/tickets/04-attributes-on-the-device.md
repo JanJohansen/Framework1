@@ -4,9 +4,9 @@
 
 **Blocked by:** 02
 
-**Status:** done, built with ticket 02 (the entities tests check the on-demand attributes output and the secrets).
+**Status:** done, and then undone: the owner decided on 2026-12-24 that attributes are not shown. Only the conversion of brightness and colour is left.
 
-**Design:** [Attributes](../../../../docs/home-assistant.md#attributes)
+**Design:** [Attributes](../../../docs/home-assistant.md#attributes)
 
 - [ ] `<entity>-attributes` is a `json@1` on demand on the device, with everything Home Assistant says about the entity
 - [ ] Secret attributes, and addresses with a token or password, are removed, also inside lists and nested attributes, as before

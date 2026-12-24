@@ -6,7 +6,7 @@
 
 **Status:** done. Tickets 03 and 04 were built with it, see their status.
 
-**Design:** [Ports of an entity](../../../../docs/home-assistant.md#ports-of-an-entity), [Value types of entities](../../../../docs/home-assistant.md#value-types-of-entities)
+**Design:** [Ports of an entity](../../../docs/home-assistant.md#ports-of-an-entity), [Value types of entities](../../../docs/home-assistant.md#value-types-of-entities)
 
 - [ ] The port is named with the entity ID, with the dot changed to a dash: `sensor.outside` becomes `sensor-outside`
 - [ ] Its value type and unit are described in the device's `definition`, and the description says the domain, device class and category

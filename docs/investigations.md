@@ -15,6 +15,7 @@ When one is finished, its answer is recorded where it belongs (the architecture 
 | 7 | Small devices: can an ESP32 handle the protocol as planned, with JSON over WebSocket? | Protocol design is agreed | Research | Done, [yes, with small messages](research/small-devices.md). Remaining: a trial on a real device |
 | 8 | Node code: how is one faulty node prevented from stopping other flows? | Flow engine design is agreed | Research, then prototype | Not started |
 | 9 | Home Assistant: how do its entities, devices and areas map to objects, types, ports and tags, and how are changes received? | First working slice | Research, then a trial against the real server, reading only | Done, [the rules fit a real installation](research/home-assistant.md#trial) |
+| 10 | UI library: which one, if any, gives F1 the look that the owner wants, and must plugins share it? | [The look of the UI](../work/README.md#next) | Discussion with the owner, then a prototype | Not started |
 
 ## 1. Vue versions across plugins
 

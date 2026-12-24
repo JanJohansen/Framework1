@@ -20,11 +20,15 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
 
 ### The selected object
 
-- **It is shown in the right panel**, so that the table stays visible. Its top has the name, the ID and a small button that shows it in Architecture, then the errors, the inputs, one row each: the name, then the control that shows the value and sets it (a switch that shows true or false, a slider with its range and value, or a box or a choice), and the outputs with live values and, under each value, the time it last changed. Rarely changing outputs sit in a closed "More outputs" section. The calls come next. The description, type, links, tags, user tags, configuration and debug ports are closed until they are opened, so the panel is not crowded.
-- **Events and on-demand values do not start by themselves.** Each has a button, "Follow", and following stops when something else is selected.
+- **It is shown in the right panel**, so that the table stays visible. Its top has the name, the ID and a small button that shows it in Architecture, then the errors, the inputs, one row each: the name, then the control that shows the value and sets it (a switch that shows true or false, a slider with its range and value, or a box or a choice), and the outputs with live values and, under each value, the time it last changed. Events, on-demand values and outputs that are not there right now sit in a closed "More outputs" section. The calls come next. The description, type, links, tags, user tags, configuration and debug ports are closed until they are opened, so the panel is not crowded.
+- **The ports are in the order in which the object describes them.** The Explorer has no rule for what matters most, since only the owner of the object knows it.
+- **A boolean is shown as `true` or `false`** everywhere.
+- **Descriptions are shown on hover:** of a port on its name, and of the object on its name, in the table and in the panel.
+- **"Subscribers"** lists the clients that subscribe to the object. It was called "Used by", and also listed who had set an input or made a call. Programs and Architecture still show those.
+- **Events and on-demand values do not start by themselves.** Each has a button in the place of its value, "Follow", and following stops when something else is selected.
 - **An object that goes offline** keeps its last values, dimmed and marked as possibly outdated. When it disappears, the panel says that it does not exist right now, and is filled in again by itself if the object returns. A link to an object that is missing works the same way.
 - **[Debug ports](architecture.md#debug-ports)** are in a section called "Debug", which is closed until the user opens it.
-- **Everything that leads to an object is a link:** a type, an owner, or the value of a tag that is the ID of an object. It works backwards too: a type lists its objects, a client what it owns, and a device its entities. The Explorer knows nothing about Home Assistant for this.
+- **Everything that leads to an object is a link:** a type, an owner, or the value of a tag that is the ID of an object. It works backwards too: a type lists its objects, a client what it owns, and a device its child devices. The Explorer knows nothing about Home Assistant for this.
 
 ### Programs and architecture
 

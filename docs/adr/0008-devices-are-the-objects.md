@@ -1,6 +1,6 @@
 # 0008: Devices are the objects, and their entities are ports
 
-**Status:** accepted by the project owner, 2026-12-24. Not yet built; see [plan step 4.3](../plan.md#4-first-working-slice) and its [spec](../../work/4.3-devices-as-objects/spec.md).
+**Status:** accepted by the project owner, 2026-12-24. Built as [plan step 4.3](../plan.md#4-first-working-slice), with its [spec](../../work/4.3-devices-as-objects/spec.md).
 
 ## Context
 
@@ -17,5 +17,5 @@ The Home Assistant plugin made one object for every entity with a state, and one
 
 - The Explorer shows far fewer objects. Finding a lamp means finding its device.
 - Entities without a device (automations, scripts, the sun, most groups) have no object and no port. This is a trade-off that the owner must accept or change; see the design doc.
-- Queries by entity domain, device class or category no longer find anything directly. Those facts stay as descriptions of the ports.
+- Queries by entity domain, device class or category no longer find anything directly. Later the same day, the owner also took those facts out of the descriptions of the ports, which now say in words what each port is.
 - The Architecture view draws devices, which is what the user expects to see.

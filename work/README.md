@@ -2,6 +2,26 @@
 
 Every spec and ticket, with its status. The steps themselves are described in the [plan](../docs/plan.md).
 
+## Next
+
+What comes next, in the suggested order. This is the only list of it: something that is put off is added here at once, and is moved to a part with tickets when the owner starts it.
+
+| # | What | Waits for |
+| --- | --- | --- |
+| 1 | **How we work.** The owner finds the structure of plans, tickets and documents confusing. The status of the same work is written in up to six places (ticket, this list, plan, spec, ADR, design document), and they contradicted each other. Decide on fewer places, and on what a ticket is for feedback that comes while the owner tries something | The owner's answers |
+| 2 | **The look of the UI, and whether to use a UI library.** The owner expects a much better UI than today's, and thinks that plugins may not have to share the library. The owner's earlier project is the inspiration, not a finished design: one card for each group of ports with a coloured badge (In, Out, Event, Call) and a count, filters for the groups, one row for each port with its name, value type, description, control and unit, small buttons for history and links, and calls with "Invoke". Includes [what the reviews left open](5.3-property-editor/ui-review.md) | The owner's answers, then a prototype |
+| 3 | **Names of ports.** The panel makes a name from the entity ID, which gives "Light 2 on level" beside "Office light 2 power on color temperature", because an entity keeps its old ID when its device is renamed. Two switches on one device are both "On". Home Assistant knows the name without the device, such as "On level" | The owner's answers. Needs a name in the description of a port, which changes the protocol |
+| 4 | **Settings and buttons of a device.** "On level", "Power on behavior" and the like can be set in Home Assistant, but are only outputs in F1. "Identify" is a button, and should be a call. Colour temperature, colour, and switches such as a wall plug can only be read too. Each needs a new command in the fixed list of what the plugin may send | The owner's answers, since it widens what the plugin may do |
+| 5 | **"Type" instead of "kind" everywhere,** in code, protocol and documents, as the [glossary](../GLOSSARY.md) says. Left: the output `kind` of a client in the protocol with its tests, `ClientKind`, `outbox.ts`, `own-calls.ts` and `own-on-demand.ts` in the core, `KindsOfLight` in the Home Assistant plugin, and the documents. In the Explorer, `PortType` now means input, output or call, while the glossary uses "port type" for state, event, call and stream, so it needs another name | A yes. All tests are run |
+| 6 | **A review of the code of 5.2, 5.3 and 4.3** against their specs and our rules. It was built quickly, by a smaller model and without the review that [How we work](../docs/workflow.md#a-building-step) asks for. The checklists of tickets 02 and 03 of 4.3 are not ticked either | A yes |
+| 7 | **Tests that went away with the Lamps plugin:** the slider that dims a lamp in the panel, a failed command shown to the user, and what is shown when the plugin does not run | Nothing |
+| 8 | **Browser tests that sometimes fail,** `admin` and `explorer-filters`, and then pass when they are run alone | Nothing |
+| 9 | **The first load of 3,000 objects takes 3 to 13 seconds,** see [ticket 02 of the Explorer](5.2-explorer/tickets/02-filters-and-search.md) | Nothing |
+| 10 | **The owner tries 4.3, 5.2 and 5.3** by hand, with their own home and on a phone | Best after 2 to 4, since they change what is seen |
+| 11 | **5.4 Object UI from plugins** | 2 and 10 |
+
+## Steps and parts
+
 A folder here is one part of a step: `5.1` is step 5, part 1. It holds a `spec.md`, which says what is built and how we know that it works, and a folder with the tickets, which are built one at a time.
 
 | Step | Part | Status |
@@ -9,16 +29,17 @@ A folder here is one part of a step: `5.1` is step 5, part 1. It holds a `spec.m
 | 1 to 3 | Design steps, without tickets. Their results are in [docs](../docs/plan.md#the-steps) | Done |
 | 4.1 | [First working slice](#41-first-working-slice) | Done |
 | 4.2 | [Switching lamps](#42-switching-lamps) | Done |
+| 4.3 | [Devices as the objects](#43-devices-as-the-objects) | Built, waiting for the owner's review |
 | 5.1 | [Main frame and admin plugin](#51-main-frame-and-admin-plugin) | Done |
-| **5.2** | **[The Explorer](#52-the-explorer)** | **In progress**, tickets 01 to 09 built |
-| 5.3 | The property editor | Built, waiting for the owner's review |
+| 5.2 | [The Explorer](#52-the-explorer) | Built, waiting for the owner's checks |
+| 5.3 | [The property editor](#53-the-property-editor) | Built, waiting for the owner's review |
 | 5.4 | Object UI from plugins | Not started, no spec yet |
 | 6 | Flows | Not started, no spec yet |
 | 7 | Custom node UI | Not started, no spec yet |
 
 ## 5.3 The property editor
 
-In progress. The [spec](5.3-property-editor/spec.md) and the tickets were answered by the owner on 2026-12-24, and are built in one go before the owner reviews it, and before 5.4 starts.
+Built. The [spec](5.3-property-editor/spec.md) and the tickets were answered by the owner on 2026-12-24, and were built in one go before the owner reviews it, and before 5.4 starts. The panel was then changed several times after the owner's comments, without tickets. The [Explorer design](../docs/explorer.md#the-selected-object) has the result.
 
 | Ticket | Status |
 | --- | --- |
@@ -86,7 +107,7 @@ Accepted by the project owner, 2026-12-24, with [ADR 0008](../docs/adr/0008-devi
 | 1 [One object for each device](4.3-devices-as-objects/tickets/01-one-object-per-device.md) | Done |
 | 2 [Entities are ports of their device](4.3-devices-as-objects/tickets/02-entity-ports-on-the-device.md) | Done |
 | 3 [Lights switched on their device](4.3-devices-as-objects/tickets/03-lights-switched-on-the-device.md) | Done, with ticket 2 |
-| 4 [Attributes of each entity](4.3-devices-as-objects/tickets/04-attributes-on-the-device.md) | Done, with ticket 2 |
+| 4 [Attributes of each entity](4.3-devices-as-objects/tickets/04-attributes-on-the-device.md) | Done, and then removed: attributes are not shown |
 | 5 [Remove the lamp overview and the Lamps plugin](4.3-devices-as-objects/tickets/05-remove-the-lamps-plugin.md) | Done |
 | 6 [Find a device and switch its light in the Explorer](4.3-devices-as-objects/tickets/06-find-and-switch-in-the-explorer.md) | Done, owner's check by hand open |
 

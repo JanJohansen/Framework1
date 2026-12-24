@@ -5,7 +5,7 @@ import type { EntityState } from "./entity-states.ts";
 import type { CallService } from "./light.ts";
 import { followHome } from "./follow-home.ts";
 import { connectToHomeAssistant, WrongSettingsError, type ConnectionTimes, type HomeAssistantConnection } from "./home-assistant-connection.ts";
-import { tagsOfEntity, type Registry } from "./registry.ts";
+import type { Registry } from "./registry.ts";
 import type { Settings } from "./settings.ts";
 
 /** In milliseconds. Tests use shorter ones. */
@@ -52,13 +52,10 @@ export function startPluginServer({ f1, address, token, times = {} }: PluginServ
   let shown: { reason: string | undefined } | undefined;
   let isStopped = false;
 
-  const registryTagsOf = (entityId: string) => tagsOfEntity(registry, entityId);
-
-  /** The lists have changed, so the device of each entity, and the tags of each, may be different. */
+  /** The lists have changed, so the device of each entity may be different. */
   function showRegistry(latest: Registry) {
     registry = latest;
     devices.show(registry);
-    for (const [entityId, entity] of entities) changeEntity(entityId, entity, { registryTags: registryTagsOf(entityId) });
   }
 
   function showState(entityId: string, state: EntityState | undefined) {
@@ -69,7 +66,7 @@ export function startPluginServer({ f1, address, token, times = {} }: PluginServ
     const entity = entities.get(entityId);
     if (entity) changeEntity(entityId, entity, { state, trouble: undefined });
     else {
-      const created = createEntityPorts(entityId, { state, registryTags: registryTagsOf(entityId) }, callService);
+      const created = createEntityPorts(entityId, { state }, callService);
       entities.set(entityId, created);
       devices.setPorts(entityId, created.ports);
     }

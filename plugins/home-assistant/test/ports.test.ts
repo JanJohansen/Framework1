@@ -24,7 +24,7 @@ test("the state of an entity is an output of its device, named after the entity"
   expect(device.definition?.outputs?.["sensor-outside"]).toEqual({
     portType: "state",
     valueType: { type: "number@1", unit: "°C" },
-    description: "Outside, domain sensor, device class temperature",
+    description: "Temperature measured by the sensor",
   });
 });
 
@@ -60,12 +60,12 @@ test("the attributes of an entity are an on-demand output of its device, named a
   expect(subscription.data).toMatchObject({ battery: 80, unit_of_measurement: "°C" });
 });
 
-test("the description of a port tells the domain, device class and category", async () => {
+test("the description of a port says what it measures, without its domain, device class or category", async () => {
   running = await runPlugin({
     entities: { "sensor.outside": { state: "21.5", attributes: { friendly_name: "Outside", device_class: "temperature", unit_of_measurement: "°C" }, changed } },
     registry: [{ ...registeredOutside, entity_category: "diagnostic" }],
     devices: [outside],
   });
   const device = await running.read("device/outside");
-  expect(device.definition?.outputs?.["sensor-outside"]?.description).toBe("Outside, domain sensor, device class temperature, category diagnostic");
+  expect(device.definition?.outputs?.["sensor-outside"]?.description).toBe("Temperature measured by the sensor");
 });

@@ -14,21 +14,20 @@ The Home Assistant plugin shows the devices of a Home Assistant installation as 
   type: ["home-assistant.device@1"],
   name: "Reading lamp",
   tags: { room: ["Living room"], integration: ["hue"] },
+  description: "Signify LCA001, software 1.122.2",
   definition: {
-    inputs: { "light-reading_lamp-on": { portType: "state", valueType: "boolean@1", description: "Light, on or off" } },
+    inputs: { "light-reading_lamp-on": { portType: "state", valueType: "boolean@1", description: "Turns the light on or off" } },
     outputs: {
-      "light-reading_lamp-on": { portType: "state", valueType: "boolean@1", description: "Light, domain light" },
-      "light-reading_lamp-brightness": { portType: "state", valueType: { type: "number@1", min: 0, max: 100, unit: "%" }, description: "Light brightness" },
-      manufacturer: { portType: "state", valueType: "string@1" },
-      model: { portType: "state", valueType: "string@1" },
-      softwareVersion: { portType: "state", valueType: "string@1" },
+      "light-reading_lamp-on": { portType: "state", valueType: "boolean@1", description: "Whether the light is on" },
+      "light-reading_lamp-brightness": { portType: "state", valueType: { type: "number@1", min: 0, max: 100, unit: "%" }, description: "Actual brightness of the light" },
+      available: { portType: "state", valueType: "boolean@1", description: "Whether Home Assistant can reach the device" },
     },
   },
   inputs: { "light-reading_lamp-on": { value: true, ts: 1798034700120 } },
   outputs: {
     "light-reading_lamp-on": { value: true, ts: 1798034700120 },
     "light-reading_lamp-brightness": { value: 50.2, ts: 1798034702500 },
-    manufacturer: { value: "Signify" }, model: { value: "LCA001" }, softwareVersion: { value: "1.122.2" },
+    available: { value: true },
     error: { value: [] },
   },
 }
@@ -54,7 +53,9 @@ Each entity of a device that has a state gives its ports. A port is named after 
 | Any other entity | One output, `state` | `sensor-outside`, `binary_sensor-door` |
 
 - **An entity with several values has one port for each,** named with the value after the entity, such as `light-reading_lamp-brightness`.
-- **The description of each port** says what Home Assistant calls the entity, its domain, its device class and its category, for example "Light, domain light". These are no longer tags, since they are not about the device.
+- **The description of the device** says what it is: its maker, model and software version, for example "Signify LCA001, software 1.122.2". These do not change, so they are not outputs.
+- **The description of each port** says what the port is, in words, such as "Whether the light is on", "Sets the desired brightness of the light" or, for a sensor, "Temperature measured by the sensor" by its device class. It does not name the domain, device class or category, and it does not change when the entity is renamed.
+- **The output `available`** of a device is `false` when Home Assistant cannot reach it, which is when every one of its entities is unavailable or the connection is down. A device without entities has no `available` output.
 - **Entities in the category `diagnostic` or `config` keep their ports**, but the Explorer shows them as closed, as it does for debug ports.
 
 ### Entities without a device

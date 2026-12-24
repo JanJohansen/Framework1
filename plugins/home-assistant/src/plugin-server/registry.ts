@@ -56,26 +56,9 @@ export async function readRegistry(connection: HomeAssistantConnection): Promise
   };
 }
 
-/** An entity that is not registered has only its domain. */
-export function tagsOfEntity({ entities, devices, areaNames }: Registry, entityId: string): Tags {
-  const entity = entities.get(entityId);
-  const device = devices.get(entity?.device_id ?? "");
-  return withoutEmpty({
-    room: areaNames.get(entity?.area_id ?? device?.area_id ?? ""),
-    device: device && nameOfDevice(device),
-    integration: entity?.platform,
-    domain: domainOf(entityId),
-    category: entity?.entity_category,
-  });
-}
 
 export function nameOfDevice({ name, name_by_user: nameByUser }: DeviceEntry): string | undefined {
   return nameByUser ?? name ?? undefined;
-}
-
-function withoutEmpty(tags: Record<string, string | null | undefined>): Tags {
-  const known = Object.entries(tags).filter((tag): tag is [string, string] => Boolean(tag[1]));
-  return Object.fromEntries(known.map(([name, value]) => [name, [value]]));
 }
 
 /** The part of Home Assistant that an entity belongs to, such as `light` in `light.reading_lamp`. */

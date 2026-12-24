@@ -133,11 +133,6 @@ test("changes in Home Assistant reach the ports, with the time from there", asyn
   await lamp.until((object) => object?.outputs[brightness]?.value === 40);
   expect(lamp.data?.outputs).toMatchObject({ [on]: { value: true, ts: 1700000010000 }, [brightness]: { ts: 1700000020000 } });
 
-  // A new name changes the description of the ports, since it says what Home Assistant calls the entity.
-  home.change("light.reading_lamp", { attributes: { friendly_name: "Armchair" }, updated: 1700000030 });
-  await lamp.until((object) => object?.definition?.outputs?.[on]?.description?.startsWith("Armchair") === true);
-  expect(lamp.data?.outputs[brightness]).toEqual({ value: 40, ts: 1700000020000 });
-
   home.change("light.reading_lamp", { state: "off", removedAttributes: ["brightness"], changed: 1700000040 });
   await lamp.until((object) => object?.outputs[on]?.value === false);
   expect(lamp.data?.outputs[brightness]).toEqual({ ts: 1700000040000 });
@@ -151,8 +146,19 @@ test("a change that does not concern the lamp sends nothing", async () => {
   lamp.onChange((data) => seen.push(data?.definition?.outputs?.[portName("light.reading_lamp", "on")]?.description));
   home.change("light.reading_lamp", { attributes: { effect: "candle" }, updated: 1700000010 });
   home.change("light.reading_lamp", { attributes: { friendly_name: "Armchair" }, updated: 1700000020 });
+  home.change("light.reading_lamp", { state: "off", changed: 1700000030 });
   await waitUntil(() => seen.length > 0);
-  expect(seen).toEqual(["Armchair, domain light"]);
+  expect(seen).toEqual(["Whether the light is on"]);
+});
+
+test("the ports of a lamp say what they are, whatever the lamp is called", async () => {
+  await start({ entities: { "light.reading_lamp": { state: "on", attributes: { ...dimmable, brightness: 51, friendly_name: "Armchair" }, changed: 1700000000 } } });
+  const lamp = browser.subscribe(`home-assistant/device/${deviceOfEntity("light.reading_lamp").device.id}`);
+  await lamp.ready;
+  expect(lamp.data?.definition?.inputs?.["light-reading_lamp-on"]?.description).toBe("Turns the light on or off");
+  expect(lamp.data?.definition?.inputs?.["light-reading_lamp-brightness"]?.description).toBe("Sets the desired brightness of the light");
+  expect(lamp.data?.definition?.outputs?.["light-reading_lamp-on"]?.description).toBe("Whether the light is on");
+  expect(lamp.data?.definition?.outputs?.["light-reading_lamp-brightness"]?.description).toBe("Actual brightness of the light");
 });
 
 test("a new lamp in Home Assistant appears on its device, and a removed one leaves its device", async () => {

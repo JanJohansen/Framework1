@@ -47,10 +47,9 @@ test("each device that is not disabled is an object", async () => {
     tags: { room: ["Living room"], integration: ["hue"] },
     owner: "home-assistant",
     online: true,
+    description: "Signify LCA001, software 1.122.2",
     outputs: {
-      manufacturer: { value: "Signify" },
-      model: { value: "LCA001" },
-      softwareVersion: { value: "1.122.2" },
+      available: { value: true },
       error: { value: [] },
     },
   });
@@ -78,15 +77,14 @@ test("the tag device-id finds the child devices of a device", async () => {
 
 test("devices follow when they change in Home Assistant, and only what is different is sent", async () => {
   running = await runPlugin(home);
-  const devices = running.browser.subscribe({ type: "home-assistant.device@1" }, ["outputs.softwareVersion"]);
+  const devices = running.browser.subscribe({ type: "home-assistant.device@1" }, ["description"]);
   const lamp = await running.follow("device/4f1c");
-  const lampBefore = lamp.data;
   await devices.ready;
   const updated = { ...device, name_by_user: null, sw_version: "2.0", area_id: null };
   running.home.setLists({ devices: [updated, { ...device, id: "new", name_by_user: "New" }] });
   await waitUntil(() => devices.data["home-assistant/device/new"] !== undefined && Object.keys(devices.data).length === 2);
   await lamp.until((object) => object?.name === "Hue lamp 1");
-  expect(lamp.data).toMatchObject({ tags: { integration: ["hue"] }, outputs: { softwareVersion: { value: "2.0" }, model: lampBefore!.outputs.model! } });
+  expect(lamp.data).toMatchObject({ tags: { integration: ["hue"] }, description: "Signify LCA001, software 2.0" });
   expect(lamp.data?.tags?.room).toBeUndefined();
 
   // The entities of a device that is gone have no device any more, so the device with their ports is removed.
@@ -99,8 +97,14 @@ test("a device says that there is no connection to Home Assistant", async () => 
   const lamp = await running.follow("device/4f1c");
   running.home.goDown();
   await lamp.until((object) => Bun.deepEquals(object?.outputs.error?.value, ["No connection to Home Assistant"]));
-  expect(lamp.data?.outputs.model?.value).toBe("LCA001");
+  expect(lamp.data?.outputs.available?.value).toBe(false);
   running.home.comeBack();
   await lamp.until((object) => Bun.deepEquals(object?.outputs.error?.value, []));
+  expect(lamp.data?.outputs.available?.value).toBe(true);
   written.mockRestore();
+});
+
+test("a device is available unless all of its entities are unavailable", async () => {
+  running = await runPlugin({ ...home, entities: { ...home.entities, "light.reading_lamp": { state: "unavailable", changed: 1700000000 } } });
+  expect((await running.read("device/4f1c")).outputs.available?.value).toBe(false);
 });

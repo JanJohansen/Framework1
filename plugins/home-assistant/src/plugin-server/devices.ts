@@ -20,15 +20,16 @@ export interface Devices {
 
 type DeviceObject = OwnedObject<[typeof deviceType], {}>;
 
-/** An output of the device. The facts of the device have no time, and the ports have the time of their value. */
+/** An output of the device. A port has the time of its value, and the device's own outputs have none. */
 interface Output {
   value?: unknown;
   ts?: number;
 }
 
-/** Everything the device has, as it is sent: its definition, and the value of each output. */
+/** Everything the device has, as it is sent: its description, its definition, and the value of each output. */
 interface Snapshot {
   name: string | undefined;
+  description: string | undefined;
   tags: Tags;
   definition: { inputs: Record<string, PortDefinition>; outputs: Record<string, PortDefinition> };
   inputs: Record<string, {} | null>;
@@ -41,15 +42,12 @@ interface DeviceState {
   object?: DeviceObject;
   name: string | undefined;
   tags: Tags;
-  /** The facts that Home Assistant has about the device. `undefined` for what it does not know. */
-  facts: Record<FactName, string | undefined>;
+  /** What the device is, from its maker, model and software version. `undefined` when Home Assistant knows none of them. */
+  description: string | undefined;
   /** The ports of each entity that belongs to the device. */
   ports: Map<string, PortsOfEntity>;
   sent?: Snapshot;
 }
-
-const factNames = ["manufacturer", "model", "softwareVersion"] as const;
-type FactName = (typeof factNames)[number];
 
 export function createDevices(f1: Client): Devices {
   const devices = new Map<string, DeviceState>();
@@ -109,14 +107,14 @@ export function createDevices(f1: Client): Devices {
         const integrations = [...(entitiesByDevice.get(device.id) ?? []).map(({ platform }) => platform), ...integrationsIn(device)];
         const room = registry.areaNames.get(device.area_id ?? "");
         const parent = device.parent_device_id;
-        const state: DeviceState = devices.get(device.id) ?? { name: undefined, tags: {}, facts: factsOf(device), ports: new Map() };
+        const state: DeviceState = devices.get(device.id) ?? { name: undefined, tags: {}, description: undefined, ports: new Map() };
         state.name = nameOfDevice(device);
         state.tags = {
           ...(room && { room: [room] }),
           ...(integrations.length > 0 && { integration: [...new Set(integrations)].sort() }),
           ...(parent && ids.has(parent) && { "device-id": [objectId(parent)] }),
         };
-        state.facts = factsOf(device);
+        state.description = descriptionOf(device);
         devices.set(device.id, state);
       }
       for (const [id, { object }] of [...devices]) {
@@ -149,6 +147,7 @@ export function createDevices(f1: Client): Devices {
     const object = f1.announce(`device/${deviceId}`, {
       type: [deviceType],
       name: next.name,
+      description: next.description,
       tags: next.tags,
       definition: next.definition,
       inputs: next.inputs,
@@ -165,7 +164,7 @@ export function createDevices(f1: Client): Devices {
 }
 
 /** Everything the device has, from its own facts and from the ports of each entity on it. */
-function snapshotOf({ name, tags, facts, ports }: DeviceState, trouble: string | undefined): Snapshot {
+function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: string | undefined): Snapshot {
   const definition: Snapshot["definition"] = { inputs: {}, outputs: {} };
   const inputs: Snapshot["inputs"] = {};
   const onInput: Snapshot["onInput"] = {};
@@ -181,17 +180,17 @@ function snapshotOf({ name, tags, facts, ports }: DeviceState, trouble: string |
   }
   // Without a connection, no input can be used, whichever entity it belongs to.
   if (trouble !== undefined) for (const input of Object.keys(inputs)) inputs[input] = null;
-  for (const fact of factNames) {
-    if (facts[fact] !== undefined) outputs[fact] = { value: facts[fact] };
-  }
+  // A device with entities is available when Home Assistant can reach one of them. One without any has nothing to say.
+  if (ports.size > 0) outputs.available = { value: trouble === undefined && [...ports.values()].some(({ reachable }) => reachable) };
   outputs.error = { value: errors };
-  return { name, tags, definition, inputs, onInput, outputs };
+  return { name, description, tags, definition, inputs, onInput, outputs };
 }
 
 /** Only what is different, so that the others keep their time. A value that is gone is `null`. */
 function changesBetween(previous: Snapshot, next: Snapshot): Changes {
   const changes: Changes = {};
   if (previous.name !== next.name) changes.name = next.name ?? null;
+  if (previous.description !== next.description) changes.description = next.description ?? null;
   if (!Bun.deepEquals(previous.tags, next.tags)) changes.tags = replacingPatch(previous.tags, next.tags) as Changes["tags"];
   const outputs: Record<string, unknown> = {};
   for (const name of new Set([...Object.keys(previous.outputs), ...Object.keys(next.outputs)])) {
@@ -215,12 +214,11 @@ function isAttributesOutput(name: string): boolean {
   return name.endsWith("-attributes");
 }
 
-function factsOf(device: DeviceEntry): Record<FactName, string | undefined> {
-  return {
-    manufacturer: device.manufacturer || undefined,
-    model: device.model || undefined,
-    softwareVersion: device.sw_version || undefined,
-  };
+/** What the device is, such as "Signify LCA001, software 1.122.2". `undefined` when Home Assistant knows none of it. */
+function descriptionOf(device: DeviceEntry): string | undefined {
+  const maker = [device.manufacturer, device.model].filter(Boolean).join(" ");
+  const parts = [maker, device.sw_version ? `software ${device.sw_version}` : ""].filter(Boolean);
+  return parts.length > 0 ? parts.join(", ") : undefined;
 }
 
 /** The whole ID of the object of a device, by which a query can find what belongs to it. */

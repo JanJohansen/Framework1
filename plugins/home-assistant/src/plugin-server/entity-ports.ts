@@ -2,7 +2,7 @@ import { colorLight, colorTemperatureLight, dimmableLight, type ValueTypeReferen
 import { visibleAttributes } from "./attributes.ts";
 import type { EntityState } from "./entity-states.ts";
 import { inputsOfLight, kindsOfLight, valuesOfLight, type CallService } from "./light.ts";
-import { domainOf, type Tags } from "./registry.ts";
+import { domainOf } from "./registry.ts";
 import { isSwitchable, onOff, readerFor, readState } from "./state-values.ts";
 
 /** What Home Assistant says about the object's ports when it has no contact with the entity. */
@@ -11,8 +11,6 @@ export const noContact = "Home Assistant has no contact with it";
 /** Everything that decides what the ports of an entity look like. */
 export interface KnownAboutEntity {
   state: EntityState;
-  /** The tags that come from the lists in Home Assistant: the room, the integration and the category. */
-  registryTags: Tags;
   /** Why the state may be outdated. It is shown as the error of the entity's ports, instead of what the state says. */
   trouble?: string;
 }
@@ -39,6 +37,8 @@ export interface PortsOfEntity {
   outputs: Record<string, { value?: unknown; ts: number }>;
   /** What is wrong, each text beginning with the name of the port that it is about. */
   error: string[];
+  /** Whether Home Assistant can reach the entity now. A device is available when one of its entities is. */
+  reachable: boolean;
 }
 
 /**
@@ -107,14 +107,14 @@ function show(entityId: string, known: KnownAboutEntity, callService: CallServic
     onInput,
     outputs: { ...stateOutputs, [attributesName]: attributes },
     error: problem === undefined ? [] : [`${primary}: ${problem}`],
+    reachable: !isUnavailable && trouble === undefined,
   };
 }
 
 /** What the state and attributes say about the ports: their value types, values and what can be asked of them. */
 function describe(entityId: string, known: KnownAboutEntity, callService: CallService): Description {
-  const { state, registryTags } = known;
+  const { state } = known;
   const domain = domainOf(entityId);
-  const label = labelOf(entityId, state, registryTags);
   const outputs: Record<string, PortDefinition> = {};
   const inputs: Record<string, PortDefinition> = {};
   const values: Record<string, unknown> = {};
@@ -125,34 +125,34 @@ function describe(entityId: string, known: KnownAboutEntity, callService: CallSe
     const reader = readerFor(domain, state);
     const read = readState(reader, state);
     const name = portName(entityId);
-    outputs[name] = statePort(reader.valueType, label);
+    outputs[name] = statePort(reader.valueType, descriptionOfReading(state));
     values[name] = read.value;
     problem = read.problem;
   } else {
     const read = readState(onOff, state);
     const onName = portName(entityId, "on");
-    outputs[onName] = statePort("boolean@1", label);
+    outputs[onName] = statePort("boolean@1", `Whether ${nounOfDomain(domain)} is on`);
     values[onName] = read.value;
     problem = read.problem;
     if (domain === "light") {
       const kinds = kindsOfLight(state);
       const lightValues = valuesOfLight(state);
-      inputs[onName] = statePort("boolean@1", label);
-      if (kinds.dimmable) inputs[portName(entityId, "brightness")] = statePort(dimmableLight.outputs.brightness.valueType, `${label}, brightness`);
+      inputs[portName(entityId, "on")] = statePort("boolean@1", "Turns the light on or off");
+      if (kinds.dimmable) inputs[portName(entityId, "brightness")] = statePort(dimmableLight.outputs.brightness.valueType, "Sets the desired brightness of the light");
       const extras = [
-        kinds.dimmable && { part: "brightness", valueType: dimmableLight.outputs.brightness.valueType, what: "brightness", value: lightValues.brightness },
+        kinds.dimmable && { part: "brightness", valueType: dimmableLight.outputs.brightness.valueType, description: "Actual brightness of the light", value: lightValues.brightness },
         kinds.colorTemperature && {
           part: "colorTemperature",
           valueType: colorTemperatureLight.outputs.colorTemperature.valueType,
-          what: "colour temperature",
+          description: "Actual colour temperature of the light",
           value: lightValues.colorTemperature,
         },
-        kinds.colour && { part: "color", valueType: colorLight.outputs.color.valueType, what: "colour", value: lightValues.color },
+        kinds.colour && { part: "color", valueType: colorLight.outputs.color.valueType, description: "Actual colour of the light", value: lightValues.color },
       ];
       for (const extra of extras) {
         if (!extra) continue;
         const name = portName(entityId, extra.part);
-        outputs[name] = statePort(extra.valueType, `${label}, ${extra.what}`);
+        outputs[name] = statePort(extra.valueType, extra.description);
         values[name] = extra.value;
       }
       onInput = Object.fromEntries(
@@ -168,22 +168,28 @@ function statePort(valueType: ValueTypeReference, description: string): PortDefi
   return { portType: "state", valueType, description };
 }
 
-/**
- * The description that a user reads, such as "Outside, domain sensor, device class temperature, category
- * diagnostic". It says what Home Assistant calls the entity, and its domain, device class and category, which
- * are not tags of the device, since they are facts about one port.
- */
-function labelOf(entityId: string, state: EntityState, registryTags: Tags): string {
-  const { friendly_name: name, device_class: deviceClass } = state.attributes;
-  const category = registryTags.category?.[0];
-  return [
-    typeof name === "string" ? name : entityId,
-    `domain ${domainOf(entityId)}`,
-    typeof deviceClass === "string" && `device class ${deviceClass}`,
-    category && `category ${category}`,
-  ]
-    .filter(Boolean)
-    .join(", ");
+/** What a sensor measures, by its device class. A reading of another kind says what Home Assistant reports. */
+const measurementsByDeviceClass: Record<string, string> = {
+  battery: "Battery level",
+  current: "Current measured",
+  energy: "Energy the device has used",
+  humidity: "Humidity measured by the sensor",
+  illuminance: "Light level measured by the sensor",
+  power: "Power the device uses now",
+  temperature: "Temperature measured by the sensor",
+  voltage: "Voltage measured",
+};
+
+/** The description of a reading, such as "Temperature measured by the sensor". It is what the port is, not what Home Assistant calls the entity. */
+function descriptionOfReading({ attributes }: EntityState): string {
+  const deviceClass = attributes.device_class;
+  return (typeof deviceClass === "string" && measurementsByDeviceClass[deviceClass]) || "The state that Home Assistant reports";
+}
+
+/** What a switchable entity is called in a description, such as "the light" in "Whether the light is on". */
+function nounOfDomain(domain: string): string {
+  const nouns: Record<string, string> = { light: "the light", switch: "the switch" };
+  return nouns[domain] ?? "the device";
 }
 
 /** Keeps the time of a value that has not changed, so that a later value is not taken for an older one. */

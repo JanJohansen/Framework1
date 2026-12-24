@@ -122,8 +122,45 @@ test("user tags get their own group, apart from the owner's tags, and the filter
   expect(filterRows(rows, { selection: {}, search: "cellar" }).map(({ id }) => id)).toEqual(["hue/c"]);
 });
 
-test("a tag that leads to an object is shown with the name of that object, and still chosen by its ID", () => {
-  const rows = rowsOf(object("hue/strip", { name: "Power strip" }), object("hue/outlet", { tags: { "connected-via": ["hue/strip"] } }));
-  const group = groupsOf(rows, none).find(({ title }) => title === "Connected via");
-  expect(group?.values).toMatchObject([{ value: "hue/strip", label: "Power strip", count: 1 }]);
+test("a tag whose values are other objects gets no group, since it is a link", () => {
+  const rows = rowsOf(object("hue/strip", { name: "Power strip" }), object("hue/outlet", { tags: { "connected-via": ["hue/strip", "hue/gone"], room: ["hall"] }, userTags: { near: ["hue/strip"] } }));
+  expect(groupsOf(rows, none).map(({ title }) => title)).toEqual(["Owner", "Type", "Room"]);
+});
+
+const lamps = rowsOf(
+  object("hue/1", { name: "Reading lamp", tags: { room: ["Living room"] } }),
+  object("hue/2", { name: "Lampshade", tags: { room: ["Room for living"] } }),
+  object("hue/3", { name: "Lamp", tags: { room: ["Hall"], floor: ["living"] } }),
+);
+const found = (search: string) => namesOf(filterRows(lamps, { selection: {}, search }));
+
+test("a word in double quotes is found only as a whole word", () => {
+  expect(found("lamp")).toEqual(["Lamp", "Lampshade", "Reading lamp"]);
+  expect(found('"lamp"')).toEqual(["Lamp", "Reading lamp"]);
+  expect(found('"LAMP"')).toEqual(["Lamp", "Reading lamp"]);
+  expect(found('"lam"')).toEqual([]);
+});
+
+test("several words in double quotes are found next to each other in that order, and in one text", () => {
+  expect(found('"living room"')).toEqual(["Reading lamp"]);
+  expect(found("living room")).toEqual(["Lampshade", "Reading lamp"]);
+});
+
+test("words with and without quotes are combined, and all of them must be found", () => {
+  expect(found('"lamp" read')).toEqual(["Reading lamp"]);
+  expect(found('hall "lamp" "hue/3"')).toEqual(["Lamp"]);
+  expect(found('"lamp" shade')).toEqual([]);
+});
+
+test("a quote that is not closed yet counts as if it were not there", () => {
+  expect(found('"')).toHaveLength(4);
+  expect(found('""')).toHaveLength(4);
+  expect(found('"lam')).toEqual(["Lamp", "Lampshade", "Reading lamp"]);
+  expect(found('"lamp" "liv')).toEqual(["Lamp", "Reading lamp"]);
+});
+
+test("letters outside English are parts of words, and signs are found as they are", () => {
+  const rows = rowsOf(object("hue/1", { name: "Køkken" }), object("hue/2", { name: "K (old)" }));
+  expect(namesOf(filterRows(rows, { selection: {}, search: '"k"' }))).toEqual(["K (old)"]);
+  expect(namesOf(filterRows(rows, { selection: {}, search: '"(old)"' }))).toEqual(["K (old)"]);
 });

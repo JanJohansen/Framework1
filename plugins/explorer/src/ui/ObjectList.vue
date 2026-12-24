@@ -24,7 +24,7 @@ onMounted(showSelected);
 <template>
   <div class="list">
     <header>
-      <input v-model="list.search" type="search" aria-label="Search objects" placeholder="Search by name, room, type or ID" />
+      <input v-model="list.search" type="search" aria-label="Search objects" placeholder="Search by name, room, type or ID" title="Every word must be found somewhere. Words in &quot;double quotes&quot; are found exactly as they are written" />
       <div class="filters">
         <FilterMenu v-for="group in list.groups" :key="group.key" :group="group" @toggle="(value) => list.toggle(group.key, value)" />
         <button v-if="list.isFiltered" type="button" class="quiet" @click="list.clear()">Clear</button>

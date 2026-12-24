@@ -28,7 +28,7 @@ function choose(id: string) {
 
 <template>
   <div class="search">
-    <input ref="field" v-model="search" type="search" aria-label="Search objects" placeholder="Search by name, ID, type, tag or owner" />
+    <input ref="field" v-model="search" type="search" aria-label="Search objects" placeholder="Search by name, ID, type, tag or owner" title="Every word must be found somewhere. Words in &quot;double quotes&quot; are found exactly as they are written" />
     <p v-if="!isLoaded">Loading …</p>
     <p v-else-if="found.length === 0">No object matches.</p>
     <ul v-else>

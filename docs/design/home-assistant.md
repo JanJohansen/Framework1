@@ -13,8 +13,8 @@ The Home Assistant plugin shows the devices of a Home Assistant installation as 
   id: "home-assistant/device/4f1c...",
   type: ["home-assistant.device@1"],
   name: "Reading lamp",
-  tags: { room: ["Living room"], integration: ["hue"] },
-  description: "Signify LCA001, software 1.122.2",
+  tags: { room: ["Living room"] },
+  description: "Signify LCA001, software 1.122.2, through Hue",
   definition: {
     inputs: { "light-reading_lamp-on": { portType: "state", valueType: "boolean@1", name: "On", description: "Turns the light on or off" } },
     outputs: {
@@ -34,14 +34,13 @@ The Home Assistant plugin shows the devices of a Home Assistant installation as 
 ```
 
 - **The ID is Home Assistant's own ID of the device.** It cannot be read, but a device has no other that is unique. The name is what people see.
-- **`integration` is where its entities come from**, together with what the device itself says. A device can therefore have several.
 - **`room` is the area of the device.**
-- **A child device** is not nested. It is its own object. The tag `device-id` has the ID of its parent's object, from Home Assistant's `parent_device_id`.
+- **A child device** is not nested. It is its own object. The tag `part-of` has the ID of its parent's object, from Home Assistant's `parent_device_id`.
 - **A device that is connected through another,** such as an outlet of a power strip or a lamp behind a bridge, has the tag `connected-via` with the ID of the other's object, from `via_device_id`. The Explorer makes a link of it both ways. It is left out when the other device is disabled or not there.
 - **Not persistent**, since the plugin announces the objects again.
 - **The device describes its ports itself**, in its `definition`, since a device with several entities has ports that no shared type describes. Its type is only `home-assistant.device@1`.
 
-**Devices are only found by what they are.** A query finds a device by its name, its room, its integration and its tags. It does not find a device by the domain of its entities, since a domain is a fact about a port, not about the device.
+**Devices are only found by what they are.** A query finds a device by its room and its other tags. It does not find a device by the domain of its entities, since a domain is a fact about a port, not about the device.
 
 ## Ports of an entity
 
@@ -59,7 +58,7 @@ Each entity of a device that has a state gives its ports. A port is named after 
 - **An entity with several values has one port for each,** named with the value after the entity, such as `light-reading_lamp-brightness`.
 - **The name of each port is what Home Assistant calls the entity,** or what the user called it, without the name of the device in front: "Power-on level". An entity with several values has its name in front of each: "Left brightness". The entity that the device is for often has no name, and its ports are then called "On", "Brightness" and so on. The ID is never used for a name, since it can be old: a lamp that has been renamed keeps its first ID.
 - **No two entities of a device have ports with the same name.** Home Assistant calls both the level of a battery and the warning about it "Battery", so the warning is "Battery low". Any others that are still the same get a number: "Button", "Button 2".
-- **The description of the device** says what it is: its maker, model and software version, for example "Signify LCA001, software 1.122.2". These do not change, so they are not outputs.
+- **The description of the device** says what it is and where it comes from: its maker, model, software version and integrations, for example "Signify LCA001, software 1.122.2, through Hue". These do not change, so they are not outputs, and nobody looks for a lamp by them, so they are [not tags](explorer.md#finding-an-object).
 - **The description of each port** says what the port is, in words, such as "Whether the light is on", "Sets the desired brightness of the light" or, for a sensor, "Temperature measured by the sensor" by its device class. It does not name the domain, device class or category, and it does not change when the entity is renamed.
 - **The ports come in order of importance,** and the Explorer shows them in that order. First what the device is for, with lights and switches before sensors, then its settings (`config`), then what is for finding faults (`diagnostic`), and `available` last. A light has `on` first, then brightness, colour temperature and colour.
 - **The output `available`** of a device is `false` when Home Assistant cannot reach it, which is when every one of its entities is unavailable or the connection is down. A device without entities has no `available` output.

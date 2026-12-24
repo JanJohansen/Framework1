@@ -57,7 +57,7 @@ test("the header has the name, whether it is online, what is known of it, and a 
   expect(await page.evaluate(`document.querySelector(".object header code").textContent`)).toBe("home-assistant/device/reading-lamp");
   expect(await page.evaluate(`document.querySelector(".object header .online").textContent`)).toBe("Online");
   const facts = await page.evaluate(`[...document.querySelectorAll(".object .facts > div")].map((fact) => fact.querySelector("dt").textContent + ": " + [...fact.querySelectorAll("dd > *")].map((value) => value.textContent).join(", "))`);
-  expect(facts).toEqual(["Room: Living room", "Integration: test", "Type: home-assistant.device@1", "Owner: Home Assistant", "ID: home-assistant/device/reading-lamp"]);
+  expect(facts).toEqual(["Room: Living room", "Type: home-assistant.device@1", "Owner: Home Assistant", "ID: home-assistant/device/reading-lamp"]);
   const button = await page.evaluate(`(() => { const found = document.querySelector('.object header button[aria-label="Show in Architecture"]'); return found && { text: found.textContent.trim(), title: found.title }; })()`);
   expect(button).toEqual({ text: "", title: "Show in Architecture" });
 });

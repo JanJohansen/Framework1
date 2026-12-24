@@ -97,7 +97,7 @@ The owner answered these at once, so that the assistant could build tickets 08 t
 | 07 [Check and clean up](tickets/07-check-and-clean-up.md) | Done |
 | 08 [A plugin that is gone leaves nothing behind](tickets/08-a-plugin-that-is-gone.md) | Done |
 | 09 [Names and texts that help](tickets/09-names-and-texts-that-help.md) | Not started |
-| 10 [An exact search](tickets/10-an-exact-search.md) | Not started |
-| 11 [Only what people look for](tickets/11-only-what-people-look-for.md) | Not started |
+| 10 [An exact search](tickets/10-an-exact-search.md) | Done |
+| 11 [Only what people look for](tickets/11-only-what-people-look-for.md) | Done |
 | 12 [Types that say what a device is](tickets/12-types-that-say-what-a-device-is.md) | Not started |
 | 13 [Buttons are events](tickets/13-buttons-are-events.md) | Not started |

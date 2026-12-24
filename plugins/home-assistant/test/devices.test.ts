@@ -44,10 +44,10 @@ test("each device that is not disabled is an object", async () => {
     id: "home-assistant/device/4f1c",
     type: ["home-assistant.device@1"],
     name: "Reading lamp",
-    tags: { room: ["Living room"], integration: ["hue"] },
+    tags: { room: ["Living room"] },
     owner: "home-assistant",
     online: true,
-    description: "Signify LCA001, software 1.122.2",
+    description: "Signify LCA001, software 1.122.2, through Hue",
     outputs: {
       available: { value: true },
       error: { value: [] },
@@ -68,9 +68,9 @@ test("an entity without a device has no port, and an entity with one is a port o
   expect((await running.read("device/child")).outputs["sensor-outlet"]).toEqual({ value: "20", ts: 1700000000000 });
 });
 
-test("the tag device-id finds the child devices of a device", async () => {
+test("the tag part-of finds the child devices of a device", async () => {
   running = await runPlugin(home);
-  const belongingTo = async (id: string) => Object.keys(await running.browser.get({ tags: { "device-id": `home-assistant/device/${id}` } }));
+  const belongingTo = async (id: string) => Object.keys(await running.browser.get({ tags: { "part-of": `home-assistant/device/${id}` } }));
   expect(await belongingTo("strip")).toEqual(["home-assistant/device/child"]);
   expect(await belongingTo("4f1c")).toEqual([]);
 });
@@ -84,7 +84,7 @@ test("devices follow when they change in Home Assistant, and only what is differ
   running.home.setLists({ devices: [updated, { ...device, id: "new", name_by_user: "New" }] });
   await waitUntil(() => devices.data["home-assistant/device/new"] !== undefined && Object.keys(devices.data).length === 2);
   await lamp.until((object) => object?.name === "Hue lamp 1");
-  expect(lamp.data).toMatchObject({ tags: { integration: ["hue"] }, description: "Signify LCA001, software 2.0" });
+  expect(lamp.data?.description).toBe("Signify LCA001, software 2.0, through Hue");
   expect(lamp.data?.tags?.room).toBeUndefined();
 
   // The entities of a device that is gone have no device any more, so the device with their ports is removed.
@@ -107,4 +107,17 @@ test("a device says that there is no connection to Home Assistant", async () => 
 test("a device is available unless all of its entities are unavailable", async () => {
   running = await runPlugin({ ...home, entities: { ...home.entities, "light.reading_lamp": { state: "unavailable", changed: 1700000000 } } });
   expect((await running.read("device/4f1c")).outputs.available?.value).toBe(false);
+});
+
+test("the description says what a device is and where it comes from, without repeating the maker", async () => {
+  const described = (id: string, facts: object, platform = "mqtt") => ({ device: { ...device, id, identifiers: [[platform, id]], manufacturer: null, model: null, sw_version: null, ...facts } });
+  const all = {
+    twice: described("twice", { manufacturer: "Acme", model: "Acme Doorbell" }),
+    maker: described("maker", { manufacturer: "Acme", model: "Acmeter 2" }, "matter"),
+    nothing: described("nothing", {}, "my_integration"),
+    nowhere: { device: { ...device, id: "nowhere", identifiers: [], manufacturer: null, model: null, sw_version: "3" } },
+  };
+  running = await runPlugin({ ...home, devices: Object.values(all).map(({ device }) => device) });
+  const descriptions = await Promise.all(Object.keys(all).map(async (id) => (await running.read(`device/${id}`)).description));
+  expect(descriptions).toEqual(["Acme Doorbell, through MQTT", "Acme Acmeter 2, through Matter", "Through My integration", "Software 3"]);
 });

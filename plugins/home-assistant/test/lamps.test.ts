@@ -36,7 +36,7 @@ test("a lamp is ports of its device: its inputs and its values", async () => {
     id: "home-assistant/device/d1",
     type: ["home-assistant.device@1"],
     name: "Armchair lamp",
-    tags: { room: ["Living room"], integration: ["hue"] },
+    tags: { room: ["Living room"] },
     owner: "home-assistant",
     online: true,
     inputs: { [portName("light.reading_lamp", "on")]: {}, [portName("light.reading_lamp", "brightness")]: {} },
@@ -62,8 +62,8 @@ test("the room of a device is its area, and a device without one has no room", a
     ],
     areas: [{ area_id: "kitchen", name: "Kitchen" }],
   });
-  expect((await running.read("device/d1")).tags).toEqual({ room: ["Kitchen"], integration: ["hue"] });
-  expect((await running.read("device/d2")).tags).toEqual({ integration: ["template"] });
+  expect((await running.read("device/d1")).tags).toEqual({ room: ["Kitchen"] });
+  expect((await running.read("device/d2")).description).toBe("Through Template");
 });
 
 test("a lamp has the ports that fit what it can do", async () => {

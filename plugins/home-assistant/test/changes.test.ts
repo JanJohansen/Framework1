@@ -55,8 +55,8 @@ test("a new name of a room reaches the device in it, and nothing else is sent", 
   running.home.setLists({ areas: [{ area_id: "living_room", name: "Lounge" }] });
   await lampDevice.until((object) => object?.tags?.room?.[0] === "Lounge");
   running.home.setLists({ registry: [onDevice("light.reading_lamp", "lamp-device", "zha"), onDevice("sensor.outside", "outside-device", "mqtt")] });
-  await lampDevice.until((object) => object?.tags?.integration?.[0] === "zha");
-  expect(lampDevice.data?.tags).toEqual({ room: ["Lounge"], integration: ["zha"] });
+  await lampDevice.until((object) => object?.description?.includes("ZHA") === true);
+  expect(lampDevice.data?.tags).toEqual({ room: ["Lounge"] });
   expect(seen).toEqual([]);
 });
 

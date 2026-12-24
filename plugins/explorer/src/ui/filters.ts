@@ -49,8 +49,6 @@ interface Index {
   readonly valuesOf: Map<string, string[]>[];
   /** The name of the owner, by its ID. */
   readonly ownerTitles: Map<string, string>;
-  /** The name of each object, by its ID, since the value of a tag can be an object. */
-  readonly objectNames: Map<string, string>;
   /** For each row, the lower-case text that the search looks in, and the lower-case name that matches in the name come first. */
   readonly searchable: string[];
   readonly names: string[];
@@ -60,7 +58,8 @@ const indexes = new WeakMap<readonly ObjectRow[], Index>();
 
 /**
  * Groups for the owner, the type, and each tag that has few values, in that order and with the tags sorted by name. A tag
- * with a different value for nearly every object gets none, such as the ID of a device. The Explorer knows no names of tags.
+ * with a different value for nearly every object gets none, and neither does one that leads to other objects, since it is a link, which
+ * one follows instead. The Explorer knows no names of tags.
  */
 export function groupsOf(rows: readonly ObjectRow[], query: Query): FilterGroup[] {
   const index = indexOf(rows);
@@ -79,7 +78,7 @@ export function groupsOf(rows: readonly ObjectRow[], query: Query): FilterGroup[
     });
     const chosen = new Set(query.selection[key] ?? []);
     const values = [...domain]
-      .map((value): FilterValue => ({ value, label: (key === ownerKey ? index.ownerTitles : index.objectNames).get(value) ?? value, count: counts.get(value) ?? 0, isChosen: chosen.has(value) }))
+      .map((value): FilterValue => ({ value, label: (key === ownerKey ? index.ownerTitles.get(value) : undefined) ?? value, count: counts.get(value) ?? 0, isChosen: chosen.has(value) }))
       .filter(({ count, isChosen }) => count > 0 || isChosen)
       .sort((first, second) => compare(first.label, second.label));
     return { key, title: index.titles.get(key)!, values };
@@ -97,7 +96,7 @@ export function filterRows(rows: readonly ObjectRow[], query: Query): ObjectRow[
   rows.forEach((_, number) => {
     if (matchesSearch(index, number, words) && fits(index.valuesOf[number]!, query.selection)) matching.push(number);
   });
-  const inName = (number: number) => words.every((word) => index.names[number]!.includes(word));
+  const inName = (number: number) => words.every((isIn) => isIn(index.names[number]!));
   return [...matching.filter(inName), ...matching.filter((number) => !inName(number))].map((number) => rows[number]!);
 }
 
@@ -137,7 +136,6 @@ function indexOf(rows: readonly ObjectRow[]): Index {
     titles,
     valuesOf,
     ownerTitles: new Map(rows.map(({ ownerId, owner }) => [ownerId, owner])),
-    objectNames: new Map(rows.map(({ id, name }) => [id, name])),
     searchable: rows.map((row) => [row.name, row.id, row.owner, row.ownerId, ...row.types, ...Object.values(row.tags).flat(), ...Object.values(row.userTags).flat()].join("\n").toLowerCase()),
     names: rows.map(({ name }) => name.toLowerCase()),
   };
@@ -147,7 +145,9 @@ function indexOf(rows: readonly ObjectRow[]): Index {
 
 /** The names of the tags, of one type, that are worth a group, sorted by name. */
 function groupedNamesOf(rows: readonly ObjectRow[], tagsOf: (row: ObjectRow) => Record<string, string[]>): string[] {
-  return [...tagStatistics(rows, tagsOf)].filter(([, { values, holders }]) => isGrouped(values.size, holders)).map(([name]) => name).sort(compare);
+  const ids = new Set(rows.map(({ id }) => id));
+  const isLink = (values: Set<string>) => !values.isDisjointFrom(ids);
+  return [...tagStatistics(rows, tagsOf)].filter(([, { values, holders }]) => isGrouped(values.size, holders) && !isLink(values)).map(([name]) => name).sort(compare);
 }
 
 /** For each tag of one type: its values, and how many objects have it. */
@@ -171,12 +171,28 @@ function isGrouped(distinct: number, holders: number): boolean {
   return distinct <= maximumValues && (distinct <= fewValues || distinct * 2 <= holders);
 }
 
-/** The words of the search, in lower case. Any order will do. */
-function wordsOf(search: string): string[] {
-  return search.trim().toLowerCase().split(/\s+/).filter((word) => word !== "");
+/** Tells whether something that is searched for is in a text in lower case. */
+type SearchedWord = (text: string) => boolean;
+
+/**
+ * What the search looks for, in any order: each word, anywhere in a text, and what is in double quotes, only as whole words next to each other.
+ * A quote without an end counts as if it were not there, since the user is probably still typing.
+ */
+function wordsOf(search: string): SearchedWord[] {
+  return [...search.toLowerCase().matchAll(/"([^"]*)"|[^\s"]+/g)].flatMap(([word, quoted]) => {
+    if (quoted === undefined) return [(text: string) => text.includes(word)];
+    const parts = quoted.split(/\s+/).filter((part) => part !== "");
+    return parts.length > 0 ? [wholeWords(parts)] : [];
+  });
 }
 
-/** Whether every word of the search is found in the texts that the search looks in. */
-function matchesSearch(index: Index, number: number, words: readonly string[]): boolean {
-  return words.every((word) => index.searchable[number]!.includes(word));
+function wholeWords(parts: readonly string[]): SearchedWord {
+  // A line break is between two texts, such as the name and the room, and not a part of either.
+  const pattern = new RegExp(`(?<![\\p{L}\\p{N}])${parts.map((part) => RegExp.escape(part)).join("[^\\S\\n]+")}(?![\\p{L}\\p{N}])`, "u");
+  return (text) => pattern.test(text);
+}
+
+/** Whether everything that is searched for is found in the texts that the search looks in. */
+function matchesSearch(index: Index, number: number, words: readonly SearchedWord[]): boolean {
+  return words.every((isIn) => isIn(index.searchable[number]!));
 }

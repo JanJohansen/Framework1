@@ -3,7 +3,7 @@ import type { PortsOfEntity } from "./entity-ports.ts";
 import { device as deviceType } from "../types/device.ts";
 import { compareImportance } from "./importance.ts";
 import { replacingPatch, type PlainRecord } from "./patches.ts";
-import { namesOfPorts, ownNameOf } from "./port-names.ts";
+import { inWords, namesOfPorts, ownNameOf } from "./port-names.ts";
 import { nameOfDevice, type DeviceEntry, type Registry, type Tags } from "./registry.ts";
 
 /**
@@ -54,7 +54,7 @@ interface DeviceState {
   object?: DeviceObject;
   name: string | undefined;
   tags: Tags;
-  /** What the device is, from its maker, model and software version. `undefined` when Home Assistant knows none of them. */
+  /** What the device is, from its maker, model, software version and integrations. `undefined` when Home Assistant knows none of them. */
   description: string | undefined;
   /** The ports of each entity that belongs to the device. */
   ports: Map<string, PortsOfEntity>;
@@ -128,11 +128,10 @@ export function createDevices(f1: Client): Devices {
         state.name = nameOfDevice(device);
         state.tags = {
           ...(room && { room: [room] }),
-          ...(integrations.length > 0 && { integration: [...new Set(integrations)].sort() }),
-          ...(parent && ids.has(parent) && { "device-id": [objectId(parent)] }),
+          ...(parent && ids.has(parent) && { "part-of": [objectId(parent)] }),
           ...(via && ids.has(via) && { "connected-via": [objectId(via)] }),
         };
-        state.description = descriptionOf(device);
+        state.description = descriptionOf(device, [...new Set(integrations)].sort());
         devices.set(device.id, state);
       }
       for (const [id, { object }] of [...devices]) {
@@ -237,11 +236,46 @@ function patchOf(after: Output): PlainRecord {
   return { value: after.value ?? null, ...(after.ts !== undefined && { ts: after.ts }) };
 }
 
-/** What the device is, such as "Signify LCA001, software 1.122.2". `undefined` when Home Assistant knows none of it. */
-function descriptionOf(device: DeviceEntry): string | undefined {
-  const maker = [device.manufacturer, device.model].filter(Boolean).join(" ");
-  const parts = [maker, device.sw_version ? `software ${device.sw_version}` : ""].filter(Boolean);
-  return parts.length > 0 ? parts.join(", ") : undefined;
+/** What the device is, such as "Signify LCA001, software 1.122.2, through Hue". `undefined` when Home Assistant knows none of it. */
+function descriptionOf({ manufacturer, model, sw_version }: DeviceEntry, integrations: readonly string[]): string | undefined {
+  // Some makers put their name in the model too.
+  const namesMaker = manufacturer && model?.toLowerCase().startsWith(`${manufacturer.toLowerCase()} `);
+  const parts = [namesMaker ? model : [manufacturer, model].filter(Boolean).join(" ")];
+  if (sw_version) parts.push(`software ${sw_version}`);
+  if (integrations.length > 0) parts.push(`through ${[...new Set(integrations.map(nameOfIntegration))].join(" and ")}`);
+  const text = parts.filter(Boolean).join(", ");
+  return text === "" ? undefined : text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** Integrations whose name is not simply their ID in words. Home Assistant does not give the name together with the device. */
+const integrationNames: Record<string, string> = {
+  cast: "Google Cast",
+  denonavr: "Denon AVR",
+  dlna_dmr: "DLNA",
+  esphome: "ESPHome",
+  google_translate: "Google Translate",
+  hacs: "HACS",
+  hassio: "Home Assistant",
+  heos: "HEOS",
+  homekit_controller: "HomeKit",
+  met: "Met.no",
+  mobile_app: "the Home Assistant app",
+  mqtt: "MQTT",
+  sabnzbd: "SABnzbd",
+  smartthings: "SmartThings",
+  smlight: "SMLIGHT",
+  tplink: "TP-Link",
+  unifi: "UniFi",
+  upnp: "UPnP",
+  upnp_host: "UPnP",
+  webostv: "LG webOS",
+  xiaomi_ble: "Xiaomi Bluetooth",
+  zha: "Zigbee (ZHA)",
+  zwave_js: "Z-Wave",
+};
+
+function nameOfIntegration(integration: string): string {
+  return integrationNames[integration] ?? inWords(integration);
 }
 
 /** The whole ID of the object of a device, by which a query can find what belongs to it. */

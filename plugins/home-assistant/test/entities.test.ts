@@ -164,7 +164,8 @@ test("the device has the room, and an entity that is not registered has no port"
     devices: [{ id: "outside-device", name: "Outside", name_by_user: null, area_id: null, disabled_by: null, identifiers: [] }],
   });
   const device = await running.read("device/outside-device");
-  expect(device.tags).toEqual({ integration: ["mqtt"] });
+  expect(device.tags).toEqual({});
+  expect(device.description).toBe("Through MQTT");
   expect(device.definition?.outputs?.[portName("sensor.outside")]?.description).toBe("Temperature measured by the sensor");
   expect(Object.keys(device.outputs)).not.toContain(portName("sensor.unregistered"));
   expect(Object.keys(await running.browser.get({ owner: "home-assistant" })).sort()).toEqual(["home-assistant/device/outside-device"]);

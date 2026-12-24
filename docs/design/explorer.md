@@ -22,7 +22,9 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
 
 - **It has the rest of the page**, beside the list. On a phone, one sees either the list or the object. In Architecture it is in the right panel, so that the drawing stays visible.
 - **Its top says what is known of it:** the name, whether it is online, its description, its tags, types, owner and ID, and a small button that shows it in Architecture. What is an object itself is a link.
-- **Below it are** the errors, the inputs, one row each: the name, then the control that shows the value and sets it (a switch that shows true or false, a slider with its range and value, or a box, a choice or a colour), and the outputs with live values and, under each value, the time it last changed. Events, on-demand values and outputs that are not there right now sit in a closed "More outputs" section. The calls come next. The links, user tags, configuration and debug ports are closed until they are opened, so the panel is not crowded.
+- **Each port type has a card,** with its shape and colour. What goes into the object is on the left, inputs and then calls. What comes out of it is on the right, outputs and then events. A [node in a flow](../architecture.md#flows) has the same sides. With little room there is one column: inputs, outputs, calls, events. Buttons above the cards show one of them alone. Streams and call-outs get their cards when they are built.
+- **A row has the name at the left, and the value or control at the right edge.** Below a value is how long ago it was measured. Neither the value type nor the range is shown. A port that the object does not have right now is last in its card.
+- **Below the cards** are the links, user tags, configuration and debug ports, closed until they are opened, so that the object is not crowded.
 - **The ports are in the order in which the object describes them.** The Explorer has no rule for what matters most, since only the owner of the object knows it.
 - **A port has the name that its description gives it,** or otherwise one made from the last part of its ID.
 - **The control of an input shows how the object is.** An input holds what was last asked for, and the output with the same name how it is. The later of the two is shown, so the control follows a lamp that is switched on the wall, and is right when nobody has asked for anything. If a request is refused, the control goes on showing what was asked for until the output changes, and the error is shown. "not set yet" is shown only when neither is known.
@@ -30,7 +32,8 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
 - **A boolean is shown as `true` or `false`** everywhere.
 - **Descriptions are shown on hover:** of a port on its name, and of an object on its name in the list.
 - **"Subscribers"** lists the clients that subscribe to the object. It was called "Used by", and also listed who had set an input or made a call. Programs and Architecture still show those.
-- **Events and on-demand values do not start by themselves.** Each has a button in the place of its value, "Follow", and following stops when something else is selected.
+- **Events and on-demand values are followed while the object is open,** and end when something else is selected. Until 2026-12-24 each had a "Follow" button. An event shows the latest one, and those before it can be opened. F1 does not keep events yet, so there are only those since the object was opened. Debug ports are followed only while their part is open.
+- **A colour is chosen without its brightness,** which is an input of its own. A lamp that has a colour and no brightness cannot be made darker.
 - **An object that goes offline** keeps its last values, dimmed and marked as possibly outdated. When it disappears, the panel says that it does not exist right now, and is filled in again by itself if the object returns. A link to an object that is missing works the same way.
 - **[Debug ports](../architecture.md#debug-ports)** are in a section called "Debug", which is closed until the user opens it.
 - **Everything that leads to an object is a link:** a type, an owner, or the value of a tag that is the ID of an object. It works backwards too: a type lists its objects, a client what it owns, and a device its child devices. The Explorer knows nothing about Home Assistant for this.
@@ -53,7 +56,7 @@ The [prototype](#what-the-prototype-showed) changed this part. It was first agre
 - **Both show every connected client**, and each installed plugin whose process should be running but is not, clearly marked. A switch shows the clients that are not connected too.
 - **A plugin with only UI is not drawn.** It runs inside the browsers, and F1 does not know which of them use it. It is in the list of objects.
 - **When an object is selected**, only its path is shown: the owner, and every client that subscribes to it.
-- **The lines of a path say what is sent**, such as `on` and `brightness`. Whether a value is sent only while somebody follows it is shown by the Follow button of its port, and not in words in the panel. The owner decided on 2026-12-24 that the sentence about each value was not worth its space in the panel.
+- **The lines of a path say what is sent**, such as `on` and `brightness`. Whether a value is sent only while somebody follows it is not shown in the panel. The owner decided on 2026-12-24 that the sentence about each value was not worth its space in the panel.
 - **Dots move along the lines**, and are still for those whose device asks for less motion. Agreed for now.
 - **We draw it ourselves**, in SVG and without a graph library.
 - **A browser tab is the smallest thing it can show.** The SDK in the page has already combined the subscriptions of its panels, so F1 never hears about each of them.

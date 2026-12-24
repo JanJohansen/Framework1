@@ -1,4 +1,4 @@
-import type { Described, LiveObject, Subscription } from "@f1/sdk";
+import type { Described, LiveObject, OutputState, Subscription } from "@f1/sdk";
 import { colorText } from "./color.ts";
 
 /** Which part of the object a line is from. */
@@ -21,7 +21,7 @@ export interface PortLine {
   readonly color?: string;
   /** Milliseconds since 1970 in UTC, when the value was measured or set. */
   readonly time?: number;
-  /** An event, or an on-demand value: it is sent only while somebody follows it, so the panel offers "Follow". */
+  /** An event, or an on-demand value: it is sent only while somebody follows it, which the page does while the object is open. */
   readonly isFollowable: boolean;
   /** An event is not kept by F1, so the panel lists what was followed instead of a value. */
   readonly isEvent: boolean;
@@ -56,12 +56,13 @@ export interface FollowedEvent {
 }
 
 /**
- * What the panel keeps while it follows an event or an on-demand value. `value` is the latest of an on-demand value, and `events`
- * the latest events of an event. `lost` counts the events that were missing, because they came faster than they could be read.
+ * What the panel keeps while it follows an event or an on-demand value. `events` are the latest
+ * events of an event. `lost` counts the events that were missing, because they came faster than they could be read.
  */
 export interface FollowedPort {
-  readonly subscription: Subscription<unknown>;
-  value: unknown;
+  readonly subscription: Subscription<OutputState>;
+  /** The latest of an on-demand value, with when it was measured. */
+  state: OutputState | undefined;
   readonly events: FollowedEvent[];
   lost: number;
 }
@@ -86,22 +87,17 @@ export function portsOf(described: Described | undefined, object: Live | undefin
 }
 
 /**
- * The outputs that the panel shows at once, and the ones it keeps under "More": what needs a Follow button, and what the object does
- * not have right now. The `error` output is left out of both, since the errors are shown with their own heading.
- *
- * The order is the one the object gives, which puts the most relevant first. Under "More", events and on-demand values come before what
- * is not there.
+ * The outputs of the two cards: the values, and the events. Both keep the order that the object gives, which puts what matters most first. The
+ * `error` output is in neither, since the errors are shown at the top of the object.
  */
-export function outputGroupsOf(outputs: readonly PortLine[]): { primary: PortLine[]; more: PortLine[] } {
-  const primary: PortLine[] = [];
-  const more: PortLine[] = [];
-  for (const output of outputs) {
-    if (output.name === "error") continue;
-    if (output.isPresent && !output.isFollowable) primary.push(output);
-    else more.push(output);
-  }
-  more.sort((first, second) => Number(!first.isPresent) - Number(!second.isPresent));
-  return { primary, more };
+export function outputsByPortType(outputs: readonly PortLine[]): { values: PortLine[]; events: PortLine[] } {
+  const shown = presentFirst(outputs.filter(({ name }) => name !== "error"));
+  return { values: shown.filter(({ isEvent }) => !isEvent), events: shown.filter(({ isEvent }) => isEvent) };
+}
+
+/** Moves what the object does not have right now to the end, and otherwise keeps the order. */
+export function presentFirst<Port extends { readonly isPresent: boolean }>(ports: readonly Port[]): Port[] {
+  return [...ports.filter(({ isPresent }) => isPresent), ...ports.filter(({ isPresent }) => !isPresent)];
 }
 
 /** A debug port has a name that begins with an underscore, such as `_traffic`. Those are kept out of the way of the normal ports. */

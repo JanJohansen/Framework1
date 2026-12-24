@@ -29,6 +29,11 @@ const within = (value: number, highest: number) => Math.min(highest, Math.max(0,
 /** 360 is red again, so the right edge stops just before it. */
 const lastHue = 359;
 
+/** What opens below the last thing on the screen would not be seen. */
+function toggled() {
+  if (menu.value?.open) menu.value.querySelector(".menu")?.scrollIntoView({ block: "nearest" });
+}
+
 function moveTo({ clientX, clientY }: PointerEvent) {
   const { left, top, width, height } = field.value!.getBoundingClientRect();
   moved.value = { hue: within((clientX - left) / width, 1) * lastHue, strength: within((clientY - top) / height, 1) };
@@ -62,7 +67,7 @@ function choose(color: string) {
 </script>
 
 <template>
-  <details ref="menu" class="color" :inert="disabled">
+  <details ref="menu" class="color" :inert="disabled" @toggle="toggled">
     <summary :id="id" :aria-label="`${label}: ${shown ?? 'not set yet'}`" :aria-disabled="disabled">
       <span v-if="shown === undefined" class="unset">not set yet</span>
       <span v-else class="swatch" :style="{ background: shown }" />

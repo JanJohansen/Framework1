@@ -63,7 +63,7 @@ test("a value that its type describes, but that the object does not have, is dim
   await choose("Bare lamp");
   await page.waitFor(".object h2", "Bare lamp");
   await page.waitFor(".object", "not there right now");
-  expect(await page.evaluate(`document.querySelector(".object li.dimmed .name").textContent`)).toBe("Brightness");
+  expect(await page.evaluate(`document.querySelector('.object [aria-label="Outputs"] .port.dimmed .name').textContent`)).toBe("Brightness");
 });
 
 test("a long value is shortened, and can be opened", async () => {
@@ -92,12 +92,12 @@ test("the back button returns to the object before", async () => {
   await page.waitFor(".object h2", "Desk lamp");
 });
 
-test("only the sections that change something have controls; everything else is read only, with links, Follow and Show in Architecture as buttons", async () => {
+test("only the sections that change something have controls; everything else is read only, with links and Show in Architecture as buttons", async () => {
   // The configuration, the inputs, the calls and the user tags are the sections where a change is made. Nothing else has a control.
   const changing = "[aria-label='Inputs'], [aria-label='Calls'], [aria-label='Configuration'], [aria-label='User tags']";
   expect(await page.evaluate(`[...document.querySelectorAll(".object input, .object select, .object textarea")].filter((control) => !control.closest(${JSON.stringify(changing)})).length`)).toBe(0);
-  // Links lead to other objects, Follow starts a value only to look at it, and Show in Architecture only changes the view, so none changes anything.
-  expect(await page.evaluate(`[...document.querySelectorAll(".object button")].filter((button) => !button.closest(".facts, .links, .ports, ${changing}") && !button.classList.contains("back") && !button.classList.contains("architecture-link")).length`)).toBe(0);
+  // Links lead to other objects, and the others only change what is seen, so none changes anything.
+  expect(await page.evaluate(`[...document.querySelectorAll(".object button")].filter((button) => !button.closest(".facts, .links, .choice, ${changing}") && !button.classList.contains("back") && !button.classList.contains("architecture-link")).length`)).toBe(0);
 });
 
 test("an offline object keeps its last values, dimmed, and says that they may be outdated", async () => {

@@ -2,9 +2,10 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Client } from "@f1/sdk";
 import type { Page } from "./browser.ts";
 import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
+import { findTooSmall } from "./usable.ts";
 
-// The panel of the selected object puts what can be used first: its inputs, with what each one is now and the control that sets it, then its
-// outputs. The rest is closed until it is opened, so that the panel is not crowded. Show in Architecture is a small button in the header.
+// The selected object has a card for each port type: what goes in is on the left, and what comes out on the right. The rest is closed until it
+// is opened, so that it is not crowded. Show in Architecture is a small button in the header.
 let home: TestHome;
 let page: Page;
 let owner: Client;
@@ -27,14 +28,23 @@ afterAll(async () => {
 });
 
 const panel = ".object";
-/** What the parts of the panel are, from the top: the header, then each section by its heading, and each collapsible part by its summary. */
+/** What the parts of the object are, from the top: the header, then the cards by their titles, and each part that can be opened by its summary. */
 const partsOfPanel = (): Promise<string[]> =>
-  page.evaluate(`[...document.querySelectorAll("${panel} > :not(.back)")].map((part) => part.tagName === "DETAILS" ? "details:" + part.querySelector("summary").textContent.trim() : part.tagName === "HEADER" ? "header" : part.getAttribute("aria-label"))`);
+  page.evaluate(`[...document.querySelectorAll("${panel} > :not(.back)")].map((part) => part.tagName === "DETAILS" ? "details:" + part.querySelector("summary").textContent.trim() : part.tagName === "HEADER" ? "header" : part.classList.contains("columns") ? "cards" : part.getAttribute("aria-label"))`);
 
-test("the inputs come first, then the outputs, and everything else is below them", async () => {
+/** The cards in the order they are seen, with where each begins on the page. */
+const cardsOnScreen = (): Promise<{ title: string; x: number; y: number }[]> =>
+  page.evaluate(`[...document.querySelectorAll(".object .columns .card")].map((card) => { const { x, y } = card.getBoundingClientRect(); return { title: card.ariaLabel, x, y }; }).sort((first, second) => first.y - second.y || first.x - second.x)`);
+
+test("the cards come first, with what goes in on the left and what comes out on the right, and everything else is below them", async () => {
+  await page.resize(1440, 900);
   await page.waitFor('.object [aria-label="Inputs"] .name', "Brightness");
   const parts = await partsOfPanel();
-  expect(parts.slice(0, 3)).toEqual(["header", "Inputs", "Outputs"]);
+  expect(parts.slice(0, 3)).toEqual(["header", "Show", "cards"]);
+  const [inputs, outputs] = await cardsOnScreen();
+  expect([inputs!.title, outputs!.title]).toEqual(["Inputs", "Outputs"]);
+  expect(inputs!.y).toBe(outputs!.y);
+  expect(inputs!.x).toBeLessThan(outputs!.x);
   expect(parts.slice(3).every((part) => part?.startsWith("details:"))).toBe(true);
   expect(parts).toContain("details:Details");
   expect(await page.evaluate(`document.querySelector("main .content .object") !== null`)).toBe(true);
@@ -62,10 +72,9 @@ test("the sections that are not needed to use the object are closed until they a
 });
 
 test("an input shows what it is now, and has its own control and button, once", async () => {
-  const inputs = await page.evaluate(`[...document.querySelectorAll('.object [aria-label="Inputs"] > *, .object [aria-label="Inputs"] li')].length`);
+  const inputs = await page.evaluate(`document.querySelectorAll('.object [aria-label="Inputs"] li').length`);
   expect(inputs).toBeGreaterThan(0);
-  expect(await page.evaluate(`document.querySelectorAll('.object [aria-label="Set inputs"], .object [aria-label="Inputs"] ul.ports').length`)).toBe(0);
-  const onRow = await page.evaluate(`[...document.querySelectorAll('.object [aria-label="Inputs"] .input')].find((row) => row.querySelector(".name")?.textContent.trim() === "On")?.textContent.replace(/\\s+/g, " ").trim()`);
+  const onRow = await page.evaluate(`[...document.querySelectorAll('.object [aria-label="Inputs"] .port')].find((row) => row.querySelector(".name")?.textContent.trim() === "On")?.textContent.replace(/\\s+/g, " ").trim()`);
   expect(onRow).toContain("false");
   expect(await page.evaluate(`document.querySelectorAll('.object [aria-label="Inputs"] button[role="switch"][aria-label="On"]').length`)).toBe(1);
   expect(await page.evaluate(`document.querySelectorAll('.object [aria-label="Inputs"] input[type="range"][aria-label="Brightness"]').length`)).toBe(1);
@@ -77,8 +86,39 @@ test("a call is shown once, in its own section, with its button", async () => {
   await page.click(".objects button", "Kettle");
   await page.waitFor(".object header", "Kettle");
   await page.waitFor('.object [aria-label="Calls"] button', "Run Boil");
-  expect((await partsOfPanel()).slice(0, 3)).toEqual(["header", "Outputs", "Calls"]);
+  expect((await cardsOnScreen()).map(({ title }) => title).sort()).toEqual(["Calls", "Outputs"]);
   expect(await page.evaluate(`document.querySelectorAll('.object [aria-label="Calls"]').length`)).toBe(1);
   expect(await page.evaluate(`document.querySelector('.object [aria-label="Calls"]').querySelector('button[aria-label="Run Boil"]') !== null`)).toBe(true);
-  expect(await page.evaluate(`document.querySelectorAll('.object [aria-label="Run a call"], .object [aria-label="Calls"] ul.ports').length`)).toBe(0);
+});
+
+test("a button above the cards shows one of them alone, and All shows them again", async () => {
+  await page.click(".object .choice button", "Calls");
+  await page.waitUntil("one card", `document.querySelectorAll(".object .columns .card").length === 1`);
+  expect((await cardsOnScreen()).map(({ title }) => title)).toEqual(["Calls"]);
+  await page.click(".object .choice button", "All");
+  await page.waitUntil("both cards", `document.querySelectorAll(".object .columns .card").length === 2`);
+});
+
+test("the value or the control is at the right edge of its row, on the row of its name, also on a phone", async () => {
+  await page.click(".objects button", "Reading lamp");
+  await page.waitFor('.object [aria-label="Inputs"] .name', "Brightness");
+  // How far each value ends from the edge of its card, and how far its middle is from that of the name.
+  const places = () =>
+    page.evaluate(`[...document.querySelectorAll(".object .port")].map((port) => { const [row, name, value] = [port, port.querySelector(".name"), port.querySelector(".value")].map((part) => part.getBoundingClientRect()); return { fromEdge: Math.round(row.right - value.right), apart: Math.round(Math.abs(name.y + name.height / 2 - value.y - value.height / 2)) }; })`);
+  for (const [width, fromEdge] of [[1440, 16], [390, 13]] as const) {
+    await page.resize(width, 900);
+    await page.waitUntil("the width", `innerWidth === ${width}`);
+    const found: { fromEdge: number; apart: number }[] = await places();
+    expect(found.length).toBeGreaterThan(3);
+    for (const place of found) {
+      expect(place.fromEdge).toBe(fromEdge);
+      expect(place.apart).toBeLessThan(3);
+    }
+  }
+  // One column, with what is used most first.
+  const cards = await cardsOnScreen();
+  expect(cards.map(({ title }) => title)).toEqual(["Inputs", "Outputs"]);
+  expect(cards[0]!.x).toBe(cards[1]!.x);
+  expect(await findTooSmall(page)).toEqual([]);
+  expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(390);
 });

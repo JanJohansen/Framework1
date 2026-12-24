@@ -1,15 +1,15 @@
 <script setup lang="ts">
 /**
- * The inputs of the selected object, one row each: the name of the input, then the control that sets it. The control shows how the object
- * is, or what was asked for last, so the row does not repeat it. A switch, a slider, a number, a choice or a colour is sent as soon as the user has changed it, so there is no button to press. A text, which is typed in, is sent with its Set button. Anybody may set
+ * The inputs of the selected object, one row each: the name of the input, and at the right edge the control that sets it. The control shows
+ * how the object is, or what was asked for last, so the row does not repeat it. A switch, a slider, a number, a choice or a colour is sent as soon as the user has changed it, so there is no button to press. A text, which is typed in, is sent with its Set button. Anybody may set
  * an input, not only an administrator. A value that does not fit its type is shown under the row and nothing is sent, and what the owner
  * refuses is shown there too. Debug ports are not here, since they are read only.
  */
 import { reactive, ref, watch } from "vue";
 import { checkConfigValue, type ConfigRow } from "./configuration.ts";
 import type { InputRow } from "./port-controls.ts";
-import DescribedName from "./DescribedName.vue";
 import FieldControl from "./FieldControl.vue";
+import PortRow from "./PortRow.vue";
 
 const { inputs, setInput } = defineProps<{
   inputs: readonly InputRow[];
@@ -70,48 +70,48 @@ watch(
 </script>
 
 <template>
-  <section v-if="inputs.length > 0" aria-label="Inputs" class="inputs">
-    <h3>Inputs</h3>
-    <div v-for="row in inputs" :key="row.name" class="input">
-      <DescribedName :name="row.label" :description="row.description" />
-      <div class="entry">
-        <FieldControl :id="`input-${row.name}`" :row="row" :label="row.label" :disabled="!row.isPresent" :model-value="shownOf(row)" @update:model-value="(value) => changed(row, value)" />
-        <button v-if="!sendsAtOnce(row)" type="button" :aria-label="`Set ${row.label}`" :disabled="!row.isPresent || drafts[row.name] === undefined || sending !== ''" @click="send(row)">Set</button>
-      </div>
-      <span v-if="failures[row.name]" class="problem" role="alert">{{ failures[row.name] }}</span>
-    </div>
-  </section>
+  <ul class="ports">
+    <li v-for="row in inputs" :key="row.name">
+      <PortRow :name="row.label" :description="row.description" :dimmed="!row.isPresent">
+        <span class="entry">
+          <FieldControl :id="`input-${row.name}`" :row="row" :label="row.label" :disabled="!row.isPresent" :model-value="shownOf(row)" @update:model-value="(value) => changed(row, value)" />
+          <button v-if="!sendsAtOnce(row)" type="button" :aria-label="`Set ${row.label}`" :disabled="!row.isPresent || drafts[row.name] === undefined || sending !== ''" @click="send(row)">Set</button>
+        </span>
+        <small v-if="!row.isPresent">not there right now</small>
+        <template v-if="failures[row.name]" #below><p class="problem" role="alert">{{ failures[row.name] }}</p></template>
+      </PortRow>
+    </li>
+  </ul>
 </template>
 
 <style scoped>
-h3 {
-  color: var(--f1-quiet);
-  font-size: 0.75rem;
-  margin: 0 0 0.35rem;
-  text-transform: uppercase;
-}
-
-/* One row per input: the name on the left, the control on the right. Both give way in a narrow panel, the name first. */
-.input {
-  align-items: center;
-  column-gap: 0.75rem;
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  margin-bottom: 0.6rem;
-  position: relative;
-  row-gap: 0.25rem;
+.ports {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .entry {
   align-items: center;
   display: flex;
-  flex-wrap: wrap;
   gap: 0.5rem;
+  justify-content: flex-end;
+  max-width: 100%;
+}
+
+/* A text gives way to its button when there is little room. */
+.entry > input {
+  flex: 1;
   min-width: 0;
+}
+
+small {
+  color: var(--f1-quiet);
+  font-size: 0.75rem;
 }
 
 .problem {
   color: var(--f1-bad);
-  grid-column: 1 / -1;
+  margin: 0;
 }
 </style>

@@ -69,113 +69,89 @@ async function until(condition: () => boolean, what: string) {
   }
 }
 
-/** Emits an event until the panel lists it, since F1 has to ask for events before the owner sends them. */
+/** Emits an event until the page shows it, since F1 has to ask for events before the owner sends them. */
 async function emitUntilShown(data: string) {
   const deadline = Date.now() + 5000;
   while (true) {
     tide.emit("pressed", data);
     await Bun.sleep(100);
-    const shown = await page.evaluate(`[...document.querySelectorAll(".object .events li .value")].map((value) => value.textContent)`);
-    if (shown.includes(data)) return;
+    if ((await eventsShown()).includes(data)) return;
     if (Date.now() > deadline) throw new Error(`Timed out waiting for the event ${data}`);
   }
 }
 
-/** Clicks the button with the given text in the row of a port of the panel. */
-const clickIn = (name: string, label: string) =>
-  page.evaluate(
-    `(() => {
-      const row = [...document.querySelectorAll(".object .ports li")].find((item) => item.querySelector(".name")?.textContent === ${JSON.stringify(name)});
-      [...row.querySelectorAll("button")].find((button) => button.textContent === ${JSON.stringify(label)}).click();
-    })()`,
-  );
-
 const choose = (name: string) => page.click(".objects button", name);
-/** Whether the output of a line in the panel has its Follow button in the place of its value. */
-const followOffered = (name: string) =>
-  `[...document.querySelectorAll(".object .ports > li")].some((port) => port.querySelector(".name")?.textContent.trim() === ${JSON.stringify(name)} && [...port.querySelectorAll("button")].some((button) => button.textContent.trim() === "Follow"))`;
+/** The row of a port in a card, as a JavaScript expression for the page. */
+const row = (name: string) => `[...document.querySelectorAll(".object .port")].find((port) => port.querySelector(".name").textContent === ${JSON.stringify(name)})`;
+/** The latest event that is shown, and those before it. */
+const eventsShown = (): Promise<string[]> => page.evaluate(`(() => { const port = ${row("Pressed")}; return [port.querySelector(".reading")?.textContent, ...[...port.querySelectorAll(".earlier .data")].map((value) => value.textContent)].filter(Boolean); })()`);
 const panelText = (): Promise<string> => page.evaluate(`document.querySelector(".object")?.textContent.replace(/\\s+/g, " ").trim() ?? ""`);
 
-test("selecting an object starts nothing: the events and on-demand values wait for Follow", async () => {
+test("an object that is opened shows its on-demand values as they change, without a button, and not its debug ports", async () => {
   await choose("Tide lamp");
   await page.waitFor(".object h2", "Tide lamp");
-  await page.waitFor(".object", "Follow");
-  // The debug port has a button too, but its section is closed, so only the two outputs count here.
-  expect(await page.evaluate(`[...document.querySelectorAll(".object .ports button")].filter((button) => !button.closest("details.debug") && button.textContent.trim() === "Follow").length`)).toBe(2);
-  expect(trafficStarts).toBe(0);
+  await until(() => trafficStarts === 1, "the owner to start traffic");
+  await page.waitFor(".object .reading", "tick");
+  expect(await page.evaluate(`${row("Traffic")}.querySelector(".reading").textContent`)).toMatch(/^tick \d+$/);
+  expect(await page.evaluate(`${row("Traffic")}.querySelector(".time").textContent`)).toBe("just now");
+  expect(await page.evaluate(`document.querySelector(".object").textContent.includes("Follow")`)).toBe(false);
   expect(pulseStarts).toBe(0);
 });
 
-test("the debug ports are in a section that is closed at first", async () => {
-  expect(await page.evaluate(`document.querySelector(".object details.debug").open`)).toBe(false);
-  expect(await page.evaluate(`document.querySelector(".object details.debug summary").textContent`)).toBe("Debug");
-  expect(await page.evaluate(`[...document.querySelectorAll(".object .ports .name")].filter((name) => !name.closest("details.debug")).map((name) => name.textContent).includes("_pulse")`)).toBe(false);
-  expect(await page.evaluate(`document.querySelector(".object details.debug").textContent.includes("_pulse")`)).toBe(true);
-});
-
-test("Follow starts an on-demand value, which shows as it changes, and Stop following ends it at the owner", async () => {
-  await clickIn("Traffic", "Follow");
-  await until(() => trafficStarts === 1, "the owner to start traffic");
-  await page.waitFor(".object", "tick");
-  await clickIn("Traffic", "Stop following");
-  await until(() => trafficStops === 1, "the owner to stop traffic");
-  await page.waitUntil("Follow is offered for Traffic again", followOffered("Traffic"));
-});
-
-test("Follow on an event lists its latest events, the newest first, with their times", async () => {
-  await clickIn("Pressed", "Follow");
-  await page.waitFor(".object", "No event yet");
-  // The owner sends an event only once F1 has asked for it, which takes a moment after Follow, so emit until the first one arrives.
+test("an event says that nothing has happened, and then shows the latest one with how long ago it was", async () => {
+  await page.waitFor(".object .port", "nothing since you opened it");
   await emitUntilShown("one");
-  tide.emit("pressed", "two");
-  await page.waitFor(".object .events", "two");
-  const shown = await page.evaluate(`[...document.querySelectorAll(".object .events li .value")].map((value) => value.textContent)`);
-  expect(shown).toEqual(["two", "one"]);
-  expect(await page.evaluate(`document.querySelectorAll(".object .events li .time").length`)).toBe(2);
+  expect(await page.evaluate(`${row("Pressed")}.querySelector(".value small").textContent`)).toBe("just now");
+  expect(await page.evaluate(`${row("Pressed")}.querySelector(".earlier")`)).toBeNull();
 });
 
-test("an event keeps only its latest 100 events", async () => {
+test("the events before the latest one can be opened, the newest first, and the latest 100 are kept", async () => {
+  tide.emit("pressed", "two");
+  await page.waitFor(".object .earlier summary", "1 before it");
+  expect(await eventsShown()).toEqual(["two", "one"]);
+  expect(await page.evaluate(`document.querySelector(".object .earlier").open`)).toBe(false);
+  await page.click(".object .earlier summary");
+  await page.waitFor(".object .earlier[open] li", "one");
   for (let index = 0; index < 100; index++) {
     tide.emit("pressed", `press ${index}`);
     await Bun.sleep(2);
   }
-  await page.waitUntil("100 events", `document.querySelectorAll(".object .events li .value").length === 100`);
-  expect(await page.evaluate(`document.querySelector(".object .events li .value").textContent`)).toBe("press 99");
+  await page.waitFor(".object .reading", "press 99");
+  expect((await eventsShown()).length).toBe(100);
 });
 
-test("Stop following on an event ends it, and the next event is not listed", async () => {
-  await clickIn("Pressed", "Stop following");
-  await page.waitUntil("Follow is offered for Pressed again", followOffered("Pressed"));
-  expect(await page.evaluate(`document.querySelectorAll(".object .events").length`)).toBe(0);
+test("the debug ports are in a part that is closed at first, and are followed only while it is open", async () => {
+  expect(await page.evaluate(`document.querySelector(".object details.debug").open`)).toBe(false);
+  expect(await page.evaluate(`[...document.querySelectorAll(".object .card .name")].map((name) => name.textContent).includes("_pulse")`)).toBe(false);
+  await page.click(".object details.debug summary", "Debug");
+  await page.waitFor(".object details.debug", "_pulse");
+  await until(() => pulseStarts === 1, "the owner to start the debug port");
+  await page.click(".object details.debug summary", "Debug");
+  await until(() => pulseStops === 1, "the owner to stop the debug port");
+  expect(trafficStops).toBe(0);
 });
 
 test("choosing another object ends what was followed at the owner", async () => {
-  await clickIn("Traffic", "Follow");
-  await until(() => trafficStarts === 2, "the owner to start traffic again");
   await choose("Spare lamp");
   await page.waitFor(".object h2", "Spare lamp");
-  // Without any debug port there is no Debug section at all.
+  // Without any debug port there is no Debug part at all.
   expect(await page.evaluate(`document.querySelector(".object details.debug")`)).toBeNull();
-  await until(() => trafficStops === 2, "the owner to stop traffic after another object was chosen");
+  await until(() => trafficStops === 1, "the owner to stop traffic after another object was chosen");
 });
 
-test("a debug port is followed like any other on-demand value", async () => {
+test("a value that the object no longer has is not followed, and is followed again when it is back", async () => {
   await choose("Tide lamp");
-  await page.waitFor(".object h2", "Tide lamp");
-  await page.click(".object details.debug summary", "Debug");
-  await page.waitFor(".object details.debug", "_pulse");
-  await clickIn("_pulse", "Follow");
-  await until(() => pulseStarts === 1, "the owner to start the debug port");
-  await clickIn("_pulse", "Stop following");
-  await until(() => pulseStops === 1, "the owner to stop the debug port");
+  await until(() => trafficStarts === 2, "the owner to start traffic again");
+  tide.patch({ outputs: { traffic: null } });
+  await page.waitFor(".object .port", "not there right now");
+  tide.patch({ outputs: { traffic: { onDemand: true } } });
+  await page.waitFor(".object .reading", "tick");
 });
 
-test("leaving the Explorer ends what the panel follows at the owner", async () => {
-  await choose("Tide lamp");
-  await page.waitFor(".object h2", "Tide lamp");
-  await clickIn("Traffic", "Follow");
-  await until(() => trafficStarts === 3, "the owner to start traffic for the third time");
+test("leaving the Explorer ends what the object follows at the owner", async () => {
+  const [starts, stops] = [trafficStarts, trafficStops];
   await page.click("nav a", "Admin");
-  await until(() => trafficStops === 3, "the owner to stop traffic after the view was left");
+  await until(() => trafficStops > stops, "the owner to stop traffic after the view was left");
+  expect(trafficStops).toBe(starts);
   expect(await panelText()).toBe("");
 });

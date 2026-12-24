@@ -46,7 +46,7 @@ test("a call has a field for each argument, and nothing is run while a required 
   expect(await page.evaluate(`document.querySelector('.object [role="status"]')`)).toBeNull();
 });
 
-test("a call that is run shows the result of the owner, next to it", async () => {
+test("a call that is run shows the result of the owner, below it", async () => {
   await page.type("#call-greet-name", "hall");
   await page.click(".object button", "Run Greet");
   await page.waitFor(".object", "Result: hello hall");

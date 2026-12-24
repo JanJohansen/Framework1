@@ -1,203 +1,152 @@
 <script setup lang="ts">
 /**
- * One part of the selected object's panel: its outputs, inputs, calls or debug ports, one line each. Each line has a short name, with its
- * description as a tooltip, and its value on the right. Debug ports keep their names as they are, since developers read them.
- * An output shows when it last changed in small text under its value. An event or an on-demand output is followed with a "Follow" button in
- * the place of its value, since F1 sends it only while somebody asks. Once followed, an event lists its latest events with their times, and
- * an on-demand value shows the latest value, beside a "Stop following" button. Nothing here can change the object.
+ * The rows of what the selected object says: its outputs, its events, or its debug ports. Each has its name at the left, and at the right edge
+ * its value with how long ago it was measured. An event shows the latest one, and can open those before it. Events and
+ * on-demand values are followed while the object is open, so they have nothing to show until the first one comes. Nothing here can change
+ * the object.
  */
+import PortRow from "./PortRow.vue";
 import { shortened, textOf, type FollowedPort, type PortLine } from "./object-details.ts";
+import { exactly, since, useNow } from "./time.ts";
 
-const { ports, dimmed, followed, title, showType = false } = defineProps<{
-  ports: PortLine[];
-  /** Whether the object is offline, so that every line is dimmed. */
+const { followed } = defineProps<{
+  ports: readonly PortLine[];
+  /** Whether the object is offline, so that its values may be outdated. */
   dimmed: boolean;
-  /** What the panel follows, by the name of the port. */
+  /** What is followed, by the name of the port. */
   followed: ReadonlyMap<string, FollowedPort>;
-  /** The heading of the part. Left out for the debug ports, which are under their own heading. */
-  title?: string;
-  /** Whether each line says which part it is from, which the debug ports need. */
-  showType?: boolean;
+  /** Debug ports keep their names as they are, since developers read them, and say whether they are an input, an output or a call. */
+  isDebug?: boolean;
 }>();
-const emit = defineEmits<{ follow: [name: string]; stop: [name: string] }>();
+const now = useNow();
 
-/** The value of a line as text. An event has none, and an on-demand value comes from the subscription, since the object does not keep it. */
-function shownTextOf(port: PortLine): string | undefined {
-  if (port.isEvent) return undefined;
-  if (!port.isFollowable) return port.value;
-  const following = followed.get(port.name);
-  return following?.value === undefined ? undefined : textOf(following.value);
+/** The value of a row as text, and when it was measured. An on-demand value comes from what is followed, since the object does not keep it. */
+function readingOf(port: PortLine): { text: string | undefined; time: number | undefined } {
+  if (!port.isFollowable) return { text: port.value, time: port.time };
+  const state = followed.get(port.name)?.state;
+  return { text: state?.value === undefined ? undefined : textOf(state.value), time: state?.ts };
 }
 
-/** Whether a line has a Follow button in the place of its value: an event or an on-demand value that nobody follows yet. */
-function canFollow(port: PortLine): boolean {
-  return port.isFollowable && !followed.has(port.name);
-}
-
-/** The time of day, in short form, for a line that shows when it changed. */
-function timeOf(ts: number): string {
-  return new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
-
-/** The full date and time, for the tooltip of a time. */
-function fullTimeOf(ts: number): string {
-  return new Date(ts).toLocaleString();
-}
+const eventsOf = (port: PortLine) => followed.get(port.name)?.events ?? [];
+/** An event without data only says that it happened. */
+const textOfEvent = (data: unknown) => (data === undefined ? "happened" : textOf(data));
 </script>
 
 <template>
-  <section :aria-label="title ?? 'Debug ports'">
-    <h3 v-if="title">{{ title }}</h3>
-    <p v-if="ports.length === 0" class="none">None</p>
-    <ul v-else class="ports">
-      <li v-for="port in ports" :key="`${port.type}-${port.name}`" :class="{ dimmed: dimmed || !port.isPresent }">
-        <span v-if="showType" class="type">{{ port.type }}</span>
-        <span class="name" :title="port.description || undefined">{{ showType ? port.name : port.label }}</span>
-        <span v-if="!port.isPresent" class="missing">not there right now</span>
-        <span v-else class="end">
-          <button v-if="canFollow(port)" type="button" class="quiet" @click="emit('follow', port.name)">Follow</button>
-          <span v-else-if="!port.isEvent" class="value" :class="{ unknown: shownTextOf(port) === undefined }">
-            <template v-if="shownTextOf(port) === undefined">{{ port.type === "input" ? "nothing asked yet" : "no value yet" }}</template>
-            <details v-else-if="shortened(shownTextOf(port) ?? '').isLong">
-              <summary>{{ shortened(shownTextOf(port) ?? "").short }}</summary>
-              {{ shownTextOf(port) }}
-            </details>
-            <template v-else><span v-if="port.color" class="swatch" :style="{ background: port.color }" aria-hidden="true" />{{ shownTextOf(port) }}</template>
-            <span v-if="port.unit && shownTextOf(port) !== undefined" class="unit">{{ port.unit }}</span>
-          </span>
-          <button v-if="followed.has(port.name)" type="button" class="quiet" @click="emit('stop', port.name)">Stop following</button>
-        </span>
-        <span v-if="port.type === 'output' && port.time !== undefined && !port.isEvent && !followed.has(port.name)" class="updated" :title="fullTimeOf(port.time)">updated {{ timeOf(port.time) }}</span>
-        <ul v-if="port.isEvent && followed.has(port.name)" class="events">
-          <li v-for="(event, index) in followed.get(port.name)?.events ?? []" :key="index">
-            <span class="time">{{ timeOf(event.ts) }}</span>
-            <span class="from">{{ event.from }}</span>
-            <span class="value">{{ event.data === undefined ? "(no data)" : textOf(event.data) }}</span>
-          </li>
-          <li v-if="(followed.get(port.name)?.events.length ?? 0) === 0" class="none">No event yet</li>
-          <li v-if="(followed.get(port.name)?.lost ?? 0) > 0" class="lost">
-            {{ followed.get(port.name)?.lost }} events were lost, because they came faster than the panel could read them.
-          </li>
-        </ul>
-      </li>
-    </ul>
-  </section>
+  <ul class="ports">
+    <li v-for="port in ports" :key="`${port.type}-${port.name}`">
+      <PortRow :name="isDebug ? port.name : port.label" :description="port.description" :dimmed="dimmed || !port.isPresent">
+        <template v-if="isDebug" #after-name><small class="type">{{ port.type }}</small></template>
+
+        <small v-if="!port.isPresent">not there right now</small>
+        <template v-else-if="port.isEvent">
+          <template v-if="eventsOf(port)[0]">
+            <span class="reading">{{ textOfEvent(eventsOf(port)[0]!.data) }}</span>
+            <small :title="exactly(eventsOf(port)[0]!.ts)">{{ since(eventsOf(port)[0]!.ts, now) }}</small>
+          </template>
+          <small v-else>nothing since you opened it</small>
+        </template>
+        <small v-else-if="readingOf(port).text === undefined">no value yet</small>
+        <template v-else>
+          <details v-if="shortened(readingOf(port).text!).isLong" class="reading">
+            <summary>{{ shortened(readingOf(port).text!).short }}</summary>
+            {{ readingOf(port).text }}
+          </details>
+          <span v-else class="reading"><span v-if="port.color" class="swatch" :style="{ background: port.color }" aria-hidden="true" />{{ readingOf(port).text }}<small v-if="port.unit" class="unit">{{ port.unit }}</small></span>
+          <small v-if="readingOf(port).time !== undefined && port.type !== 'call'" class="time" :title="exactly(readingOf(port).time!)">{{ since(readingOf(port).time!, now) }}</small>
+        </template>
+
+        <template v-if="port.isEvent && (eventsOf(port).length > 1 || followed.get(port.name)?.lost)" #below>
+          <details v-if="eventsOf(port).length > 1" class="earlier">
+            <summary>{{ eventsOf(port).length - 1 }} before it</summary>
+            <ol>
+              <li v-for="(event, index) in eventsOf(port).slice(1)" :key="index">
+                <span class="data">{{ textOfEvent(event.data) }}</span>
+                <small :title="exactly(event.ts)">{{ since(event.ts, now) }}</small>
+              </li>
+            </ol>
+          </details>
+          <p v-if="followed.get(port.name)?.lost" class="lost">{{ followed.get(port.name)!.lost }} were lost, because they came faster than the page could read them.</p>
+        </template>
+      </PortRow>
+    </li>
+  </ul>
 </template>
 
 <style scoped>
-h3 {
-  color: var(--f1-quiet);
-  font-size: 0.75rem;
-  margin: 0 0 0.35rem;
-  text-transform: uppercase;
-}
-
-p,
-ul {
-  margin: 0;
-}
-
-.none {
-  color: var(--f1-quiet);
-}
-
-.ports {
+.ports,
+ol {
   list-style: none;
+  margin: 0;
   padding: 0;
 }
 
-/* The name is on the left and the value, or its Follow button, on the right, with the time of the value beneath it, so that the values line up.
-   A long value is broken into lines, so that it does not take the room of the name. */
-.ports > li {
-  align-items: baseline;
-  border-bottom: 1px solid var(--f1-line);
-  column-gap: 0.6rem;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) fit-content(65%);
-  padding: 0.45rem 0;
-}
-
-.ports .name {
-  font-weight: 600;
-  grid-column: 1;
-  grid-row: 1;
-  overflow-wrap: anywhere;
-}
-
-.ports .end,
-.ports .missing {
-  align-items: baseline;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem 0.6rem;
-  grid-column: 2;
-  grid-row: 1;
-  justify-content: flex-end;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.ports .updated {
+small {
   color: var(--f1-quiet);
   font-size: 0.75rem;
-  grid-column: 2;
-  grid-row: 2;
-  justify-self: end;
+  line-height: 1.35;
 }
 
 .type {
-  color: var(--f1-quiet);
-  grid-column: 1 / -1;
-  font-size: 0.75rem;
+  display: block;
+  font-weight: normal;
 }
 
-.unit,
-.from,
-.missing {
-  color: var(--f1-quiet);
+.reading {
+  font-weight: 550;
+}
+
+.unit {
+  font-size: 0.8em;
+  margin-left: 0.25rem;
 }
 
 .swatch {
   border: 1px solid var(--f1-border);
-  border-radius: 0.25rem;
+  border-radius: 0.3rem;
   display: inline-block;
-  height: 0.9em;
+  height: 1em;
   margin-right: 0.4rem;
-  vertical-align: -0.1em;
-  width: 0.9em;
+  vertical-align: -0.15em;
+  width: 1em;
 }
 
-.unit {
-  margin-left: 0.3rem;
+summary {
+  cursor: pointer;
 }
 
-.unknown {
+.earlier summary {
   color: var(--f1-quiet);
+  font-size: 0.8rem;
 }
 
-/* Offline lines are shown in the quiet colour, which keeps enough contrast, instead of being faded. */
-.dimmed .name,
-.dimmed .value {
-  color: var(--f1-quiet);
+.earlier ol {
+  max-height: 16rem;
+  overflow: auto;
 }
 
-.events {
-  grid-column: 1 / -1;
-  list-style: none;
-  padding: 0.3rem 0 0 0.6rem;
-}
-
-.events li {
+.earlier li {
+  align-items: baseline;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem 0.6rem;
+  gap: 1rem;
+  justify-content: space-between;
+  padding: 0.1rem 0;
 }
 
-.time {
-  color: var(--f1-quiet);
+.data {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .lost {
   color: var(--f1-warning);
+  margin: 0;
+}
+
+@media (max-width: 700px), (pointer: coarse) {
+  summary {
+    align-content: center;
+    min-height: var(--f1-control);
+  }
 }
 </style>

@@ -2,21 +2,20 @@
 /**
  * The selected object: its name, whether it is online, its description, what else is known of it, its errors and configuration, and every
  * output, input and call with what it has now.
- * Only an administrator can change the configuration, here. The object is followed while it is selected, and the view gives each selection a new copy of
- * this component, so that what was followed ends when another object is selected. Following an event or an on-demand output is
- * started by a button, and ends by its button or when this component goes away, which also ends the one that F1 asks for.
+ * Only an administrator can change the configuration, here. The object is followed while it is selected, with its events
+ * and on-demand outputs, and the debug ports while their part is open. The view gives each selection a new copy of this component, so that
+ * all of it ends when another object is selected, and the owner then stops sending what nobody else needs.
  */
-import { computed, markRaw, onScopeDispose, reactive, ref, shallowRef } from "vue";
-import type { Described, LiveObject, Subscription } from "@f1/sdk";
+import { computed, markRaw, onScopeDispose, reactive, ref, shallowRef, watch } from "vue";
+import type { Described, LiveObject, OutputState, Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
+import ObjectPorts from "./ObjectPorts.vue";
 import PortList from "./PortList.vue";
 import UsedBy from "./UsedBy.vue";
-import { errorsOf, isDebugName, labelOf, latestEventCount, outputGroupsOf, portsOf, type FollowedPort } from "./object-details.ts";
+import { errorsOf, isDebugName, labelOf, latestEventCount, outputsByPortType, portsOf, presentFirst, type FollowedPort } from "./object-details.ts";
 import { configRowsOf } from "./configuration.ts";
 import { userTagAfterAdding, userTagAfterRemoving } from "./user-tags.ts";
 import { callControlsOf, inputControlsOf, type CallPanel } from "./port-controls.ts";
-import InputControls from "./InputControls.vue";
-import CallControls from "./CallControls.vue";
 import ConfigurationEditor from "./ConfigurationEditor.vue";
 import { factsOf, linksTo, shownLinkCount, type LinkGroup } from "./links.ts";
 import type { ObjectRow } from "./objects.ts";
@@ -37,8 +36,7 @@ f1.describe(id).then(
 
 const live = computed(() => object.data);
 const ports = computed(() => portsOf(described.value, live.value));
-/** The outputs the panel shows at once, and those it keeps under "More": what needs Follow, and what the object does not have right now. */
-const outputGroups = computed(() => outputGroupsOf(ports.value.outputs));
+const outputs = computed(() => outputsByPortType(ports.value.outputs));
 const errors = computed(() => (live.value ? errorsOf(live.value) : []));
 /** This browser's own client, which says whether it is an administrator. The hub checks the same thing before it changes the configuration. */
 const me = markRaw(f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefined>);
@@ -51,18 +49,20 @@ const saveFailure = ref("");
 const userTags = computed(() => Object.entries(live.value?.userTags ?? {}));
 /** The inputs that anybody can set, and the calls that anybody can run. Debug ports are read only, so they are left out. */
 const inputControls = computed(() =>
-  inputControlsOf(Object.fromEntries(Object.entries(described.value?.inputs ?? {}).filter(([name]) => !isDebugName(name))), live.value?.inputs ?? {}, live.value?.outputs),
+  presentFirst(inputControlsOf(Object.fromEntries(Object.entries(described.value?.inputs ?? {}).filter(([name]) => !isDebugName(name))), live.value?.inputs ?? {}, live.value?.outputs)),
 );
-const callPanels = computed<CallPanel[]>(() =>
-  Object.entries(described.value?.calls ?? {})
-    .filter(([name]) => !isDebugName(name))
-    .map(([name, definition]) => ({
-      name,
-      label: definition.name ?? labelOf(name),
-      description: definition.description,
-      isPresent: live.value?.calls?.[name] !== undefined,
-      controls: callControlsOf(definition),
-    })),
+const callPanels = computed(() =>
+  presentFirst(
+    Object.entries(described.value?.calls ?? {})
+      .filter(([name]) => !isDebugName(name))
+      .map(([name, definition]): CallPanel => ({
+        name,
+        label: definition.name ?? labelOf(name),
+        description: definition.description,
+        isPresent: live.value?.calls?.[name] !== undefined,
+        controls: callControlsOf(definition),
+      })),
+  ),
 );
 
 /** Sends one input, which the owner receives and may refuse. */
@@ -127,10 +127,10 @@ const followed = reactive(new Map<string, FollowedPort>());
 /** Starts following an output. Its events are kept up to the latest ones, and its value is kept as it changes. */
 function follow(name: string) {
   if (followed.has(name)) return;
-  const subscription = markRaw(f1.subscribe(`${id}:outputs.${name}`) as Subscription<unknown>);
-  const following = reactive<FollowedPort>({ subscription, value: subscription.data, events: [], lost: 0 });
+  const subscription = markRaw(f1.subscribe(`${id}:outputs.${name}`) as Subscription<OutputState>);
+  const following = reactive<FollowedPort>({ subscription, state: subscription.data, events: [], lost: 0 });
   followed.set(name, following);
-  subscription.onChange((value) => (following.value = value));
+  subscription.onChange((state) => (following.state = state));
   subscription.onEvent(({ data, ts, from }) => {
     following.events.unshift({ data, ts, from });
     if (following.events.length > latestEventCount) following.events.splice(latestEventCount);
@@ -144,11 +144,19 @@ function stop(name: string) {
   followed.delete(name);
 }
 
-/** The debug ports are followed only while their section is open. Closing it stops what is followed there. */
-function debugToggled(event: Event) {
-  if ((event.target as HTMLDetailsElement).open) return;
-  for (const port of ports.value.debug) stop(port.name);
-}
+/** The debug ports are followed only while their part is open, since they are for a developer and can cost the owner something. */
+const isDebugOpen = ref(false);
+/** What is followed now. An on-demand value that the object does not have cannot be, until the object has it again. */
+const toFollow = computed(() => [...ports.value.outputs, ...(isDebugOpen.value ? ports.value.debug : [])].filter(({ isFollowable, isPresent }) => isFollowable && isPresent).map(({ name }) => name));
+watch(
+  // The names, since the ports are made anew each time a value changes.
+  () => JSON.stringify(toFollow.value),
+  () => {
+    for (const name of [...followed.keys()]) if (!toFollow.value.includes(name)) stop(name);
+    toFollow.value.forEach(follow);
+  },
+  { immediate: true },
+);
 
 onScopeDispose(() => [...followed.keys()].forEach(stop));
 </script>
@@ -191,13 +199,7 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
           <li v-for="error in errors" :key="error">{{ error }}</li>
         </ul>
       </section>
-      <InputControls :inputs="inputControls" :set-input="setInput" />
-      <PortList title="Outputs" :ports="outputGroups.primary" :dimmed="!live.online" :followed="followed" @follow="follow" @stop="stop" />
-      <CallControls :calls="callPanels" :run-call="runCall" />
-      <details v-if="outputGroups.more.length > 0" class="more">
-        <summary>More outputs ({{ outputGroups.more.length }})</summary>
-        <PortList title="Other outputs" :ports="outputGroups.more" :dimmed="!live.online" :followed="followed" @follow="follow" @stop="stop" />
-      </details>
+      <ObjectPorts :inputs="inputControls" :calls="callPanels" :outputs="outputs.values" :events="outputs.events" :followed="followed" :dimmed="!live.online" :set-input="setInput" :run-call="runCall" />
       <details class="more">
         <summary>Details</summary>
         <section v-if="linkGroups.length > 0" aria-label="Links" class="links">
@@ -240,16 +242,18 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
         <summary>Configuration</summary>
         <ConfigurationEditor :rows="configRows" :can-change="canChange" :failure="saveFailure" @save="saveConfiguration" />
       </details>
-      <details v-if="ports.debug.length > 0" class="more debug" @toggle="debugToggled">
+      <details v-if="ports.debug.length > 0" class="more debug" @toggle="isDebugOpen = ($event.target as HTMLDetailsElement).open">
         <summary>Debug</summary>
-        <PortList :ports="ports.debug" :dimmed="!live.online" :followed="followed" show-type @follow="follow" @stop="stop" />
+        <PortList :ports="ports.debug" :dimmed="!live.online" :followed="followed" is-debug />
       </details>
     </template>
   </article>
 </template>
 
 <style scoped>
+/* The cards need to know how much room the object has, which is not that of the screen. */
 .object {
+  container: object / inline-size;
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -337,6 +341,15 @@ h2 {
   text-align: left;
 }
 
+/* Large enough for a finger, without moving the lines apart. */
+@media (max-width: 700px), (pointer: coarse) {
+  .link {
+    margin-block: -0.75rem;
+    min-width: var(--f1-control);
+    padding-block: 0.75rem;
+  }
+}
+
 .link:hover {
   background: none;
   text-decoration: underline;
@@ -352,7 +365,7 @@ h2 {
   display: flex;
   flex: none;
   justify-content: center;
-  min-width: 2rem;
+  min-width: var(--f1-control);
   padding: 0.25rem;
 }
 

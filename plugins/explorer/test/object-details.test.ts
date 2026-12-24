@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Described, LiveObject } from "@f1/sdk";
-import { errorsOf, isDebugName, labelOf, outputGroupsOf, portsOf, shortened, textOf } from "../src/ui/object-details.ts";
+import { errorsOf, isDebugName, labelOf, outputsByPortType, portsOf, shortened, textOf } from "../src/ui/object-details.ts";
 
 const described: Described = {
   outputs: {
@@ -118,33 +118,18 @@ test("the errors of the object are its error output, as text", () => {
   expect(errorsOf({ outputs: {} } as unknown as LiveObject)).toEqual([]);
 });
 
-test("the main outputs are the ones the object has now, and the rest are kept apart: attributes to follow, what is not there, and the error", () => {
+test("the outputs are divided into values and events, in the order of the object, with what is not there last and without the errors", () => {
   const line = (name: string, extra: Record<string, unknown> = {}) => ({ name, label: name, type: "output" as const, isPresent: true, isFollowable: false, isEvent: false, ...extra });
-  const { primary, more } = outputGroupsOf(
-    [
-    line("light-reading_lamp-on", { value: "true" }),
-    line("error", { value: "" }),
-    line("light-reading_lamp-attributes", { isFollowable: true }),
-    line("manufacturer", { isPresent: false }),
-    line("light-reading_lamp-brightness", { value: "50 %" }),
-  ]);
-  expect(primary.map(({ name }) => name)).toEqual(["light-reading_lamp-on", "light-reading_lamp-brightness"]);
-  expect(more.map(({ name }) => name)).toEqual(["light-reading_lamp-attributes", "manufacturer"]);
-});
-
-test("the outputs keep the order that the object declares them in, and under More, events and on-demand values come before what is not there", () => {
-  const line = (name: string, extra: Record<string, unknown> = {}) => ({ name, label: name, type: "output" as const, isPresent: true, isFollowable: false, isEvent: false, ...extra });
-  const { primary, more } = outputGroupsOf([
+  const { values, events } = outputsByPortType([
     line("on"),
-    line("brightness"),
-    line("colorTemperature"),
     line("gone", { isPresent: false }),
     line("pressed", { isEvent: true, isFollowable: true }),
+    line("error"),
     line("traffic", { isFollowable: true }),
     line("available"),
   ]);
-  expect(primary.map(({ name }) => name)).toEqual(["on", "brightness", "colorTemperature", "available"]);
-  expect(more.map(({ name }) => name)).toEqual(["pressed", "traffic", "gone"]);
+  expect(values.map(({ name }) => name)).toEqual(["on", "traffic", "available", "gone"]);
+  expect(events.map(({ name }) => name)).toEqual(["pressed"]);
 });
 
 test("a port that the object does not declare comes after the declared ones, sorted by name", () => {

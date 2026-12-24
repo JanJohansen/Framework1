@@ -25,7 +25,7 @@ const portsIn = (title: string): Promise<string[]> =>
   page.evaluate(`[...document.querySelectorAll('${panel} section[aria-label="${title}"] .name')].map((name) => name.textContent.trim())`);
 /** The text of the value of a port in the panel, or undefined when there is no such port. */
 const valueOf = (name: string): Promise<string | undefined> =>
-  page.evaluate(`[...document.querySelectorAll("${panel} li")].find((port) => port.querySelector(".name")?.textContent.trim() === ${JSON.stringify(name)})?.querySelector(".value")?.textContent.replace(/\\s+/g, " ").trim()`);
+  page.evaluate(`[...document.querySelectorAll('${panel} [aria-label="Outputs"] .port')].find((port) => port.querySelector(".name")?.textContent.trim() === ${JSON.stringify(name)})?.querySelector(".reading")?.textContent.replace(/\\s+/g, " ").trim()`);
 
 test("a device is found by its name in the Explorer, and its lamp shows its ports", async () => {
   await page.type("input[type=search]", "Reading");
@@ -51,7 +51,7 @@ test("the light is switched from the panel, and its output changes only when Hom
   expect(home.homeAssistant.calls.at(-1)).toMatchObject({ service: "light.turn_on", entityId: "light.reading_lamp" });
   expect(await valueOf("On")).toBe("false");
   home.homeAssistant.change("light.reading_lamp", { state: "on", changed: Date.now() / 1000 });
-  await page.waitUntil("the output to be true", `[...document.querySelectorAll("${panel} li")].some((port) => port.querySelector(".name")?.textContent.trim() === "On" && port.querySelector(".value")?.textContent.trim() === "true")`);
+  await page.waitUntil("the output to be true", `[...document.querySelectorAll('${panel} [aria-label="Outputs"] .port')].some((port) => port.querySelector(".name")?.textContent.trim() === "On" && port.querySelector(".reading")?.textContent.trim() === "true")`);
 });
 
 test("a device with several entities shows the ports of each of them", async () => {

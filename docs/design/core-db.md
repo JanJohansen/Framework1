@@ -273,7 +273,7 @@ f1.patch("heating/pump", { recording: { all: "measurement", "outputs.log": "off"
 
 - **An entry of a state is a change.** It holds from its `ts` until the next entry. The same value sent again makes no entry.
 - **An entry of an event** is one occurrence, with its data.
-- **What F1 cannot know is an entry too:** the state has no value from then on. It is made when the object goes offline, when the value is taken away, when recording stops, and when F1 itself is not running. If the owner says afterwards that the value has been the same since before the gap, there was no gap, and the entry is removed.
+- **What F1 cannot know is an entry too:** the state has no value from then on. It is made when the object goes offline, when the value is taken away, when recording stops, and when F1 itself is not running. If the owner says afterwards that the value has been the same since before the gap, there was no gap, and the entry is removed. If the owner says that it changed after the last entry but before the gap, the change is added at its own time, and there was no gap either.
 - F1 writes once a minute that it is running, so after a power failure the gap begins up to a minute early.
 
 ### Compacted entries

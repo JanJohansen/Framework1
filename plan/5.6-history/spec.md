@@ -40,5 +40,5 @@ By the assistant, 2026-12-24, to be looked at by the owner:
 | [04 What the home records](tickets/04-what-the-home-records.md) | Done |
 | [05 The clock and its window](tickets/05-the-clock-and-its-window.md) | Done |
 | [06 Choosing it in the Explorer](tickets/06-choosing-it-in-the-explorer.md) | Done |
-| [07 Nothing lost with the connection](tickets/07-nothing-lost-with-the-connection.md) | Not started |
+| [07 Nothing lost with the connection](tickets/07-nothing-lost-with-the-connection.md) | Done |
 | [08 Check and clean up](tickets/08-check-and-clean-up.md) | Not started |

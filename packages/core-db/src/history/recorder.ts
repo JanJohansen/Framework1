@@ -119,8 +119,7 @@ export function createRecorder(objects: ReadonlyMap<string, LiveObject>, keeper:
     for (const output of before?.keys() ?? []) if (!after.has(output)) lose(id, output);
     for (const [output, { form, ages }] of after) {
       const known = before?.get(output);
-      process.env.DBG && console.log("record", id, output);
-  if (known?.form !== form || !Bun.deepEquals(known.ages, ages)) keeper.save({ op: "record", address: addressOfOutput(id, output), form, ages });
+      if (known?.form !== form || !Bun.deepEquals(known.ages, ages)) keeper.save({ op: "record", address: addressOfOutput(id, output), form, ages });
       if (object!.online) saveNow(id, output, form);
       else lose(id, output);
     }

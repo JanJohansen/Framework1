@@ -1,7 +1,8 @@
-import { applyPatch, callIn, F1Error, isOlder, isRecord, outputIn, parseAddress, problemWithArguments, readPath, type PlainRecord } from "@f1/protocol";
+import { addressOfOutput, applyPatch, callIn, F1Error, isOlder, isRecord, outputIn, parseAddress, problemWithArguments, readPath, type ClientMessage, type PlainRecord } from "@f1/protocol";
 import type { ObjectDefinition, TypeReference } from "./define.ts";
 import { createOwnedInputs, type InputFunctions, type OwnedInputs } from "./owned-inputs.ts";
 import { isSameData } from "./same-data.ts";
+import { createUnsent } from "./unsent.ts";
 
 /** Starts producing the data of an output. What it returns stops it again. */
 export type WhileNeeded = () => (() => void) | void;
@@ -55,14 +56,20 @@ export interface OwnedObjects {
   removed(): string[];
   /** F1 does not have the object any more. */
   removalDone(id: string): void;
-  /** All objects as they are now, by ID, to be announced again. The hub has not asked for anything yet. */
-  all(): [id: string, object: PlainRecord][];
-  isNeeded(id: string, output: string): boolean;
+  /** Whether the event is to be sent. If there is no contact, it is kept until there is. */
+  happens(id: string, output: string, data: unknown, ts: number | undefined): boolean;
   /** The hub needs the output. Returns the latest value of an on-demand state, and `null` for an event. */
   start(address: string): unknown;
   /** The hub no longer needs the output. */
   stop(address: string): void;
-  /** The hub is gone, and needs nothing until it asks again. */
+  /** The hub is gone, and needs nothing until it asks again. What the author sends from now on is kept. */
+  contactLost(): void;
+  /**
+   * The hub is back, and has forgotten everything. Returns what announces all objects again, with what has happened to them meanwhile. `serverTime` is
+   * what its clock shows.
+   */
+  contactBack(serverTime: number): ClientMessage[];
+  /** There will be no more contact. */
   stopAll(): void;
 }
 
@@ -82,6 +89,30 @@ export interface Described {
 export function createOwnedObjects(sendErrors: (id: string, data: object) => void): OwnedObjects {
   const objects = new Map<string, Owned>();
   const removals = new Set<string>();
+  const unsent = createUnsent();
+
+  /** All objects as they are now, by ID, to be announced again. The hub has not asked for anything yet. */
+  function all(): [id: string, object: PlainRecord][] {
+    return [...objects].map(([id, owned]) => {
+      const object = withoutInputValues(withoutOnDemandValues(owned.latest));
+      return [id, withProblems(owned, object, owned.inputs.problems().length > 0)];
+    });
+  }
+
+  function stopAll() {
+    for (const owned of objects.values()) {
+      stopProducing(owned);
+      owned.needed.clear();
+    }
+  }
+
+  /** Keeps the new values of an object while there is no contact. An on-demand value is not kept, since nobody has asked for it. */
+  function keepValues(id: string, { latest, onDemand }: Owned, previous: unknown, names: readonly string[]) {
+    for (const name of names) {
+      const output = readPath(latest, ["outputs", name]);
+      if (isRecord(output) && !onDemand.has(name)) unsent.addValue(id, name, output, readPath(previous, ["outputs", name]));
+    }
+  }
 
   function showProblems(id: string) {
     const owned = objects.get(id);
@@ -150,6 +181,8 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
       if (previous) forgetProblems(owned, previous.latest);
       objects.set(id, owned);
       removals.delete(id);
+      if (previous && unsent.hasObject(id)) keepValues(id, owned, previous.latest, Object.keys(namesIn(object, "outputs")));
+      else if (!unsent.hasObject(id)) unsent.addObject(id, withoutInputValues(withoutOnDemandValues(owned.latest)));
       return withProblems(owned, holdBack(owned, object), owned.inputs.problems().length > 0);
     },
     carryOut(id, inputs) {
@@ -193,6 +226,7 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
         owned.described = { ...owned.described, definition: applyPatch(owned.described.definition, definition) as ObjectDefinition | undefined };
       }
       const toSend = withProblems(owned, holdBack(owned, changes), forgetProblems(owned, previous));
+      keepValues(id, owned, previous, Object.keys(namesIn(changes, "outputs")));
       const isHeldBack = Object.keys(toSend).every((part) => part === "outputs") && "outputs" in toSend && isEmpty(toSend.outputs);
       return isHeldBack && !isEmpty((changes as PlainRecord).outputs) ? undefined : toSend;
     },
@@ -200,18 +234,23 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
       const owned = objects.get(id);
       if (!owned) return;
       objects.delete(id);
+      unsent.removeObject(id);
       removals.add(id);
       stopProducing(owned);
     },
     removed: () => [...removals],
     removalDone: (id) => void removals.delete(id),
-    all() {
-      return [...objects].map(([id, owned]) => {
-        const object = withoutInputValues(withoutOnDemandValues(owned.latest));
-        return [id, withProblems(owned, object, owned.inputs.problems().length > 0)];
-      });
+    happens(id, output, data, ts) {
+      if (objects.get(id)?.needed.has(output)) return true;
+      unsent.addEvent(id, output, data, ts);
+      return false;
     },
-    isNeeded: (id, output) => objects.get(id)?.needed.has(output) ?? false,
+    contactLost() {
+      const needed = [...objects].flatMap(([id, owned]) => [...owned.needed].map((output) => addressOfOutput(id, output)));
+      unsent.begin(all(), needed);
+      stopAll();
+    },
+    contactBack: (serverTime) => unsent.finish(all(), serverTime),
     start(address) {
       const { id, path } = parseAddress(address);
       const owned = objects.get(id);
@@ -232,12 +271,7 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
       owned.running.delete(output);
       callAuthor(stop);
     },
-    stopAll() {
-      for (const owned of objects.values()) {
-        stopProducing(owned);
-        owned.needed.clear();
-      }
-    },
+    stopAll,
   };
 }
 

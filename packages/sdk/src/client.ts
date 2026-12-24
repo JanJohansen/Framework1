@@ -53,12 +53,12 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
     onUnsubscribe: owned.stop,
     onError: reportError,
     onConnectionLost() {
-      owned.stopAll();
+      owned.contactLost();
       subscriptions.lost();
     },
-    onReconnect() {
+    onReconnect(serverTime) {
       definitions.sendAgain();
-      for (const [id, object] of owned.all()) connection.send({ op: "set", address: id, data: object });
+      for (const message of owned.contactBack(serverTime)) connection.send(message);
       for (const id of owned.removed()) sendRemoval(id);
       ownPlugin.sendAgain();
       subscriptions.renew();
@@ -137,9 +137,9 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
     );
   }
 
-  /** Sends an event if anybody needs it. Without a time, F1 gives it the time when it arrives. */
+  /** Sends an event if anybody needs it. Without a time, F1 gives it the time when it arrives, or when it happened if there was no contact. */
   function sendEvent(id: string, output: string, data: unknown, ts?: number) {
-    if (owned.isNeeded(id, output)) connection.send({ op: "emit", address: addressOfOutput(id, output), data, ...(ts !== undefined && { ts }) });
+    if (owned.happens(id, output, data, ts)) connection.send({ op: "emit", address: addressOfOutput(id, output), data, ...(ts !== undefined && { ts }) });
   }
 
   const historyHost = {

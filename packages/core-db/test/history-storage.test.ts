@@ -112,6 +112,18 @@ test("another value with an old time is from when F1 heard of it", () => {
   ]);
 });
 
+test("a change that F1 did not hear before the gap is at its own time, and there was no gap if it holds since then", () => {
+  record(on, "choice");
+  measured(on, [5, true]);
+  storage.save([{ op: "unknown", address: on, ts: start + 30 }, { op: "state", address: on, ts: start + 25, value: false, now: start + 60 }]);
+  measured(on, [40, true]);
+  expect(read(on)).toEqual([
+    { ts: 5, value: true },
+    { ts: 25, value: false },
+    { ts: 40, value: true },
+  ]);
+});
+
 test("a gap of an event says when F1 could hear it again, and what is told about later is in its place", () => {
   record(pressed, "event");
   storage.save([

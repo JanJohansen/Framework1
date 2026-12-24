@@ -75,8 +75,8 @@ export interface ConnectionEvents {
   onError(error: F1Error, source: ErrorSource): void;
   /** The connection is lost, and the hub has forgotten everything that this client asked for. */
   onConnectionLost(): void;
-  /** The connection is back after it was lost. */
-  onReconnect(): void;
+  /** The connection is back after it was lost. `serverTime` is what the clock of the hub shows, in milliseconds since 1970 in UTC. */
+  onReconnect(serverTime: number): void;
   /** There will be no more connection. The error says why, unless the program closed it itself. */
   onClosed(reason: F1Error | undefined): void;
   /** Called after everything else that the change leads to. */
@@ -252,11 +252,11 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
     }
   }
 
-  function welcome() {
+  function welcome(serverTime: number) {
     state = "connected";
     failedAttempts = 0;
     for (const entered of enteredCodes.splice(0)) entered.resolve();
-    if (hasBeenWelcomed) events.onReconnect();
+    if (hasBeenWelcomed) events.onReconnect(serverTime);
     hasBeenWelcomed = true;
     firstWelcome.resolve(connection);
     events.onState(state);
@@ -269,7 +269,7 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
         events.onState(state);
         return events.onWaiting(enterAdministratorCode, message.disabled === true);
       case "welcome":
-        return welcome();
+        return welcome(message.time);
       case "reply": {
         const handler = requests.get(message.request);
         requests.delete(message.request);

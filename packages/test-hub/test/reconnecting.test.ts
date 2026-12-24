@@ -267,13 +267,13 @@ test("events and on-demand values flow again when their owner is back", async ()
 
   relay.disconnect();
   await until(() => plugin.connection === "connecting");
-  button.emit("pressed", "nobody hears this");
+  button.emit("pressed", "heard later");
   button.patch({ outputs: { level: { value: 2 } } });
   await until(() => told.length === 3);
   expect(told).toEqual(["start", "stop", "start"]);
   button.emit("pressed", "back");
   await settle(plugin, browser);
-  expect(events).toEqual(["back"]);
+  expect(events).toEqual(["heard later", "back"]);
   expect(level.data).toBe(2);
 });
 

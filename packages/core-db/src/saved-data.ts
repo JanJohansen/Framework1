@@ -6,15 +6,21 @@ import type { LiveObject, PlainRecord } from "@f1/protocol";
  * for itself. `openSavedData` opens the file, or makes it. Everything is on the disk when a function that
  * writes returns. Several programs can have the same file open.
  */
+/** What is kept for the configuration of an object: the real values, and the names of the fields that are secret. Only the Core DB ever sends the real values, and only to the owner. */
+export interface StoredConfiguration {
+  readonly values: PlainRecord;
+  readonly secrets: string[];
+}
+
 export interface SavedData {
   /** All saved objects, to be read once at the start. */
   objects(): LiveObject[];
   saveObject(object: LiveObject): void;
   removeObject(id: string): void;
   /** The configuration that users have set, for every object, persistent or not. */
-  configs(): Record<string, PlainRecord>;
+  configs(): Record<string, StoredConfiguration>;
   /** `null` removes the configuration of the object. */
-  saveConfig(id: string, config: PlainRecord | null): void;
+  saveConfig(id: string, config: StoredConfiguration | null): void;
   /** Always read from the file, since another program may have written it. */
   getPrivate(name: string): unknown;
   /** `null` removes it. */
@@ -54,7 +60,7 @@ export function openSavedData(file = ":memory:"): SavedData {
       deleteObject.run(id);
     },
     configs() {
-      return Object.fromEntries(readConfigs.all().map(({ id, data }) => [id, JSON.parse(data)]));
+      return Object.fromEntries(readConfigs.all().map(({ id, data }) => [id, JSON.parse(data) as StoredConfiguration]));
     },
     saveConfig(id, config) {
       if (config === null) deleteConfig.run(id);

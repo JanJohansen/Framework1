@@ -11,6 +11,8 @@ import {
   replacingPatch,
   type LiveObject,
   type ObjectChange,
+  type ConfigDefinition,
+  type Definition,
   type OutputDefinition,
   type PlainRecord,
 } from "@f1/protocol";
@@ -91,6 +93,7 @@ export interface CoreDb {
 export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
   const saved = openSavedData(file);
   const objects = new Map(saved.objects().map((object) => [object.id, object]));
+  // What users have set, with the fields that are secret, so that a secret stays hidden even before its owner has described it again.
   const configs = new Map(Object.entries(saved.configs()));
   const queries = createQueries(objects);
   for (const object of objects.values()) queries.update(undefined, object);
@@ -102,7 +105,11 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
   function store(id: string, patch: PlainRecord | null): ObjectChange[] {
     const current = objects.get(id);
     // A configuration set before the object existed, such as a lamp that is announced again after a restart, is given to it when it appears.
-    if (current === undefined && patch !== null && configs.has(id) && !Object.hasOwn(patch, "config")) patch = { ...patch, config: configs.get(id) };
+    if (current === undefined && patch !== null && configs.has(id) && !Object.hasOwn(patch, "config")) {
+      const stored = configs.get(id)!;
+      const described = describedConfig({ type: (patch.type as string[] | undefined) ?? [], definition: patch.definition as Definition | undefined }, findType);
+      patch = { ...patch, config: shownConfig(stored.values, new Set([...stored.secrets, ...secretNamesOf(described)])) };
+    }
     let onDemand: PlainRecord = {};
     if (isRecord(patch?.outputs)) {
       const currentOutputs = current?.outputs ?? {};
@@ -132,8 +139,9 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
   function withDefaults(id: string): PlainRecord | undefined {
     const object = objects.get(id);
     if (!object) return undefined;
-    const defaults = Object.entries(describedConfig(object, findType)).filter(([, field]) => field.default !== undefined);
-    return { ...Object.fromEntries(defaults.map(([name, field]) => [name, field.default])), ...(object.config ?? {}) };
+    const described = describedConfig(object, findType);
+    const defaults = Object.fromEntries(Object.entries(described).filter(([, field]) => field.default !== undefined).map(([name, field]) => [name, field.default]));
+    return { ...shownConfig(defaults, new Set(secretNamesOf(described))), ...(object.config ?? {}) };
   }
 
   function findType(name: string) {
@@ -242,13 +250,16 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
         const problem = value === null || described[field] === undefined ? undefined : problemWithValue(described[field].valueType, value);
         if (problem) throw new F1Error("invalid", `The value of "${field}" in the configuration of "${id}" is refused: ${problem}`);
       }
-      const merged = applyPatch(configs.get(id) ?? {}, data) as PlainRecord;
-      const config = Object.keys(merged).length > 0 ? merged : undefined;
-      if (config === undefined) configs.delete(id);
-      else configs.set(id, config);
-      saved.saveConfig(id, config ?? null);
-      // A replacing patch, since the merged configuration is what the object must hold, and removed fields must go.
-      return store(id, { config: config === undefined ? null : (replacingPatch(objects.get(id)?.config, config) as PlainRecord) });
+      const previous = configs.get(id);
+      const values = applyPatch(previous?.values ?? {}, data) as PlainRecord;
+      const secrets = [...new Set([...(previous?.secrets ?? []), ...secretNamesOf(described)])];
+      const stored = Object.keys(values).length > 0 ? { values, secrets } : undefined;
+      if (stored === undefined) configs.delete(id);
+      else configs.set(id, stored);
+      saved.saveConfig(id, stored ?? null);
+      // A replacing patch, since the shown configuration is what the object must hold, and removed fields must go.
+      const shown = stored === undefined ? null : (replacingPatch(objects.get(id)?.config, shownConfig(values, new Set(secrets))) as PlainRecord);
+      return store(id, { config: shown });
     },
 
     async markOffline(id) {
@@ -288,3 +299,18 @@ function requireOnlyOutputs(id: string, data: unknown): void {
 function requireOwner(id: string, client: string): void {
   if (client !== ownerOf(id)) throw new F1Error("not-allowed", `Only "${ownerOf(id)}" can change "${id}"`);
 }
+
+/**
+ * The configuration as everybody else sees it. A secret text is shown only as `{ set: true }`, so that others learn whether it is set and
+ * nothing more. The owner gets the real value from the hub when it changes, and the Core DB keeps it.
+ */
+export function shownConfig(config: PlainRecord, secrets: ReadonlySet<string>): PlainRecord {
+  return Object.fromEntries(Object.entries(config).map(([name, value]) => [name, secrets.has(name) ? { set: true } : value]));
+}
+
+/** The fields that a description marks secret. */
+export function secretNamesOf(described: Record<string, ConfigDefinition>): string[] {
+  return Object.keys(described).filter((name) => described[name]!.secret === true);
+}
+
+

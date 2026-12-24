@@ -102,3 +102,28 @@ test("a configuration field needs a value type, and a default must fit it", asyn
   await expectError(owner.patch("hue/lamp-3", { definition: { config: { transition: { description: "Seconds", default: 1 } } } } as never), "invalid");
   await expectError(owner.patch("hue/lamp-3", { definition: { config: { transition: { valueType: "number@1", description: "Seconds", default: "one" } } } }), "invalid");
 });
+
+test("a secret text is seen by others only as whether it is set, and is kept by the Core DB", async () => {
+  await owner.patch("hue/lamp-3", { definition: { config: { token: { valueType: "string@1", description: "The access token", secret: true }, room: { valueType: "string@1", description: "The room" } } } });
+  await settle();
+  await administrator.patch("hue/lamp-3", { config: { token: "abc", room: "kitchen" } });
+  await settle();
+  expect(await administrator.get("hue/lamp-3:config")).toEqual({ token: { set: true }, room: "kitchen" });
+  expect(await administrator.get("hue/lamp-3:config.token")).toEqual({ set: true });
+  await administrator.patch("hue/lamp-3", { config: { token: null } });
+  await settle();
+  expect(await administrator.get("hue/lamp-3:config")).toEqual({ room: "kitchen" });
+});
+
+test("a secret text stays secret across a restart of F1", async () => {
+  await owner.patch("hue/lamp-3", { definition: { config: { token: { valueType: "string@1", description: "The access token", secret: true } } } });
+  await administrator.patch("hue/lamp-3", { config: { token: "abc" } });
+  await settle();
+  await hub.stop();
+  hub = await startTestHub({ approveAll: false, file: join(folder, "saved.db") });
+  administrator = await connectAdministrator(hub, "browser-3");
+  const again = await hub.connect("hue", { secret: secretOf("hue") });
+  again.announce("lamp-3", { type: [light] });
+  await settle();
+  expect(await administrator.get("hue/lamp-3:config")).toEqual({ token: { set: true } });
+});

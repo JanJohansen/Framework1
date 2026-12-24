@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** not started
+**Status:** done. Tickets 03 and 04 were built with it, see their status.
 
 **Design:** [Ports of an entity](../../../../docs/home-assistant.md#ports-of-an-entity), [Value types of entities](../../../../docs/home-assistant.md#value-types-of-entities)
 

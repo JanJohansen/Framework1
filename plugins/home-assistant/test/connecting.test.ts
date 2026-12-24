@@ -2,10 +2,11 @@ import { afterEach, beforeEach, expect, spyOn, test, type Mock } from "bun:test"
 import type { Client } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { connectToHomeAssistant } from "../src/plugin-server/home-assistant-connection.ts";
+import { portName } from "../src/plugin-server/entity-ports.ts";
 import { startPluginServer, type PluginServer, type PluginTimes } from "../src/plugin-server/plugin-server.ts";
 import { readSettings } from "../src/plugin-server/settings.ts";
 import { startFakeHomeAssistant, type FakeHomeAssistant } from "./fake-home-assistant.ts";
-import { shortTimes, withDeviceForEachEntity } from "./running-plugin.ts";
+import { deviceIdFor, shortTimes, withDeviceForEachEntity } from "./running-plugin.ts";
 import { waitUntil } from "./wait-until.ts";
 
 let home: FakeHomeAssistant;
@@ -92,7 +93,7 @@ test("the plugin says on its own object why it cannot connect, and keeps trying"
   home.comeBack();
   await plugin!.ready;
   await pluginSays((text) => text === "");
-  expect(await f1.get("home-assistant/light.reading_lamp:outputs.on.value")).toBe(true);
+  expect(await f1.get(`home-assistant/device/${deviceIdFor("light.reading_lamp")}:outputs.${portName("light.reading_lamp", "on")}.value`)).toBe(true);
 });
 
 test("settings that cannot work are not tried again, since Home Assistant can shut out who fails to log in", async () => {
@@ -162,7 +163,7 @@ test("the token never appears in a log, an object or an error", async () => {
   await pluginSays((text) => text.includes("Something about"));
   const objects = Object.keys(await f1.get({ online: true }));
   for (const id of objects) seen.push(await f1.get(id));
-  expect(objects).toContain("home-assistant/light.reading_lamp");
+  expect(objects).toContain(`home-assistant/device/${deviceIdFor("light.reading_lamp")}`);
   expect(JSON.stringify([written, seen])).not.toContain(token);
   expect(JSON.stringify([written, seen])).toContain("Something about");
 });

@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** not started
+**Status:** done, built with ticket 02 (the entities tests check the on-demand attributes output and the secrets).
 
 **Design:** [Attributes](../../../../docs/home-assistant.md#attributes)
 

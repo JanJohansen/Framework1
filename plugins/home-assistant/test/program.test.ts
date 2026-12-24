@@ -7,6 +7,8 @@ import { waitUntil } from "./wait-until.ts";
 
 let home: FakeHomeAssistant;
 let hub: TestHub;
+/** The device of the lamp, which is the object that a program owns and that another program can take over. */
+const device = "home-assistant/device/device-light-reading_lamp";
 
 beforeEach(async () => {
   home = startFakeHomeAssistant(withDeviceForEachEntity({ entities: { "light.reading_lamp": { state: "on", attributes: {}, changed: 1700000000 } } }));
@@ -34,8 +36,8 @@ async function untilPluginSays(browser: Client, start: string) {
 test("the plugin server runs as a program, and goes on when Home Assistant is gone", async () => {
   const program = run({ HOME_ASSISTANT_ADDRESS: home.address, HOME_ASSISTANT_TOKEN: home.token });
   const browser = await hub.connect("browser-1");
-  const lamps = browser.subscribe({ type: "light@1" }, ["outputs.on"]);
-  await waitUntil(() => lamps.data["home-assistant/light.reading_lamp"]?.outputs.on?.value === true);
+  const devices = browser.subscribe({ type: "home-assistant.device@1" }, ["outputs"]);
+  await waitUntil(() => devices.data?.[device]?.outputs["light-reading_lamp-on"]?.value === true);
   home.disconnect();
   await untilPluginSays(browser, "The connection to Home Assistant has ended");
   expect(program.exitCode).toBeNull();
@@ -56,10 +58,10 @@ test("the program says which setting is missing, and does not end, since a resta
 test("the program ends when another one with the same name has taken over", async () => {
   const program = run({ HOME_ASSISTANT_ADDRESS: home.address, HOME_ASSISTANT_TOKEN: home.token });
   const browser = await hub.connect("browser-1");
-  const lamp = browser.subscribe("home-assistant/light.reading_lamp:online");
+  const lamp = browser.subscribe(`${device}:online`);
   await waitUntil(() => lamp.data === true);
   const second = await hub.connect("home-assistant");
-  second.announce("light.reading_lamp", { type: ["light@1"] });
+  second.announce("device/device-light-reading_lamp", { type: ["home-assistant.device@1"] });
   expect(await program.exited).toBe(1);
   expect(await program.stderr.text()).toContain("has taken over");
 });

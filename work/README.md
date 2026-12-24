@@ -79,14 +79,14 @@ Done. [Spec](5.1-main-frame-and-admin/spec.md)
 
 ## 4.3 Devices as the objects
 
-Accepted by the project owner, 2026-12-24, with [ADR 0008](../docs/adr/0008-devices-are-the-objects.md). In progress: ticket 1 is done. The [spec](4.3-devices-as-objects/spec.md) has the decisions.
+Accepted by the project owner, 2026-12-24, with [ADR 0008](../docs/adr/0008-devices-are-the-objects.md). In progress: tickets 1 to 4 are done. The [spec](4.3-devices-as-objects/spec.md) has the decisions.
 
 | Ticket | Status |
 | --- | --- |
-| 1 [One object for each device](4.3-devices-as-objects/tickets/01-one-object-per-device.md) | Done, except entities with a device, which move in ticket 2 |
-| 2 [Entities are ports of their device](4.3-devices-as-objects/tickets/02-entity-ports-on-the-device.md) | Not started |
-| 3 [Lights switched on their device](4.3-devices-as-objects/tickets/03-lights-switched-on-the-device.md) | Not started |
-| 4 [Attributes of each entity](4.3-devices-as-objects/tickets/04-attributes-on-the-device.md) | Not started |
+| 1 [One object for each device](4.3-devices-as-objects/tickets/01-one-object-per-device.md) | Done |
+| 2 [Entities are ports of their device](4.3-devices-as-objects/tickets/02-entity-ports-on-the-device.md) | Done |
+| 3 [Lights switched on their device](4.3-devices-as-objects/tickets/03-lights-switched-on-the-device.md) | Done, with ticket 2 |
+| 4 [Attributes of each entity](4.3-devices-as-objects/tickets/04-attributes-on-the-device.md) | Done, with ticket 2 |
 | 5 [Remove the lamp overview and the Lamps plugin](4.3-devices-as-objects/tickets/05-remove-the-lamps-plugin.md) | Not started |
 | 6 [Find a device and switch its light in the Explorer](4.3-devices-as-objects/tickets/06-find-and-switch-in-the-explorer.md) | Not started |
 

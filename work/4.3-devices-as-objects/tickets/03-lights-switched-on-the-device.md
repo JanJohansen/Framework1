@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** not started
+**Status:** done, built with ticket 02 (the switching tests check the device inputs and the errors).
 
 **Design:** [Switching lamps](../../../../docs/home-assistant.md#switching-lamps)
 

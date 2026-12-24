@@ -1,22 +1,27 @@
-import { colorLight, colorTemperatureLight, dimmableLight, light, switchable, type TypeReference, type ValueOf } from "@f1/sdk";
-import { entity } from "../types/entity.ts";
+import { colorLight, type ValueOf } from "@f1/sdk";
 import type { EntityState } from "./entity-states.ts";
 import type { HomeAssistantConnection } from "./home-assistant-connection.ts";
 
 const colorModes = ["hs", "xy", "rgb", "rgbw", "rgbww"];
 
-/** The types that fit what the lamp can do. */
-export function typesOfLight({ attributes }: EntityState) {
+/**
+ * Which values a lamp can have, from the modes it supports. Each one is a port of the lamp's device, so a
+ * lamp that cannot be dimmed has no brightness port at all.
+ */
+export interface KindsOfLight {
+  dimmable: boolean;
+  colorTemperature: boolean;
+  colour: boolean;
+}
+
+export function kindsOfLight({ attributes }: EntityState): KindsOfLight {
   const modes = Array.isArray(attributes.supported_color_modes) ? attributes.supported_color_modes : [];
-  return [
-    ...(modes.some((mode) => colorModes.includes(mode)) ? [colorLight] : []),
-    ...(modes.includes("color_temp") ? [colorTemperatureLight] : []),
+  return {
     // Every other mode can also be dimmed.
-    ...(modes.some((mode) => mode !== "onoff") ? [dimmableLight] : []),
-    light,
-    switchable,
-    entity,
-  ];
+    dimmable: modes.some((mode) => mode !== "onoff"),
+    colorTemperature: modes.includes("color_temp"),
+    colour: modes.some((mode) => colorModes.includes(mode)),
+  };
 }
 
 /** What a lamp has besides being on or off. A value that is missing is not known, as when the lamp is off. */
@@ -31,17 +36,15 @@ export interface LightValues {
 /** Asks Home Assistant to do something with one lamp. */
 export type CallService = HomeAssistantConnection["callService"];
 
-/** The inputs of a lamp with these types. */
-export function namesOfInputs(types: readonly TypeReference[]): string[] {
-  return types.includes(dimmableLight) ? ["on", "brightness"] : ["on"];
-}
-
-/** What a lamp does when somebody asks for something. The values change only when Home Assistant reports it. */
-export function inputsOfLight(entityId: string, types: readonly TypeReference[], callService: CallService) {
+/**
+ * What a lamp does when somebody asks for something, by the name of its input without the entity: `on`, and
+ * `brightness` for a lamp that can be dimmed. The values change only when Home Assistant reports it.
+ */
+export function inputsOfLight(entityId: string, dimmable: boolean, callService: CallService) {
   return {
     on: (value: boolean) => callService(value ? "light.turn_on" : "light.turn_off", entityId),
     // Home Assistant turns the lamp on as well, and turns it off when the brightness is 0.
-    ...(types.includes(dimmableLight) && {
+    ...(dimmable && {
       brightness: (percent: number) => callService("light.turn_on", entityId, { brightness: fromPercent(percent) }),
     }),
   };

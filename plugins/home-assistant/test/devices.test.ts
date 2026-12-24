@@ -40,7 +40,7 @@ const home: FakeHome = {
 
 test("each device that is not disabled is an object", async () => {
   running = await runPlugin(home);
-  expect(await running.read("device/4f1c")).toEqual({
+  expect(await running.read("device/4f1c")).toMatchObject({
     id: "home-assistant/device/4f1c",
     type: ["home-assistant.device@1"],
     name: "Reading lamp",
@@ -48,10 +48,10 @@ test("each device that is not disabled is an object", async () => {
     owner: "home-assistant",
     online: true,
     outputs: {
-      manufacturer: { value: "Signify", ts: expect.any(Number) },
-      model: { value: "LCA001", ts: expect.any(Number) },
-      softwareVersion: { value: "1.122.2", ts: expect.any(Number) },
-      error: { value: [], ts: expect.any(Number) },
+      manufacturer: { value: "Signify" },
+      model: { value: "LCA001" },
+      softwareVersion: { value: "1.122.2" },
+      error: { value: [] },
     },
   });
   expect(await running.read("device/strip")).toMatchObject({ name: "Power strip", outputs: { error: { value: [] } } });
@@ -60,19 +60,20 @@ test("each device that is not disabled is an object", async () => {
   expect(all.sort()).toEqual(["home-assistant/device/4f1c", "home-assistant/device/child", "home-assistant/device/strip"]);
 });
 
-test("an entity without a device makes no object", async () => {
+test("an entity without a device has no port, and an entity with one is a port of its device", async () => {
   running = await runPlugin(home);
-  // sensor.alone has no device, so only the sensor of a device is an object.
-  expect(Object.keys(await running.browser.get({ tags: { domain: "sensor" } }))).toEqual(["home-assistant/sensor.outlet"]);
-  expect(Object.keys(await running.browser.get({ owner: "home-assistant" }))).not.toContain("home-assistant/sensor.alone");
+  // sensor.alone has no device, so it is on no device and has no object of its own.
+  const owned = Object.keys(await running.browser.get({ owner: "home-assistant" }));
+  expect(owned.sort()).toEqual(["home-assistant/device/4f1c", "home-assistant/device/child", "home-assistant/device/strip"]);
+  expect(Object.keys((await running.read("device/4f1c")).outputs)).not.toContain("sensor-alone");
+  expect((await running.read("device/child")).outputs["sensor-outlet"]).toEqual({ value: "20", ts: 1700000000000 });
 });
 
-test("the tag device-id finds everything that belongs to a device, also its child devices", async () => {
+test("the tag device-id finds the child devices of a device", async () => {
   running = await runPlugin(home);
   const belongingTo = async (id: string) => Object.keys(await running.browser.get({ tags: { "device-id": `home-assistant/device/${id}` } }));
-  expect(await belongingTo("4f1c")).toEqual(["home-assistant/light.reading_lamp"]);
   expect(await belongingTo("strip")).toEqual(["home-assistant/device/child"]);
-  expect(await belongingTo("child")).toEqual(["home-assistant/sensor.outlet"]);
+  expect(await belongingTo("4f1c")).toEqual([]);
 });
 
 test("devices follow when they change in Home Assistant, and only what is different is sent", async () => {
@@ -88,10 +89,8 @@ test("devices follow when they change in Home Assistant, and only what is differ
   expect(lamp.data).toMatchObject({ tags: { integration: ["hue"] }, outputs: { softwareVersion: { value: "2.0" }, model: lampBefore!.outputs.model! } });
   expect(lamp.data?.tags?.room).toBeUndefined();
 
-  // The entity of a device that is gone has no device any more, so its object is removed.
-  const sensors = running.browser.subscribe({ tags: { domain: "sensor" } });
-  await sensors.ready;
-  await waitUntil(() => Object.keys(sensors.data ?? {}).length === 0);
+  // The entities of a device that is gone have no device any more, so the device with their ports is removed.
+  await waitUntil(() => devices.data["home-assistant/device/child"] === undefined);
 });
 
 test("a device says that there is no connection to Home Assistant", async () => {

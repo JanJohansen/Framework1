@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
+import { portName } from "../src/plugin-server/entity-ports.ts";
 import type { FakeEntity } from "./fake-home-assistant.ts";
-import { runPlugin, withDeviceForEachEntity, type RunningPlugin } from "./running-plugin.ts";
+import { deviceIdFor, runPlugin, withDeviceForEachEntity, type RunningPlugin } from "./running-plugin.ts";
 import { waitUntil } from "./wait-until.ts";
 
 let running: RunningPlugin;
@@ -11,6 +12,9 @@ const changed = 1700000000;
 async function start(entities: Record<string, FakeEntity>, registry?: Record<string, unknown>[]) {
   running = await runPlugin(withDeviceForEachEntity({ entities, registry }));
 }
+
+/** The address of the device that an entity is on, when the test has given it one with `withDeviceForEachEntity`. */
+const deviceOf = (entityId: string) => `home-assistant/device/${deviceIdFor(entityId)}` as string;
 
 const moment = "2026-12-23T10:00:00.123456+01:00";
 const momentAsNumber = Date.UTC(2026, 11, 23, 9, 0, 0, 123);
@@ -55,32 +59,35 @@ const rows: [string, string, Record<string, unknown>, unknown, unknown][] = [
   ["media_player.kitchen", "off", {}, "string@1", "off"],
 ];
 
-test("the state of an entity has the value type that fits it", async () => {
+test("the state of an entity is a port of its device, with the value type that fits it", async () => {
   await start(Object.fromEntries(rows.map(([entityId, state, attributes]) => [entityId, { state, attributes, changed }])));
   for (const [entityId, , , valueType, value] of rows) {
-    const { type, definition, outputs } = await running.read(entityId);
-    expect({ entityId, type, definition, state: outputs.state, error: outputs.error?.value }).toEqual({
+    const { definition, outputs } = await running.readPorts(entityId);
+    const name = portName(entityId);
+    expect({ entityId, definition: definition?.outputs?.[name], state: outputs[name], error: outputs.error?.value }).toEqual({
       entityId,
-      type: ["home-assistant.entity@1"],
-      definition: { outputs: { state: { portType: "state", valueType: valueType as string } } },
+      definition: { portType: "state", valueType: valueType as string, description: expect.any(String) },
       state: { value, ts: changed * 1000 },
       error: [],
     });
   }
 });
 
-test("what can be turned on and off is switchable, and has no other state", async () => {
+test("what can be turned on and off has the output `on` and no other state", async () => {
   const domains = ["switch", "input_boolean", "fan", "automation", "script", "siren", "humidifier", "remote"];
   await start(Object.fromEntries(domains.map((domain, index) => [`${domain}.one`, { state: index % 2 ? "off" : "on", changed }])));
   for (const [index, domain] of domains.entries()) {
-    const { type, definition, outputs } = await running.read(`${domain}.one`);
-    expect(type).toEqual(["switchable@1", "home-assistant.entity@1"]);
-    expect(definition).toBeUndefined();
-    expect(outputs).toEqual({ on: { value: index % 2 === 0, ts: changed * 1000 }, attributes: { onDemand: true }, error: expect.anything() });
+    const entityId = `${domain}.one`;
+    const { definition, outputs } = await running.readPorts(entityId);
+    expect(outputs[portName(entityId, "on")]).toEqual({ value: index % 2 === 0, ts: changed * 1000 });
+    expect(outputs[portName(entityId)]).toBeUndefined();
+    expect(definition?.outputs?.[portName(entityId, "on")]).toMatchObject({ portType: "state", valueType: "boolean@1" });
+    // Only lamps can be switched, so only they have an input.
+    expect(Object.keys(definition?.inputs ?? {})).toEqual([]);
   }
 });
 
-test("a value that does not fit gives no value, and the error says what was received", async () => {
+test("a value that does not fit gives no value, and the error of the device names the port", async () => {
   const unfit: [string, string, Record<string, unknown>, string][] = [
     ["sensor.number", "broken", { unit_of_measurement: "W" }, "a number"],
     ["sensor.empty", "", { unit_of_measurement: "W" }, "a number"],
@@ -95,85 +102,88 @@ test("a value that does not fit gives no value, and the error says what was rece
   const others = { "switch.pump": { state: "jammed", changed }, "light.lamp": { state: "2", changed } };
   await start({ ...Object.fromEntries(unfit.map(([entityId, state, attributes]) => [entityId, { state, attributes, changed }])), ...others });
   for (const [entityId, state, , expected] of unfit) {
-    const { outputs } = await running.read(entityId);
-    expect(outputs.state?.value).toBeUndefined();
-    expect(outputs.error?.value).toEqual([`state: Home Assistant sent "${state}", which is not ${expected}`]);
+    const { outputs } = await running.readPorts(entityId);
+    const name = portName(entityId);
+    expect(outputs[name]?.value).toBeUndefined();
+    expect(outputs.error?.value).toEqual([`${name}: Home Assistant sent "${state}", which is not ${expected}`]);
   }
-  expect((await running.read("switch.pump")).outputs).toMatchObject({ error: { value: ['on: Home Assistant sent "jammed", which is not on or off'] } });
-  expect((await running.read("light.lamp")).outputs.on?.value).toBeUndefined();
+  expect((await running.readPorts("switch.pump")).outputs.error?.value).toEqual([
+    `switch-pump-on: Home Assistant sent "jammed", which is not on or off`,
+  ]);
+  expect((await running.readPorts("light.lamp")).outputs[portName("light.lamp", "on")]?.value).toBeUndefined();
 
-  const sensor = await running.follow("sensor.number");
+  const sensor = await running.followPorts("sensor.number");
   running.home.change("sensor.number", { state: "900", changed: changed + 10 });
-  await sensor.until((object) => object?.outputs.state?.value === 900);
+  await sensor.until((object) => object?.outputs[portName("sensor.number")]?.value === 900);
   expect(sensor.data?.outputs.error?.value).toEqual([]);
   running.home.change("sensor.number", { state: "too much", changed: changed + 20 });
-  await sensor.until((object) => object?.outputs.state?.value === undefined);
-  expect(sensor.data?.outputs.error?.value).toEqual(['state: Home Assistant sent "too much", which is not a number']);
+  await sensor.until((object) => object?.outputs[portName("sensor.number")]?.value === undefined);
+  expect(sensor.data?.outputs.error?.value).toEqual([`sensor-number: Home Assistant sent "too much", which is not a number`]);
 });
 
 test("unknown removes the value, and unavailable keeps it", async () => {
   const attributes = { unit_of_measurement: "°C" };
   await start({ "sensor.outside": { state: "21.5", attributes, changed }, "sensor.new": { state: "unknown", attributes, changed } });
-  expect((await running.read("sensor.new")).outputs).toEqual({ attributes: { onDemand: true }, error: { value: [], ts: expect.any(Number) } });
+  const created = await running.readPorts("sensor.new");
+  expect(created.outputs[portName("sensor.new")]?.value).toBeUndefined();
+  expect(created.outputs.error?.value).toEqual([]);
 
-  const sensor = await running.follow("sensor.outside");
+  const sensor = await running.followPorts("sensor.outside");
+  const name = portName("sensor.outside");
   running.home.change("sensor.outside", { state: "unavailable", removedAttributes: ["unit_of_measurement"], changed: changed + 10 });
   await sensor.until((object) => (object?.outputs.error?.value as string[]).length > 0);
-  expect(sensor.data?.outputs.state).toEqual({ value: 21.5, ts: changed * 1000 });
-  expect(sensor.data?.definition?.outputs?.state?.valueType).toEqual({ type: "number@1", unit: "°C" });
+  expect(sensor.data?.outputs[name]).toEqual({ value: 21.5, ts: changed * 1000 });
+  expect(sensor.data?.definition?.outputs?.[name]?.valueType).toEqual({ type: "number@1", unit: "°C" });
   running.home.change("sensor.outside", { state: "unknown", attributes, changed: changed + 20 });
-  await sensor.until((object) => object?.outputs.state?.value === undefined);
+  await sensor.until((object) => object?.outputs[name]?.value === undefined);
   expect(sensor.data?.outputs.error?.value).toEqual([]);
 });
 
-test("the object follows when its unit or its choices change", async () => {
+test("the port follows when its unit or its choices change", async () => {
   await start({
     "sensor.outside": { state: "20", attributes: { unit_of_measurement: "°C" }, changed },
     "select.mode": { state: "eco", attributes: { options: ["eco", "fast"] }, changed },
   });
-  const sensor = await running.follow("sensor.outside");
+  const name = portName("sensor.outside");
+  const sensor = await running.followPorts("sensor.outside");
   running.home.change("sensor.outside", { state: "68", attributes: { unit_of_measurement: "°F" }, changed: changed + 10 });
-  await sensor.until((object) => object?.outputs.state?.value === 68);
-  expect(sensor.data?.definition?.outputs?.state?.valueType).toEqual({ type: "number@1", unit: "°F" });
+  await sensor.until((object) => object?.outputs[name]?.value === 68);
+  expect(sensor.data?.definition?.outputs?.[name]?.valueType).toEqual({ type: "number@1", unit: "°F" });
   running.home.change("sensor.outside", { state: "a lot", removedAttributes: ["unit_of_measurement"], changed: changed + 20 });
-  await sensor.until((object) => object?.outputs.state?.value === "a lot");
-  expect(sensor.data?.definition?.outputs?.state?.valueType).toBe("string@1");
+  await sensor.until((object) => object?.outputs[name]?.value === "a lot");
+  expect(sensor.data?.definition?.outputs?.[name]?.valueType).toBe("string@1");
 
-  const select = await running.follow("select.mode");
+  const select = await running.followPorts("select.mode");
   running.home.change("select.mode", { attributes: { options: ["eco"] }, updated: changed + 10 });
   await select.until((object) => JSON.stringify(object?.definition).includes('[{"value":"eco"}]'));
-  expect(select.data?.outputs.state).toEqual({ value: "eco", ts: changed * 1000 });
+  expect(select.data?.outputs[portName("select.mode")]).toEqual({ value: "eco", ts: changed * 1000 });
 });
 
-test("all tags of the design are set, and an entity that is not registered has no object", async () => {
-  // Not through `start`, which gives every entity a device, since this test needs one entity without.
+test("the device has the room, and an entity that is not registered has no port", async () => {
   running = await runPlugin({
     entities: {
       "sensor.outside": { state: "20", attributes: { device_class: "temperature" }, changed },
       "sensor.unregistered": { state: "20", attributes: { friendly_name: "Made in a file", device_class: "humidity" }, changed },
     },
     registry: [{ entity_id: "sensor.outside", area_id: null, device_id: "outside-device", platform: "mqtt", entity_category: "diagnostic" }],
-    devices: [{ id: "outside-device", name: null, name_by_user: null, area_id: null, disabled_by: null, identifiers: [] }],
+    devices: [{ id: "outside-device", name: "Outside", name_by_user: null, area_id: null, disabled_by: null, identifiers: [] }],
   });
-  expect((await running.read("sensor.outside")).tags).toEqual({
-    integration: ["mqtt"],
-    domain: ["sensor"],
-    category: ["diagnostic"],
-    "device-class": ["temperature"],
-    "device-id": ["home-assistant/device/outside-device"],
-  });
-  expect(Object.keys(await running.browser.get({ tags: { "device-class": "temperature" } }))).toEqual(["home-assistant/sensor.outside"]);
-  expect(Object.keys(await running.browser.get({ tags: { "device-class": "humidity" } }))).toEqual([]);
+  const device = await running.read("device/outside-device");
+  expect(device.tags).toEqual({ integration: ["mqtt"] });
+  expect(device.definition?.outputs?.[portName("sensor.outside")]?.description).toBe("sensor.outside, domain sensor, device class temperature, category diagnostic");
+  expect(Object.keys(device.outputs)).not.toContain(portName("sensor.unregistered"));
+  expect(Object.keys(await running.browser.get({ owner: "home-assistant" })).sort()).toEqual(["home-assistant/device/outside-device"]);
 });
 
-test("the attributes are there for whoever asks for them, and only then", async () => {
+test("the attributes are an on-demand output of the device, and are there only when asked for", async () => {
   const attributes = { friendly_name: "Sun", elevation: 12, next: { dawn: "07:00", dusk: "16:00" }, sides: ["east"], empty: null };
   await start({ "sun.sun": { state: "above_horizon", attributes, changed } });
-  const { outputs } = await running.read("sun.sun");
-  expect(outputs.attributes).toEqual({ onDemand: true });
-  expect((await running.browser.get("type/home-assistant.entity@1")).definition?.outputs?.attributes).toMatchObject({ portType: "state", valueType: "json@1" });
+  const name = portName("sun.sun", "attributes");
+  const { outputs, definition } = await running.readPorts("sun.sun");
+  expect(outputs[name]).toEqual({ onDemand: true });
+  expect(definition?.outputs?.[name]).toMatchObject({ portType: "state", valueType: "json@1" });
 
-  const subscription = running.browser.subscribe("home-assistant/sun.sun:outputs.attributes.value");
+  const subscription = running.browser.subscribe(`${deviceOf("sun.sun")}:outputs.${name}.value` as string);
   await subscription.ready;
   // Nothing can have the value null in F1, so an attribute without a value is left out.
   expect(subscription.data).toEqual({ friendly_name: "Sun", elevation: 12, next: { dawn: "07:00", dusk: "16:00" }, sides: ["east"] });
@@ -183,9 +193,10 @@ test("the attributes are there for whoever asks for them, and only then", async 
   expect(subscription.data).toEqual({ friendly_name: "Sun", elevation: 13, next: { dusk: "16:01" } });
 });
 
-test("the attributes stay right when the object has to be described anew", async () => {
+test("the attributes stay right when the device has to be announced anew", async () => {
   await start({ "sensor.outside": { state: "20", attributes: { unit_of_measurement: "°C", battery: 5 }, changed } });
-  const subscription = running.browser.subscribe("home-assistant/sensor.outside:outputs.attributes.value");
+  const name = portName("sensor.outside", "attributes");
+  const subscription = running.browser.subscribe(`${deviceOf("sensor.outside")}:outputs.${name}.value` as string);
   await subscription.ready;
   running.home.change("sensor.outside", { attributes: { state_class: "measurement" }, removedAttributes: ["unit_of_measurement", "battery"], updated: changed + 10 });
   await waitUntil(() => "state_class" in (subscription.data as object));
@@ -221,7 +232,7 @@ test("nobody can read a secret in the attributes", async () => {
     },
   });
   const attributesOf = async (entityId: string) => {
-    const subscription = running.browser.subscribe(`home-assistant/${entityId}:outputs.attributes.value` as string);
+    const subscription = running.browser.subscribe(`${deviceOf(entityId)}:outputs.${portName(entityId, "attributes")}.value` as string);
     await subscription.ready;
     return subscription.data;
   };
@@ -231,7 +242,7 @@ test("nobody can read a secret in the attributes", async () => {
 
   // Also not after a change, when Home Assistant has made a new token.
   running.home.change("camera.door", { attributes: { access_token: `${secret}-2`, entity_picture: `/api/x?token=${secret}-2`, motion: true }, updated: changed + 10 });
-  const camera = running.browser.subscribe("home-assistant/camera.door:outputs.attributes.value");
+  const camera = running.browser.subscribe(`${deviceOf("camera.door")}:outputs.${portName("camera.door", "attributes")}.value` as string);
   await camera.ready;
   await waitUntil(() => "motion" in (camera.data as object));
   expect(camera.data).toEqual({ brand: "Acme", motion: true });

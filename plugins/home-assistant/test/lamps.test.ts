@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import type { Client, LiveObject } from "@f1/sdk";
+import { portName } from "../src/plugin-server/entity-ports.ts";
 import type { FakeHome, FakeHomeAssistant } from "./fake-home-assistant.ts";
 import { deviceOfEntity, runPlugin, withDeviceForEachEntity, type RunningPlugin } from "./running-plugin.ts";
 import { waitUntil } from "./wait-until.ts";
@@ -15,11 +16,12 @@ async function start(madeUp: FakeHome) {
   ({ browser, home } = running);
 }
 
-const follow = (entityId: string) => running.follow(entityId);
-
 const dimmable = { friendly_name: "Reading lamp", supported_color_modes: ["brightness"] };
 
-test("a lamp becomes an object with its ID, name, tags, types and values", async () => {
+/** The names of the ports that a device has, without its attributes and error, which every device has. */
+const portsOf = (device: LiveObject) => Object.keys(device.definition?.outputs ?? {}).filter((name) => !name.endsWith("-attributes"));
+
+test("a lamp is ports of its device: its inputs, its values, and its attributes on demand", async () => {
   await start({
     entities: {
       "light.reading_lamp": { state: "on", attributes: { ...dimmable, brightness: 128 }, changed: 1700000000.12, updated: 1700000002.5 },
@@ -29,48 +31,43 @@ test("a lamp becomes an object with its ID, name, tags, types and values", async
     areas: [{ area_id: "living_room", name: "Living room" }],
   });
 
-  const lamp = await running.read("light.reading_lamp");
-  expect(lamp).toMatchObject({ tags: { room: ["Living room"], device: ["Armchair lamp"], integration: ["hue"], domain: ["light"] } });
-  expect(lamp).toEqual({
-    id: "home-assistant/light.reading_lamp",
-    type: ["dimmable-light@1", "light@1", "switchable@1", "home-assistant.entity@1"],
-    name: "Reading lamp",
-    tags: expect.anything(),
+  const lamp = await running.readPorts("light.reading_lamp");
+  expect(lamp).toMatchObject({
+    id: "home-assistant/device/d1",
+    type: ["home-assistant.device@1"],
+    name: "Armchair lamp",
+    tags: { room: ["Living room"], integration: ["hue"] },
     owner: "home-assistant",
     online: true,
-    inputs: { on: {}, brightness: {} },
+    inputs: { [portName("light.reading_lamp", "on")]: {}, [portName("light.reading_lamp", "brightness")]: {} },
     outputs: {
-      on: { value: true, ts: 1700000000120 },
-      brightness: { value: 50.2, ts: 1700000002500 },
-      attributes: { onDemand: true },
-      error: { value: [], ts: expect.any(Number) },
+      [portName("light.reading_lamp", "on")]: { value: true, ts: 1700000000120 },
+      [portName("light.reading_lamp", "brightness")]: { value: 50.2, ts: 1700000002500 },
+      [portName("light.reading_lamp", "attributes")]: { onDemand: true },
+      error: { value: [] },
     },
   });
 });
 
-test("the room is that of the entity, or otherwise that of its device", async () => {
+test("the room of a device is its area, and a device without one has no room", async () => {
   const lamp = { state: "off", attributes: { supported_color_modes: ["onoff"] }, changed: 1700000000 };
   await start({
-    entities: { "light.own": lamp, "light.of_device": lamp, "light.nowhere": lamp },
+    entities: { "light.kitchen": lamp, "light.nowhere": lamp },
     registry: [
-      { entity_id: "light.own", area_id: "garden", device_id: "d1", platform: "hue", entity_category: "config" },
-      { entity_id: "light.of_device", area_id: null, device_id: "d1", platform: "hue", entity_category: null },
-      { entity_id: "light.nowhere", area_id: null, device_id: null, platform: "template", entity_category: null },
+      { entity_id: "light.kitchen", area_id: null, device_id: "d1", platform: "hue", entity_category: null },
+      { entity_id: "light.nowhere", area_id: null, device_id: "d2", platform: "template", entity_category: null },
     ],
-    devices: [{ id: "d1", name: "Lamp", name_by_user: null, area_id: "kitchen" }],
-    areas: [
-      { area_id: "kitchen", name: "Kitchen" },
-      { area_id: "garden", name: "Garden" },
+    devices: [
+      { id: "d1", name: "Lamp", name_by_user: null, area_id: "kitchen" },
+      { id: "d2", name: "Other", name_by_user: null, area_id: null },
     ],
+    areas: [{ area_id: "kitchen", name: "Kitchen" }],
   });
-  const tagsOf = async (entityId: string) => (await browser.get(`home-assistant/${entityId}` as const) as LiveObject).tags;
-  expect(await tagsOf("light.own")).toMatchObject({ room: ["Garden"], device: ["Lamp"], integration: ["hue"], domain: ["light"], category: ["config"] });
-  expect(await tagsOf("light.of_device")).toMatchObject({ room: ["Kitchen"], device: ["Lamp"], integration: ["hue"], domain: ["light"] });
-  // A light without a device has no object, whatever its tags would have been.
-  expect(Object.keys(await browser.get({ tags: { domain: "light" } })).sort()).toEqual(["home-assistant/light.of_device", "home-assistant/light.own"]);
+  expect((await running.read("device/d1")).tags).toEqual({ room: ["Kitchen"], integration: ["hue"] });
+  expect((await running.read("device/d2")).tags).toEqual({ integration: ["template"] });
 });
 
-test("a lamp has the types that fit what it can do", async () => {
+test("a lamp has the ports that fit what it can do", async () => {
   const modes: Record<string, string[]> = {
     simple: ["onoff"],
     dimmable: ["brightness"],
@@ -84,20 +81,21 @@ test("a lamp has the types that fit what it can do", async () => {
   });
   await start({ entities: Object.fromEntries(entities) });
 
-  const abilities: Record<string, string[]> = {};
-  for (const name of Object.keys(modes)) {
-    const { type } = (await browser.get(`home-assistant/light.${name}` as const)) as LiveObject;
-    expect(type.slice(-3)).toEqual(["light@1", "switchable@1", "home-assistant.entity@1"]);
-    abilities[name] = type.slice(0, -3);
-  }
-  expect(abilities).toEqual({
-    simple: [],
-    dimmable: ["dimmable-light@1"],
-    white: ["color-temperature-light@1", "dimmable-light@1"],
-    color: ["color-light@1", "dimmable-light@1"],
-    everything: ["color-light@1", "color-temperature-light@1", "dimmable-light@1"],
-    rgbw: ["color-light@1", "dimmable-light@1"],
-  });
+  const on = (name: string) => portName(`light.${name}`, "on");
+  const brightness = (name: string) => portName(`light.${name}`, "brightness");
+  const colorTemperature = (name: string) => portName(`light.${name}`, "colorTemperature");
+  const color = (name: string) => portName(`light.${name}`, "color");
+  expect(portsOf(await running.readPorts("light.simple"))).toEqual([on("simple")]);
+  expect(portsOf(await running.readPorts("light.dimmable"))).toEqual([on("dimmable"), brightness("dimmable")]);
+  expect(portsOf(await running.readPorts("light.white"))).toEqual([on("white"), brightness("white"), colorTemperature("white")]);
+  expect(portsOf(await running.readPorts("light.color"))).toEqual([on("color"), brightness("color"), color("color")]);
+  expect(portsOf(await running.readPorts("light.everything"))).toEqual([
+    on("everything"),
+    brightness("everything"),
+    colorTemperature("everything"),
+    color("everything"),
+  ]);
+  expect(portsOf(await running.readPorts("light.rgbw"))).toEqual([on("rgbw"), brightness("rgbw"), color("rgbw")]);
 });
 
 test("brightness is a percentage, colour is RGB, and colour temperature is in K", async () => {
@@ -110,56 +108,59 @@ test("brightness is a percentage, colour is RGB, and colour temperature is in K"
       },
     },
   });
-  expect(await browser.get("home-assistant/light.white:outputs")).toMatchObject({
-    on: { value: true },
-    brightness: { value: 100 },
-    colorTemperature: { value: 2700 },
-    color: { value: { red: 255, green: 167, blue: 88 } },
+  expect((await running.readPorts("light.white")).outputs).toMatchObject({
+    [portName("light.white", "on")]: { value: true },
+    [portName("light.white", "brightness")]: { value: 100 },
+    [portName("light.white", "colorTemperature")]: { value: 2700 },
+    [portName("light.white", "color")]: { value: { red: 255, green: 167, blue: 88 } },
   });
 });
 
-test("changes in Home Assistant reach the object, with the time from there", async () => {
+test("changes in Home Assistant reach the ports, with the time from there", async () => {
   await start({ entities: { "light.reading_lamp": { state: "off", attributes: { ...dimmable, brightness: null }, changed: 1700000000 } } });
-  const lamp = await follow("light.reading_lamp");
-  expect(lamp.data?.outputs.on).toEqual({ value: false, ts: 1700000000000 });
-  expect(lamp.data?.outputs.brightness?.value).toBeUndefined();
+  const on = portName("light.reading_lamp", "on");
+  const brightness = portName("light.reading_lamp", "brightness");
+  const lamp = await running.followPorts("light.reading_lamp");
+  expect(lamp.data?.outputs[on]).toEqual({ value: false, ts: 1700000000000 });
+  expect(lamp.data?.outputs[brightness]?.value).toBeUndefined();
 
   home.change("light.reading_lamp", { state: "on", attributes: { brightness: 51 }, changed: 1700000010 });
-  await lamp.until((object) => object?.outputs.on?.value === true);
-  expect(lamp.data?.outputs).toMatchObject({ on: { ts: 1700000010000 }, brightness: { value: 20, ts: 1700000010000 } });
+  await lamp.until((object) => object?.outputs[on]?.value === true);
+  expect(lamp.data?.outputs).toMatchObject({ [on]: { ts: 1700000010000 }, [brightness]: { value: 20, ts: 1700000010000 } });
 
   // Only an attribute has changed, so the lamp has still been on since the time before.
   home.change("light.reading_lamp", { attributes: { brightness: 102 }, updated: 1700000020 });
-  await lamp.until((object) => object?.outputs.brightness?.value === 40);
-  expect(lamp.data?.outputs).toMatchObject({ on: { value: true, ts: 1700000010000 }, brightness: { ts: 1700000020000 } });
+  await lamp.until((object) => object?.outputs[brightness]?.value === 40);
+  expect(lamp.data?.outputs).toMatchObject({ [on]: { value: true, ts: 1700000010000 }, [brightness]: { ts: 1700000020000 } });
 
+  // A new name changes the description of the ports, since it says what Home Assistant calls the entity.
   home.change("light.reading_lamp", { attributes: { friendly_name: "Armchair" }, updated: 1700000030 });
-  await lamp.until((object) => object?.name === "Armchair");
-  expect(lamp.data?.outputs.brightness).toEqual({ value: 40, ts: 1700000020000 });
+  await lamp.until((object) => object?.definition?.outputs?.[on]?.description?.startsWith("Armchair") === true);
+  expect(lamp.data?.outputs[brightness]).toEqual({ value: 40, ts: 1700000020000 });
 
   home.change("light.reading_lamp", { state: "off", removedAttributes: ["brightness"], changed: 1700000040 });
-  await lamp.until((object) => object?.outputs.on?.value === false);
-  expect(lamp.data?.outputs.brightness).toEqual({ ts: 1700000040000 });
+  await lamp.until((object) => object?.outputs[on]?.value === false);
+  expect(lamp.data?.outputs[brightness]).toEqual({ ts: 1700000040000 });
 });
 
-test("a change that does not concern the object sends nothing", async () => {
+test("a change that does not concern the lamp sends nothing", async () => {
   await start({ entities: { "light.reading_lamp": { state: "on", attributes: { ...dimmable, brightness: 51 }, changed: 1700000000 } } });
-  const lamp = browser.subscribe("home-assistant/light.reading_lamp");
+  const lamp = browser.subscribe(`home-assistant/device/${deviceOfEntity("light.reading_lamp").device.id}`);
   await lamp.ready;
   const seen: unknown[] = [];
-  lamp.onChange((data) => seen.push(data?.name));
+  lamp.onChange((data) => seen.push(data?.definition?.outputs?.[portName("light.reading_lamp", "on")]?.description));
   home.change("light.reading_lamp", { attributes: { effect: "candle" }, updated: 1700000010 });
   home.change("light.reading_lamp", { attributes: { friendly_name: "Armchair" }, updated: 1700000020 });
   await waitUntil(() => seen.length > 0);
-  expect(seen).toEqual(["Armchair"]);
+  expect(seen).toEqual(["Armchair, domain light"]);
 });
 
-test("a new lamp in Home Assistant appears, and a removed one disappears", async () => {
+test("a new lamp in Home Assistant appears on its device, and a removed one leaves its device", async () => {
   await start({ entities: { "light.reading_lamp": { state: "on", attributes: dimmable, changed: 1700000000 } } });
-  const lamps = browser.subscribe({ type: "light@1" }, ["outputs.on"]);
-  await lamps.ready;
+  const devices = browser.subscribe({ type: "home-assistant.device@1" }, ["outputs"]);
+  await devices.ready;
 
-  // Each new entity has a device, since an entity without one gets no object.
+  // Each new entity has a device, since an entity without one has no port.
   const lightOnDevice = deviceOfEntity("light.reading_lamp");
   const newLight = deviceOfEntity("light.new");
   const newSwitch = deviceOfEntity("switch.new");
@@ -169,23 +170,26 @@ test("a new lamp in Home Assistant appears, and a removed one disappears", async
   });
   home.add("light.new", { state: "on", attributes: { supported_color_modes: ["onoff"] }, changed: 1700000000 });
   home.add("switch.new", { state: "on", changed: 1700000000 });
-  await waitUntil(() => lamps.data["home-assistant/light.new"]?.outputs.on?.value === true);
+  const newOn = portName("light.new", "on");
+  await waitUntil(() => devices.data?.[`home-assistant/device/${newLight.device.id}`]?.outputs[newOn]?.value === true);
 
   home.remove("light.reading_lamp");
   home.remove("switch.new");
-  await waitUntil(() => lamps.data["home-assistant/light.reading_lamp"] === undefined);
-  expect(Object.keys(lamps.data)).toEqual(["home-assistant/light.new"]);
+  const reading = portName("light.reading_lamp", "on");
+  await waitUntil(() => devices.data?.[`home-assistant/device/${lightOnDevice.device.id}`]?.outputs[reading] === undefined);
 });
 
 test("unknown removes the value", async () => {
   await start({ entities: { "light.reading_lamp": { state: "on", attributes: { ...dimmable, brightness: 51 }, changed: 1700000000 } } });
-  const lamp = await follow("light.reading_lamp");
+  const on = portName("light.reading_lamp", "on");
+  const brightness = portName("light.reading_lamp", "brightness");
+  const lamp = await running.followPorts("light.reading_lamp");
   home.change("light.reading_lamp", { state: "unknown", removedAttributes: ["brightness"], changed: 1700000010 });
-  await lamp.until((object) => object?.outputs.on?.value === undefined);
-  expect(lamp.data?.outputs).toMatchObject({ on: { ts: 1700000010000 }, brightness: { ts: 1700000010000 }, error: { value: [] } });
+  await lamp.until((object) => object?.outputs[on]?.value === undefined);
+  expect(lamp.data?.outputs).toMatchObject({ [on]: { ts: 1700000010000 }, [brightness]: { ts: 1700000010000 }, error: { value: [] } });
 
   home.change("light.reading_lamp", { state: "off", changed: 1700000010.001 });
-  await lamp.until((object) => object?.outputs.on?.value === false);
+  await lamp.until((object) => object?.outputs[on]?.value === false);
 });
 
 test("unavailable keeps the last value and is explained in error, until contact returns", async () => {
@@ -194,25 +198,27 @@ test("unavailable keeps the last value and is explained in error, until contact 
     "light.unplugged": { state: "unavailable", attributes: { supported_color_modes: ["brightness"] }, changed: 1700000000 },
   };
   await start({ entities });
-  const lamp = await follow("light.reading_lamp");
-  const noContact = ["Home Assistant has no contact with it"];
-  const unplugged = (await browser.get("home-assistant/light.unplugged")) as LiveObject;
-  expect(unplugged.outputs).toEqual({ attributes: { onDemand: true }, error: { value: noContact, ts: expect.any(Number) } });
-  expect(unplugged.type).toContain("dimmable-light@1");
+  const on = portName("light.reading_lamp", "on");
+  const brightness = portName("light.reading_lamp", "brightness");
+  const lamp = await running.followPorts("light.reading_lamp");
+  const noContact = ["light-unplugged-on: Home Assistant has no contact with it"];
+  const unplugged = await running.readPorts("light.unplugged");
+  expect(unplugged.outputs.error?.value).toEqual(noContact);
+  expect(unplugged.outputs[portName("light.unplugged", "attributes")]).toEqual({ onDemand: true });
+  expect(portsOf(unplugged)).toContain(portName("light.unplugged", "brightness"));
 
   home.change("light.reading_lamp", { state: "unavailable", removedAttributes: ["brightness", "supported_color_modes"], changed: 1700000010 });
   await lamp.until((object) => (object?.outputs.error?.value as string[]).length > 0);
-  expect(lamp.data?.type).toContain("dimmable-light@1");
-  expect(lamp.data?.outputs).toEqual({
-    on: { value: true, ts: 1700000000000 },
-    brightness: { value: 20, ts: 1700000000000 },
-    attributes: { onDemand: true },
-    error: { value: noContact, ts: expect.any(Number) },
+  expect(portsOf(lamp.data!)).toContain(brightness);
+  expect(lamp.data?.outputs).toMatchObject({
+    [on]: { value: true, ts: 1700000000000 },
+    [brightness]: { value: 20, ts: 1700000000000 },
+    error: { value: ["light-reading_lamp-on: Home Assistant has no contact with it"] },
   });
 
   home.change("light.reading_lamp", { state: "on", attributes: { ...dimmable, brightness: 51 }, changed: 1700000020 });
   await lamp.until((object) => (object?.outputs.error?.value as string[]).length === 0);
-  expect(lamp.data?.outputs.on?.value).toBe(true);
+  expect(lamp.data?.outputs[on]?.value).toBe(true);
 });
 
 test("the plugin sends only read commands to Home Assistant", async () => {

@@ -21,6 +21,10 @@ export interface RunningPlugin {
   read(entityId: string): Promise<LiveObject>;
   /** Follows an object, so that a test can wait for it to look a certain way. */
   follow(entityId: string): Promise<FollowedObject>;
+  /** The device that an entity is on, as it is now. The ports of the entity are its outputs and inputs, named by `portName`. */
+  readPorts(entityId: string): Promise<LiveObject>;
+  /** Follows the device that an entity is on. */
+  followPorts(entityId: string): Promise<FollowedObject>;
   /** The process of the plugin ends, and a new one has started when `start` is finished. */
   crash(): { start(): Promise<void> };
   stop(): Promise<void>;
@@ -51,9 +55,17 @@ export function withDeviceForEachEntity(madeUp: FakeHome): FakeHome {
   };
 }
 
+/**
+ * The device that `withDeviceForEachEntity` gives an entity. It has no dot, since an address of F1 uses dots for
+ * its parts, so `sensor.outside` gets the device `device-sensor-outside`.
+ */
+export function deviceIdFor(entityId: string): string {
+  return `device-${entityId.replace(".", "-")}`;
+}
+
 /** An entity with a device of its own, for a test that adds an entity while it runs. */
 export function deviceOfEntity(entityId: string) {
-  const deviceId = `device-${entityId}`;
+  const deviceId = deviceIdFor(entityId);
   return {
     registry: { entity_id: entityId, area_id: null, device_id: deviceId, platform: "test", entity_category: null },
     device: { id: deviceId, name: null, name_by_user: null, area_id: null, disabled_by: null, identifiers: [] },
@@ -67,6 +79,8 @@ export async function runPlugin(madeUp: FakeHome, times: Partial<PluginTimes> = 
   const home = startFakeHomeAssistant(madeUp);
   let f1: Client;
   let plugin: PluginServer;
+  /** The device of each entity in the made-up registry. An entity without one has no ports. */
+  const deviceIdOf = (entityId: string) => madeUp.registry?.find(({ entity_id }) => entity_id === entityId)?.device_id as string;
   async function start() {
     f1 = await hub.connect("home-assistant");
     plugin = startPluginServer({ f1, address: home.address, token: home.token, times: { ...shortTimes, ...times } });
@@ -84,6 +98,18 @@ export async function runPlugin(madeUp: FakeHome, times: Partial<PluginTimes> = 
     },
     browser,
     read: (entityId) => browser.get(`home-assistant/${entityId}` as const) as Promise<LiveObject>,
+    readPorts: (entityId) => browser.get(`home-assistant/device/${deviceIdOf(entityId)}` as const) as Promise<LiveObject>,
+    async followPorts(entityId) {
+      const subscription = browser.subscribe(`home-assistant/device/${deviceIdOf(entityId)}` as const);
+      const latest = () => subscription.data as LiveObject | undefined;
+      await subscription.ready;
+      return {
+        get data() {
+          return latest();
+        },
+        until: (condition) => waitUntil(() => condition(latest())),
+      };
+    },
     async follow(entityId) {
       const subscription = browser.subscribe(`home-assistant/${entityId}` as const);
       const latest = () => subscription.data as LiveObject | undefined;

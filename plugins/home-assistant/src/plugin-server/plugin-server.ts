@@ -1,6 +1,6 @@
 import type { Client } from "@f1/sdk";
 import { createDevices } from "./devices.ts";
-import { announceEntity, noContact, type EntityObject } from "./entity-object.ts";
+import { createEntityPorts, noContact, type EntityPorts, type KnownAboutEntity } from "./entity-ports.ts";
 import type { EntityState } from "./entity-states.ts";
 import type { CallService } from "./light.ts";
 import { followHome } from "./follow-home.ts";
@@ -38,12 +38,11 @@ export interface PluginServer {
 
 export function startPluginServer({ f1, address, token, times = {} }: PluginServerOptions): PluginServer {
   const { retryAfter = 1000, rereadAfter = 1000, ...connectionTimes } = times;
-  const objects = new Map<string, EntityObject>();
   /**
-   * The latest state of every entity that Home Assistant has told about. An entity gets its object only while it
-   * belongs to a device, and that can change later, so its object is made from this and not from a new state.
+   * Every entity that Home Assistant has told about, with what it has as ports. Only an entity that belongs to
+   * a device is shown, on that device, so an entity without one has nothing to show and no object.
    */
-  const states = new Map<string, EntityState>();
+  const entities = new Map<string, EntityPorts>();
   const devices = createDevices(f1);
   const ready = Promise.withResolvers<void>();
   let registry: Registry;
@@ -53,27 +52,38 @@ export function startPluginServer({ f1, address, token, times = {} }: PluginServ
   let shown: { reason: string | undefined } | undefined;
   let isStopped = false;
 
-  const tagsOf = (entityId: string) => ({ ...tagsOfEntity(registry, entityId), ...devices.tagsOf(entityId) });
+  const registryTagsOf = (entityId: string) => tagsOfEntity(registry, entityId);
 
-  /** An entity whose device has come or gone gets or loses its object, and the others are told their new tags. */
+  /** The lists have changed, so the device of each entity, and the tags of each, may be different. */
   function showRegistry(latest: Registry) {
     registry = latest;
     devices.show(registry);
-    for (const [entityId, state] of states) {
-      const object = objects.get(entityId);
-      if (!devices.holds(entityId)) remove(entityId);
-      else if (object) object.update({ registryTags: tagsOf(entityId) });
-      else objects.set(entityId, announceEntity(f1, entityId, { state, registryTags: tagsOf(entityId) }, callService));
-    }
+    for (const [entityId, entity] of entities) changeEntity(entityId, entity, { registryTags: registryTagsOf(entityId) });
   }
 
   function showState(entityId: string, state: EntityState | undefined) {
-    if (state) states.set(entityId, state);
-    else states.delete(entityId);
-    const object = objects.get(entityId);
-    if (!state || !devices.holds(entityId)) remove(entityId);
-    else if (object) object.update({ state, trouble: undefined });
-    else objects.set(entityId, announceEntity(f1, entityId, { state, registryTags: tagsOf(entityId) }, callService));
+    if (!state) {
+      forget(entityId);
+      return;
+    }
+    const entity = entities.get(entityId);
+    if (entity) changeEntity(entityId, entity, { state, trouble: undefined });
+    else {
+      const created = createEntityPorts(entityId, { state, registryTags: registryTagsOf(entityId) }, callService);
+      entities.set(entityId, created);
+      devices.setPorts(entityId, created.ports);
+    }
+  }
+
+  /** Tells the device what has changed in an entity, so that its ports are shown as they are now. */
+  function changeEntity(entityId: string, entity: EntityPorts, changes: Partial<KnownAboutEntity>) {
+    entity.update(changes);
+    devices.setPorts(entityId, entity.ports);
+  }
+
+  function forget(entityId: string) {
+    entities.delete(entityId);
+    devices.setPorts(entityId, undefined);
   }
 
   /** The connection can be another one than when the lamp was announced. */
@@ -82,44 +92,48 @@ export function startPluginServer({ f1, address, token, times = {} }: PluginServ
     return connection.callService(...call);
   };
 
-  function remove(entityId: string) {
-    objects.get(entityId)?.remove();
-    objects.delete(entityId);
-  }
-
   /** Follows the home until the connection is lost, and returns the reason. Fails if it cannot connect. */
   async function followOnce(): Promise<string> {
     const lost = Promise.withResolvers<string>();
     connection = await connectToHomeAssistant({ address, token, times: connectionTimes, onEnd: lost.resolve });
     if (isStopped) return "The plugin has been stopped";
     // While Home Assistant is starting, its entities appear little by little. The others must not disappear yet.
-    const missing = new Set(states.keys());
+    const missing = new Set(entities.keys());
+    // The devices are shown only once the states are known, since a device announced without its ports would lose
+    // the inputs that somebody has set, such as a lamp that was asked to be on before the plugin restarted.
+    let hasStates = false;
     await followHome(connection, {
       rereadAfter,
-      onRegistry: showRegistry,
-      onStates(changed) {
-        for (const [entityId, state] of changed) {
+      onRegistry(latest) {
+        if (hasStates) showRegistry(latest);
+        else registry = latest;
+      },
+      onStates(states) {
+        for (const [entityId, state] of states) {
           missing.delete(entityId);
           showState(entityId, state);
         }
+        if (!hasStates) {
+          hasStates = true;
+          showRegistry(registry);
+        }
       },
       onStarted() {
-        for (const entityId of missing) {
-          states.delete(entityId);
-          remove(entityId);
-        }
+        for (const entityId of missing) forget(entityId);
       },
       onFailure: lost.resolve,
     });
-    for (const entityId of missing) objects.get(entityId)?.update({ trouble: noContact });
+    for (const entityId of missing) {
+      const entity = entities.get(entityId);
+      if (entity) changeEntity(entityId, entity, { trouble: noContact });
+    }
     showConnection(undefined);
     ready.resolve();
     return lost.promise;
   }
 
-  /** Says on every object that there is no connection, and on the plugin's own object why, or that all is well again. */
+  /** Says on the devices that there is no connection, and on the plugin's own object why, or that all is well again. */
   function showConnection(reason: string | undefined) {
-    if (reason !== undefined) for (const object of objects.values()) object.update({ trouble: noConnection });
     devices.setTrouble(reason && noConnection);
     if (shown && shown.reason === reason) return;
     shown = { reason };

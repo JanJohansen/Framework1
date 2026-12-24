@@ -1,59 +1,100 @@
 import type { Changes, Client, OwnedObject } from "@f1/sdk";
+import type { PortDefinition, PortsOfEntity } from "./entity-ports.ts";
 import { device as deviceType } from "../types/device.ts";
-import { replacingPatch } from "./patches.ts";
+import { replacingPatch, type PlainRecord } from "./patches.ts";
 import { nameOfDevice, type DeviceEntry, type Registry, type Tags } from "./registry.ts";
 
 /**
- * An object for each device in Home Assistant, and the tag `device-id`, which leads from an entity to its
- * device. `show` is given the registry each time it has been read. Nothing else may depend on this, since
- * it is not certain that it is useful. To remove it, delete this file, its type and its test, and the
- * lines in `plugin-server.ts` that use it.
+ * An object for each device in Home Assistant. The ports of its entities are its own ports, named after each
+ * entity, so an entity is found through its device and has no object of its own. `setPorts` is given what
+ * an entity has, and the device shows it if the registry says that the entity belongs to one.
  */
 export interface Devices {
-  /** Announces, changes and removes objects, so that they fit the registry. */
+  /** Announces, changes and removes device objects, as the registry says, and moves the ports of entities to the device they now belong to. */
   show(registry: Registry): void;
-  /** The tag for an entity, according to the registry that was shown last. */
-  tagsOf(entityId: string): Tags;
-  /** Whether the entity belongs to a device that is shown. Only such an entity gets an object. */
-  holds(entityId: string): boolean;
-  /** What is wrong with all devices, or `undefined` when nothing is. */
+  /** The ports of an entity, or `undefined` when it has none any longer, such as when it is gone. */
+  setPorts(entityId: string, ports: PortsOfEntity | undefined): void;
+  /** What is wrong with all devices, or `undefined` when nothing is. It is an error of each device, without a port. */
   setTrouble(trouble: string | undefined): void;
 }
 
 type DeviceObject = OwnedObject<[typeof deviceType], {}>;
 
-/** What has been sent about a device. */
-interface Shown {
-  name: string | undefined;
-  tags: Tags;
-  /** `undefined` for what Home Assistant does not know. */
-  outputs: Record<OutputName, string | undefined>;
+/** An output of the device. The facts of the device have no time, and the ports have the time of their value. */
+interface Output {
+  value?: unknown;
+  ts?: number;
 }
 
-const outputNames = ["manufacturer", "model", "softwareVersion"] as const;
-type OutputName = (typeof outputNames)[number];
+/** Everything the device has, as it is sent: its definition, and the value of each output. */
+interface Snapshot {
+  name: string | undefined;
+  tags: Tags;
+  definition: { inputs: Record<string, PortDefinition>; outputs: Record<string, PortDefinition> };
+  inputs: Record<string, {} | null>;
+  onInput: PortsOfEntity["onInput"];
+  outputs: Record<string, Output>;
+}
+
+/** What is known about one device, and what has been sent about it. */
+interface DeviceState {
+  object?: DeviceObject;
+  name: string | undefined;
+  tags: Tags;
+  /** The facts that Home Assistant has about the device. `undefined` for what it does not know. */
+  facts: Record<FactName, string | undefined>;
+  /** The ports of each entity that belongs to the device. */
+  ports: Map<string, PortsOfEntity>;
+  sent?: Snapshot;
+}
+
+const factNames = ["manufacturer", "model", "softwareVersion"] as const;
+type FactName = (typeof factNames)[number];
 
 export function createDevices(f1: Client): Devices {
-  const objects = new Map<string, { object: DeviceObject; shown: Shown }>();
-  let entityDevices = new Map<string, string>();
+  const devices = new Map<string, DeviceState>();
+  /** The device of each entity that has one, according to the registry. */
+  let deviceOfEntity = new Map<string, string>();
+  /** The ports of each entity that has any, whether it has a device or not. */
+  const latest = new Map<string, PortsOfEntity>();
+  /** The device that the ports of each entity are on now. */
+  const placedOn = new Map<string, string>();
   let trouble: string | undefined;
 
-  function showDevice(id: string, next: Shown) {
-    const existing = objects.get(id);
-    if (!existing) {
-      const { name, tags } = next;
-      const outputs = { ...changedOutputs({}, next.outputs, undefined), error: { value: trouble === undefined ? [] : [trouble] } };
-      const object = f1.announce(`device/${id}`, { type: [deviceType], name, tags, outputs });
-      objects.set(id, { object, shown: next });
-      return;
+  /** Sends what the device has now, announcing it again only when its definition has changed. */
+  function sync(deviceId: string) {
+    const device = devices.get(deviceId);
+    if (!device) return;
+    const next = snapshotOf(device, trouble);
+    const previous = device.sent;
+    if (!device.object || !previous || !Bun.deepEquals(previous.definition, next.definition)) {
+      device.object = announce(deviceId, next, previous);
+    } else {
+      const changes = changesBetween(previous, next);
+      if (Object.keys(changes).length > 0) device.object.patch(changes as Changes<[typeof deviceType], {}>);
     }
-    const { object, shown } = existing;
-    existing.shown = next;
-    const changes: Changes<[typeof deviceType], {}> = {};
-    if (next.name !== shown.name) changes.name = next.name ?? null;
-    if (!Bun.deepEquals(next.tags, shown.tags)) changes.tags = replacingPatch(shown.tags, next.tags) as Changes["tags"];
-    if (!Bun.deepEquals(next.outputs, shown.outputs)) changes.outputs = changedOutputs(shown.outputs, next.outputs, null);
-    if (Object.keys(changes).length > 0) object.patch(changes);
+    device.sent = next;
+  }
+
+  /**
+   * Puts the ports of an entity on the device it belongs to, and takes them off the device it no longer belongs to.
+   * With `sendNow` false, the device is not sent yet, so that `show` can send each device once, with all its ports.
+   */
+  function place(entityId: string, sendNow = true) {
+    const ports = latest.get(entityId);
+    const target = ports ? deviceOfEntity.get(entityId) : undefined;
+    const current = placedOn.get(entityId);
+    if (current !== undefined && current !== target) {
+      devices.get(current)?.ports.delete(entityId);
+      placedOn.delete(entityId);
+      sync(current);
+    }
+    if (ports === undefined || target === undefined) return;
+    const device = devices.get(target);
+    if (!device) return;
+    device.ports.set(entityId, ports);
+    placedOn.set(entityId, target);
+    if (sendNow) sync(target);
   }
 
   return {
@@ -61,60 +102,125 @@ export function createDevices(f1: Client): Devices {
       const enabled = [...registry.devices.values()].filter(({ disabled_by }) => !disabled_by);
       const ids = new Set(enabled.map(({ id }) => id));
       const entities = [...registry.entities.values()].filter(({ device_id }) => ids.has(device_id ?? ""));
-      entityDevices = new Map(entities.map(({ entity_id, device_id }) => [entity_id, device_id!]));
+      deviceOfEntity = new Map(entities.map(({ entity_id, device_id }) => [entity_id, device_id!]));
 
       const entitiesByDevice = Map.groupBy(entities, ({ device_id }) => device_id!);
       for (const device of enabled) {
         const integrations = [...(entitiesByDevice.get(device.id) ?? []).map(({ platform }) => platform), ...integrationsIn(device)];
         const room = registry.areaNames.get(device.area_id ?? "");
         const parent = device.parent_device_id;
-        showDevice(device.id, {
-          name: nameOfDevice(device),
-          tags: {
-            ...(room && { room: [room] }),
-            ...(integrations.length > 0 && { integration: [...new Set(integrations)].sort() }),
-            ...(parent && ids.has(parent) && { "device-id": [objectId(parent)] }),
-          },
-          outputs: {
-            manufacturer: device.manufacturer || undefined,
-            model: device.model || undefined,
-            softwareVersion: device.sw_version || undefined,
-          },
-        });
+        const state: DeviceState = devices.get(device.id) ?? { name: undefined, tags: {}, facts: factsOf(device), ports: new Map() };
+        state.name = nameOfDevice(device);
+        state.tags = {
+          ...(room && { room: [room] }),
+          ...(integrations.length > 0 && { integration: [...new Set(integrations)].sort() }),
+          ...(parent && ids.has(parent) && { "device-id": [objectId(parent)] }),
+        };
+        state.facts = factsOf(device);
+        devices.set(device.id, state);
       }
-      for (const [id, { object }] of [...objects]) {
+      for (const [id, { object }] of [...devices]) {
         if (ids.has(id)) continue;
-        object.remove();
-        objects.delete(id);
+        object?.remove();
+        devices.delete(id);
       }
+      // Every port is placed before a device is sent, so that its first announcement has all of them.
+      for (const entityId of latest.keys()) place(entityId, false);
+      for (const deviceId of ids) sync(deviceId);
     },
 
-    tagsOf(entityId): Tags {
-      const id = entityDevices.get(entityId);
-      if (id === undefined) return {};
-      return { "device-id": [objectId(id)] };
-    },
-
-    holds(entityId) {
-      return entityDevices.has(entityId);
+    setPorts(entityId, ports) {
+      if (ports) latest.set(entityId, ports);
+      else latest.delete(entityId);
+      place(entityId);
     },
 
     setTrouble(next) {
       if (next === trouble) return;
       trouble = next;
-      for (const { object } of objects.values()) object.patch({ outputs: { error: { value: next === undefined ? [] : [next] } } });
+      for (const deviceId of devices.keys()) sync(deviceId);
     },
   };
+
+  /** The announcement of the device. The on-demand outputs get their values afterwards, so that those who look at them keep what they have. */
+  function announce(deviceId: string, next: Snapshot, previous: Snapshot | undefined): DeviceObject {
+    const outputs: Record<string, unknown> = {};
+    for (const [name, output] of Object.entries(next.outputs)) outputs[name] = isAttributesOutput(name) ? { onDemand: true } : output;
+    const object = f1.announce(`device/${deviceId}`, {
+      type: [deviceType],
+      name: next.name,
+      tags: next.tags,
+      definition: next.definition,
+      inputs: next.inputs,
+      onInput: next.onInput,
+      outputs,
+    } as never) as DeviceObject;
+    for (const [name, output] of Object.entries(next.outputs)) {
+      if (!isAttributesOutput(name)) continue;
+      const before = previous?.outputs[name]?.value as PlainRecord | undefined;
+      object.patch({ outputs: { [name]: { value: replacingPatch(before ?? {}, output.value as PlainRecord), ts: output.ts } } } as never);
+    }
+    return object;
+  }
 }
 
-/** Only the outputs that are different, so that the others keep their time. `gone` stands for one that is no longer known. */
-function changedOutputs<Gone>(previous: Partial<Shown["outputs"]>, next: Shown["outputs"], gone: Gone) {
-  const changed: { [Name in OutputName]?: { value: string } | Gone } = {};
-  for (const name of outputNames) {
-    const value = next[name];
-    if (value !== previous[name]) changed[name] = value === undefined ? gone : { value };
+/** Everything the device has, from its own facts and from the ports of each entity on it. */
+function snapshotOf({ name, tags, facts, ports }: DeviceState, trouble: string | undefined): Snapshot {
+  const definition: Snapshot["definition"] = { inputs: {}, outputs: {} };
+  const inputs: Snapshot["inputs"] = {};
+  const onInput: Snapshot["onInput"] = {};
+  const outputs: Record<string, Output> = {};
+  const errors: string[] = trouble === undefined ? [] : [trouble];
+  for (const entityPorts of ports.values()) {
+    Object.assign(definition.inputs, entityPorts.definition.inputs);
+    Object.assign(definition.outputs, entityPorts.definition.outputs);
+    Object.assign(inputs, entityPorts.inputs);
+    Object.assign(onInput, entityPorts.onInput);
+    Object.assign(outputs, entityPorts.outputs);
+    errors.push(...entityPorts.error);
   }
-  return changed;
+  // Without a connection, no input can be used, whichever entity it belongs to.
+  if (trouble !== undefined) for (const input of Object.keys(inputs)) inputs[input] = null;
+  for (const fact of factNames) {
+    if (facts[fact] !== undefined) outputs[fact] = { value: facts[fact] };
+  }
+  outputs.error = { value: errors };
+  return { name, tags, definition, inputs, onInput, outputs };
+}
+
+/** Only what is different, so that the others keep their time. A value that is gone is `null`. */
+function changesBetween(previous: Snapshot, next: Snapshot): Changes {
+  const changes: Changes = {};
+  if (previous.name !== next.name) changes.name = next.name ?? null;
+  if (!Bun.deepEquals(previous.tags, next.tags)) changes.tags = replacingPatch(previous.tags, next.tags) as Changes["tags"];
+  const outputs: Record<string, unknown> = {};
+  for (const name of new Set([...Object.keys(previous.outputs), ...Object.keys(next.outputs)])) {
+    const after = next.outputs[name];
+    if (after === undefined) outputs[name] = null;
+    else if (!Bun.deepEquals(previous.outputs[name], after)) outputs[name] = patchOf(name, previous.outputs[name], after);
+  }
+  if (Object.keys(outputs).length > 0) changes.outputs = outputs as Changes["outputs"];
+  if (!Bun.deepEquals(previous.inputs, next.inputs)) changes.inputs = next.inputs as Changes["inputs"];
+  return changes;
+}
+
+/** An attribute is a record that is patched, so that a part the patch does not mention keeps its value. */
+function patchOf(name: string, before: Output | undefined, after: Output): PlainRecord {
+  if (isAttributesOutput(name)) return { value: replacingPatch((before?.value ?? {}) as PlainRecord, after.value as PlainRecord), ts: after.ts };
+  return { value: after.value ?? null, ...(after.ts !== undefined && { ts: after.ts }) };
+}
+
+/** The attributes of each entity are the output whose name ends in `-attributes`. */
+function isAttributesOutput(name: string): boolean {
+  return name.endsWith("-attributes");
+}
+
+function factsOf(device: DeviceEntry): Record<FactName, string | undefined> {
+  return {
+    manufacturer: device.manufacturer || undefined,
+    model: device.model || undefined,
+    softwareVersion: device.sw_version || undefined,
+  };
 }
 
 /** The whole ID of the object of a device, by which a query can find what belongs to it. */

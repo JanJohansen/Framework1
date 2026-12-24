@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { defineType, type Client, type History, type OwnedObject, type Subscription } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
-import { expectError, settle } from "./helpers.ts";
+import { expectError, settle, until } from "./helpers.ts";
 import { startRelay, type Relay } from "./relay.ts";
 
 // Earlier and new entries in one subscription.
@@ -114,15 +114,6 @@ test("an address without history fails, and a Date can be given", async () => {
   expect(from).toBe(1000);
   expect(entries).toHaveLength(1);
 });
-
-/** Waits until it is true, and fails after two seconds. */
-async function until(isTrue: () => boolean) {
-  const end = performance.now() + 2000;
-  while (!isTrue()) {
-    if (performance.now() > end) throw new Error("Waited two seconds");
-    await Bun.sleep(5);
-  }
-}
 
 test("after compacted entries comes what the state is now, so that it is known what holds until the next change", async () => {
   for (let level = 2; level <= 40; level++) object.patch({ outputs: { level: { value: level } } });

@@ -20,3 +20,8 @@ export async function expectError(promise: Promise<unknown>, code: ErrorCode): P
 export async function settle(...clients: Client[]): Promise<void> {
   for (const client of clients) await client.get("nobody/nothing").catch(() => {});
 }
+
+/** Waits for something that no answer tells about, such as a new connection. The time limit of the test ends it if it never happens. */
+export async function until(condition: () => unknown): Promise<void> {
+  while (!(await condition())) await Bun.sleep(1);
+}

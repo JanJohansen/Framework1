@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { connect, defineType, type Client, type F1Error, type OwnedObject } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
-import { expectError, settle } from "./helpers.ts";
+import { expectError, settle, until } from "./helpers.ts";
 import { connectRawClient } from "./raw-client.ts";
 import { startRelay, type Relay } from "./relay.ts";
 
@@ -42,10 +42,6 @@ async function connectThroughRelay(name: string, options: object = {}): Promise<
 
 function announceLamp(): OwnedObject<[typeof lampType]> {
   return plugin.announce("lamp-3", { type: [lampType], name: "Reading lamp", outputs: { on: { value: false } } });
-}
-
-async function until(condition: () => unknown): Promise<void> {
-  while (!(await condition())) await Bun.sleep(1);
 }
 
 /** Cuts the connection of a client, and waits until it is back. */

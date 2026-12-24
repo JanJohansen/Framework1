@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { connect, defineType, type Client, type ObjectPatch } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
-import { expectError, settle } from "./helpers.ts";
+import { expectError, settle, until } from "./helpers.ts";
 import { connectRawClient } from "./raw-client.ts";
 import { startRelay } from "./relay.ts";
 
@@ -21,10 +21,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await hub.stop();
 });
-
-async function until(condition: () => boolean): Promise<void> {
-  while (!condition()) await Bun.sleep(1);
-}
 
 /** A lamp that only writes down what it is asked for. */
 function announceLamp() {

@@ -1,6 +1,6 @@
 import { F1Error, type History, type LiveObject, type ObjectPatch } from "@f1/protocol";
 import type { ConnectionState, ErrorSource } from "./connection.ts";
-import type { AnnouncedOutputs, CallListeners, ChangedCalls, ChangedInputs, ChangedOutputs, EventData, EventName, InputListeners, ObjectDefinition, OutputName, TypeReference } from "./define.ts";
+import type { AnnouncedOutputs, CallListeners, ChangedCalls, ChangedInputs, ChangedOutputs, Configuration, EventData, EventName, InputListeners, ObjectDefinition, OutputName, TypeReference } from "./define.ts";
 import type { Described } from "./describe.ts";
 import type { HistoryRequest } from "./history.ts";
 import type { WhileNeeded } from "./owned-objects.ts";
@@ -40,6 +40,11 @@ export interface Announcement<Types extends readonly TypeReference[] = readonly 
    * when it throws, the caller gets the text. The object has the calls that it has a function for.
    */
   onCall?: NoInfer<CallListeners<Types, Own>>;
+  /**
+   * Called with the whole configuration, with the defaults filled in: once when F1 has got the object, and each time it has changed. It is not called
+   * for an object without configuration. When it throws, the text is in the output `error` until a later configuration succeeds.
+   */
+  onConfig?: NoInfer<(config: Configuration<Types, Own>) => unknown>;
   /** Only for what is special from the start: `null` for an input that cannot be used yet, or the value that it has. */
   inputs?: NoInfer<ChangedInputs<Types, Own>>;
   /** Only for a call that cannot be made yet, with `null`. */
@@ -63,6 +68,8 @@ export interface Changes<Types extends readonly TypeReference[] = readonly strin
 /** What an owner uses to change an object it has announced. */
 export interface OwnedObject<Types extends readonly TypeReference[] = readonly string[], Own extends ObjectDefinition = ObjectDefinition> {
   readonly id: string;
+  /** What F1 last told about the configuration. It is empty until F1 has answered, so use `onConfig` for what is needed from the start. */
+  readonly config: Partial<Configuration<Types, Own>>;
   patch(changes: Changes<Types, Own>): void;
   /** Sends an event, if anybody subscribes to it or it is recorded. */
   emit<Name extends EventName<Types, Own>>(output: Name, ...data: EventData<Types, Own, Name>): void;

@@ -7,6 +7,7 @@ export {
   defineValueType,
   type ArgumentDefinition,
   type CallDefinition,
+  type ConfigFieldDefinition,
   type InputListener,
   type ObjectDefinition,
   type State,

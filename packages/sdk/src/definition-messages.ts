@@ -1,4 +1,4 @@
-import type { CallDefinition as SentCall, Definition, InputDefinition, OutputDefinition, ValueType } from "@f1/protocol";
+import type { CallDefinition as SentCall, ConfigDefinition, Definition, InputDefinition, OutputDefinition, ValueType } from "@f1/protocol";
 import type { CallDefinition, ObjectDefinition, TypeReference, ValueTypeDefinition, ValueTypeReference } from "./define.ts";
 
 /**
@@ -42,11 +42,12 @@ export function createDefinitionMessages(send: (address: string, data: object) =
     return { ...reference };
   }
 
-  function definition({ inputs, outputs, calls }: ObjectDefinition): Definition {
+  function definition({ inputs, outputs, calls, config }: ObjectDefinition): Definition {
     return {
       ...(inputs && { inputs: portsOf(inputs) as Record<string, InputDefinition> }),
       ...(outputs && { outputs: portsOf(outputs) as Record<string, OutputDefinition> }),
       ...(calls && { calls: Object.fromEntries(Object.entries(calls).map(([name, call]) => [name, callOf(call)])) }),
+      ...(config && { config: portsOf(config) as Record<string, ConfigDefinition> }),
     };
   }
 
@@ -58,7 +59,7 @@ export function createDefinitionMessages(send: (address: string, data: object) =
     };
   }
 
-  /** Works for arguments too, since they have their value type in the same place. */
+  /** Works for arguments and configuration fields too, since they have their value type in the same place. */
   function portsOf(ports: Readonly<Record<string, { valueType?: ValueTypeReference }>>): object {
     const described = Object.entries(ports).map(([name, port]) => [name, { ...port, valueType: port.valueType && valueTypeOf(port.valueType) }]);
     return Object.fromEntries(described);

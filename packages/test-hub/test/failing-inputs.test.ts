@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { connect, defineType, defineValueType, type Client, type ObjectDefinition, type ValueTypeReference } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
-import { settle } from "./helpers.ts";
+import { settle, until } from "./helpers.ts";
 import { startRelay } from "./relay.ts";
 
 const dimmer = defineType({
@@ -34,10 +34,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await hub.stop();
 });
-
-async function until(condition: () => boolean): Promise<void> {
-  while (!condition()) await Bun.sleep(1);
-}
 
 function carryOut(value: unknown) {
   asked.push(value);

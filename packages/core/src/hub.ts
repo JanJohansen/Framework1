@@ -373,6 +373,8 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
         const changes = await coreDb[message.op]({ id: message.address, data: withPluginProblems(client, message.address, message.data), from: client });
         if (message.op === "set" && ownerOf(message.address) === client) await becomeOwner(socket, client, message.address);
         await applied(message.address, changes);
+        const isDescribedAgain = message.op === "set" || (isRecord(message.data) && (Object.hasOwn(message.data, "type") || Object.hasOwn(message.data, "definition")));
+        if (isDescribedAgain && ownerOf(message.address) === client) await tellConfig(message.address, client);
         return null;
       }
       case "emit":
@@ -482,7 +484,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
 
   /**
    * Changes the configuration, the user tags and how the object is recorded, which only an administrator may change, whoever owns the object. The Core DB keeps them,
-   * also when the owner is not there. If it is, it is told what changed, since it needs the values that it describes.
+   * also when the owner is not there. If it is, it is told its configuration, which it needs.
    */
   async function changeByAdministrator(client: string, id: string, data: PlainRecord) {
     if (!(await clients.isAdministrator(client))) throw new F1Error("not-allowed", `Only an administrator can change the configuration, the user tags or the recording of "${id}"`);
@@ -490,8 +492,17 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     if (Object.hasOwn(data, "config")) await applied(id, await coreDb.configure({ id, data: data.config }));
     if (Object.hasOwn(data, "userTags")) await applied(id, await coreDb.tagAsUser({ id, data: data.userTags }));
     if (Object.hasOwn(data, "recording")) await applied(id, await coreDb.chooseRecording({ id, data: data.recording }));
+    if (Object.hasOwn(data, "config")) await tellConfig(id, client);
+  }
+
+  /**
+   * Gives the owner the configuration of its object, with the defaults and the real value of secret texts. It is always the whole of it, so that an
+   * owner needs neither the definitions nor what it was told before. `from` is who caused it. Nothing is sent for an object that has none.
+   */
+  async function tellConfig(id: string, from: string) {
     const owner = ownerRequests.ownerOf(id);
-    if (owner) send(owner, { op: "patch", address: id, data, from: client });
+    const config = owner && (await coreDb.configForOwner(id));
+    if (config) send(owner, { op: "patch", address: id, data: { config }, from });
   }
 
   /** What the Core DB has, together with the on-demand value that the hub holds while somebody needs it. */

@@ -205,7 +205,7 @@ Bun drops messages without telling the client when its limit is reached, so the 
 
 - **The hub stops as soon as Bun reports that data is waiting**, and goes on when Bun says that the client has caught up.
 - **The changes to one object are combined.** Usually that gives one patch. If a part was removed and then made again, it gives two, with the removal first, so that nothing old is left in the new part.
-- **What others ask of an owner is combined for each input**, so that the latest value of each arrives. It is never combined with the changes that the owner gets because it subscribes to its own object.
+- **What others ask of an owner is combined for each input**, so that the latest value of each arrives. It is never combined with the changes that the owner gets because it subscribes to its own object. The configuration is always sent as a whole, so only the latest is kept.
 - **A reply keeps its place.** It holds the data of its moment, so a change that comes after it is never combined with one from before it.
 - `lost` is sent just before the first event that is left. The program can therefore tell where the gap is, and the SDK [tells the author](framework-sdk.md#using-the-objects-of-others).
 - A client that reads slowly but steadily is not disconnected, even if it has not come to the ping yet. One that only sends is, because that does not show that it reads.
@@ -228,6 +228,16 @@ Bun drops messages without telling the client when its limit is reached, so the 
 - **Nothing is asked again when an object is announced again.** Its inputs keep their values, and a restart of the owner changes nothing in the home.
 
 If the owner is not there, the sender gets an error. The value is not saved for later, because a lamp could then turn on hours after someone asked for it. A [link](#links) can exist before the object does, since it gives the input the current value when the object appears.
+
+**Configuration.** An administrator changes it with a patch, also when the owner is not there. The owner is told in a patch with `from`:
+
+```json
+{ "op": "patch", "address": "hue/lamp-3", "data": { "config": { "transition": 2, "token": "abc" } }, "from": "browser-7f3a" }
+```
+
+- **The owner gets it when it has announced the object**, when it has changed the types or the definition, and after each change. Nothing is sent for an object that has no configuration.
+- **It is always the whole configuration**, with the defaults filled in. A small device therefore needs neither the definitions nor what it was told before.
+- **Only the owner gets the text of a secret field.** Everybody else sees `{ "set": true }`, and so does the owner when it reads its object.
 
 **Calling.** The hub passes the call on with a number of its own, and returns the result. It sets no time limit of its own, because some calls take long. If the owner disappears, the caller gets `result-unknown`. A call is never repeated automatically, because that could open a door twice.
 

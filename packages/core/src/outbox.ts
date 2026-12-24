@@ -38,7 +38,7 @@ export interface Outbox {
 type Waiting =
   | { kind: "message"; message: HubMessage }
   | { kind: "patch"; address: string; patch: WaitingPatch }
-  | { kind: "request"; input: string; message: Patch }
+  | { kind: "request"; part: string; message: Patch }
   | { kind: "event"; message: Event };
 
 interface WaitingEvents {
@@ -57,7 +57,7 @@ export function createOutbox(socket: OutboxSocket, onWritten?: (bytes: number) =
   const queue = new Set<Waiting>();
   /** The patches that a later one can be combined with, by the ID of the object. */
   const openPatches = new Map<string, Extract<Waiting, { kind: "patch" }>>();
-  /** What was last asked of each input, by the address of the input. */
+  /** What was last asked of each input, and the latest configuration of each object, by address. */
   const requests = new Map<string, Waiting>();
   const eventsByAddress = new Map<string, WaitingEvents>();
   let mustWait = false;
@@ -90,17 +90,19 @@ export function createOutbox(socket: OutboxSocket, onWritten?: (bytes: number) =
     queue.add(waiting);
   }
 
-  /** The inputs are kept one by one, since each can have been set last by somebody else. */
+  /** The inputs are kept one by one, since each can have been set last by somebody else. The configuration is always sent as a whole. */
   function keepRequest(message: Patch) {
-    const inputs = isRecord(message.data) && isRecord(message.data.inputs) ? message.data.inputs : {};
-    for (const [name, value] of Object.entries(inputs)) {
-      const input = `${message.address}:inputs.${name}`;
-      const overtaken = requests.get(input);
-      if (overtaken) queue.delete(overtaken);
-      const waiting = { kind: "request", input, message: { ...message, data: { inputs: { [name]: value } } } } as const;
-      requests.set(input, waiting);
-      queue.add(waiting);
-    }
+    const { inputs, config } = isRecord(message.data) ? message.data : {};
+    for (const [name, value] of Object.entries(isRecord(inputs) ? inputs : {})) keepLatest(`${message.address}:inputs.${name}`, { ...message, data: { inputs: { [name]: value } } });
+    if (config !== undefined) keepLatest(`${message.address}:config`, { ...message, data: { config } });
+  }
+
+  function keepLatest(part: string, message: Patch) {
+    const overtaken = requests.get(part);
+    if (overtaken) queue.delete(overtaken);
+    const waiting = { kind: "request", part, message } as const;
+    requests.set(part, waiting);
+    queue.add(waiting);
   }
 
   function keepEvent(message: Event) {
@@ -126,7 +128,7 @@ export function createOutbox(socket: OutboxSocket, onWritten?: (bytes: number) =
         return [patch.removals, patch.latest].filter((data) => data !== undefined).map((data) => ({ op: "patch", address, data }));
       }
       case "request":
-        requests.delete(waiting.input);
+        requests.delete(waiting.part);
         return [waiting.message];
       case "event": {
         const { address } = waiting.message;

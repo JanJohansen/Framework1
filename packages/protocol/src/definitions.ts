@@ -56,6 +56,8 @@ export interface ConfigDefinition {
   readonly valueType: ValueType;
   /** Used until an administrator sets the field. Must fit the value type. */
   readonly default?: unknown;
+  /** What people call it. Without it, the Explorer makes a name from the name of the field. */
+  readonly name?: string;
   readonly description?: string;
   /** Only a text (`string@1`) can be secret. Others see only whether it is set. */
   readonly secret?: boolean;

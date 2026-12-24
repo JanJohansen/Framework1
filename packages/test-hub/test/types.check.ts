@@ -121,6 +121,40 @@ export function calls(f1: Client): void {
   defineType({ name: "acme.lamp@1", calls: { blink: { result: "sting@1" } } });
 }
 
+export function configuration(f1: Client): void {
+  const boiler = defineType({
+    name: "acme.boiler@1",
+    config: {
+      address: { valueType: "string@1", description: "Its address in the network" },
+      interval: { valueType: { type: "number@1", min: 1 }, default: 10 },
+      mode: { valueType: { type: "enum@1", choices: [{ value: "eco" }, { value: "comfort" }] }, default: "eco" },
+      token: { valueType: "string@1", secret: true },
+    },
+  });
+  const announced = f1.announce("boiler", {
+    type: [boiler, light],
+    definition: { config: { room: { valueType: "string@1" } } },
+    onConfig({ address, interval, mode, room }) {
+      const place: string | undefined = address ?? room;
+      const chosen: "eco" | "comfort" = mode;
+      console.log(interval.toFixed(1), place, chosen);
+    },
+  });
+  console.log(announced.config.interval?.toFixed(1));
+  f1.announce("plug", { type: ["plug@1"], onConfig: (config) => console.log(config.anything) });
+
+  // @ts-expect-error: an address without a default can be missing
+  f1.announce("boiler", { type: [boiler], onConfig: ({ address }) => address.length });
+  // @ts-expect-error: no type has this field
+  f1.announce("boiler", { type: [boiler], onConfig: ({ adress }) => adress });
+  // @ts-expect-error: the default is a number
+  defineType({ name: "acme.boiler@1", config: { interval: { valueType: "number@1", default: "10" } } });
+  // @ts-expect-error: a misspelled choice
+  defineType({ name: "acme.boiler@1", config: { mode: { valueType: { type: "enum@1", choices: [{ value: "eco" }] }, default: "ecco" } } });
+  // @ts-expect-error: a configuration field needs a value type
+  defineType({ name: "acme.boiler@1", config: { interval: { default: 10 } } });
+}
+
 export function refusedInputs(f1: Client): void {
   // @ts-expect-error: no type has this input
   f1.announce("pump", { type: [heatPump], onInput: { tagret: () => {} } });

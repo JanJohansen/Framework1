@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { connect, type Client } from "@f1/sdk";
 import { startTestHub, type TestHub, type TestHubOptions } from "@f1/test-hub";
 import { connectAdministrator, outputsOf, secretOf, startWaiting } from "./approving.ts";
-import { expectError, settle } from "./helpers.ts";
+import { expectError, settle, until } from "./helpers.ts";
 import { openRawClient } from "./raw-client.ts";
 import { startRelay } from "./relay.ts";
 
@@ -22,10 +22,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await hub.stop();
 });
-
-async function until(condition: () => boolean | Promise<boolean>): Promise<void> {
-  while (!(await condition())) await Bun.sleep(1);
-}
 
 const setDisabled = (name: string, value: boolean) => administrator.call(`client/${name}:calls.setDisabled`, { value });
 const withdraw = (name: string) => administrator.call(`client/${name}:calls.withdraw`);

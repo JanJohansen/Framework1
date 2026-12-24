@@ -3,10 +3,7 @@ import type { Removable } from "@f1/protocol";
 /** The name and version of a type. A type that belongs to a plugin begins with its name: `hue.lamp@1`. */
 export type TypeName = `${string}@${number}`;
 
-/**
- * A default value would look like a real measurement on an output, so it is refused. It will be allowed
- * for inputs, configuration and arguments when configuration is built.
- */
+/** A default value would look like a real measurement on an output, so it is refused. A configuration field has its default beside the value type. */
 interface Options<Name extends string> {
   readonly type: Name;
   readonly default?: never;
@@ -172,11 +169,26 @@ export interface CallDefinition {
 
 export type CallDefinitions = { readonly [name: string]: CallDefinition };
 
-/** The ports of a single object, in the same form as those of a type. */
+/** Something that an administrator can set on an object, such as how long a lamp takes to fade. */
+export interface ConfigFieldDefinition {
+  readonly valueType: ValueTypeReference;
+  /** Used as long as nobody has set the field. */
+  readonly default?: unknown;
+  /** What people call it. Without it, the Explorer makes a name from the name of the field. */
+  readonly name?: string;
+  readonly description?: string;
+  /** For a password or an access token. Only you get the text, and others see only whether it is set. Only for `string@1`. */
+  readonly secret?: boolean;
+}
+
+export type ConfigDefinitions = { readonly [name: string]: ConfigFieldDefinition };
+
+/** The ports and the configuration of a single object, in the same form as those of a type. */
 export interface ObjectDefinition {
   readonly inputs?: InputDefinitions;
   readonly outputs?: OutputDefinitions;
   readonly calls?: CallDefinitions;
+  readonly config?: ConfigDefinitions;
 }
 
 export interface TypeDefinition extends ObjectDefinition {
@@ -187,11 +199,16 @@ export interface TypeDefinition extends ObjectDefinition {
 /** The definition of a type, or only its name, in which case the editor cannot check its ports. */
 export type TypeReference = TypeDefinition | string;
 
+/** What a definition must also be, so that the default of each configuration field fits its value type. */
+export type FittingDefaults<Defined> = Defined extends { readonly config: infer Fields }
+  ? { readonly config: { readonly [Name in keyof Fields]: Fields[Name] extends { readonly valueType: infer Type } ? { readonly default?: ValueOf<Type> } : unknown } }
+  : unknown;
+
 /**
  * Describes a type of object. It only returns the definition, from which TypeScript knows the ports and
  * their values. Give it to `announce`, which sends it to F1 the first time it is used.
  */
-export function defineType<const Type extends TypeDefinition>(type: Type): Type {
+export function defineType<const Type extends TypeDefinition>(type: Type & FittingDefaults<Type>): Type {
   return type;
 }
 
@@ -211,11 +228,13 @@ export interface State<Value> {
 type AllOf<Union> = (Union extends unknown ? (member: Union) => void : never) extends (member: infer All) => void ? All : never;
 type InputsOf<Defined> = Defined extends { readonly inputs: infer Inputs } ? Inputs : {};
 type CallsOf<Defined> = Defined extends { readonly calls: infer Calls } ? Calls : {};
+type ConfigOf<Defined> = Defined extends { readonly config: infer Fields } ? Fields : {};
 type OutputsOf<Defined> = Defined extends { readonly outputs: infer Outputs } ? Outputs : {};
 
 /** What the types of an object and its own definition describe together. */
 type KnownInputs<Types extends readonly TypeReference[], Own> = AllOf<InputsOf<Types[number]>> & InputsOf<Own>;
 type KnownCalls<Types extends readonly TypeReference[], Own> = AllOf<CallsOf<Types[number]>> & CallsOf<Own>;
+type KnownConfig<Types extends readonly TypeReference[], Own> = AllOf<ConfigOf<Types[number]>> & ConfigOf<Own>;
 type KnownOutputs<Types extends readonly TypeReference[], Own> = AllOf<OutputsOf<Types[number]>> & OutputsOf<Own>;
 type NamesOf<Outputs, PortType> = {
   [Name in keyof Outputs]: Outputs[Name] extends { readonly portType: PortType } ? Name : never;
@@ -262,6 +281,13 @@ type ResultOf<Call> = Call extends { readonly result: infer Type } ? ValueOf<Typ
 export type CallListeners<Types extends readonly TypeReference[], Own> = {
   [Name in keyof KnownCalls<Types, Own>]?: (given: GivenArguments<KnownCalls<Types, Own>[Name]>) => ResultOf<KnownCalls<Types, Own>[Name]>;
 } & IfOpen<Types, { [name: string]: (given: never) => unknown }, unknown>;
+
+type ConfigValues<Fields> = {
+  -readonly [Name in keyof Fields as Fields[Name] extends { readonly default: {} } ? Name : never]: Port<Fields, Name>;
+} & { -readonly [Name in keyof Fields as Fields[Name] extends { readonly default: {} } ? never : Name]?: Port<Fields, Name> };
+
+/** The configuration of an object. A field without a default is missing as long as nobody has set it. */
+export type Configuration<Types extends readonly TypeReference[], Own> = ConfigValues<KnownConfig<Types, Own>> & IfOpen<Types, { [name: string]: unknown }, unknown>;
 
 /** What the owner can do with its calls: remove one with `null`, and return it with `{}`. */
 export type ChangedCalls<Types extends readonly TypeReference[], Own> = {

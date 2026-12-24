@@ -10,7 +10,7 @@ In the suggested order. Everything that is put off until later is added here at 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | [5.4 Object UI from plugins](5.4-object-ui-from-plugins/spec.md). It also decides how plugins share the controls of the Explorer. It starts with a design, and it needs that a plugin can describe configuration, see the small things below | Nothing. The owner has answered everything about it, and the assistant builds it alone |
+| 1 | [5.4 Object UI from plugins](5.4-object-ui-from-plugins/spec.md). It also decides how plugins share the controls of the Explorer. | Nothing. The owner has answered everything about it, and the assistant builds it alone |
 | 2 | A review of the code of 5.2, 5.3 and 4.3 against their specs and our rules. It was built quickly, by a smaller model and without the review that [How we work](../docs/how-we-work.md#building-a-part) asks for. The checklists of tickets 02 and 03 of 4.3 are not ticked either, and some lines in tickets of 5.2 and 5.3 are open, such as an owner's refusal that is not shown beside its input | 1. The owner agreed on 2026-12-24 that the assistant does it, and the small things below, if there is time |
 | 3 | "Type" instead of "kind" everywhere, in code, protocol and documents, as the [glossary](../GLOSSARY.md) says. Left: the output `kind` of a client in the protocol with its tests, `ClientKind`, `outbox.ts`, `own-calls.ts` and `own-on-demand.ts` in the core, `KindsOfLight` in the Home Assistant plugin, and the documents. In the Explorer, `PortType` now means input, output or call, while the glossary uses "port type" for state, event, call and stream, so it needs another name | The owner says when |
 | 4 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | A design discussion |
@@ -24,7 +24,6 @@ Small things that can be done at any time:
 - Choosing in the Explorer how all outputs of an object, or of a type, are recorded. F1 can do it already, but the page only offers it for one output at a time
 - Recording policies that users add themselves, such as one that keeps everything for ever. Until then, the ages of the three can be changed. It needs a call that makes the object, and a place in the Explorer
 - Tests that went away with the Lamps plugin: a failed command shown to the user, and what is shown when the plugin does not run
-- A plugin cannot describe the configuration of its objects or types yet. The SDK leaves `config` out of the definition that it sends, without saying so (`definition-messages.ts`), and its types do not have it. Only a patch of the definition works. A plugin with settings needs it, so it comes before 5.4 at the latest
 - The first load of 3,000 objects takes 3 to 13 seconds, see [ticket 02 of the Explorer](5.2-explorer/tickets/02-filters-and-search.md)
 
 ## Steps and parts

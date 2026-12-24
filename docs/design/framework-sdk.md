@@ -100,8 +100,12 @@ const lamp = f1.announce("lamp-3", {
   - **The arguments are checked first** against the definition. If they do not fit, the caller gets `invalid` with a text such as `times: 11 is above the highest value, 10`, and the function is not called. An argument that the definition does not have is refused too.
   - **When nobody knows the arguments**, because nothing describes the call, the function must say what it expects: `({ times }: { times: number }) => ...`. Nothing is checked then.
   - **Calls do not wait for each other**, and none is skipped, unlike the values of an input.
-- `lamp.config` holds the configuration, with default values filled in. `onConfig` is called when it changes.
-- `f1.plugin` is the handle of the [plugin's own object](protocol.md#inputs-calls-and-errors-on-objects), with its `config`. The plugin sets the outputs there with `f1.plugin.patch({ outputs: { error: { value: ["No answer from 10.0.0.5"] } } })`, and they are sent again after a lost connection.
+- `onConfig` gets the whole configuration, with the defaults filled in and the text of secret fields: once when F1 has got the object, and each time it has changed.
+  - **It is described with `config`** in the type or in the definition of the object: `config: { transition: { valueType: "number@1", default: 1 } }`. A field can also have a `name`, a `description` and `secret: true`. The default must fit the value type, and the editor checks it.
+  - **A field without a default is missing** until an administrator has set it, and TypeScript knows that.
+  - **If it throws an error**, the text is in the `error` output as `Configuration: ...`, until a later configuration succeeds. It can return a promise, and then the latest configuration waits for it.
+  - `lamp.config` holds what F1 last told, and is empty until then.
+- `f1.plugin` is the handle of the [plugin's own object](protocol.md#inputs-calls-and-errors-on-objects). It has no configuration yet. The plugin sets the outputs there with `f1.plugin.patch({ outputs: { error: { value: ["No answer from 10.0.0.5"] } } })`, and they are sent again after a lost connection.
 
 ### Events and on-demand values
 

@@ -94,6 +94,11 @@ export interface CoreDb {
    * `data` holds the fields that change, and `null` removes one. Kept for the object, saved, and kept when it is announced again.
    */
   configure(write: { id: string; data: unknown }): Promise<ObjectChange[]>;
+  /**
+   * The whole configuration with the defaults filled in, as the owner needs it: a secret text has its real value, so nobody else may get this.
+   * `undefined` when nothing is described and nothing is set.
+   */
+  configForOwner(id: string): Promise<PlainRecord | undefined>;
   /** Sets user tags, which only an administrator may do. `null` in the data removes a tag. */
   tagAsUser(write: { id: string; data: unknown }): Promise<ObjectChange[]>;
   /** Chooses how the object is recorded, which only an administrator may do. `null` in the data takes a choice away. */
@@ -210,8 +215,7 @@ export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb 
     const object = objects.get(id);
     if (!object) return undefined;
     const described = describedConfig(object, findType);
-    const defaults = Object.fromEntries(Object.entries(described).filter(([, field]) => field.default !== undefined).map(([name, field]) => [name, field.default]));
-    return { ...shownConfig(defaults, new Set(secretNamesOf(described))), ...(object.config ?? {}) };
+    return { ...shownConfig(defaultsOf(described), new Set(secretNamesOf(described))), ...(object.config ?? {}) };
   }
 
   function findType(name: string) {
@@ -337,6 +341,14 @@ export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb 
       return store(id, { config: shown });
     },
 
+    async configForOwner(id) {
+      const object = objects.get(id);
+      const described = object ? describedConfig(object, findType) : {};
+      const values = configs.get(id)?.values;
+      if (values === undefined && Object.keys(described).length === 0) return undefined;
+      return { ...defaultsOf(described), ...values };
+    },
+
     async tagAsUser({ id, data }) {
       if (!objects.has(id)) throw new F1Error("not-found", `"${id}" does not exist`);
       if (!isRecord(data) || !isTags(data)) throw new F1Error("invalid", `The user tags of "${id}" must be a list of texts for each tag`);
@@ -412,6 +424,11 @@ function requireOwner(id: string, client: string): void {
  */
 export function shownConfig(config: PlainRecord, secrets: ReadonlySet<string>): PlainRecord {
   return Object.fromEntries(Object.entries(config).map(([name, value]) => [name, secrets.has(name) ? { set: true } : value]));
+}
+
+/** The values of the fields that nobody has set. */
+function defaultsOf(described: Record<string, ConfigDefinition>): PlainRecord {
+  return Object.fromEntries(Object.entries(described).flatMap(([name, field]) => (field.default === undefined ? [] : [[name, field.default]])));
 }
 
 /** The fields that a description marks secret. */

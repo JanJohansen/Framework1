@@ -10,6 +10,9 @@ export type WhileNeeded = () => (() => void) | void;
 /** A function for each call. What it accepts has been checked in the editor. */
 export type CallFunctions = Record<string, ((given: never) => unknown) | undefined>;
 
+/** What comes before the text about a configuration that could not be used. */
+const configurationInErrors = "Configuration";
+
 /** What the SDK remembers about an object that this client has announced. */
 interface Owned {
   /** Everything the author has said about it, so that it can be announced again. */
@@ -21,6 +24,11 @@ interface Owned {
   described: Described;
   /** Stays when the object is announced again. */
   inputs: OwnedInputs;
+  /** Gives the configuration to the author in the same way as the value of an input. Stays too. */
+  configuring: OwnedInputs;
+  hasOnConfig: boolean;
+  /** The configuration that F1 last told. `undefined` until it has, and when the object has none. */
+  config: PlainRecord | undefined;
   /** The outputs that the hub has asked for. */
   needed: Set<string>;
   /** Those of them whose production has started, each with what stops it. */
@@ -44,6 +52,9 @@ interface Owned {
 export interface OwnedObjects {
   /** Gives each input that has been set to its function. An input that has been removed since is passed over. */
   carryOut(id: string, inputs: PlainRecord): void;
+  /** F1 tells the whole configuration, also each time the object is announced. The author is told if it is another one than before. */
+  configure(id: string, config: PlainRecord): void;
+  configOf(id: string): PlainRecord;
   /** Runs the function of the call that the address leads to. Calls do not wait for each other. Fails with what the caller is to be told. */
   call(address: string, given: PlainRecord): Promise<unknown>;
   /** What the hub already needs from an object with this ID is still needed when it is announced again. */
@@ -82,6 +93,7 @@ export interface AuthorFunctions {
   whileNeeded: Record<string, WhileNeeded | undefined>;
   onInput: InputFunctions;
   onCall: CallFunctions;
+  onConfig: ((config: never) => unknown) | undefined;
 }
 
 /** What says which values the ports have. In what is sent to F1, there are only names instead of definitions. */
@@ -100,7 +112,7 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
   function all(): [id: string, object: PlainRecord][] {
     return [...objects].map(([id, owned]) => {
       const object = withoutInputValues(withoutOnDemandValues(owned.latest));
-      return [id, withProblems(owned, object, owned.inputs.problems().length > 0)];
+      return [id, withProblems(owned, object, problemsOf(owned).length > 0)];
     });
   }
 
@@ -184,7 +196,7 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
   }
 
   return {
-    announce(id, given, described, { whileNeeded, onInput, onCall }) {
+    announce(id, given, described, { whileNeeded, onInput, onCall, onConfig }) {
       const inputs = { ...availableIn(onInput), ...namesIn(given, "inputs") };
       const calls = { ...availableIn(onCall), ...namesIn(given, "calls") };
       requireFunctions(id, { inputs, calls }, { onInput, onCall });
@@ -198,6 +210,9 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
         onCall,
         described,
         inputs: previous?.inputs ?? createOwnedInputs(() => showProblems(id)),
+        configuring: previous?.configuring ?? createOwnedInputs(() => showProblems(id)),
+        hasOnConfig: onConfig !== undefined,
+        config: undefined,
         needed: previous?.needed ?? new Set(),
         running: new Map(),
         onDemand: new Map(),
@@ -205,12 +220,13 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
       };
       noteTimes(owned, namesIn(object, "outputs"), previous);
       describeInputs(owned);
+      owned.configuring.describe({ onInput: { [configurationInErrors]: onConfig }, valueTypeOf: () => undefined });
       if (previous) forgetProblems(owned, previous.latest);
       objects.set(id, owned);
       removals.delete(id);
       if (previous && unsent.hasObject(id)) keepValues(id, owned, previous.latest, Object.keys(namesIn(object, "outputs")));
       else if (!unsent.hasObject(id)) unsent.addObject(id, withTimes(withoutInputValues(withoutOnDemandValues(owned.latest)), owned));
-      return withProblems(owned, holdBack(owned, object), owned.inputs.problems().length > 0);
+      return withProblems(owned, holdBack(owned, object), problemsOf(owned).length > 0);
     },
     carryOut(id, inputs) {
       for (const [name, input] of Object.entries(inputs)) {
@@ -219,6 +235,13 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
         if (isAvailable && isRecord(input)) owned!.inputs.carryOut(name, input.value);
       }
     },
+    configure(id, config) {
+      const owned = objects.get(id);
+      if (!owned || isSameData(owned.config, config)) return;
+      owned.config = config;
+      if (owned.hasOnConfig) owned.configuring.carryOut(configurationInErrors, structuredClone(config));
+    },
+    configOf: (id) => objects.get(id)?.config ?? {},
     async call(address, given) {
       const { id, path } = parseAddress(address);
       const owned = objects.get(id);
@@ -337,10 +360,14 @@ function namesIn(object: unknown, part: "inputs" | "outputs" | "calls"): PlainRe
   return isRecord(ports) ? ports : {};
 }
 
-/** The texts of the author, and then those about inputs. */
-function errorsOf({ latest, inputs }: Owned): { value: unknown[] } {
-  const own = readPath(latest, ["outputs", "error", "value"]);
-  return { value: [...(Array.isArray(own) ? own : []), ...inputs.problems()] };
+/** The texts of the author, and then those about inputs and the configuration. */
+function errorsOf(owned: Owned): { value: unknown[] } {
+  const own = readPath(owned.latest, ["outputs", "error", "value"]);
+  return { value: [...(Array.isArray(own) ? own : []), ...problemsOf(owned)] };
+}
+
+function problemsOf({ inputs, configuring }: Owned): string[] {
+  return [...inputs.problems(), ...configuring.problems()];
 }
 
 /**
@@ -352,7 +379,7 @@ function withProblems<Data extends object>(owned: Owned, data: Data, haveChanged
   const isGiven = Array.isArray(readPath(given, ["value"]));
   // An error with the wrong form is sent as it is, so that F1 can say what is wrong with it.
   const isWrong = given !== undefined && !isGiven;
-  if (isWrong || !(haveChanged || isGiven) || Object.keys(owned.onInput).length === 0) return data;
+  if (isWrong || !(haveChanged || isGiven) || (Object.keys(owned.onInput).length === 0 && !owned.hasOnConfig)) return data;
   return { ...data, outputs: { ...namesIn(data, "outputs"), error: errorsOf(owned) } };
 }
 

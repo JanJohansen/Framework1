@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { connect, type Client, type F1Error, type ObjectPatch } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
-import { expectError, settle } from "./helpers.ts";
+import { expectError, settle, until } from "./helpers.ts";
 import { startRelay } from "./relay.ts";
 
 let hub: TestHub;
@@ -24,10 +24,6 @@ const untouched = {
   disabled: { value: false, ts: expect.any(Number) },
   server: { value: false, ts: expect.any(Number) },
 };
-
-async function until(condition: () => boolean): Promise<void> {
-  while (!condition()) await Bun.sleep(1);
-}
 
 test("a plugin can set the outputs of its own plugin object, which F1 still owns", async () => {
   const error = browser.subscribe("plugin/hue:outputs.error.value");

@@ -126,7 +126,7 @@ function problemWith(valueType: unknown): string | undefined {
   if (!isRecord(valueType)) return isTypeName(valueType) ? undefined : 'a value type is a name with a version, such as "number@1"';
   const { type, choices, items, fields } = valueType;
   if (!isTypeName(type)) return 'a value type with options needs a type with a version, such as "number@1"';
-  // On an output, it would look like a real measurement. For inputs, it comes with configuration.
+  // On an output, it would look like a real measurement. A configuration field has its default beside the value type.
   if (Object.hasOwn(valueType, "default")) return "it cannot have a default value";
   if (type === "enum@1" && !(Array.isArray(choices) && choices.every((choice) => isRecord(choice) && choice.value !== undefined))) {
     return "enum@1 needs a list of choices, each with a value";
@@ -189,7 +189,7 @@ function expanded(part: unknown, isValueType = false): unknown {
 }
 
 /**
- * The configuration fields of a definition. Each needs a description and a value type. A default must fit the value type, and only a
+ * The configuration fields of a definition. Each needs a value type. A default must fit the value type, and only a
  * text can be secret. The Core DB checks the form of values against these, and the owner judges the rest.
  */
 function readConfigFields(fields: unknown, refuse: Refuse): Record<string, ConfigDefinition> {
@@ -198,7 +198,8 @@ function readConfigFields(fields: unknown, refuse: Refuse): Record<string, Confi
     Object.entries(fields).map(([name, field]) => {
       const what = `the configuration field "${name}"`;
       if (!isRecord(field)) throw refuse(`${what} must be an object`);
-      const { valueType, default: fallback, description, secret } = field;
+      const { valueType, default: fallback, name: called, description, secret } = field;
+      requireName(what, called, refuse);
       requireDescription(what, description, refuse);
       if (valueType === undefined) throw refuse(`${what} needs a value type`);
       const problem = problemWith(valueType);
@@ -214,6 +215,7 @@ function readConfigFields(fields: unknown, refuse: Refuse): Record<string, Confi
         {
           valueType: valueType as ValueType,
           ...(fallback !== undefined && { default: fallback }),
+          ...(called !== undefined && { name: called as string }),
           ...(description !== undefined && { description: description as string }),
           ...(secret !== undefined && { secret }),
         },

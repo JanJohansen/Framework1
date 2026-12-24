@@ -191,7 +191,7 @@ An offline object keeps its values, marked as possibly outdated. The Explorer li
 
 - A type describes the configuration fields with the same value types as ports, including default values.
 - The Core DB stores only what a user has changed. A better default in a new version then reaches everyone who has not changed the field.
-- Only the owner can judge whether a value is right, so the Core DB does not check it. The property editor and the SDK make simple checks from the type definition, such as ranges and choices.
+- The Core DB refuses a value that does not fit the described value type, such as its range or its choices. Only the owner can judge the rest.
 - When a value does not work, it is kept so that the user can correct it. The owner reports it in the [`error` output](protocol.md#inputs-calls-and-errors-on-objects), such as "Address: no answer from 10.0.0.5".
 - A user can enable a field as an input. While it is linked, the incoming value applies, and the last one is kept if the source goes offline. The stored value is not touched, and applies again when the link is removed.
 - A text can be marked `secret: true`. The value is sent only to the owner of the object, and for a plugin object to that plugin. Others see only whether it is set. It never appears in logs or history.
@@ -200,20 +200,10 @@ An offline object keeps its values, marked as possibly outdated. The Explorer li
 
 1. F1 starts the Core DB, which reads everything that was saved.
 2. F1 finds the plugin objects and starts those plugins. F1 owns the plugin objects, so a stopped plugin is still visible.
-3. A plugin connects. The reply contains everything saved under its name:
+3. A plugin connects, creates its objects and announces them with `set`.
+4. F1 answers with [the configuration of each object that has one](protocol.md#inputs-calls-and-errors-on-objects), with the defaults filled in. Later changes arrive in the same way.
 
-```ts
-{
-  plugin: { config: { address: "10.0.0.5", token: "..." } },   // from its own plugin object
-  objects: { "flow/script-1": { ... } },                       // its persistent objects
-  config: { "hue/lamp-3": { transition: 2 } },                 // for objects that are not persistent
-}
-```
-
-4. The plugin creates its objects with the right configuration, and announces them with `set`.
-5. Later changes to the configuration arrive as patches.
-
-The last part, `config`, is what users have set on single objects such as a lamp. It is saved by the Core DB under the ID of the lamp.
+What users have set on a single object, such as a lamp, is saved by the Core DB under the ID of the lamp.
 
 - It is **not** part of the plugin's own configuration, because every plugin would then need its own storage and its own way to edit it. This way, a lamp is configured in the property editor like any other object.
 - It does **not** make the lamp persistent, because the lamp would then still exist after it had been removed from Home Assistant.

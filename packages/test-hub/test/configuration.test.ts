@@ -2,10 +2,11 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { light, type Client } from "@f1/sdk";
+import { connect, defineType, light, type Client } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { connectAdministrator, secretOf, startWaiting } from "./approving.ts";
-import { expectError, settle } from "./helpers.ts";
+import { expectError, settle, until } from "./helpers.ts";
+import { startRelay } from "./relay.ts";
 
 // The configuration of an object is changed by an administrator only, is kept for every object, and survives a restart of F1.
 let hub: TestHub;
@@ -126,4 +127,97 @@ test("a secret text stays secret across a restart of F1", async () => {
   again.announce("lamp-3", { type: [light] });
   await settle();
   expect(await administrator.get("hue/lamp-3:config")).toEqual({ token: { set: true } });
+});
+
+const heatPump = defineType({
+  name: "hue.heat-pump@1",
+  outputs: { power: { portType: "state", valueType: "number@1" } },
+  config: {
+    address: { valueType: "string@1", name: "Where it is", description: "Its address in the network" },
+    interval: { valueType: { type: "number@1", min: 1, unit: "s" }, default: 10 },
+    password: { valueType: "string@1", secret: true },
+  },
+});
+
+test("a plugin describes configuration with a type, and the administrator reads its description and its defaults", async () => {
+  owner.announce("pump", { type: [heatPump] });
+  await settle(owner, administrator, owner);
+  expect(await administrator.get("hue/pump:config")).toEqual({ interval: 10 });
+  expect((await administrator.describe("hue/pump")).config).toEqual({
+    address: { valueType: "string@1", name: "Where it is", description: "Its address in the network" },
+    interval: { valueType: { type: "number@1", min: 1, unit: "s" }, default: 10 },
+    password: { valueType: "string@1", secret: true },
+  });
+});
+
+test("the owner is told its configuration at first and after each change, with the defaults and the secret texts", async () => {
+  const told: unknown[] = [];
+  const pump = owner.announce("pump", { type: [heatPump], onConfig: (config) => void told.push(config) });
+  await settle(owner, administrator, owner);
+  expect(told).toEqual([{ interval: 10 }]);
+  await administrator.patch("hue/pump", { config: { address: "10.0.0.5", password: "abc", interval: 5 } });
+  await settle(owner, administrator, owner);
+  expect(told[1]).toEqual({ address: "10.0.0.5", password: "abc", interval: 5 });
+  await administrator.patch("hue/pump", { config: { address: null, interval: null } });
+  await settle(owner, administrator, owner);
+  expect(told[2]).toEqual({ password: "abc", interval: 10 });
+  expect(pump.config).toEqual({ password: "abc", interval: 10 });
+  expect(told).toHaveLength(3);
+  // Everybody else still sees only that it is set.
+  expect(await administrator.get("hue/pump:config")).toEqual({ password: { set: true }, interval: 10 });
+});
+
+test("the owner is told what was chosen earlier, and only once when the contact was lost without a change", async () => {
+  owner.announce("pump", { type: [heatPump] });
+  await settle(owner, administrator, owner);
+  await administrator.patch("hue/pump", { config: { password: "abc" } });
+  await settle(owner, administrator, owner);
+  await hub.stop();
+  hub = await startTestHub({ approveAll: false, file: join(folder, "saved.db") });
+  administrator = await connectAdministrator(hub, "browser-2");
+  const told: unknown[] = [];
+  const relay = await startRelay(hub.url);
+  const again = await connect({ url: relay.url, name: "hue", secret: secretOf("hue") });
+  again.announce("pump", { type: [heatPump], onConfig: (config) => void told.push(config) });
+  await until(() => told.length === 1);
+  expect(told).toEqual([{ password: "abc", interval: 10 }]);
+
+  relay.disconnect();
+  await until(() => again.connection !== "connected");
+  await until(() => again.connection === "connected");
+  await settle(owner, administrator, owner);
+  expect(told).toHaveLength(1);
+
+  relay.disconnect();
+  await until(() => again.connection !== "connected");
+  await administrator.patch("hue/pump", { config: { interval: 20 } });
+  await until(() => told.length === 2);
+  expect(told[1]).toEqual({ password: "abc", interval: 20 });
+  again.close();
+  await relay.stop();
+});
+
+test("what the owner says is wrong with its configuration is in its errors until a later one is right", async () => {
+  owner.announce("pump", {
+    type: [heatPump],
+    async onConfig({ address }) {
+      if (address === "10.0.0.5") throw new Error("no answer from 10.0.0.5");
+    },
+  });
+  await administrator.patch("hue/pump", { config: { address: "10.0.0.5" } });
+  await settle(owner, administrator, owner);
+  expect(await administrator.get("hue/pump:outputs.error.value")).toEqual(["Configuration: no answer from 10.0.0.5"]);
+  await administrator.patch("hue/pump", { config: { address: "10.0.0.6" } });
+  await settle(owner, administrator, owner);
+  expect(await administrator.get("hue/pump:outputs.error.value")).toEqual([]);
+});
+
+test("the owner is told again when it has described its configuration in another way", async () => {
+  const told: unknown[] = [];
+  const pump = owner.announce("pump", { type: [light], onConfig: (config) => void told.push(config) });
+  await settle(owner, administrator, owner);
+  expect(told).toEqual([]);
+  pump.patch({ definition: { config: { interval: { valueType: "number@1", default: 3 } } } });
+  await settle(owner, administrator, owner);
+  expect(told).toEqual([{ interval: 3 }]);
 });

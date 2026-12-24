@@ -48,6 +48,8 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
     onRequest(id, data) {
       const inputs = readPath(data, ["inputs"]);
       if (isRecord(inputs)) owned.carryOut(id, inputs);
+      const config = readPath(data, ["config"]);
+      if (isRecord(config)) owned.configure(id, config);
     },
     onCall: owned.call,
     onEmit: (address, event) => subscriptions.receiveEvent(address, event),
@@ -158,12 +160,15 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
   return createScope(
     {
       name,
-      announce(objectName, { whileNeeded = {}, onInput = {}, onCall = {}, ...object }) {
+      announce(objectName, { whileNeeded = {}, onInput = {}, onCall = {}, onConfig, ...object }) {
         const id = `${name}/${objectName}`;
-        connection.send({ op: "set", address: id, data: owned.announce(id, withTypeNames(object), object, { whileNeeded, onInput, onCall }) });
+        connection.send({ op: "set", address: id, data: owned.announce(id, withTypeNames(object), object, { whileNeeded, onInput, onCall, onConfig }) });
         connection.decideLater(() => owned.startNeeded(id));
         return {
           id,
+          get config() {
+            return owned.configOf(id);
+          },
           patch(changes) {
             const data = owned.patch(id, withTypeNames(changes), changes);
             if (data !== undefined) connection.send({ op: "patch", address: id, data });

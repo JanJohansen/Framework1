@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * One part of the selected object's panel: its outputs, inputs, calls or debug ports, one line each. Each line has a short name, with the
- * whole ID and the description as a tooltip, and its value on the right. Debug ports keep their names as they are, since developers read them.
+ * One part of the selected object's panel: its outputs, inputs, calls or debug ports, one line each. Each line has a short name, with its
+ * description as a tooltip, and its value on the right. Debug ports keep their names as they are, since developers read them.
  * An output shows when it last changed in small text under its value. An event or an on-demand output is followed with a "Follow" button in
  * the place of its value, since F1 sends it only while somebody asks. Once followed, an event lists its latest events with their times, and
  * an on-demand value shows the latest value, beside a "Stop following" button. Nothing here can change the object.
@@ -34,11 +34,6 @@ function canFollow(port: PortLine): boolean {
   return port.isFollowable && !followed.has(port.name);
 }
 
-/** The whole ID of a line, and its description after it, which is what the tooltip of its name shows. */
-function tooltipOf(port: PortLine): string {
-  return port.description ? `${port.name}: ${port.description}` : port.name;
-}
-
 /** The time of day, in short form, for a line that shows when it changed. */
 function timeOf(ts: number): string {
   return new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -57,7 +52,7 @@ function fullTimeOf(ts: number): string {
     <ul v-else class="ports">
       <li v-for="port in ports" :key="`${port.type}-${port.name}`" :class="{ dimmed: dimmed || !port.isPresent }">
         <span v-if="showType" class="type">{{ port.type }}</span>
-        <span class="name" :title="tooltipOf(port)">{{ showType ? port.name : labelOf(port.name) }}</span>
+        <span class="name" :title="port.description || undefined">{{ showType ? port.name : labelOf(port.name) }}</span>
         <span v-if="!port.isPresent" class="missing">not there right now</span>
         <span v-else class="end">
           <button v-if="canFollow(port)" type="button" class="quiet" @click="emit('follow', port.name)">Follow</button>

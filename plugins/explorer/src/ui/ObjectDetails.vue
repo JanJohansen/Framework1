@@ -37,7 +37,7 @@ f1.describe(id).then(
 const live = computed(() => object.data);
 const ports = computed(() => portsOf(described.value, live.value));
 /** The outputs the panel shows at once, and those it keeps under "More": what needs Follow, and what the object does not have right now. */
-const outputGroups = computed(() => outputGroupsOf(ports.value.outputs));
+const outputGroups = computed(() => outputGroupsOf(ports.value.outputs, inputControls.value.map((row) => row.name)));
 const errors = computed(() => (live.value ? errorsOf(live.value) : []));
 const tags = computed(() => Object.entries(live.value?.tags ?? {}));
 /** This browser's own client, which says whether it is an administrator. The hub checks the same thing before it changes the configuration. */

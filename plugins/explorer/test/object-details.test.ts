@@ -119,15 +119,36 @@ test("the errors of the object are its error output, as text", () => {
 
 test("the main outputs are the ones the object has now, and the rest are kept apart: attributes to follow, what is not there, and the error", () => {
   const line = (name: string, extra: Record<string, unknown> = {}) => ({ name, type: "output" as const, isPresent: true, isFollowable: false, isEvent: false, ...extra });
-  const { primary, more } = outputGroupsOf([
+  const { primary, more } = outputGroupsOf(
+    [
     line("light-reading_lamp-on", { value: "true" }),
     line("error", { value: "" }),
     line("light-reading_lamp-attributes", { isFollowable: true }),
     line("manufacturer", { isPresent: false }),
     line("light-reading_lamp-brightness", { value: "50 %" }),
-  ]);
+    ],
+    ["light-reading_lamp-on", "light-reading_lamp-brightness"],
+  );
   expect(primary.map(({ name }) => name)).toEqual(["light-reading_lamp-on", "light-reading_lamp-brightness"]);
   expect(more.map(({ name }) => name)).toEqual(["light-reading_lamp-attributes", "manufacturer"]);
+});
+
+test("the outputs that an input also sets come first, in the order of the inputs, then the other values by name, then events and on-demand values, and what is not there", () => {
+  const line = (name: string, extra: Record<string, unknown> = {}) => ({ name, type: "output" as const, isPresent: true, isFollowable: false, isEvent: false, ...extra });
+  const { primary, more } = outputGroupsOf(
+    [
+      line("temperature"),
+      line("power"),
+      line("brightness"),
+      line("on"),
+      line("pressed", { isEvent: true, isFollowable: true }),
+      line("traffic", { isFollowable: true }),
+      line("gone", { isPresent: false }),
+    ],
+    ["on", "brightness"],
+  );
+  expect(primary.map(({ name }) => name)).toEqual(["on", "brightness", "power", "temperature"]);
+  expect(more.map(({ name }) => name)).toEqual(["pressed", "traffic", "gone"]);
 });
 
 test("a port is labelled with the last part of its name, in words, and the whole name stays the ID", () => {

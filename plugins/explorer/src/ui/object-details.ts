@@ -82,8 +82,11 @@ export function portsOf(described: Described | undefined, object: Live | undefin
 /**
  * The outputs that the panel shows at once, and the ones it keeps under "More": what needs a Follow button, and what the object does
  * not have right now. The `error` output is left out of both, since the errors are shown with their own heading.
+ *
+ * The most relevant come first. An output that an input also sets comes first, in the order of the inputs, since those are the values
+ * the user changes. The other values follow by name. Under "More", events and on-demand values come before what is not there.
  */
-export function outputGroupsOf(outputs: readonly PortLine[]): { primary: PortLine[]; more: PortLine[] } {
+export function outputGroupsOf(outputs: readonly PortLine[], inputNames: readonly string[] = []): { primary: PortLine[]; more: PortLine[] } {
   const primary: PortLine[] = [];
   const more: PortLine[] = [];
   for (const output of outputs) {
@@ -91,6 +94,10 @@ export function outputGroupsOf(outputs: readonly PortLine[]): { primary: PortLin
     if (output.isPresent && !output.isFollowable) primary.push(output);
     else more.push(output);
   }
+  // An output that an input sets gets its input's place, and every other one comes after them. Within each, the order is by name.
+  const rankOf = (output: PortLine) => (inputNames.includes(output.name) ? inputNames.indexOf(output.name) : inputNames.length);
+  primary.sort((first, second) => rankOf(first) - rankOf(second) || compare(first.name, second.name));
+  more.sort((first, second) => Number(!first.isPresent) - Number(!second.isPresent) || compare(first.name, second.name));
   return { primary, more };
 }
 

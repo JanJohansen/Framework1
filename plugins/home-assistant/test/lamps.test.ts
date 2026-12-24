@@ -18,8 +18,8 @@ async function start(madeUp: FakeHome) {
 
 const dimmable = { friendly_name: "Reading lamp", supported_color_modes: ["brightness"] };
 
-/** The names of the ports that a device has. Every device also has an error, which is one of them. */
-const portsOf = (device: LiveObject) => Object.keys(device.definition?.outputs ?? {});
+/** The names of the ports that a device has its entities' ports, without its own availability, which every device with entities has. */
+const portsOf = (device: LiveObject) => Object.keys(device.definition?.outputs ?? {}).filter((name) => name !== "available");
 
 test("a lamp is ports of its device: its inputs and its values", async () => {
   await start({

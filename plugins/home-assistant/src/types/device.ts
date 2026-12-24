@@ -4,7 +4,4 @@ import { defineType } from "@f1/sdk";
 export const device = defineType({
   name: "home-assistant.device@1",
   description: "Something physical, or a service, that Home Assistant knows",
-  outputs: {
-    available: { portType: "state", valueType: "boolean@1", description: "Whether Home Assistant can reach the device" },
-  },
 });

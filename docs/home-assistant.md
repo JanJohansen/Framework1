@@ -55,6 +55,7 @@ Each entity of a device that has a state gives its ports. A port is named after 
 - **An entity with several values has one port for each,** named with the value after the entity, such as `light-reading_lamp-brightness`.
 - **The description of the device** says what it is: its maker, model and software version, for example "Signify LCA001, software 1.122.2". These do not change, so they are not outputs.
 - **The description of each port** says what the port is, in words, such as "Whether the light is on", "Sets the desired brightness of the light" or, for a sensor, "Temperature measured by the sensor" by its device class. It does not name the domain, device class or category, and it does not change when the entity is renamed.
+- **The ports come in order of importance:** a light's `on` first, then its brightness, then its colour temperature and colour, and the device's `available` last. The Explorer shows them in that order.
 - **The output `available`** of a device is `false` when Home Assistant cannot reach it, which is when every one of its entities is unavailable or the connection is down. A device without entities has no `available` output.
 - **Entities in the category `diagnostic` or `config` keep their ports**, but the Explorer shows them as closed, as it does for debug ports.
 

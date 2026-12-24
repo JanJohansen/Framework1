@@ -173,6 +173,11 @@ function makeShownObject(id: string, rows: () => readonly ObjectRow[], ways: Way
     userTags: computed(() => object.value?.userTags ?? {}),
     /** Sends the user tags that have changed, as one patch. `null` removes a tag. */
     changeUserTags: (changed: Record<string, string[] | null>) => f1.patch(id, { userTags: changed }),
+    /** What administrators have chosen about its history: by the address of a port in it, and `all` for the rest. */
+    recordingChoices: computed(() => object.value?.recording ?? {}),
+    /** Whether something can be chosen: for its outputs, or for those of every object with this type. */
+    canBeRecorded: computed(() => id.startsWith("type/") || outputs.value.values.length + outputs.value.events.length > 0),
+    labelOfOutput: (name: string) => ports.value.outputs.find((port) => port.name === name)?.label ?? labelOf(name),
     facts: computed(() => (self.value === undefined ? [] : factsOf(self.value, rowsById.value))),
     linkGroups: computed<LinkGroup[]>(() => (self.value === undefined ? [] : linksTo(self.value, rows()))),
     nameOf: (linked: string) => rowsById.value.get(linked)?.name ?? linked,

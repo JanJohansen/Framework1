@@ -12,6 +12,7 @@ import ObjectPart from "./ObjectPart.vue";
 import ObjectPorts from "./ObjectPorts.vue";
 import { provideObjectSlots } from "./object-slots.ts";
 import OutputPort from "./OutputPort.vue";
+import RecordingEditor from "./RecordingEditor.vue";
 import UsedBy from "./UsedBy.vue";
 import { useShownObject } from "./use-shown-object.ts";
 import UserTagEditor from "./UserTagEditor.vue";
@@ -46,6 +47,11 @@ provideObjectSlots(slots);
     <TemplateSlot :content="slots.configuration" :data="{ object: shown.object }">
       <ObjectPart v-if="shown.configRows.length > 0" title="Configuration">
         <ConfigurationEditor :rows="shown.configRows" :can-change="shown.canChange" :failures="shown.configurationProblems" @save="shown.saveConfiguration" />
+      </ObjectPart>
+    </TemplateSlot>
+    <TemplateSlot :content="slots.recording" :data="{ object: shown.object }">
+      <ObjectPart v-if="shown.canBeRecorded" v-slot="{ isOpen }" title="Recording" :count="Object.keys(shown.recordingChoices).length">
+        <RecordingEditor v-if="isOpen" :id="shown.id" :choices="shown.recordingChoices" :label-of="shown.labelOfOutput" :can-change="shown.canChange" />
       </ObjectPart>
     </TemplateSlot>
     <TemplateSlot :content="slots.debug" :data="{ object: shown.object }">

@@ -42,3 +42,4 @@ By the assistant, 2026-12-24, to be looked at by the owner:
 | [06 Choosing it in the Explorer](tickets/06-choosing-it-in-the-explorer.md) | Done |
 | [07 Nothing lost with the connection](tickets/07-nothing-lost-with-the-connection.md) | Done |
 | [08 Check and clean up](tickets/08-check-and-clean-up.md) | Done |
+| [09 Recording a whole object or type](tickets/09-recording-a-whole-object.md) | Done |

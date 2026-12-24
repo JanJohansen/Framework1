@@ -4,10 +4,11 @@
  * recorded. Everybody else reads how it is. F1 checks the same thing before it changes anything.
  */
 import { computed, ref } from "vue";
-import { addressOfOutput, type LiveObject, type Subscription } from "@f1/sdk";
+import { addressOfOutput } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
-import { fittingPolicy, keptText, notRecorded, type HistoryLook, type PolicyAges } from "./history.ts";
+import { fittingPolicy, keptText, notRecorded, type HistoryLook } from "./history.ts";
 import { messageOf, type PortLine } from "./object-details.ts";
+import { usePolicies } from "./use-policies.ts";
 
 const { id, port, look, recording, choices, canChange } = defineProps<{
   /** The ID of the object. */
@@ -23,12 +24,8 @@ const { id, port, look, recording, choices, canChange } = defineProps<{
 const emit = defineEmits<{ changed: []; showPolicy: [id: string] }>();
 
 const f1 = useF1();
-const policies = f1.subscribe({ type: "recording-policy@1" }, ["config"]) as unknown as Subscription<Record<string, LiveObject>>;
-/** By the name that a definition and a choice use, such as `on-off` for `policy/on-off`. */
-const policyNames = computed(() => Object.keys(policies.data ?? {}).map((policyId) => policyId.slice("policy/".length)));
-const policyOf = (name: string) => policies.data?.[`policy/${name}`];
-const titleOf = (name: string) => (name === notRecorded ? "Not recorded" : (policyOf(name)?.name ?? name));
-const ages = computed(() => policyOf(recording)?.config as unknown as PolicyAges | undefined);
+const { names, titleOf, agesOf } = usePolicies();
+const ages = computed(() => agesOf(recording));
 
 const choice = computed(() => choices[`outputs.${port.name}`]);
 /** What applies when nothing is chosen for this output. An empty choice in the list stands for it. */
@@ -83,7 +80,7 @@ async function remove() {
         Recorded as
         <select :value="choice ?? ''" :disabled="isBusy" @change="choose(($event.target as HTMLSelectElement).value)">
           <option value="">{{ otherwise }}</option>
-          <option v-for="name in policyNames" :key="name" :value="name">{{ titleOf(name) }}</option>
+          <option v-for="name in names" :key="name" :value="name">{{ titleOf(name) }}</option>
           <option :value="notRecorded">Not recorded</option>
         </select>
       </label>

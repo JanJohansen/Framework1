@@ -37,7 +37,7 @@ This shows one output differently, adds a graph below the outputs, and removes t
 | `header` | The name, the description, the facts and the errors | Generic |
 | `inputs`, `outputs`, `calls`, `events` | The whole card | Generic |
 | `input:<name>`, `output:<name>`, `call:<name>` | One row. An event is an output | Generic |
-| `links`, `subscribers`, `userTags`, `configuration`, `debug` | A part below the cards | Generic |
+| `links`, `subscribers`, `userTags`, `configuration`, `recording`, `debug` | A part below the cards | Generic |
 | `top` | Between the header and the cards | Nothing |
 | `belowInputs`, `belowOutputs`, `belowCalls`, `belowEvents` | Below the card | Nothing |
 | `besidePort` | At the right of the value or control of each port | Nothing |

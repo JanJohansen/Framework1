@@ -21,7 +21,6 @@ In the suggested order. Everything that is put off until later is added here at 
 
 Small things that can be done at any time:
 
-- Choosing in the Explorer how all outputs of an object, or of a type, are recorded. F1 can do it already, but the page only offers it for one output at a time
 - Recording policies that users add themselves, such as one that keeps everything for ever. Until then, the ages of the three can be changed. It needs a call that makes the object, and a place in the Explorer
 
 ## Steps and parts

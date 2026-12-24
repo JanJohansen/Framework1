@@ -49,6 +49,7 @@ export const ObjectTemplate = defineTemplate<
     subscribers: ObjectSlot;
     userTags: ObjectSlot;
     configuration: ObjectSlot;
+    recording: ObjectSlot;
     debug: ObjectSlot;
     /** Between the header and the cards. */
     top: ObjectSlot;

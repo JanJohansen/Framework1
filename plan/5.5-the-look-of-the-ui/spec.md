@@ -2,7 +2,7 @@
 
 F1 gets a UI that is a pleasure to use: more room for what an object has, controls that one understands at once, and one look on every page. It comes before 5.4, since plugins should not make their own object UI on a look that is about to change.
 
-The design is not agreed yet. The next step is that the owner chooses from [the proposal](#proposal).
+The owner has chosen the layout and the controls, see [the decisions](#decisions). The next step is that the owner looks at the prototype with the changes that were asked for.
 
 [Main frame](../../docs/design/main-frame.md) · [Explorer design](../../docs/design/explorer.md) · [What the reviews left open](ui-review.md)
 
@@ -37,18 +37,29 @@ Tried on 2026-12-24 with made-up objects, at the width of a desktop, a tablet an
 
 **Other libraries that were left out:** PrimeVue 5 needs a licence key that is renewed every year, and a separate licence when others develop with it, as plugins do. Nuxt UI is built on Reka UI, and brings Tailwind and about 50 packages.
 
-## Proposal
+The assistant proposed one row for each thing, our own controls, and descriptions below the name.
 
-Not agreed. The owner chooses.
+## Decisions
 
-1. **One row for each thing.** It is shorter, and nothing is said twice. The coloured badges still say which are inputs and outputs.
-2. **Our own controls,** collected in one place that plugins can use too. A library makes the page no prettier today. When the first difficult control is needed, such as a list that can be searched, it can use Reka UI inside, and nothing else changes.
-3. **Descriptions below the name,** since there is room now.
+By the owner, 2026-12-24:
 
-The line of history in the prototype is only an idea. F1 does not record values yet.
+- **Inputs on the left and outputs on the right.** Calls are below the inputs, since they are inputs. Events and call-outs are below the outputs. A [node in a flow](../../docs/architecture.md#flows) has the same sides.
+- **Streams get a place too,** as inputs and as outputs.
+- **Our own controls, and no UI library.** The difference was too small to be worth one.
+- **Descriptions on hover,** and neither the value type nor the range beside the name.
+- **The value or control is to the right of the name,** at the right edge of the row.
+- **Each value has a button for its history,** with a clock.
+
+Not decided:
+
+- Whether each port type has a card of its own, or all inputs are in one card and all outputs in another.
+- How a colour is chosen.
+
+Not built in F1 yet, and only shown in the prototype: history, streams and call-outs. Call-outs need links, which come with the flows.
 
 ## Tickets
 
 | Ticket | Status |
 | --- | --- |
-| 01 [Prototypes to choose from](tickets/01-prototypes-to-choose-from.md) | Done. The owner's choice is open |
+| 01 [Prototypes to choose from](tickets/01-prototypes-to-choose-from.md) | Done |
+| 02 [The chosen layout, as a prototype](tickets/02-the-chosen-layout.md) | Being built |

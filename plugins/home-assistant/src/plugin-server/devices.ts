@@ -126,7 +126,9 @@ export function createDevices(f1: Client): Devices {
   function sendEvents(entityId: string, before: PortsOfEntity["events"], now: PortsOfEntity["events"]) {
     const device = devices.get(placedOn.get(entityId) ?? "");
     for (const [port, { data, ts }] of Object.entries(now)) {
-      if (before[port] && ts > before[port].ts) device?.object?.emitAt(ts, port, data);
+      // Home Assistant gives the time in whole milliseconds, so two events can have the same.
+      const isNew = before[port] && (ts > before[port].ts || (ts === before[port].ts && data !== before[port].data));
+      if (isNew) device?.object?.emitAt(ts, port, data);
     }
   }
 

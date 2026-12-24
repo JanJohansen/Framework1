@@ -95,7 +95,8 @@ interface TypedEntity {
 
 /**
  * The types of a device, from its entities in the order of importance. A type that promises ports is given only for the main entity,
- * whose ports have the promised names. Most devices also measure something, so only a device that is nothing else is a sensor.
+ * whose ports have the promised names. Most devices also measure something, so only a device that is nothing else is a sensor. A power strip is not, although it has no
+ * main entity.
  */
 export function typesOfDevice(entities: readonly TypedEntity[]): TypeDefinition[] {
   const types = new Set<TypeDefinition>();
@@ -103,7 +104,7 @@ export function typesOfDevice(entities: readonly TypedEntity[]): TypeDefinition[
     if (!tellsType) continue;
     for (const type of ports.types) if (isMain || !hasPorts(type)) types.add(type);
   }
-  if (types.size > 1) types.delete(sensor);
+  if (entities.some(({ ports, tellsType }) => tellsType && ports.types.some((type) => type !== sensor))) types.delete(sensor);
   return [...types, deviceType];
 }
 

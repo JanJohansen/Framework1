@@ -48,7 +48,7 @@ The Home Assistant plugin shows the devices of a Home Assistant installation as 
 | A switch as its main entity | `switchable@1` |
 | Several lights, and none of them is the main one | `light@1` |
 | A camera, a media player, a cover, a lock, a fan, a siren, a vacuum, a climate or a weather entity, or a button to press | `camera@1`, `media-player@1` and so on, and `push-button@1`. They have no ports |
-| Only sensors | `sensor@1`. Most devices also measure something, so it is not given to those that have another of these types |
+| Only sensors | `sensor@1`. Most devices also measure something, so it is not given to those that have another of these types, or something to switch |
 | Anything | `device@1` |
 
 - **The main entity** is the light or switch that the device is for. [ADR 0009](../decisions/0009-shared-types-for-the-main-entity.md) says how it is found.

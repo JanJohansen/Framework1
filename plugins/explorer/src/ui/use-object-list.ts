@@ -1,5 +1,5 @@
 import { computed, reactive, ref, watch, type Ref } from "vue";
-import { filterRows, groupsOf, type FilterGroup, type Query } from "./filters.ts";
+import { filterRows, groupsOf, linkKeysOf, type FilterGroup, type Query } from "./filters.ts";
 import type { LinkGroup } from "./links.ts";
 import type { ObjectRow } from "./objects.ts";
 
@@ -47,6 +47,7 @@ export function useObjectList(rows: Readonly<Ref<ObjectRow[]>>): ObjectList {
     return only === undefined ? rows.value : rows.value.filter(({ id }) => only.ids.has(id));
   });
   const query = computed<Query>(() => ({ selection: selection.value, search: search.value }));
+  const links = computed(() => linkKeysOf(rows.value));
   const matching = computed(() => filterRows(scope.value, query.value));
   watch([query, limitedTo], () => (limit.value = pageSize));
 
@@ -57,7 +58,7 @@ export function useObjectList(rows: Readonly<Ref<ObjectRow[]>>): ObjectList {
 
   return reactive({
     search,
-    groups: computed(() => groupsOf(scope.value, query.value)),
+    groups: computed(() => groupsOf(scope.value, query.value, links.value)),
     displayed: computed(() => matching.value.slice(0, limit.value)),
     matchCount: computed(() => matching.value.length),
     count: computed(() => scope.value.length),

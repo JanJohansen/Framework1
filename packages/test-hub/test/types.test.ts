@@ -218,10 +218,28 @@ test("the names and texts of a shared type can be improved, without a conflict w
   expect(errors).toEqual([{ code: "conflict", message: expect.stringContaining('"on"'), address: "type/signal@1" }]);
 });
 
-test("two names for the same port are two descriptions of it", async () => {
-  plugin.announce("lamp", { type: [switchable], definition: { outputs: { on: { ...switchable.outputs.on, name: "Power" } } } });
+test("another name for the same port is no conflict, and counts for that object", async () => {
+  // Another plugin can have improved the texts of the type since this one was built.
+  plugin.announce("lamp", { type: [switchable], definition: { outputs: { on: { ...switchable.outputs.on, name: "Power", description: "Whether it gets power" } } } });
   await settle(plugin);
-  expect(errors).toEqual([{ code: "conflict", message: expect.stringContaining('"on"'), address: "acme/lamp" }]);
+  expect(errors).toEqual([]);
+  expect((await browser.describe("acme/lamp")).outputs.on).toMatchObject({ name: "Power", description: "Whether it gets power" });
+});
+
+test("a client cannot change what a type says about configuration, such as that a text is secret", async () => {
+  const other = await connectRawClient(hub.url, "other");
+  const owner = await connectRawClient(hub.url, "bridge");
+  const send = async (client: typeof other, address: string, description: string, token: object) => {
+    client.send({ op: "set", request: 1, address, data: { type: ["type@1"], definition: { config: { token: { valueType: "string@1", description, ...token } } } } });
+    expect(await client.next()).toMatchObject({ op: "reply", request: 1 });
+  };
+  for (const name of ["bridge.hub@1", "account@1"]) {
+    await send(owner, `type/${name}`, "The access token", { secret: true });
+    await send(other, `type/${name}`, "Better", { secret: false, default: "known" });
+    const { token } = (await browser.get(`type/${name}`) as { definition: { config: Record<string, object> } }).definition.config;
+    // The texts of a shared type are for everybody to improve, and those of a plugin are its own.
+    expect(token).toEqual({ valueType: "string@1", description: name === "account@1" ? "Better" : "The access token", secret: true });
+  }
 });
 
 test("a change that gives an object two descriptions of a port is refused, and the object stays as it was", async () => {

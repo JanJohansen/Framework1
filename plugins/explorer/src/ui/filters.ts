@@ -63,14 +63,15 @@ const indexes = new WeakMap<readonly ObjectRow[], Index>();
 /**
  * Groups for the owner, the type, and each tag that has few values, in that order and with the tags sorted by name. A tag
  * with a different value for nearly every object gets none, and neither does one that leads to other objects, since it is a link, which
- * one follows instead. The Explorer knows no names of tags.
+ * one follows instead. The Explorer knows no names of tags. When `rows` are only some of the objects, give the `links` that are found
+ * among all of them, since the objects that a tag leads to can be missing in `rows`.
  */
-export function groupsOf(rows: readonly ObjectRow[], query: Query): FilterGroup[] {
+export function groupsOf(rows: readonly ObjectRow[], query: Query, links: ReadonlySet<string> = linkKeysOf(rows)): FilterGroup[] {
   const index = indexOf(rows);
   const words = wordsOf(query.search);
   const searched = rows.map((_, number) => matchesSearch(index, number, words));
 
-  return index.keys.map((key): FilterGroup => {
+  return index.keys.filter((key) => !links.has(key)).map((key): FilterGroup => {
     // The counts leave out the group itself, so that choosing one value shows what the others would give.
     const counts = new Map<string, number>();
     const domain = new Set<string>();
@@ -87,6 +88,14 @@ export function groupsOf(rows: readonly ObjectRow[], query: Query): FilterGroup[
       .sort((first, second) => compare(first.label, second.label));
     return { key, title: index.titles.get(key)!, values };
   });
+}
+
+/** The keys of the tags whose values are the IDs of other objects. */
+export function linkKeysOf(rows: readonly ObjectRow[]): ReadonlySet<string> {
+  const ids = new Set(rows.map(({ id }) => id));
+  const keysOf = (prefix: string, tagsOf: (row: ObjectRow) => Record<string, string[]>) =>
+    rows.flatMap((row) => Object.entries(tagsOf(row)).filter(([, values]) => values.some((value) => ids.has(value))).map(([name]) => prefix + name));
+  return new Set([...keysOf(tagPrefix, (row) => row.tags), ...keysOf(userTagPrefix, (row) => row.userTags)]);
 }
 
 /** What a field for the search says about itself. */
@@ -167,9 +176,7 @@ function indexOf(rows: readonly ObjectRow[]): Index {
 
 /** The names of the tags, of one type, that are worth a group, sorted by name. */
 function groupedNamesOf(rows: readonly ObjectRow[], tagsOf: (row: ObjectRow) => Record<string, string[]>): string[] {
-  const ids = new Set(rows.map(({ id }) => id));
-  const isLink = (values: Set<string>) => !values.isDisjointFrom(ids);
-  return [...tagStatistics(rows, tagsOf)].filter(([, { values, holders }]) => isGrouped(values.size, holders) && !isLink(values)).map(([name]) => name).sort(compare);
+  return [...tagStatistics(rows, tagsOf)].filter(([, { values, holders }]) => isGrouped(values.size, holders)).map(([name]) => name).sort(compare);
 }
 
 /** For each tag of one type: its values, and how many objects have it. */

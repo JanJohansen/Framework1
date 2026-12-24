@@ -56,7 +56,7 @@ export function ownNameOf(entity: EntityEntry, device: DeviceEntry): string | un
   const own = knownTextOf(entity)?.name ?? integrationNameOf(entity, device);
   if (domainOf(entity.entity_id) !== "update") return own;
   // Only a name such as "Zigbee firmware" says more than the name of the port does by itself, which is "Update available".
-  return own === undefined || /^(firmware|update)$/i.test(own) ? undefined : `${own} update available`;
+  return own === undefined || /^(firmware|update)$/i.test(own) ? undefined : `${own.replace(/ update$/i, "")} update available`;
 }
 
 /** The same, but only what the integration calls it. What the user calls the entity does not matter. */

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { filterRows, groupsOf, type Query } from "../src/ui/filters.ts";
+import { filterRows, groupsOf, linkKeysOf, type Query } from "../src/ui/filters.ts";
 import { listOf, type ListedObject, type ObjectRow } from "../src/ui/objects.ts";
 
 /** An object with the given values. The owner "hue" is a plugin, whose object is called "Hue", so its owner is shown as that. */
@@ -125,6 +125,12 @@ test("user tags get their own group, apart from the owner's tags, and the filter
 test("a tag whose values are other objects gets no group, since it is a link", () => {
   const rows = rowsOf(object("hue/strip", { name: "Power strip" }), object("hue/outlet", { tags: { "connected-via": ["hue/strip", "hue/gone"], room: ["hall"] }, userTags: { near: ["hue/strip"] } }));
   expect(groupsOf(rows, none).map(({ title }) => title)).toEqual(["Owner", "Type", "Room"]);
+});
+
+test("a tag that leads to other objects gets no group in a list without those objects either", () => {
+  const rows = rowsOf(object("hue/bridge"), ...["a", "b", "c"].map((name) => object(`hue/${name}`, { tags: { "connected-via": ["hue/bridge"], room: ["hall"] } })));
+  const behindTheBridge = rows.filter(({ tags }) => tags["connected-via"]);
+  expect(groupsOf(behindTheBridge, none, linkKeysOf(rows)).map(({ title }) => title)).toEqual(["Owner", "Type", "Room"]);
 });
 
 const lamps = rowsOf(

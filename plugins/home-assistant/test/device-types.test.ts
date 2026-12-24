@@ -75,6 +75,11 @@ test("a lamp with a switch is a lamp", async () => {
   expect(outputs).toEqual(["on", "switch-thing-on"]);
 });
 
+test("a power strip that measures is no sensor, although no single outlet is what it is for", async () => {
+  const outlets: MadeUpEntity[] = [{ id: "switch.strip_left", original: "Left" }, { id: "switch.strip_right", original: "Right" }];
+  expect((await deviceWith(...outlets, { id: "sensor.strip_power", original: "Power", state: "4" })).types).toEqual([]);
+});
+
 test("a device says what it is, and only one that is nothing else is a sensor", async () => {
   expect((await deviceWith({ id: "camera.thing", state: "idle" }, { id: "binary_sensor.thing_motion" }, { id: "media_player.thing", state: "idle" })).types.sort()).toEqual(["camera@1", "media-player@1"]);
   await running.stop();

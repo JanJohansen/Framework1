@@ -78,6 +78,16 @@ test("a press is sent when it happens, also the same press again, and also the f
   expect(second[0]).toMatchObject({ data: "long_press" });
 });
 
+test("two events of the same button in the same millisecond are both sent", async () => {
+  running = await runPlugin(home);
+  const events = await presses("event-remote_button_1");
+  const state = "2026-12-24T06:11:00.000+00:00";
+  running.home.change("event.remote_button_1", { state, attributes: { event_type: "long_press" }, changed: 1700000100 });
+  running.home.change("event.remote_button_1", { state, attributes: { event_type: "long_release" }, changed: 1700000100 });
+  await waitUntil(() => events.length === 2);
+  expect(events.map(({ data }) => data)).toEqual(["long_press", "long_release"]);
+});
+
 test("an old press is not sent again when the contact returns, and one from while it was lost has its own time", async () => {
   const written = spyOn(console, "error").mockImplementation(() => {});
   running = await runPlugin({ ...home, entities: { ...home.entities, "event.remote_button_2": button("unavailable") } });

@@ -4,6 +4,9 @@ import { isSamePort, portParts, readDefinition, readValueTypeDefinition, singula
 /** The type that an object under each of these prefixes must have. */
 const typeOfTypes: Record<string, string> = { type: "type@1", "value-type": "value-type@1" };
 
+/** The parts of a definition that describe something for each name. */
+const describedParts = [...portParts, "config" as const];
+
 /** Whether the ID is that of an object type or a value type, which any client may define. */
 export function isTypeId(id: string): boolean {
   return Object.hasOwn(typeOfTypes, prefixOf(id));
@@ -11,8 +14,8 @@ export function isTypeId(id: string): boolean {
 
 /**
  * The parts of a type object after a client has defined the type. If it exists already, the plugin whose
- * name the type begins with can change it freely. Others can only add ports and change names and descriptions,
- * since they may have an older or a newer version of a shared type. The texts are for people, so the latest count.
+ * name the type begins with can change it freely. Others can only add to it, since they may have an older or a newer version. The names
+ * and descriptions of a shared type, which begins with no plugin, are for everybody to improve, so the latest of those count.
  */
 export function readTypeObject(id: string, data: unknown, from: string, existing: LiveObject | undefined): PlainRecord {
   const prefix = prefixOf(id);
@@ -33,12 +36,23 @@ export function readTypeObject(id: string, data: unknown, from: string, existing
   const isOwnType = from === frameworkName || name.startsWith(`${from}.`);
   if (!existing || isOwnType) return typeObject(description, definition);
   requireSameMeaning(id, existing.definition ?? {}, definition);
-  return typeObject(description ?? existing.description, applyPatch(existing.definition, definition));
+  // What is there already counts, so that nobody can make the secret of somebody else's object readable.
+  const merged = withAdditions(existing.definition ?? {}, definition);
+  if (name.includes(".")) return typeObject(existing.description ?? description, merged);
+  return typeObject(description ?? existing.description, applyPatch(merged, textsIn(definition)));
 }
 
-/** The port as programs see it, without its name and description. */
-function withoutTexts<Port extends { name?: string; description?: string }>({ name, description, ...meaning }: Port): Port {
-  return meaning as Port;
+/** The definition with the ports and configuration fields that only the other one has. Those that both have are not mixed. */
+function withAdditions(existing: Definition, sent: Definition): Definition {
+  const parts = describedParts.filter((part) => sent[part] !== undefined);
+  return { ...sent, ...existing, ...Object.fromEntries(parts.map((part) => [part, { ...sent[part], ...existing[part] }])) } as Definition;
+}
+
+/** Only the names and descriptions of the ports and configuration fields, as a patch of a definition. */
+function textsIn(definition: Definition): PlainRecord {
+  const textsOf = ({ name, description }: { name?: string; description?: string }) => ({ ...(name !== undefined && { name }), ...(description !== undefined && { description }) });
+  const parts = describedParts.filter((part) => definition[part] !== undefined);
+  return Object.fromEntries(parts.map((part) => [part, Object.fromEntries(Object.entries(definition[part]!).map(([name, described]) => [name, textsOf(described)]))]));
 }
 
 function requireSameMeaning(id: string, existing: Definition, sent: Definition): void {
@@ -48,7 +62,7 @@ function requireSameMeaning(id: string, existing: Definition, sent: Definition):
   for (const part of portParts) {
     for (const [name, definition] of Object.entries(sent[part] ?? {})) {
       const current = existing[part]?.[name];
-      if (current && !isSamePort(part, withoutTexts(current), withoutTexts(definition))) {
+      if (current && !isSamePort(part, current, definition)) {
         throw new F1Error("conflict", `"${id}" already exists, and describes the ${singular(part)} "${name}" differently`);
       }
     }

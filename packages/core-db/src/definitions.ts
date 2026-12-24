@@ -139,7 +139,7 @@ function problemWith(valueType: unknown): string | undefined {
 
 /**
  * The inputs, outputs or calls that the types of an object and its own definition describe together. Types that
- * nobody has described are passed over. Where two differ, the first counts, and `onConflict` is told.
+ * nobody has described are passed over. The first counts, and `onConflict` is told where two differ in more than their texts.
  */
 export function describedPorts<Part extends PortPart>(
   part: Part,
@@ -162,14 +162,15 @@ export function describedPorts<Part extends PortPart>(
   return ports as NonNullable<Definition[Part]>;
 }
 
+/** Whether programs can use them in the same way. The names and descriptions are for people, and can differ. */
 export function isSamePort(part: PortPart, first: PortDefinition, second: PortDefinition): boolean {
-  const comparable = (port: PortDefinition) => (part === "calls" ? expandedCall(port as CallDefinition) : expanded(port));
+  const comparable = (port: PortDefinition) => (part === "calls" ? expandedCall(port as CallDefinition) : expanded({ ...port, name: undefined, description: undefined }));
   return Bun.deepEquals(comparable(first), comparable(second));
 }
 
 /** An argument is required both without `optional` and with `false`. */
-function expandedCall({ arguments: described = {}, result, ...others }: CallDefinition): unknown {
-  const known = Object.entries(described).map(([name, argument]) => [name, { optional: false, ...(expanded(argument) as object) }]);
+function expandedCall({ name: _name, description: _description, arguments: described = {}, result, ...others }: CallDefinition): unknown {
+  const known = Object.entries(described).map(([name, { description: _text, ...argument }]) => [name, { optional: false, ...(expanded(argument) as object) }]);
   return { ...others, arguments: Object.fromEntries(known), result: expanded(result, true) };
 }
 

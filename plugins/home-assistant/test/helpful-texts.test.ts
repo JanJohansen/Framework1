@@ -96,6 +96,11 @@ test("firmware is called what it says: that an update is available", async () =>
   expect(outputs?.["update-thing"]).toMatchObject({ name: "Update available", description: "Whether there is newer firmware for the device" });
 });
 
+test("a name that ends with update does not say it twice", async () => {
+  const { outputs } = await definitionWith({ "update.nas": { platform: "synology_dsm", category: "diagnostic", original: "DSM update" } });
+  expect(outputs?.["update-nas"]?.name).toBe("DSM update available");
+});
+
 test("a device with several kinds of firmware says which of them has an update", async () => {
   const firmware = { platform: "smlight", category: "config", attributes: { device_class: "firmware" } } as const;
   const { outputs } = await definitionWith({

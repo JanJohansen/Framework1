@@ -20,7 +20,23 @@ const allCards: readonly Omit<PortCard, "count">[] = [
   { key: "events", title: "Events", portType: "event", side: "out" },
 ];
 
-/** The cards of an object, from how many ports it has of each. One without ports is left out. */
-export function cardsOf(counts: Readonly<Record<CardKey, number>>): PortCard[] {
-  return allCards.map((card): PortCard => ({ ...card, count: counts[card.key] })).filter(({ count }) => count > 0);
+/** What the ports of a card are. An event is an output. */
+export function portTypeOf(card: CardKey): "input" | "output" | "call" {
+  return card === "inputs" ? "input" : card === "calls" ? "call" : "output";
+}
+
+/** The slot for what a plugin adds below a card, such as `belowInputs`. */
+export function belowCard(card: CardKey): string {
+  return `below${card[0]!.toUpperCase()}${card.slice(1)}`;
+}
+
+/**
+ * The cards of an object, from how many ports it has of each. One without ports is left out, unless a plugin has put something in its place or below
+ * it, and so is one that a plugin has removed.
+ */
+export function cardsOf(countOf: (card: CardKey) => number, slots: { isFilled(name: string): boolean; isRemoved(name: string): boolean }): PortCard[] {
+  return allCards.flatMap((card): PortCard[] => {
+    const isShown = slots.isFilled(card.key) || (countOf(card.key) > 0 && !slots.isRemoved(card.key));
+    return isShown || slots.isFilled(belowCard(card.key)) ? [{ ...card, count: isShown ? countOf(card.key) : 0 }] : [];
+  });
 }

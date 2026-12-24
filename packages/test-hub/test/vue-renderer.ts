@@ -3,12 +3,14 @@ import { createRenderer, type App, type Component } from "vue";
 /** An element on a page that exists only in memory. */
 export interface TestNode {
   text: string;
+  /** What has been set on it, such as its class. */
+  attributes: Record<string, unknown>;
   children: TestNode[];
   parent: TestNode | null;
 }
 
 function createNode(text = ""): TestNode {
-  return { text, children: [], parent: null };
+  return { text, attributes: {}, children: [], parent: null };
 }
 
 function detach(node: TestNode) {
@@ -38,7 +40,9 @@ const { createApp } = createRenderer<TestNode, TestNode>({
   },
   parentNode: ({ parent }) => parent,
   nextSibling: (node) => node.parent?.children[node.parent.children.indexOf(node) + 1] ?? null,
-  patchProp: () => {},
+  patchProp(node, name, _before, value) {
+    node.attributes[name] = value;
+  },
 });
 
 /** Makes an app, and the element to mount it in. */

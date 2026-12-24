@@ -1,6 +1,7 @@
 import { computed, ref, shallowReactive, watch, type ComputedRef } from "vue";
 import type { Scope } from "@f1/sdk";
-import type { PluginUi } from "@f1/sdk/vue";
+import type { AvailableFill, PluginUi } from "@f1/sdk/vue";
+import { fillsOf } from "./plugin-fills.ts";
 
 /** A plugin that has UI. It has either been loaded, or `problem` says why not. */
 export interface LoadedUi {
@@ -9,6 +10,8 @@ export interface LoadedUi {
   /** What people call the plugin. */
   readonly title: string;
   readonly ui?: PluginUi;
+  /** What it shows in the templates of other plugins. */
+  readonly fills: readonly AvailableFill[];
   readonly problem?: string;
   /** Whether the plugin has got another UI since it was loaded here. The page keeps the one it has until it is loaded again. */
   readonly isOutdated: boolean;
@@ -26,6 +29,7 @@ export interface PluginUis {
 interface Load {
   readonly address: string;
   readonly ui?: PluginUi;
+  readonly fills?: readonly AvailableFill[];
   readonly problem?: string;
 }
 
@@ -46,13 +50,13 @@ export function usePluginUis(f1: Scope): PluginUis {
     }),
   );
 
-  async function load(name: string, address: string) {
+  async function load(name: string, title: string, address: string) {
     loads.set(name, { address });
     let result: Load;
     try {
       const module: { default?: PluginUi } = await import(/* @vite-ignore */ address);
       if (!module.default) throw new Error("The entry point of its UI must export the result of definePluginUi as its default");
-      result = { address, ui: module.default };
+      result = { address, ui: module.default, fills: fillsOf(name, title, module.default) };
     } catch (error) {
       console.error(`The UI of ${name} could not be loaded:`, error);
       result = { address, problem: `The UI could not be loaded. ${error instanceof Error ? error.message : error}` };
@@ -64,10 +68,10 @@ export function usePluginUis(f1: Scope): PluginUis {
   watch(
     found,
     (plugins) => {
-      for (const { name, address } of plugins) {
+      for (const { name, title, address } of plugins) {
         const last = loads.get(name);
         // One that did not work leaves nothing on the page that a new one could get in the way of.
-        if (!last || (!last.ui && last.address !== address)) void load(name, address);
+        if (!last || (!last.ui && last.address !== address)) void load(name, title, address);
       }
     },
     { immediate: true },
@@ -80,8 +84,8 @@ export function usePluginUis(f1: Scope): PluginUis {
     uis: computed(() =>
       found.value.flatMap(({ name, title, address }) => {
         if (isOnItsWay(name)) return [];
-        const { ui, problem, address: loaded } = loads.get(name)!;
-        return [{ name, title, ui, problem, isOutdated: loaded !== address }];
+        const { ui, fills = [], problem, address: loaded } = loads.get(name)!;
+        return [{ name, title, ui, fills, problem, isOutdated: loaded !== address }];
       }),
     ),
     isInstalled: (name) => plugins.data[`plugin/${name}`] !== undefined,

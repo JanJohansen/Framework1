@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /** What the page provides around the slots of `f1.navigation@1`: a link to the view of the plugin. */
 import { computed, inject, watchEffect } from "vue";
-import { TemplateSlot } from "@f1/sdk/vue";
+import { TemplateSlot, usePluginName } from "@f1/sdk/vue";
 import { addressOf } from "./address.ts";
-import { frameKey, pluginKey } from "./places.ts";
+import { frameKey } from "./places.ts";
 
 const { title } = defineProps<{ title: string }>();
 const { current, showsNames, navigationTitles } = inject(frameKey)!;
-const plugin = inject(pluginKey)!;
+const plugin = usePluginName()!;
 const isCurrent = computed(() => current.value === plugin);
 watchEffect(() => navigationTitles.set(plugin, title));
 </script>

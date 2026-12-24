@@ -18,6 +18,3 @@ export interface Frame {
 type Place = Readonly<ShallowRef<HTMLElement | null>>;
 
 export const frameKey: InjectionKey<Frame> = Symbol("frame");
-
-/** The name of the plugin that a place on the page belongs to. `PluginPlace` provides it. */
-export const pluginKey: InjectionKey<string> = Symbol("plugin");

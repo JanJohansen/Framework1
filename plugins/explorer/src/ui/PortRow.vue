@@ -2,23 +2,32 @@
 /**
  * One row in a card of the selected object: a name at the left, and in the slot its value or control, at the right edge. The slot `below`
  * has the whole width, for what does not fit beside a name, such as the arguments of a call, and `action` is a small button at the very end.
+ *
+ * With `port`, a plugin can add something beside and below it.
  */
+import type { PortInfo } from "@f1/explorer-sdk";
+import { TemplateSlot } from "@f1/sdk/vue";
 import DescribedName from "./DescribedName.vue";
+import { useObjectSlots } from "./object-slots.ts";
 
-defineProps<{
+const { port } = defineProps<{
   name: string;
   description?: string;
   /** Whether it cannot be used or is perhaps outdated. */
   dimmed?: boolean;
+  port?: PortInfo;
 }>();
+const added = useObjectSlots();
 </script>
 
 <template>
   <div class="port" :class="{ dimmed, 'has-action': $slots.action }">
     <span class="what"><DescribedName :name="name" :description="description" /><slot name="after-name" /></span>
     <div class="value"><slot /></div>
+    <TemplateSlot v-if="port && added.isFilled('besidePort', port)" as="div" class="beside" :content="added.find('besidePort')" :data="added.dataOf(port)" />
     <slot name="action" />
     <div v-if="$slots.below" class="below"><slot name="below" /></div>
+    <TemplateSlot v-if="port && added.isFilled('belowPort', port)" as="div" class="below" :content="added.find('belowPort')" :data="added.dataOf(port)" />
   </div>
 </template>
 
@@ -36,8 +45,13 @@ defineProps<{
   position: relative;
 }
 
-.has-action {
+.has-action,
+.port:has(> .beside) {
   grid-template-columns: minmax(5.5rem, 1fr) minmax(0, auto) auto;
+}
+
+.has-action:has(> .beside) {
+  grid-template-columns: minmax(5.5rem, 1fr) minmax(0, auto) auto auto;
 }
 
 .what {

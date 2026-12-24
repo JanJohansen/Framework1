@@ -2,57 +2,67 @@
 /**
  * What one can do with the selected object, and what it says: a card for each port type. What goes in is on the left and what comes out on
  * the right, or below each other when there is little room. The buttons above them show one card alone, which helps with an object
- * that has many ports.
+ * that has many ports. A plugin can replace or remove a whole card or a single row, and add something below a card.
  */
-import { computed, ref } from "vue";
-import CallControls from "./CallControls.vue";
-import InputControls from "./InputControls.vue";
-import PortCard from "./PortCard.vue";
-import PortList from "./PortList.vue";
-import type { FollowedPort, PortLine } from "./object-details.ts";
-import { cardsOf, type CardKey } from "./port-cards.ts";
+import { ref } from "vue";
+import { TemplateSlot } from "@f1/sdk/vue";
+import CallPort from "./CallPort.vue";
+import InputPort from "./InputPort.vue";
+import type { PortLine } from "./object-details.ts";
+import { portInfoOf, useObjectSlots } from "./object-slots.ts";
+import OutputPort from "./OutputPort.vue";
+import { belowCard, cardsOf, portTypeOf, type CardKey, type PortCard as Card } from "./port-cards.ts";
 import type { CallPanel, InputRow } from "./port-controls.ts";
+import PortCard from "./PortCard.vue";
+import { useShownObject } from "./use-shown-object.ts";
 
-const { inputs, calls, outputs, events, followed } = defineProps<{
-  inputs: readonly InputRow[];
-  calls: readonly CallPanel[];
-  outputs: readonly PortLine[];
-  events: readonly PortLine[];
-  /** What is followed, by the name of the port. */
-  followed: ReadonlyMap<string, FollowedPort>;
-  /** Whether the object is offline. */
-  dimmed: boolean;
-  setInput: (name: string, value: unknown) => Promise<void>;
-  runCall: (name: string, given: Record<string, unknown>) => Promise<unknown>;
-}>();
-const emit = defineEmits<{ showHistory: [name: string] }>();
+const shown = useShownObject();
+const slots = useObjectSlots();
 
-const cards = computed(() => cardsOf({ inputs: inputs.length, calls: calls.length, outputs: outputs.length, events: events.length }));
+/** The ports that a card shows. Those that a plugin has removed are not counted. */
+function portsIn(card: CardKey) {
+  const type = portTypeOf(card);
+  return shown[card].filter((port) => !slots.isRemoved(`${type}:${port.name}`, portInfoOf(type, port)));
+}
+/** These are functions, and are called while the page is drawn, since that is when it is known what a plugin has put in the slots. */
+const cards = () => cardsOf((key) => portsIn(key).length, slots);
+
 /** The card that is shown alone. The object can lose the last port of that type, and then all are shown. */
 const chosen = ref<CardKey>();
-const shown = computed(() => {
-  const alone = cards.value.filter(({ key }) => key === chosen.value);
-  return alone.length > 0 ? alone : cards.value;
-});
-const columns = computed(() => (["in", "out"] as const).map((side) => shown.value.filter((card) => card.side === side)).filter((column) => column.length > 0));
+function shownOf(all: readonly Card[]): readonly Card[] {
+  const alone = all.filter(({ key }) => key === chosen.value);
+  return alone.length > 0 ? alone : all;
+}
+const columnsOf = (all: readonly Card[]) => (["in", "out"] as const).map((side) => shownOf(all).filter((card) => card.side === side)).filter((column) => column.length > 0);
 </script>
 
 <template>
-  <div v-if="cards.length > 1" class="choice" role="group" aria-label="Show">
-    <button type="button" :aria-pressed="shown.length > 1" @click="chosen = undefined">All</button>
-    <button v-for="card in cards" :key="card.key" type="button" :aria-pressed="shown.length === 1 && shown[0] === card" @click="chosen = card.key">
-      {{ card.title }}<span class="count">{{ card.count }}</span>
-    </button>
-  </div>
-  <div class="columns" :class="{ two: columns.length === 2 }">
-    <div v-for="column in columns" :key="column[0]!.side" class="column">
-      <PortCard v-for="card in column" :key="card.key" :card="card" :style="{ order: cards.indexOf(card) }">
-        <InputControls v-if="card.key === 'inputs'" :inputs="inputs" :set-input="setInput" />
-        <CallControls v-else-if="card.key === 'calls'" :calls="calls" :run-call="runCall" />
-        <PortList v-else :ports="card.key === 'events' ? events : outputs" :dimmed="dimmed" :followed="followed" @show-history="(name) => emit('showHistory', name)" />
-      </PortCard>
+  <template v-for="all in [cards()]" :key="0">
+    <div v-if="all.length > 1" class="choice" role="group" aria-label="Show">
+      <button type="button" :aria-pressed="shownOf(all).length > 1" @click="chosen = undefined">All</button>
+      <button v-for="card in all" :key="card.key" type="button" :aria-pressed="shownOf(all).length === 1 && shownOf(all)[0] === card" @click="chosen = card.key">
+        {{ card.title }}<span v-if="card.count > 0" class="count">{{ card.count }}</span>
+      </button>
     </div>
-  </div>
+    <div class="columns" :class="{ two: columnsOf(all).length === 2 }">
+      <div v-for="column in columnsOf(all)" :key="column[0]!.side" class="column">
+        <div v-for="card in column" :key="card.key" class="place" :style="{ order: all.indexOf(card) }">
+          <TemplateSlot :content="slots.find(card.key)" :data="slots.dataOf()">
+            <PortCard v-if="card.count > 0" :card="card">
+              <ul class="ports">
+                <TemplateSlot v-for="port in portsIn(card.key)" :key="port.name" as="li" :content="slots.find(`${portTypeOf(card.key)}:${port.name}`)" :data="slots.dataOf(portInfoOf(portTypeOf(card.key), port))">
+                  <InputPort v-if="card.key === 'inputs'" :input="port as InputRow" />
+                  <CallPort v-else-if="card.key === 'calls'" :call="port as CallPanel" />
+                  <OutputPort v-else :port="port as PortLine" />
+                </TemplateSlot>
+              </ul>
+            </PortCard>
+          </TemplateSlot>
+          <TemplateSlot :content="slots.find(belowCard(card.key))" :data="slots.dataOf()" />
+        </div>
+      </div>
+    </div>
+  </template>
 </template>
 
 <style scoped>
@@ -83,12 +93,19 @@ const columns = computed(() => (["in", "out"] as const).map((side) => shown.valu
   color: var(--f1-text);
 }
 
+.ports {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
 .count {
   font-size: 0.75rem;
 }
 
 .columns,
-.column {
+.column,
+.place {
   align-content: start;
   display: grid;
   gap: 1rem;

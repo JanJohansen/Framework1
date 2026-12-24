@@ -1,7 +1,8 @@
 import { getCurrentInstance, inject, provide, type Component } from "vue";
+import type { Fill } from "./fills.ts";
 import { defineTemplate } from "./templates.ts";
 
-/** The components that a plugin places in the main frame. It can leave out any of them. */
+/** What a plugin shows on the page. It can leave out any of it. */
 export interface PluginUi {
   /** Fills `NavigationTemplate`, and is always shown. Without it, a plugin with a view has an entry with only its name. */
   readonly navigation?: Component;
@@ -16,6 +17,8 @@ export interface PluginUi {
   readonly tool?: Component;
   /** Puts the entry at the bottom of the navigation, for what is seldom used. The others are sorted by title. */
   readonly isAtBottom?: boolean;
+  /** What it shows in the templates of other plugins, such as how its objects look in the Explorer. Each is made with `fillTemplate`. */
+  readonly fills?: readonly Fill[];
 }
 
 /**

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { defineTemplate, isFilled, NavigationTemplate, provideTemplate, provideViewPath, TemplateSlot, useViewPath, ViewTemplate } from "@f1/sdk/vue";
+import { defineTemplate, fillTemplate, isFilled, NavigationTemplate, provideFills, providePluginName, provideTemplate, provideTemplateInside, provideViewPath, TemplateSlot, usePluginName, useViewPath, ViewTemplate, type AvailableFill } from "@f1/sdk/vue";
 import { defineComponent, h, nextTick, ref, type Component } from "vue";
 import { loadSeparateSdk } from "./separate-sdk.ts";
 import { createTestApp, textOf, type TestNode } from "./vue-renderer.ts";
@@ -139,6 +139,63 @@ test("useViewPath says so when it is not used in a view", () => {
   app.config.warnHandler = () => {};
   app.mount(root);
   expect(String(error)).toContain("shown in a view");
+});
+
+/** The texts on the page, each with the plugin whose styles count for it. The innermost area decides. */
+function ownersOf(node: TestNode, owner = "page"): string[] {
+  const inside = "data-frame" in node.attributes || "data-plugin" in node.attributes ? String(node.attributes["data-plugin"] ?? "page") : owner;
+  return [...(node.text === "" ? [] : [`${inside}: ${node.text}`]), ...node.children.flatMap((child) => ownersOf(child, inside))];
+}
+
+test("a plugin provides a template to others inside itself, and what each of them shows is marked as its own", async () => {
+  const separate = await loadSeparateSdk();
+  const isShown = ref(true);
+  const NameOfPlugin = defineComponent(() => () => `belongs to ${usePluginName()}`);
+  const Lamp = defineComponent(() => {
+    return () => h(separate.defineTemplate("flow.node@1"), { title: "Lamp" }, { heading: ({ selected }: { selected: boolean }) => (isShown.value ? [`Heading ${selected} `, h(NameOfPlugin)] : null) });
+  });
+  /** As the page does around everything that comes from a plugin. */
+  const placeOf = (plugin: string, content: Component) =>
+    defineComponent(() => {
+      providePluginName(plugin);
+      return () => h(content);
+    });
+  const Flow = defineComponent(() => {
+    provideTemplateInside(NodeTemplate, defineComponent({ props: FlowNode.props, setup: (_, { slots }) => () => [h(FlowNode, { title: "Lamp" }, slots), h(NameOfPlugin)] }));
+    return () => h(placeOf("hue", Lamp));
+  });
+  selected.value = false;
+  const { app, root } = createTestApp(placeOf("flow", Flow));
+  app.mount(root);
+  expect(ownersOf(root)).toEqual(["hue: Heading false ", "hue: belongs to hue", "flow: (no body)", "flow: belongs to flow"]);
+  selected.value = true;
+  await nextTick();
+  expect(ownersOf(root)[0]).toBe("hue: Heading true ");
+  isShown.value = false;
+  await nextTick();
+  expect(ownersOf(root)).toEqual(["flow: (no body)", "flow: belongs to flow"]);
+});
+
+test("a plugin finds what others show in its template, also when a plugin comes or goes", async () => {
+  const separate = await loadSeparateSdk();
+  const lamp = fillTemplate(NodeTemplate, { type: "hue.lamp@1", title: "Lamp", component: () => "" });
+  const other = separate.fillTemplate(separate.defineTemplate("explorer.object@1"), { type: { name: "hue.lamp@1" }, title: "Lamp", component: () => "" });
+  const fills = ref<AvailableFill[]>([{ ...lamp, plugin: "hue" }, { ...other, plugin: "hue" }]);
+  const Flow = defineComponent(() => {
+    const found = separate.useFills(NodeTemplate);
+    return () => found.value.map(({ plugin, type, title }) => `${plugin} ${type} ${title}. `);
+  });
+  const { app, root } = createTestApp(
+    defineComponent(() => {
+      provideFills(() => fills.value);
+      return () => h(Flow);
+    }),
+  );
+  app.mount(root);
+  expect(textOf(root)).toBe("hue hue.lamp@1 Lamp. ");
+  fills.value = [...fills.value, { ...lamp, plugin: "demo", title: "Other" }];
+  await nextTick();
+  expect(textOf(root)).toBe("hue hue.lamp@1 Lamp. demo hue.lamp@1 Other. ");
 });
 
 test("the name of a template needs a version", () => {

@@ -47,8 +47,9 @@ export function openSavedData(file = ":memory:"): SavedData {
   database.run("CREATE TABLE IF NOT EXISTS objects (id TEXT PRIMARY KEY, data TEXT NOT NULL)");
   database.run("CREATE TABLE IF NOT EXISTS private (name TEXT PRIMARY KEY, data TEXT NOT NULL)");
 
-  const readObjects = database.query<{ data: string }, []>("SELECT data FROM objects");
-  const writeObject = database.query("INSERT OR REPLACE INTO objects (id, data) VALUES (?, ?)");
+  // An object keeps its place when it is saved again, so they are read in the order in which they first came.
+  const readObjects = database.query<{ data: string }, []>("SELECT data FROM objects ORDER BY rowid");
+  const writeObject = database.query("INSERT INTO objects (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data");
   const deleteObject = database.query("DELETE FROM objects WHERE id = ?");
 
   function keptParts<Part>(table: "configs" | "user_tags" | "recordings"): KeptParts<Part> {

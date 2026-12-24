@@ -4,11 +4,11 @@
  * panels and what the view shows in the footer are parts of the frame, and are moved there.
  */
 import { inject, nextTick, useTemplateRef, watchEffect } from "vue";
-import { isFilled, TemplateSlot } from "@f1/sdk/vue";
+import { isFilled, TemplateSlot, usePluginName } from "@f1/sdk/vue";
 import PanelButton from "./PanelButton.vue";
 import PanelEdge from "./PanelEdge.vue";
 import { isNarrow, keepOneOnNarrow, usePanel, type Side } from "./panels.ts";
-import { frameKey, pluginKey } from "./places.ts";
+import { frameKey } from "./places.ts";
 
 // Vue would otherwise take a property that is left out for `false`.
 const { title, leftOpen = undefined, rightOpen = undefined } = defineProps<{
@@ -21,7 +21,7 @@ const { title, leftOpen = undefined, rightOpen = undefined } = defineProps<{
 }>();
 const emit = defineEmits<{ "update:leftOpen": [open: boolean]; "update:rightOpen": [open: boolean] }>();
 const { viewTitles, placeBeforeTitle, placeAfterTitle, placeInFooter } = inject(frameKey)!;
-const plugin = inject(pluginKey)!;
+const plugin = usePluginName()!;
 watchEffect(() => viewTitles.set(plugin, title));
 
 const { isOpen: isLeftOpen, size: leftSize } = usePanel({ plugin, side: "left", given: () => leftOpen, tell: (open) => emit("update:leftOpen", open) });

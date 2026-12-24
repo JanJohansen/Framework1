@@ -15,6 +15,7 @@
     "@f1/web": "workspace:*"
   },
   "devDependencies": {
+    "@f1/explorer-sdk": "workspace:*",
     "@f1/sdk": "workspace:*"
   }
 }

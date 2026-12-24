@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * The place on the page of something from a plugin, given as its content. The styles of the plugin count only here, and not in
+ * The place on the page of something from a plugin, given as its content. It can be inside something of another plugin. The styles of the plugin count only here, and not in
  * the parts that the page puts around the slots of a template, which it marks with `data-frame`. If it fails, the place says so, and the rest
  * of the page goes on. What Vue could still draw stays below the text, since a click that fails does not have to spoil the rest.
  * The slot `failed` is for a place that is too small for a text, and is then shown instead of the content. It gets the text as `problem`.
  */
-import { computed, onErrorCaptured, provide, shallowRef } from "vue";
-import { pluginKey } from "./places.ts";
+import { computed, onErrorCaptured, shallowRef } from "vue";
+import { providePluginName } from "@f1/sdk/vue";
 
 defineSlots<{ default(): unknown; failed?(data: { problem: string }): unknown }>();
 const { plugin, title, problem } = defineProps<{
@@ -18,7 +18,8 @@ const { plugin, title, problem } = defineProps<{
   problem?: string;
 }>();
 
-provide(pluginKey, plugin);
+const emit = defineEmits<{ problem: [text: string] }>();
+providePluginName(plugin);
 
 const thrown = shallowRef<string>();
 const text = computed(() => problem ?? thrown.value);
@@ -27,6 +28,7 @@ onErrorCaptured((error) => {
   thrown.value = error instanceof Error ? error.message : String(error);
   // For whoever makes the plugin, with where it happened.
   console.error(`${title}:`, error);
+  emit("problem", thrown.value);
   return false;
 });
 </script>
@@ -34,11 +36,11 @@ onErrorCaptured((error) => {
 <template>
   <slot v-if="text !== undefined && $slots.failed" name="failed" :problem="text" />
   <template v-else>
-    <div v-if="text !== undefined" class="failed" role="alert">
+    <div v-if="text !== undefined" class="failed" data-frame role="alert">
       <strong>{{ title }} does not work as it should</strong>
       <p>{{ text }}</p>
     </div>
-    <div class="place" :data-plugin="plugin"><slot /></div>
+    <div class="place" data-frame :data-plugin="plugin"><slot /></div>
   </template>
 </template>
 

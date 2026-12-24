@@ -44,7 +44,12 @@ export function defineTemplate<Properties extends object = {}, Slots extends Slo
  * and shows each slot with `TemplateSlot`.
  */
 export function provideTemplate(app: App<any>, { templateName }: { readonly templateName: string }, component: Component): void {
-  app.provide(placeOf(templateName), component);
+  provideTemplateAs((place, provided) => app.provide(place, provided), { templateName }, component);
+}
+
+/** The same with any function that provides something. */
+export function provideTemplateAs(provide: (place: string, component: Component) => void, { templateName }: { readonly templateName: string }, component: Component): void {
+  provide(placeOf(templateName), component);
 }
 
 /**
@@ -85,7 +90,7 @@ export function isFilled(content: ((data: any) => VNode[]) | undefined, data: ob
 }
 
 /** A `v-if` that is not shown leaves a comment, and a `v-for` without any rows an empty fragment. */
-function isNothing(nodes: readonly VNode[]): boolean {
+export function isNothing(nodes: readonly VNode[]): boolean {
   return nodes.every(
     ({ type, children }) => type === Comment || (type === Text && String(children).trim() === "") || (type === Fragment && Array.isArray(children) && isNothing(children as VNode[])),
   );

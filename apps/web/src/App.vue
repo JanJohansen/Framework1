@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** The main frame: the top bar, the navigation, the view that is open, and the footer. It works also if every plugin fails. */
 import { computed, provide, shallowReactive, useTemplateRef, watch, watchEffect, watchPostEffect } from "vue";
-import { provideOpenView, provideViewPath, useF1 } from "@f1/sdk/vue";
+import { provideFills, provideOpenView, provideViewPath, useF1 } from "@f1/sdk/vue";
 import ColourChoice from "./ColourChoice.vue";
 import ConnectionStatus from "./ConnectionStatus.vue";
 import NavigationEntry from "./NavigationEntry.vue";
@@ -44,6 +44,7 @@ const placeInFooter = useTemplateRef("in-footer");
 provide(frameKey, { current, showsNames, navigationTitles, viewTitles, placeBeforeTitle, placeAfterTitle, placeInFooter });
 provideViewPath((path) => current.value !== undefined && open(current.value, path));
 provideOpenView((plugin, path) => open(plugin, path));
+provideFills(() => uis.value.flatMap(({ fills }) => fills));
 
 // An address that leads to an installed plugin is never changed, also when it cannot be shown right now. The plugin may be enabled again.
 // One that leads to a plugin that is gone, such as an old bookmark, is changed to something that exists.

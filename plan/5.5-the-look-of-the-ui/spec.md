@@ -52,8 +52,8 @@ By the owner, 2026-12-24:
 
 Not decided:
 
-- Whether each port type has a card of its own, or all inputs are in one card and all outputs in another.
-- How a colour is chosen.
+- Whether each port type has a card of its own, or all inputs are in one card and all outputs in another. The assistant proposes a card for each port type: calls and events are then found at once, also below a long list of values.
+- How a colour is chosen. The assistant proposes some ready colours and one field below them: sideways changes the colour, and up mixes in white. Nothing makes it darker, since a lamp has its brightness as an input of its own.
 
 Not built in F1 yet, and only shown in the prototype: history, streams and call-outs. Call-outs need links, which come with the flows.
 
@@ -62,4 +62,4 @@ Not built in F1 yet, and only shown in the prototype: history, streams and call-
 | Ticket | Status |
 | --- | --- |
 | 01 [Prototypes to choose from](tickets/01-prototypes-to-choose-from.md) | Done |
-| 02 [The chosen layout, as a prototype](tickets/02-the-chosen-layout.md) | Being built |
+| 02 [The chosen layout, as a prototype](tickets/02-the-chosen-layout.md) | Waits for the owner to try it |

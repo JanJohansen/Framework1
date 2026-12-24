@@ -1,8 +1,8 @@
-# Framework1: starting document
+# Architecture
 
-Status: draft, 2026-12-23. The [first working slice](../work/4.1-first-working-slice/spec.md) is built, and so is [switching lamps](../work/4.2-switching-lamps/spec.md). The first part of step 5 is built, and the owner is to try it. The [plan](plan.md) shows the steps and how far the project is.
+How F1 hangs together. The details of each part are in its [design](design/), and how far each is built is in the [plan](../plan/README.md).
 
-This document structures the ideas behind Framework1 so they can be decided one at a time. Each section separates what comes **from the project owner** (the original ideas in [JJ_Scratchpad.md](../JJ_Scratchpad.md) and later answers) from what is **proposed** to fill a gap. Proposals are suggestions until agreed. Agreed terms are defined in [GLOSSARY.md](../GLOSSARY.md), and decisions that are hard to reverse are recorded in [docs/adr/](adr/).
+This document structures the ideas behind Framework1 so they can be decided one at a time. Each section separates what comes **from the project owner** (the original ideas in [JJ_Scratchpad.md](../JJ_Scratchpad.md) and later answers) from what is **proposed** to fill a gap. Proposals are suggestions until agreed. Agreed terms are defined in [GLOSSARY.md](../GLOSSARY.md), and decisions that are hard to reverse are recorded in [docs/decisions/](decisions/).
 
 ## Vision
 
@@ -22,7 +22,7 @@ Three goals drive the design:
 - The Core DB, a live key-object store with indexing, is a fixed part of F1 with an interface of its own. It is not a plugin.
 - The Core DB is designed in detail before anything is built on top of it.
 - Clients hold only the latest value of each state they subscribe to.
-- The value of a state is always sent to the server, unless the owner marks it `onDemand: true` because it changes very often ([ADR 0001](adr/0001-values-are-sent-unless-on-demand.md)).
+- The value of a state is always sent to the server, unless the owner marks it `onDemand: true` because it changes very often ([ADR 0001](decisions/0001-values-are-sent-unless-on-demand.md)).
 - Objects marked `persist: true` are saved in SQLite by the Core DB. The provider of the object sets the mark, not the user.
 - What a user has set is saved before the user gets a confirmation. A crash may lose up to a minute of everything else.
 - A query filters on ID, type, tag, owner, and online or offline, but not on values. It returns basic information about objects.
@@ -37,7 +37,7 @@ Three goals drive the design:
 - The first use is a personal home system: about 1,000 objects, under 1,000 updates per second in total, and 1 to 100 streams. The design must be able to grow into something much larger, such as an industrial automation platform.
 - Messages are JSON over WebSocket with full addresses, and a client that has lost its connection starts again from the beginning.
 - Every client must be approved by a user, from the first version.
-- Links are objects, and the hub carries the data across all of them ([ADR 0005](adr/0005-links-are-objects-carried-by-the-hub.md)).
+- Links are objects, and the hub carries the data across all of them ([ADR 0005](decisions/0005-links-are-objects-carried-by-the-hub.md)).
 - There is one server for now.
 - The core runs on Bun for now. A later version may be written in Rust.
 
@@ -84,7 +84,7 @@ A browser and a plugin process are both **clients**. They use the same client li
 **Proposed.**
 
 - **Owner.** Agreed: the client whose name the ID begins with. Only the owner changes the object's outputs.
-- **ID.** Agreed: the name of the owner, `/`, and any text the owner chooses. See [IDs](core-db.md#ids) and [ADR 0004](adr/0004-object-ids-contain-their-owner.md).
+- **ID.** Agreed: the name of the owner, `/`, and any text the owner chooses. See [IDs](design/core-db.md#ids) and [ADR 0004](decisions/0004-object-ids-contain-their-owner.md).
 - **Location.** This could mean two things, and they should stay separate:
   - *Where it is physically*, such as a room. Start with tags. Add a place hierarchy (house, floor, room) only when a feature needs it.
   - *Where it runs*, meaning host and process. This belongs to the owning client, so it can be looked up instead of repeated on every object.
@@ -92,7 +92,7 @@ A browser and a plugin process are both **clients**. They use the same client li
 
 ### Configuration
 
-Users configure an object in its `config` section, and the Core DB keeps it. See [Configuration](core-db.md#configuration) in the Core DB design.
+Users configure an object in its `config` section, and the Core DB keeps it. See [Configuration](design/core-db.md#configuration) in the Core DB design.
 
 ## Types
 
@@ -125,7 +125,7 @@ In code, an object's call inputs are found in `calls` and its call outputs in `c
 | Port type | As an output | As an input | A new subscriber receives |
 | --- | --- | --- | --- |
 | State | The actual value, published by the owner | The requested value, which others ask the owner to apply | The current value |
-| Event | Something happened, with data if needed | None, see [Events and calls](#events-and-calls) | Nothing earlier, unless [history](core-db.md#history) is requested |
+| Event | Something happened, with data if needed | None, see [Events and calls](#events-and-calls) | Nothing earlier, unless [history](design/core-db.md#history) is requested |
 | Call | A call-out: the object calls another object | A call: others call this object | Not applicable |
 | Stream | Continuous data the object delivers | Continuous data the object receives | Data from now on |
 
@@ -136,15 +136,15 @@ State and events often describe the same thing from two sides. A tape deck has t
 Two consequences to be aware of:
 
 - **A lamp has `on` twice.** The input is what someone asked for and the output is what the lamp reports. They differ while the lamp is switching, or when it is unplugged.
-- **An event has no current value.** A log panel that only subscribes opens empty and stays empty until the next line arrives. Earlier lines have to come from the [history](core-db.md#history).
+- **An event has no current value.** A log panel that only subscribes opens empty and stays empty until the next line arrives. Earlier lines have to come from the [history](design/core-db.md#history).
 
 ### Debug ports
 
-**From the project owner.** A port whose name begins with an underscore, such as `_traffic`, is for debugging. Any plugin can have them. They work like other ports and are not secret, but are kept out of the way: the [Explorer](explorer.md) and the generic property editor show them in a section of their own, which is closed at first, and the flow editor does not show them on a node.
+**From the project owner.** A port whose name begins with an underscore, such as `_traffic`, is for debugging. Any plugin can have them. They work like other ports and are not secret, but are kept out of the way: the [Explorer](design/explorer.md) and the generic property editor show them in a section of their own, which is closed at first, and the flow editor does not show them on a node.
 
 ### Linking ports
 
-**From the project owner.** A link goes from an output to an input. It is an object itself, and the hub carries the data across it ([ADR 0005](adr/0005-links-are-objects-carried-by-the-hub.md)). There are five combinations:
+**From the project owner.** A link goes from an output to an input. It is an object itself, and the hub carries the data across it ([ADR 0005](decisions/0005-links-are-objects-carried-by-the-hub.md)). There are five combinations:
 
 ![The five possible links, each with a short explanation](images/links.svg)
 
@@ -158,7 +158,7 @@ Two consequences to be aware of:
 
 ### Events and calls
 
-Events and calls are different as outputs, but only calls are inputs ([ADR 0002](adr/0002-calls-are-the-only-way-to-receive-events.md)). What differs is who decides where it goes, and what it means if nobody is there:
+Events and calls are different as outputs, but only calls are inputs ([ADR 0002](decisions/0002-calls-are-the-only-way-to-receive-events.md)). What differs is who decides where it goes, and what it means if nobody is there:
 
 | | Event output | Call-out |
 | --- | --- | --- |
@@ -200,7 +200,7 @@ calls: {
 }
 ```
 
-A call without `result` gives the caller `null`. Names of arguments that begin with `f1` [are reserved](protocol.md#inputs-calls-and-errors-on-objects).
+A call without `result` gives the caller `null`. Names of arguments that begin with `f1` [are reserved](design/protocol.md#inputs-calls-and-errors-on-objects).
 
 | Value type | Options |
 | --- | --- |
@@ -216,10 +216,10 @@ A call without `result` gives the caller `null`. Names of arguments that begin w
 | `video@1` | `formats` that are offered, such as resolutions and frame rate. Can include sound. For streams |
 | `bytes@1` | `format`. For streams of any other kind |
 
-When a source offers several formats, [the receiver chooses one](protocol.md#streams) when it opens the stream.
+When a source offers several formats, [the receiver chooses one](design/protocol.md#streams) when it opens the stream.
 
 - **A default value is allowed for configuration, inputs and arguments, but not for outputs.** An output with a default would look like a real measurement.
-- **The owner checks the values it receives.** See [Configuration](core-db.md#configuration).
+- **The owner checks the values it receives.** See [Configuration](design/core-db.md#configuration).
 - **The format is our own instead of JSON Schema**, which was the earlier proposal. JSON Schema has no units and no names for choices, and it can be generated from this format if another tool needs it.
 
 **From the project owner: dates and times in messages.** The UI shows them in whatever form the user prefers.
@@ -237,7 +237,7 @@ A plugin gives a value type a name of its own when it is used in many places: `c
 
 ### Base types
 
-**From the project owner.** Every object can have these fields, whatever its type: `id`, `type`, `name`, `description`, `tags`, `userTags`, `owner`, `online`, `persist`, `definition`, `config`, `recording`, `inputs`, `outputs`, `calls` and `callOuts`. Every object also has the state output [`error`](protocol.md#inputs-calls-and-errors-on-objects), an array of strings.
+**From the project owner.** Every object can have these fields, whatever its type: `id`, `type`, `name`, `description`, `tags`, `userTags`, `owner`, `online`, `persist`, `definition`, `config`, `recording`, `inputs`, `outputs`, `calls` and `callOuts`. Every object also has the state output [`error`](design/protocol.md#inputs-calls-and-errors-on-objects), an array of strings.
 
 **The `name` is optional.** The Explorer and the flow editor show it instead of the ID if the object has one. The ID can still be seen.
 
@@ -248,8 +248,8 @@ F1 itself defines these types, because it needs them to work:
 | `type@1` | An object type |
 | `value-type@1` | A value type |
 | `index@1` | An index object |
-| `link@1` | A [link](protocol.md#links) from an output to an input |
-| `client@1` | A connected program or device, with its version and computer. F1 itself is one of them. An administrator [approves, disables and withdraws it](protocol.md#who-may-connect) with calls |
+| `link@1` | A [link](design/protocol.md#links) from an output to an input |
+| `client@1` | A connected program or device, with its version and computer. F1 itself is one of them. An administrator [approves, disables and withdraws it](design/protocol.md#who-may-connect) with calls |
 | `plugin@1` | An installed plugin: its configuration, what is wrong with it, where its UI is, and whether it is [disabled](#disabling-a-plugin) |
 | `recording-policy@1` | How recorded history is compacted and deleted as it ages |
 
@@ -272,11 +272,11 @@ Agreed:
 - **`light@1` has no ports.** It only says what the object is. Without it, a lamp that can only be turned on and off could not be told apart from an outlet.
 - **The object lists all its types itself.** `dimmable-light@1` does not bring `light@1` with it, because a [type list is not a hierarchy](#types).
 - **They are part of the framework SDK**, since a plugin may depend on nothing else.
-- **The inputs are added** when something can use them. `switchable@1` gets `on` and `dimmable-light@1` gets `brightness` with the [switching of lamps](../work/4.2-switching-lamps/spec.md). That breaks nothing, so the version stays 1.
+- **The inputs are added** when something can use them. `switchable@1` gets `on` and `dimmable-light@1` gets `brightness` with the [switching of lamps](../plan/4.2-switching-lamps/spec.md). That breaks nothing, so the version stays 1.
 
 ## Core DB
 
-The live store of all objects: it finds them by type and tag, holds the latest values, saves what must survive a restart, and records history. It has a [design document of its own](core-db.md), which also defines the operations that every client uses: `get`, `subscribe`, `set`, `patch`, `emit` and `call`.
+The live store of all objects: it finds them by type and tag, holds the latest values, saves what must survive a restart, and records history. It has a [design document of its own](design/core-db.md), which also defines the operations that every client uses: `get`, `subscribe`, `set`, `patch`, `emit` and `call`.
 
 ## Subscriptions and fan-out
 
@@ -284,7 +284,7 @@ The live store of all objects: it finds them by type and tag, holds the latest v
 
 | Fan-out point | Many | One |
 | --- | --- | --- |
-| Client library | [Scopes](framework-sdk.md#sharing-subscriptions) in one program, such as the components in a browser tab | Subscription to the hub |
+| Client library | [Scopes](design/framework-sdk.md#sharing-subscriptions) in one program, such as the components in a browser tab | Subscription to the hub |
 | Hub | Clients | Subscription to the owner |
 | Owner | Subscribers of any kind | Reason to produce the data at all |
 
@@ -300,13 +300,13 @@ The log example, step by step:
 
 This assumes that `log` is not recorded. If it is, the Core DB is one more subscriber, and the owner keeps sending after the last panel has closed.
 
-The [protocol design](protocol.md#subscriptions) has the exact rules, such as what happens to a client that reads too slowly.
+The [protocol design](design/protocol.md#subscriptions) has the exact rules, such as what happens to a client that reads too slowly.
 
 ## Network protocol
 
 **From the project owner.** A defined protocol towards any kind of client.
 
-The protocol has a [design document of its own](protocol.md). Messages are JSON over WebSocket, and the protocol does not depend on that transport. Stream data is binary and uses a connection of its own, so that a video stream cannot delay a light switch.
+The protocol has a [design document of its own](design/protocol.md). Messages are JSON over WebSocket, and the protocol does not depend on that transport. Stream data is binary and uses a connection of its own, so that a video stream cannot delay a light switch.
 
 **"Via a central hub, but only where needed"** means that clients receive only what they subscribe to. It does not mean that clients bypass the hub. Two clients that are both connected to the server have no connection to each other, so stream data passes through the server too, without touching the Core DB. The hub sets up every stream, which also makes it visible in the architecture view. Direct connections between clients may be considered later.
 
@@ -332,7 +332,7 @@ F1 starts the Core DB first and then loads the plugins. The plugins to start, an
 
 ### Disabling a plugin
 
-An administrator can disable a plugin that causes trouble, while everything else runs. The object of the plugin, `plugin@1`, has the call `setDisabled` and the outputs `disabled` and `ui` for this. The rules for who may call it are [those for clients](protocol.md#who-may-connect).
+An administrator can disable a plugin that causes trouble, while everything else runs. The object of the plugin, `plugin@1`, has the call `setDisabled` and the outputs `disabled` and `ui` for this. The rules for who may call it are [those for clients](design/protocol.md#who-may-connect).
 
 - **Its process is stopped and not started again**, also after F1 has restarted. Enabling starts it at once.
 - **Its UI disappears from every open page at once**, and returns when it is enabled.
@@ -340,7 +340,7 @@ An administrator can disable a plugin that causes trouble, while everything else
 - **What the plugin has said in `error` is removed**, and so is the reason if it had stopped by itself. A disabled plugin has not failed.
 - **`ui` tells the page where the finished UI is.** The address changes when the content does. It is missing for a plugin without UI and for one that could not be compiled, and `error` then says why. The same goes for one that needs something that the Vue of the page does not have, and the text then names it. The plugin server runs all the same.
 - **`server` says whether the plugin has a plugin server.** A plugin that has stopped can then be told from one that has only UI.
-- **`disabled`, `ui` and `server` belong to F1.** A plugin may set the other outputs of its own object, as [before](protocol.md#inputs-calls-and-errors-on-objects).
+- **`disabled`, `ui` and `server` belong to F1.** A plugin may set the other outputs of its own object, as [before](design/protocol.md#inputs-calls-and-errors-on-objects).
 
 ### What a plugin contains
 
@@ -400,7 +400,7 @@ A node that removes or replaces its inputs and outputs decides itself where to p
 
 All of this has been tried and works. The third row needs help from the SDK: a plain Vue slot that is filled with nothing shows its default again. The framework SDK therefore contains a small component for the parts of a template, which every template must use.
 
-What follows from this ([ADR 0003](adr/0003-plugins-extend-ui-with-vue-slots.md)):
+What follows from this ([ADR 0003](decisions/0003-plugins-extend-ui-with-vue-slots.md)):
 
 - **A missing plugin does no harm.** Without the flow plugin, nobody asks for the component, and the Home Assistant plugin still works.
 - **The flow editor can be replaced.** Another one can provide the same template, and existing node UI works in it.
@@ -442,7 +442,7 @@ The source code of a plugin is the same in both ways, so a plugin can be moved f
 - The manifest says what the plugin needs: the protocol version, the templates it uses, and the version of Vue it was built with. F1 checks this before it starts the plugin, and says clearly what is wrong if something does not fit.
 - Installing, updating or removing a plugin starts or stops only that plugin server. Open pages can load the UI of a new plugin at once. After an update, an open page keeps the old UI until it is reloaded, so it should tell the user.
 
-**F1 compiles the UI of a plugin when the plugin is installed, and again when F1 is updated** ([ADR 0003](adr/0003-plugins-extend-ui-with-vue-slots.md)). The plugin contains the source code of its UI, and F1 builds it with its own version of Vue. This has been [tried and works](research/slots-across-plugins.md#compiling-at-installation).
+**F1 compiles the UI of a plugin when the plugin is installed, and again when F1 is updated** ([ADR 0003](decisions/0003-plugins-extend-ui-with-vue-slots.md)). The plugin contains the source code of its UI, and F1 builds it with its own version of Vue. This has been [tried and works](research/slots-across-plugins.md#compiling-at-installation).
 
 - The compiler and the running Vue always have the same version, which removes the case that Vue makes no promises about.
 - A plugin can no longer bring its own Vue by mistake, because F1 controls the build.
@@ -479,7 +479,7 @@ What must stay stable for this to work is therefore small: the protocol, the fra
 
 **From the project owner.** A plugin that lets a developer or an administrator browse every object in the Core DB, using the object UI of each. It is a tool for the whole system, not only for flows.
 
-It has a [design document of its own](explorer.md). The [architecture view](#seeing-the-running-architecture) is a part of it, since both show the objects that exist and how they are related.
+It has a [design document of its own](design/explorer.md). The [architecture view](#seeing-the-running-architecture) is a part of it, since both show the objects that exist and how they are related.
 
 ## Flows
 
@@ -490,7 +490,7 @@ It has a [design document of its own](explorer.md). The [architecture view](#see
 - The flow engine and the flow editor belong to one plugin: the engine is its plugin server, and the editor is its UI.
 - Agreed: a node that shows an object from another plugin has no object of its own. The flow, which is persistent, stores the ID of the object, its types, and the position and links of the node. If the object is missing, the node can still be drawn, marked as missing. Nodes that exist only in the flow have a persistent object.
 - A node either **refers to** an existing object, such as a lamp owned by another plugin, or **is created by** the flow, such as a script node. In the second case the flow engine owns the object. Deleting the first kind of node leaves the lamp alone, and deleting the second removes the object.
-- Agreed: the hub carries the data across every [link](protocol.md#links), also between two nodes in the same flow.
+- Agreed: the hub carries the data across every [link](design/protocol.md#links), also between two nodes in the same flow.
 - Script nodes run user-written code, so an endless loop in one must not stop the engine. How to isolate them is a design topic of its own.
 
 ### Look of the flow editor
@@ -520,7 +520,7 @@ What the drawings show:
 - The generic look and property editor are always available, so a plugin without any UI code is still usable.
 - A plugin supplies custom Vue components **per type**. If several of an object's types have a custom look, the first in its `type` list is used. The property editor instead shows one section per type.
 - Custom components receive the object through the client library, so they share subscriptions like everything else.
-- Plugins are built separately, so their components must be loaded at runtime, and they may be built with different versions of Vue. This is the least certain part of the UI and is [investigated first](investigations.md#1-vue-versions-across-plugins).
+- Plugins are built separately, so their components must be loaded at runtime, and they may be built with different versions of Vue. This is the least certain part of the UI and is [investigated first](research/README.md#1-vue-versions-across-plugins).
 
 ## Seeing the running architecture
 
@@ -529,7 +529,7 @@ What the drawings show:
 **Proposed.**
 
 - Clients, plugins and flows are announced as objects with their own types. The settings of a plugin are the configuration of its object, and are changed in the property editor like any other. The architecture view is then an ordinary client with no special access.
-- Subscriptions are **not** objects. Watching them would create more subscriptions, which would themselves have to be shown. Agreed: each client object instead has three on-demand outputs for debugging, [`_subscriptions`, `_traffic` and `_requests`](explorer.md#subscriptions-and-traffic).
+- Subscriptions are **not** objects. Watching them would create more subscriptions, which would themselves have to be shown. Agreed: each client object instead has three on-demand outputs for debugging, [`_subscriptions`, `_traffic` and `_requests`](design/explorer.md#subscriptions-and-traffic).
 
 ## Monorepo
 
@@ -565,7 +565,7 @@ plugins/
   home-assistant/ Everything in Home Assistant as objects
 ```
 
-`server` and `web` are separate folders because one runs in Bun and the other in the browser, but they are started together. During development, `bun run dev` also starts Vite, which updates the page while the code is being edited. An edit in a component of a plugin is shown at once, and the rest of the page keeps its state. Only an edit in the entry point of its UI loads the page again. In daily use, `bun start` serves the finished page, and Vite is not running. It first builds the page, and the UI of each plugin, if their source code has changed. The page and the hub have the same address, `http://localhost:4100`, and `F1_PORT` in `.env` changes the port. Other devices in the home use the IP address of the computer instead of `localhost`, and `bun start` prints it. `bun run administrator-code` prints the code that [approves a new browser](protocol.md#who-may-connect). During development, the page has the address that Vite prints.
+`server` and `web` are separate folders because one runs in Bun and the other in the browser, but they are started together. During development, `bun run dev` also starts Vite, which updates the page while the code is being edited. An edit in a component of a plugin is shown at once, and the rest of the page keeps its state. Only an edit in the entry point of its UI loads the page again. In daily use, `bun start` serves the finished page, and Vite is not running. It first builds the page, and the UI of each plugin, if their source code has changed. The page and the hub have the same address, `http://localhost:4100`, and `F1_PORT` in `.env` changes the port. Other devices in the home use the IP address of the computer instead of `localhost`, and `bun start` prints it. `bun run administrator-code` prints the code that [approves a new browser](design/protocol.md#who-may-connect). During development, the page has the address that Vite prints.
 
 A plugin with every part looks like this. A plugin leaves out the folders it does not need.
 
@@ -591,7 +591,7 @@ Folders are created when they get content, not up front.
 - **The core never depends on a plugin.** Only `apps/server` knows which plugins are installed. The page finds them with a query.
 - **The UI of a plugin is in `src/ui`** and is the entry point `./ui` of its package. `bun run check` checks these folders with the project `plugins/tsconfig.json`, which knows Vue components and the browser.
 - **What only a browser can show is tested in a real one**, with `bun run test:browser`. It starts all of F1 with a made-up Home Assistant and empty saved data, and uses the Edge that is installed on the computer. It is not a part of `bun test`, because it needs a browser.
-- **Tests use the real hub and Core DB**, started in memory by the package `@f1/test-hub`, so a plugin can be tested without the rest of the system. A plugin has it only as a [development dependency](framework-sdk.md#test-hub).
+- **Tests use the real hub and Core DB**, started in memory by the package `@f1/test-hub`, so a plugin can be tested without the rest of the system. A plugin has it only as a [development dependency](design/framework-sdk.md#test-hub).
 
 ### Workspaces
 
@@ -626,16 +626,3 @@ The name of a package is what other code writes to import it. The part before th
 | Someone else's plugin | `@acme/hue` | Installed from outside this repo |
 
 The function `defineType` is only an example. Before anything is published for others, the name must be checked: `@f1` may already be taken on npm, and "F1" is a well-known trademark. Inside this repo it makes no difference.
-
-## Open questions
-
-Each question waits for its step.
-
-| # | Question | Blocks step | Suggested answer |
-| --- | --- | --- | --- |
-| 1 | What does the framework SDK contain? | 4 and 5 | In two parts. At the start of step 4: connecting, defining types, owning objects, subscribing, and a hub for tests, see the [design](framework-sdk.md). In step 5: templates and slots in part 1, and the property editor in part 3. |
-| 15 | Whose UI is used when two plugins offer UI for the same shared type, such as `light@1`? | 5, part 4 | The one from the plugin that owns the object, and otherwise the first that was installed. |
-| 11 | Do flow edits take effect immediately or on an explicit deploy? | 6 | Explicit deploy. |
-| 12 | Can calls and streams be recorded too? | None | Decide after states and events work. |
-| 13 | Can two clients exchange stream data directly? | None | Decide when the server becomes a bottleneck. |
-| 14 | Which other [shared types](#shared-types) should exist? | None | Decide when there are concrete examples. |

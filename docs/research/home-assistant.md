@@ -1,6 +1,6 @@
 # Home Assistant's data
 
-Research, 2026-12-23, for [investigation 9](../investigations.md): what does Home Assistant offer over its network interface, and how are changes received?
+Research, 2026-12-23, for [investigation 9](README.md): what does Home Assistant offer over its network interface, and how are changes received?
 
 **One connection gives everything a plugin needs, without administrator rights.** Three lists describe what exists, and one subscription delivers all values and then only what changes. Three things need care: every state is a text, some attributes contain secrets, and a token cannot be limited to reading.
 
@@ -120,7 +120,7 @@ Read from the project owner's installation on 2026-12-23, with version 2026.11.0
 | Changes of only attributes | 1 |
 | The sensor that changed most | 18 times, or every 3 seconds |
 
-- **The [rules for value types](../home-assistant.md#everything-else) fit all 526 entities that had a value.** The other 289 were `unavailable` or `unknown`, so their values could not be checked.
+- **The [rules for value types](../design/home-assistant.md#value-types-of-entities) fit all 526 entities that had a value.** The other 289 were `unavailable` or `unknown`, so their values could not be checked.
 - **The first version of the rules gave 131 entities the type text.** After rules for `update`, `notify`, `image` and a few more, 55 are left. Most are sensors that really are text.
 - **All 35 lights can be dimmed.** 25 can change colour temperature, and 2 have colours.
 - **The amount of data is small:** under 1 KB per second.

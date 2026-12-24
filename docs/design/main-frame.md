@@ -1,0 +1,138 @@
+# Main frame design
+
+The owner has decided the [layout and the look](#decided-by-the-owner) with the help of a [prototype](#what-the-prototype-showed), in which version D is the one to build. The owner has also approved the names of the templates and slots, with the [spec](../../plan/5.1-main-frame-and-admin/spec.md).
+
+The main frame is what is always on the page, whichever plugin is shown. Plugins place their UI in it, so that everything looks like one program. Terms are defined in the [glossary](../../GLOSSARY.md).
+
+```
++----------+-----------------------------------------------------------------+
+|   F1     | [<] Lamps                          (toolbar)   [>]    (?) (o)   |
++----------+----------------+--------------------------------+---------------+
+| Explorer | Rooms          |                                | Reading lamp  |
+| Lamps    |                |                                |               |
+| Flows    |  All rooms     |                                |  On      [x]  |
+|          |  Living room   |   The content of the view      |  Brightness   |
+|          |  Kitchen       |                                |  ----o-----   |
+|          |                |                                |               |
+| Admin  2 |                |                                |               |
+|    <<    |                |                                |               |
++----------+----------------+--------------------------------+---------------+
+| * Connected   Home Assistant: 812 W   4 lamps on               All rooms   |
++----------------------------------------------------------------------------+
+```
+
+The top bar has the logo, the title and toolbar of the open view, and the icons that plugins always show there, such as a search. Below it are the navigation column, the left panel, the content and the right panel. The footer shows the connection, what plugins always show, and what the open view shows. `<<` hides the names in the navigation, so that only the icons are left.
+
+## Decided by the owner
+
+2026-12-23:
+
+- **Step 5 is built in four parts**, each with its own spec, and the owner tries each one before the next starts:
+  1. The main frame and the admin plugin
+  2. The Explorer, reading only, with the architecture view
+  3. The property editor: configuration, tags, inputs and calls
+  4. Object UI from plugins
+- **The frame belongs to F1** and is not a plugin. It works even if every plugin fails.
+- **A navigation column** on the far left selects the view of a plugin, or the admin page, as in VS Code. A plugin gives its icon and title.
+- **A left and a right panel**, which a view fills when it needs them. The user can resize and collapse them.
+- **What a panel shows is up to the view.** The right panel is not always the property editor.
+- **A footer** shows the connection and the status of different things.
+- **The frame is a template with named slots**, which plugins fill, like the [nodes in a flow](../architecture.md#when-one-plugin-builds-on-another).
+- **F1 provides a small set of its own components and a common look**, as a part of the SDK. A plugin is free to make a UI that looks entirely different.
+- **The page with the lamps becomes a plugin** of its own.
+- **The UI of a plugin is trusted.** It has the same rights as the browser it runs in, so in the browser of an administrator it could approve a client. Accepted for now. It must be reconsidered before plugins from strangers are installed.
+- **The top bar and the navigation have the names and the title as in version B, and the panels are flat**, not cards. A button hides the names in the navigation, to make it narrower.
+- **The colours are dark.** The top bar, the navigation and the footer are one connected area without lines between them. The view lies in it with rounded corners on the left. The panels and the content have the same colour, which is the darkest, with a thin line between them.
+- **Dark is what everyone gets.** A user can choose light, or the setting of the device. The light colours are those of version D, except for a few that were too weak to be read easily.
+- **A place in the top bar that is always there**, whichever view is open. Each plugin that uses it shows an icon. For the Explorer it is a search.
+- **Clients and plugins can be disabled**, with a switch in the admin plugin like the one for administrators.
+- **The navigation is in alphabetical order**, with Admin and the Explorer at the bottom. A new browser opens the first entry, and the Explorer would otherwise come before the lamps. The user can change the order later, when there are enough plugins to need it.
+- **Each browser remembers** the last view and the size of the panels for each view. What is selected is a part of the web address, so that a link can open a certain lamp.
+- **Withdrawing an approval** disconnects the client at once and forgets it. It has to ask again like a new one. An installed plugin cannot be withdrawn.
+- **An administrator can make another client an administrator**, when approving it or later, and can take it away again. The last administrator cannot be removed from the page. The administrator code remains the way back in.
+
+## Disabling and withdrawing
+
+Agreed with the owner, 2026-12-23. A client can be withdrawn only when it is disabled already, because withdrawing cannot be undone.
+
+| | Disable | Withdraw |
+| --- | --- | --- |
+| Can be undone | Yes, with one click | No, the client must ask again |
+| An approved client | Is disconnected and keeps its approval. When it connects again, it waits as a new client does, and is let in at once when it is enabled | Is disconnected and forgotten |
+| A plugin | Its process is stopped and not started again, also after a restart of F1. Its views and status disappear from the page | Not possible, since installing it is its approval |
+| The objects | Are offline, and removed after five minutes unless they are persistent | Are removed at once |
+| What users have configured | Is kept | Is kept |
+
+The last enabled administrator and the admin plugin cannot be disabled from the page, so that nobody locks themselves out. The waiting screen must say that the client is disabled, and not ask for an approval.
+
+## Four templates
+
+A plugin fills up to four templates. It can leave out any of them, so a plugin without a view can still show something in the footer.
+
+| Template | Slots | Shown |
+| --- | --- | --- |
+| `f1.navigation@1` | `icon`, `badge` | Always |
+| `f1.view@1` | `left`, `toolbar`, the content, `right`, `footer` | While the view is open |
+| `f1.status@1` | The content | Always, in the footer |
+| `f1.tool@1` | `icon`, and the content of a small window | The icon always, in the top bar. The window when the icon is selected |
+
+```vue
+<ViewTemplate title="Lamps" left-title="Rooms" :right-title="selected?.name">
+  <template #left>...</template>
+  <template #toolbar><button>Turn all off</button></template>
+  <LampList />
+  <template v-if="selected" #right>...</template>
+</ViewTemplate>
+```
+
+- **The navigation is a template of its own**, because the entry must be there while the view is closed. The badge can then show how many clients wait for approval.
+- **A panel exists while its slot is filled.** A view without panels has no buttons for them either.
+- **A view can open a panel itself**, with `v-model:right-open`. Selecting a lamp then shows it, also if the user has collapsed the panel.
+- **The status and tools are sorted by the title of the plugin**, as the navigation is. The window of a tool is closed by its content with `close`, with Escape, or by a click outside it, and its content exists only while it is open.
+- **`edge-to-edge`** removes the space around the content, for a view such as the flow editor.
+- **On a phone**, the navigation is at the bottom, a panel covers the view, and the toolbar has a line of its own. Panels are closed there when a view is opened, and opening one closes the other.
+- **The edge of a panel** is dragged, or moved with the arrow keys. A double click gives the usual size, and Enter collapses the panel.
+- **The browser remembers** the size of each panel for each view, and whether it is open. When the view decides that itself, only the size is remembered.
+
+## Common look
+
+**Plain elements get the common look**: a `<button>`, `<select>`, `<input>` or `<table>` in a slot needs no class and no component. This is ordinary CSS that is not scoped. Vue's scoped styles are not in the way, because they limit only what the scoped component itself writes.
+
+| The plugin | How |
+| --- | --- |
+| Uses the common look | Writes plain elements, and the colours and spacing as variables, such as `var(--f1-accent)` |
+| Changes something | Writes its own style, which always wins. The common look is in a cascade layer (`@layer`), which loses to everything outside it, however simple the selector |
+| Wants nothing of it | Puts `data-own-look` on an element. The common look stops there |
+
+**The styles of a plugin cannot reach outside it.** A plugin that forgets `scoped` would otherwise change the buttons of everyone. F1 compiles the plugin, so it can put all its CSS inside `@scope`, which limits it to the places that the plugin fills.
+
+Components are needed only for what plain elements cannot do.
+
+As built:
+
+- **The look covers** buttons, selects, text fields, checkboxes, radio buttons, switches, sliders, tables and `<h2>`. A switch is `<input type="checkbox" role="switch">`.
+- **Two classes are there for those who want them:** `primary` for the most important button, and `quiet` for one that looks like text.
+- **The variables** are in `apps/web/src/style.css`. `--f1-control` is the height of what can be touched, which is larger on a phone.
+- **The styles are limited while a plugin is edited too.** The page marks the places of a plugin with `data-plugin`, and its own parts inside them with `data-frame`.
+- **What a plugin moves to `body`** is outside its places and gets none of its styles. A `popover` or a `<dialog>` that stays where it is written works.
+
+## What the prototype showed
+
+The code is on the branch `prototype/main-frame`, in `prototypes/main-frame`. Its `README.md` says how to start it. Five made-up plugins, built separately, were shown in four versions of the frame:
+
+- **A, docked panels:** an icon column, and panels with the full height that touch each other.
+- **B, top bar and cards:** one bar across the page, icons with their names, and panels as separate cards.
+- **C, top bar and flat panels:** made from what the owner liked in A and B.
+- **D, one dark frame:** made from what the owner said about C. It also has the icons in the top bar, and disabling.
+
+| Tried in Edge | Result |
+| --- | --- |
+| The same plugins in all versions | Works, without changing a plugin |
+| Resizing and collapsing panels, and remembering the size while other views are open | Works |
+| Searching from any view with an icon in the top bar, and opening what was found in the Explorer | Works, because what is selected is a part of the web address |
+| Quiet text on the dark colours | Its contrast is at least 6.0, and 4.5 is the usual minimum |
+| The common look in slots, changed by a plugin, and left by a plugin | Works |
+| A careless `button { ... }` in one plugin | Changes the buttons of another plugin without `@scope`, and does not with it |
+| Setting the font size on the root of the page | A mistake: it changes what `rem` means for every plugin. It belongs on `body` |
+
+**Not tried:** Firefox and Safari, dialogs and menus that are placed outside the plugin's own places, a plugin in the [fallback](../architecture.md#developing-and-deploying-plugins-separately), and real data.

@@ -42,7 +42,7 @@ export function isSwitchable(domain: string): boolean {
   return switchableDomains.includes(domain);
 }
 
-/** The rules in `docs/home-assistant.md` for what the state of an entity is. */
+/** The rules in `docs/design/home-assistant.md` for what the state of an entity is. */
 export function readerFor(domain: string, { state, attributes }: EntityState): StateReader {
   if (onOffDomains.includes(domain)) return onOff;
   if (numberDomains.includes(domain)) return numberWith(attributes.unit_of_measurement);

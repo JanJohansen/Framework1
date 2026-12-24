@@ -15,7 +15,7 @@ export interface Amounts {
 /** A speed is measured over this many changes at a time, so that a pause shows up as one slow group. */
 const changesInGroup = 100;
 
-/** The amounts that the targets in `docs/core-db.md` are for. */
+/** The amounts that the targets in `docs/design/core-db.md` are for. */
 export const targetAmounts: Amounts = { objects: 100_000, queries: 1000, changes: 200_000, newQueries: 300 };
 
 /** Fills a Core DB and measures it through its public interface, like the hub uses it. */

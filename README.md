@@ -4,32 +4,29 @@ Framework1, or F1 for short, is a plugin-based framework in which everything tha
 
 This page is the readers guide. It says where to find what.
 
-## Where to look
+## The documents
+
+`docs/` describes **F1 itself**. `plan/` describes **the work of building it**. Each goes from the whole to the details:
+
+```
+docs/                                  plan/
+  architecture.md   the whole            README.md             steps, parts, and what is next
+  design/           each part of F1      5.2-explorer/
+  decisions/        why it is so           spec.md             what the part does, and its tickets
+  research/         the facts behind       tickets/09-….md     one piece of work
+  how-we-work.md                         questions.md          what is not decided yet
+```
 
 | Question | Read |
 | --- | --- |
-| **How far are we?** | The [plan](docs/plan.md) |
-| **What is next, and what is put off until later?** | The list [Next](work/README.md#next) |
-| **Which tickets are there, and which are done?** | The [work list](work/README.md) |
-| **How does F1 work?** | The [architecture](docs/architecture.md), which links to the design of each part |
+| **How far are we, and what is next?** | The [plan](plan/README.md). It is the only place that says so |
+| **How does F1 hang together?** | The [architecture](docs/architecture.md) |
+| **How does one part of it work?** | Its design: [Core DB](docs/design/core-db.md), [protocol](docs/design/protocol.md), [SDK](docs/design/framework-sdk.md), [main frame](docs/design/main-frame.md), [Explorer](docs/design/explorer.md), [Home Assistant](docs/design/home-assistant.md) |
+| **Why was it decided like this?** | The [decisions](docs/decisions/), and the [research](docs/research/README.md) behind them |
 | **What does a word mean?** | The [glossary](GLOSSARY.md) |
-| **Why was it decided like this?** | The [decisions](docs/adr/), and the [research](docs/research/) behind them |
-| **What is still undecided?** | The [open questions](docs/architecture.md#open-questions) and the [investigations](docs/investigations.md) |
-| **How do we work together?** | [How we work](docs/workflow.md) |
-| **Which rules do AI assistants follow?** | [AGENTS.md](AGENTS.md) |
+| **What is still undecided?** | The [open questions](plan/questions.md) |
+| **How do we work together?** | [How we work](docs/how-we-work.md). The rules for AI assistants are in [AGENTS.md](AGENTS.md) |
 | **Where did it start?** | [JJ_Scratchpad.md](JJ_Scratchpad.md), the owner's original ideas. They are background, not decisions |
-
-## How the work is divided
-
-| Level | What it is | Where |
-| --- | --- | --- |
-| **Step** | A large piece of the framework, such as step 5, the Explorer | [docs/plan.md](docs/plan.md) |
-| **Part** | A step can have several parts. Each has a spec, which says what is built and how we know that it works | `work/5.1-main-frame-and-admin/spec.md` |
-| **Ticket** | A small piece that is built and tested in one go | `work/5.1-main-frame-and-admin/tickets/12-the-common-look.md` |
-
-The numbers follow the plan: `5.1` is step 5, part 1.
-
-`docs/` describes **F1 itself** and is kept up to date. `work/` describes **the work of building it**.
 
 ## The code
 

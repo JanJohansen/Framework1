@@ -1,6 +1,6 @@
 # Small devices
 
-Research, 2026-12-23, for [investigation 7](../investigations.md): can an ESP32 use the protocol as planned, with JSON over WebSocket?
+Research, 2026-12-23, for [investigation 7](README.md): can an ESP32 use the protocol as planned, with JSON over WebSocket?
 
 **Yes, according to the documentation**, if a device never has to receive large messages. Nothing has been tried on a real device yet.
 
@@ -24,7 +24,7 @@ Research, 2026-12-23, for [investigation 7](../investigations.md): can an ESP32 
 
 ## Time and sleep
 
-- The device gets the real time [from a time server](https://docs.espressif.com/projects/esp-idf/en/v5.5/esp32/api-reference/system/system_time.html) on the network. Its internal timer continues through a restart, but not after a power loss, and it can drift during sleep. The [`age` of a value](../core-db.md#time-of-a-value) is therefore useful.
+- The device gets the real time [from a time server](https://docs.espressif.com/projects/esp-idf/en/v5.5/esp32/api-reference/system/system_time.html) on the network. Its internal timer continues through a restart, but not after a power loss, and it can drift during sleep. The [`age` of a value](../design/core-db.md#time-of-a-value) is therefore useful.
 - **In deep sleep, the Wi-Fi connection [is lost](https://docs.espressif.com/projects/esp-idf/en/v5.5/esp32/api-guides/low-power-mode/low-power-mode-wifi.html).** In light sleep it is kept. A sensor on a battery that wakes up every ten minutes is therefore disconnected nearly all the time, although nothing is wrong. With the current rule, its objects would be removed after five minutes unless they are persistent.
 
 ## What was not found

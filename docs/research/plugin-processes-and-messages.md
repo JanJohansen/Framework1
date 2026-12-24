@@ -1,6 +1,6 @@
 # Plugin processes and messages
 
-Result of a prototype, 2026-12-23, for [investigation 6](../investigations.md). There were three questions: what does a process for each plugin cost, how is a failed one noticed and restarted, and what do JSON messages over WebSocket cost?
+Result of a prototype, 2026-12-23, for [investigation 6](README.md). There were three questions: what does a process for each plugin cost, how is a failed one noticed and restarted, and what do JSON messages over WebSocket cost?
 
 **A process for each plugin is affordable, and JSON over WebSocket is fast enough.** Two things do not work by themselves and must be designed: noticing a plugin that hangs, and handling a client that reads too slowly. The code is on the branch `prototype/protocol`, in `prototypes/protocol`.
 

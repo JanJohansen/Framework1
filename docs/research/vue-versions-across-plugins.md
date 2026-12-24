@@ -1,6 +1,6 @@
 # Vue versions across plugins
 
-Research for [investigation 1](../investigations.md#1-vue-versions-across-plugins), done on 2026-12-23 from documentation and source code only. Nothing was run. Statements marked **Conclusion** are our own reasoning, not something a source says.
+Research for [investigation 1](README.md#1-vue-versions-across-plugins), done on 2026-12-23 from documentation and source code only. Nothing was run. Statements marked **Conclusion** are our own reasoning, not something a source says.
 
 "Page" means the page with the flow editor. "Copy" means one loaded instance of the Vue runtime; the same version loaded from two addresses is two copies.
 

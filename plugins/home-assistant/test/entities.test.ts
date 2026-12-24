@@ -1,8 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { portName } from "../src/plugin-server/entity-ports.ts";
 import type { FakeEntity } from "./fake-home-assistant.ts";
-import { deviceIdFor, runPlugin, withDeviceForEachEntity, type RunningPlugin } from "./running-plugin.ts";
-import { waitUntil } from "./wait-until.ts";
+import { runPlugin, withDeviceForEachEntity, type RunningPlugin } from "./running-plugin.ts";
 
 let running: RunningPlugin;
 afterEach(() => running.stop());
@@ -12,9 +11,6 @@ const changed = 1700000000;
 async function start(entities: Record<string, FakeEntity>, registry?: Record<string, unknown>[]) {
   running = await runPlugin(withDeviceForEachEntity({ entities, registry }));
 }
-
-/** The address of the device that an entity is on, when the test has given it one with `withDeviceForEachEntity`. */
-const deviceOf = (entityId: string) => `home-assistant/device/${deviceIdFor(entityId)}` as string;
 
 const moment = "2026-12-23T10:00:00.123456+01:00";
 const momentAsNumber = Date.UTC(2026, 11, 23, 9, 0, 0, 123);
@@ -173,77 +169,4 @@ test("the device has the room, and an entity that is not registered has no port"
   expect(device.definition?.outputs?.[portName("sensor.outside")]?.description).toBe("Temperature measured by the sensor");
   expect(Object.keys(device.outputs)).not.toContain(portName("sensor.unregistered"));
   expect(Object.keys(await running.browser.get({ owner: "home-assistant" })).sort()).toEqual(["home-assistant/device/outside-device"]);
-});
-
-test("the attributes are an on-demand output of the device, and are there only when asked for", async () => {
-  const attributes = { friendly_name: "Sun", elevation: 12, next: { dawn: "07:00", dusk: "16:00" }, sides: ["east"], empty: null };
-  await start({ "sun.sun": { state: "above_horizon", attributes, changed } });
-  const name = portName("sun.sun", "attributes");
-  const { outputs, definition } = await running.readPorts("sun.sun");
-  expect(outputs[name]).toEqual({ onDemand: true });
-  expect(definition?.outputs?.[name]).toMatchObject({ portType: "state", valueType: "json@1" });
-
-  const subscription = running.browser.subscribe(`${deviceOf("sun.sun")}:outputs.${name}.value` as string);
-  await subscription.ready;
-  // Nothing can have the value null in F1, so an attribute without a value is left out.
-  expect(subscription.data).toEqual({ friendly_name: "Sun", elevation: 12, next: { dawn: "07:00", dusk: "16:00" }, sides: ["east"] });
-
-  running.home.change("sun.sun", { attributes: { elevation: 13, next: { dusk: "16:01" } }, removedAttributes: ["sides"], updated: changed + 10 });
-  await waitUntil(() => (subscription.data as typeof attributes).elevation === 13);
-  expect(subscription.data).toEqual({ friendly_name: "Sun", elevation: 13, next: { dusk: "16:01" } });
-});
-
-test("the attributes stay right when the device has to be announced anew", async () => {
-  await start({ "sensor.outside": { state: "20", attributes: { unit_of_measurement: "°C", battery: 5 }, changed } });
-  const name = portName("sensor.outside", "attributes");
-  const subscription = running.browser.subscribe(`${deviceOf("sensor.outside")}:outputs.${name}.value` as string);
-  await subscription.ready;
-  running.home.change("sensor.outside", { attributes: { state_class: "measurement" }, removedAttributes: ["unit_of_measurement", "battery"], updated: changed + 10 });
-  await waitUntil(() => "state_class" in (subscription.data as object));
-  expect(subscription.data).toEqual({ state_class: "measurement" });
-});
-
-test("nobody can read a secret in the attributes", async () => {
-  const secret = "made-up-5f2a9c";
-  await start({
-    "camera.door": {
-      state: "idle",
-      attributes: { access_token: secret, entity_picture: `/api/camera_proxy/camera.door?token=${secret}`, brand: "Acme" },
-      changed,
-    },
-    "image.map": {
-      state: moment,
-      attributes: { access_token: secret, entity_picture: `/api/image_proxy/image.map?token=${secret}`, friendly_name: "Map" },
-      changed,
-    },
-    "sensor.other": {
-      state: "ok",
-      attributes: {
-        api_key: secret,
-        apiKey: secret,
-        Password: secret,
-        client_secret: secret,
-        picture: `https://example.com/a.jpg?size=2&authSig=${secret}`,
-        stream: `rtsp://admin:${secret}@10.0.0.7/live`,
-        nested: { deep: [{ token: secret, label: "kept" }, `http://example.com/?access_token=${secret}`, "kept too"] },
-        website: "https://example.com/page?size=2",
-      },
-      changed,
-    },
-  });
-  const attributesOf = async (entityId: string) => {
-    const subscription = running.browser.subscribe(`${deviceOf(entityId)}:outputs.${portName(entityId, "attributes")}.value` as string);
-    await subscription.ready;
-    return subscription.data;
-  };
-  expect(await attributesOf("camera.door")).toEqual({ brand: "Acme" });
-  expect(await attributesOf("image.map")).toEqual({ friendly_name: "Map" });
-  expect(await attributesOf("sensor.other")).toEqual({ nested: { deep: [{ label: "kept" }, "kept too"] }, website: "https://example.com/page?size=2" });
-
-  // Also not after a change, when Home Assistant has made a new token.
-  running.home.change("camera.door", { attributes: { access_token: `${secret}-2`, entity_picture: `/api/x?token=${secret}-2`, motion: true }, updated: changed + 10 });
-  const camera = running.browser.subscribe(`${deviceOf("camera.door")}:outputs.${portName("camera.door", "attributes")}.value` as string);
-  await camera.ready;
-  await waitUntil(() => "motion" in (camera.data as object));
-  expect(camera.data).toEqual({ brand: "Acme", motion: true });
 });

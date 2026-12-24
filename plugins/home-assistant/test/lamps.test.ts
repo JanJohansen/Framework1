@@ -18,10 +18,10 @@ async function start(madeUp: FakeHome) {
 
 const dimmable = { friendly_name: "Reading lamp", supported_color_modes: ["brightness"] };
 
-/** The names of the ports that a device has, without its attributes and error, which every device has. */
-const portsOf = (device: LiveObject) => Object.keys(device.definition?.outputs ?? {}).filter((name) => !name.endsWith("-attributes"));
+/** The names of the ports that a device has. Every device also has an error, which is one of them. */
+const portsOf = (device: LiveObject) => Object.keys(device.definition?.outputs ?? {});
 
-test("a lamp is ports of its device: its inputs, its values, and its attributes on demand", async () => {
+test("a lamp is ports of its device: its inputs and its values", async () => {
   await start({
     entities: {
       "light.reading_lamp": { state: "on", attributes: { ...dimmable, brightness: 128 }, changed: 1700000000.12, updated: 1700000002.5 },
@@ -43,7 +43,6 @@ test("a lamp is ports of its device: its inputs, its values, and its attributes 
     outputs: {
       [portName("light.reading_lamp", "on")]: { value: true, ts: 1700000000120 },
       [portName("light.reading_lamp", "brightness")]: { value: 50.2, ts: 1700000002500 },
-      [portName("light.reading_lamp", "attributes")]: { onDemand: true },
       error: { value: [] },
     },
   });
@@ -210,7 +209,7 @@ test("unavailable keeps the last value and is explained in error, until contact 
   const noContact = ["light-unplugged-on: Home Assistant has no contact with it"];
   const unplugged = await running.readPorts("light.unplugged");
   expect(unplugged.outputs.error?.value).toEqual(noContact);
-  expect(unplugged.outputs[portName("light.unplugged", "attributes")]).toEqual({ onDemand: true });
+  expect(unplugged.outputs[portName("light.unplugged", "attributes")]).toBeUndefined();
   expect(portsOf(unplugged)).toContain(portName("light.unplugged", "brightness"));
 
   home.change("light.reading_lamp", { state: "unavailable", removedAttributes: ["brightness", "supported_color_modes"], changed: 1700000010 });

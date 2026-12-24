@@ -66,7 +66,7 @@ export function createDevices(f1: Client): Devices {
     const next = snapshotOf(device, trouble);
     const previous = device.sent;
     if (!device.object || !previous || !Bun.deepEquals(previous.definition, next.definition)) {
-      device.object = announce(deviceId, next, previous);
+      device.object = announce(deviceId, next);
     } else {
       const changes = changesBetween(previous, next);
       if (Object.keys(changes).length > 0) device.object.patch(changes as Changes<[typeof deviceType], {}>);
@@ -140,11 +140,9 @@ export function createDevices(f1: Client): Devices {
     },
   };
 
-  /** The announcement of the device. The on-demand outputs get their values afterwards, so that those who look at them keep what they have. */
-  function announce(deviceId: string, next: Snapshot, previous: Snapshot | undefined): DeviceObject {
-    const outputs: Record<string, unknown> = {};
-    for (const [name, output] of Object.entries(next.outputs)) outputs[name] = isAttributesOutput(name) ? { onDemand: true } : output;
-    const object = f1.announce(`device/${deviceId}`, {
+  /** The announcement of the device, with its description, its ports and the value of each output. */
+  function announce(deviceId: string, next: Snapshot): DeviceObject {
+    return f1.announce(`device/${deviceId}`, {
       type: [deviceType],
       name: next.name,
       description: next.description,
@@ -152,14 +150,8 @@ export function createDevices(f1: Client): Devices {
       definition: next.definition,
       inputs: next.inputs,
       onInput: next.onInput,
-      outputs,
+      outputs: next.outputs,
     } as never) as DeviceObject;
-    for (const [name, output] of Object.entries(next.outputs)) {
-      if (!isAttributesOutput(name)) continue;
-      const before = previous?.outputs[name]?.value as PlainRecord | undefined;
-      object.patch({ outputs: { [name]: { value: replacingPatch(before ?? {}, output.value as PlainRecord), ts: output.ts } } } as never);
-    }
-    return object;
   }
 }
 
@@ -196,22 +188,16 @@ function changesBetween(previous: Snapshot, next: Snapshot): Changes {
   for (const name of new Set([...Object.keys(previous.outputs), ...Object.keys(next.outputs)])) {
     const after = next.outputs[name];
     if (after === undefined) outputs[name] = null;
-    else if (!Bun.deepEquals(previous.outputs[name], after)) outputs[name] = patchOf(name, previous.outputs[name], after);
+    else if (!Bun.deepEquals(previous.outputs[name], after)) outputs[name] = patchOf(after);
   }
   if (Object.keys(outputs).length > 0) changes.outputs = outputs as Changes["outputs"];
   if (!Bun.deepEquals(previous.inputs, next.inputs)) changes.inputs = next.inputs as Changes["inputs"];
   return changes;
 }
 
-/** An attribute is a record that is patched, so that a part the patch does not mention keeps its value. */
-function patchOf(name: string, before: Output | undefined, after: Output): PlainRecord {
-  if (isAttributesOutput(name)) return { value: replacingPatch((before?.value ?? {}) as PlainRecord, after.value as PlainRecord), ts: after.ts };
+/** The value of an output as it is patched: a value that is gone is `null`. */
+function patchOf(after: Output): PlainRecord {
   return { value: after.value ?? null, ...(after.ts !== undefined && { ts: after.ts }) };
-}
-
-/** The attributes of each entity are the output whose name ends in `-attributes`. */
-function isAttributesOutput(name: string): boolean {
-  return name.endsWith("-attributes");
 }
 
 /** What the device is, such as "Signify LCA001, software 1.122.2". `undefined` when Home Assistant knows none of it. */

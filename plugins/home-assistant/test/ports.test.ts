@@ -50,14 +50,12 @@ test("unavailable keeps the last value, and the error of the device names the po
   expect(device.data?.outputs.error?.value).toEqual(["sensor-outside: Home Assistant has no contact with it"]);
 });
 
-test("the attributes of an entity are an on-demand output of its device, named after the entity", async () => {
-  await startWith("21.5", { battery: 80 });
+test("attributes are not ports, so nothing in them reaches the Explorer, not even a secret", async () => {
+  await startWith("21.5", { battery: 80, access_token: "secret-token" });
   const device = await running.read("device/outside");
-  expect(device.outputs["sensor-outside-attributes"]).toEqual({ onDemand: true });
-  expect(device.definition?.outputs?.["sensor-outside-attributes"]).toMatchObject({ portType: "state", valueType: "json@1" });
-  const subscription = running.browser.subscribe("home-assistant/device/outside:outputs.sensor-outside-attributes.value");
-  await subscription.ready;
-  expect(subscription.data).toMatchObject({ battery: 80, unit_of_measurement: "°C" });
+  expect(Object.keys(device.outputs).filter((name) => name.includes("attributes"))).toEqual([]);
+  expect(Object.keys(device.definition?.outputs ?? {}).filter((name) => name.includes("attributes"))).toEqual([]);
+  expect(JSON.stringify(device)).not.toContain("secret-token");
 });
 
 test("the description of a port says what it measures, without its domain, device class or category", async () => {

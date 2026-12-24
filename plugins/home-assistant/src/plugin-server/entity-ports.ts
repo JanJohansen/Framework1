@@ -1,5 +1,4 @@
 import { colorLight, colorTemperatureLight, dimmableLight, type ValueTypeReference } from "@f1/sdk";
-import { visibleAttributes } from "./attributes.ts";
 import type { EntityState } from "./entity-states.ts";
 import { inputsOfLight, kindsOfLight, valuesOfLight, type CallService } from "./light.ts";
 import { domainOf } from "./registry.ts";
@@ -73,7 +72,7 @@ export function portName(entityId: string, part?: string): string {
   return part === undefined ? base : `${base}-${part}`;
 }
 
-/** The part of the ports that comes from the state and attributes, before anything is kept from earlier. */
+/** The part of the ports that comes from the state, before anything is kept from earlier. */
 interface Description {
   definition: PortsOfEntity["definition"];
   values: Record<string, unknown>;
@@ -83,7 +82,7 @@ interface Description {
 
 /**
  * `previous` is what was there before. When the entity is unavailable, Home Assistant may have left out what
- * it cannot reach, so the ports that were there stay, and only the attributes and the error change.
+ * it cannot reach, so the ports that were there stay, and only the error changes.
  */
 function show(entityId: string, known: KnownAboutEntity, callService: CallService, previous?: PortsOfEntity): PortsOfEntity {
   const { state, trouble } = known;
@@ -98,14 +97,12 @@ function show(entityId: string, known: KnownAboutEntity, callService: CallServic
   const problem = trouble ?? (isUnavailable ? noContact : described?.problem);
   const primary = isSwitchable(domainOf(entityId)) ? portName(entityId, "on") : portName(entityId);
 
-  const stateOutputs = kept ? kept.outputs : latestOutputs(entityId, described!.values, state, previous?.outputs);
-  const attributesName = portName(entityId, "attributes");
-  const attributes = sameOr(previous?.outputs[attributesName], { value: visibleAttributes(state.attributes), ts: state.updatedAt });
+  const outputs = kept ? kept.outputs : latestOutputs(entityId, described!.values, state, previous?.outputs);
   return {
     definition,
     inputs,
     onInput,
-    outputs: { ...stateOutputs, [attributesName]: attributes },
+    outputs,
     error: problem === undefined ? [] : [`${primary}: ${problem}`],
     reachable: !isUnavailable && trouble === undefined,
   };
@@ -160,7 +157,6 @@ function describe(entityId: string, known: KnownAboutEntity, callService: CallSe
       );
     }
   }
-  outputs[portName(entityId, "attributes")] = statePort("json@1", "Everything Home Assistant says about it, except secrets");
   return { definition: { inputs, outputs }, values, onInput, problem };
 }
 

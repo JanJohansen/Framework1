@@ -87,11 +87,8 @@ A date and time is accepted only with a time zone, since it could otherwise mean
 
 ## Attributes
 
-Each entity has one more output, on demand: `attributes`, named after the entity, such as `light-reading_lamp-attributes`. It is a `json@1`.
+Attributes are not shown. Home Assistant has many of them, most change often, and most are for its own screens. Only what F1 needs has a port, such as the brightness of a lamp. Since no attribute is an output, nothing in them can reach the Explorer, and that includes a token in the address of a camera's picture.
 
-- **It has everything Home Assistant says about the entity**, so nothing is hidden because the plugin does not know it. It is on demand, since it can change often and is seldom looked at.
-- **Secrets are removed from it.** Cameras and images have an access token there, and in the address of their picture, and everyone connected to F1 could otherwise read it. The plugin leaves out attributes whose name says that they are secret, and addresses that contain a token or a password, also inside lists and nested attributes.
-- **An attribute without a value is left out**, since nothing in F1 can have the value `null`.
 - **Brightness is converted** from Home Assistant's 0 to 255 into 0 to 100 %, with one decimal.
 - **Colour is RGB.** Home Assistant gives it for every lamp with a colour that is on, whichever mode the lamp uses.
 

@@ -97,7 +97,7 @@ test("only the sections that change something have controls; everything else is 
   const changing = "[aria-label='Inputs'], [aria-label='Calls'], [aria-label='Configuration'], [aria-label='User tags']";
   expect(await page.evaluate(`[...document.querySelectorAll("aside.right input, aside.right select, aside.right textarea")].filter((control) => !control.closest(${JSON.stringify(changing)})).length`)).toBe(0);
   // Links lead to other objects, Follow starts a value only to look at it, and Show in Architecture only changes the view, so none changes anything.
-  expect(await page.evaluate(`[...document.querySelectorAll("aside.right button")].filter((button) => !button.closest(".links, .follow, ${changing}") && !button.classList.contains("architecture-link")).length`)).toBe(0);
+  expect(await page.evaluate(`[...document.querySelectorAll("aside.right button")].filter((button) => !button.closest(".links, .ports, ${changing}") && !button.classList.contains("architecture-link")).length`)).toBe(0);
 });
 
 test("an offline object keeps its last values, dimmed, and says that they may be outdated", async () => {

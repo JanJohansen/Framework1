@@ -3,7 +3,7 @@ import { programsOf, type ClientFacts, type PluginFacts } from "../src/ui/progra
 
 /** A client that is connected, with nothing else, unless the test says otherwise. */
 function client(id: string, changes: Partial<ClientFacts> = {}): ClientFacts {
-  return { id, kind: "device", connections: 1, subscriptions: [], requests: [], ...changes };
+  return { id, type: "device", connections: 1, subscriptions: [], requests: [], ...changes };
 }
 
 function plugin(name: string, changes: Partial<PluginFacts> = {}): PluginFacts {
@@ -14,24 +14,24 @@ const none = () => 0;
 
 test("programs are grouped into plugins, browsers and devices, sorted by name", () => {
   const groups = programsOf(
-    [client("client/kitchen-tablet"), client("client/browser-2", { kind: "browser" }), client("client/hue", { kind: "plugin" }), client("client/bedroom", { kind: "browser" })],
+    [client("client/kitchen-tablet"), client("client/browser-2", { type: "browser" }), client("client/hue", { type: "plugin" }), client("client/bedroom", { type: "browser" })],
     [plugin("hue", { title: "Home Assistant" })],
     none,
     false,
   );
-  expect(groups.plugins.map(({ name, kind }) => [name, kind])).toEqual([["Home Assistant", "plugin"]]);
+  expect(groups.plugins.map(({ name, type }) => [name, type])).toEqual([["Home Assistant", "plugin"]]);
   expect(groups.browsers.map(({ name }) => name)).toEqual(["bedroom", "browser-2"]);
   expect(groups.devices.map(({ name }) => name)).toEqual(["kitchen-tablet"]);
 });
 
 test("a plugin with only UI has no card, even when F1 has a client for it", () => {
-  const groups = programsOf([client("client/ui-only", { kind: "plugin" })], [plugin("ui-only", { hasServer: false })], none, true);
+  const groups = programsOf([client("client/ui-only", { type: "plugin" })], [plugin("ui-only", { hasServer: false })], none, true);
   expect(groups.plugins).toEqual([]);
 });
 
 test("a plugin with a server that should run, and is not connected, is shown and marked with its errors", () => {
   const groups = programsOf(
-    [client("client/hue", { kind: "plugin", connections: 0 })],
+    [client("client/hue", { type: "plugin", connections: 0 })],
     [plugin("hue", { errors: ["The plugin did not connect"] })],
     none,
     false,
@@ -56,7 +56,7 @@ test("the programs that are not connected are hidden, and counted, until the swi
 
 test("a disabled plugin is shown only with those that are not connected", () => {
   const plugins = [plugin("hue", { disabled: true, hasServer: true })];
-  const clients = [client("client/hue", { kind: "plugin", connections: 0, disabled: true })];
+  const clients = [client("client/hue", { type: "plugin", connections: 0, disabled: true })];
   expect(programsOf(clients, plugins, none, false).plugins).toEqual([]);
   expect(programsOf(clients, plugins, none, true).plugins).toEqual([expect.objectContaining({ isDisabled: true, isConnected: false })]);
 });

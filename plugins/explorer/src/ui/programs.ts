@@ -10,14 +10,14 @@ const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "
  */
 
 /** What a client is, as F1 says it. */
-export type ProgramKind = "plugin" | "browser" | "device";
+export type ProgramType = "plugin" | "browser" | "device";
 
 /** What the page knows of one client, from its outputs and the subscriptions to them. */
 export interface ClientFacts {
   /** The ID of the client object, such as `client/kitchen`. */
   readonly id: string;
   /** Missing until F1 has said, which is only if the client has never connected since F1 started. */
-  readonly kind?: ProgramKind;
+  readonly type?: ProgramType;
   readonly connections?: number;
   readonly waiting?: boolean;
   readonly disabled?: boolean;
@@ -44,7 +44,7 @@ export interface Program {
   readonly id: string;
   /** The title of the plugin if it has one, and otherwise the name of the client. */
   readonly name: string;
-  readonly kind: ProgramKind;
+  readonly type: ProgramType;
   readonly isConnected: boolean;
   readonly isDisabled: boolean;
   /** A plugin with a plugin server that should run, is not disabled, and is not connected. It is marked with its errors. */
@@ -84,11 +84,11 @@ export function programsOf(
     if (client.waiting === true) continue;
     const name = nameOf(client.id);
     const plugin = pluginByName.get(name);
-    const kind = client.kind ?? "device";
+    const type = client.type ?? "device";
     // A plugin with only UI has no card, even if F1 has a client for it.
-    if (kind === "plugin" && (plugin === undefined || !plugin.hasServer)) continue;
+    if (type === "plugin" && (plugin === undefined || !plugin.hasServer)) continue;
     listedNames.add(name);
-    programs.push(programOf(client, plugin, kind, ownedCountOf(name)));
+    programs.push(programOf(client, plugin, type, ownedCountOf(name)));
   }
 
   // A plugin with a server that has never connected is still one that should run.
@@ -101,24 +101,24 @@ export function programsOf(
   const hiddenCount = programs.length - shown.length;
   const byName = (first: Program, second: Program) => compare(first.name, second.name) || compare(first.id, second.id);
   return {
-    plugins: shown.filter((program) => program.kind === "plugin").sort(byName),
-    browsers: shown.filter((program) => program.kind === "browser").sort(byName),
-    devices: shown.filter((program) => program.kind === "device").sort(byName),
+    plugins: shown.filter((program) => program.type === "plugin").sort(byName),
+    browsers: shown.filter((program) => program.type === "browser").sort(byName),
+    devices: shown.filter((program) => program.type === "device").sort(byName),
     hiddenCount,
   };
 }
 
 /** The card of one program. A disabled plugin is disabled whether its object or the client says so. */
-function programOf(client: ClientFacts, plugin: PluginFacts | undefined, kind: ProgramKind, ownedCount: number): Program {
+function programOf(client: ClientFacts, plugin: PluginFacts | undefined, type: ProgramType, ownedCount: number): Program {
   const isConnected = (client.connections ?? 0) > 0;
   const isDisabled = plugin?.disabled ?? client.disabled ?? false;
   return {
     id: client.id,
     name: plugin?.title ?? nameOf(client.id),
-    kind,
+    type,
     isConnected,
     isDisabled,
-    isMissing: kind === "plugin" && plugin?.hasServer === true && !isDisabled && !isConnected,
+    isMissing: type === "plugin" && plugin?.hasServer === true && !isDisabled && !isConnected,
     errors: plugin?.errors ?? [],
     ownedCount,
     subscriptions: isConnected ? client.subscriptions : [],

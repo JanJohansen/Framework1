@@ -90,7 +90,7 @@ test("each match has the basic information, and nothing else", async () => {
   expect(lamps.data).toEqual({});
   await lamps.ready;
   expect(lamps.data).toEqual({
-    "hue/reading": { id: "hue/reading", type: ["light@1"], name: "Reading lamp", tags: { room: ["living room"] }, owner: "hue", online: true },
+    "hue/reading": { id: "hue/reading", type: ["light@1"], name: "Reading lamp", description: "Beside the armchair", tags: { room: ["living room"] }, owner: "hue", online: true },
     "hue/nameless": { id: "hue/nameless", type: ["light@1"], owner: "hue", online: true },
   });
 });
@@ -110,8 +110,8 @@ test("an object appears, changes and disappears for the subscriber when it start
   await settle(hue, browser);
   expect(kitchen.data["hue/spot"]?.name).toBe("Spot");
 
-  // Nothing that a match contains.
-  lamp.patch({ outputs: { on: { value: true } }, description: "Above the table" });
+  // Nothing that a match contains: its outputs are not in a match.
+  lamp.patch({ outputs: { on: { value: true } } });
   await settle(hue, browser);
 
   lamp.patch({ tags: { room: ["hall"] } });

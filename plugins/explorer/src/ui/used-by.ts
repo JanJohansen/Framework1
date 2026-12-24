@@ -75,8 +75,8 @@ export interface ClientOutputs {
 function portOf(address: string, objectId: string): string | undefined {
   if (address === objectId) return "everything";
   if (!address.startsWith(`${objectId}:`)) return undefined;
-  const [kind, name] = address.slice(objectId.length + 1).split(".");
-  if (kind !== "outputs" && kind !== "inputs") return undefined;
-  const singular = kind === "outputs" ? "output" : "input";
-  return name === undefined ? `all ${kind}` : `${singular} ${name}`;
+  const [type, name] = address.slice(objectId.length + 1).split(".");
+  if (type !== "outputs" && type !== "inputs") return undefined;
+  const singular = type === "outputs" ? "output" : "input";
+  return name === undefined ? `all ${type}` : `${singular} ${name}`;
 }

@@ -118,7 +118,7 @@ function termsOf(object: LiveObject | undefined): Set<string> {
   return terms;
 }
 
-const summaryParts = ["id", "type", "name", "tags", "userTags", "owner", "online"] as const;
+const summaryParts = ["id", "type", "name", "description", "tags", "userTags", "owner", "online"] as const;
 
 /** Whether a patch of an object changes something that queries find it by or show. */
 export function concernsQueries(patch: PlainRecord | null): boolean {

@@ -91,6 +91,9 @@ const clickIn = (name: string, label: string) =>
   );
 
 const choose = (name: string) => page.click("main tbody button", name);
+/** Whether the output of a line in the panel has its Follow button in the place of its value. */
+const followOffered = (name: string) =>
+  `[...document.querySelectorAll("aside.right .ports > li")].some((port) => port.querySelector(".name")?.textContent.trim() === ${JSON.stringify(name)} && [...port.querySelectorAll("button")].some((button) => button.textContent.trim() === "Follow"))`;
 const panelText = (): Promise<string> => page.evaluate(`document.querySelector("aside.right")?.textContent.replace(/\\s+/g, " ").trim() ?? ""`);
 
 test("selecting an object starts nothing: the events and on-demand values wait for Follow", async () => {
@@ -98,7 +101,7 @@ test("selecting an object starts nothing: the events and on-demand values wait f
   await page.waitFor("aside.right h2", "Tide lamp");
   await page.waitFor("aside.right", "Follow");
   // The debug port has a button too, but its section is closed, so only the two outputs count here.
-  expect(await page.evaluate(`[...document.querySelectorAll("aside.right .follow button")].filter((button) => !button.closest("details.debug")).length`)).toBe(2);
+  expect(await page.evaluate(`[...document.querySelectorAll("aside.right .ports button")].filter((button) => !button.closest("details.debug") && button.textContent.trim() === "Follow").length`)).toBe(2);
   expect(trafficStarts).toBe(0);
   expect(pulseStarts).toBe(0);
 });
@@ -116,7 +119,7 @@ test("Follow starts an on-demand value, which shows as it changes, and Stop foll
   await page.waitFor("aside.right", "tick");
   await clickIn("Traffic", "Stop following");
   await until(() => trafficStops === 1, "the owner to stop traffic");
-  await page.waitFor("aside.right", "Follow to see the value");
+  await page.waitUntil("Follow is offered for Traffic again", followOffered("Traffic"));
 });
 
 test("Follow on an event lists its latest events, the newest first, with their times", async () => {
@@ -142,7 +145,7 @@ test("an event keeps only its latest 100 events", async () => {
 
 test("Stop following on an event ends it, and the next event is not listed", async () => {
   await clickIn("Pressed", "Stop following");
-  await page.waitFor("aside.right", "Follow to see its events");
+  await page.waitUntil("Follow is offered for Pressed again", followOffered("Pressed"));
   expect(await page.evaluate(`document.querySelectorAll("aside.right .events").length`)).toBe(0);
 });
 

@@ -2,7 +2,7 @@ import type { ObjectRow } from "./objects.ts";
 
 /**
  * The links of the selected object, worked out from the rows of all objects. A link is a type, an owner, or a tag value that is
- * the ID of another object, and it is followed from either side. The Explorer makes no difference between kinds of objects, so
+ * the ID of another object, and it is followed from either side. The Explorer makes no difference between types of objects, so
  * a tag that holds the ID of a device works in the same way as any other.
  */
 

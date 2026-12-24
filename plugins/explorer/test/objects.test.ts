@@ -9,7 +9,11 @@ const listed = (...objects: [string, ListedObject][]) => listOf(Object.fromEntri
 
 test("each object is listed with its name, ID, types and owner, and nothing else", () => {
   const rows = listed(object("hue/reading", { name: "Reading lamp", type: ["light@1", "lamp@1"], tags: { room: ["living room"] } }));
-  expect(rows).toEqual([{ id: "hue/reading", name: "Reading lamp", types: ["light@1", "lamp@1"], owner: "hue", ownerId: "hue", online: true, tags: { room: ["living room"] }, userTags: {} }]);
+  expect(rows).toEqual([{ id: "hue/reading", name: "Reading lamp", description: "", types: ["light@1", "lamp@1"], owner: "hue", ownerId: "hue", online: true, tags: { room: ["living room"] }, userTags: {} }]);
+});
+
+test("an object's description comes with its row, for the hover over its name", () => {
+  expect(listed(object("hue/reading", { name: "Reading lamp", description: "Signify LCA001" }))[0]!.description).toBe("Signify LCA001");
 });
 
 test("an object without a name shows its ID", () => {

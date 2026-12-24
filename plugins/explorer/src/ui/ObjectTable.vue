@@ -18,7 +18,7 @@ const emit = defineEmits<{ select: [id: string] }>();
       <tbody>
         <tr v-for="row in rows" :key="row.id" class="row" :class="{ offline: !row.online, selected: row.id === selected }" @click="emit('select', row.id)">
           <td class="name">
-            <button type="button" class="quiet choose" :aria-current="row.id === selected ? 'true' : undefined" @click="emit('select', row.id)">{{ row.name }}</button>
+            <button type="button" class="quiet choose" :title="row.description || undefined" :aria-current="row.id === selected ? 'true' : undefined" @click="emit('select', row.id)">{{ row.name }}</button>
             <span v-if="!row.online" class="mark" :title="`${row.name} is offline`">offline</span>
           </td>
           <td class="id">{{ row.id }}</td>

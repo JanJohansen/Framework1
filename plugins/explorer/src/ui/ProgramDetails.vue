@@ -19,7 +19,7 @@ const timeOf = (ts: number) => new Date(ts).toLocaleTimeString();
       <code>{{ program.id }}</code>
     </header>
     <p>
-      <span class="label">Type</span> {{ program.kind }}
+      <span class="label">Type</span> {{ program.type }}
       <span class="label">Status</span>
       {{ program.isMissing ? "should be running, but is not" : program.isDisabled ? "disabled" : program.isConnected ? "connected" : "not connected" }}
     </p>

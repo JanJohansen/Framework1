@@ -60,7 +60,7 @@ function rowOf(name: string, field: ConfigDefinition, given: unknown): ConfigRow
   };
 }
 
-/** The control that fits the value type: a choice when the type has choices, otherwise by the kind of value. */
+/** The control that fits the value type: a choice when the type has choices, otherwise by the type of value. */
 function controlOf(typeName: string | undefined, hasChoices: boolean): ConfigControl {
   if (hasChoices) return "choice";
   if (typeName === "boolean@1") return "checkbox";

@@ -3,7 +3,7 @@ import { light, switchable, type Client, type Subscription } from "@f1/sdk";
 import type { Page } from "./browser.ts";
 import { startTestHome, type TestHome } from "./home.ts";
 
-// A client that subscribes to an object uses it, and the Explorer shows that under "Used by" in the panel of the object. The
+// A client that subscribes to an object is one of its subscribers, and the Explorer lists them under "Subscribers" in the panel of the object. The
 // page marks its own client as "This browser", and lists no parts for it, since its panel subscribes to the whole object too.
 // What a client asks for is not listed here.
 let home: TestHome;

@@ -142,12 +142,12 @@ function indexOf(rows: readonly ObjectRow[]): Index {
   return index;
 }
 
-/** The names of the tags, of one kind, that are worth a group, sorted by name. */
+/** The names of the tags, of one type, that are worth a group, sorted by name. */
 function groupedNamesOf(rows: readonly ObjectRow[], tagsOf: (row: ObjectRow) => Record<string, string[]>): string[] {
   return [...tagStatistics(rows, tagsOf)].filter(([, { values, holders }]) => isGrouped(values.size, holders)).map(([name]) => name).sort(compare);
 }
 
-/** For each tag of one kind: its values, and how many objects have it. */
+/** For each tag of one type: its values, and how many objects have it. */
 function tagStatistics(rows: readonly ObjectRow[], tagsOf: (row: ObjectRow) => Record<string, string[]>): Map<string, { values: Set<string>; holders: number }> {
   const statistics = new Map<string, { values: Set<string>; holders: number }>();
   for (const row of rows) {

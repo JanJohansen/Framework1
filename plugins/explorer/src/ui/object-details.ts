@@ -1,12 +1,12 @@
 import type { Described, LiveObject, Subscription } from "@f1/sdk";
 
 /** Which part of the object a line is from. */
-export type PortKind = "output" | "input" | "call";
+export type PortType = "output" | "input" | "call";
 
 /** One output, input or call, as the panel of the selected object shows it. */
 export interface PortLine {
   readonly name: string;
-  readonly kind: PortKind;
+  readonly type: PortType;
   readonly description?: string;
   /** Whether the object has it right now. One that only its types describe is shown dimmed. An event is there when it is described. */
   readonly isPresent: boolean;
@@ -142,22 +142,22 @@ interface PresentPort {
   readonly onDemand?: boolean;
 }
 
-function linesOf(kind: PortKind, described: Record<string, DescribedPort> | undefined, present: Record<string, PresentPort>): PortLine[] {
+function linesOf(type: PortType, described: Record<string, DescribedPort> | undefined, present: Record<string, PresentPort>): PortLine[] {
   const names = [...new Set([...Object.keys(described ?? {}), ...Object.keys(present)])].sort(compare);
   return names.map((name): PortLine => {
     const definition = described?.[name];
     const state = present[name];
-    const isEvent = kind === "output" && definition?.portType === "event";
+    const isEvent = type === "output" && definition?.portType === "event";
     return {
       name,
-      kind,
+      type,
       description: definition?.description,
       isPresent: state !== undefined || isEvent,
       value: state?.value === undefined ? undefined : textOf(state.value),
       unit: unitOf(definition?.valueType),
       time: state?.ts,
       isEvent,
-      isFollowable: kind === "output" && (isEvent || state?.onDemand === true),
+      isFollowable: type === "output" && (isEvent || state?.onDemand === true),
     };
   });
 }

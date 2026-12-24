@@ -155,7 +155,7 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
     <template v-else>
       <header>
         <div class="title">
-          <h2>{{ live.name ?? live.id }}</h2>
+          <h2 :title="live.description || undefined">{{ live.name ?? live.id }}</h2>
           <button type="button" class="quiet architecture-link" title="Show in Architecture" aria-label="Show in Architecture" @click="emit('showInArchitecture', live.id)">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1" /><rect x="15" y="3" width="6" height="6" rx="1" /><rect x="9" y="15" width="6" height="6" rx="1" /><path d="M6 9v3h12V9M12 12v3" /></svg>
           </button>
@@ -230,7 +230,7 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
       </details>
       <details v-if="ports.debug.length > 0" class="more debug" @toggle="debugToggled">
         <summary>Debug</summary>
-        <PortList :ports="ports.debug" :dimmed="!live.online" :followed="followed" show-kind @follow="follow" @stop="stop" />
+        <PortList :ports="ports.debug" :dimmed="!live.online" :followed="followed" show-type @follow="follow" @stop="stop" />
       </details>
     </template>
   </article>

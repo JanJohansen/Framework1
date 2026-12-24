@@ -15,7 +15,7 @@ function timeOf(time: number): string {
 
 <template>
   <section class="line-details">
-    <p v-if="line.kind === 'values'">{{ ownerName }} sends these values to {{ userName }}, which subscribes to them.</p>
+    <p v-if="line.type === 'values'">{{ ownerName }} sends these values to {{ userName }}, which subscribes to them.</p>
     <p v-else>{{ userName }} asks {{ ownerName }} for these, and has used them.</p>
     <ul>
       <li v-for="part in line.parts" :key="`${part.objectId} ${part.port}`">

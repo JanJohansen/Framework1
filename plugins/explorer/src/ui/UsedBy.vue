@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * "Used by" in the panel of the selected object: each client that subscribes to the object, and for the other clients the parts of it that
+ * "Subscribers" in the panel of the selected object: each client that subscribes to the object, and for the other clients the parts of it that
  * they subscribe to. The client of this browser is marked, and no parts are listed for it, since this panel is one of its subscriptions and
  * it subscribes to all of the object. It follows what each client says of itself, which F1 computes only while it is followed, so it ends
  * when the panel is closed. Nothing here can be changed.
@@ -19,11 +19,11 @@ const users = computed(() => usersOf(id, activityByClient(clients.data), `client
 </script>
 
 <template>
-  <section aria-label="Used by" class="used-by">
-    <h3>Used by</h3>
+  <section aria-label="Subscribers" class="used-by">
+    <h3>Subscribers</h3>
     <div class="indented">
       <p v-if="!isLoaded" class="none">Loading …</p>
-      <p v-else-if="users.length === 0" class="none">Nobody uses it right now</p>
+      <p v-else-if="users.length === 0" class="none">Nobody subscribes to it right now</p>
       <ul v-else>
         <li v-for="user in users" :key="user.clientId">
           <span class="name">{{ nameOf(user.clientId) }}</span>

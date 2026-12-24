@@ -35,7 +35,7 @@ test("the outputs are listed with what the object says of them, and what is desc
   expect(outputs.find(({ name }) => name === "on")).toMatchObject({ description: "Whether it is on", value: "true", time: 1700000000000 });
   expect(outputs.find(({ name }) => name === "brightness")).toEqual({
     name: "brightness",
-    kind: "output",
+    type: "output",
     description: "How bright it is",
     isPresent: false,
     unit: "%",
@@ -53,14 +53,14 @@ test("a unit comes from the value type, and a value without one has none", () =>
 test("inputs show what was last asked for, and calls are only listed, since nothing can be changed", () => {
   const { inputs, calls } = portsOf(described, object);
   expect(inputs).toEqual([
-    { name: "on", kind: "input", description: "Turns it on or off", isPresent: true, value: "false", time: 1700000001000, isFollowable: false, isEvent: false },
+    { name: "on", type: "input", description: "Turns it on or off", isPresent: true, value: "false", time: 1700000001000, isFollowable: false, isEvent: false },
   ]);
-  expect(calls).toEqual([{ name: "blink", kind: "call", description: "Blinks once", isPresent: false, isFollowable: false, isEvent: false }]);
+  expect(calls).toEqual([{ name: "blink", type: "call", description: "Blinks once", isPresent: false, isFollowable: false, isEvent: false }]);
 });
 
 test("with no type and nothing described, the object still shows what it has", () => {
   const { outputs } = portsOf(undefined, { outputs: { reading: { value: 3 } }, inputs: undefined, calls: undefined } as unknown as LiveObject);
-  expect(outputs).toEqual([{ name: "reading", kind: "output", isPresent: true, value: "3", isFollowable: false, isEvent: false }]);
+  expect(outputs).toEqual([{ name: "reading", type: "output", isPresent: true, value: "3", isFollowable: false, isEvent: false }]);
 });
 
 test("an event is there when it is described, has no value, and can be followed", () => {
@@ -69,7 +69,7 @@ test("an event is there when it is described, has no value, and can be followed"
   } as unknown as Described;
   const { outputs } = portsOf(withEvent, { outputs: {} } as unknown as LiveObject);
   expect(outputs).toEqual([
-    { name: "pressed", kind: "output", description: "A press", isPresent: true, isFollowable: true, isEvent: true },
+    { name: "pressed", type: "output", description: "A press", isPresent: true, isFollowable: true, isEvent: true },
   ]);
 });
 
@@ -82,7 +82,7 @@ test("an on-demand value is followable only when the object has it, and an input
   ]);
 });
 
-test("a debug port begins with an underscore, and is kept apart from the other ports of any kind", () => {
+test("a debug port begins with an underscore, and is kept apart from the other ports of any type", () => {
   expect(isDebugName("_traffic")).toBe(true);
   expect(isDebugName("traffic")).toBe(false);
   const live = { outputs: { _traffic: { value: 2, ts: 1 } }, inputs: { _step: { value: 3 } }, calls: { _reset: {} } } as unknown as LiveObject;
@@ -90,7 +90,7 @@ test("a debug port begins with an underscore, and is kept apart from the other p
   expect(ports.outputs).toEqual([]);
   expect(ports.inputs).toEqual([]);
   expect(ports.calls).toEqual([]);
-  expect(ports.debug.map(({ name, kind }) => [name, kind])).toEqual([
+  expect(ports.debug.map(({ name, type }) => [name, type])).toEqual([
     ["_traffic", "output"],
     ["_step", "input"],
     ["_reset", "call"],
@@ -118,7 +118,7 @@ test("the errors of the object are its error output, as text", () => {
 });
 
 test("the main outputs are the ones the object has now, and the rest are kept apart: attributes to follow, what is not there, and the error", () => {
-  const line = (name: string, extra: Record<string, unknown> = {}) => ({ name, kind: "output" as const, isPresent: true, isFollowable: false, isEvent: false, ...extra });
+  const line = (name: string, extra: Record<string, unknown> = {}) => ({ name, type: "output" as const, isPresent: true, isFollowable: false, isEvent: false, ...extra });
   const { primary, more } = outputGroupsOf([
     line("light-reading_lamp-on", { value: "true" }),
     line("error", { value: "" }),

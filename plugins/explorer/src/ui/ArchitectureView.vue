@@ -48,7 +48,7 @@ onUnmounted(() => clearInterval(ticker));
 
 const boxes = computed(() => [...layout.boxes.values()]);
 /** The lines that are drawn: values always, and the asks only when the switch shows them. */
-const drawnLines = computed(() => lines.filter((line) => line.kind === "values" || showsRequests));
+const drawnLines = computed(() => lines.filter((line) => line.type === "values" || showsRequests));
 const columnWords = { owners: "owns objects", users: "uses objects", both: "owns and uses objects" } as const;
 
 /** The name of a program in the drawing. Lines always end at programs in the drawing, so the name is there. */
@@ -61,7 +61,7 @@ function pointsOf(line: ArchitectureLine): string {
 /** What a line says, for a screen reader: what goes from where to where, and how many objects are behind it. */
 function labelOf(line: ArchitectureLine): string {
   const objects = `${line.objectIds.length} ${line.objectIds.length === 1 ? "object" : "objects"}`;
-  return line.kind === "values"
+  return line.type === "values"
     ? `Values from ${nameOf(line.ownerId)} to ${nameOf(line.userId)}, ${objects}`
     : `Requests from ${nameOf(line.userId)} to ${nameOf(line.ownerId)}, ${objects}`;
 }
@@ -103,7 +103,7 @@ function portLabelOf(line: ArchitectureLine): { x: number; y: number; text: stri
           v-for="line in drawnLines"
           :key="line.id"
           class="line"
-          :class="[line.kind, { selected: selected === line.id, lit: isLitNow(line, now), related: carriedIds.has(line.id), dimmed: selectedObjectId !== undefined && !carriedIds.has(line.id) }]"
+          :class="[line.type, { selected: selected === line.id, lit: isLitNow(line, now), related: carriedIds.has(line.id), dimmed: selectedObjectId !== undefined && !carriedIds.has(line.id) }]"
         >
           <polyline :points="pointsOf(line)" fill="none" :stroke-width="lineWidthOf(line)" />
           <template v-if="carriedIds.has(line.id)">

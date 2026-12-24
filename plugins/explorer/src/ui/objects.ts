@@ -11,6 +11,8 @@ export interface ObjectRow {
   id: string;
   /** The name, or the ID for an object that has none. */
   name: string;
+  /** What the object is, which the table shows when its name is pointed at. Empty when the object has none. */
+  description: string;
   types: string[];
   /** The title of the plugin that owns the object, or else the owner itself, such as a browser. */
   owner: string;
@@ -31,6 +33,6 @@ const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "
 export function listOf(objects: Record<string, ListedObject>): ObjectRow[] {
   const ownerTitle = (owner: string) => objects[`plugin/${owner}`]?.name ?? owner;
   return Object.values(objects)
-    .map(({ id, name, type, owner, online, tags, userTags }): ObjectRow => ({ id, name: name ?? id, types: type, owner: ownerTitle(owner), ownerId: owner, online, tags: tags ?? {}, userTags: userTags ?? {} }))
+    .map(({ id, name, description, type, owner, online, tags, userTags }): ObjectRow => ({ id, name: name ?? id, description: description ?? "", types: type, owner: ownerTitle(owner), ownerId: owner, online, tags: tags ?? {}, userTags: userTags ?? {} }))
     .sort((first, second) => compare(first.name, second.name) || compare(first.id, second.id));
 }

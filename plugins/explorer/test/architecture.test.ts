@@ -8,7 +8,7 @@ function program(id: string, facts: Partial<Program> = {}): Program {
   return {
     id,
     name: id.replace("client/", ""),
-    kind: "device",
+    type: "device",
     isConnected: true,
     isDisabled: false,
     isMissing: false,
@@ -39,11 +39,11 @@ test("an owner is on the left, a program that owns and uses is in the middle, an
 
 test("the lines are exactly those that follow from subscriptions and requests, with the objects and ports behind them", () => {
   const { lines } = architectureOf(smallHome(), ownerOf, false, 0);
-  expect(lines.map(({ id, kind, objectIds }) => ({ id, kind, objectIds }))).toEqual([
-    { id: "asks:client/hue>client/hall", kind: "asks", objectIds: ["hue/lamp"] },
-    { id: "values:client/hall>client/kitchen", kind: "values", objectIds: ["hall/switch"] },
-    { id: "values:client/hue>client/hall", kind: "values", objectIds: ["hue/lamp"] },
-    { id: "values:client/hue>client/kitchen", kind: "values", objectIds: ["hue/lamp"] },
+  expect(lines.map(({ id, type, objectIds }) => ({ id, type, objectIds }))).toEqual([
+    { id: "asks:client/hue>client/hall", type: "asks", objectIds: ["hue/lamp"] },
+    { id: "values:client/hall>client/kitchen", type: "values", objectIds: ["hall/switch"] },
+    { id: "values:client/hue>client/hall", type: "values", objectIds: ["hue/lamp"] },
+    { id: "values:client/hue>client/kitchen", type: "values", objectIds: ["hue/lamp"] },
   ]);
   expect(lines.find(({ id }) => id === "values:client/hue>client/kitchen")?.parts).toEqual([{ objectId: "hue/lamp", port: "everything" }]);
   expect(lines.find(({ id }) => id === "asks:client/hue>client/hall")?.parts).toEqual([{ objectId: "hue/lamp", port: "input on", lastUsedAt: 1 }]);

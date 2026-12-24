@@ -38,7 +38,7 @@ export interface LiveObject {
 }
 
 /** What a query shows of each object that matches. */
-export type ObjectSummary = Pick<LiveObject, "id" | "type" | "name" | "tags" | "userTags" | "owner" | "online">;
+export type ObjectSummary = Pick<LiveObject, "id" | "type" | "name" | "description" | "tags" | "userTags" | "owner" | "online">;
 
 export type Removable<Value> = { [Key in keyof Value]?: Value[Key] | null };
 

@@ -1,7 +1,7 @@
 import { computed, shallowRef, watch, onScopeDispose, type Ref, type ComputedRef } from "vue";
 import { useF1 } from "@f1/sdk/vue";
 import type { Subscription } from "@f1/sdk";
-import { programsOf, type ClientFacts, type PluginFacts, type ProgramGroups, type ProgramKind } from "./programs.ts";
+import { programsOf, type ClientFacts, type PluginFacts, type ProgramGroups, type ProgramType } from "./programs.ts";
 import { sampleOf, withSample, type TrafficRates, type TrafficSample } from "./traffic.ts";
 import type { RequestedPart } from "./used-by.ts";
 
@@ -104,7 +104,7 @@ function clientFactsOf(match: ClientMatch): ClientFacts {
   const rates = outputs._traffic?.value;
   return {
     id: match.id,
-    kind: kindOf(outputs.kind?.value),
+    type: typeOf(outputs.kind?.value),
     connections: typeof outputs.connections?.value === "number" ? outputs.connections.value : undefined,
     waiting: outputs.waiting?.value === true,
     disabled: outputs.disabled?.value === true,
@@ -126,7 +126,7 @@ function pluginFactsOf(match: PluginMatch): PluginFacts {
   };
 }
 
-function kindOf(value: unknown): ProgramKind | undefined {
+function typeOf(value: unknown): ProgramType | undefined {
   return value === "plugin" || value === "browser" || value === "device" ? value : undefined;
 }
 

@@ -1,5 +1,5 @@
 import { insideOf, type InsideOfProgram, type ObjectFacts } from "./inside.ts";
-import type { Program, ProgramKind } from "./programs.ts";
+import type { Program, ProgramType } from "./programs.ts";
 
 const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
@@ -15,7 +15,7 @@ const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "
 export const frameworkOwnerId = "f1";
 
 /** Values go from the owner to the user, in blue. Asks go from the user to the owner, in green. */
-export type LineKind = "values" | "asks";
+export type LineType = "values" | "asks";
 
 /** The column of a program: it only owns, it owns and uses, or it only uses. */
 export type Column = "owners" | "both" | "users";
@@ -25,7 +25,7 @@ export interface ArchitectureNode {
   /** The ID of the client object, such as `client/kitchen`, or `f1` for F1 itself. */
   readonly id: string;
   readonly name: string;
-  readonly kind?: ProgramKind;
+  readonly type?: ProgramType;
   readonly isMissing: boolean;
   readonly ownedCount: number;
   readonly column: Column;
@@ -43,11 +43,11 @@ export interface LinePart {
   readonly lastUsedAt?: number;
 }
 
-/** A line from one owner to one user, with the objects behind it. Its ID is the kind, the owner and the user. */
+/** A line from one owner to one user, with the objects behind it. Its ID is the type, the owner and the user. */
 export interface ArchitectureLine {
   /** Such as `values:client/hue>client/kitchen`. It is also the part of the web address that the selection uses. */
   readonly id: string;
-  readonly kind: LineKind;
+  readonly type: LineType;
   readonly ownerId: string;
   readonly userId: string;
   /** The objects behind the line, each once, sorted. */
@@ -70,7 +70,7 @@ export function isLitNow(line: ArchitectureLine, now: number): boolean {
 interface NodeFacts {
   readonly id: string;
   readonly name: string;
-  readonly kind?: ProgramKind;
+  readonly type?: ProgramType;
   readonly isMissing: boolean;
   readonly ownedCount: number;
   readonly ownerName: string;
@@ -104,18 +104,18 @@ function objectIdOf(address: string): string {
 function portOf(address: string): string {
   const colon = address.indexOf(":");
   if (colon < 0) return "everything";
-  const [kind, name] = address.slice(colon + 1).split(".");
+  const [type, name] = address.slice(colon + 1).split(".");
   const singular: Record<string, string> = { outputs: "output", inputs: "input", calls: "call" };
-  if (kind === undefined || singular[kind] === undefined) return address.slice(colon + 1);
-  return name === undefined ? `all ${kind}` : `${singular[kind]} ${name}`;
+  if (type === undefined || singular[type] === undefined) return address.slice(colon + 1);
+  return name === undefined ? `all ${type}` : `${singular[type]} ${name}`;
 }
 
 /** Whether an address of a request is an input or a call, which are what a program can ask for. */
 function isAsk(address: string): boolean {
   const colon = address.indexOf(":");
   if (colon < 0) return false;
-  const [kind, name] = address.slice(colon + 1).split(".");
-  return name !== undefined && (kind === "inputs" || kind === "calls");
+  const [type, name] = address.slice(colon + 1).split(".");
+  return name !== undefined && (type === "inputs" || type === "calls");
 }
 
 /**
@@ -134,11 +134,11 @@ export function architectureOf(
 ): ArchitectureResult {
   const shownIds = new Set(programs.map(({ id }) => id));
   if (showsF1) shownIds.add(frameworkOwnerId);
-  const groups = new Map<string, { kind: LineKind; ownerId: string; userId: string; parts: Map<string, LinePart> }>();
+  const groups = new Map<string, { type: LineType; ownerId: string; userId: string; parts: Map<string, LinePart> }>();
   /** Adds one part to its line. A part asked for again keeps its latest time. */
-  const add = (kind: LineKind, ownerId: string, userId: string, address: string, ts?: number) => {
-    const key = `${kind}:${ownerId}>${userId}`;
-    const group = groups.get(key) ?? { kind, ownerId, userId, parts: new Map<string, LinePart>() };
+  const add = (type: LineType, ownerId: string, userId: string, address: string, ts?: number) => {
+    const key = `${type}:${ownerId}>${userId}`;
+    const group = groups.get(key) ?? { type, ownerId, userId, parts: new Map<string, LinePart>() };
     const objectId = objectIdOf(address);
     const port = portOf(address);
     const partKey = `${objectId} ${port}`;
@@ -164,12 +164,12 @@ export function architectureOf(
   }
 
   const lines: ArchitectureLine[] = [...groups.values()]
-    .map(({ kind, ownerId, userId, parts }) => {
+    .map(({ type, ownerId, userId, parts }) => {
       const sortedParts = [...parts.values()].sort((first, second) => compare(first.objectId, second.objectId) || compare(first.port, second.port));
       const times = sortedParts.map(({ lastUsedAt }) => lastUsedAt).filter((time): time is number => time !== undefined);
       return {
-        id: `${kind}:${ownerId}>${userId}`,
-        kind,
+        id: `${type}:${ownerId}>${userId}`,
+        type,
         ownerId,
         userId,
         objectIds: [...new Set(sortedParts.map(({ objectId }) => objectId))],
@@ -185,7 +185,7 @@ export function architectureOf(
   // The objects that each owner has in use now, from its values lines. What is inside a program is worked out from these.
   const usedByOwner = new Map<string, Set<string>>();
   for (const line of lines) {
-    if (line.kind !== "values") continue;
+    if (line.type !== "values") continue;
     const used = usedByOwner.get(line.ownerId) ?? new Set<string>();
     for (const objectId of line.objectIds) used.add(objectId);
     usedByOwner.set(line.ownerId, used);
@@ -197,7 +197,7 @@ export function architectureOf(
     return {
       id: facts.id,
       name: facts.name,
-      kind: facts.kind,
+      type: facts.type,
       isMissing: facts.isMissing,
       ownedCount: facts.ownedCount,
       column,
@@ -209,12 +209,12 @@ export function architectureOf(
     ...programs.map((program) => ({
       id: program.id,
       name: program.name,
-      kind: program.kind,
+      type: program.type,
       isMissing: program.isMissing,
       ownedCount: program.ownedCount,
       ownerName: ownerNameOf(program),
     })),
-    ...(showsF1 ? [{ id: frameworkOwnerId, name: "F1 itself", kind: undefined, isMissing: false, ownedCount: f1OwnedCount, ownerName: frameworkOwnerId }] : []),
+    ...(showsF1 ? [{ id: frameworkOwnerId, name: "F1 itself", type: undefined, isMissing: false, ownedCount: f1OwnedCount, ownerName: frameworkOwnerId }] : []),
   ];
   const all = facts.map(nodeOf).sort((first, second) => compare(first.name, second.name));
   return {

@@ -18,6 +18,8 @@ beforeAll(async () => {
   kitchen = await home.connectAdministrator("kitchen-tablet");
   watching = kitchen.subscribe("test-administrator/desk");
   await watching.ready;
+  // The browser asks for the lamp before the view is opened, so that the green line is there from the start.
+  await kitchen.patch("test-administrator/desk", { inputs: { on: { value: true } } });
   page = await home.openAsAdministrator();
   await page.click("nav a", "Explorer");
   await page.waitFor("main tbody", "Desk lamp");
@@ -61,4 +63,29 @@ test("a program can be selected with the keyboard, and shows in the right panel"
   );
   await page.waitFor("aside.right h2", "kitchen-tablet");
   expect(await page.evaluate(`decodeURIComponent(location.hash)`)).toBe("#/explorer/architecture:client/kitchen-tablet");
+});
+
+test("what was asked for before the view was opened is drawn as a green line, and selecting it shows the input and when it was asked", async () => {
+  await page.click(".parts button", "Programs");
+  await page.click(".parts button", "Architecture");
+  await page.waitFor("main svg", "test-administrator");
+  await clickLabelled("Requests from kitchen-tablet to test-administrator");
+  await page.waitFor("aside.right", "input on");
+  await page.waitFor("aside.right", "last asked at");
+  expect(await page.evaluate(`decodeURIComponent(location.hash)`)).toBe(
+    "#/explorer/architecture:asks:client/test-administrator>client/kitchen-tablet",
+  );
+});
+
+test("a switch hides the green lines, and shows them again", async () => {
+  await page.click("label", "Show requests");
+  await page.waitUntil("no green line", `document.querySelectorAll("main svg .line.asks").length === 0`);
+  await page.click("label", "Show requests");
+  await page.waitUntil("a green line again", `document.querySelectorAll("main svg .line.asks").length > 0`);
+});
+
+test("a line that has just been asked for is lit, and turns back to normal after a moment", async () => {
+  await kitchen.patch("test-administrator/desk", { inputs: { on: { value: false } } });
+  await page.waitUntil("a lit green line", `document.querySelectorAll("main svg .line.asks.lit").length > 0`);
+  await page.waitUntil("no lit line after a moment", `document.querySelectorAll("main svg .line.asks.lit").length === 0`);
 });

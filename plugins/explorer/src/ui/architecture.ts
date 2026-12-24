@@ -34,6 +34,8 @@ export interface ArchitectureNode {
 export interface LinePart {
   readonly objectId: string;
   readonly port: string;
+  /** For an ask, when the user last asked for it, in milliseconds since 1970 in UTC. Values have none. */
+  readonly lastUsedAt?: number;
 }
 
 /** A line from one owner to one user, with the objects behind it. Its ID is the kind, the owner and the user. */
@@ -47,6 +49,16 @@ export interface ArchitectureLine {
   readonly objectIds: readonly string[];
   /** The ports of the objects, sorted by object and then port. */
   readonly parts: readonly LinePart[];
+  /** For an ask, the latest time of any of its parts. A line that has just been asked for is lit. */
+  readonly lastAskedAt?: number;
+}
+
+/** How long after an ask its green line stays lit, in milliseconds. */
+export const litWindowMs = 3000;
+
+/** Whether an ask line has been used so recently that it is lit, which shows that something has just been asked for. */
+export function isLitNow(line: ArchitectureLine, now: number): boolean {
+  return line.lastAskedAt !== undefined && now - line.lastAskedAt < litWindowMs;
 }
 
 export interface ArchitectureResult {
@@ -104,12 +116,16 @@ export function architectureOf(
   const shownIds = new Set(programs.map(({ id }) => id));
   if (showsF1) shownIds.add(frameworkOwnerId);
   const groups = new Map<string, { kind: LineKind; ownerId: string; userId: string; parts: Map<string, LinePart> }>();
-  const add = (kind: LineKind, ownerId: string, userId: string, address: string) => {
+  /** Adds one part to its line. A part asked for again keeps its latest time. */
+  const add = (kind: LineKind, ownerId: string, userId: string, address: string, ts?: number) => {
     const key = `${kind}:${ownerId}>${userId}`;
     const group = groups.get(key) ?? { kind, ownerId, userId, parts: new Map<string, LinePart>() };
     const objectId = objectIdOf(address);
     const port = portOf(address);
-    group.parts.set(`${objectId} ${port}`, { objectId, port });
+    const partKey = `${objectId} ${port}`;
+    const earlier = group.parts.get(partKey)?.lastUsedAt;
+    const latest = ts === undefined ? earlier : Math.max(ts, earlier ?? ts);
+    group.parts.set(partKey, latest === undefined ? { objectId, port } : { objectId, port, lastUsedAt: latest });
     groups.set(key, group);
   };
 
@@ -120,17 +136,18 @@ export function architectureOf(
       if (ownerId === nodeIdOfOwner(ownName) || !shownIds.has(ownerId)) continue;
       add("values", ownerId, program.id, address);
     }
-    for (const { address } of program.requests) {
+    for (const { address, ts } of program.requests) {
       if (!isAsk(address)) continue;
       const ownerId = nodeIdOfOwner(ownerOf(objectIdOf(address)));
       if (ownerId === nodeIdOfOwner(ownName) || !shownIds.has(ownerId)) continue;
-      add("asks", ownerId, program.id, address);
+      add("asks", ownerId, program.id, address, ts);
     }
   }
 
   const lines: ArchitectureLine[] = [...groups.values()]
     .map(({ kind, ownerId, userId, parts }) => {
       const sortedParts = [...parts.values()].sort((first, second) => compare(first.objectId, second.objectId) || compare(first.port, second.port));
+      const times = sortedParts.map(({ lastUsedAt }) => lastUsedAt).filter((time): time is number => time !== undefined);
       return {
         id: `${kind}:${ownerId}>${userId}`,
         kind,
@@ -138,6 +155,7 @@ export function architectureOf(
         userId,
         objectIds: [...new Set(sortedParts.map(({ objectId }) => objectId))],
         parts: sortedParts,
+        ...(times.length > 0 ? { lastAskedAt: Math.max(...times) } : {}),
       };
     })
     .sort((first, second) => (first.id < second.id ? -1 : first.id > second.id ? 1 : 0));

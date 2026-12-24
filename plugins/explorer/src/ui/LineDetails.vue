@@ -6,6 +6,11 @@
 import type { ArchitectureLine } from "./architecture.ts";
 
 const { line, ownerName, userName } = defineProps<{ line: ArchitectureLine; ownerName: string; userName: string }>();
+
+/** The time of day, such as 14:03:22, for when a part was last asked for. */
+function timeOf(time: number): string {
+  return new Date(time).toLocaleTimeString();
+}
 </script>
 
 <template>
@@ -15,6 +20,7 @@ const { line, ownerName, userName } = defineProps<{ line: ArchitectureLine; owne
     <ul>
       <li v-for="part in line.parts" :key="`${part.objectId} ${part.port}`">
         <code>{{ part.objectId }}</code> <span class="port">{{ part.port }}</span>
+        <span v-if="part.lastUsedAt !== undefined" class="port"> · last asked at {{ timeOf(part.lastUsedAt) }}</span>
       </li>
     </ul>
   </section>

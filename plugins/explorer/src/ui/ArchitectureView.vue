@@ -4,18 +4,31 @@
  * them. Values are blue, and what users ask for is green. Everything is drawn in SVG by hand, and each program and each line is a
  * button that a keyboard can reach. The lines and boxes are placed by `layoutArchitecture`, and this component only draws them.
  */
-import { computed } from "vue";
-import { lineWidthOf, type ArchitectureLayout, type ArchitectureLine, type ArchitectureNode } from "./architecture.ts";
+import { computed, onMounted, onUnmounted, ref } from "vue";
+import { isLitNow, lineWidthOf, type ArchitectureLayout, type ArchitectureLine, type ArchitectureNode } from "./architecture.ts";
 
-const { layout, lines, apart, selected } = defineProps<{
+const { layout, lines, apart, selected, showsRequests = true } = defineProps<{
   layout: ArchitectureLayout;
   lines: readonly ArchitectureLine[];
   apart: readonly ArchitectureNode[];
   selected?: string;
+  /** Whether the green lines of what users ask for are drawn. */
+  showsRequests?: boolean;
 }>();
 const emit = defineEmits<{ select: [id: string] }>();
 
+/**
+ * The time, which moves once a second while the drawing is shown, so that a green line that has just been asked for turns back to
+ * normal after a moment. Only this drawing ticks, not the whole Explorer.
+ */
+const now = ref(Date.now());
+let ticker: ReturnType<typeof setInterval> | undefined;
+onMounted(() => (ticker = setInterval(() => (now.value = Date.now()), 1000)));
+onUnmounted(() => clearInterval(ticker));
+
 const boxes = computed(() => [...layout.boxes.values()]);
+/** The lines that are drawn: values always, and the asks only when the switch shows them. */
+const drawnLines = computed(() => lines.filter((line) => line.kind === "values" || showsRequests));
 const columnWords = { owners: "owns objects", users: "uses objects", both: "owns and uses objects" } as const;
 
 /** The name of a program in the drawing. Lines always end at programs in the drawing, so the name is there. */
@@ -45,7 +58,7 @@ function boxLabelOf(id: string): string {
     <p class="legend">Blue: values that an owner sends to a user. Green: what a user asks its owner for. Select a program or a line to see what is behind it.</p>
     <div class="drawing">
       <svg :viewBox="`0 0 ${layout.width} ${layout.height}`" :width="layout.width" :height="layout.height" role="group" aria-label="Who uses whose objects">
-        <g v-for="line in lines" :key="line.id" class="line" :class="[line.kind, { selected: selected === line.id }]">
+        <g v-for="line in drawnLines" :key="line.id" class="line" :class="[line.kind, { selected: selected === line.id, lit: isLitNow(line, now) }]">
           <polyline :points="pointsOf(line)" fill="none" :stroke-width="lineWidthOf(line)" />
           <g
             role="button"
@@ -120,6 +133,11 @@ svg {
 
 .line.asks polyline:not(.hit) {
   stroke: #16a34a;
+}
+
+.line.asks.lit polyline:not(.hit) {
+  stroke: #22c55e;
+  opacity: 1;
 }
 
 .line.selected polyline:not(.hit) {

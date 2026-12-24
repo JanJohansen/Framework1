@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { architectureOf, layoutArchitecture, lineWidthOf, type ArchitectureBox } from "../src/ui/architecture.ts";
+import { architectureOf, isLitNow, layoutArchitecture, lineWidthOf, litWindowMs, type ArchitectureBox } from "../src/ui/architecture.ts";
 import type { Program } from "../src/ui/programs.ts";
 
 /** A program for the tests, with the facts that Architecture reads. Objects of `type/...` belong to F1, the rest to their prefix. */
@@ -45,7 +45,7 @@ test("the lines are exactly those that follow from subscriptions and requests, w
     { id: "values:client/hue>client/kitchen", kind: "values", objectIds: ["hue/lamp"] },
   ]);
   expect(lines.find(({ id }) => id === "values:client/hue>client/kitchen")?.parts).toEqual([{ objectId: "hue/lamp", port: "everything" }]);
-  expect(lines.find(({ id }) => id === "asks:client/hue>client/hall")?.parts).toEqual([{ objectId: "hue/lamp", port: "input on" }]);
+  expect(lines.find(({ id }) => id === "asks:client/hue>client/hall")?.parts).toEqual([{ objectId: "hue/lamp", port: "input on", lastUsedAt: 1 }]);
 });
 
 test("a program does not draw a line to its own objects, and what F1 owns is drawn only when it is shown", () => {
@@ -126,4 +126,35 @@ test("no line runs behind a program, in many made-up homes", () => {
       }
     }
   }
+});
+
+test("a program that only asks for something is a user, and is not listed apart", () => {
+  const programs = [program("client/hue", { ownedCount: 1 }), program("client/wall", { requests: [{ address: "hue/lamp:inputs.on", ts: 5 }] })];
+  const { nodes, apart } = architectureOf(programs, ownerOf, false, 0);
+  expect(nodes.find(({ id }) => id === "client/wall")?.column).toBe("users");
+  expect(apart).toEqual([]);
+});
+
+test("an ask line keeps the latest time of its parts, and is lit only for a short time after it", () => {
+  const programs = [
+    program("client/hue", { ownedCount: 1 }),
+    program("client/wall", {
+      requests: [
+        { address: "hue/lamp:inputs.on", ts: 1000 },
+        { address: "hue/lamp:inputs.on", ts: 4000 },
+        { address: "hue/lamp:calls.blink", ts: 2000 },
+      ],
+    }),
+  ];
+  const line = architectureOf(programs, ownerOf, false, 0).lines[0]!;
+  expect(line.lastAskedAt).toBe(4000);
+  expect(line.parts.find(({ port }) => port === "input on")?.lastUsedAt).toBe(4000);
+  expect(line.parts.find(({ port }) => port === "call blink")?.lastUsedAt).toBe(2000);
+  expect(isLitNow(line, 4000 + litWindowMs - 1)).toBe(true);
+  expect(isLitNow(line, 4000 + litWindowMs)).toBe(false);
+});
+
+test("a value line is never lit", () => {
+  const line = architectureOf([program("client/hue", { ownedCount: 1 }), program("client/kitchen", { subscriptions: ["hue/lamp"] })], ownerOf, false, 0).lines[0]!;
+  expect(isLitNow(line, Date.now())).toBe(false);
 });

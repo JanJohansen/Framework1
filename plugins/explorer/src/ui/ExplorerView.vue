@@ -117,6 +117,8 @@ const selectedProgram = computed<Program | undefined>(() => allPrograms.value.fi
 
 /** Architecture: F1 is an owner only when the user asks for it, since its objects are many and are not what the user came for. */
 const showsF1 = ref(false);
+/** Whether the green lines of what users ask for are drawn. They are on at first, since they are part of who uses what. */
+const showsRequests = ref(true);
 const ownerById = computed(() => new Map(rows.value.map(({ id, ownerId }) => [id, ownerId])));
 const architecture = computed(() =>
   architectureOf(
@@ -160,6 +162,7 @@ const rightTitle = computed(() => {
       </div>
       <template v-if="part === 'architecture'">
         <label><input v-model="showsF1" type="checkbox" /> Show F1 itself</label>
+        <label><input v-model="showsRequests" type="checkbox" /> Show requests</label>
         <label><input v-model="showsDisconnected" type="checkbox" /> Show those that are not connected</label>
       </template>
       <template v-if="part === 'objects'">
@@ -181,7 +184,15 @@ const rightTitle = computed(() => {
     </template>
     <template v-else-if="part === 'architecture'">
       <p v-if="architecture.nodes.length === 0 && architecture.apart.length === 0">Nothing is running.</p>
-      <ArchitectureView v-else :layout="layout" :lines="architecture.lines" :apart="architecture.apart" :selected="location.selection" @select="selectInArchitecture" />
+      <ArchitectureView
+        v-else
+        :layout="layout"
+        :lines="architecture.lines"
+        :apart="architecture.apart"
+        :selected="location.selection"
+        :shows-requests="showsRequests"
+        @select="selectInArchitecture"
+      />
     </template>
     <template v-else>
       <p v-if="!isLoaded">Loading …</p>

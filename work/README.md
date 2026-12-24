@@ -33,7 +33,7 @@ In progress. The [spec](5.2-explorer/spec.md) and the tickets are approved.
 | 09 [What is running](5.2-explorer/tickets/09-what-is-running.md) | Done, keyboard and phone to check |
 | 10 [How busy each one is](5.2-explorer/tickets/10-how-busy-each-one-is.md) | Done (benchmark open) |
 | 11 [Who uses whose objects](5.2-explorer/tickets/11-who-uses-whose-objects.md) | Done (phone check open) |
-| 12 [Both directions](5.2-explorer/tickets/12-both-directions.md) | Not started |
+| 12 [Both directions](5.2-explorer/tickets/12-both-directions.md) | Done |
 | 13 [Inside a program](5.2-explorer/tickets/13-inside-a-program.md) | Not started |
 | 14 [The path of an object](5.2-explorer/tickets/14-the-path-of-an-object.md) | Not started |
 

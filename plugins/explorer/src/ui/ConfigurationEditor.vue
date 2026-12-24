@@ -152,7 +152,7 @@ function targetOf(event: Event): HTMLInputElement | HTMLSelectElement {
 }
 .field .problem,
 .problem {
-  color: var(--error, #b00020);
+  color: var(--f1-bad);
 }
 .actions {
   margin: 0.5rem 0 0;

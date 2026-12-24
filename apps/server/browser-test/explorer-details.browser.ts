@@ -50,7 +50,7 @@ test("choosing an object in the table shows it on the right, with its ID, types 
   expect(await page.evaluate(`document.querySelector("aside.right code").textContent`)).toBe("test-administrator/desk");
   expect(await panelText()).toContain("Under the window");
   expect(await panelText()).toContain("dimmable-light@1");
-  await page.waitFor("aside.right", "brightness");
+  await page.waitFor("aside.right", "Brightness");
   expect(await panelText()).toContain("40%");
 });
 
@@ -63,7 +63,7 @@ test("a value that its type describes, but that the object does not have, is dim
   await choose("Bare lamp");
   await page.waitFor("aside.right h2", "Bare lamp");
   await page.waitFor("aside.right", "not there right now");
-  expect(await page.evaluate(`document.querySelector("aside.right li.dimmed .name").textContent`)).toBe("brightness");
+  expect(await page.evaluate(`document.querySelector("aside.right li.dimmed .name").textContent`)).toBe("Brightness");
 });
 
 test("a long value is shortened, and can be opened", async () => {

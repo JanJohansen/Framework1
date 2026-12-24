@@ -6,7 +6,7 @@
  * is sent, and what the owner refuses is shown there too. Debug ports are not here, since they are read only.
  */
 import { reactive, ref, watch } from "vue";
-import { textOf } from "./object-details.ts";
+import { labelOf, textOf } from "./object-details.ts";
 import { checkConfigValue, type ConfigRow } from "./configuration.ts";
 import FieldControl from "./FieldControl.vue";
 
@@ -34,6 +34,11 @@ function messageOf(error: unknown): string {
 /** What the control shows: the value that was set, or else the value that the object has. */
 function shownOf(row: ConfigRow): unknown {
   return drafts[row.name] !== undefined ? drafts[row.name] : row.value;
+}
+
+/** The whole ID and the description of an input, which the label shows when it is pointed at. */
+function tooltipOf(row: ConfigRow): string {
+  return row.description ? `${row.name}: ${row.description}` : row.name;
 }
 
 /** What the input is now: the value that was asked for, or that nothing was asked yet. */
@@ -78,14 +83,13 @@ watch(
     <h3>Inputs</h3>
     <div v-for="row in inputs" :key="row.name" class="input">
       <div class="heading">
-        <label :for="`input-${row.name}`" class="name">{{ row.name }}</label>
+        <label :for="`input-${row.name}`" class="name" :title="tooltipOf(row)">{{ labelOf(row.name) }}</label>
         <span class="now">{{ nowOf(row) }}</span>
       </div>
       <div class="entry">
-        <FieldControl :id="`input-${row.name}`" :row="row" :model-value="shownOf(row)" @update:model-value="(value) => changed(row, value)" />
-        <button v-if="!sendsAtOnce(row)" type="button" :aria-label="`Set ${row.name}`" :disabled="drafts[row.name] === undefined || sending !== ''" @click="send(row)">Set</button>
+        <FieldControl :id="`input-${row.name}`" :row="row" :label="labelOf(row.name)" :model-value="shownOf(row)" @update:model-value="(value) => changed(row, value)" />
+        <button v-if="!sendsAtOnce(row)" type="button" :aria-label="`Set ${labelOf(row.name)}`" :disabled="drafts[row.name] === undefined || sending !== ''" @click="send(row)">Set</button>
       </div>
-      <span v-if="row.description" class="description" :title="row.description">{{ row.description }}</span>
       <span v-if="failures[row.name]" class="problem" role="alert">{{ failures[row.name] }}</span>
     </div>
   </section>
@@ -102,8 +106,8 @@ h3 {
 .input {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
-  margin-bottom: 0.7rem;
+  gap: 0.3rem;
+  margin-bottom: 0.75rem;
 }
 
 .heading {
@@ -127,15 +131,11 @@ h3 {
 .entry {
   align-items: center;
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
-.description {
-  color: var(--f1-quiet);
-  font-size: 0.9em;
-}
-
 .problem {
-  color: var(--error, #b00020);
+  color: var(--f1-bad);
 }
 </style>

@@ -111,16 +111,16 @@ test("the debug ports are in a section that is closed at first", async () => {
 });
 
 test("Follow starts an on-demand value, which shows as it changes, and Stop following ends it at the owner", async () => {
-  await clickIn("traffic", "Follow");
+  await clickIn("Traffic", "Follow");
   await until(() => trafficStarts === 1, "the owner to start traffic");
   await page.waitFor("aside.right", "tick");
-  await clickIn("traffic", "Stop following");
+  await clickIn("Traffic", "Stop following");
   await until(() => trafficStops === 1, "the owner to stop traffic");
   await page.waitFor("aside.right", "Follow to see the value");
 });
 
 test("Follow on an event lists its latest events, the newest first, with their times", async () => {
-  await clickIn("pressed", "Follow");
+  await clickIn("Pressed", "Follow");
   await page.waitFor("aside.right", "No event yet");
   // The owner sends an event only once F1 has asked for it, which takes a moment after Follow, so emit until the first one arrives.
   await emitUntilShown("one");
@@ -141,13 +141,13 @@ test("an event keeps only its latest 100 events", async () => {
 });
 
 test("Stop following on an event ends it, and the next event is not listed", async () => {
-  await clickIn("pressed", "Stop following");
+  await clickIn("Pressed", "Stop following");
   await page.waitFor("aside.right", "Follow to see its events");
   expect(await page.evaluate(`document.querySelectorAll("aside.right .events").length`)).toBe(0);
 });
 
 test("choosing another object ends what was followed at the owner", async () => {
-  await clickIn("traffic", "Follow");
+  await clickIn("Traffic", "Follow");
   await until(() => trafficStarts === 2, "the owner to start traffic again");
   await choose("Spare lamp");
   await page.waitFor("aside.right h2", "Spare lamp");
@@ -170,7 +170,7 @@ test("a debug port is followed like any other on-demand value", async () => {
 test("leaving the Explorer ends what the panel follows at the owner", async () => {
   await choose("Tide lamp");
   await page.waitFor("aside.right h2", "Tide lamp");
-  await clickIn("traffic", "Follow");
+  await clickIn("Traffic", "Follow");
   await until(() => trafficStarts === 3, "the owner to start traffic for the third time");
   await page.click("nav a", "Admin");
   await until(() => trafficStops === 3, "the owner to stop traffic after the view was left");

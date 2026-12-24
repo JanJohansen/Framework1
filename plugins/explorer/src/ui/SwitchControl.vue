@@ -16,8 +16,8 @@ const emit = defineEmits<{ "update:modelValue": [value: boolean] }>();
 <style scoped>
 .switch {
   align-items: center;
-  background: var(--f1-control);
-  border: 1px solid var(--f1-border);
+  background: var(--f1-raised);
+  border: 1px solid var(--f1-quiet);
   border-radius: 999px;
   display: inline-flex;
   flex: none;
@@ -25,6 +25,11 @@ const emit = defineEmits<{ "update:modelValue": [value: boolean] }>();
   padding: 0 0.15rem;
   position: relative;
   width: 2.8rem;
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--f1-accent);
+  outline-offset: 2px;
 }
 
 .switch[aria-checked="true"] {

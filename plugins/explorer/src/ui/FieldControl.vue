@@ -8,7 +8,8 @@ import { valueFromText, type ConfigRow } from "./configuration.ts";
 import SwitchControl from "./SwitchControl.vue";
 import SliderControl from "./SliderControl.vue";
 
-const { row, id, modelValue } = defineProps<{ row: ConfigRow; id: string; modelValue: unknown }>();
+/** The name that a screen reader reads for the control. Left out, the name of the field is used, which is not always a friendly one. */
+const { row, id, modelValue, label } = defineProps<{ row: ConfigRow; id: string; modelValue: unknown; label?: string }>();
 const emit = defineEmits<{ "update:modelValue": [value: unknown] }>();
 
 function targetOf(event: Event): HTMLInputElement | HTMLSelectElement {
@@ -25,21 +26,21 @@ function boundsOf(row: ConfigRow): { min: number; max: number } | undefined {
   <SwitchControl
     v-if="row.control === 'checkbox'"
     :id="id"
-    :label="row.name"
+    :label="label ?? row.name"
     :model-value="modelValue === true"
     @update:model-value="(value) => emit('update:modelValue', value)"
   />
   <SliderControl
     v-else-if="row.control === 'number' && boundsOf(row)"
     :id="id"
-    :label="row.name"
-    :model-value="Number(modelValue ?? boundsOf(row)!.min)"
+    :label="label ?? row.name"
+    :model-value="modelValue === undefined ? undefined : Number(modelValue)"
     :min="boundsOf(row)!.min"
     :max="boundsOf(row)!.max"
     :unit="row.unit"
     @update:model-value="(value) => emit('update:modelValue', value)"
   />
-  <input v-else-if="row.control === 'number'" :id="id" type="number" :min="typeof row.min === 'number' ? row.min : undefined" :max="typeof row.max === 'number' ? row.max : undefined" :value="String(modelValue ?? '')" @change="emit('update:modelValue', valueFromText(row, targetOf($event as Event).value))" />
+  <input v-else-if="row.control === 'number'" :id="id" :aria-label="label ?? row.name" type="number" :min="typeof row.min === 'number' ? row.min : undefined" :max="typeof row.max === 'number' ? row.max : undefined" :value="String(modelValue ?? '')" @change="emit('update:modelValue', valueFromText(row, targetOf($event as Event).value))" />
   <select v-else-if="row.control === 'choice'" :id="id" :value="row.choices.findIndex((choice) => choice === modelValue)" @change="emit('update:modelValue', row.choices[Number(targetOf($event as Event).value)])">
     <option value="-1" disabled>choose</option>
     <option v-for="(choice, index) in row.choices" :key="index" :value="index">{{ String(choice) }}</option>

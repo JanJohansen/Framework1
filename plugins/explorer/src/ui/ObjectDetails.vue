@@ -173,13 +173,13 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
       <PortList title="Outputs" :ports="outputGroups.primary" :dimmed="!live.online" :followed="followed" @follow="follow" @stop="stop" />
       <CallControls :calls="callPanels" :run-call="runCall" />
       <details v-if="outputGroups.more.length > 0" class="more">
-        <summary>More outputs</summary>
+        <summary>More outputs ({{ outputGroups.more.length }})</summary>
         <PortList title="Other outputs" :ports="outputGroups.more" :dimmed="!live.online" :followed="followed" @follow="follow" @stop="stop" />
       </details>
       <details class="more">
         <summary>Details</summary>
         <p v-if="live.description" class="description">{{ live.description }}</p>
-        <p><span class="label">Types</span> {{ live.type.join(", ") }}</p>
+        <p><span class="label">Kind</span> {{ live.type.join(", ") }}</p>
         <section v-if="tags.length > 0" aria-label="Tags">
           <h3>Tags</h3>
           <dl>
@@ -206,7 +206,7 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
         <UsedBy :id="id" :name-of="nameOf" />
       </details>
       <details v-if="canChange || userTags.length > 0" class="more" aria-label="User tags">
-        <summary>User tags</summary>
+        <summary>User tags ({{ userTags.length }})</summary>
         <dl v-if="userTags.length > 0">
           <template v-for="[name, values] in userTags" :key="name">
             <dt>{{ name }}</dt>
@@ -241,7 +241,7 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
 .details {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 0.75rem;
   overflow-wrap: anywhere;
   padding: 0.75rem 1rem;
 }
@@ -267,6 +267,11 @@ h2 {
 header code {
   color: var(--f1-quiet);
   font-size: 0.85em;
+}
+
+.architecture-link:focus-visible {
+  outline: 2px solid var(--f1-accent);
+  outline-offset: 2px;
 }
 
 .architecture-link {
@@ -314,16 +319,15 @@ ul {
   color: var(--f1-warning);
 }
 
+/* The parts that are closed until they are opened are not in capitals, so that the main parts stand out. */
 .more {
   border-top: 1px solid var(--f1-border);
   padding-top: 0.5rem;
 }
 
 .more > summary {
-  color: var(--f1-quiet);
   cursor: pointer;
-  font-size: 0.75rem;
-  text-transform: uppercase;
+  font-size: 0.9rem;
 }
 
 .more[open] > summary {

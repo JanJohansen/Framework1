@@ -32,7 +32,7 @@ beforeAll(async () => {
   await page.click("nav a", "Explorer");
   await page.waitFor("main tbody", "Desk lamp");
   await page.click("main tbody button", "Desk lamp");
-  await page.waitFor('aside.right [aria-label="Calls"]', "Run greet");
+  await page.waitFor('aside.right [aria-label="Calls"] button', "Run greet");
 });
 
 afterAll(async () => {
@@ -40,7 +40,7 @@ afterAll(async () => {
 });
 
 test("a call has a field for each argument, and nothing is run while a required one is missing", async () => {
-  await page.waitFor("aside.right", "greet");
+  await page.waitFor("aside.right", "Greet");
   await page.click("aside.right button", "Run greet");
   await page.waitFor("aside.right", "is required");
   expect(await page.evaluate(`document.querySelector('aside.right [role="status"]')`)).toBeNull();
@@ -53,7 +53,7 @@ test("a call that is run shows the result of the owner, next to it", async () =>
 });
 
 test("an input is set with its switch as soon as it is switched, and the owner has the value", async () => {
-  await page.click("aside.right [role=switch]", "on");
+  await page.click("aside.right [role=switch]", "On");
   await page.waitUntil("the input is set", `document.querySelector('#input-on').getAttribute("aria-checked") === "true"`);
   expect(await owner.get("test-administrator/desk:inputs")).toMatchObject({ on: { value: true } });
 });

@@ -32,7 +32,6 @@ const part = computed(() => location.value.part);
 const showsDetails = ref(true);
 // Also when the user has closed the panel, since an object is selected in order to see it.
 watch(() => path, () => (showsDetails.value = true));
-const selectedName = computed(() => rows.value.find(({ id }) => id === location.value.selection)?.name ?? location.value.selection);
 
 /** Chooses a part, and keeps what is selected, so that it stays selected when the part is changed. */
 function setPart(next: Part) {
@@ -168,7 +167,8 @@ function closeAllInside() {
   openIds.value = new Set();
 }
 const rightTitle = computed(() => {
-  if (part.value === "objects") return location.value.selection === undefined ? undefined : selectedName.value;
+  // The object panel has its own name at the top, so the frame does not repeat it.
+  if (part.value === "objects") return undefined;
   if (selectedObjectId.value !== undefined) return rows.value.find(({ id }) => id === selectedObjectId.value)?.name ?? selectedObjectId.value;
   if (selectedLine.value !== undefined) return `${nameOfProgram(selectedLine.value.ownerId)} and ${nameOfProgram(selectedLine.value.userId)}`;
   return selectedProgram.value?.name;

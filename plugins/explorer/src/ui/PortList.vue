@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
- * One part of the selected object's panel: its outputs, inputs, calls or debug ports, one line each. An event or an on-demand
- * output has a "Follow" button, since F1 sends it only while somebody asks. Once followed, an event lists its latest events
- * with their times, and an on-demand value shows the latest value. Nothing here can change the object.
+ * One part of the selected object's panel: its outputs, inputs, calls or debug ports, one line each. Each line has a short name, with the
+ * whole ID and the description as a tooltip, and its value on the right. Debug ports keep their names as they are, since developers read them. An output shows when it last changed in small text under its value.
+ * An event or an on-demand output has a "Follow" button, since F1 sends it only while somebody asks. Once followed, an event lists its
+ * latest events with their times, and an on-demand value shows the latest value. Nothing here can change the object.
  */
-import { shortened, textOf, type FollowedPort, type PortLine } from "./object-details.ts";
+import { labelOf, shortened, textOf, type FollowedPort, type PortLine } from "./object-details.ts";
 
 const { ports, dimmed, followed, title, showKind = false } = defineProps<{
   ports: PortLine[];
@@ -34,9 +35,19 @@ function valueOf(port: PortLine): ValueLine {
   return { text: following.value === undefined ? undefined : textOf(following.value) };
 }
 
-/** The time of day, for an event or a value. */
+/** The whole ID of a line, and its description after it, which is what the tooltip of its name shows. */
+function tooltipOf(port: PortLine): string {
+  return port.description ? `${port.name}: ${port.description}` : port.name;
+}
+
+/** The time of day, in short form, for a line that shows when it changed. */
 function timeOf(ts: number): string {
-  return new Date(ts).toLocaleTimeString();
+  return new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+/** The full date and time, for the tooltip of a time. */
+function fullTimeOf(ts: number): string {
+  return new Date(ts).toLocaleString();
 }
 </script>
 
@@ -47,7 +58,7 @@ function timeOf(ts: number): string {
     <ul v-else class="ports">
       <li v-for="port in ports" :key="`${port.kind}-${port.name}`" :class="{ dimmed: dimmed || !port.isPresent }">
         <span v-if="showKind" class="kind">{{ port.kind }}</span>
-        <span class="name" :title="port.description">{{ port.name }}</span>
+        <span class="name" :title="tooltipOf(port)">{{ showKind ? port.name : labelOf(port.name) }}</span>
         <span v-if="!port.isPresent" class="missing">not there right now</span>
         <template v-else>
           <span v-if="!port.isEvent" class="value" :class="{ unknown: valueOf(port).text === undefined && !valueOf(port).hint }">
@@ -61,7 +72,7 @@ function timeOf(ts: number): string {
             <span v-if="port.unit && valueOf(port).text !== undefined" class="unit">{{ port.unit }}</span>
           </span>
           <span v-else class="hint">{{ followed.has(port.name) ? "" : "Follow to see its events" }}</span>
-          <span v-if="port.time !== undefined && !port.isEvent && port.kind !== 'call' && !followed.has(port.name)" class="time">{{ timeOf(port.time) }}</span>
+          <span v-if="port.kind === 'output' && port.time !== undefined && !port.isEvent && !followed.has(port.name)" class="updated" :title="fullTimeOf(port.time)">updated {{ timeOf(port.time) }}</span>
         </template>
         <span v-if="port.kind === 'output' && port.isFollowable && !followed.has(port.name)" class="follow">
           <button type="button" class="quiet" @click="emit('follow', port.name)">Follow</button>
@@ -107,45 +118,60 @@ ul {
   padding: 0;
 }
 
-.ports li {
+/* The name is on the left and the value on the right, with the time of the value beneath it, so that the values line up. */
+.ports > li {
+  align-items: baseline;
   border-bottom: 1px solid var(--f1-line, rgb(0 0 0 / 0.08));
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.15rem 0.6rem;
-  padding: 0.4rem 0;
+  column-gap: 0.6rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 0.45rem 0;
 }
 
 .ports .name {
   font-weight: 600;
+  grid-column: 1;
+  grid-row: 1;
+  overflow-wrap: anywhere;
 }
 
-.ports .value {
+.ports .value,
+.ports .missing {
   font-variant-numeric: tabular-nums;
-  margin-left: auto;
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  text-align: right;
+}
+
+.ports .updated {
+  color: var(--f1-quiet);
+  font-size: 0.75rem;
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
 }
 
 .ports .follow {
-  margin-left: auto;
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: start;
 }
 
-.description {
+.kind {
   color: var(--f1-quiet);
-  display: block;
+  grid-column: 1 / -1;
+  font-size: 0.75rem;
 }
 
-.kind,
 .unit,
-.time,
 .from,
 .hint,
 .missing {
   color: var(--f1-quiet);
 }
 
-.unit,
-.time,
-.from,
-.missing {
+.unit {
   margin-left: 0.3rem;
 }
 
@@ -153,12 +179,14 @@ ul {
   color: var(--f1-quiet);
 }
 
-.dimmed {
-  opacity: 0.55;
+/* Offline lines are shown in the quiet colour, which keeps enough contrast, instead of being faded. */
+.dimmed .name,
+.dimmed .value {
+  color: var(--f1-quiet);
 }
 
 .events {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
   list-style: none;
   padding: 0.3rem 0 0 0.6rem;
 }
@@ -167,6 +195,10 @@ ul {
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem 0.6rem;
+}
+
+.time {
+  color: var(--f1-quiet);
 }
 
 .lost {

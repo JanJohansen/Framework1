@@ -32,7 +32,7 @@ const partsOfPanel = (): Promise<string[]> =>
   page.evaluate(`[...document.querySelectorAll("${panel} > *")].map((part) => part.tagName === "DETAILS" ? "details:" + part.querySelector("summary").textContent.trim() : part.tagName === "HEADER" ? "header" : part.getAttribute("aria-label"))`);
 
 test("the inputs come first, then the outputs, and everything else is below them", async () => {
-  await page.waitFor('aside.right [aria-label="Inputs"] .name', "light-reading_lamp-brightness");
+  await page.waitFor('aside.right [aria-label="Inputs"] .name', "Brightness");
   const parts = await partsOfPanel();
   expect(parts.slice(0, 3)).toEqual(["header", "Inputs", "Outputs"]);
   expect(parts.slice(3).every((part) => part?.startsWith("details:"))).toBe(true);
@@ -54,7 +54,7 @@ test("how values are sent is not shown in the panel", async () => {
 test("the sections that are not needed to use the object are closed until they are opened", async () => {
   expect(await page.evaluate(`[...document.querySelectorAll("aside.right details")].some((part) => part.open)`)).toBe(false);
   await page.click("aside.right summary", "Details");
-  await page.waitFor("aside.right details[open]", "Types");
+  await page.waitFor("aside.right details[open]", "Kind");
   expect(await page.evaluate(`document.querySelector("aside.right details[open]").textContent`)).toContain("home-assistant.device@1");
 });
 
@@ -62,10 +62,10 @@ test("an input shows what it is now, and has its own control and button, once", 
   const inputs = await page.evaluate(`[...document.querySelectorAll('aside.right [aria-label="Inputs"] > *, aside.right [aria-label="Inputs"] li')].length`);
   expect(inputs).toBeGreaterThan(0);
   expect(await page.evaluate(`document.querySelectorAll('aside.right [aria-label="Set inputs"], aside.right [aria-label="Inputs"] ul.ports').length`)).toBe(0);
-  const onRow = await page.evaluate(`[...document.querySelectorAll('aside.right [aria-label="Inputs"] .input')].find((row) => row.querySelector("label")?.textContent.trim() === "light-reading_lamp-on")?.textContent.replace(/\\s+/g, " ").trim()`);
+  const onRow = await page.evaluate(`[...document.querySelectorAll('aside.right [aria-label="Inputs"] .input')].find((row) => row.querySelector("label")?.textContent.trim() === "On")?.textContent.replace(/\\s+/g, " ").trim()`);
   expect(onRow).toContain("nothing asked yet");
-  expect(await page.evaluate(`document.querySelectorAll('aside.right [aria-label="Inputs"] button[role="switch"][aria-label="light-reading_lamp-on"]').length`)).toBe(1);
-  expect(await page.evaluate(`document.querySelectorAll('aside.right [aria-label="Inputs"] input[type="range"][aria-label="light-reading_lamp-brightness"]').length`)).toBe(1);
+  expect(await page.evaluate(`document.querySelectorAll('aside.right [aria-label="Inputs"] button[role="switch"][aria-label="On"]').length`)).toBe(1);
+  expect(await page.evaluate(`document.querySelectorAll('aside.right [aria-label="Inputs"] input[type="range"][aria-label="Brightness"]').length`)).toBe(1);
   expect(await page.evaluate(`document.querySelectorAll('aside.right [aria-label="Inputs"] button[aria-label^="Set "]').length`)).toBe(0);
   await page.waitFor(`aside.right [aria-label="Inputs"] #input-light-reading_lamp-on`);
 });
@@ -73,9 +73,9 @@ test("an input shows what it is now, and has its own control and button, once", 
 test("a call is shown once, in its own section, with its button", async () => {
   await page.click("main tbody button", "Kettle");
   await page.waitFor("aside.right header", "Kettle");
-  await page.waitFor('aside.right [aria-label="Calls"]', "Run boil");
+  await page.waitFor('aside.right [aria-label="Calls"] button', "Run boil");
   expect((await partsOfPanel()).slice(0, 3)).toEqual(["header", "Outputs", "Calls"]);
   expect(await page.evaluate(`document.querySelectorAll('aside.right [aria-label="Calls"]').length`)).toBe(1);
-  expect(await page.evaluate(`document.querySelector('aside.right [aria-label="Calls"]').textContent.includes("Run boil")`)).toBe(true);
+  expect(await page.evaluate(`document.querySelector('aside.right [aria-label="Calls"]').querySelector('button[aria-label="Run boil"]') !== null`)).toBe(true);
   expect(await page.evaluate(`document.querySelectorAll('aside.right [aria-label="Run a call"], aside.right [aria-label="Calls"] ul.ports').length`)).toBe(0);
 });

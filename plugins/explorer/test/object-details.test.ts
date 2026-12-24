@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Described, LiveObject } from "@f1/sdk";
-import { errorsOf, isDebugName, outputGroupsOf, portsOf, shortened, textOf } from "../src/ui/object-details.ts";
+import { errorsOf, isDebugName, labelOf, outputGroupsOf, portsOf, shortened, textOf, valueTextOf } from "../src/ui/object-details.ts";
 
 const described: Described = {
   outputs: {
@@ -32,7 +32,7 @@ test("the outputs are listed with what the object says of them, and what is desc
     ["error", true],
     ["on", true],
   ]);
-  expect(outputs.find(({ name }) => name === "on")).toMatchObject({ description: "Whether it is on", value: "true", time: 1700000000000 });
+  expect(outputs.find(({ name }) => name === "on")).toMatchObject({ description: "Whether it is on", value: "On", time: 1700000000000 });
   expect(outputs.find(({ name }) => name === "brightness")).toEqual({
     name: "brightness",
     kind: "output",
@@ -53,7 +53,7 @@ test("a unit comes from the value type, and a value without one has none", () =>
 test("inputs show what was last asked for, and calls are only listed, since nothing can be changed", () => {
   const { inputs, calls } = portsOf(described, object);
   expect(inputs).toEqual([
-    { name: "on", kind: "input", description: "Turns it on or off", isPresent: true, value: "false", time: 1700000001000, isFollowable: false, isEvent: false },
+    { name: "on", kind: "input", description: "Turns it on or off", isPresent: true, value: "Off", time: 1700000001000, isFollowable: false, isEvent: false },
   ]);
   expect(calls).toEqual([{ name: "blink", kind: "call", description: "Blinks once", isPresent: false, isFollowable: false, isEvent: false }]);
 });
@@ -128,4 +128,19 @@ test("the main outputs are the ones the object has now, and the rest are kept ap
   ]);
   expect(primary.map(({ name }) => name)).toEqual(["light-reading_lamp-on", "light-reading_lamp-brightness"]);
   expect(more.map(({ name }) => name)).toEqual(["light-reading_lamp-attributes", "manufacturer"]);
+});
+
+test("a port is labelled with the last part of its name, in words, and the whole name stays the ID", () => {
+  expect(labelOf("light-reading_lamp-brightness")).toBe("Brightness");
+  expect(labelOf("sensor-hall_plug_power")).toBe("Hall plug power");
+  expect(labelOf("light-reading_lamp-colorTemperature")).toBe("Color temperature");
+  expect(labelOf("switch-hall_plug-on")).toBe("On");
+  expect(labelOf("temperature")).toBe("Temperature");
+});
+
+test("a yes or no value is shown as On or Off, and the other values as text", () => {
+  expect(valueTextOf(true)).toBe("On");
+  expect(valueTextOf(false)).toBe("Off");
+  expect(valueTextOf(50)).toBe("50");
+  expect(valueTextOf("text")).toBe("text");
 });

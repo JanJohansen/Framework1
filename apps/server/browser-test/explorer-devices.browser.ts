@@ -32,21 +32,21 @@ test("a device is found by its name in the Explorer, and its lamp shows its port
   await page.waitUntilGone("main tbody", "Ceiling");
   await page.click("main tbody button", "Reading lamp");
   await page.waitFor(`${panel} header`, "Reading lamp");
-  await page.waitFor(`${panel} [aria-label="Inputs"] .name`, "light-reading_lamp-brightness");
-  expect(await portsIn("Inputs")).toEqual(["light-reading_lamp-brightness", "light-reading_lamp-on"]);
-  expect(await portsIn("Outputs")).toEqual(expect.arrayContaining(["light-reading_lamp-on", "light-reading_lamp-brightness"]));
+  await page.waitFor(`${panel} [aria-label="Inputs"] .name`, "Brightness");
+  expect(await portsIn("Inputs")).toEqual(["Brightness", "On"]);
+  expect(await portsIn("Outputs")).toEqual(expect.arrayContaining(["On", "Brightness"]));
 });
 
 test("the light is switched from the panel, and its output changes only when Home Assistant reports it", async () => {
-  expect(await valueOf("light-reading_lamp-on")).toBe("false");
+  expect(await valueOf("On")).toBe("Off");
   // Home Assistant holds the change until it reports it, as a real lamp does when it is slow.
   home.homeAssistant.holdLamps();
   await page.click(`${panel} #input-light-reading_lamp-on`);
   while (home.homeAssistant.calls.length === 0) await Bun.sleep(10);
   expect(home.homeAssistant.calls.at(-1)).toMatchObject({ service: "light.turn_on", entityId: "light.reading_lamp" });
-  expect(await valueOf("light-reading_lamp-on")).toBe("false");
+  expect(await valueOf("On")).toBe("Off");
   home.homeAssistant.change("light.reading_lamp", { state: "on", changed: Date.now() / 1000 });
-  await page.waitUntil("the output to be true", `[...document.querySelectorAll("${panel} li")].some((port) => port.querySelector(".name")?.textContent.trim() === "light-reading_lamp-on" && port.querySelector(".value")?.textContent.trim() === "true")`);
+  await page.waitUntil("the output to be true", `[...document.querySelectorAll("${panel} li")].some((port) => port.querySelector(".name")?.textContent.trim() === "On" && port.querySelector(".value")?.textContent.trim() === "On")`);
 });
 
 test("a device with several entities shows the ports of each of them", async () => {
@@ -54,7 +54,7 @@ test("a device with several entities shows the ports of each of them", async () 
   await page.waitUntilGone("main tbody", "Reading lamp");
   await page.click("main tbody button", "Hall plug");
   await page.waitFor(`${panel} header`, "Hall plug");
-  await page.waitFor(`${panel} [aria-label="Outputs"] .name`, "sensor-hall_plug_power");
-  expect(await portsIn("Outputs")).toEqual(expect.arrayContaining(["switch-hall_plug-on", "sensor-hall_plug_power"]));
-  expect(await valueOf("sensor-hall_plug_power")).toContain("12");
+  await page.waitFor(`${panel} [aria-label="Outputs"] .name`, "Hall plug power");
+  expect(await portsIn("Outputs")).toEqual(expect.arrayContaining(["On", "Hall plug power"]));
+  expect(await valueOf("Hall plug power")).toContain("12");
 });

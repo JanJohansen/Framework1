@@ -1,0 +1,89 @@
+import type { CoreDb } from "@f1/core-db";
+import { callsOn, definitionOf, type OwnCalls } from "./own-calls.ts";
+
+/** The object that tells how history is doing. */
+const historyId = "f1/history";
+
+/** How often its size is read. */
+const updateEvery = 60_000;
+
+const day = { type: "number@1", min: 0, step: 1, unit: "days" };
+
+const policies = {
+  measurement: { name: "Measurement", description: "For numbers. They are compacted into hours, and then into days", ages: { everyEntry: 30, eachHour: 365, eachDay: 1825 } },
+  "on-off": { name: "On and off", description: "For true and false, and for choices. They are compacted into days", ages: { everyEntry: 365, eachHour: 0, eachDay: 1825 } },
+  log: { name: "Log", description: "For texts and everything else that cannot be compacted", ages: { everyEntry: 30, eachHour: 0, eachDay: 0 } },
+};
+
+const ageTexts = {
+  everyEntry: "Up to this age, every entry is kept",
+  eachHour: "Then, up to this age, one entry is kept for each hour. It means nothing if it is not higher than the age before it",
+  eachDay: "Then, up to this age, one entry is kept for each day. What is older than all three ages is deleted",
+};
+
+export interface HistoryObjectOptions {
+  coreDb: CoreDb;
+  /** Creates or replaces an object that F1 owns, and tells those who subscribe to it. */
+  set(id: string, data: object): Promise<void>;
+  /** Changes an object that F1 owns, when it is its turn among the messages. */
+  patchLater(id: string, data: object): void;
+}
+
+/**
+ * The objects of F1 that are about history: the recording policies, such as `policy/measurement`, whose ages an administrator can change as
+ * configuration, and `f1/history`, which tells how much is recorded and can delete.
+ */
+export interface HistoryObject {
+  /** Makes the objects. To be called before anything can be recorded. */
+  prepare(): Promise<void>;
+  readonly calls: OwnCalls;
+  stop(): void;
+}
+
+export function createHistoryObject({ coreDb, set, patchLater }: HistoryObjectOptions): HistoryObject {
+  let timer: ReturnType<typeof setInterval> | undefined;
+
+  const calls: OwnCalls = {
+    delete: {
+      definition: {
+        description: "Deletes the history of an output, or of a whole object. What is recorded goes on being recorded",
+        arguments: { target: { valueType: "string@1", description: "The address of an output, such as hue/lamp-3:outputs.on, or the ID of an object" } },
+      },
+      async carryOut(_name, { target }, change) {
+        await coreDb.deleteHistory(target as string);
+        await change({ outputs: await outputs() });
+      },
+    },
+  };
+
+  async function outputs() {
+    const { bytes, ports, problem } = await coreDb.historyStatus();
+    // Two decimals, so that the object does not change each minute in a quiet home.
+    return { error: { value: problem === undefined ? [] : [problem] }, size: { value: Math.round(bytes / 10_000) / 100 }, ports: { value: ports } };
+  }
+
+  return {
+    calls,
+    async prepare() {
+      await set("type/recording-policy@1", { type: ["type@1"], description: "How entries in the history are compacted and deleted as they get older" });
+      for (const [name, { name: title, description, ages }] of Object.entries(policies)) {
+        const config = Object.fromEntries(Object.entries(ages).map(([field, age]) => [field, { valueType: day, default: age, description: ageTexts[field as keyof typeof ageTexts] }]));
+        await set(`policy/${name}`, { type: ["recording-policy@1"], name: title, description, definition: { config } });
+      }
+      await set("type/history@1", {
+        type: ["type@1"],
+        description: "What Framework1 has recorded",
+        definition: {
+          outputs: {
+            size: { portType: "state", valueType: { type: "number@1", unit: "MB" }, name: "Size", description: "How much space the history takes" },
+            ports: { portType: "state", valueType: "number@1", name: "Outputs with history", description: "How many outputs there is history of" },
+          },
+          calls: definitionOf(calls),
+        },
+      });
+      await set(historyId, { type: ["history@1"], name: "History", outputs: await outputs(), calls: callsOn(calls) });
+      timer = setInterval(async () => patchLater(historyId, { outputs: await outputs() }), updateEvery);
+    },
+    stop: () => clearInterval(timer),
+  };
+}

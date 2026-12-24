@@ -16,6 +16,7 @@ import {
   type ClientMessage,
   type CloseReason,
   type ErrorData,
+  type HistoryRequest,
   type HubMessage,
   type LiveObject,
   type ObjectChange,
@@ -23,6 +24,7 @@ import {
   type Reply,
 } from "@f1/protocol";
 import { createClients } from "./clients.ts";
+import { createHistoryObject } from "./history-object.ts";
 import { createOfflineObjects } from "./offline-objects.ts";
 import { isFromOwnPage } from "./origin.ts";
 import { createOutbox, type Outbox } from "./outbox.ts";
@@ -189,11 +191,20 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     },
   });
 
-  const ownCalls = new Map([["client", clients.calls]]);
+  const historyObject = createHistoryObject({
+    coreDb,
+    set: async (id, data) => applied(id, await coreDb.set({ id, data, from: frameworkName })),
+    patchLater: (id, data) => void write("patch", id, data).catch(console.error),
+  });
+
+  const ownCalls = new Map([
+    ["client", clients.calls],
+    [frameworkName, historyObject.calls],
+  ]);
 
   // Messages from all clients are handled one at a time. A subscriber then never misses a change
   // that comes between reading the object and registering the subscription.
-  let work = clients.prepare();
+  let work = clients.prepare().then(historyObject.prepare);
   let hasStopped = false;
   function inOrder(step: () => void | Promise<void>) {
     // A failure here must not stop the messages after it.
@@ -325,6 +336,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
       if (message.op === "reply") return await receiveReply(socket, message);
       if (message.op === "subscribe") return await subscribe(socket, message.request, message.address);
       if (message.op === "call") return await call(socket, client, message);
+      if (message.op === "get" && message.history) return answerWithHistory(socket, message.request, message.address, message.history);
       const data = await carryOut(socket, client, message);
       if ("request" in message && message.request !== undefined) send(socket, { op: "reply", request: message.request, data });
     } catch (error) {
@@ -394,6 +406,17 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     });
   }
 
+  /**
+   * Answers with the history of an output. Everything that has been handled before the question is in the answer. It can take a while to
+   * read, and the messages after it do not wait for that.
+   */
+  function answerWithHistory(socket: Socket, request: number, address: string, history: HistoryRequest) {
+    coreDb.history(address, history).then(
+      (data) => send(socket, { op: "reply", request, data }),
+      (error: unknown) => send(socket, { op: "reply", request, error: errorData(error) }),
+    );
+  }
+
   /** Answers a call on an object of F1, and passes others on to the owner. The caller gets the reply when the owner has answered, and nobody else waits for that. */
   async function call(caller: Socket, client: string, { request, address, data }: Extract<ClientMessage, { op: "call" }>) {
     const { id, path } = parseAddress(address);
@@ -458,14 +481,15 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
   }
 
   /**
-   * Changes the configuration and the user tags, which only an administrator may change, whoever owns the object. The Core DB keeps them,
+   * Changes the configuration, the user tags and how the object is recorded, which only an administrator may change, whoever owns the object. The Core DB keeps them,
    * also when the owner is not there. If it is, it is told what changed, since it needs the values that it describes.
    */
   async function changeByAdministrator(client: string, id: string, data: PlainRecord) {
-    if (!(await clients.isAdministrator(client))) throw new F1Error("not-allowed", `Only an administrator can change the configuration or user tags of "${id}"`);
+    if (!(await clients.isAdministrator(client))) throw new F1Error("not-allowed", `Only an administrator can change the configuration, the user tags or the recording of "${id}"`);
     if ((await coreDb.get(id)) === undefined) throw new F1Error("not-found", `"${id}" does not exist`);
     if (Object.hasOwn(data, "config")) await applied(id, await coreDb.configure({ id, data: data.config }));
     if (Object.hasOwn(data, "userTags")) await applied(id, await coreDb.tagAsUser({ id, data: data.userTags }));
+    if (Object.hasOwn(data, "recording")) await applied(id, await coreDb.chooseRecording({ id, data: data.recording }));
     const owner = ownerRequests.ownerOf(id);
     if (owner) send(owner, { op: "patch", address: id, data, from: client });
   }
@@ -488,12 +512,20 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     }
     // An output may have become on demand, and its value is held only once the owner has been asked.
     await reviewOwnerRequests(id);
+    for (const change of changes) if (change.recordingChanged) await reviewOwnerRequests(change.id);
     for (const change of changes) {
       for (const [output, value] of Object.entries(change.onDemand ?? {})) {
         if (!ownerRequests.hold(change.id, output, value)) continue;
+        await happenedOnDemand(change.id, output);
         subscriptions.distributeOnDemand(change.id, output, value, sendPatch(change.id));
       }
     }
+  }
+
+  /** Tells the Core DB the whole value of an on-demand state, since only the hub has it, and it may be recorded. */
+  async function happenedOnDemand(id: string, output: string) {
+    const { value, ts } = ownerRequests.held(id, output) ?? {};
+    await coreDb.happened({ id, output, ts: typeof ts === "number" ? ts : Date.now(), data: value });
   }
 
   /**
@@ -537,8 +569,10 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
   }
 
   async function reviewOwnerRequests(id: string) {
-    const wanted = subscriptions.outputsOf(id);
-    ownOnDemand.review(id, wanted);
+    const followed = subscriptions.outputsOf(id);
+    ownOnDemand.review(id, followed);
+    // What is recorded is wanted all the time.
+    const wanted = new Set([...followed, ...(await coreDb.recordedOnRequest(id))]);
     const object = wanted.size > 0 ? await coreDb.get(id) : undefined;
     const described = object === undefined ? {} : await coreDb.describedOutputs(id);
     await ownerRequests.review(id, wanted, object as LiveObject | undefined, described);
@@ -571,13 +605,14 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     for (const id of subscriptions.removeAll(socket)) await reviewNeeds(id);
   }
 
-  /** Sends an event to each client that subscribes to it. Nothing is kept. */
+  /** Sends an event to each client that subscribes to it, and tells the Core DB, which may record it. */
   async function emit(client: string, { address, data, ts }: Extract<ClientMessage, { op: "emit" }>) {
-    const { id } = parseAddress(address);
+    const { id, path } = parseAddress(address);
     if ((await coreDb.get(id)) === undefined) throw new F1Error("not-found", `"${id}" does not exist`);
     if (client !== ownerOf(id)) throw new F1Error("not-allowed", `Only "${ownerOf(id)}" can send events from "${id}"`);
     const now = Date.now();
-    const event: HubMessage = { op: "emit", address, data, ts: Math.min(ts ?? now, now), from: client };
+    const event = { op: "emit", address, data, ts: Math.min(ts ?? now, now), from: client } satisfies HubMessage;
+    await coreDb.happened({ id, output: outputIn(path)!, ts: event.ts, data });
     for (const subscriber of subscriptions.subscribersOf(address)) send(subscriber, event);
   }
 
@@ -644,6 +679,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
       clearInterval(pinging);
       clearInterval(reviewingTypes);
       ownOnDemand.stop();
+      historyObject.stop();
       await server.stop(true);
       await work;
       // The Core DB may be closed from now on.

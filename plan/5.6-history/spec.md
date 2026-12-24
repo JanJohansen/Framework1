@@ -35,8 +35,8 @@ By the assistant, 2026-12-24, to be looked at by the owner:
 | Ticket | Status |
 | --- | --- |
 | [01 A storage for history](tickets/01-a-storage-for-history.md) | Done |
-| [02 What is recorded](tickets/02-what-is-recorded.md) | Not started |
-| [03 Asking for history](tickets/03-asking-for-history.md) | Not started |
+| [02 What is recorded](tickets/02-what-is-recorded.md) | Done |
+| [03 Asking for history](tickets/03-asking-for-history.md) | Done |
 | [04 What the home records](tickets/04-what-the-home-records.md) | Not started |
 | [05 The clock and its window](tickets/05-the-clock-and-its-window.md) | Not started |
 | [06 Choosing it in the Explorer](tickets/06-choosing-it-in-the-explorer.md) | Not started |

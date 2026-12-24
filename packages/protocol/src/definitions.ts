@@ -15,6 +15,8 @@ export interface OutputDefinition {
   /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
+  /** The policy that the author suggests for recording it, such as `measurement`. An administrator can decide something else. */
+  readonly recording?: string;
 }
 
 /** An input that others can set. Streams are not built yet. */

@@ -1,4 +1,4 @@
-import { callIn, F1Error, isRecord, isReservedName, outputIn, parseAddress, type ClientMessage, type ErrorCode, type Hello } from "@f1/protocol";
+import { callIn, F1Error, isRecord, isReservedName, outputIn, parseAddress, type ClientMessage, type ErrorCode, type Hello, type HistoryRequest } from "@f1/protocol";
 
 const notBuilt = ["open"];
 /** What an owner can say about a call. Everything else is decided by the hub, or means that the owner has failed. */
@@ -20,9 +20,11 @@ export function readMessage(message: unknown): ClientMessage {
   if (typeof address !== "string") throw invalid(`"${op}" must have an address`);
   switch (op) {
     case "get":
+      if (request === undefined) throw invalid(`"${op}" must have a request number`);
+      return { op, request, address, ...(history !== undefined && { history: readHistory(history) }) };
     case "subscribe":
       if (request === undefined) throw invalid(`"${op}" must have a request number`);
-      if (history !== undefined) throw invalid("history is not built yet");
+      if (history !== undefined) throw invalid('Ask for history with "get". Subscribe before that, so that nothing is lost in between');
       return { op, request, address };
     case "unsubscribe":
       return { op, address };
@@ -56,6 +58,19 @@ function readHello({ protocol, name, ...others }: Record<string, unknown>): Clie
     hello[field] = text;
   }
   return hello;
+}
+
+/** Which entries are wanted. Without anything, it is the latest of all there are. */
+function readHistory(history: unknown): HistoryRequest {
+  if (!isRecord(history)) throw invalid('"history" must be an object, such as { "entries": 100 }');
+  const fields = ["entries", "seconds", "from", "to", "maxEntries"] as const;
+  const given = fields.filter((field) => history[field] !== undefined);
+  for (const field of given) if (!Number.isFinite(history[field])) throw invalid(`"${field}" of "history" must be a number`);
+  for (const field of ["entries", "seconds", "maxEntries"] as const) {
+    if (history[field] !== undefined && !((history[field] as number) > 0)) throw invalid(`"${field}" of "history" must be above 0`);
+  }
+  if (["entries", "seconds", "from"].filter((field) => history[field] !== undefined).length > 1) throw invalid('"history" can have only one of "entries", "seconds" and "from"');
+  return Object.fromEntries(given.map((field) => [field, history[field]]));
 }
 
 function readEmit(address: string, request: number | undefined, { data, ts, age }: Record<string, unknown>): ClientMessage {

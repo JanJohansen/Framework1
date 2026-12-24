@@ -1,4 +1,5 @@
 import type { ErrorData } from "./errors.ts";
+import type { HistoryRequest } from "./history.ts";
 import type { PlainRecord } from "./patch.ts";
 
 /** The versions of the protocol that this package knows. */
@@ -20,7 +21,8 @@ export interface Hello {
 /** `request` is a number chosen by the sender, which asks for a reply by including it. */
 export type ClientMessage =
   | Hello
-  | { op: "get"; request: number; address: string }
+  /** With `history`, the reply is the history of the output that the address leads to. */
+  | { op: "get"; request: number; address: string; history?: HistoryRequest }
   | { op: "subscribe"; request: number; address: string }
   | { op: "unsubscribe"; address: string }
   | { op: "set"; request?: number; address: string; data: unknown }

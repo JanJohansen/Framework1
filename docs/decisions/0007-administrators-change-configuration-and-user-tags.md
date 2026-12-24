@@ -8,7 +8,7 @@ The property editor lets a user change an object in the Explorer. The configurat
 
 ## Decision
 
-- Only an administrator can change the `config` and the `userTags` of an object. The hub refuses any other client with `not-allowed`.
+- Only an administrator can change the `config`, the `userTags` and the `recording` of an object. The last was added on 2026-12-24 with the consent of the owner, and so was the call that deletes history. The hub refuses any other client with `not-allowed`.
 - User tags are stored apart from the owner's `tags`. The owner's tags cannot be changed by a user, and the user's tags do not replace them.
 - Inputs and calls stay open to every approved client, as before, since they are what the object does, not how it is set up.
 

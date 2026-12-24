@@ -1,7 +1,8 @@
-import { F1Error, type LiveObject, type ObjectPatch } from "@f1/protocol";
+import { F1Error, type History, type LiveObject, type ObjectPatch } from "@f1/protocol";
 import type { ConnectionState, ErrorSource } from "./connection.ts";
 import type { AnnouncedOutputs, CallListeners, ChangedCalls, ChangedInputs, ChangedOutputs, EventData, EventName, InputListeners, ObjectDefinition, OutputName, TypeReference } from "./define.ts";
 import type { Described } from "./describe.ts";
+import type { HistoryRequest } from "./history.ts";
 import type { WhileNeeded } from "./owned-objects.ts";
 import type { PluginObject } from "./own-plugin.ts";
 import type { Match, ObjectQuery, QuerySubscription } from "./queries.ts";
@@ -63,7 +64,7 @@ export interface Changes<Types extends readonly TypeReference[] = readonly strin
 export interface OwnedObject<Types extends readonly TypeReference[] = readonly string[], Own extends ObjectDefinition = ObjectDefinition> {
   readonly id: string;
   patch(changes: Changes<Types, Own>): void;
-  /** Sends an event, if anybody subscribes to it. */
+  /** Sends an event, if anybody subscribes to it or it is recorded. */
   emit<Name extends EventName<Types, Own>>(output: Name, ...data: EventData<Types, Own, Name>): void;
   /** The same for something that is told about later. `ts` is when it happened, in milliseconds since 1970 in UTC. */
   emitAt<Name extends EventName<Types, Own>>(ts: number, output: Name, ...data: EventData<Types, Own, Name>): void;
@@ -99,6 +100,8 @@ export interface Scope {
   /** The plugin's own object. Only a plugin that F1 has started has one. */
   readonly plugin: PluginObject;
   get<Address extends string>(address: Address): Promise<DataAt<Address>>;
+  /** What has been recorded of an output, such as `hue/lamp-3:outputs.on`. It can also be read when the object is gone. */
+  get(address: string, options: { history: HistoryRequest }): Promise<History>;
   /** The objects that match the query, by their ID. */
   get(query: ObjectQuery): Promise<Record<string, Match<unknown, never>>>;
   /**
@@ -108,6 +111,11 @@ export interface Scope {
   describe(id: string): Promise<Described>;
   /** Subscriptions to the same address share one at the hub, in whatever scope they are. */
   subscribe<Address extends string>(address: Address): Subscription<DataAt<Address>>;
+  /**
+   * Follows an output together with what has been recorded of it. `data.entries` holds the earlier entries, and gets each new one. An output
+   * that is not recorded has only what happens from now on.
+   */
+  subscribe(address: string, options: { history: HistoryRequest }): Subscription<History>;
   /**
    * Follows all objects that match the query. `parts` are paths, such as `outputs.on`, of what is wanted
    * from each of them in addition to the basic information.
@@ -151,9 +159,10 @@ export interface SharedClient {
   readonly name: string;
   announce(name: string, object: Announcement<readonly TypeReference[]>): OwnedObject;
   readonly plugin: PluginObject;
-  get(target: string | ObjectQuery): Promise<unknown>;
+  get(target: string | ObjectQuery, options?: { history?: HistoryRequest }): Promise<unknown>;
   describe(id: string): Promise<Described>;
-  subscribe(target: string | ObjectQuery, parts?: readonly string[]): Subscription<unknown>;
+  /** `given` holds the parts for a query, and `history` for an address. */
+  subscribe(target: string | ObjectQuery, given?: readonly string[] | { history: HistoryRequest }): Subscription<unknown>;
   patch(id: string, changes: ObjectPatch | null): Promise<void>;
   call(address: string, given?: CallArguments): Promise<unknown>;
   readonly connection: ConnectionState;
@@ -189,9 +198,9 @@ export function createScope(client: SharedClient, onClose: () => void): Scope {
     plugin: client.plugin,
     get: client.get as Scope["get"],
     describe: client.describe,
-    subscribe: ((target, parts) => {
+    subscribe: ((target, given) => {
       requireOpen();
-      const subscription = client.subscribe(target, parts);
+      const subscription = client.subscribe(target, given);
       subscription.cancel = endWithScope(subscription.cancel);
       return subscription;
     }) as SharedClient["subscribe"] as Scope["subscribe"],

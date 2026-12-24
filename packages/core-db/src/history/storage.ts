@@ -181,7 +181,7 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
       setGap(series, null);
       if (isSame && ts <= gap) return void sql.removeGap.run(series.id, gap);
       // Its time can be from before the gap, when F1 believed something else.
-      if (ts < gap) ts = now;
+      if (last !== undefined && ts < gap) ts = now;
     } else if (isSame || (last !== undefined && ts < last.ts)) return;
     sql.add.run(series.id, ts, saved);
     series.last = { ts, saved };

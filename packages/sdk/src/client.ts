@@ -1,8 +1,9 @@
-import { addressOfOutput, F1Error, isRecord, readPath, type PlainRecord } from "@f1/protocol";
+import { addressOfOutput, F1Error, isRecord, readPath, type HistoryRequest as SentHistoryRequest, type PlainRecord } from "@f1/protocol";
 import { completeSettings, type ClientSettings } from "./client-settings.ts";
 import { openConnection, type ConnectionState, type EnterAdministratorCode, type ErrorSource, type Request } from "./connection.ts";
 import { describeObject } from "./describe.ts";
 import { createDefinitionMessages } from "./definition-messages.ts";
+import { followHistory, sentRequest, type HistoryRequest } from "./history.ts";
 import { createOwnedObjects } from "./owned-objects.ts";
 import { createOwnPlugin } from "./own-plugin.ts";
 import { idOfQuery, subscribeToQuery } from "./queries.ts";
@@ -141,6 +142,13 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
     if (owned.isNeeded(id, output)) connection.send({ op: "emit", address: addressOfOutput(id, output), data, ...(ts !== undefined && { ts }) });
   }
 
+  const historyHost = {
+    subscribe: subscriptions.subscribe,
+    get: (address: string, history: SentHistoryRequest) => request({ op: "get", address, history }),
+    addConnectionListener: (listener: (state: ConnectionState) => void) => addListener(connectionListeners, listener),
+    reportRefused: (address: string, error: F1Error) => reportError(error, { about: "get", address }),
+  };
+
   return createScope(
     {
       name,
@@ -162,11 +170,15 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
           },
         };
       },
-      get: (target) => request({ op: "get", address: typeof target === "string" ? target : idOfQuery(target) }),
+      get(target, { history } = {}) {
+        const address = typeof target === "string" ? target : idOfQuery(target);
+        return request({ op: "get", address, ...(history && { history: sentRequest(history) }) });
+      },
       describe: (id) => describeObject((address) => request({ op: "get", address }), id),
-      subscribe(target, parts = []) {
-        if (typeof target === "string") return subscriptions.subscribe(target);
-        return subscribeToQuery(subscriptions.subscribe, target, parts) as Subscription<unknown>;
+      subscribe(target, given = []) {
+        if (typeof target !== "string") return subscribeToQuery(subscriptions.subscribe, target, given as readonly string[]) as Subscription<unknown>;
+        const { history } = given as { history?: HistoryRequest };
+        return history ? followHistory(historyHost, target, history) : subscriptions.subscribe(target);
       },
       async patch(id, changes) {
         if (changes === null) {

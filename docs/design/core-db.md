@@ -303,6 +303,7 @@ f1.get("hue/sensor-1:outputs.temperature",
 - `from` and `to` are timestamps. The client library also accepts a `Date`.
 - A duration such as `seconds` is counted back by the server, so a client with a wrong clock gets the right period.
 - **Every approved client can read all history,** also of objects that are gone.
+- In the protocol, only `get` has `history`, and the client library puts it together with the live entries. See [the messages](protocol.md#history-in-a-message).
 
 ### Deleting it
 
@@ -310,7 +311,7 @@ The object `f1/history` tells how much space history takes and what is wrong wit
 
 ### Storing it
 
-- History has a SQLite file and a thread of its own. On the thread of the server, saving blocked live updates for up to 80 ms at a time. The thread is started when something is recorded for the first time.
+- History has a SQLite file and a thread of its own. On the thread of the server, saving blocked live updates for up to 80 ms at a time.
 - Entries are sent to the thread a few times a second, so a power failure can lose the last second.
 - Once an hour, the thread goes through the ports and compacts and deletes what is old enough, one port at a time. Saving and reading go on [in between](../research/core-db-performance.md#compacting-while-saving).
 - The storage has its own interface inside the Core DB, so a time-series database could replace it.

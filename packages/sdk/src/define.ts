@@ -122,6 +122,8 @@ export interface StateDefinition {
   /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
+  /** The policy that you suggest for recording it: `measurement`, `on-off` or `log`. Without one, it is not recorded unless an administrator chooses so. Only for outputs. */
+  readonly recording?: string;
 }
 
 export interface EventDefinition {
@@ -131,6 +133,8 @@ export interface EventDefinition {
   /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
+  /** The policy that you suggest for recording it: `measurement`, `on-off` or `log`. Without one, it is not recorded unless an administrator chooses so. Only for outputs. */
+  readonly recording?: string;
 }
 
 export interface StreamDefinition {

@@ -15,7 +15,8 @@ export function isTypeId(id: string): boolean {
 /**
  * The parts of a type object after a client has defined the type. If it exists already, the plugin whose
  * name the type begins with can change it freely. Others can only add to it, since they may have an older or a newer version. The names
- * and descriptions of a shared type, which begins with no plugin, are for everybody to improve, so the latest of those count.
+ * and descriptions of a shared type, which begins with no plugin, and how it is best recorded, are for everybody to improve, so the latest
+ * of those count.
  */
 export function readTypeObject(id: string, data: unknown, from: string, existing: LiveObject | undefined): PlainRecord {
   const prefix = prefixOf(id);
@@ -48,9 +49,13 @@ function withAdditions(existing: Definition, sent: Definition): Definition {
   return { ...sent, ...existing, ...Object.fromEntries(parts.map((part) => [part, { ...sent[part], ...existing[part] }])) } as Definition;
 }
 
-/** Only the names and descriptions of the ports and configuration fields, as a patch of a definition. */
+/** Only what does not change the meaning: the names, the descriptions and what is suggested for recording, as a patch of a definition. */
 function textsIn(definition: Definition): PlainRecord {
-  const textsOf = ({ name, description }: { name?: string; description?: string }) => ({ ...(name !== undefined && { name }), ...(description !== undefined && { description }) });
+  const textsOf = ({ name, description, recording }: { name?: string; description?: string; recording?: string }) => ({
+    ...(name !== undefined && { name }),
+    ...(description !== undefined && { description }),
+    ...(recording !== undefined && { recording }),
+  });
   const parts = describedParts.filter((part) => definition[part] !== undefined);
   return Object.fromEntries(parts.map((part) => [part, Object.fromEntries(Object.entries(definition[part]!).map(([name, described]) => [name, textsOf(described)]))]));
 }

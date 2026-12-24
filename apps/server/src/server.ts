@@ -30,7 +30,7 @@ export interface Server {
 }
 
 export async function startServer({ port, plugins, dataFolder, pageFolder, uiFolder, times }: ServerOptions): Promise<Server> {
-  const coreDb = openCoreDb(dataFolder);
+  const coreDb = openCoreDb(dataFolder, { withHistory: true });
   const respond = pageFolder || uiFolder ? servePageFiles({ pageFolder, uiFolder }) : undefined;
   const hub = startHub({ coreDb, isOpenToNetwork: true, port, respond, times });
   const processes = await startPlugins(hub, plugins, times);

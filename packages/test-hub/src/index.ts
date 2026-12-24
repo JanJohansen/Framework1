@@ -25,7 +25,7 @@ export interface TestHub {
 export interface TestHubOptions {
   /** `false` makes every client wait for approval, as in daily use. */
   approveAll?: boolean;
-  /** The SQLite file with the saved data. A test hub that is started later with the same file continues from it. */
+  /** The SQLite file with the saved data. The history is in another one beside it. A test hub that is started later with the same file continues from it. */
   file?: string;
   /**
    * The names of plugins that are to have an object, as if they were installed. The test runs the plugins itself. A plugin given
@@ -41,7 +41,7 @@ export interface TestHubOptions {
 
 /** Starts the real hub and Core DB. Unless the options say otherwise, everything is in memory and every client is approved. */
 export async function startTestHub({ approveAll = true, file, plugins, pluginSecret, times }: TestHubOptions = {}): Promise<TestHub> {
-  const coreDb = createCoreDb({ file });
+  const coreDb = createCoreDb({ file, historyFile: file && `${file}.history` });
   const hub = startHub({ coreDb, port: 0, approveAll, times });
   const described = plugins?.map((plugin) => (typeof plugin === "string" ? { name: plugin } : plugin)).map(({ name, hasServer }) => ({ name, title: name, hasServer }));
   if (pluginSecret !== undefined) for (const { name } of described ?? []) hub.admitPlugin(name, pluginSecret);

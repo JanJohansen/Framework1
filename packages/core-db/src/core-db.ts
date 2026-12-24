@@ -10,6 +10,8 @@ import {
   parseAddress,
   readPath,
   replacingPatch,
+  type History,
+  type HistoryRequest,
   type LiveObject,
   type ObjectChange,
   type ConfigDefinition,
@@ -23,7 +25,9 @@ import { splitOnDemand } from "./on-demand.ts";
 import { isTags, readOwnerParts, readRequest, refuseUnbuiltParts } from "./owner-parts.ts";
 import { concernsQueries, createQueries } from "./queries.ts";
 import { withInputTimestamps, withKnownInputs, withKnownTimestamps, withTimestamps } from "./timestamps.ts";
-import { openSavedData } from "./saved-data.ts";
+import { openSavedData, type KeptParts } from "./saved-data.ts";
+import { createHistoryKeeper } from "./history/history-keeper.ts";
+import { createRecorder } from "./history/recorder.ts";
 import { isTypeId, readTypeObject } from "./type-objects.ts";
 import { unusedTypesOf } from "./unused-types.ts";
 
@@ -43,6 +47,20 @@ export interface AcceptedRequest {
 export interface CoreDbOptions {
   /** The SQLite file with what survives a restart. It is made if it does not exist. Without it, nothing survives. */
   file?: string;
+  /**
+   * The SQLite file with the history. It is made when something is recorded for the first time. Without it, history is kept in memory. Only
+   * one program at a time may give it, since F1 otherwise seems to have stopped each time another one opens it.
+   */
+  historyFile?: string;
+}
+
+/** How history is doing. */
+export interface HistoryStatus {
+  bytes: number;
+  /** How many ports there is history of. */
+  ports: number;
+  /** Why nothing can be saved, for a person. */
+  problem?: string;
 }
 
 /**
@@ -80,6 +98,20 @@ export interface CoreDb {
   configure(write: { id: string; data: unknown }): Promise<ObjectChange[]>;
   /** Sets user tags, which only an administrator may do. `null` in the data removes a tag. */
   tagAsUser(write: { id: string; data: unknown }): Promise<ObjectChange[]>;
+  /** Chooses how the object is recorded, which only an administrator may do. `null` in the data takes a choice away. */
+  chooseRecording(write: { id: string; data: unknown }): Promise<ObjectChange[]>;
+  /**
+   * An event has happened, or an on-demand state has a whole new value. The Core DB does not keep either of them, and records them if that is
+   * chosen.
+   */
+  happened(event: { id: string; output: string; ts: number; data: unknown }): Promise<void>;
+  /** The events and on-demand states that are recorded, which have to be asked for all the time. */
+  recordedOnRequest(id: string): Promise<string[]>;
+  /** What has been recorded of an output, whether or not its object exists now. */
+  history(address: string, request: HistoryRequest): Promise<History>;
+  /** Deletes the history of an output, or of a whole object. It goes on from how things are now. */
+  deleteHistory(target: string): Promise<void>;
+  historyStatus(): Promise<HistoryStatus>;
   /** Creates the index object if it does not exist. What `set` and `patch` return then includes changes to it. */
   openQuery(id: string): Promise<void>;
   /** Nobody needs the index object any longer. */
@@ -99,17 +131,20 @@ export interface CoreDb {
   close(): Promise<void>;
 }
 
-export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
+export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb {
   const saved = openSavedData(file);
   const objects = new Map(saved.objects().map((object) => [object.id, object]));
   // What users have set, with the fields that are secret, so that a secret stays hidden even before its owner has described it again.
-  const configs = new Map(Object.entries(saved.configs()));
-  // The user tags that administrators have given. Like the configuration, they are attached to an object when it first appears.
-  const userTags = new Map(Object.entries(saved.userTags()));
+  const configs = saved.configs.all();
+  // What else administrators have decided. Like the configuration, it is attached to an object when it first appears.
+  const decided = { userTags: saved.userTags.all(), recording: saved.recordings.all() };
   /** The types that somebody has sent since the start. The others are only what was saved. */
   const sentTypes = new Set<string>();
   const queries = createQueries(objects);
   for (const object of objects.values()) queries.update(undefined, object);
+  let historyProblem: string | undefined;
+  const keeper = createHistoryKeeper({ file: historyFile, onProblem: (problem) => (historyProblem = problem) });
+  const recorder = createRecorder(objects, keeper);
 
   /**
    * Applies a checked patch, and returns only what it changed, also in index objects. On-demand values are
@@ -123,8 +158,8 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
       const described = describedConfig({ type: (patch.type as string[] | undefined) ?? [], definition: patch.definition as Definition | undefined }, findType);
       patch = { ...patch, config: shownConfig(stored.values, new Set([...stored.secrets, ...secretNamesOf(described)])) };
     }
-    if (current === undefined && patch !== null && userTags.has(id) && !Object.hasOwn(patch, "userTags")) {
-      patch = { ...patch, userTags: userTags.get(id) };
+    if (current === undefined && patch !== null) {
+      for (const [part, kept] of Object.entries(decided)) if (kept.has(id) && !Object.hasOwn(patch, part)) patch = { ...patch, [part]: kept.get(id) };
     }
     let onDemand: PlainRecord = {};
     if (isRecord(patch?.outputs)) {
@@ -135,11 +170,13 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
     }
     const data = changedParts(current, patch) as ObjectChange["data"];
     if (data !== undefined) replace(id, current, data === null ? undefined : (applyPatch(current, data) as LiveObject));
+    const othersToAsk = data === undefined ? [] : recorder.changed(id, current, data);
 
     const change: ObjectChange = { id };
     if (data !== undefined) change.data = data;
     if (Object.keys(onDemand).length > 0) change.onDemand = onDemand;
     const changes = change.data === undefined && change.onDemand === undefined ? [] : [change];
+    changes.push(...othersToAsk.map((other) => ({ id: other, recordingChanged: true as const })));
     return data !== undefined && concernsQueries(data) ? [...changes, ...queries.update(current, objects.get(id))] : changes;
   }
 
@@ -148,7 +185,18 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
     const held: PlainRecord = {};
     if (current?.config !== undefined) held.config = current.config;
     if (current?.userTags !== undefined) held.userTags = current.userTags;
+    if (current?.recording !== undefined) held.recording = current.recording;
     return held;
+  }
+
+  /** Saves what an administrator has decided about an object, and shows it on the object. `null` in the data takes something away. */
+  function decide<Part extends keyof typeof decided>(part: Part, table: KeptParts<any>, id: string, data: PlainRecord): ObjectChange[] {
+    const merged = applyPatch(decided[part].get(id) ?? {}, data) as PlainRecord;
+    const kept = Object.keys(merged).length > 0 ? merged : undefined;
+    if (kept === undefined) decided[part].delete(id);
+    else (decided[part] as Map<string, PlainRecord>).set(id, kept);
+    table.save(id, kept);
+    return store(id, { [part]: kept === undefined ? null : replacingPatch(objects.get(id)?.[part], kept) });
   }
 
   /** Saves first, so that nobody sees a change that could not be saved. */
@@ -221,6 +269,7 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
     },
 
     async close() {
+      await keeper.close();
       saved.close();
     },
 
@@ -234,7 +283,8 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
       if (isTypeId(id)) {
         const parts = readTypeObject(id, data, from, objects.get(id));
         sentTypes.add(id);
-        return store(id, replacingPatch(objects.get(id), applyPatch(emptyObject(id, frameworkName), parts)) as PlainRecord);
+        const type = applyPatch(emptyObject(id, frameworkName), parts) as PlainRecord;
+        return store(id, replacingPatch(objects.get(id), { ...type, ...heldParts(objects.get(id)) }) as PlainRecord);
       }
       requireOwner(id, from);
       const parts = readOwnerParts(id, data);
@@ -283,7 +333,7 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
       const stored = Object.keys(values).length > 0 ? { values, secrets } : undefined;
       if (stored === undefined) configs.delete(id);
       else configs.set(id, stored);
-      saved.saveConfig(id, stored ?? null);
+      saved.configs.save(id, stored);
       // A replacing patch, since the shown configuration is what the object must hold, and removed fields must go.
       const shown = stored === undefined ? null : (replacingPatch(objects.get(id)?.config, shownConfig(values, new Set(secrets))) as PlainRecord);
       return store(id, { config: shown });
@@ -292,14 +342,32 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
     async tagAsUser({ id, data }) {
       if (!objects.has(id)) throw new F1Error("not-found", `"${id}" does not exist`);
       if (!isRecord(data) || !isTags(data)) throw new F1Error("invalid", `The user tags of "${id}" must be a list of texts for each tag`);
-      // A tag that is removed with `null` is gone from the merged tags, which are what is saved and shown.
-      const merged = applyPatch(userTags.get(id) ?? {}, data) as Record<string, string[]>;
-      const stored = Object.keys(merged).length > 0 ? merged : undefined;
-      if (stored === undefined) userTags.delete(id);
-      else userTags.set(id, stored);
-      saved.saveUserTags(id, stored ?? null);
-      const shown = stored === undefined ? null : (replacingPatch(objects.get(id)?.userTags, stored) as PlainRecord);
-      return store(id, { userTags: shown });
+      return decide("userTags", saved.userTags, id, data);
+    },
+
+    async chooseRecording({ id, data }) {
+      if (!objects.has(id)) throw new F1Error("not-found", `"${id}" does not exist`);
+      recorder.checkChoices(id, data);
+      return decide("recording", saved.recordings, id, data as PlainRecord);
+    },
+
+    async happened({ id, output, ts, data }) {
+      recorder.happened(id, output, ts, data);
+    },
+
+    recordedOnRequest: async (id) => recorder.askedFor(id),
+
+    history: async (address, request) => recorder.read(address, request),
+
+    async deleteHistory(target) {
+      const { path } = parseAddress(target);
+      if (path.length > 0 && (path.length !== 2 || path[0] !== "outputs")) throw new F1Error("invalid", `"${target}" has no history. Give the ID of an object, or the address of an output`);
+      await keeper.remove(target);
+    },
+
+    async historyStatus() {
+      const size = await keeper.size().catch(() => ({ bytes: 0, ports: 0 }));
+      return { ...size, ...(historyProblem !== undefined && { problem: historyProblem }) };
     },
 
     async markOffline(id) {

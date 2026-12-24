@@ -50,16 +50,18 @@ function readPort(part: keyof typeof portTypes, name: string, port: unknown, ref
   if (!isRecord(port) || !portTypes[part].includes(port.portType as string)) {
     throw refuse(`${what} must have the port type ${portTypes[part].join(" or ")}`);
   }
-  const { portType, valueType, name: shownName, description } = port;
+  const { portType, valueType, name: shownName, description, recording } = port;
   requireName(what, shownName, refuse);
   requireDescription(what, description, refuse);
   const problem = valueType === undefined ? portType !== "event" && "it needs a value type" : problemWith(valueType);
   if (problem) throw refuse(`${what}: ${problem}`);
+  if (recording !== undefined && (part !== "outputs" || typeof recording !== "string")) throw refuse(`"recording" of ${what} must be the name of a policy, and only outputs can have it`);
   return {
     portType,
     ...(valueType !== undefined && { valueType }),
     ...(shownName !== undefined && { name: shownName }),
     ...(description !== undefined && { description }),
+    ...(recording !== undefined && { recording }),
   };
 }
 
@@ -162,9 +164,9 @@ export function describedPorts<Part extends PortPart>(
   return ports as NonNullable<Definition[Part]>;
 }
 
-/** Whether programs can use them in the same way. The names and descriptions are for people, and can differ. */
+/** Whether programs can use them in the same way. The names and descriptions, and what is suggested for recording, can differ. */
 export function isSamePort(part: PortPart, first: PortDefinition, second: PortDefinition): boolean {
-  const comparable = (port: PortDefinition) => (part === "calls" ? expandedCall(port as CallDefinition) : expanded({ ...port, name: undefined, description: undefined }));
+  const comparable = (port: PortDefinition) => (part === "calls" ? expandedCall(port as CallDefinition) : expanded({ ...port, name: undefined, description: undefined, recording: undefined }));
   return Bun.deepEquals(comparable(first), comparable(second));
 }
 

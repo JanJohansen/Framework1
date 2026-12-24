@@ -1,10 +1,9 @@
 import { F1Error, frameworkName, isRecord, type PlainRecord } from "@f1/protocol";
 
-const notBuilt = ["recording"];
 const outputFields = ["value", "ts", "onDemand"];
 const decidedByFramework = ["owner", "online"];
 /** Parts that only an administrator changes. The owner never sends them, and an announcement must not remove them. */
-export const administratorParts = ["config", "userTags"];
+export const administratorParts = ["config", "userTags", "recording"];
 
 const ownerParts: Record<string, { isValid(value: unknown): boolean; form: string }> = {
   type: { isValid: (value) => isTextList(value) && value.length > 0, form: "a list with at least one type name" },
@@ -19,10 +18,7 @@ const ownerParts: Record<string, { isValid(value: unknown): boolean; form: strin
 
 /** Only F1 itself has persistent objects until a plugin is given what was saved for it. */
 export function refuseUnbuiltParts(data: unknown, from: string): void {
-  if (!isRecord(data)) return;
-  const unbuilt = from === frameworkName ? notBuilt : [...notBuilt, "persist"];
-  const part = unbuilt.find((name) => Object.hasOwn(data, name));
-  if (part) throw new F1Error("invalid", `"${part}" is not built yet`);
+  if (from !== frameworkName && isRecord(data) && Object.hasOwn(data, "persist")) throw new F1Error("invalid", '"persist" is not built yet');
 }
 
 /** Checks what an owner has sent, and leaves out the parts that nobody knows. */

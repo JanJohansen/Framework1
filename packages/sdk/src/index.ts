@@ -16,6 +16,7 @@ export {
   type ValueTypeDefinition,
   type ValueTypeReference,
 } from "./define.ts";
+export type { HistoryRequest } from "./history.ts";
 export type { WhileNeeded } from "./owned-objects.ts";
 export type { PluginObject } from "./own-plugin.ts";
 export type { Match, ObjectQuery, QuerySubscription } from "./queries.ts";
@@ -41,4 +42,4 @@ export {
   weather,
 } from "./shared-types.ts";
 export type { Subscription } from "./subscriptions.ts";
-export { describedConfig, F1Error, problemWithValue, type ConfigDefinition, type ErrorCode, type InputState, type LiveObject, type ObjectPatch, type OutputState } from "@f1/protocol";
+export { describedConfig, F1Error, problemWithValue, type ConfigDefinition, type CompactedEntry, type ErrorCode, type History, type HistoryEntry, type InputState, type LiveObject, type ObjectPatch, type OutputState } from "@f1/protocol";

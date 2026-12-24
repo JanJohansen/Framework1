@@ -162,6 +162,20 @@ await f1.call("hue/lamp-3:calls.blink", { times: 3 });
 - `onLost` gets the number of events that were dropped because the program [read too slowly](protocol.md#when-a-client-reads-too-slowly). They are missing just before the next event. Without a listener, a warning is written to the console. States need nothing like it, since the latest value always arrives.
 - After `cancel`, `data` keeps the last value it had.
 
+### History
+
+```ts
+const { entries } = await f1.get("hue/sensor-1:outputs.temperature", { history: { from: new Date("2026-03-01"), maxEntries: 500 } });
+
+const log = f1.subscribe("flow/script-1:outputs.log", { history: { entries: 100 } });
+log.onChange(({ entries }) => ...);
+```
+
+- What an entry is, and what can be asked for, is in the [Core DB design](core-db.md#asking-for-history).
+- **`data.entries` has the earlier entries and then each new one,** also what happened while the connection was lost. Entries that have become too old for what was asked for are left out again.
+- An output that is not recorded has only what happens from now on.
+- An author suggests how an output is recorded with `recording` in its definition.
+
 ### What an object has
 
 ```ts

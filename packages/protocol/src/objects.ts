@@ -35,6 +35,11 @@ export interface LiveObject {
   outputs: Record<string, OutputState>;
   /** The configuration that an administrator has set, without the defaults. Only there when something is set. */
   config?: Record<string, unknown>;
+  /**
+   * How an administrator has chosen that it is recorded: a policy, such as `log`, or `off`, for `all` its outputs or for one of them, such
+   * as `outputs.on`. On a type, it is for all objects of that type.
+   */
+  recording?: Record<string, string>;
 }
 
 /** What a query shows of each object that matches. */
@@ -58,6 +63,8 @@ export interface ObjectPatch {
   outputs?: Record<string, Removable<OutputState> | null>;
   /** The configuration that an administrator sets. Only an administrator can patch it, and `null` in it removes a field. */
   config?: Removable<Record<string, unknown>> | null;
+  /** Only an administrator can patch it, and `null` in it takes a choice away. */
+  recording?: Record<string, string | null> | null;
 }
 
 /** A change to one object, which can be an index object. */
@@ -67,4 +74,6 @@ export interface ObjectChange {
   data?: Record<string, unknown> | null;
   /** New values of on-demand states, by the name of the output. The Core DB does not store them. */
   onDemand?: Record<string, unknown>;
+  /** Whether it has changed which events and on-demand states of the object are recorded, and so have to be asked for all the time. */
+  recordingChanged?: true;
 }

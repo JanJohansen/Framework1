@@ -25,8 +25,8 @@ Messages are JSON over WebSocket. Each one is an object with the operation in `o
 | `hello` | Client | `protocol`, `name`, `description`, `secret`, `code`, `adminCode`, `maxMessage`, `wakesEvery` | `waiting` or `welcome` |
 | `waiting` | Hub | `disabled` | |
 | `welcome` | Hub | `protocol`, `time`, `saved` | |
-| `get` | Client | `address`, `history` | The data |
-| `subscribe` | Client, and hub to owner | `address`, `history` | The current data |
+| `get` | Client | `address`, `history` | The data, or with `history` what has been [recorded](core-db.md#asking-for-history) of the output |
+| `subscribe` | Client, and hub to owner | `address` | The current data |
 | `unsubscribe` | Client, and hub to owner | `address` | |
 | `set` | Owner | `address`, `data` | If asked for |
 | `patch` | Both | `address`, `data`, `from` | If asked for |
@@ -53,6 +53,16 @@ Messages are JSON over WebSocket. Each one is an object with the operation in `o
 
 - When a `hello` is refused, an `error` with a text for a person comes just before `close`.
 - A reply without anything to tell has `"data": null`. That is the reply to a `set` or `patch` that was accepted, and to a `subscribe` for something that does not exist yet.
+
+### History in a message
+
+```json
+{ "op": "get", "request": 5, "address": "hue/lamp-3:outputs.on", "history": { "seconds": 3600 } }
+```
+
+- `history` holds `entries`, `seconds` or `from`, and also `to` and `maxEntries` if they are wanted. All of them are numbers, and an empty object asks for everything there is.
+- **Everything the hub has handled before the question is in the answer.** The answer can come after messages that were sent later, since reading does not hold up others.
+- **A client that wants history and then live entries** sends `subscribe` first, and then `get`. What arrives between the two can also be in the answer. The client library sorts that out, by comparing the time and the value.
 
 ### Errors
 

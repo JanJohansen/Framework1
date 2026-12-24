@@ -10,12 +10,15 @@ In the suggested order. Everything that is put off until later is added here at 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | [5.5 The look of the UI](5.5-the-look-of-the-ui/spec.md), tickets 08 to 12: what the owner said after trying it. Ticket 12 comes before History, since it changes the names that values are recorded under | The owner starts it in a new session. Ticket 12 also needs an answer to the first of the [questions](questions.md) |
-| 2 | 5.6 History: F1 records values and events as the [design](../docs/design/core-db.md#history) says, and each output has a button that shows them. The owner decided on 2026-12-24 that it comes before 5.4. It starts with a spec, and with measuring how SQLite does with compaction | 1. The owner wants it, and 5.4, in the new session |
-| 3 | 5.4 Object UI from plugins. It also decides how plugins share the controls of the Explorer. It starts with a design, and it needs that a plugin can describe configuration, see the small things below | 1 and 2 |
-| 4 | A review of the code of 5.2, 5.3 and 4.3 against their specs and our rules. It was built quickly, by a smaller model and without the review that [How we work](../docs/how-we-work.md#building-a-part) asks for. The checklists of tickets 02 and 03 of 4.3 are not ticked either, and some lines in tickets of 5.2 and 5.3 are open, such as an owner's refusal that is not shown beside its input | The owner says when |
+| 1 | [5.5 The look of the UI](5.5-the-look-of-the-ui/spec.md), tickets 08 to 13: what the owner said after trying it. Tickets 12 and 13 come before History, since they change what values are recorded under | Nothing. The owner has answered everything about 1, 2 and 3, and the assistant builds them alone |
+| 2 | [5.6 History](5.6-history/spec.md): F1 records values and events as the [design](../docs/design/core-db.md#history) says, and each output has a button that shows them. It starts with measuring how SQLite does with compaction | 1 |
+| 3 | [5.4 Object UI from plugins](5.4-object-ui-from-plugins/spec.md). It also decides how plugins share the controls of the Explorer. It starts with a design, and it needs that a plugin can describe configuration, see the small things below | 1 and 2 |
+| 4 | A review of the code of 5.2, 5.3 and 4.3 against their specs and our rules. It was built quickly, by a smaller model and without the review that [How we work](../docs/how-we-work.md#building-a-part) asks for. The checklists of tickets 02 and 03 of 4.3 are not ticked either, and some lines in tickets of 5.2 and 5.3 are open, such as an owner's refusal that is not shown beside its input | 3. The owner agreed on 2026-12-24 that the assistant does it, and the small things below, if there is time |
 | 5 | "Type" instead of "kind" everywhere, in code, protocol and documents, as the [glossary](../GLOSSARY.md) says. Left: the output `kind` of a client in the protocol with its tests, `ClientKind`, `outbox.ts`, `own-calls.ts` and `own-on-demand.ts` in the core, `KindsOfLight` in the Home Assistant plugin, and the documents. In the Explorer, `PortType` now means input, output or call, while the glossary uses "port type" for state, event, call and stream, so it needs another name | The owner says when |
 | 6 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | A design discussion |
+| 7 | History from Home Assistant, which has recorded for longer than F1. It could fill the time before F1 recorded, and the gaps when F1 was not running. The owner would like it. Its states are kept for some days, and its averages for each hour for much longer | 2, and a design |
+| 8 | A history browser: a page of its own that shows history in much more detail, such as several values in one graph, events beside them, and zoom | 2 |
+| 9 | The token of Home Assistant in the configuration of the plugin instead of in `.env`. It would then be saved in the database of F1 as readable text, and be changed from a page, so it first needs a decision about how secrets are kept | A discussion of security |
 
 Small things that can be done at any time:
 
@@ -41,9 +44,9 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | **5. The page** | [5.1 Main frame and admin plugin](5.1-main-frame-and-admin/spec.md) | Done |
 | | [5.2 The Explorer](5.2-explorer/spec.md): everything that exists, and how it is connected | Done |
 | | [5.3 The property editor](5.3-property-editor/spec.md): configuration, tags, inputs and calls | Done |
-| | 5.4 Object UI from plugins: a plugin decides how its own objects look | Not started |
+| | [5.4 Object UI from plugins](5.4-object-ui-from-plugins/spec.md): a plugin decides how its own objects look | Not started |
 | | [5.5 The look of the UI](5.5-the-look-of-the-ui/spec.md). It comes before 5.4 | Built, and what the owner said about it is left |
-| | 5.6 History: what is recorded, and seeing it on each output. It comes before 5.4 | Not started |
+| | [5.6 History](5.6-history/spec.md): what is recorded, and seeing it on each output. It comes before 5.4 | Not started |
 | **6. Flows** | First the flow engine, then the flow editor with the generic node look and property editor | Not started |
 | **7. Custom node UI** | A graph node and a script node are the first two examples | Not started |
 

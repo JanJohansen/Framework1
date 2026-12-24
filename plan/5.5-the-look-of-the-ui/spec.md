@@ -70,6 +70,15 @@ The owner approved 4.3, 4.4, 5.2 and 5.3, and had these points. They are kept to
 - The filter "Device id" is far too specific. Ticket 11.
 - There is still a strange page for the Lamps plugin. Ticket 08.
 
+## What the owner answered before the rest was built, 2026-12-24
+
+The owner answered these at once, so that the assistant could build tickets 08 to 13, [5.6](../5.6-history/spec.md) and [5.4](../5.4-object-ui-from-plugins/spec.md) alone. The designs are therefore built before the owner has seen them, and the owner judges the result.
+
+- **The main light or switch of a device gives its ports the names of the shared types,** as ticket 12 suggested. 35 devices in the owner's home have exactly one light and 19 exactly one switch.
+- **Other devices get types too,** without ports, such as `sensor@1`. Which ones is up to the assistant.
+- **A button press is an event** that says how the button was pressed. Where Home Assistant also tells whether the button is held down right now, both are kept. The owner's red button in the office is an example.
+- **The names in ticket 09** are as suggested, and the filter for types shows names that can be read, such as "Dimmable light".
+
 ## Out of scope
 
 - History, streams and call-outs, which the prototype shows and F1 does not have. Streams and call-outs get their cards when they are built, and call-outs need links, which come with the flows.
@@ -90,4 +99,5 @@ The owner approved 4.3, 4.4, 5.2 and 5.3, and had these points. They are kept to
 | 09 [Names and texts that help](tickets/09-names-and-texts-that-help.md) | Not started |
 | 10 [An exact search](tickets/10-an-exact-search.md) | Not started |
 | 11 [Only what people look for](tickets/11-only-what-people-look-for.md) | Not started |
-| 12 [Types that say what a device is](tickets/12-types-that-say-what-a-device-is.md) | Not started, needs an answer from the owner |
+| 12 [Types that say what a device is](tickets/12-types-that-say-what-a-device-is.md) | Not started |
+| 13 [Buttons are events](tickets/13-buttons-are-events.md) | Not started |

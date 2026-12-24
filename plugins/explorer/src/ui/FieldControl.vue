@@ -78,7 +78,8 @@ small {
 
 /* One with long texts does not take the room of its name. */
 select {
-  max-width: min(100%, 15rem);
+  max-width: 15rem;
   min-width: 9rem;
+  width: 100%;
 }
 </style>

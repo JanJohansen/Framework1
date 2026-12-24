@@ -147,7 +147,8 @@ header {
 
 h1 {
   font-size: 1.05rem;
-  flex: 1;
+  /* The title takes only the room it needs, so that the toolbar of a view stays next to it and does not move as it grows. */
+  flex: 0 1 auto;
   font-weight: 600;
   margin: 0;
   min-width: 0;
@@ -158,6 +159,7 @@ h1 {
 
 .tools {
   display: flex;
+  margin-left: auto;
 }
 
 /* What the view puts there lies directly in the top bar. */

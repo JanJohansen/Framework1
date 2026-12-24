@@ -24,13 +24,15 @@ afterAll(async () => {
 
 /** The footer as it is shown. */
 const footer = (): Promise<string> => page.evaluate(`document.querySelector("footer").textContent.replace(/\\s+/g, " ").trim()`);
-/** The title of each group of the left panel. */
-const groups = (): Promise<string[]> => page.evaluate(`[...document.querySelectorAll("aside.left legend")].map((legend) => legend.textContent.trim())`);
+/** The title of each group of the left panel. A group is a closed details, whose summary starts with its title. */
+const groups = (): Promise<string[]> => page.evaluate(`[...document.querySelectorAll("aside.left details.group")].map((group) => group.querySelector("summary").childNodes[0].textContent.trim())`);
 /** The values of a group, as "label count", as they are on the screen. */
 const valuesOf = (title: string): Promise<string[]> =>
   page.evaluate(
-    `[...[...document.querySelectorAll("aside.left fieldset")].find((group) => group.querySelector("legend").textContent.trim() === ${JSON.stringify(title)}).querySelectorAll("label")].map((value) => value.querySelector(".label").textContent.trim() + " " + value.querySelector(".count").textContent.trim())`,
+    `[...[...document.querySelectorAll("aside.left details.group")].find((group) => group.querySelector("summary").childNodes[0].textContent.trim() === ${JSON.stringify(title)}).querySelectorAll("label")].map((value) => value.querySelector(".label").textContent.trim() + " " + value.querySelector(".count").textContent.trim())`,
   );
+/** Leaves no value chosen, so that a test starts from the same filters whatever the test before it did. */
+const clearChosen = () => page.evaluate(`document.querySelectorAll("aside.left input:checked").forEach((input) => input.click())`);
 /** Chooses a value in the left panel, or leaves it when it is chosen, by its exact label. */
 const choose = (label: string) =>
   page.evaluate(`[...document.querySelectorAll("aside.left label")].find((value) => value.querySelector(".label").textContent.trim() === ${JSON.stringify(label)}).querySelector("input").click()`);
@@ -92,6 +94,7 @@ test("the search needs every word, and is shown at once; the clear button clears
 });
 
 test("the filters start empty each time the view is opened", async () => {
+  await clearChosen();
   await choose("study");
   await waitForListed(["Desk lamp"]);
   await page.click("nav a", "Lamps");
@@ -100,10 +103,25 @@ test("the filters start empty each time the view is opened", async () => {
   expect(await page.evaluate(`document.querySelectorAll("aside.left input:checked").length + document.querySelector("input[type=search]").value.length`)).toBe(0);
 });
 
+test("each group starts closed, and a closed group says how many of its values are chosen", async () => {
+  expect(await page.evaluate(`[...document.querySelectorAll("aside.left details.group")].some((group) => group.open)`)).toBe(false);
+  await clearChosen();
+  await choose("study");
+  await page.waitFor("aside.left details.group .chosen", "1 chosen");
+  expect(await page.evaluate(`document.querySelector("aside.left details.group .chosen").closest("details").open`)).toBe(false);
+  await choose("study");
+});
+
 test("a value is chosen with the keyboard, as with the mouse", async () => {
+  await page.evaluate(`[...document.querySelectorAll("aside.left details.group")].forEach((group) => (group.open = true))`);
   await page.evaluate(`[...document.querySelectorAll("aside.left label")].find((value) => value.querySelector(".label").textContent.trim() === "study").querySelector("input").focus()`);
   await page.press("Space");
   await waitForListed(["Desk lamp"]);
   await page.press("Space");
   await page.waitFor("main tbody", "Hall lamp");
+});
+
+test("clicking anywhere on a row of the table selects the object, not only its name", async () => {
+  await page.evaluate(`[...document.querySelectorAll("main tbody tr")].find((row) => row.querySelector(".name").textContent.trim() === "Desk lamp").querySelector(".types").click()`);
+  await page.waitFor("aside.right h2", "Desk lamp");
 });

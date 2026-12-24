@@ -13,6 +13,7 @@ let home: TestHome;
 let page: Page;
 let owner: Client;
 let pump: OwnedObject;
+let tank: OwnedObject;
 
 /** Changes a part of everything there is, and its styles are for everything on the page, as far as it knows. */
 const partly = `<script setup lang="ts">
@@ -56,6 +57,32 @@ function fail() { throw new Error("The click broke"); }
 <template><h2 class="mine">{{ text }}</h2><button class="fail" @click="fail">Fail</button></template>
 `;
 
+/** Uses the building blocks: around the generic row of the same port, and in cards of its own. */
+const built = `<script setup lang="ts">
+import { Card, HistoryGraph, ObjectPort, ObjectTemplate, Row } from "@f1/explorer-sdk";
+defineProps<{ id: string }>();
+</script>
+<template>
+  <ObjectTemplate>
+    <template #output:level="{ port }"><div class="around"><ObjectPort type="output" :name="port.name" /></div></template>
+    <template #belowPort="{ port }"><i class="under">Under {{ port.label }}</i></template>
+    <template #top="{ object }">
+      <Card title="Summary" :count="2">
+        <Row name="Filled" description="How full it is"><b class="filled">{{ object.outputs.level.value }} %</b><template #below><i class="more">More of it</i></template></Row>
+        <ObjectPort type="call" name="empty" />
+        <ObjectPort type="output" name="nothing" />
+      </Card>
+      <Card title="Today" spaced><HistoryGraph output="level" /></Card>
+      <Card title="Elsewhere" spaced><HistoryGraph output="outdoor" object="test-administrator/boiler" range="hour" /></Card>
+    </template>
+  </ObjectTemplate>
+</template>
+<style>
+.filled, .more { color: rgb(1, 2, 3); }
+.name, .card, h3, svg { color: rgb(1, 2, 3); }
+</style>
+`;
+
 const entry = (fills: string, imports: string) => `import { fillTemplate, definePluginUi } from "@f1/sdk/vue";
 import { ObjectTemplate } from "@f1/explorer-sdk";
 ${imports}
@@ -69,6 +96,7 @@ beforeAll(async () => {
       "View.vue": own,
       "index.ts": entry('fillTemplate(ObjectTemplate, { type: "test-administrator.boiler@1", title: "Boiler", component: View }), fillTemplate(ObjectTemplate, { type: "test-administrator.pump@1", title: "Mine", component: View })', 'import View from "./View.vue";'),
     }),
+    await writePlugin(folder, "built", { "View.vue": built, "index.ts": entry('fillTemplate(ObjectTemplate, { type: "test-administrator.tank@1", title: "Tank", component: View })', 'import View from "./View.vue";') }),
   ];
   home = await startTestHome({ plugins });
   owner = await home.connectAdministrator();
@@ -83,6 +111,8 @@ beforeAll(async () => {
     onCall: { reset: () => {} },
   });
   owner.announce("boiler", { name: "Boiler", type: [boilerType], outputs: { outdoor: { value: 7 } } });
+  const tankType = defineType({ name: "test-administrator.tank@1", outputs: { level: { portType: "state", valueType: { type: "number@1", unit: "%" }, recording: "measurement" } }, calls: { empty: {} } });
+  tank = owner.announce("tank", { name: "Tank", type: [tankType], outputs: { level: { value: 60 } }, onCall: { empty: () => void tank.patch({ outputs: { level: { value: 0 } } }) } });
   page = await home.openAsAdministrator();
   await page.click("nav a", "Explorer");
   await open("Pump");
@@ -177,6 +207,24 @@ test("a look that fails later says so and stays, and one that cannot be shown is
   await page.click(".look button", "Try again");
   await page.waitFor(".mine");
   expect(page.problems.splice(0).map((problem) => problem.includes("The click broke") || problem.includes("No look today"))).toEqual([true, true]);
+});
+
+test("a plugin builds with the rows, the cards and the graphs of the Explorer", async () => {
+  await open("Tank");
+  await page.waitFor(".around .port", "Level");
+  // What is added below each port is not added to a row that the plugin places itself, so only the row of the call in its usual card has it.
+  expect(await page.evaluate(`[...document.querySelectorAll(".under")].map((element) => element.textContent)`)).toEqual(["Under Empty"]);
+  await page.waitFor("[aria-label=Summary] h3", "Summary2");
+  await page.waitFor("[aria-label=Summary]", "How full it is");
+  await page.waitFor(".filled", "60 %");
+  await page.waitFor(".more", "More of it");
+  await page.waitFor("[aria-label=Summary]", "The object has no output called “nothing”.");
+  await page.waitFor("[aria-label=Today] svg");
+  await page.waitFor("[aria-label=Elsewhere] .history[aria-busy=false]");
+  expect(await styleOf(".filled", "color")).toBe("rgb(1, 2, 3)");
+  for (const theirs of ["[aria-label=Summary]", "[aria-label=Summary] h3", "[aria-label=Today] svg", ".around .name"]) expect(await styleOf(theirs, "color")).not.toBe("rgb(1, 2, 3)");
+  await page.click("[aria-label=Summary] button", "Empty");
+  await page.waitFor(".filled", "0 %");
 });
 
 test("an object without a look of its own has no choice", async () => {

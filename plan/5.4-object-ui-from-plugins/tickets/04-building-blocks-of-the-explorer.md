@@ -4,5 +4,5 @@
 
 **Blocked by:** 03
 
-- [ ] `ObjectPort`, `Row`, `Card` and `HistoryGraph` are in the Explorer SDK
-- [ ] The UI of a plugin is compiled again when the Explorer SDK changes
+- [x] `ObjectPort`, `Row`, `Card` and `HistoryGraph` are in the Explorer SDK
+- [x] The UI of a plugin is compiled again when the Explorer SDK changes

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { connect } from "@f1/sdk";
 import { installedPlugins, type PluginPackage } from "../src/installed-plugins.ts";
@@ -120,6 +120,24 @@ test("the UI is compiled again only when the plugin or the framework has changed
   expect([first, second]).not.toContain(third);
   // What is not used any more is removed.
   expect(await Bun.file(file).exists()).toBe(false);
+});
+
+test("the UI is compiled again when a package that is developed next to the plugin has changed", async () => {
+  await Bun.write(`${folder}/kit/package.json`, JSON.stringify({ name: "@acme/kit", exports: "./index.ts" }));
+  await Bun.write(`${folder}/kit/index.ts`, 'export const kit = "first";');
+  await mkdir(`${folder}/greeting/node_modules/@acme`, { recursive: true });
+  // As a workspace does it. On Windows, a junction needs no special rights.
+  await symlink(`${folder}/kit`, `${folder}/greeting/node_modules/@acme/kit`, "junction");
+  const plugin = await writePluginIn(folder, "greeting", {
+    "package.json": JSON.stringify({ name: "@acme/greeting", dependencies: { "@acme/kit": "workspace:*", "@acme/missing": "1.0.0" } }),
+    "index.ts": 'import { kit } from "@acme/kit";\nimport View from "./View.vue";\nexport default { view: View, kit };\n',
+  });
+  const first = await addressOf(plugin);
+  expect(await addressOf(plugin)).toBe(first);
+  await Bun.write(`${folder}/kit/index.ts`, 'export const kit = "second";');
+  const second = await addressOf(plugin);
+  expect(second).not.toBe(first);
+  expect(await Bun.file(`${folder}/finished${second!.replace("/plugins", "")}`).text()).toContain("second");
 });
 
 /** A plugin whose UI cannot be used, but whose plugin server works. Returns what its object says while it runs. */

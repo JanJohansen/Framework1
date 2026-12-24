@@ -69,3 +69,25 @@ export const ObjectTemplate = defineTemplate<
     [port: `call:${string}`]: PortSlot;
   }
 >("explorer.object@1");
+
+/**
+ * The row of one port of the object, as it is in the generic look: with its control, its button or its value. Use it in a slot to put something around
+ * it, or in a look that is entirely your own. `type` is `output` also for an event.
+ */
+export const ObjectPort = defineTemplate<{ type: PortInfo["type"]; name: string }>("explorer.port@1");
+
+/**
+ * The box around the ports, with a title. Rows reach its edges, and `spaced` puts some space around anything else:
+ *
+ *     <Card title="Today" spaced><HistoryGraph output="temperature" /></Card>
+ */
+export const Card = defineTemplate<{ title: string; count?: number; spaced?: boolean }, { default: {} }>("explorer.card@1");
+
+/** A row in a card, with a name at the left, and anything at the right edge. `below` has the whole width. */
+export const Row = defineTemplate<{ name: string; description?: string; dimmed?: boolean }, { default: {}; below: {} }>("explorer.row@1");
+
+/**
+ * What has been recorded of an output, as it is in the history window: a graph for a number, a band for a choice or on and off, and a list for
+ * everything else. It ends now, and follows what happens. Without `object`, it is about the object that is shown.
+ */
+export const HistoryGraph = defineTemplate<{ output: string; range?: "hour" | "day" | "week" | "month" | "year"; object?: string }>("explorer.history-graph@1");

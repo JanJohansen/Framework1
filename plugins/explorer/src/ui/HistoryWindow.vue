@@ -6,12 +6,9 @@
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 import { addressOfOutput } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
-import HistoryBand from "./HistoryBand.vue";
-import HistoryGraph from "./HistoryGraph.vue";
+import HistoryPicture from "./HistoryPicture.vue";
 import HistoryRecording from "./HistoryRecording.vue";
-import HistoryTable from "./HistoryTable.vue";
-import { earlierThan, lookOf, happeningsOf, laterThan, notRecorded, periodOf, rangeLengths, rowsOf, spansOf, unknownIn, type HistoryPlace, type HistoryRange } from "./history.ts";
-import { textOf, type PortLine } from "./object-details.ts";
+import { earlierThan, laterThan, periodOf, pictureOf, rangeLengths, type HistoryPlace, type HistoryPort, type HistoryRange } from "./history.ts";
 import { periodText } from "./time.ts";
 import { useHistory } from "./use-history.ts";
 
@@ -19,7 +16,7 @@ const { id, port, place, choices, canChange } = defineProps<{
   /** The ID of the object. */
   id: string;
   objectName: string;
-  port: Pick<PortLine, "name" | "label" | "isEvent" | "valueType" | "choices" | "unit" | "recording">;
+  port: HistoryPort;
   place: HistoryPlace;
   /** What administrators have chosen to record of the object. */
   choices: Readonly<Record<string, string>>;
@@ -30,28 +27,7 @@ const emit = defineEmits<{ change: [place: HistoryPlace]; close: []; showPolicy:
 
 const { shown, isLoading, failure, reload } = useHistory(useF1(), addressOfOutput(id, port.name), () => place);
 
-/** The history says it too, since there can be history of an output that nobody describes any more. */
-const isEvent = computed(() => port.isEvent || shown.value?.history.portType === "event");
-const look = computed(() => lookOf({ ...port, isEvent: isEvent.value }, shown.value?.history.entries ?? []));
-const spans = computed(() => (shown.value && !isEvent.value ? spansOf(shown.value.history.entries, shown.value.from, shown.value.to) : []));
-const rows = computed(() => {
-  if (!shown.value) return [];
-  const { history, from, to } = shown.value;
-  return isEvent.value ? happeningsOf(history.entries, from, to) : rowsOf(spans.value, unknownIn(spans.value, from, to));
-});
-/**
- * Whether there is something to show. What is not recorded has only its latest value, and a graph of that is of use only when it has lasted for a
- * good part of the period.
- */
-const hasContent = computed(() => {
-  if (!shown.value) return false;
-  const { from, to, history } = shown.value;
-  const known = rows.value.filter((row) => "value" in row || "compacted" in row);
-  if (history.recording !== notRecorded || isEvent.value || known.length > 1) return known.length > 0;
-  return known.some((row) => row.to - row.from > (to - from) / 20);
-});
-const possible = computed(() => [...(port.choices?.keys() ?? [])]);
-const valueText = (value: unknown) => (isEvent.value && value === null ? "Happened" : (port.choices?.get(value) ?? textOf(value)));
+const picture = computed(() => pictureOf(port, shown.value));
 
 const showsTable = ref(false);
 const ranges = Object.keys(rangeLengths) as HistoryRange[];
@@ -88,24 +64,18 @@ onBeforeUnmount(() => window.value?.close());
           </button>
           <button type="button" :aria-pressed="place.to === undefined" @click="emit('change', { port: place.port, range: place.range })">Now</button>
         </div>
-        <button v-if="look !== 'list'" type="button" class="as-table" :aria-pressed="showsTable" @click="showsTable = !showsTable">Table</button>
+        <button v-if="picture.look !== 'list'" type="button" class="as-table" :aria-pressed="showsTable" @click="showsTable = !showsTable">Table</button>
       </div>
       <p class="period">{{ periodText(period.from, period.to) }}</p>
 
-      <div class="shown" :class="{ waiting: isLoading && shown, low: !hasContent || (look === 'band' && !showsTable) }" :aria-busy="isLoading">
-        <p v-if="failure" class="failure" role="alert">{{ failure }}</p>
-        <p v-else-if="!shown">Loading …</p>
-        <p v-else-if="!hasContent">{{ shown.history.recording === notRecorded ? "Nothing has been recorded in this time." : isEvent ? "It has not happened in this time, as far as F1 knows." : "Nothing is known of this time." }}</p>
-        <HistoryTable v-else-if="look === 'list' || showsTable" :rows="rows" :look="look" :is-event="isEvent" :unit="port.unit" :text-of="valueText" />
-        <HistoryGraph v-else-if="look === 'graph'" :spans="spans" :from="shown.from" :to="shown.to" :unit="port.unit" :label="`Graph of ${port.label}`" />
-        <HistoryBand v-else :spans="spans" :from="shown.from" :to="shown.to" :choices="possible" :text-of="valueText" :label="`${port.label} over time`" />
-        <p v-if="shown?.history.isCut && hasContent" class="cut">Only the latest {{ shown.history.entries.length }} are shown.</p>
+      <div class="shown" :class="{ waiting: isLoading && shown, low: !picture.hasContent || (picture.look === 'band' && !showsTable) }" :aria-busy="isLoading">
+        <HistoryPicture :port="port" :shown="shown" :picture="picture" :failure="failure" :as-table="showsTable" />
       </div>
       <HistoryRecording
         v-if="shown"
         :id="id"
         :port="port"
-        :look="look"
+        :look="picture.look"
         :recording="shown.history.recording"
         :choices="choices"
         :can-change="canChange"
@@ -225,21 +195,8 @@ path {
   min-height: 11rem;
 }
 
-.shown p {
-  margin: 0;
-}
-
 .waiting {
   opacity: 0.5;
-}
-
-.failure {
-  color: var(--f1-bad);
-}
-
-.shown .cut {
-  color: var(--f1-quiet);
-  margin-top: 0.75rem;
 }
 
 @media (max-width: 700px) {

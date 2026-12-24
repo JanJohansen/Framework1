@@ -1,4 +1,4 @@
-import { mkdir, readdir, rm } from "node:fs/promises";
+import { mkdir, readdir, realpath, rm } from "node:fs/promises";
 import { basename, dirname, relative } from "node:path";
 import type { InlineConfig } from "vite";
 import { buildForDailyUse } from "./build-for-daily-use.ts";
@@ -26,14 +26,14 @@ export async function frameworkFingerprint(): Promise<string> {
 }
 
 /**
- * Compiles the UI of one plugin on its own, unless that has been done since the plugin or the framework changed.
+ * Compiles the UI of one plugin on its own, unless that has been done since the plugin, a package that is developed next to it or the framework changed.
  * Returns the path of the finished file, seen from `folder`. It is one JavaScript module, which brings its styles with it and gets Vue from
  * the page. The path contains what the UI was made from, so it changes with it, and a browser can keep the file for
  * good. Its styles count only in the places that the plugin fills. Nothing is written in the folder of the plugin. If it cannot be done, the error says why in one line, for a person.
  */
 export async function compileUiIfNeeded({ name, uiFile }: UiSource, folder: string, framework: string): Promise<string> {
   const pluginFolder = await packageFolderOf(uiFile);
-  const version = hash([framework, relative(pluginFolder, uiFile), await fingerprintOf([pluginFolder])]);
+  const version = hash([framework, relative(pluginFolder, uiFile), await fingerprintOf([pluginFolder, ...(await linkedPackages(pluginFolder))])]);
   const finished = `${name}/${version}/index.js`;
   if (await Bun.file(`${folder}/${finished}`).exists()) return finished;
 
@@ -122,6 +122,23 @@ export async function packageFolderOf(file: string): Promise<string> {
     folder = parent;
   }
   return folder;
+}
+
+/**
+ * The folders of the packages that a plugin depends on and that are developed on this computer, such as the SDK of another plugin. They are linked, as a
+ * workspace does it, and can change without a new version.
+ */
+async function linkedPackages(pluginFolder: string): Promise<string[]> {
+  const { dependencies = {} } = (await Bun.file(`${pluginFolder}/package.json`).json()) as { dependencies?: Record<string, string> };
+  const found = await Promise.all(Object.keys(dependencies).sort().map((name) => installedFolder(name, pluginFolder)));
+  return found.filter((folder) => folder !== undefined && !folder.split(/[\\/]/).includes("node_modules")) as string[];
+}
+
+/** Where a package really is, looked for as an import does it. */
+async function installedFolder(name: string, from: string): Promise<string | undefined> {
+  const folder = await realpath(`${from}/node_modules/${name}`).catch(() => undefined);
+  const parent = dirname(from);
+  return folder ?? (parent === from ? undefined : installedFolder(name, parent));
 }
 
 /** Changes when a file in one of the folders is added, removed, renamed or edited. What is installed in them is not looked at. */

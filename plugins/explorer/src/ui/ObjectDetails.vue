@@ -7,7 +7,8 @@
  */
 import { computed, ref } from "vue";
 import { ObjectTemplate } from "@f1/explorer-sdk";
-import { provideTemplateInside, useFills } from "@f1/sdk/vue";
+import { useFills } from "@f1/sdk/vue";
+import { provideBuildingBlocks } from "./building-blocks/index.ts";
 import type { HistoryPlace } from "./history.ts";
 import HistoryWindow from "./HistoryWindow.vue";
 import type { LinkGroup } from "./links.ts";
@@ -32,7 +33,7 @@ const shown = provideShownObject(id, () => rows, {
   showHistory: (port) => emit("changeHistory", { port, range: "day" }),
 });
 
-provideTemplateInside(ObjectTemplate, ObjectLayout);
+provideBuildingBlocks();
 const fills = useFills(ObjectTemplate);
 const types = computed(() => shown.object?.type ?? []);
 const uis = computed(() => uisFor(types.value, id.slice(0, id.indexOf("/")), fills.value));

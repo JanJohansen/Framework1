@@ -7,13 +7,15 @@ A plugin that does nothing gets the [generic look](explorer.md#the-selected-obje
 ```vue
 <!-- HeatPump.vue -->
 <script setup lang="ts">
-import { ObjectTemplate, HistoryGraph } from "@f1/explorer-sdk";
+import { HistoryGraph, ObjectTemplate, Row } from "@f1/explorer-sdk";
 defineProps<{ id: string }>();
 </script>
 
 <template>
   <ObjectTemplate>
-    <template #output:outdoor="{ port }"><strong>{{ port.label }}</strong> …</template>
+    <template #output:outdoor="{ object, port }">
+      <Row :name="port.label"><strong>{{ object.outputs.outdoor?.value }} °C</strong></Row>
+    </template>
     <template #belowOutputs><HistoryGraph output="indoor" /></template>
     <template #calls />
   </ObjectTemplate>
@@ -68,19 +70,19 @@ This shows one output differently, adds a graph below the outputs, and removes t
 | | `ColorControl` | A colour |
 | | `ValueControl` | The control that fits a value type, also for a number or a text |
 | `@f1/explorer-sdk` | `ObjectPort` | The generic row of one port of the object, with its control or value |
-| | `Card` | The box around the ports, with a title |
-| | `Row` | A row with a name and anything at its right edge |
+| | `Card` | The box around the ports, with a title. `count` tells how many things are in it, and `spaced` puts space around what is not a row |
+| | `Row` | A row with a name, a description and anything at its right edge. The slot `below` has the whole width |
 | | `HistoryGraph` | The history of an output: a graph, a band or a list, as in the history window |
 
 - **All controls work the same way:** `label`, `v-model` and `disabled`. A slider tells the value when the user lets go, and not all the way.
 - **Those of the Explorer work only in the Explorer.** Elsewhere, there is a short text in their place.
-- **In a slot of a port, `ObjectPort` is the generic row,** so that a plugin can put something around it.
+- **In a slot of a port, `ObjectPort` is the generic row,** so that a plugin can put something around it. What the plugin adds with `besidePort` and `belowPort` is not in a row that it places itself.
 
 ## How it is connected
 
 - **The page only connects names,** as it does for [the frame](main-frame.md#four-templates). `fills` in the UI of a plugin says: for this template and this type, use this component. `useFills(ObjectTemplate)` gives the Explorer all of them, and the flow editor will do the same for nodes.
 - **Styles stay where they belong.** Those of the plugin count only in what it fills, and those of the Explorer only in the rest, although the two are inside each other. The SDK marks the borders each time a plugin provides a template, so neither has to think of it.
-- **The UI of a plugin is compiled again when a plugin SDK that it uses has changed.**
+- **The UI of a plugin is compiled again when a plugin SDK that it uses has changed,** and so has any other package that it depends on and that is developed next to it.
 
 ## The demo plugin
 

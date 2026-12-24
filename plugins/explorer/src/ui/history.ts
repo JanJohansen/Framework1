@@ -1,4 +1,5 @@
-import type { CompactedEntry, HistoryEntry } from "@f1/sdk";
+import type { CompactedEntry, History, HistoryEntry } from "@f1/sdk";
+import type { PortLine } from "./object-details.ts";
 
 /** How much time the history window shows. */
 export type HistoryRange = "hour" | "day" | "week" | "month" | "year";
@@ -179,6 +180,37 @@ export function lookOf({ isEvent, valueType }: { readonly isEvent: boolean; read
   const isAll = (condition: (entry: { value?: unknown; average?: number; durations?: unknown }) => boolean) => known.length > 0 && known.every((entry) => condition(entry));
   if (isAll(({ value, average }) => typeof value === "number" || average !== undefined)) return "graph";
   return isAll(({ value, durations }) => typeof value === "boolean" || durations !== undefined) ? "band" : "list";
+}
+
+/** What the history needs to know about the output. */
+export type HistoryPort = Pick<PortLine, "name" | "label" | "isEvent" | "valueType" | "choices" | "unit" | "recording">;
+
+/** What is drawn of the history of an output in a period. */
+export interface Picture {
+  readonly look: HistoryLook;
+  readonly isEvent: boolean;
+  /** How long each value lasted. There are none for an event. */
+  readonly spans: readonly Span[];
+  /** The same for a table, with the latest first and with the periods that nothing is known of. */
+  readonly rows: readonly (Span | Period)[];
+  /** Whether there is something to show. */
+  readonly hasContent: boolean;
+}
+
+/** `shown` is left out until there is an answer. */
+export function pictureOf(port: Pick<HistoryPort, "isEvent" | "valueType">, shown: (Period & { readonly history: History }) | undefined): Picture {
+  // The history says it too, since there can be history of an output that nobody describes any more.
+  const isEvent = port.isEvent || shown?.history.portType === "event";
+  const look = lookOf({ ...port, isEvent }, shown?.history.entries ?? []);
+  if (!shown) return { look, isEvent, spans: [], rows: [], hasContent: false };
+  const { history, from, to } = shown;
+  const spans = isEvent ? [] : spansOf(history.entries, from, to);
+  const rows = isEvent ? happeningsOf(history.entries, from, to) : rowsOf(spans, unknownIn(spans, from, to));
+  const known = rows.filter((row) => "value" in row || "compacted" in row);
+  // What is not recorded has only its latest value, and a graph of that is of use only when it has lasted for a good part of the period.
+  const isOnlyLatest = history.recording === notRecorded && !isEvent && known.length <= 1;
+  const hasContent = known.some((row) => !isOnlyLatest || row.to - row.from > (to - from) / 20);
+  return { look, isEvent, spans, rows, hasContent };
 }
 
 const units = [

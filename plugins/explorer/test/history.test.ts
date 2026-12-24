@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { CompactedEntry, HistoryEntry } from "@f1/sdk";
-import { coloursOf, decimalsOf, durationText, earlierThan, fittingPolicy, lookOf, happeningsOf, keptText, laterThan, linesOf, numberText, periodOf, rangeOf, rowsOf, spansOf, statisticsOf, stepsOf, tickText, timesOf, unknownIn, type Span } from "../src/ui/history.ts";
+import { coloursOf, decimalsOf, durationText, earlierThan, fittingPolicy, lookOf, happeningsOf, keptText, laterThan, linesOf, numberText, periodOf, pictureOf, rangeOf, rowsOf, spansOf, statisticsOf, stepsOf, tickText, timesOf, unknownIn, type Span } from "../src/ui/history.ts";
 
 const hour = 3_600_000;
 const day = 24 * hour;
@@ -165,4 +165,16 @@ test("the policy that fits is the one that the plugin suggests, or otherwise the
   expect(fittingPolicy(undefined, "graph")).toBe("measurement");
   expect(fittingPolicy(undefined, "band")).toBe("on-off");
   expect(fittingPolicy(undefined, "list")).toBe("log");
+});
+
+test("a picture has something to show, unless nothing is known or there is only a new value that is not recorded", () => {
+  const port = { isEvent: false, valueType: "number@1" };
+  const shown = (entries: HistoryEntry[], recording = "measurement") => ({ from: 0, to: 100, history: { from: 0, to: 100, entries, recording } });
+  expect(pictureOf(port, undefined)).toEqual({ look: "graph", isEvent: false, spans: [], rows: [], hasContent: false });
+  expect(pictureOf(port, shown([])).hasContent).toBe(false);
+  expect(pictureOf(port, shown([{ ts: 99, value: 5 }])).hasContent).toBe(true);
+  expect(pictureOf(port, shown([{ ts: 99, value: 5 }], "off")).hasContent).toBe(false);
+  expect(pictureOf(port, shown([{ ts: 50, value: 5 }], "off")).hasContent).toBe(true);
+  const event = pictureOf({ isEvent: false }, { from: 0, to: 100, history: { from: 0, to: 100, entries: [{ ts: 99, value: null }], recording: "off", portType: "event" } });
+  expect(event).toMatchObject({ look: "list", isEvent: true, spans: [], hasContent: true });
 });

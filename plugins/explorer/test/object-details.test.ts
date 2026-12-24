@@ -40,6 +40,7 @@ test("the outputs are listed with what the object says of them, and what is desc
     description: "How bright it is",
     isPresent: false,
     unit: "%",
+    valueType: { type: "number@1", min: 0, max: 100, unit: "%" },
     isFollowable: false,
     isEvent: false,
   });
@@ -54,7 +55,7 @@ test("a unit comes from the value type, and a value without one has none", () =>
 test("inputs show what was last asked for, and calls are only listed, since nothing can be changed", () => {
   const { inputs, calls } = portsOf(described, object);
   expect(inputs).toEqual([
-    { name: "on", label: "On", type: "input", description: "Turns it on or off", isPresent: true, value: "false", time: 1700000001000, isFollowable: false, isEvent: false },
+    { name: "on", label: "On", type: "input", description: "Turns it on or off", valueType: "boolean@1", isPresent: true, value: "false", time: 1700000001000, isFollowable: false, isEvent: false },
   ]);
   expect(calls).toEqual([{ name: "blink", label: "Blink", type: "call", description: "Blinks once", isPresent: false, isFollowable: false, isEvent: false }]);
 });
@@ -70,7 +71,7 @@ test("an event is there when it is described, has no value, and can be followed"
   } as unknown as Described;
   const { outputs } = portsOf(withEvent, { outputs: {} } as unknown as LiveObject);
   expect(outputs).toEqual([
-    { name: "pressed", label: "Pressed", type: "output", description: "A press", isPresent: true, isFollowable: true, isEvent: true },
+    { name: "pressed", label: "Pressed", type: "output", description: "A press", valueType: "string@1", isPresent: true, isFollowable: true, isEvent: true },
   ]);
 });
 

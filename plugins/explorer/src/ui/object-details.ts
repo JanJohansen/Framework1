@@ -17,6 +17,10 @@ export interface PortLine {
   /** What the object says it is, as text. Only for an output or an input, and only when there is a value. */
   readonly value?: string;
   readonly unit?: string;
+  /** As it is described. The history decides from it whether it is a graph or a band. */
+  readonly valueType?: unknown;
+  /** The policy that its author suggests for recording it. */
+  readonly recording?: string;
   /** Only for a choice: what its values are called, for those that have a name. `value` is that name already, and events need it. */
   readonly choices?: ReadonlyMap<unknown, string>;
   /** Only for a colour: how the page writes it, so that the colour itself can be shown beside its value. */
@@ -164,6 +168,7 @@ interface DescribedPort {
   readonly description?: string;
   readonly valueType?: unknown;
   readonly portType?: string;
+  readonly recording?: string;
 }
 
 /** What an object says of one of its ports. An event is never kept, so it has no value, and an on-demand value has no value until it is followed. */
@@ -194,6 +199,8 @@ function linesOf(type: PortType, described: Record<string, DescribedPort> | unde
       ...(color && { color }),
       ...(choices.size > 0 && { choices }),
       unit: unitOf(definition?.valueType),
+      ...(definition?.valueType !== undefined && { valueType: definition.valueType }),
+      ...(definition?.recording !== undefined && { recording: definition.recording }),
       time: state?.ts,
       isEvent,
       isFollowable: type === "output" && (isEvent || state?.onDemand === true),

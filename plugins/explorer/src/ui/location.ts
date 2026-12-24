@@ -4,7 +4,11 @@
  * with the part, such as `programs`, and an optional selection after a colon, such as `programs:client/kitchen`.
  * `owned:<name>` opens Objects with the objects that the owner has. Architecture works like Programs, and a line is selected by its ID,
  * such as `values:client/hue>client/kitchen`. Object IDs have no colon, so the two never collide.
+ *
+ * The history of an output of the selected object comes last, such as `hue/lamp-3:history:on:day`. When it does not end now, the time when it
+ * ends comes after it.
  */
+import { rangeLengths, type HistoryPlace, type HistoryRange } from "./history.ts";
 
 /** The parts of the Explorer. */
 export type Part = "objects" | "programs" | "architecture";
@@ -15,13 +19,21 @@ export interface Location {
   readonly selection?: string;
   /** The name of an owner, when Objects shows what it owns. */
   readonly ownedBy?: string;
+  /** The history that is open over the selected object. */
+  readonly history?: HistoryPlace;
 }
 
 const ownedPrefix = "owned:";
+const historyMark = ":history:";
 
 /** The location that a text of the web address stands for. `undefined` or an empty text is Objects with nothing selected. */
 export function locationOf(path: string | undefined): Location {
   if (path === undefined || path === "") return { part: "objects" };
+  const place = path.indexOf(historyMark);
+  if (place !== -1) {
+    const history = historyIn(path.slice(place + historyMark.length));
+    return { ...locationOf(path.slice(0, place)), ...(history && { history }) };
+  }
   if (path.startsWith(ownedPrefix)) return { part: "objects", ownedBy: path.slice(ownedPrefix.length) };
   if (path === "programs") return { part: "programs" };
   if (path === "architecture") return { part: "architecture" };
@@ -30,8 +42,23 @@ export function locationOf(path: string | undefined): Location {
   return { part: "objects", selection: path };
 }
 
+/** A day is shown unless the address says something that makes sense. */
+function historyIn(text: string): HistoryPlace | undefined {
+  const [port, range = "", to] = text.split(":");
+  if (!port) return undefined;
+  const end = Number(to || NaN);
+  return { port, range: Object.hasOwn(rangeLengths, range) ? (range as HistoryRange) : "day", ...(Number.isSafeInteger(end) && { to: end }) };
+}
+
 /** The text of the web address for a location. Objects is written as the plain ID of what is selected, as before the parts. */
-export function pathOf(location: Location): string | undefined {
+export function pathOf({ history, ...location }: Location): string | undefined {
+  const path = pathWithoutHistory(location);
+  if (history === undefined || path === undefined) return path;
+  const { port, range, to } = history;
+  return `${path}${historyMark}${port}:${range}${to === undefined ? "" : `:${to}`}`;
+}
+
+function pathWithoutHistory(location: Omit<Location, "history">): string | undefined {
   if (location.part === "programs") return location.selection === undefined ? "programs" : `programs:${location.selection}`;
   if (location.part === "architecture") return location.selection === undefined ? "architecture" : `architecture:${location.selection}`;
   if (location.ownedBy !== undefined) return `${ownedPrefix}${location.ownedBy}`;

@@ -25,6 +25,7 @@ const { inputs, calls, outputs, events, followed } = defineProps<{
   setInput: (name: string, value: unknown) => Promise<void>;
   runCall: (name: string, given: Record<string, unknown>) => Promise<unknown>;
 }>();
+const emit = defineEmits<{ showHistory: [name: string] }>();
 
 const cards = computed(() => cardsOf({ inputs: inputs.length, calls: calls.length, outputs: outputs.length, events: events.length }));
 /** The card that is shown alone. The object can lose the last port of that type, and then all are shown. */
@@ -48,7 +49,7 @@ const columns = computed(() => (["in", "out"] as const).map((side) => shown.valu
       <PortCard v-for="card in column" :key="card.key" :card="card" :style="{ order: cards.indexOf(card) }">
         <InputControls v-if="card.key === 'inputs'" :inputs="inputs" :set-input="setInput" />
         <CallControls v-else-if="card.key === 'calls'" :calls="calls" :run-call="runCall" />
-        <PortList v-else :ports="card.key === 'events' ? events : outputs" :dimmed="dimmed" :followed="followed" />
+        <PortList v-else :ports="card.key === 'events' ? events : outputs" :dimmed="dimmed" :followed="followed" @show-history="(name) => emit('showHistory', name)" />
       </PortCard>
     </div>
   </div>

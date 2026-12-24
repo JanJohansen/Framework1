@@ -28,3 +28,13 @@ test("Architecture has a program or a line as its selection, and the line is wri
   expect(locationOf("architecture:values:client/hue>client/kitchen")).toEqual({ part: "architecture", selection: "values:client/hue>client/kitchen" });
   for (const path of ["architecture", "architecture:client/kitchen", "architecture:values:client/hue>client/kitchen"]) expect(pathOf(locationOf(path))).toBe(path);
 });
+
+test("the history of an output is in the address too, with its range, and with its end when that is not now", () => {
+  const selection = "home-assistant/device/1";
+  expect(locationOf(`${selection}:history:on`)).toEqual({ part: "objects", selection, history: { port: "on", range: "day" } });
+  expect(locationOf(`${selection}:history:on:week:1766570000000`)).toEqual({ part: "objects", selection, history: { port: "on", range: "week", to: 1766570000000 } });
+  // Somebody can have written it by hand.
+  expect(locationOf(`${selection}:history:on:century:soon`)).toEqual({ part: "objects", selection, history: { port: "on", range: "day" } });
+  expect(locationOf(`${selection}:history:`)).toEqual({ part: "objects", selection });
+  for (const path of [`${selection}:history:on:day`, `architecture:item:${selection}:history:on:year:1766570000000`]) expect(pathOf(locationOf(path))).toBe(path);
+});

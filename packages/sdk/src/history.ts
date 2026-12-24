@@ -27,7 +27,7 @@ export interface HistoryHost {
 
 /**
  * Subscribes to an output together with its history. `data` is the history, and what happens afterwards is added to its `entries`. An
- * entry that comes both live and with the history is there once. After the connection has been lost, the history is asked for again, so
+ * entry that comes both live and with the history is there once. After compacted entries comes what the state is now. After the connection has been lost, the history is asked for again, so
  * that what happened meanwhile is there too.
  */
 export function followHistory(host: HistoryHost, address: string, request: HistoryRequest): Subscription<History | undefined> {
@@ -54,6 +54,17 @@ export function followHistory(host: HistoryHost, address: string, request: Histo
     else if (data) change({ ...data, entries: withinRequest([...data.entries, entry], asked) });
   }
 
+  /**
+   * What the state is now, if the last entry is compacted, since that says what it was on average, and not what holds from then on. An
+   * event has no value.
+   */
+  function stateAfter(entries: readonly HistoryEntry[]): HistoryEntry[] {
+    const last = entries.at(-1);
+    const value = (live.data as { value?: unknown } | undefined)?.value;
+    if (last === undefined || !("known" in last) || value === undefined) return [];
+    return [{ ts: last.until, value }];
+  }
+
   function ask() {
     const number = ++question;
     arrived = [];
@@ -63,7 +74,8 @@ export function followHistory(host: HistoryHost, address: string, request: Histo
         const history = answer as History;
         const since = arrived!;
         arrived = undefined;
-        change({ ...history, entries: withinRequest([...history.entries, ...since.filter((entry) => isMissingIn(history.entries, entry))], asked) });
+        const entries = [...history.entries, ...stateAfter(history.entries), ...since.filter((entry) => isMissingIn(history.entries, entry))];
+        change({ ...history, entries: withinRequest(entries, asked) });
         answered.resolve();
       },
       (error: F1Error) => {

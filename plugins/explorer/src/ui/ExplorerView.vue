@@ -15,6 +15,7 @@ import ProgramCards from "./ProgramCards.vue";
 import ProgramDetails from "./ProgramDetails.vue";
 import { architectureOf, layoutArchitecture, type ArchitectureLine } from "./architecture.ts";
 import { locationOf, pathOf, type Part } from "./location.ts";
+import type { HistoryPlace } from "./history.ts";
 import type { Program } from "./programs.ts";
 import { useObjectList } from "./use-object-list.ts";
 import type { LinkGroup } from "./links.ts";
@@ -47,6 +48,11 @@ function select(id: string) {
 }
 function selectProgram(id: string) {
   changePath(pathOf({ part: "programs", selection: id }));
+}
+/** Opens the history of an output of the selected object, or changes what it shows. Without a place, it is closed. */
+function showHistory(history: HistoryPlace | undefined) {
+  if (history === undefined && location.value.history === undefined) return;
+  changePath(pathOf({ ...location.value, history }));
 }
 /** Shows all objects of a list of links that was cut short, in the list of Objects. */
 function showOnly(group: LinkGroup) {
@@ -212,14 +218,14 @@ const rightTitle = computed(() => {
     </template>
     <!-- It has a new scroll bar for each object, so that each is shown from its top. -->
     <div v-else-if="location.selection !== undefined" :key="location.selection" class="page">
-      <ObjectDetails :id="location.selection" :rows="rows" @select="select" @show-all="showOnly" @show-in-architecture="showInArchitecture" @back="isListOpen = true" />
+      <ObjectDetails :id="location.selection" :rows="rows" :history="location.history" @change-history="showHistory" @select="select" @show-all="showOnly" @show-in-architecture="showInArchitecture" @back="isListOpen = true" />
     </div>
     <div v-else class="page">
       <p>Choose an object in the list to see how it is and to control it. <button type="button" class="to-list" @click="isListOpen = true">Show the list</button></p>
     </div>
 
     <template v-if="part === 'architecture' && selectedObjectId !== undefined" #right>
-      <ObjectDetails :key="selectedObjectId" :id="selectedObjectId" :rows="rows" @select="select" @show-all="showOnly" @show-in-architecture="showInArchitecture" />
+      <ObjectDetails :key="selectedObjectId" :id="selectedObjectId" :rows="rows" :history="location.history" @change-history="showHistory" @select="select" @show-all="showOnly" @show-in-architecture="showInArchitecture" />
     </template>
     <template v-else-if="part === 'architecture' && selectedLine !== undefined" #right>
       <LineDetails :line="selectedLine" :owner-name="nameOfProgram(selectedLine.ownerId)" :user-name="nameOfProgram(selectedLine.userId)" />

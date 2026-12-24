@@ -9,6 +9,7 @@
 import { computed, markRaw, onScopeDispose, reactive, ref, shallowRef, watch } from "vue";
 import type { Described, LiveObject, OutputState, Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
+import HistoryWindow from "./HistoryWindow.vue";
 import ObjectHeader from "./ObjectHeader.vue";
 import ObjectLinks from "./ObjectLinks.vue";
 import ObjectPart from "./ObjectPart.vue";
@@ -21,25 +22,34 @@ import { configRowsOf } from "./configuration.ts";
 import { callControlsOf, inputControlsOf, type CallPanel } from "./port-controls.ts";
 import ConfigurationEditor from "./ConfigurationEditor.vue";
 import { factsOf, linksTo, type LinkGroup } from "./links.ts";
+import type { HistoryPlace } from "./history.ts";
 import type { ObjectRow } from "./objects.ts";
 
 /** The rows of all objects are what the links are worked out from. */
-const { id, rows } = defineProps<{ id: string; rows: readonly ObjectRow[] }>();
-const emit = defineEmits<{ select: [id: string]; showAll: [group: LinkGroup]; showInArchitecture: [id: string]; back: [] }>();
+const { id, rows, history } = defineProps<{ id: string; rows: readonly ObjectRow[]; history?: HistoryPlace }>();
+const emit = defineEmits<{ changeHistory: [place: HistoryPlace | undefined]; select: [id: string]; showAll: [group: LinkGroup]; showInArchitecture: [id: string]; back: [] }>();
 const f1 = useF1();
 const object = f1.subscribe(id) as Subscription<LiveObject | undefined>;
 const isLoaded = ref(false);
 object.ready.then(() => (isLoaded.value = true));
 const described = shallowRef<Described>();
 // What the types say. An object that does not exist has nothing described, and the page says so from the subscription.
-f1.describe(id).then(
-  (result) => (described.value = result),
-  () => {},
-);
+const isDescribed = ref(false);
+f1.describe(id)
+  .then(
+    (result) => (described.value = result),
+    () => {},
+  )
+  .then(() => (isDescribed.value = true));
 
 const live = computed(() => object.data);
 const ports = computed(() => portsOf(described.value, live.value));
 const outputs = computed(() => outputsByPortType(ports.value.outputs));
+/** The output whose history is open. There can be history of one that the object no longer has. */
+const historyPort = computed(() => {
+  if (!history || !isLoaded.value || !isDescribed.value) return undefined;
+  return ports.value.outputs.find(({ name }) => name === history.port) ?? { name: history.port, label: labelOf(history.port), isEvent: false };
+});
 const errors = computed(() => (live.value ? errorsOf(live.value) : []));
 /** This browser's own client, which says whether it is an administrator. The hub checks the same thing before it changes the configuration. */
 const me = markRaw(f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefined>);
@@ -160,7 +170,7 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
     <p v-else-if="live === undefined">There is no object with the ID “{{ id }}” right now. It is filled in by itself when it appears.</p>
     <template v-else>
       <ObjectHeader :object="live" :facts="facts" :errors="errors" @select="(selected) => emit('select', selected)" @show-in-architecture="emit('showInArchitecture', live.id)" />
-      <ObjectPorts :inputs="inputControls" :calls="callPanels" :outputs="outputs.values" :events="outputs.events" :followed="followed" :dimmed="!live.online" :set-input="setInput" :run-call="runCall" />
+      <ObjectPorts :inputs="inputControls" :calls="callPanels" :outputs="outputs.values" :events="outputs.events" :followed="followed" :dimmed="!live.online" :set-input="setInput" :run-call="runCall" @show-history="(port) => emit('changeHistory', { port, range: 'day' })" />
       <ObjectPart v-if="linkGroups.length > 0" title="Links to it" :count="linkCount">
         <ObjectLinks :groups="linkGroups" :name-of="nameOf" @select="(selected) => emit('select', selected)" @show-all="(group) => emit('showAll', group)" />
       </ObjectPart>
@@ -177,6 +187,19 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
         <PortList :ports="ports.debug" :dimmed="!live.online" :followed="followed" is-debug />
       </ObjectPart>
     </template>
+    <HistoryWindow
+      v-if="history && historyPort"
+      :id="id"
+      :key="history.port"
+      :object-name="live?.name ?? nameOf(id)"
+      :port="historyPort"
+      :place="history"
+      :choices="live?.recording ?? {}"
+      :can-change="canChange"
+      @change="(place) => emit('changeHistory', place)"
+      @close="emit('changeHistory', undefined)"
+      @show-policy="(policy) => emit('select', policy)"
+    />
   </article>
 </template>
 

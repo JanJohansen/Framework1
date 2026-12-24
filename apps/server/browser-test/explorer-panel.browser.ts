@@ -104,16 +104,16 @@ test("a button above the cards shows one of them alone, and All shows them again
 test("the value or the control is at the right edge of its row, on the row of its name, also on a phone", async () => {
   await page.click(".objects button", "Reading lamp");
   await page.waitFor('.object [aria-label="Inputs"] .name', "Brightness");
-  // How far each value ends from the edge of its card, and how far its middle is from that of the name.
+  // How far each value ends from the edge of its card, or from the clock at the end of an output, and how far its middle is from that of the name.
   const places = () =>
-    page.evaluate(`[...document.querySelectorAll(".object .port")].map((port) => { const [row, name, value] = [port, port.querySelector(".name"), port.querySelector(".value")].map((part) => part.getBoundingClientRect()); return { fromEdge: Math.round(row.right - value.right), apart: Math.round(Math.abs(name.y + name.height / 2 - value.y - value.height / 2)) }; })`);
+    page.evaluate(`[...document.querySelectorAll(".object .port")].map((port) => { const [row, name, value] = [port, port.querySelector(".name"), port.querySelector(".value")].map((part) => part.getBoundingClientRect()); const clock = port.querySelector(".clock")?.getBoundingClientRect(); return { hasClock: !!clock, fromEdge: Math.round((clock?.left ?? row.right) - value.right), apart: Math.round(Math.abs(name.y + name.height / 2 - value.y - value.height / 2)) }; })`);
   for (const [width, fromEdge] of [[1440, 16], [390, 13]] as const) {
     await page.resize(width, 900);
     await page.waitUntil("the width", `innerWidth === ${width}`);
-    const found: { fromEdge: number; apart: number }[] = await places();
+    const found: { hasClock: boolean; fromEdge: number; apart: number }[] = await places();
     expect(found.length).toBeGreaterThan(3);
     for (const place of found) {
-      expect(place.fromEdge).toBe(fromEdge);
+      expect(place.fromEdge).toBe(place.hasClock ? 16 : fromEdge);
       expect(place.apart).toBeLessThan(3);
     }
   }

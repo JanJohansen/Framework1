@@ -35,11 +35,26 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
 - **A type and a choice are shown with the name that they have,** such as "Colour light" and "Pressed twice". The name in the protocol, such as `color-light@1`, is shown on hover.
 - **Descriptions are shown on hover:** of a port on its name, and of an object on its name in the list.
 - **"Subscribers"** lists the clients that subscribe to the object. It was called "Used by", and also listed who had set an input or made a call. Programs and Architecture still show those.
-- **Events and on-demand values are followed while the object is open,** and end when something else is selected. Until 2026-12-24 each had a "Follow" button. An event shows the latest one, and those before it can be opened. F1 does not keep events yet, so there are only those since the object was opened. Debug ports are followed only while their part is open.
+- **Events and on-demand values are followed while the object is open,** and end when something else is selected. Until 2026-12-24 each had a "Follow" button. An event shows the latest one, and those before it can be opened. Those from before the object was opened are in its [history](#the-history-of-an-output). Debug ports are followed only while their part is open.
 - **A colour is chosen without its brightness,** which is an input of its own. A lamp that has a colour and no brightness cannot be made darker.
 - **An object that goes offline** keeps its last values, dimmed and marked as possibly outdated. When it disappears, the panel says that it does not exist right now, and is filled in again by itself if the object returns. A link to an object that is missing works the same way.
 - **[Debug ports](../architecture.md#debug-ports)** are in a section called "Debug", which is closed until the user opens it.
 - **Everything that leads to an object is a link:** a type, an owner, or the value of a tag that is the ID of an object. It works backwards too: a type lists its objects, a client what it owns, and a device its child devices. The Explorer knows nothing about Home Assistant for this.
+
+### The history of an output
+
+Each output and event has a small clock at the end of its row, which opens the [history](core-db.md#history) in a wide window over the page.
+
+- **It shows an hour, a day, a week, a month or a year.** Arrows go one such period back and forward, and "Now" returns to what happens now, which the window follows by itself. A month is 30 days and a year 365.
+- **It has a web address of its own,** such as `hue/lamp-3:history:on:day`, with the time when the period ends if that is not now. The back button closes the window.
+- **A number is a line with steps,** since a value holds until the next. Where the entries are compacted, the line is the average, and a paler area goes from the lowest to the highest. Above it are the lowest, the average and the highest of the period.
+- **True, false and a choice are a coloured band,** with how long each lasted below it. Where the entries are compacted, the height of a colour is how much of the time it had. A choice keeps its colour whatever the period has.
+- **Events and texts are a list,** and "Table" shows a graph or a band as a list too. When an event has happened more than 500 times in the period, the list says how many times in each part of it.
+- **What is not known is hatched,** such as when F1 was not running.
+- **The mouse, a finger or the arrow keys** read the values.
+- **An administrator chooses there how the output is recorded,** starts and stops it, and deletes what has been recorded. The list says what the plugin suggests. Everybody else sees how it is recorded.
+- **At most 500 entries are fetched,** about one for every other pixel. F1 compacts the rest.
+- **It is drawn as SVG,** with `d3-scale` for the axes. A more detailed history browser is a [later task](../../plan/README.md#next).
 
 ### Programs and architecture
 

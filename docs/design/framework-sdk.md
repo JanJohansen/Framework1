@@ -171,6 +171,7 @@ const log = f1.subscribe("flow/script-1:outputs.log", { history: { entries: 100 
 log.onChange(({ entries }) => ...);
 ```
 
+- After compacted entries comes one with what the state is now, since a compacted entry only says how it was on average.
 - What an entry is, and what can be asked for, is in the [Core DB design](core-db.md#asking-for-history).
 - **`data.entries` has the earlier entries and then each new one,** also what happened while the connection was lost. Entries that have become too old for what was asked for are left out again.
 - An output that is not recorded has only what happens from now on.

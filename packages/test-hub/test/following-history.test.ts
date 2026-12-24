@@ -123,3 +123,16 @@ async function until(isTrue: () => boolean) {
     await Bun.sleep(5);
   }
 }
+
+test("after compacted entries comes what the state is now, so that it is known what holds until the next change", async () => {
+  for (let level = 2; level <= 40; level++) object.patch({ outputs: { level: { value: level } } });
+  await settle(acme);
+  const levels = browser.subscribe("acme/a:outputs.level", { history: { seconds: 60, maxEntries: 5 } });
+  await levels.ready;
+  const compacted = levels.data!.entries.filter((entry) => "count" in entry);
+  expect(compacted.length).toBeGreaterThan(0);
+  expect(levels.data!.entries.at(-1)).toEqual({ ts: compacted.at(-1)!.until, value: 40 });
+  object.patch({ outputs: { level: { value: 41 } } });
+  await settle(acme, browser);
+  expect(valuesIn(levels)!.slice(-2)).toEqual([40, 41]);
+});

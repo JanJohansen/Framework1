@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * One row in a card of the selected object: a name at the left, and in the slot its value or control, at the right edge. The slot `below`
- * has the whole width, for what does not fit beside a name, such as the arguments of a call.
+ * has the whole width, for what does not fit beside a name, such as the arguments of a call, and `action` is a small button at the very end.
  */
 import DescribedName from "./DescribedName.vue";
 
@@ -14,9 +14,10 @@ defineProps<{
 </script>
 
 <template>
-  <div class="port" :class="{ dimmed }">
+  <div class="port" :class="{ dimmed, 'has-action': $slots.action }">
     <span class="what"><DescribedName :name="name" :description="description" /><slot name="after-name" /></span>
     <div class="value"><slot /></div>
+    <slot name="action" />
     <div v-if="$slots.below" class="below"><slot name="below" /></div>
   </div>
 </template>
@@ -33,6 +34,10 @@ defineProps<{
   min-height: 3.1rem;
   padding: 0.35rem 1rem;
   position: relative;
+}
+
+.has-action {
+  grid-template-columns: minmax(5.5rem, 1fr) minmax(0, auto) auto;
 }
 
 .what {

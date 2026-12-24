@@ -5,6 +5,7 @@
  * on-demand values are followed while the object is open, so they have nothing to show until the first one comes. Nothing here can change
  * the object.
  */
+import ClockButton from "./ClockButton.vue";
 import PortRow from "./PortRow.vue";
 import { shortened, textOf, type FollowedPort, type PortLine } from "./object-details.ts";
 import { exactly, since, useNow } from "./time.ts";
@@ -18,6 +19,8 @@ const { followed } = defineProps<{
   /** Debug ports keep their names as they are, since developers read them, and say whether they are an input, an output or a call. */
   isDebug?: boolean;
 }>();
+/** The user wants to see the history of an output. Debug ports are not recorded. */
+const emit = defineEmits<{ showHistory: [name: string] }>();
 const now = useNow();
 
 /** The value of a row as text, and when it was measured. An on-demand value comes from what is followed, since the object does not keep it. */
@@ -57,6 +60,8 @@ const textOfEvent = (port: PortLine, data: unknown) => (data === undefined ? "ha
           <span v-else class="reading"><span v-if="port.color" class="swatch" :style="{ background: port.color }" aria-hidden="true" />{{ readingOf(port).text }}<small v-if="port.unit" class="unit">{{ port.unit }}</small></span>
           <small v-if="readingOf(port).time !== undefined && port.type !== 'call'" class="time" :title="exactly(readingOf(port).time!)">{{ since(readingOf(port).time!, now) }}</small>
         </template>
+
+        <template v-if="!isDebug" #action><ClockButton :label="port.label" @click="emit('showHistory', port.name)" /></template>
 
         <template v-if="port.isEvent && (eventsOf(port).length > 1 || followed.get(port.name)?.lost)" #below>
           <details v-if="eventsOf(port).length > 1" class="earlier">

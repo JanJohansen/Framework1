@@ -97,7 +97,7 @@ test("only the sections that change something have controls; everything else is 
   const changing = "[aria-label='Inputs'], [aria-label='Calls'], [aria-label='Configuration'], [aria-label='User tags']";
   expect(await page.evaluate(`[...document.querySelectorAll(".object input, .object select, .object textarea")].filter((control) => !control.closest(${JSON.stringify(changing)})).length`)).toBe(0);
   // Links lead to other objects, and the others only change what is seen, so none changes anything.
-  expect(await page.evaluate(`[...document.querySelectorAll(".object button")].filter((button) => !button.closest(".facts, .links, .choice, ${changing}") && !button.classList.contains("back") && !button.classList.contains("architecture-link")).length`)).toBe(0);
+  expect(await page.evaluate(`[...document.querySelectorAll(".object button")].filter((button) => !button.closest(".facts, .links, .choice, ${changing}") && !button.classList.contains("back") && !button.matches(".architecture-link, .clock")).length`)).toBe(0);
 });
 
 test("an offline object keeps its last values, dimmed, and says that they may be outdated", async () => {

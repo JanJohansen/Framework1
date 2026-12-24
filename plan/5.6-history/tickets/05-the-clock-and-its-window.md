@@ -4,10 +4,12 @@
 
 **Blocked by:** 03
 
-- [ ] Hour, day, week, month and year, with arrows to go back, and a way to return to now
-- [ ] It follows what happens now, and has a web address of its own
-- [ ] Numbers are a graph, with the lowest and highest values where entries are compacted
-- [ ] True, false and choices are a coloured band, with how long each lasted
-- [ ] Events and texts are a list
-- [ ] Gaps are seen
-- [ ] It works with the keyboard and on a phone, in dark and light
+- [x] Hour, day, week, month and year, with arrows to go back, and a way to return to now
+- [x] It follows what happens now, and has a web address of its own
+- [x] Numbers are a graph, with the lowest and highest values where entries are compacted
+- [x] True, false and choices are a coloured band, with how long each lasted
+- [x] Events and texts are a list
+- [x] Gaps are seen
+- [x] It works with the keyboard and on a phone, in dark and light
+
+**As built:** When an event happened very often, the list has counts, and nothing is cut off. Debug ports have no clock, since they are not recorded. The SDK now adds what the state is now after compacted entries, since the last of them only says what it was on average.

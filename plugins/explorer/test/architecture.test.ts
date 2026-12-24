@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { architectureOf, isLitNow, layoutArchitecture, lineWidthOf, litWindowMs, type ArchitectureBox } from "../src/ui/architecture.ts";
 import type { Program } from "../src/ui/programs.ts";
+import type { ObjectFacts } from "../src/ui/inside.ts";
 
 /** A program for the tests, with the facts that Architecture reads. Objects of `type/...` belong to F1, the rest to their prefix. */
 function program(id: string, facts: Partial<Program> = {}): Program {
@@ -157,4 +158,52 @@ test("an ask line keeps the latest time of its parts, and is lit only for a shor
 test("a value line is never lit", () => {
   const line = architectureOf([program("client/hue", { ownedCount: 1 }), program("client/kitchen", { subscriptions: ["hue/lamp"] })], ownerOf, false, 0).lines[0]!;
   expect(isLitNow(line, Date.now())).toBe(false);
+});
+
+test("only an open program has what is inside it, and the objects in use are counted for each", () => {
+  const programs = [program("client/hue", { ownedCount: 2 }), program("client/kitchen", { subscriptions: ["hue/bridge:outputs.on", "hue/lamp:outputs.on"] })];
+  const objects: ObjectFacts[] = [
+    { id: "hue/bridge", ownerId: "hue", tags: { entities: ["hue/lamp"] } },
+    { id: "hue/lamp", ownerId: "hue", tags: {} },
+  ];
+  const closed = architectureOf(programs, ownerOf, false, 0, objects, new Set());
+  expect(closed.nodes.find(({ id }) => id === "client/hue")).toEqual(expect.objectContaining({ usedCount: 2 }));
+  expect(closed.nodes.find(({ id }) => id === "client/hue")?.inside).toBeUndefined();
+  const opened = architectureOf(programs, ownerOf, false, 0, objects, new Set(["client/hue"]));
+  expect(opened.nodes.find(({ id }) => id === "client/hue")?.inside).toEqual({
+    items: [
+      { objectId: "hue/bridge", depth: 0 },
+      { objectId: "hue/lamp", depth: 1 },
+    ],
+    otherCount: 0,
+  });
+});
+
+test("an open program is taller, and the drawing still holds it", () => {
+  const programs = [program("client/hue", { ownedCount: 1 }), program("client/kitchen", { subscriptions: ["hue/lamp:outputs.on"] }), program("client/hall", { subscriptions: ["hue/lamp:outputs.on"] })];
+  const objects: ObjectFacts[] = [{ id: "hue/lamp", ownerId: "hue", tags: {} }];
+  const closed = architectureOf(programs, ownerOf, false, 0, objects, new Set());
+  const opened = architectureOf(programs, ownerOf, false, 0, objects, new Set(["client/hue"]));
+  const closedLayout = layoutArchitecture(closed.nodes, closed.lines);
+  const openedLayout = layoutArchitecture(opened.nodes, opened.lines);
+  expect(openedLayout.boxes.get("client/hue")!.height).toBeGreaterThan(closedLayout.boxes.get("client/hue")!.height);
+  const hue = openedLayout.boxes.get("client/hue")!;
+  expect(openedLayout.height).toBeGreaterThanOrEqual(hue.y + hue.height);
+});
+
+test("no line runs behind a program when all programs are open, in many made-up homes", () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const programs = randomHome(seed, 20);
+    const ownedIds = new Set(programs.flatMap(({ subscriptions }) => subscriptions.map((address) => address.split(":")[0]!)));
+    const objects: ObjectFacts[] = [...ownedIds].map((id, index) => ({ id, ownerId: id.split("/")[0]!, tags: { holds: [[...ownedIds][(index + 1) % ownedIds.size]!] } }));
+    const openIds = new Set(programs.map(({ id }) => id));
+    const { nodes, lines } = architectureOf(programs, ownerOf, false, 0, objects, openIds);
+    const layout = layoutArchitecture(nodes, lines);
+    for (const line of lines) {
+      const route = layout.routes.get(line.id)!;
+      for (let index = 0; index + 1 < route.length; index++) {
+        for (const box of layout.boxes.values()) expect(segmentEntersBox(route[index]!, route[index + 1]!, box)).toBe(false);
+      }
+    }
+  }
 });

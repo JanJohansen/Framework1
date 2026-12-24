@@ -6,9 +6,9 @@ The tickets of each step, with their status, are in the [work list](../work/READ
 
 ## Where we are
 
-**Step 5, part 2: the Explorer.** The owner has approved the [design](explorer.md), the [spec](../work/5.2-explorer/spec.md) and the split into 14 [tickets](../work/README.md#52-the-explorer). Tickets 01 to 10 are done: every object is in one table, can be filtered and searched, selecting one shows its details with live values, values and events can be followed, objects link to each other, a search in the top bar finds any object, the panel shows which clients use the object and which requests they make, and Programs shows what is running and how busy each one is. Tickets 11 and 12 are done too: Architecture draws who uses whose objects, with the owners on the left, the users on the right, what users ask for in green, and no line behind a program. Tickets 13 and 14 are next.
+**Step 5, part 2: the Explorer.** The owner has approved the [design](explorer.md), the [spec](../work/5.2-explorer/spec.md) and the split into 14 [tickets](../work/README.md#52-the-explorer). Tickets 01 to 10 are done: every object is in one table, can be filtered and searched, selecting one shows its details with live values, values and events can be followed, objects link to each other, a search in the top bar finds any object, the panel shows which clients use the object and which requests they make, and Programs shows what is running and how busy each one is. Tickets 11 to 13 are done too: Architecture draws who uses whose objects, with the owners on the left, the users on the right, what users ask for in green, what is inside an open program, and no line behind a program. Ticket 14 is next.
 
-**Next:** ticket 13, inside a program. Part 5.1, the main frame and the admin plugin, is finished: the owner tried it on 2026-12-23.
+**Next:** ticket 14, the path of an object. Part 5.1, the main frame and the admin plugin, is finished: the owner tried it on 2026-12-23.
 
 The first browser is approved with the [administrator code](protocol.md#who-may-connect), and the others under Admin on the page.
 

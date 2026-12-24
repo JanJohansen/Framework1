@@ -1,3 +1,4 @@
+import { insideOf, type InsideOfProgram, type ObjectFacts } from "./inside.ts";
 import type { Program, ProgramKind } from "./programs.ts";
 
 const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
@@ -28,6 +29,10 @@ export interface ArchitectureNode {
   readonly isMissing: boolean;
   readonly ownedCount: number;
   readonly column: Column;
+  /** How many objects of the program are in use now by others. It is shown when the program is closed. */
+  readonly usedCount: number;
+  /** What is inside the program, objects of its owner that are in use. Only there when the program is open. */
+  readonly inside?: InsideOfProgram;
 }
 
 /** One part of an object that a user has, such as `output on` of `hue/lamp`, or `everything` for the whole object. */
@@ -59,6 +64,16 @@ export const litWindowMs = 3000;
 /** Whether an ask line has been used so recently that it is lit, which shows that something has just been asked for. */
 export function isLitNow(line: ArchitectureLine, now: number): boolean {
   return line.lastAskedAt !== undefined && now - line.lastAskedAt < litWindowMs;
+}
+
+/** What is known of a program before its column is worked out, and the name of the owner its objects belong to. */
+interface NodeFacts {
+  readonly id: string;
+  readonly name: string;
+  readonly kind?: ProgramKind;
+  readonly isMissing: boolean;
+  readonly ownedCount: number;
+  readonly ownerName: string;
 }
 
 export interface ArchitectureResult {
@@ -112,6 +127,10 @@ export function architectureOf(
   ownerOf: (objectId: string) => string,
   showsF1: boolean,
   f1OwnedCount: number,
+  /** The objects that the programs own, for what is inside each open program. */
+  objects: readonly ObjectFacts[] = [],
+  /** The programs that are open, by node ID. */
+  openIds: ReadonlySet<string> = new Set(),
 ): ArchitectureResult {
   const shownIds = new Set(programs.map(({ id }) => id));
   if (showsF1) shownIds.add(frameworkOwnerId);
@@ -163,13 +182,39 @@ export function architectureOf(
   const owners = new Set(lines.map(({ ownerId }) => ownerId));
   const users = new Set(lines.map(({ userId }) => userId));
   const connected = new Set([...owners, ...users]);
-  const nodeOf = (program: { id: string; name: string; kind?: ProgramKind; isMissing: boolean; ownedCount: number }): ArchitectureNode => {
-    const column: Column = owners.has(program.id) && users.has(program.id) ? "both" : owners.has(program.id) ? "owners" : "users";
-    return { id: program.id, name: program.name, kind: program.kind, isMissing: program.isMissing, ownedCount: program.ownedCount, column };
+  // The objects that each owner has in use now, from its values lines. What is inside a program is worked out from these.
+  const usedByOwner = new Map<string, Set<string>>();
+  for (const line of lines) {
+    if (line.kind !== "values") continue;
+    const used = usedByOwner.get(line.ownerId) ?? new Set<string>();
+    for (const objectId of line.objectIds) used.add(objectId);
+    usedByOwner.set(line.ownerId, used);
+  }
+  const nodeOf = (facts: NodeFacts): ArchitectureNode => {
+    const column: Column = owners.has(facts.id) && users.has(facts.id) ? "both" : owners.has(facts.id) ? "owners" : "users";
+    const used = usedByOwner.get(facts.id) ?? new Set<string>();
+    const inside = openIds.has(facts.id) ? insideOf(facts.ownerName, objects, used) : undefined;
+    return {
+      id: facts.id,
+      name: facts.name,
+      kind: facts.kind,
+      isMissing: facts.isMissing,
+      ownedCount: facts.ownedCount,
+      column,
+      usedCount: used.size,
+      ...(inside === undefined ? {} : { inside }),
+    };
   };
-  const facts = [
-    ...programs.map((program) => ({ id: program.id, name: program.name, kind: program.kind, isMissing: program.isMissing, ownedCount: program.ownedCount })),
-    ...(showsF1 ? [{ id: frameworkOwnerId, name: "F1 itself", kind: undefined, isMissing: false, ownedCount: f1OwnedCount }] : []),
+  const facts: NodeFacts[] = [
+    ...programs.map((program) => ({
+      id: program.id,
+      name: program.name,
+      kind: program.kind,
+      isMissing: program.isMissing,
+      ownedCount: program.ownedCount,
+      ownerName: ownerNameOf(program),
+    })),
+    ...(showsF1 ? [{ id: frameworkOwnerId, name: "F1 itself", kind: undefined, isMissing: false, ownedCount: f1OwnedCount, ownerName: frameworkOwnerId }] : []),
   ];
   const all = facts.map(nodeOf).sort((first, second) => compare(first.name, second.name));
   return {
@@ -210,8 +255,16 @@ export interface ArchitectureLayout {
 
 /** Sizes in pixels. A gutter is wide enough for one vertical segment per line, and the lane above the programs has one row per line. */
 const boxWidth = 220;
-const boxHeight = 52;
+export const boxHeight = 52;
 const rowGap = 14;
+/** The height of one object inside an open program, in pixels. */
+export const itemHeight = 18;
+
+/** The height of a program's box: its title, and a row for each object inside it and one for the others, when it is open. */
+export function boxHeightOf(node: ArchitectureNode): number {
+  const rows = node.inside === undefined ? 0 : node.inside.items.length + (node.inside.otherCount > 0 ? 1 : 0);
+  return boxHeight + rows * itemHeight;
+}
 const edge = 16;
 const laneGap = 6;
 const gutterBase = 24;
@@ -260,12 +313,16 @@ export function layoutArchitecture(nodes: readonly ArchitectureNode[], lines: re
   let bandRow = 0;
 
   const boxes = new Map<string, ArchitectureBox>();
+  // Each column stacks its boxes from the top, each as tall as its rows need, so that an open program pushes the ones below it down.
   let tallest = 0;
   columns.forEach((column, index) => {
-    column.forEach((node, row) => {
-      boxes.set(node.id, { x: columnX[index]!, y: boxesTop + row * (boxHeight + rowGap), width: boxWidth, height: boxHeight, node });
-    });
-    tallest = Math.max(tallest, column.length);
+    let y = boxesTop;
+    for (const node of column) {
+      const height = boxHeightOf(node);
+      boxes.set(node.id, { x: columnX[index]!, y, width: boxWidth, height, node });
+      y += height + rowGap;
+    }
+    tallest = Math.max(tallest, y - rowGap - boxesTop);
   });
 
   const routes = new Map<string, Point[]>();
@@ -302,7 +359,7 @@ export function layoutArchitecture(nodes: readonly ArchitectureNode[], lines: re
 
   return {
     width: columnX[2]! + boxWidth + edge,
-    height: boxesTop + tallest * (boxHeight + rowGap) + edge,
+    height: boxesTop + tallest + edge,
     boxes,
     routes,
   };

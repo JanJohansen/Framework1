@@ -15,6 +15,8 @@ beforeAll(async () => {
   home = await startTestHome();
   owner = await home.connectAdministrator();
   owner.announce("desk", { type: [light, switchable], name: "Desk lamp", onInput: { on: () => {} } });
+  // The hub holds the lamp in a tag, so that the lamp is inside it when the owner opens its program.
+  owner.announce("hub", { type: [light], name: "Hub", tags: { entities: ["test-administrator/desk"] } });
   kitchen = await home.connectAdministrator("kitchen-tablet");
   watching = kitchen.subscribe("test-administrator/desk");
   await watching.ready;
@@ -88,4 +90,21 @@ test("a line that has just been asked for is lit, and turns back to normal after
   await kitchen.patch("test-administrator/desk", { inputs: { on: { value: false } } });
   await page.waitUntil("a lit green line", `document.querySelectorAll("main svg .line.asks.lit").length > 0`);
   await page.waitUntil("no lit line after a moment", `document.querySelectorAll("main svg .line.asks.lit").length === 0`);
+});
+
+test("a program can be opened to show what is inside it, and an object inside can be selected", async () => {
+  await page.click("button", "Show what is inside");
+  await page.waitFor("main svg", "test-administrator/desk");
+  await page.waitFor("main svg", "test-administrator/hub");
+  await page.evaluate(
+    `document.querySelector('[aria-label="test-administrator/desk, inside test-administrator"]').dispatchEvent(new MouseEvent("click", { bubbles: true }))`,
+  );
+  await page.waitFor("aside.right", "test-administrator/desk");
+  expect(await page.evaluate(`decodeURIComponent(location.hash)`)).toBe("#/explorer/architecture:item:test-administrator/desk");
+  expect(await page.evaluate(`document.querySelectorAll("main svg .line.related").length`)).toBeGreaterThan(0);
+});
+
+test("Close all closes the programs that were opened", async () => {
+  await page.click("button", "Close all");
+  await page.waitUntil("nothing inside", `!document.querySelector("main svg") || !document.querySelector("main svg .item")`);
 });

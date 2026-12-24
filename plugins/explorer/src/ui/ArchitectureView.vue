@@ -1,21 +1,25 @@
 <script setup lang="ts">
 /**
  * The drawing of Architecture: owners on the left, programs that own and use in the middle, users on the right, and the lines between
- * them. Values are blue, and what users ask for is green. Everything is drawn in SVG by hand, and each program and each line is a
- * button that a keyboard can reach. The lines and boxes are placed by `layoutArchitecture`, and this component only draws them.
+ * them. Values are blue, what users ask for is green, and a line to the selected object is purple. A program can be opened to show
+ * what is inside it. Everything is drawn in SVG by hand, and each program, line and object is a button that a keyboard can reach. The
+ * placement comes from `layoutArchitecture`, and this component only draws it.
  */
 import { computed, onMounted, onUnmounted, ref } from "vue";
-import { isLitNow, lineWidthOf, type ArchitectureLayout, type ArchitectureLine, type ArchitectureNode } from "./architecture.ts";
+import { boxHeight, isLitNow, itemHeight, lineWidthOf, type ArchitectureBox, type ArchitectureLayout, type ArchitectureLine, type ArchitectureNode } from "./architecture.ts";
 
-const { layout, lines, apart, selected, showsRequests = true } = defineProps<{
+const { layout, lines, apart, selected, selectedObjectId, showsRequests = true } = defineProps<{
   layout: ArchitectureLayout;
   lines: readonly ArchitectureLine[];
   apart: readonly ArchitectureNode[];
+  /** What is selected: a program, a line, or an object inside a program, as the address names it. */
   selected?: string;
+  /** The object inside a program that is selected, if one is. Its lines are drawn purple. */
+  selectedObjectId?: string;
   /** Whether the green lines of what users ask for are drawn. */
   showsRequests?: boolean;
 }>();
-const emit = defineEmits<{ select: [id: string] }>();
+const emit = defineEmits<{ select: [id: string]; toggle: [id: string] }>();
 
 /**
  * The time, which moves once a second while the drawing is shown, so that a green line that has just been asked for turns back to
@@ -46,19 +50,33 @@ function labelOf(line: ArchitectureLine): string {
     : `Requests from ${nameOf(line.userId)} to ${nameOf(line.ownerId)}, ${objects}`;
 }
 /** What a program is in the drawing, for a screen reader. */
-function boxLabelOf(id: string): string {
-  const box = layout.boxes.get(id)!;
+function boxLabelOf(box: ArchitectureBox): string {
   const missing = box.node.isMissing ? ", should be running but is not connected" : "";
   return `${box.node.name}, ${columnWords[box.node.column]}${missing}`;
+}
+/** The row of an object inside a program, below the title of the program. */
+function itemY(box: ArchitectureBox, index: number): number {
+  return box.y + boxHeight + index * itemHeight;
+}
+/** Whether a line is the one to the selected object, which is drawn purple. */
+function isRelated(line: ArchitectureLine): boolean {
+  return selectedObjectId !== undefined && line.objectIds.includes(selectedObjectId);
 }
 </script>
 
 <template>
   <div class="architecture">
-    <p class="legend">Blue: values that an owner sends to a user. Green: what a user asks its owner for. Select a program or a line to see what is behind it.</p>
+    <p class="legend">
+      Blue: values that an owner sends to a user. Green: what a user asks its owner for. Select a program or a line to see what is behind it.
+    </p>
     <div class="drawing">
       <svg :viewBox="`0 0 ${layout.width} ${layout.height}`" :width="layout.width" :height="layout.height" role="group" aria-label="Who uses whose objects">
-        <g v-for="line in drawnLines" :key="line.id" class="line" :class="[line.kind, { selected: selected === line.id, lit: isLitNow(line, now) }]">
+        <g
+          v-for="line in drawnLines"
+          :key="line.id"
+          class="line"
+          :class="[line.kind, { selected: selected === line.id, lit: isLitNow(line, now), related: isRelated(line) }]"
+        >
           <polyline :points="pointsOf(line)" fill="none" :stroke-width="lineWidthOf(line)" />
           <g
             role="button"
@@ -79,7 +97,7 @@ function boxLabelOf(id: string): string {
           :class="{ selected: selected === box.node.id, missing: box.node.isMissing }"
           role="button"
           tabindex="0"
-          :aria-label="boxLabelOf(box.node.id)"
+          :aria-label="boxLabelOf(box)"
           :aria-pressed="selected === box.node.id"
           @click="emit('select', box.node.id)"
           @keydown.enter.prevent="emit('select', box.node.id)"
@@ -90,6 +108,45 @@ function boxLabelOf(id: string): string {
           <text :x="box.x + 12" :y="box.y + 40" class="sub">
             {{ box.node.isMissing ? "Should be running" : `${box.node.ownedCount} owned` }}
           </text>
+          <!-- Opening is a button of its own, so that it does not also select the program. -->
+          <g
+            v-if="box.node.usedCount > 0"
+            class="toggle"
+            role="button"
+            tabindex="0"
+            :aria-label="box.node.inside === undefined ? `Show what is inside ${box.node.name}` : `Close ${box.node.name}`"
+            :aria-expanded="box.node.inside !== undefined"
+            @click.stop="emit('toggle', box.node.id)"
+            @keydown.enter.prevent.stop="emit('toggle', box.node.id)"
+            @keydown.space.prevent.stop="emit('toggle', box.node.id)"
+          >
+            <text :x="box.x + box.width - 14" :y="box.y + 22" text-anchor="end">{{ box.node.inside === undefined ? "▸" : "▾" }}</text>
+          </g>
+          <template v-if="box.node.inside !== undefined">
+            <g
+              v-for="(item, index) in box.node.inside.items"
+              :key="item.objectId"
+              class="item"
+              :class="{ selected: selectedObjectId === item.objectId }"
+              role="button"
+              tabindex="0"
+              :aria-label="`${item.objectId}, inside ${box.node.name}`"
+              :aria-pressed="selectedObjectId === item.objectId"
+              @click.stop="emit('select', `item:${item.objectId}`)"
+              @keydown.enter.prevent.stop="emit('select', `item:${item.objectId}`)"
+              @keydown.space.prevent.stop="emit('select', `item:${item.objectId}`)"
+            >
+              <text :x="box.x + 16 + item.depth * 12" :y="itemY(box, index) + 13">{{ item.objectId }}</text>
+            </g>
+            <text
+              v-if="box.node.inside.otherCount > 0"
+              :x="box.x + 16"
+              :y="itemY(box, box.node.inside.items.length) + 13"
+              class="sub"
+            >
+              and {{ box.node.inside.otherCount }} owned, not in use
+            </text>
+          </template>
         </g>
       </svg>
     </div>
@@ -140,6 +197,11 @@ svg {
   opacity: 1;
 }
 
+.line.related polyline:not(.hit) {
+  stroke: #7c3aed;
+  opacity: 1;
+}
+
 .line.selected polyline:not(.hit) {
   opacity: 1;
 }
@@ -178,6 +240,27 @@ svg {
 .program text.sub {
   font-size: 12px;
   fill: var(--f1-quiet, #666);
+}
+
+.toggle {
+  cursor: pointer;
+}
+
+.toggle text {
+  pointer-events: all;
+}
+
+.item {
+  cursor: pointer;
+}
+
+.item text {
+  font-size: 13px;
+  pointer-events: all;
+}
+
+.item.selected text {
+  font-weight: 600;
 }
 
 .apart {

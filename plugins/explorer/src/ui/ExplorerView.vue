@@ -120,25 +120,47 @@ const showsF1 = ref(false);
 /** Whether the green lines of what users ask for are drawn. They are on at first, since they are part of who uses what. */
 const showsRequests = ref(true);
 const ownerById = computed(() => new Map(rows.value.map(({ id, ownerId }) => [id, ownerId])));
+/** The objects as the rules of what is inside a program need them. */
+const objectFacts = computed(() => rows.value.map(({ id, ownerId, tags }) => ({ id, ownerId, tags })));
+/** The programs that are open in Architecture, by node ID. A program is closed at first. */
+const openIds = ref<ReadonlySet<string>>(new Set());
 const architecture = computed(() =>
   architectureOf(
     allPrograms.value,
     (objectId) => ownerById.value.get(objectId) ?? objectId.split("/")[0]!,
     showsF1.value,
     ownedCountOf.value("f1"),
+    objectFacts.value,
+    openIds.value,
   ),
 );
 const layout = computed(() => layoutArchitecture(architecture.value.nodes, architecture.value.lines));
 const selectedLine = computed<ArchitectureLine | undefined>(() => architecture.value.lines.find(({ id }) => id === location.value.selection));
+/** An object inside a program is selected as `item:<object ID>`, so that the address names it. */
+const selectedObjectId = computed(() => (location.value.selection?.startsWith("item:") ? location.value.selection.slice("item:".length) : undefined));
 function nameOfProgram(id: string): string {
   return id === "f1" ? "F1 itself" : allPrograms.value.find((program) => program.id === id)?.name ?? id;
 }
-/** Selects a program or a line in Architecture, which keeps the part, so that the drawing stays as it is. */
+/** Selects a program, a line or an object inside a program in Architecture, which keeps the part, so that the drawing stays as it is. */
 function selectInArchitecture(id: string) {
   changePath(pathOf({ part: "architecture", selection: id }));
 }
+/** Opens a program that is closed, or closes one that is open. */
+function toggleOpen(id: string) {
+  const next = new Set(openIds.value);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  openIds.value = next;
+}
+function showAllInside() {
+  openIds.value = new Set(architecture.value.nodes.filter(({ usedCount }) => usedCount > 0).map(({ id }) => id));
+}
+function closeAllInside() {
+  openIds.value = new Set();
+}
 const rightTitle = computed(() => {
   if (part.value === "objects") return location.value.selection === undefined ? undefined : selectedName.value;
+  if (selectedObjectId.value !== undefined) return rows.value.find(({ id }) => id === selectedObjectId.value)?.name ?? selectedObjectId.value;
   if (selectedLine.value !== undefined) return `${nameOfProgram(selectedLine.value.ownerId)} and ${nameOfProgram(selectedLine.value.userId)}`;
   return selectedProgram.value?.name;
 });
@@ -164,6 +186,8 @@ const rightTitle = computed(() => {
         <label><input v-model="showsF1" type="checkbox" /> Show F1 itself</label>
         <label><input v-model="showsRequests" type="checkbox" /> Show requests</label>
         <label><input v-model="showsDisconnected" type="checkbox" /> Show those that are not connected</label>
+        <button type="button" @click="showAllInside">Show what is inside</button>
+        <button type="button" :disabled="openIds.size === 0" @click="closeAllInside">Close all</button>
       </template>
       <template v-if="part === 'objects'">
         <input v-model="search" type="search" aria-label="Search objects" placeholder="Search by name, ID, type, tag or owner" />
@@ -191,7 +215,9 @@ const rightTitle = computed(() => {
         :apart="architecture.apart"
         :selected="location.selection"
         :shows-requests="showsRequests"
+        :selected-object-id="selectedObjectId"
         @select="selectInArchitecture"
+        @toggle="toggleOpen"
       />
     </template>
     <template v-else>
@@ -211,6 +237,9 @@ const rightTitle = computed(() => {
 
     <template v-if="part === 'objects' && location.selection !== undefined" #right>
       <ObjectDetails :key="location.selection" :id="location.selection" :rows="rows" @select="select" @show-all="showAll" />
+    </template>
+    <template v-else-if="part === 'architecture' && selectedObjectId !== undefined" #right>
+      <ObjectDetails :key="selectedObjectId" :id="selectedObjectId" :rows="rows" @select="select" @show-all="showAll" />
     </template>
     <template v-else-if="part === 'architecture' && selectedLine !== undefined" #right>
       <LineDetails :line="selectedLine" :owner-name="nameOfProgram(selectedLine.ownerId)" :user-name="nameOfProgram(selectedLine.userId)" />

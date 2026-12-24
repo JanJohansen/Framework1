@@ -1,6 +1,7 @@
 import type { Changes, Client, OwnedObject } from "@f1/sdk";
 import type { PortDefinition, PortsOfEntity } from "./entity-ports.ts";
 import { device as deviceType } from "../types/device.ts";
+import { compareImportance } from "./importance.ts";
 import { replacingPatch, type PlainRecord } from "./patches.ts";
 import { nameOfDevice, type DeviceEntry, type Registry, type Tags } from "./registry.ts";
 
@@ -53,6 +54,8 @@ export function createDevices(f1: Client): Devices {
   const devices = new Map<string, DeviceState>();
   /** The device of each entity that has one, according to the registry. */
   let deviceOfEntity = new Map<string, string>();
+  /** The place of each entity among those with a device, the most important first. It decides the order of the ports. */
+  let placeOfEntity = new Map<string, number>();
   /** The ports of each entity that has any, whether it has a device or not. */
   const latest = new Map<string, PortsOfEntity>();
   /** The device that the ports of each entity are on now. */
@@ -63,7 +66,7 @@ export function createDevices(f1: Client): Devices {
   function sync(deviceId: string) {
     const device = devices.get(deviceId);
     if (!device) return;
-    const next = snapshotOf(device, trouble);
+    const next = snapshotOf(device, trouble, placeOfEntity);
     const previous = device.sent;
     if (!device.object || !previous || !Bun.deepEquals(previous.definition, next.definition)) {
       device.object = announce(deviceId, next);
@@ -99,8 +102,9 @@ export function createDevices(f1: Client): Devices {
     show(registry) {
       const enabled = [...registry.devices.values()].filter(({ disabled_by }) => !disabled_by);
       const ids = new Set(enabled.map(({ id }) => id));
-      const entities = [...registry.entities.values()].filter(({ device_id }) => ids.has(device_id ?? ""));
+      const entities = [...registry.entities.values()].filter(({ device_id }) => ids.has(device_id ?? "")).sort(compareImportance);
       deviceOfEntity = new Map(entities.map(({ entity_id, device_id }) => [entity_id, device_id!]));
+      placeOfEntity = new Map(entities.map(({ entity_id }, place) => [entity_id, place]));
 
       const entitiesByDevice = Map.groupBy(entities, ({ device_id }) => device_id!);
       for (const device of enabled) {
@@ -155,14 +159,19 @@ export function createDevices(f1: Client): Devices {
   }
 }
 
-/** Everything the device has, from its own facts and from the ports of each entity on it. */
-function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: string | undefined): Snapshot {
+/**
+ * Everything the device has, from its own facts and from the ports of each entity on it. The ports are in the
+ * order of `placeOfEntity`, which the Explorer keeps.
+ */
+function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: string | undefined, placeOfEntity: ReadonlyMap<string, number>): Snapshot {
   const definition: Snapshot["definition"] = { inputs: {}, outputs: {} };
   const inputs: Snapshot["inputs"] = {};
   const onInput: Snapshot["onInput"] = {};
   const outputs: Record<string, Output> = {};
   const errors: string[] = trouble === undefined ? [] : [trouble];
-  for (const entityPorts of ports.values()) {
+  const placeOf = (entityId: string) => placeOfEntity.get(entityId) ?? placeOfEntity.size;
+  const inOrder = [...ports].sort(([first], [second]) => placeOf(first) - placeOf(second));
+  for (const [, entityPorts] of inOrder) {
     Object.assign(definition.inputs, entityPorts.definition.inputs);
     Object.assign(definition.outputs, entityPorts.definition.outputs);
     Object.assign(inputs, entityPorts.inputs);

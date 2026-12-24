@@ -33,8 +33,8 @@ test("a device is found by its name in the Explorer, and its lamp shows its port
   await page.click("main tbody button", "Reading lamp");
   await page.waitFor(`${panel} header`, "Reading lamp");
   await page.waitFor(`${panel} [aria-label="Inputs"] .name`, "Brightness");
-  expect(await portsIn("Inputs")).toEqual(["Brightness", "On"]);
-  expect(await portsIn("Outputs")).toEqual(expect.arrayContaining(["On", "Brightness"]));
+  expect(await portsIn("Inputs")).toEqual(["On", "Brightness"]);
+  expect(await portsIn("Outputs")).toEqual(["On", "Brightness", "Available"]);
 });
 
 test("the light is switched from the panel, and its output changes only when Home Assistant reports it", async () => {
@@ -55,6 +55,6 @@ test("a device with several entities shows the ports of each of them", async () 
   await page.click("main tbody button", "Hall plug");
   await page.waitFor(`${panel} header`, "Hall plug");
   await page.waitFor(`${panel} [aria-label="Outputs"] .name`, "Hall plug power");
-  expect(await portsIn("Outputs")).toEqual(expect.arrayContaining(["On", "Hall plug power"]));
+  expect(await portsIn("Outputs")).toEqual(["On", "Hall plug power", "Available"]);
   expect(await valueOf("Hall plug power")).toContain("12");
 });

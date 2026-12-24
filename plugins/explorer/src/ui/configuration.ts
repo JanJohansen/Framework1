@@ -39,7 +39,8 @@ export function configRowsOf(fields: Readonly<Record<string, ConfigDefinition>>,
     .sort((first, second) => (first.name < second.name ? -1 : first.name > second.name ? 1 : 0));
 }
 
-function rowOf(name: string, field: ConfigDefinition, given: unknown): ConfigRow {
+/** The row of one field, with the value that is given for it, or its default. */
+export function rowOf(name: string, field: ConfigDefinition, given: unknown): ConfigRow {
   const options = typeof field.valueType === "string" ? {} : (field.valueType as Record<string, unknown>);
   const choices = Array.isArray(options.choices) ? options.choices.map((choice: { value: unknown }) => choice.value) : [];
   const secret = field.secret === true;

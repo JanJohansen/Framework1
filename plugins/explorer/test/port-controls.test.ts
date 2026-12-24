@@ -4,8 +4,8 @@ import { callControlsOf, givenOf, inputControlsOf } from "../src/ui/port-control
 test("an input has a control that fits its type, with the value it has now", () => {
   const rows = inputControlsOf({ on: { valueType: "boolean@1" }, brightness: { valueType: { type: "number@1", min: 0, max: 100, unit: "%" } } }, { on: { value: true } });
   expect(rows.map((row) => [row.name, row.control, row.value])).toEqual([
-    ["brightness", "number", undefined],
     ["on", "checkbox", true],
+    ["brightness", "number", undefined],
   ]);
 });
 
@@ -30,4 +30,9 @@ test("an argument that does not fit its type holds back the call, and the proble
 
 test("a call without arguments has no fields and sends nothing", () => {
   expect(callControlsOf({})).toEqual({ rows: [], optional: [] });
+});
+
+test("the inputs keep the order that the object declares them in, since that is how it says what matters most", () => {
+  const rows = inputControlsOf({ on: { valueType: "boolean@1" }, brightness: { valueType: "number@1" } }, {});
+  expect(rows.map(({ name }) => name)).toEqual(["on", "brightness"]);
 });

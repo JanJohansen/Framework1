@@ -4,7 +4,7 @@
  * whole call, with the problem named by its field. The rules are plain functions, tested without the page.
  */
 import type { ConfigDefinition, InputState } from "@f1/sdk";
-import { checkConfigValue, configRowsOf, type ConfigRow } from "./configuration.ts";
+import { checkConfigValue, configRowsOf, rowOf, type ConfigRow } from "./configuration.ts";
 
 /** What a call takes: a row for each argument, and the names of those that can be left out. */
 export interface CallControls {
@@ -26,11 +26,9 @@ interface FieldDescription {
   readonly optional?: boolean;
 }
 
-/** One row for each input that the object describes, with the value that it has now. */
+/** One row for each input that the object describes, with the value that it has now. The order is the object's own, which puts what matters most first. */
 export function inputControlsOf(inputs: Readonly<Record<string, FieldDescription>>, current: Readonly<Record<string, Pick<InputState, "value">>>): ConfigRow[] {
-  const fields = Object.fromEntries(Object.entries(inputs).map(([name, input]) => [name, asField(input)])) as Record<string, ConfigDefinition>;
-  const values = Object.fromEntries(Object.entries(current).map(([name, state]) => [name, state.value]));
-  return configRowsOf(fields, values);
+  return Object.entries(inputs).map(([name, input]) => rowOf(name, asField(input), current[name]?.value));
 }
 
 /** The fields of a call, from its arguments. A call without arguments has none. */

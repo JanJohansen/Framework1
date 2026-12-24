@@ -2,7 +2,7 @@
 
 F1 gets a UI that is a pleasure to use: more room for what an object has, controls that one understands at once, and one look on every page. It comes before 5.4, since plugins should not make their own object UI on a look that is about to change.
 
-The owner has chosen the layout and the controls, see [the decisions](#decisions). The next step is that the owner agrees to the plan for building it.
+The owner has chosen the layout and the controls, see [the decisions](#decisions). The owner agreed to the plan for building it on 2026-12-24.
 
 [Main frame](../../docs/design/main-frame.md) · [Explorer design](../../docs/design/explorer.md) · [What the reviews left open](ui-review.md)
 
@@ -48,12 +48,19 @@ By the owner, 2026-12-24:
 - **Our own controls, and no UI library.** The difference was too small to be worth one.
 - **Descriptions on hover,** and neither the value type nor the range beside the name.
 - **The value or control is to the right of the name,** at the right edge of the row.
-- **Each value has a button for its history,** with a clock.
-
+- **Each value has a button for its history,** with a clock. It waits until F1 can record history, since it would have nothing to show.
 - **Each port type has a card of its own.** Calls and events are then found at once, also below a long list of values.
 - **A colour is chosen without its brightness:** some ready colours, and one field where sideways changes the colour and up mixes in white. An object is expected to have its brightness as an input of its own. One that has a colour and no brightness, as the doorbell in the prototype, cannot be made darker, which is accepted for now.
 
-Not built in F1 yet, and only shown in the prototype: history, streams and call-outs. Call-outs need links, which come with the flows.
+- **Events and on-demand values are followed by themselves** while their object is open, so there are no Follow buttons. Debug ports are followed only while their part is open.
+- **The table goes away.** The objects are a list at the left, and what the table had in its other columns is at the top of the selected object. One can still search and filter by it.
+- **Programs and Architecture stay as they are,** with the selected object in the right panel.
+- **History is the next part,** before plugins get their own object UI.
+
+## Out of scope
+
+- History, streams and call-outs, which the prototype shows and F1 does not have. Streams and call-outs get their cards when they are built, and call-outs need links, which come with the flows.
+- Sharing the controls with other plugins. That is a public interface, which is designed with 5.4.
 
 ## Tickets
 
@@ -61,3 +68,8 @@ Not built in F1 yet, and only shown in the prototype: history, streams and call-
 | --- | --- |
 | 01 [Prototypes to choose from](tickets/01-prototypes-to-choose-from.md) | Done |
 | 02 [The chosen layout, as a prototype](tickets/02-the-chosen-layout.md) | Done |
+| 03 [The look and our own controls](tickets/03-the-look-and-our-own-controls.md) | Being built |
+| 04 [The object gets the room](tickets/04-the-object-gets-the-room.md) | Not started |
+| 05 [A card for each port type](tickets/05-a-card-for-each-port-type.md) | Not started |
+| 06 [The rest of the object](tickets/06-the-rest-of-the-object.md) | Not started |
+| 07 [Check and clean up](tickets/07-check-and-clean-up.md) | Not started |

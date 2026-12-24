@@ -10,12 +10,13 @@ In the suggested order. Everything that is put off until later is added here at 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | [5.5 The look of the UI](5.5-the-look-of-the-ui/spec.md): the owner has [chosen](5.5-the-look-of-the-ui/spec.md#decisions) the layout and our own controls | The owner's yes to the plan for building it |
+| 1 | [5.5 The look of the UI](5.5-the-look-of-the-ui/spec.md): the layout and the controls that the owner has [chosen](5.5-the-look-of-the-ui/spec.md#decisions) | Being built |
 | 2 | The owner tries 4.3, 4.4, 5.2 and 5.3 by hand, with their own home and on a phone | Can be done now, or after 1, which changes what is seen |
 | 3 | A review of the code of 5.2, 5.3 and 4.3 against their specs and our rules. It was built quickly, by a smaller model and without the review that [How we work](../docs/how-we-work.md#building-a-part) asks for. The checklists of tickets 02 and 03 of 4.3 are not ticked either | The owner says when |
 | 4 | "Type" instead of "kind" everywhere, in code, protocol and documents, as the [glossary](../GLOSSARY.md) says. Left: the output `kind` of a client in the protocol with its tests, `ClientKind`, `outbox.ts`, `own-calls.ts` and `own-on-demand.ts` in the core, `KindsOfLight` in the Home Assistant plugin, and the documents. In the Explorer, `PortType` now means input, output or call, while the glossary uses "port type" for state, event, call and stream, so it needs another name | The owner says when |
 | 5 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | A design discussion |
-| 6 | 5.4 Object UI from plugins | 1 and 2 |
+| 6 | 5.6 History: F1 records values and events as the [design](../docs/design/core-db.md#history) says, and each output has a button that shows them. The owner decided on 2026-12-24 that it comes before 5.4 | 1 |
+| 7 | 5.4 Object UI from plugins. It also decides how plugins share the controls of the Explorer | 1, 2 and 6 |
 
 Small things that can be done at any time:
 
@@ -40,7 +41,8 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | | [5.2 The Explorer](5.2-explorer/spec.md): everything that exists, and how it is connected | Waits for the owner to try it |
 | | [5.3 The property editor](5.3-property-editor/spec.md): configuration, tags, inputs and calls | Waits for the owner to try it |
 | | 5.4 Object UI from plugins: a plugin decides how its own objects look | Not started |
-| | [5.5 The look of the UI](5.5-the-look-of-the-ui/spec.md). It comes before 5.4 | Being designed |
+| | [5.5 The look of the UI](5.5-the-look-of-the-ui/spec.md). It comes before 5.4 | Being built |
+| | 5.6 History: what is recorded, and seeing it on each output. It comes before 5.4 | Not started |
 | **6. Flows** | First the flow engine, then the flow editor with the generic node look and property editor | Not started |
 | **7. Custom node UI** | A graph node and a script node are the first two examples | Not started |
 

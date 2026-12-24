@@ -58,6 +58,7 @@ The [prototype](#what-the-prototype-showed) changed this part. It was first agre
 - **When an object is selected**, only its path is shown: the owner, and every client that subscribes to it.
 - **The lines of a path say what is sent**, such as `on` and `brightness`. Whether a value is sent only while somebody follows it is not shown in the panel. The owner decided on 2026-12-24 that the sentence about each value was not worth its space in the panel.
 - **Dots move along the lines**, and are still for those whose device asks for less motion. Agreed for now.
+- **What is drawn is chosen above the drawing**, and not in the top bar, which has no room for it on a tablet.
 - **We draw it ourselves**, in SVG and without a graph library.
 - **A browser tab is the smallest thing it can show.** The SDK in the page has already combined the subscriptions of its panels, so F1 never hears about each of them.
 

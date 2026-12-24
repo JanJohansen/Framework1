@@ -16,7 +16,6 @@ const emit = defineEmits<{ "update:modelValue": [value: { red: number; green: nu
 const given = computed(() => colorText(modelValue));
 /** Where the user has moved to, until the parent has a new colour. */
 const moved = ref<ColorPlace>();
-watch(given, () => (moved.value = undefined));
 const place = computed(() => moved.value ?? (given.value === undefined ? { hue: 0, strength: 0 } : placeOfColor(given.value)));
 const shown = computed(() => (moved.value ? colorAt(moved.value) : given.value));
 
@@ -24,7 +23,11 @@ const menu = useTemplateRef<HTMLDetailsElement>("menu");
 const field = useTemplateRef<HTMLElement>("field");
 useClosingMenu(menu);
 const isMoving = ref(false);
-const { settle, flush } = useSettled(() => shown.value !== undefined && emit("update:modelValue", colorValue(shown.value)));
+const { settle, flush, isWaiting } = useSettled(() => shown.value !== undefined && emit("update:modelValue", colorValue(shown.value)));
+// Not while the user is still choosing, since a lamp can change its colour by itself meanwhile.
+watch(given, () => {
+  if (!isMoving.value && !isWaiting()) moved.value = undefined;
+});
 const within = (value: number, highest: number) => Math.min(highest, Math.max(0, value));
 /** 360 is red again, so the right edge stops just before it. */
 const lastHue = 359;

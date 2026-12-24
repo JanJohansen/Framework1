@@ -1,5 +1,5 @@
 /**
- * The controls of the panel for setting an input and running a call. An input has a control that fits its type; a call has a field
+ * The controls of the page for setting an input and running a call. An input has a control that fits its type; a call has a field
  * for each argument. Nothing is sent for a control that has not been used, and a value that does not fit its type holds back the
  * whole call, with the problem named by its field. The rules are plain functions, tested without the page.
  */
@@ -21,7 +21,7 @@ export interface InputRow extends ConfigRow {
 /** A call of the object, with its description and the fields of its arguments. */
 export interface CallPanel {
   readonly name: string;
-  /** What the panel calls it: the name in its description, or one made from `name`. */
+  /** What the page calls it: the name in its description, or one made from `name`. */
   readonly label: string;
   /** Whether the object has the call right now. If not, it cannot be run. */
   readonly isPresent: boolean;

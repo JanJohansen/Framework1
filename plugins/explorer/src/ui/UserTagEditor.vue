@@ -5,6 +5,7 @@
  */
 import { computed, reactive, ref } from "vue";
 import PortRow from "./PortRow.vue";
+import { messageOf } from "./object-details.ts";
 import { userTagAfterAdding, userTagAfterRemoving } from "./user-tags.ts";
 
 const { userTags, canChange, change } = defineProps<{
@@ -23,7 +24,7 @@ async function send(changed: Record<string, string[] | null>): Promise<boolean> 
     await change(changed);
     return true;
   } catch (error) {
-    failure.value = error instanceof Error ? error.message : String(error);
+    failure.value = messageOf(error);
     return false;
   }
 }

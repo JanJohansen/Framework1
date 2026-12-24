@@ -27,3 +27,14 @@ export function findUnreadable(page: Page): Promise<string[]> {
 export function findTooSmall(page: Page): Promise<string[]> {
   return page.evaluate(`[...document.querySelectorAll("button, select, input, textarea, nav a")].filter((element) => element.checkVisibility()).map((element) => ({ element: element.className || element.tagName, ...element.getBoundingClientRect().toJSON() })).filter(({ width, height }) => width < 44 || height < 44).map(({ element, width, height }) => element + " " + width + "x" + height)`);
 }
+
+/** What can be used on the page but sticks out of the row or the bar that it is in, where it is cut off or lies over something else. */
+export function findStickingOut(page: Page): Promise<string[]> {
+  return page.evaluate(`[...document.querySelectorAll("button, select, input, label")].filter((element) => element.checkVisibility()).flatMap((element) => {
+    const around = element.closest(".port .value, body > * header");
+    if (!around) return [];
+    const [inner, outer] = [element, around].map((part) => part.getBoundingClientRect());
+    const isInside = inner.left >= outer.left - 1 && inner.right <= outer.right + 1 && inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1;
+    return isInside ? [] : [(element.ariaLabel ?? element.textContent.trim()) || element.id];
+  })`);
+}

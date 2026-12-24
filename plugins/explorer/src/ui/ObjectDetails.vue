@@ -16,7 +16,7 @@ import ObjectPorts from "./ObjectPorts.vue";
 import PortList from "./PortList.vue";
 import UsedBy from "./UsedBy.vue";
 import UserTagEditor from "./UserTagEditor.vue";
-import { errorsOf, isDebugName, labelOf, latestEventCount, outputsByPortType, portsOf, presentFirst, type FollowedPort } from "./object-details.ts";
+import { errorsOf, isDebugName, labelOf, latestEventCount, messageOf, outputsByPortType, portsOf, presentFirst, type FollowedPort } from "./object-details.ts";
 import { configRowsOf } from "./configuration.ts";
 import { callControlsOf, inputControlsOf, type CallPanel } from "./port-controls.ts";
 import ConfigurationEditor from "./ConfigurationEditor.vue";
@@ -31,7 +31,7 @@ const object = f1.subscribe(id) as Subscription<LiveObject | undefined>;
 const isLoaded = ref(false);
 object.ready.then(() => (isLoaded.value = true));
 const described = shallowRef<Described>();
-// What the types say. An object that does not exist has nothing described, and the panel says so from the subscription.
+// What the types say. An object that does not exist has nothing described, and the page says so from the subscription.
 f1.describe(id).then(
   (result) => (described.value = result),
   () => {},
@@ -89,7 +89,7 @@ async function saveConfiguration(changes: Record<string, unknown>) {
   try {
     await f1.patch(id, { config: changes });
   } catch (error) {
-    saveFailure.value = error instanceof Error ? error.message : String(error);
+    saveFailure.value = messageOf(error);
   }
 }
 

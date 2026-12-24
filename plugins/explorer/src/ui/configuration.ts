@@ -12,7 +12,7 @@ export type ConfigControl = "checkbox" | "number" | "choice" | "color" | "text";
 /** One field of the configuration, with what the editor needs to show and check it. */
 export interface ConfigRow {
   readonly name: string;
-  /** What the panel calls it: the name in its description, or one made from `name`. */
+  /** What the page calls it: the name in its description, or one made from `name`. */
   readonly label: string;
   readonly description?: string;
   readonly unit?: string;

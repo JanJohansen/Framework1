@@ -49,8 +49,7 @@ function stateOf(program: Program): string {
     </header>
     <label class="switch">
       <input type="checkbox" :checked="showsDisconnected" @change="emit('update:showsDisconnected', ($event.target as HTMLInputElement).checked)" />
-      Show those that are not connected
-      <span v-if="!showsDisconnected && groups.hiddenCount > 0" class="hidden-count">({{ groups.hiddenCount }} hidden)</span>
+      <span>Show those that are not connected<template v-if="!showsDisconnected && groups.hiddenCount > 0"> ({{ groups.hiddenCount }} hidden)</template></span>
     </label>
     <section v-for="section in sections" :key="section.key" :aria-label="section.title" class="group">
       <h3>{{ section.title }}</h3>
@@ -126,7 +125,11 @@ ul {
 }
 
 .switch {
+  align-items: center;
+  align-self: start;
   color: var(--f1-quiet);
+  display: flex;
+  gap: 0.4rem;
 }
 
 .card {
@@ -155,7 +158,6 @@ ul {
 .state,
 .numbers,
 .traffic,
-.hidden-count,
 .none {
   color: var(--f1-quiet);
 }

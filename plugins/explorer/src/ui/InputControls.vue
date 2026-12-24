@@ -1,12 +1,14 @@
 <script setup lang="ts">
 /**
  * The inputs of the selected object, one row each: the name of the input, and at the right edge the control that sets it. The control shows
- * how the object is, or what was asked for last, so the row does not repeat it. A switch, a slider, a number, a choice or a colour is sent as soon as the user has changed it, so there is no button to press. A text, which is typed in, is sent with its Set button. Anybody may set
- * an input, not only an administrator. A value that does not fit its type is shown under the row and nothing is sent, and what the owner
- * refuses is shown there too. Debug ports are not here, since they are read only.
+ * how the object is, or what was asked for last, so the row does not repeat it. A switch, a slider, a number, a choice or a colour is sent as
+ * soon as the user has changed it, so there is no button to press. A text, which is typed in, is sent with its Set button. Anybody may set
+ * an input, not only an administrator. A value that does not fit its type is not sent, and the row says why, as it does with what the owner
+ * refuses. Debug ports are not here, since they are read only.
  */
 import { reactive, ref, watch } from "vue";
 import { checkConfigValue, type ConfigRow } from "./configuration.ts";
+import { messageOf } from "./object-details.ts";
 import type { InputRow } from "./port-controls.ts";
 import FieldControl from "./FieldControl.vue";
 import PortRow from "./PortRow.vue";
@@ -26,10 +28,6 @@ const sending = ref("");
 /** A switch, a slider, a number, a choice and a colour are sent at once. A text is sent with its Set button, since it is typed in. */
 function sendsAtOnce(row: ConfigRow): boolean {
   return !row.secret && row.control !== "text";
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 /** What the control shows: the value that was set, or else the value that the object has. */

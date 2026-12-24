@@ -72,4 +72,4 @@ By the owner, 2026-12-24:
 | 04 [The object gets the room](tickets/04-the-object-gets-the-room.md) | Done |
 | 05 [A card for each port type](tickets/05-a-card-for-each-port-type.md) | Done |
 | 06 [The rest of the object](tickets/06-the-rest-of-the-object.md) | Done |
-| 07 [Check and clean up](tickets/07-check-and-clean-up.md) | Being built |
+| 07 [Check and clean up](tickets/07-check-and-clean-up.md) | Done |

@@ -174,13 +174,6 @@ const rightTitle = computed(() => {
         <button type="button" :aria-pressed="part === 'programs'" :class="{ selected: part === 'programs' }" @click="setPart('programs')">Programs</button>
         <button type="button" :aria-pressed="part === 'architecture'" :class="{ selected: part === 'architecture' }" @click="setPart('architecture')">Architecture</button>
       </div>
-      <template v-if="part === 'architecture'">
-        <label><input v-model="showsF1" type="checkbox" /> Show F1 itself</label>
-        <label><input v-model="showsRequests" type="checkbox" /> Show requests</label>
-        <label><input v-model="showsDisconnected" type="checkbox" /> Show those that are not connected</label>
-        <button type="button" @click="showAllInside">Show what is inside</button>
-        <button type="button" :disabled="openIds.size === 0" @click="closeAllInside">Close all</button>
-      </template>
     </template>
 
     <template v-if="part === 'programs'">
@@ -195,6 +188,14 @@ const rightTitle = computed(() => {
       />
     </template>
     <template v-else-if="part === 'architecture'">
+      <!-- Not in the top bar, which has no room for them on a tablet. -->
+      <div class="options" role="group" aria-label="What is drawn">
+        <label><input v-model="showsF1" type="checkbox" /> Show F1 itself</label>
+        <label><input v-model="showsRequests" type="checkbox" /> Show requests</label>
+        <label><input v-model="showsDisconnected" type="checkbox" /> Show those that are not connected</label>
+        <button type="button" @click="showAllInside">Show what is inside</button>
+        <button type="button" :disabled="openIds.size === 0" @click="closeAllInside">Close all</button>
+      </div>
       <p v-if="architecture.nodes.length === 0 && architecture.apart.length === 0">Nothing is running.</p>
       <ArchitectureView
         v-else
@@ -259,6 +260,20 @@ const rightTitle = computed(() => {
   .to-list {
     display: inline-block;
   }
+}
+
+.options {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  padding: 0.75rem 1rem 0;
+}
+
+.options label {
+  align-items: center;
+  display: flex;
+  gap: 0.4rem;
 }
 
 .parts {

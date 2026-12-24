@@ -91,11 +91,13 @@ test("a control shows how the object is, follows it when it changes, and has the
 
 test("a slider and a colour are sent once when the user stops, and not for every step on the way", async () => {
   const asked: unknown[] = [];
+  /** What the lamp does by itself. */
+  const patch = (changes: object) => (strip as { patch(changes: object): void }).patch(changes);
   const [level, glow] = [{ portType: "state", valueType: { type: "number@1", min: 0, max: 100, unit: "%" }, name: "Level", description: "How much light it gives" }, { portType: "state", valueType: "rgb-color@1", name: "Colour" }] as const;
-  owner.announce("strip", {
+  const strip = owner.announce("strip", {
     type: [switchable],
     name: "Strip lamp",
-    definition: { inputs: { level, glow } },
+    definition: { inputs: { level, glow }, outputs: { glow } },
     onInput: { on: () => {}, level: (value: unknown) => void asked.push(value), glow: (value: unknown) => void asked.push(value) },
   } as never);
   await page.click(".objects button", "Strip lamp");
@@ -122,6 +124,15 @@ test("a slider and a colour are sent once when the user stops, and not for every
   const violet = asked[2] as { red: number; green: number; blue: number };
   expect(violet).toMatchObject({ green: 128, blue: 255 });
   expect(violet.red).toBeGreaterThan(128);
+
+  // The lamp changes its colour by itself, while the user is still choosing one with the arrow keys.
+  await page.evaluate(`document.querySelector(".color .field").focus()`);
+  await page.press("ArrowRight");
+  const chosen = await page.evaluate(`document.querySelector("#input-glow").ariaLabel`);
+  patch({ outputs: { glow: { value: { red: 255, green: 0, blue: 0 }, ts: Date.now() + 1000 } } });
+  while (asked.length < 4) await Bun.sleep(20);
+  const { red, green, blue } = asked[3] as { red: number; green: number; blue: number };
+  expect(`Colour: #${[red, green, blue].map((part) => part.toString(16).padStart(2, "0")).join("")}`).toBe(chosen);
   await page.press("Escape");
   expect(await page.evaluate(`document.querySelector(".color").open`)).toBe(false);
 });

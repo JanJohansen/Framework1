@@ -44,6 +44,9 @@ defineProps<{
 .value {
   display: grid;
   font-variant-numeric: tabular-nums;
+  /* Never wider than the room there is, so that a control becomes narrower instead of sticking out. */
+  grid-template-columns: minmax(0, auto);
+  justify-content: end;
   justify-items: end;
   min-width: 0;
   overflow-wrap: anywhere;

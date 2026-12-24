@@ -4,11 +4,11 @@ import { colorText } from "./color.ts";
 /** Which part of the object a line is from. */
 export type PortType = "output" | "input" | "call";
 
-/** One output, input or call, as the panel of the selected object shows it. */
+/** One output, input or call, as the page of the selected object shows it. */
 export interface PortLine {
   /** The ID of the port, such as `light-reading_lamp-brightness`. */
   readonly name: string;
-  /** What the panel calls it: the name in its description, or one made from the ID. */
+  /** What the page calls it: the name in its description, or one made from the ID. */
   readonly label: string;
   readonly type: PortType;
   readonly description?: string;
@@ -23,12 +23,12 @@ export interface PortLine {
   readonly time?: number;
   /** An event, or an on-demand value: it is sent only while somebody follows it, which the page does while the object is open. */
   readonly isFollowable: boolean;
-  /** An event is not kept by F1, so the panel lists what was followed instead of a value. */
+  /** An event is not kept by F1, so the page lists what was followed instead of a value. */
   readonly isEvent: boolean;
 }
 
 /**
- * The lines of each part of the panel. A name that begins with an underscore is a debug port, which is listed apart in `debug`
+ * The lines of each part of the object. A name that begins with an underscore is a debug port, which is listed apart in `debug`
  * and is missing from the other lists.
  */
 export interface Ports {
@@ -38,16 +38,16 @@ export interface Ports {
   readonly debug: PortLine[];
 }
 
-/** What the panel needs of an object. It is what the subscription to the whole object gives. */
+/** What the page needs of an object. It is what the subscription to the whole object gives. */
 type Live = Partial<Pick<LiveObject, "outputs" | "inputs" | "calls">>;
 
-/** How long a value can be before the panel shortens it. */
+/** How long a value can be before the page shortens it. */
 const shownLength = 120;
 
 /** How many events of a followed event are kept, the latest first. */
 export const latestEventCount = 100;
 
-/** One event that the panel has followed, with when it happened and who sent it. */
+/** One event that the page has followed, with when it happened and who sent it. */
 export interface FollowedEvent {
   readonly data: unknown;
   /** Milliseconds since 1970 in UTC. */
@@ -56,7 +56,7 @@ export interface FollowedEvent {
 }
 
 /**
- * What the panel keeps while it follows an event or an on-demand value. `events` are the latest
+ * What the page keeps while it follows an event or an on-demand value. `events` are the latest
  * events of an event. `lost` counts the events that were missing, because they came faster than they could be read.
  */
 export interface FollowedPort {
@@ -115,7 +115,7 @@ export function textOf(value: unknown): string {
 }
 
 /**
- * The name that the panel makes for a port whose description has none: the last part of its ID, in words, such as
+ * The name that the page makes for a port whose description has none: the last part of its ID, in words, such as
  * "Brightness" for `light-reading_lamp-brightness`.
  */
 export function labelOf(name: string): string {
@@ -127,6 +127,11 @@ export function labelOf(name: string): string {
 /** The part of a text that is shown at first, and whether there is more to open. */
 export function shortened(text: string, length = shownLength): { short: string; isLong: boolean } {
   return text.length > length ? { short: `${text.slice(0, length)}…`, isLong: true } : { short: text, isLong: false };
+}
+
+/** What the user is told when F1 or an owner has refused something. */
+export function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 /** The errors that the object reports, from its output `error`. */

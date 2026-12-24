@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Client } from "@f1/sdk";
 import type { Page } from "./browser.ts";
 import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
-import { findTooSmall } from "./usable.ts";
+import { findStickingOut, findTooSmall } from "./usable.ts";
 
 // The selected object has a card for each port type: what goes in is on the left, and what comes out on the right. The rest is closed until it
 // is opened, so that it is not crowded. Show in Architecture is a small button in the header.
@@ -15,6 +15,8 @@ beforeAll(async () => {
   owner = await home.connectAdministrator();
   owner.announce("kettle", { type: ["kettle@1"], name: "Kettle", outputs: { temperature: { value: 20 } }, onCall: { boil: () => "boiling" } });
   await owner.patch("test-administrator/kettle", { definition: { calls: { boil: { result: "string@1" } } } });
+  const greeting = { portType: "state", valueType: "string@1", name: "Greeting" };
+  owner.announce("sign", { type: ["sign@1"], name: "Door sign", definition: { inputs: { greeting } }, onInput: { greeting: () => {} } } as never);
   page = await home.openAsAdministrator();
   await waitForEntries(page, 2);
   await page.click("nav a", "Explorer");
@@ -120,5 +122,16 @@ test("the value or the control is at the right edge of its row, on the row of it
   expect(cards.map(({ title }) => title)).toEqual(["Inputs", "Outputs"]);
   expect(cards[0]!.x).toBe(cards[1]!.x);
   expect(await findTooSmall(page)).toEqual([]);
+  expect(await findStickingOut(page)).toEqual([]);
   expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(390);
+});
+
+test("a text and the button that sends it share the room there is, also on a phone", async () => {
+  await page.click(".object .back", "Objects");
+  await page.click(".objects button", "Door sign");
+  await page.waitFor('.object [aria-label="Inputs"] button', "Set Greeting");
+  // A small phone.
+  await page.resize(360, 740);
+  await page.waitUntil("the width", "innerWidth === 360");
+  expect(await findStickingOut(page)).toEqual([]);
 });

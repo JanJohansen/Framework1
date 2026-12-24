@@ -76,7 +76,9 @@ small {
   color: var(--f1-quiet);
 }
 
+/* One with long texts does not take the room of its name. */
 select {
+  max-width: min(100%, 15rem);
   min-width: 9rem;
 }
 </style>

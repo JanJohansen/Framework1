@@ -97,7 +97,7 @@ function portLabelOf(line: ArchitectureLine): { x: number; y: number; text: stri
       Blue: values that an owner sends to a user. Green: what a user asks its owner for. Select a program or a line to see what is behind it.
     </p>
     <p v-if="selectedObjectId !== undefined && objectLines.length === 0" class="nobody" role="status">Nobody uses {{ selectedObjectId }} now.</p>
-    <div class="drawing">
+    <div v-if="boxes.length > 0" class="drawing">
       <svg :viewBox="`0 0 ${layout.width} ${layout.height}`" :width="layout.width" :height="layout.height" role="group" aria-label="Who uses whose objects">
         <g
           v-for="line in drawnLines"

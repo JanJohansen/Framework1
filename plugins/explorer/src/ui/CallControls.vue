@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
  * The calls of the selected object. Each has its name with the button that runs it at the right edge, and below it a row for each argument
- * and what the owner has answered: the result, or the error. Anybody may run a call. Missing or wrong arguments are shown next to their field, and then the call is not run.
+ * and what the owner has answered: the result, or the error. Anybody may run a call. Missing or wrong arguments are shown next to their
+ * field, and then the call is not run.
  */
 import { reactive, ref } from "vue";
-import { textOf } from "./object-details.ts";
+import { messageOf, textOf } from "./object-details.ts";
 import { givenOf, type CallPanel } from "./port-controls.ts";
 import FieldControl from "./FieldControl.vue";
 import PortRow from "./PortRow.vue";
@@ -23,10 +24,6 @@ const running = ref("");
 
 function draftsOf(name: string): Record<string, unknown> {
   return (drafts[name] ??= {});
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 /** Runs a call with the arguments that were used. Missing or wrong ones are shown, and the call is not run. */

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { light, switchable, type Client, type Subscription } from "@f1/sdk";
 import type { Page } from "./browser.ts";
 import { startTestHome, type TestHome } from "./home.ts";
+import { findStickingOut } from "./usable.ts";
 
 // Architecture draws the owner of a lamp, the administrator, on the left, and the browser that subscribes to the lamp on the right. The
 // line between them is blue, and selecting it shows the lamp. The lines are reached with the keyboard, since they are buttons.
@@ -90,6 +91,14 @@ test("a line that has just been asked for is lit, and turns back to normal after
   await kitchen.patch("test-administrator/desk", { inputs: { on: { value: false } } });
   await page.waitUntil("a lit green line", `document.querySelectorAll("main svg .line.asks.lit").length > 0`);
   await page.waitUntil("no lit line after a moment", `document.querySelectorAll("main svg .line.asks.lit").length === 0`);
+});
+
+test("all of its options can be seen and used in the width of a tablet", async () => {
+  await page.resize(834, 1112);
+  await page.waitUntil("the width", "innerWidth === 834");
+  expect(await findStickingOut(page)).toEqual([]);
+  expect(await page.evaluate(`document.querySelector("header h1").scrollWidth - document.querySelector("header h1").clientWidth`)).toBe(0);
+  await page.resize(1280, 760);
 });
 
 test("a program can be opened to show what is inside it, and an object inside can be selected", async () => {

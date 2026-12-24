@@ -4,7 +4,8 @@ import type { Page } from "./browser.ts";
 import { startTestHome, type TestHome } from "./home.ts";
 
 // A client that subscribes to an object uses it, and the Explorer shows that under "Used by" in the panel of the object. The
-// page marks its own client as "This browser", since its panel subscribes to the object too.
+// page marks its own client as "This browser", and lists no parts for it, since its panel subscribes to the whole object too.
+// What a client asks for is not listed here.
 let home: TestHome;
 let page: Page;
 let owner: Client;
@@ -33,21 +34,16 @@ test("the panel lists the client that subscribes to the object, and marks this b
   await page.waitFor("aside.right h2", "Desk lamp");
   await page.waitFor("aside.right .used-by", "client/watcher");
   await page.waitFor("aside.right .used-by", "This browser");
-  expect(await page.evaluate(`document.querySelector("aside.right .used-by").textContent`)).toContain("everything");
+  expect(await page.evaluate(`document.querySelector("aside.right .used-by").textContent`)).toContain("subscribes to everything");
 });
 
-test("a client that has asked the object for an input is listed with the input and the time", async () => {
-  await watcher.patch("test-administrator/desk", { inputs: { on: { value: true } } });
-  await page.waitFor("aside.right .used-by", "asked for input on");
-  expect(await page.evaluate(`document.querySelector("aside.right .used-by").textContent`)).toContain("client/watcher");
-});
-
-test("a client that stops subscribing is no longer listed as subscribing, but its request stays", async () => {
+test("a client that stops subscribing is no longer listed, and this browser stays, without any parts", async () => {
   watching.cancel();
-  // The watcher's line stays, since it asked for the input, but it no longer subscribes. This browser still does.
   await page.waitUntil(
-    "watcher no longer subscribes in Used by",
-    `![...document.querySelectorAll("aside.right .used-by li")].some((item) => item.textContent.includes("client/watcher") && item.textContent.includes("subscribes"))`,
+    "the watcher is no longer listed in Used by",
+    `![...document.querySelectorAll("aside.right .used-by li")].some((item) => item.textContent.includes("client/watcher"))`,
   );
-  expect(await page.evaluate(`document.querySelector("aside.right .used-by").textContent`)).toContain("This browser");
+  const usedBy = await page.evaluate(`document.querySelector("aside.right .used-by").textContent`);
+  expect(usedBy).toContain("This browser");
+  expect(usedBy).not.toContain("subscribes");
 });

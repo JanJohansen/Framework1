@@ -179,10 +179,9 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
       <details class="more">
         <summary>Details</summary>
         <p v-if="live.description" class="description">{{ live.description }}</p>
-        <p><span class="label">Kind</span> {{ live.type.join(", ") }}</p>
         <section v-if="tags.length > 0" aria-label="Tags">
           <h3>Tags</h3>
-          <dl>
+          <dl class="indented">
             <template v-for="[name, values] in tags" :key="name">
               <dt>{{ name }}</dt>
               <dd>{{ values.join(", ") }}</dd>
@@ -192,7 +191,7 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
         <section v-if="linkGroups.length > 0" aria-label="Links" class="links">
           <h3>Links</h3>
           <div v-for="group in linkGroups" :key="group.title" class="group">
-            <h4>{{ group.title }}</h4>
+            <span class="group-title">{{ group.title }}</span>
             <ul>
               <li v-for="linked in group.ids.slice(0, shownLinkCount)" :key="linked">
                 <button type="button" class="quiet" @click="emit('select', linked)">{{ nameOf(linked) }}</button>
@@ -290,10 +289,34 @@ h3 {
   text-transform: uppercase;
 }
 
-h4 {
-  font-size: 0.85rem;
-  font-weight: normal;
-  margin: 0.2rem 0;
+.indented {
+  padding-left: 0.75rem;
+}
+
+/* A link group is one line: its title, then its links after it, indented under the Links headline. */
+.group {
+  align-items: baseline;
+  column-gap: 0.6rem;
+  display: flex;
+  flex-wrap: wrap;
+  padding-left: 0.75rem;
+}
+
+.group-title {
+  color: var(--f1-quiet);
+}
+
+.group ul {
+  column-gap: 0.6rem;
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+  padding: 0;
+}
+
+.group > p {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 p,
@@ -305,10 +328,6 @@ ul {
 .description {
   color: var(--f1-quiet);
   display: block;
-}
-
-.label {
-  color: var(--f1-quiet);
 }
 
 .notice {

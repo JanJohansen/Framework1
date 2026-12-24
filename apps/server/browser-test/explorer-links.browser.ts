@@ -32,7 +32,7 @@ const choose = (name: string) => page.click("main tbody button", name);
 const linksOf = (title: string): Promise<string[]> =>
   page.evaluate(
     `(() => {
-      const group = [...document.querySelectorAll("aside.right .group")].find((item) => item.querySelector("h4")?.textContent === ${JSON.stringify(title)});
+      const group = [...document.querySelectorAll("aside.right .group")].find((item) => item.querySelector(".group-title")?.textContent === ${JSON.stringify(title)});
       return group ? [...group.querySelectorAll("li button")].map((button) => button.textContent) : [];
     })()`,
   );

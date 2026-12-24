@@ -54,7 +54,7 @@ test("how values are sent is not shown in the panel", async () => {
 test("the sections that are not needed to use the object are closed until they are opened", async () => {
   expect(await page.evaluate(`[...document.querySelectorAll("aside.right details")].some((part) => part.open)`)).toBe(false);
   await page.click("aside.right summary", "Details");
-  await page.waitFor("aside.right details[open]", "Kind");
+  await page.waitFor("aside.right details[open]", "Type");
   expect(await page.evaluate(`document.querySelector("aside.right details[open]").textContent`)).toContain("home-assistant.device@1");
 });
 

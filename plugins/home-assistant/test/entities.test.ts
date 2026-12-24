@@ -53,14 +53,17 @@ const rows: [string, string, Record<string, unknown>, unknown, unknown][] = [
   ["media_player.kitchen", "off", {}, "string@1", "off"],
 ];
 
+/** Numbers, true and false, and choices. `recorded.test.ts` has the rules. */
+const isRecorded = (valueType: unknown) => /number@1|boolean@1|enum@1/.test(JSON.stringify(valueType));
+
 test("the state of an entity is a port of its device, with the value type that fits it", async () => {
   await start(Object.fromEntries(rows.map(([entityId, state, attributes]) => [entityId, { state, attributes, changed }])));
   for (const [entityId, , , valueType, value] of rows) {
     const { definition, outputs } = await running.readPorts(entityId);
     const name = portName(entityId);
-    expect({ entityId, definition: { ...definition?.outputs?.[name], recording: undefined }, state: outputs[name], error: outputs.error?.value }).toEqual({
+    expect({ entityId, definition: definition?.outputs?.[name], state: outputs[name], error: outputs.error?.value }).toEqual({
       entityId,
-      definition: { portType: "state", valueType: valueType as string, name: expect.any(String), description: expect.any(String) },
+      definition: { portType: "state", valueType: valueType as string, name: expect.any(String), description: expect.any(String), ...(isRecorded(valueType) && { recording: expect.any(String) }) },
       state: { value, ts: changed * 1000 },
       error: [],
     });

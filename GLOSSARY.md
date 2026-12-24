@@ -215,6 +215,14 @@ _Avoid_: Node view, node template
 What a plugin provides for viewing and configuring a live object, wherever the object is shown.
 _Avoid_: Property panel, inspector
 
+**Generic look**:
+How an object is shown when no plugin has said anything about it. The user can always choose it.
+_Avoid_: Default UI, fallback
+
+**Fill**:
+What a plugin gives F1 to say that a component of it fills a template, for objects with a certain type.
+_Avoid_: Extension, registration
+
 **Owner**:
 The client that announced a live object. It is recognised by name, so it is still the owner after a restart.
 _Avoid_: Provider, host

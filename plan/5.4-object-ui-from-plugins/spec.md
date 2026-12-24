@@ -2,7 +2,7 @@
 
 A plugin decides how its own objects look in the Explorer, as much or as little as it wants, and uses the same controls as the rest of F1.
 
-[Architecture](../../docs/architecture.md#when-one-plugin-builds-on-another) · [Explorer design](../../docs/design/explorer.md)
+[Architecture](../../docs/architecture.md#when-one-plugin-builds-on-another) · [Design](../../docs/design/object-ui.md) · [Decision](../../docs/decisions/0012-object-ui-is-for-a-type-and-uses-provided-components.md) · [Explorer design](../../docs/design/explorer.md)
 
 ## Decisions
 
@@ -25,4 +25,9 @@ By the owner, 2026-12-24:
 
 | Ticket | Status |
 | --- | --- |
-| Written when the part starts | Not started |
+| [01 Configuration from plugins](tickets/01-configuration-from-plugins.md) | Not started |
+| [02 Shared controls](tickets/02-shared-controls.md) | Not started |
+| [03 A look for a type](tickets/03-a-look-for-a-type.md) | Not started |
+| [04 Building blocks of the Explorer](tickets/04-building-blocks-of-the-explorer.md) | Not started |
+| [05 The demo plugin](tickets/05-the-demo-plugin.md) | Not started |
+| [06 Check and clean up](tickets/06-check-and-clean-up.md) | Not started |

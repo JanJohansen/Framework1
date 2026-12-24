@@ -1,0 +1,129 @@
+import { expect, test } from "bun:test";
+import { architectureOf, layoutArchitecture, lineWidthOf, type ArchitectureBox } from "../src/ui/architecture.ts";
+import type { Program } from "../src/ui/programs.ts";
+
+/** A program for the tests, with the facts that Architecture reads. Objects of `type/...` belong to F1, the rest to their prefix. */
+function program(id: string, facts: Partial<Program> = {}): Program {
+  return {
+    id,
+    name: id.replace("client/", ""),
+    kind: "device",
+    isConnected: true,
+    isDisabled: false,
+    isMissing: false,
+    errors: [],
+    ownedCount: 0,
+    subscriptions: [],
+    requests: [],
+    ...facts,
+  };
+}
+const ownerOf = (objectId: string) => (objectId.startsWith("type/") ? "f1" : objectId.split("/")[0]!);
+
+/** A small home: hue owns a lamp, hall owns a switch and uses the lamp, kitchen uses the switch. */
+function smallHome() {
+  return [
+    program("client/hue", { ownedCount: 1 }),
+    program("client/hall", { ownedCount: 1, subscriptions: ["hue/lamp:outputs.on"], requests: [{ address: "hue/lamp:inputs.on", ts: 1 }] }),
+    program("client/kitchen", { subscriptions: ["hall/switch:outputs.on", "hue/lamp"] }),
+    program("client/idle"),
+  ];
+}
+
+test("an owner is on the left, a program that owns and uses is in the middle, and one that only uses is on the right", () => {
+  const { nodes } = architectureOf(smallHome(), ownerOf, false, 0);
+  const columnOf = Object.fromEntries(nodes.map((node) => [node.id, node.column]));
+  expect(columnOf).toEqual({ "client/hue": "owners", "client/hall": "both", "client/kitchen": "users" });
+});
+
+test("the lines are exactly those that follow from subscriptions and requests, with the objects and ports behind them", () => {
+  const { lines } = architectureOf(smallHome(), ownerOf, false, 0);
+  expect(lines.map(({ id, kind, objectIds }) => ({ id, kind, objectIds }))).toEqual([
+    { id: "asks:client/hue>client/hall", kind: "asks", objectIds: ["hue/lamp"] },
+    { id: "values:client/hall>client/kitchen", kind: "values", objectIds: ["hall/switch"] },
+    { id: "values:client/hue>client/hall", kind: "values", objectIds: ["hue/lamp"] },
+    { id: "values:client/hue>client/kitchen", kind: "values", objectIds: ["hue/lamp"] },
+  ]);
+  expect(lines.find(({ id }) => id === "values:client/hue>client/kitchen")?.parts).toEqual([{ objectId: "hue/lamp", port: "everything" }]);
+  expect(lines.find(({ id }) => id === "asks:client/hue>client/hall")?.parts).toEqual([{ objectId: "hue/lamp", port: "input on" }]);
+});
+
+test("a program does not draw a line to its own objects, and what F1 owns is drawn only when it is shown", () => {
+  const programs = [program("client/hue", { ownedCount: 1, subscriptions: ["hue/lamp:outputs.on"] }), program("client/browser", { subscriptions: ["type/light"] })];
+  expect(architectureOf(programs, ownerOf, false, 3).lines).toEqual([]);
+  const shown = architectureOf(programs, ownerOf, true, 3);
+  expect(shown.lines.map(({ id }) => id)).toEqual(["values:f1>client/browser"]);
+  expect(shown.nodes.find(({ id }) => id === "f1")).toEqual(expect.objectContaining({ name: "F1 itself", ownedCount: 3, column: "owners" }));
+});
+
+test("programs without any line are listed apart", () => {
+  const { nodes, apart } = architectureOf(smallHome(), ownerOf, false, 0);
+  expect(apart.map(({ id }) => id)).toEqual(["client/idle"]);
+  expect(nodes.some(({ id }) => id === "client/idle")).toBe(false);
+});
+
+test("a line becomes thicker with more objects, and is never thinner than a thin one", () => {
+  const one = architectureOf([program("client/a", { ownedCount: 1 }), program("client/b", { subscriptions: ["a/x:outputs.on"] })], ownerOf, false, 0).lines[0]!;
+  const nine = architectureOf([program("client/a", { ownedCount: 9 }), program("client/b", { subscriptions: Array.from({ length: 9 }, (_, index) => `a/x${index}`) })], ownerOf, false, 0).lines[0]!;
+  expect(lineWidthOf(nine)).toBeGreaterThan(lineWidthOf(one));
+  expect(lineWidthOf(one)).toBeGreaterThan(0);
+  expect(lineWidthOf(nine)).toBeLessThanOrEqual(10);
+});
+
+test("the boxes are in three columns, and every route starts at the edge of its owner and ends at the edge of its user", () => {
+  const { nodes, lines } = architectureOf(smallHome(), ownerOf, false, 0);
+  const layout = layoutArchitecture(nodes, lines);
+  const box = (id: string) => layout.boxes.get(id)!;
+  expect(box("client/hue").x).toBeLessThan(box("client/hall").x);
+  expect(box("client/hall").x).toBeLessThan(box("client/kitchen").x);
+  for (const line of lines) {
+    const route = layout.routes.get(line.id)!;
+    const owner = box(line.ownerId);
+    const user = box(line.userId);
+    expect(route[0]).toEqual({ x: owner.x + owner.width, y: owner.y + owner.height / 2 });
+    expect(route[route.length - 1]).toEqual({ x: user.x, y: user.y + user.height / 2 });
+  }
+});
+
+/** A made-up home of many programs, with a fixed seed, so that the test is the same each run. */
+function randomHome(seed: number, programCount: number): Program[] {
+  let state = seed;
+  const next = (count: number) => {
+    state = (state * 1103515245 + 12345) % 2147483648;
+    return state % count;
+  };
+  const names = Array.from({ length: programCount }, (_, index) => `p${index}`);
+  return names.map((name) => {
+    const subscriptions = Array.from({ length: next(4) }, () => `${names[next(programCount)]}/o${next(5)}:outputs.on`);
+    const requests = Array.from({ length: next(2) }, () => ({ address: `${names[next(programCount)]}/o${next(5)}:inputs.on`, ts: 1 }));
+    return program(`client/${name}`, { ownedCount: next(3), subscriptions, requests });
+  });
+}
+
+/** Whether an axis-aligned segment goes through the inside of a box. Touching the edges is allowed, since routes start and end there. */
+function segmentEntersBox(from: { x: number; y: number }, to: { x: number; y: number }, box: ArchitectureBox): boolean {
+  const left = box.x + 0.5;
+  const right = box.x + box.width - 0.5;
+  const top = box.y + 0.5;
+  const bottom = box.y + box.height - 0.5;
+  const minX = Math.min(from.x, to.x);
+  const maxX = Math.max(from.x, to.x);
+  const minY = Math.min(from.y, to.y);
+  const maxY = Math.max(from.y, to.y);
+  return minX < right && maxX > left && minY < bottom && maxY > top;
+}
+
+test("no line runs behind a program, in many made-up homes", () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const { nodes, lines } = architectureOf(randomHome(seed, 25), ownerOf, false, 0);
+    const layout = layoutArchitecture(nodes, lines);
+    for (const line of lines) {
+      const route = layout.routes.get(line.id)!;
+      for (let index = 0; index + 1 < route.length; index++) {
+        for (const box of layout.boxes.values()) {
+          expect(segmentEntersBox(route[index]!, route[index + 1]!, box)).toBe(false);
+        }
+      }
+    }
+  }
+});

@@ -1,16 +1,20 @@
 <script setup lang="ts">
 /**
- * The Explorer's parts: Objects, the table of every object that exists, and Programs, the cards of what is running. The part and what is
- * selected are in the web address, see `location.ts`. In Objects the filters and the search start empty each time the view is opened,
- * so that a forgotten one cannot hide objects. The subscriptions of Programs are made only while Programs is open.
+ * The Explorer's parts: Objects, the table of every object that exists, Programs, the cards of what is running, and Architecture, who uses
+ * whose objects. The part and what is selected are in the web address, see `location.ts`. In Objects the filters and the search start
+ * empty each time the view is opened, so that a forgotten one cannot hide objects. The subscriptions of Programs and Architecture are
+ * made only while one of them is open.
  */
 import { computed, ref, watch } from "vue";
 import { useViewPath, ViewTemplate } from "@f1/sdk/vue";
+import ArchitectureView from "./ArchitectureView.vue";
+import LineDetails from "./LineDetails.vue";
 import ObjectDetails from "./ObjectDetails.vue";
 import ObjectFilters from "./ObjectFilters.vue";
 import ObjectTable from "./ObjectTable.vue";
 import ProgramCards from "./ProgramCards.vue";
 import ProgramDetails from "./ProgramDetails.vue";
+import { architectureOf, layoutArchitecture, type ArchitectureLine } from "./architecture.ts";
 import { filterRows, groupsOf, type Query } from "./filters.ts";
 import { locationOf, pathOf, type Part } from "./location.ts";
 import type { LinkGroup } from "./links.ts";
@@ -100,10 +104,41 @@ const ownedCountOf = computed(() => {
   return (name: string) => counts.get(name) ?? 0;
 });
 const showsDisconnected = ref(false);
-const { groups: programGroups, history: trafficHistory } = usePrograms(computed(() => part.value === "programs"), showsDisconnected, ownedCountOf);
-const selectedProgram = computed<Program | undefined>(() => {
+const { groups: programGroups, history: trafficHistory } = usePrograms(
+  computed(() => part.value === "programs" || part.value === "architecture"),
+  showsDisconnected,
+  ownedCountOf,
+);
+const allPrograms = computed<Program[]>(() => {
   const { plugins, browsers, devices } = programGroups.value;
-  return [...plugins, ...browsers, ...devices].find(({ id }) => id === location.value.selection);
+  return [...plugins, ...browsers, ...devices];
+});
+const selectedProgram = computed<Program | undefined>(() => allPrograms.value.find(({ id }) => id === location.value.selection));
+
+/** Architecture: F1 is an owner only when the user asks for it, since its objects are many and are not what the user came for. */
+const showsF1 = ref(false);
+const ownerById = computed(() => new Map(rows.value.map(({ id, ownerId }) => [id, ownerId])));
+const architecture = computed(() =>
+  architectureOf(
+    allPrograms.value,
+    (objectId) => ownerById.value.get(objectId) ?? objectId.split("/")[0]!,
+    showsF1.value,
+    ownedCountOf.value("f1"),
+  ),
+);
+const layout = computed(() => layoutArchitecture(architecture.value.nodes, architecture.value.lines));
+const selectedLine = computed<ArchitectureLine | undefined>(() => architecture.value.lines.find(({ id }) => id === location.value.selection));
+function nameOfProgram(id: string): string {
+  return id === "f1" ? "F1 itself" : allPrograms.value.find((program) => program.id === id)?.name ?? id;
+}
+/** Selects a program or a line in Architecture, which keeps the part, so that the drawing stays as it is. */
+function selectInArchitecture(id: string) {
+  changePath(pathOf({ part: "architecture", selection: id }));
+}
+const rightTitle = computed(() => {
+  if (part.value === "objects") return location.value.selection === undefined ? undefined : selectedName.value;
+  if (selectedLine.value !== undefined) return `${nameOfProgram(selectedLine.value.ownerId)} and ${nameOfProgram(selectedLine.value.userId)}`;
+  return selectedProgram.value?.name;
 });
 </script>
 
@@ -112,7 +147,7 @@ const selectedProgram = computed<Program | undefined>(() => {
     v-model:right-open="showsDetails"
     title="Explorer"
     :left-title="part === 'objects' ? 'Filters' : undefined"
-    :right-title="part === 'objects' ? (location.selection === undefined ? undefined : selectedName) : selectedProgram?.name"
+    :right-title="rightTitle"
   >
     <template v-if="part === 'objects' && isLoaded && groups.length > 0" #left>
       <ObjectFilters :groups="groups" @toggle="toggle" />
@@ -121,7 +156,12 @@ const selectedProgram = computed<Program | undefined>(() => {
       <div class="parts" role="group" aria-label="Part">
         <button type="button" :aria-pressed="part === 'objects'" :class="{ selected: part === 'objects' }" @click="setPart('objects')">Objects</button>
         <button type="button" :aria-pressed="part === 'programs'" :class="{ selected: part === 'programs' }" @click="setPart('programs')">Programs</button>
+        <button type="button" :aria-pressed="part === 'architecture'" :class="{ selected: part === 'architecture' }" @click="setPart('architecture')">Architecture</button>
       </div>
+      <template v-if="part === 'architecture'">
+        <label><input v-model="showsF1" type="checkbox" /> Show F1 itself</label>
+        <label><input v-model="showsDisconnected" type="checkbox" /> Show those that are not connected</label>
+      </template>
       <template v-if="part === 'objects'">
         <input v-model="search" type="search" aria-label="Search objects" placeholder="Search by name, ID, type, tag or owner" />
         <button type="button" :disabled="!isFiltered" @click="clear">Clear filters</button>
@@ -138,6 +178,10 @@ const selectedProgram = computed<Program | undefined>(() => {
         @select="selectProgram"
         @update:shows-disconnected="showsDisconnected = $event"
       />
+    </template>
+    <template v-else-if="part === 'architecture'">
+      <p v-if="architecture.nodes.length === 0 && architecture.apart.length === 0">Nothing is running.</p>
+      <ArchitectureView v-else :layout="layout" :lines="architecture.lines" :apart="architecture.apart" :selected="location.selection" @select="selectInArchitecture" />
     </template>
     <template v-else>
       <p v-if="!isLoaded">Loading …</p>
@@ -157,7 +201,10 @@ const selectedProgram = computed<Program | undefined>(() => {
     <template v-if="part === 'objects' && location.selection !== undefined" #right>
       <ObjectDetails :key="location.selection" :id="location.selection" :rows="rows" @select="select" @show-all="showAll" />
     </template>
-    <template v-else-if="part === 'programs' && selectedProgram !== undefined" #right>
+    <template v-else-if="part === 'architecture' && selectedLine !== undefined" #right>
+      <LineDetails :line="selectedLine" :owner-name="nameOfProgram(selectedLine.ownerId)" :user-name="nameOfProgram(selectedLine.userId)" />
+    </template>
+    <template v-else-if="(part === 'programs' || part === 'architecture') && selectedProgram !== undefined" #right>
       <ProgramDetails :program="selectedProgram" @owned="showOwned" />
     </template>
 

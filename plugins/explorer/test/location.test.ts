@@ -21,3 +21,10 @@ test("a location is written as the address it is read from", () => {
   for (const path of ["programs", "programs:client/kitchen", "owned:hue", "hue/lamp-3"]) expect(pathOf(locationOf(path))).toBe(path);
   expect(pathOf({ part: "objects" })).toBeUndefined();
 });
+
+test("Architecture has a program or a line as its selection, and the line is written in full in the address", () => {
+  expect(locationOf("architecture")).toEqual({ part: "architecture" });
+  expect(locationOf("architecture:client/kitchen")).toEqual({ part: "architecture", selection: "client/kitchen" });
+  expect(locationOf("architecture:values:client/hue>client/kitchen")).toEqual({ part: "architecture", selection: "values:client/hue>client/kitchen" });
+  for (const path of ["architecture", "architecture:client/kitchen", "architecture:values:client/hue>client/kitchen"]) expect(pathOf(locationOf(path))).toBe(path);
+});

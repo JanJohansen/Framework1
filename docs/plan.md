@@ -6,9 +6,9 @@ The tickets of each step, with their status, are in the [work list](../work/READ
 
 ## Where we are
 
-**Step 5, part 2: the Explorer.** The owner has approved the [design](explorer.md), the [spec](../work/5.2-explorer/spec.md) and the split into 14 [tickets](../work/README.md#52-the-explorer). Tickets 01 to 10 are done: every object is in one table, can be filtered and searched, selecting one shows its details with live values, values and events can be followed, objects link to each other, a search in the top bar finds any object, the panel shows which clients use the object and which requests they make, and Programs shows what is running and how busy each one is. Tickets 11 to 14 are next.
+**Step 5, part 2: the Explorer.** The owner has approved the [design](explorer.md), the [spec](../work/5.2-explorer/spec.md) and the split into 14 [tickets](../work/README.md#52-the-explorer). Tickets 01 to 10 are done: every object is in one table, can be filtered and searched, selecting one shows its details with live values, values and events can be followed, objects link to each other, a search in the top bar finds any object, the panel shows which clients use the object and which requests they make, and Programs shows what is running and how busy each one is. Ticket 11 is done too: Architecture draws who uses whose objects, with the owners on the left, the users on the right, and no line behind a program. Tickets 12 to 14 are next.
 
-**Next:** ticket 11, the Architecture view. Part 5.1, the main frame and the admin plugin, is finished: the owner tried it on 2026-12-23.
+**Next:** ticket 12, the green lines for requests. Part 5.1, the main frame and the admin plugin, is finished: the owner tried it on 2026-12-23.
 
 The first browser is approved with the [administrator code](protocol.md#who-may-connect), and the others under Admin on the page.
 

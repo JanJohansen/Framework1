@@ -3,6 +3,8 @@ import type { Client } from "./client.ts";
 import type { Scope } from "./scope.ts";
 import type { Subscription } from "./subscriptions.ts";
 
+export { useClosingMenu } from "./closing-menu.ts";
+export { ChoiceControl, ColorControl, SliderControl, SwitchControl, ValueControl } from "./controls.ts";
 export { definePluginUi, NavigationTemplate, provideOpenView, provideViewPath, StatusTemplate, ToolTemplate, useOpenView, useViewPath, ViewTemplate, type ChangeViewPath, type OpenView, type PluginUi } from "./frame-templates.ts";
 export { defineTemplate, isFilled, provideTemplate, TemplateSlot, type SlotData, type Template } from "./templates.ts";
 

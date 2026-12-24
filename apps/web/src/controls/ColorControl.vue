@@ -5,12 +5,13 @@
  * emitted when the user lets go of the mouse, or stops using the arrow keys, so that not every colour on the way is sent.
  */
 import { computed, ref, useTemplateRef, watch } from "vue";
-import { colorAt, colorText, colorValue, placeOfColor, readyColors, type ColorPlace } from "./color.ts";
-import { useClosingMenu } from "./use-closing-menu.ts";
+import { colorText, colorValue, type RgbColor } from "@f1/sdk";
+import { useClosingMenu } from "@f1/sdk/vue";
+import { colorAt, placeOfColor, readyColors, type ColorPlace } from "./color-field.ts";
 import { useSettled } from "./use-settled.ts";
 
-const { id, label, modelValue, disabled = false } = defineProps<{ id: string; label: string; modelValue: unknown; disabled?: boolean }>();
-const emit = defineEmits<{ "update:modelValue": [value: { red: number; green: number; blue: number }] }>();
+const { id, label, modelValue, disabled = false } = defineProps<{ id?: string; label: string; modelValue?: unknown; disabled?: boolean }>();
+const emit = defineEmits<{ "update:modelValue": [value: RgbColor] }>();
 
 /** The colour that the object has, or `undefined` while it has none. */
 const given = computed(() => colorText(modelValue));
@@ -70,7 +71,7 @@ function choose(color: string) {
 </script>
 
 <template>
-  <details ref="menu" class="color" :inert="disabled" @toggle="toggled">
+  <details ref="menu" class="color" data-frame :inert="disabled" @toggle="toggled">
     <summary :id="id" :aria-label="`${label}: ${shown ?? 'not set yet'}`" :aria-disabled="disabled">
       <span v-if="shown === undefined" class="unset">not set yet</span>
       <span v-else class="swatch" :style="{ background: shown }" />

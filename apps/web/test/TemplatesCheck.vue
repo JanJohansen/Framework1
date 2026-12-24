@@ -4,10 +4,13 @@ one is refused. It shows that the editor knows the properties and slots of a tem
 -->
 <script setup lang="ts">
 import { ref } from "vue";
-import { defineTemplate, NavigationTemplate, StatusTemplate, TemplateSlot, ToolTemplate, ViewTemplate } from "@f1/sdk/vue";
+import { switchable } from "@f1/sdk";
+import { ChoiceControl, defineTemplate, NavigationTemplate, SliderControl, StatusTemplate, SwitchControl, TemplateSlot, ToolTemplate, ValueControl, ViewTemplate } from "@f1/sdk/vue";
 
 const NodeTemplate = defineTemplate<{ title?: string; isWide?: boolean }, { heading: { selected: boolean }; default: {} }>("flow.node@1");
 const rightOpen = ref(false);
+const isOn = ref<boolean>();
+const level = ref(5);
 const expectText = (text: string) => text;
 </script>
 
@@ -34,7 +37,17 @@ const expectText = (text: string) => text;
     Body
   </NodeTemplate>
   <TemplateSlot as="header" class="title" :content="$slots.title" :data="{ selected: true }">Default</TemplateSlot>
+  <SwitchControl v-model="isOn" label="Pump" disabled />
+  <SliderControl v-model="level" label="Level" :min="0" :max="10" unit="%" />
+  <ChoiceControl label="Mode" :choices="[{ value: 'eco', name: 'Low' }]" @update:model-value="(mode) => mode.length" />
+  <ValueControl label="On" :value-type="switchable.outputs.on.valueType" />
 
+  <!-- @vue-expect-error: the label is missing -->
+  <SwitchControl v-model="isOn" />
+  <!-- @vue-expect-error: a number is not on or off -->
+  <SwitchControl v-model="level" label="Pump" />
+  <!-- @vue-expect-error: a slider needs a highest value -->
+  <SliderControl v-model="level" label="Level" :min="0" />
   <!-- @vue-expect-error: the title is missing -->
   <NavigationTemplate />
   <!-- @vue-expect-error: the title is a text -->

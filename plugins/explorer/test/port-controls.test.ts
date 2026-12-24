@@ -4,7 +4,7 @@ import { callControlsOf, givenOf, inputControlsOf } from "../src/ui/port-control
 test("an input has a control that fits its type, with the value it has now", () => {
   const rows = inputControlsOf({ on: { valueType: "boolean@1" }, brightness: { valueType: { type: "number@1", min: 0, max: 100, unit: "%" } } }, { on: { value: true } });
   expect(rows.map((row) => [row.name, row.control, row.value])).toEqual([
-    ["on", "checkbox", true],
+    ["on", "switch", true],
     ["brightness", "number", undefined],
   ]);
 });

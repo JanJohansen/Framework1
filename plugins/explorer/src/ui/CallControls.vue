@@ -56,7 +56,7 @@ async function run(call: CallPanel) {
             <div v-for="row in call.controls.rows" :key="row.name" class="argument">
               <PortRow :name="row.label" :description="row.description">
                 <template v-if="call.controls.optional.includes(row.name)" #after-name><small> optional</small></template>
-                <FieldControl :id="`call-${call.name}-${row.name}`" :row="row" :label="row.label" :disabled="!call.isPresent" :model-value="draftsOf(call.name)[row.name]" @update:model-value="(value) => (draftsOf(call.name)[row.name] = value)" />
+                <FieldControl :id="`call-${call.name}-${row.name}`" :row="row" :disabled="!call.isPresent" :model-value="draftsOf(call.name)[row.name]" @update:model-value="(value) => (draftsOf(call.name)[row.name] = value)" />
                 <template v-if="problems[call.name]?.[row.name]" #below><p class="problem" role="alert">{{ problems[call.name]![row.name] }}</p></template>
               </PortRow>
             </div>

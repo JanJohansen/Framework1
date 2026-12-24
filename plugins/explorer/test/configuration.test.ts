@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import type { ConfigDefinition } from "@f1/sdk";
-import { colorText, colorValue } from "../src/ui/color.ts";
-import { changesOf, checkConfigValue, configRowsOf, shownValueOf, valueFromText } from "../src/ui/configuration.ts";
+import { changesOf, checkConfigValue, configRowsOf, shownValueOf } from "../src/ui/configuration.ts";
 
 const fields: Record<string, ConfigDefinition> = {
   transition: { valueType: { type: "number@1", min: 0, max: 10, unit: "s" }, description: "Seconds to fade", default: 1 },
@@ -14,15 +13,14 @@ const fields: Record<string, ConfigDefinition> = {
 test("each field becomes a row with the control that fits its value type, sorted by name", () => {
   const rows = configRowsOf(fields, undefined);
   expect(rows.map((row) => [row.name, row.control])).toEqual([
-    ["enabled", "checkbox"],
+    ["enabled", "switch"],
     ["mode", "choice"],
     ["room", "text"],
     ["token", "text"],
     ["transition", "number"],
   ]);
   const transition = rows.find((row) => row.name === "transition");
-  expect(transition).toMatchObject({ unit: "s", min: 0, max: 10, description: "Seconds to fade", defaultValue: 1 });
-  expect(rows.find((row) => row.name === "mode")?.choices).toEqual(["eco", "comfort"]);
+  expect(transition).toMatchObject({ unit: "s", description: "Seconds to fade", defaultValue: 1 });
 });
 
 test("a row shows the value that is set, and the default when nothing is set", () => {
@@ -58,13 +56,6 @@ test("a value that passes the checks is still allowed, since only the owner can 
   expect(checkConfigValue(room, "anything the owner may decide")).toBeUndefined();
 });
 
-test("text from a control becomes a number when it is one, and is otherwise kept for the check to refuse", () => {
-  const transition = configRowsOf(fields, undefined).find((row) => row.name === "transition")!;
-  expect(valueFromText(transition, " 2.5 ")).toBe(2.5);
-  expect(valueFromText(transition, "fast")).toBe("fast");
-  expect(checkConfigValue(transition, valueFromText(transition, "fast"))).toBeDefined();
-});
-
 test("a save sends the drafted values as one configuration, and a secret draft that is left empty is not sent", () => {
   const rows = configRowsOf(fields, { token: { set: true } });
   expect(changesOf(rows, { transition: 3, room: "hall", token: "" })).toEqual({
@@ -80,16 +71,4 @@ test("a value that does not fit its type holds back the whole save, and names th
   expect(result.changes).toEqual({});
   expect(Object.keys(result.problems)).toEqual(["transition"]);
   expect(result.problems.transition).toContain("99");
-});
-
-test("a colour has a control of its own, which writes it as the page does", () => {
-  const [row] = configRowsOf({ glow: { valueType: "rgb-color@1" } }, { glow: { red: 255, green: 0, blue: 10 } });
-  expect(row!.control).toBe("color");
-  expect(colorText(row!.value)).toBe("#ff000a");
-  expect(colorText(undefined)).toBeUndefined();
-  expect(colorValue("#ff000a")).toEqual({ red: 255, green: 0, blue: 10 });
-});
-
-test("a number has the step of its type", () => {
-  expect(configRowsOf({ offset: { valueType: { type: "number@1", step: 0.5 } } }, undefined)[0]!.step).toBe(0.5);
 });

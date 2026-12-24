@@ -6,7 +6,7 @@
  * back the save. A secret text shows only whether it is set, and a new one can be typed in but never read back.
  */
 import { reactive, ref, watch } from "vue";
-import { colorText } from "./color.ts";
+import { colorText } from "@f1/sdk";
 import FieldControl from "./FieldControl.vue";
 import PortRow from "./PortRow.vue";
 import { textOf } from "./object-details.ts";

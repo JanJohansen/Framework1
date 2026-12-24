@@ -44,14 +44,27 @@ import { ViewTemplate } from "@f1/sdk/vue";
 
 /** Its styles are for everything on the page, as far as it knows. */
 const careless = `<script setup lang="ts">
-import { ViewTemplate } from "@f1/sdk/vue";
+import { ref } from "vue";
+import { ChoiceControl, ColorControl, SliderControl, SwitchControl, ValueControl, ViewTemplate } from "@f1/sdk/vue";
+const values = ref<{ isOn?: boolean; level: number; mode?: string; color?: { red: number; green: number; blue: number }; text: unknown }>({ level: 20, text: "" });
+const choices = [{ value: "eco", name: "Low" }, { value: "comfort" }];
 </script>
 <template>
-  <ViewTemplate title="Careless"><button class="own">Careless</button><p class="moving">Moving</p></ViewTemplate>
+  <ViewTemplate title="Careless">
+    <button class="own">Careless</button><p class="moving">Moving</p>
+    <section style="position: relative">
+      <SwitchControl v-model="values.isOn" label="Pump" />
+      <SliderControl v-model="values.level" label="Level" :min="0" :max="100" unit="%" />
+      <ChoiceControl v-model="values.mode" label="Mode" :choices="choices" />
+      <ColorControl v-model="values.color" label="Glow" />
+      <ValueControl v-model="values.text" label="Note" value-type="string@1" />
+    </section>
+    <output>{{ JSON.stringify(values) }}</output>
+  </ViewTemplate>
 </template>
 <style>
 * { letter-spacing: 3px; }
-:root, body, main, nav, header, footer, a, h1, h2, div, span, button { background: rgb(1, 2, 3); }
+:root, body, main, nav, header, footer, a, h1, h2, div, span, button, input, select, details, summary { background: rgb(1, 2, 3); }
 .usual { display: none; }
 .moving { animation: careless-move 1s infinite; }
 @keyframes careless-move { from { opacity: 0.5; } }
@@ -131,6 +144,23 @@ test("careless styles in one plugin reach neither another plugin nor the frame",
   await page.waitFor("button.usual");
   expect(await style("button.usual", "backgroundColor")).not.toBe("rgb(1, 2, 3)");
   expect(await reached()).toEqual([]);
+});
+
+test("any plugin can use the controls of the common look, and its styles do not change them", async () => {
+  await page.click("nav a", "careless");
+  await page.click("[role=switch][aria-label=Pump]");
+  await page.waitFor("[role=switch][aria-checked=true]");
+  await page.click("[type=range][aria-label=Level]");
+  await page.choose("select[aria-label=Mode]", "Low");
+  await page.type("input[aria-label=Note]", "Hi");
+  await page.click("section summary");
+  await page.click("section details button[aria-label=Red]");
+  await page.waitFor("output", '"text":"Hi"');
+  expect(JSON.parse(await page.evaluate(`document.querySelector("output").textContent`))).toEqual({ isOn: true, level: 50, mode: "eco", color: { red: 255, green: 59, blue: 48 }, text: "Hi" });
+  expect(await page.evaluate(`document.querySelectorAll("section [data-frame]").length`)).toBe(5);
+  expect(await page.evaluate(`[...document.querySelectorAll("section [data-frame], section [data-frame] *")].filter((element) => getComputedStyle(element).backgroundColor === "rgb(1, 2, 3)").map(({ outerHTML }) => outerHTML.slice(0, 100))`)).toEqual([]);
+  await page.click("nav a", "plain");
+  await page.waitFor("button.usual");
 });
 
 test("the user chooses dark, light or as the device, and the browser remembers it", async () => {

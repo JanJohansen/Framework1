@@ -1,11 +1,5 @@
 import { expect, test } from "bun:test";
-import { colorAt, colorText, colorValue, placeOfColor, readyColors } from "../src/ui/color.ts";
-
-test("a colour is written as a browser writes it, and read back", () => {
-  expect(colorText({ red: 255, green: 0, blue: 10 })).toBe("#ff000a");
-  expect(colorText({ red: 255 })).toBeUndefined();
-  expect(colorValue("#ff000a")).toEqual({ red: 255, green: 0, blue: 10 });
-});
+import { colorAt, placeOfColor, readyColors } from "../src/controls/color-field.ts";
 
 test("a place in the field has a colour: its hue sideways, and more white upwards", () => {
   expect(colorAt({ hue: 0, strength: 1 })).toBe("#ff0000");

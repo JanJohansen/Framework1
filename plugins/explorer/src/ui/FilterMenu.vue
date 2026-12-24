@@ -5,7 +5,7 @@
  */
 import { computed, useTemplateRef } from "vue";
 import type { FilterGroup } from "./filters.ts";
-import { useClosingMenu } from "./use-closing-menu.ts";
+import { useClosingMenu } from "@f1/sdk/vue";
 
 const { group } = defineProps<{ group: FilterGroup }>();
 const emit = defineEmits<{ toggle: [value: string] }>();

@@ -26,7 +26,7 @@ By the owner, 2026-12-24:
 | Ticket | Status |
 | --- | --- |
 | [01 Configuration from plugins](tickets/01-configuration-from-plugins.md) | Done |
-| [02 Shared controls](tickets/02-shared-controls.md) | Not started |
+| [02 Shared controls](tickets/02-shared-controls.md) | Done |
 | [03 A look for a type](tickets/03-a-look-for-a-type.md) | Not started |
 | [04 Building blocks of the Explorer](tickets/04-building-blocks-of-the-explorer.md) | Not started |
 | [05 The demo plugin](tickets/05-the-demo-plugin.md) | Not started |

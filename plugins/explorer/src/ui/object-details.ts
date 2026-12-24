@@ -1,5 +1,4 @@
-import type { Described, LiveObject, OutputState, Subscription } from "@f1/sdk";
-import { colorText } from "./color.ts";
+import { colorText, type Described, type LiveObject, type OutputState, type Subscription } from "@f1/sdk";
 
 /** Which part of the object a line is from. */
 export type PortType = "output" | "input" | "call";

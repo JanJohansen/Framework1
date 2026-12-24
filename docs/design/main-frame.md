@@ -101,6 +101,7 @@ A plugin fills up to four templates. It can leave out any of them, so a plugin w
 | The plugin | How |
 | --- | --- |
 | Uses the common look | Writes plain elements, and the colours and spacing as variables, such as `var(--f1-accent)` |
+| Needs a switch, a slider, a choice, a colour, or whatever fits a value type | Uses `SwitchControl`, `SliderControl`, `ChoiceControl`, `ColorControl` or `ValueControl` from `@f1/sdk/vue`, with `label`, `v-model` and `disabled`. The page provides them, so a change reaches every plugin at once, and the styles of a plugin do not change them |
 | Changes something | Writes its own style, which always wins. The common look is in a cascade layer (`@layer`), which loses to everything outside it, however simple the selector |
 | Wants nothing of it | Puts `data-own-look` on an element. The common look stops there |
 

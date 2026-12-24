@@ -4,12 +4,12 @@
  * switches above each other line up at the right. Without a value it says so, instead of claiming that it is `false`. A click asks for the
  * other value, and the parent decides what to do with it.
  */
-const { id, label, modelValue, disabled = false } = defineProps<{ id?: string; label: string; modelValue: boolean | undefined; disabled?: boolean }>();
+const { id, label, modelValue = undefined, disabled = false } = defineProps<{ id?: string; label: string; modelValue?: boolean; disabled?: boolean }>();
 const emit = defineEmits<{ "update:modelValue": [value: boolean] }>();
 </script>
 
 <template>
-  <button :id="id" type="button" role="switch" class="switch" :class="{ unset: modelValue === undefined }" :aria-checked="modelValue === true" :aria-label="label" :disabled="disabled" @click="emit('update:modelValue', !modelValue)">
+  <button :id="id" data-frame type="button" role="switch" class="switch" :class="{ unset: modelValue === undefined }" :aria-checked="modelValue === true" :aria-label="label" :disabled="disabled" @click="emit('update:modelValue', !modelValue)">
     {{ modelValue ?? "not set yet" }}<span class="track"><span class="thumb" /></span>
   </button>
 </template>

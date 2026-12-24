@@ -4,6 +4,8 @@
 
 **Blocked by:** nothing
 
-- [ ] `SwitchControl`, `SliderControl`, `ChoiceControl`, `ColorControl` and `ValueControl` are in the framework SDK, and the page provides them
-- [ ] The Explorer uses them itself, and looks as before
-- [ ] The styles of a careless plugin do not change them
+- [x] `SwitchControl`, `SliderControl`, `ChoiceControl`, `ColorControl` and `ValueControl` are in the framework SDK, and the page provides them
+- [x] The Explorer uses them itself, and looks as before
+- [x] The styles of a careless plugin do not change them
+
+**As built:** A control is a [template](../../../docs/design/framework-sdk.md#templates) without slots, so nothing new was needed to connect them. `controlFor` in the SDK tells which control fits a value type, and the functions for colours are there too.

@@ -1,8 +1,14 @@
 import { connect, type Client, type EnterAdministratorCode } from "@f1/sdk";
-import { NavigationTemplate, provideF1, provideTemplate, StatusTemplate, ToolTemplate, ViewTemplate } from "@f1/sdk/vue";
+import * as frame from "@f1/sdk/vue";
+import { provideF1, provideTemplate } from "@f1/sdk/vue";
 import { createApp, type App } from "vue";
 import MainPage from "./App.vue";
 import { followColours } from "./colours.ts";
+import ChoiceControl from "./controls/ChoiceControl.vue";
+import ColorControl from "./controls/ColorControl.vue";
+import SliderControl from "./controls/SliderControl.vue";
+import SwitchControl from "./controls/SwitchControl.vue";
+import ValueControl from "./controls/ValueControl.vue";
 import NavigationEntry from "./NavigationEntry.vue";
 import PluginView from "./PluginView.vue";
 import StatusEntry from "./StatusEntry.vue";
@@ -32,10 +38,15 @@ function showPlugins(f1: Client) {
   isWaiting = false;
   const app = createApp(MainPage);
   provideF1(app, f1);
-  provideTemplate(app, NavigationTemplate, NavigationEntry);
-  provideTemplate(app, ViewTemplate, PluginView);
-  provideTemplate(app, StatusTemplate, StatusEntry);
-  provideTemplate(app, ToolTemplate, ToolEntry);
+  provideTemplate(app, frame.NavigationTemplate, NavigationEntry);
+  provideTemplate(app, frame.ViewTemplate, PluginView);
+  provideTemplate(app, frame.StatusTemplate, StatusEntry);
+  provideTemplate(app, frame.ToolTemplate, ToolEntry);
+  provideTemplate(app, frame.SwitchControl, SwitchControl);
+  provideTemplate(app, frame.SliderControl, SliderControl);
+  provideTemplate(app, frame.ChoiceControl, ChoiceControl);
+  provideTemplate(app, frame.ColorControl, ColorControl);
+  provideTemplate(app, frame.ValueControl, ValueControl);
   show(app);
 }
 

@@ -9,7 +9,7 @@ import { computed, ref, watch } from "vue";
 import { useSettled } from "./use-settled.ts";
 
 const { id, label, modelValue, min, max, step = 1, unit, disabled = false } = defineProps<{
-  id: string;
+  id?: string;
   label: string;
   /** The value that is set, or `undefined` while nothing is. */
   modelValue?: number;
@@ -53,7 +53,7 @@ function changed(event: Event) {
 </script>
 
 <template>
-  <span class="slider">
+  <span class="slider" data-frame>
     <input
       :id="id"
       type="range"

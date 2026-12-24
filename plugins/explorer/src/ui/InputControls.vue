@@ -72,7 +72,7 @@ watch(
     <li v-for="row in inputs" :key="row.name">
       <PortRow :name="row.label" :description="row.description" :dimmed="!row.isPresent">
         <span class="entry">
-          <FieldControl :id="`input-${row.name}`" :row="row" :label="row.label" :disabled="!row.isPresent" :model-value="shownOf(row)" @update:model-value="(value) => changed(row, value)" />
+          <FieldControl :id="`input-${row.name}`" :row="row" :disabled="!row.isPresent" :model-value="shownOf(row)" @update:model-value="(value) => changed(row, value)" />
           <button v-if="!sendsAtOnce(row)" type="button" :aria-label="`Set ${row.label}`" :disabled="!row.isPresent || drafts[row.name] === undefined || sending !== ''" @click="send(row)">Set</button>
         </span>
         <small v-if="!row.isPresent">not there right now</small>

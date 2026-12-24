@@ -2,13 +2,14 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import type { Client } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { startFakeHomeAssistant, type FakeHomeAssistant } from "./fake-home-assistant.ts";
+import { withDeviceForEachEntity } from "./running-plugin.ts";
 import { waitUntil } from "./wait-until.ts";
 
 let home: FakeHomeAssistant;
 let hub: TestHub;
 
 beforeEach(async () => {
-  home = startFakeHomeAssistant({ entities: { "light.reading_lamp": { state: "on", attributes: {}, changed: 1700000000 } } });
+  home = startFakeHomeAssistant(withDeviceForEachEntity({ entities: { "light.reading_lamp": { state: "on", attributes: {}, changed: 1700000000 } } }));
   hub = await startTestHub({ plugins: ["home-assistant"] });
 });
 

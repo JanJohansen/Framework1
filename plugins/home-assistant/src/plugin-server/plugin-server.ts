@@ -39,6 +39,11 @@ export interface PluginServer {
 export function startPluginServer({ f1, address, token, times = {} }: PluginServerOptions): PluginServer {
   const { retryAfter = 1000, rereadAfter = 1000, ...connectionTimes } = times;
   const objects = new Map<string, EntityObject>();
+  /**
+   * The latest state of every entity that Home Assistant has told about. An entity gets its object only while it
+   * belongs to a device, and that can change later, so its object is made from this and not from a new state.
+   */
+  const states = new Map<string, EntityState>();
   const devices = createDevices(f1);
   const ready = Promise.withResolvers<void>();
   let registry: Registry;
@@ -50,15 +55,23 @@ export function startPluginServer({ f1, address, token, times = {} }: PluginServ
 
   const tagsOf = (entityId: string) => ({ ...tagsOfEntity(registry, entityId), ...devices.tagsOf(entityId) });
 
+  /** An entity whose device has come or gone gets or loses its object, and the others are told their new tags. */
   function showRegistry(latest: Registry) {
     registry = latest;
     devices.show(registry);
-    for (const [entityId, object] of objects) object.update({ registryTags: tagsOf(entityId) });
+    for (const [entityId, state] of states) {
+      const object = objects.get(entityId);
+      if (!devices.holds(entityId)) remove(entityId);
+      else if (object) object.update({ registryTags: tagsOf(entityId) });
+      else objects.set(entityId, announceEntity(f1, entityId, { state, registryTags: tagsOf(entityId) }, callService));
+    }
   }
 
   function showState(entityId: string, state: EntityState | undefined) {
+    if (state) states.set(entityId, state);
+    else states.delete(entityId);
     const object = objects.get(entityId);
-    if (!state) remove(entityId);
+    if (!state || !devices.holds(entityId)) remove(entityId);
     else if (object) object.update({ state, trouble: undefined });
     else objects.set(entityId, announceEntity(f1, entityId, { state, registryTags: tagsOf(entityId) }, callService));
   }
@@ -80,17 +93,22 @@ export function startPluginServer({ f1, address, token, times = {} }: PluginServ
     connection = await connectToHomeAssistant({ address, token, times: connectionTimes, onEnd: lost.resolve });
     if (isStopped) return "The plugin has been stopped";
     // While Home Assistant is starting, its entities appear little by little. The others must not disappear yet.
-    const missing = new Set(objects.keys());
+    const missing = new Set(states.keys());
     await followHome(connection, {
       rereadAfter,
       onRegistry: showRegistry,
-      onStates(states) {
-        for (const [entityId, state] of states) {
+      onStates(changed) {
+        for (const [entityId, state] of changed) {
           missing.delete(entityId);
           showState(entityId, state);
         }
       },
-      onStarted: () => missing.forEach(remove),
+      onStarted() {
+        for (const entityId of missing) {
+          states.delete(entityId);
+          remove(entityId);
+        }
+      },
       onFailure: lost.resolve,
     });
     for (const entityId of missing) objects.get(entityId)?.update({ trouble: noContact });

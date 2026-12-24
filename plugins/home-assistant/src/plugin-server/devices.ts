@@ -14,6 +14,8 @@ export interface Devices {
   show(registry: Registry): void;
   /** The tag for an entity, according to the registry that was shown last. */
   tagsOf(entityId: string): Tags;
+  /** Whether the entity belongs to a device that is shown. Only such an entity gets an object. */
+  holds(entityId: string): boolean;
   /** What is wrong with all devices, or `undefined` when nothing is. */
   setTrouble(trouble: string | undefined): void;
 }
@@ -91,6 +93,10 @@ export function createDevices(f1: Client): Devices {
       const id = entityDevices.get(entityId);
       if (id === undefined) return {};
       return { "device-id": [objectId(id)] };
+    },
+
+    holds(entityId) {
+      return entityDevices.has(entityId);
     },
 
     setTrouble(next) {

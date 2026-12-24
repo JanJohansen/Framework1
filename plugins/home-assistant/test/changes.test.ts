@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, spyOn, test, type Mock } from "bun:test";
 import type { FakeHome } from "./fake-home-assistant.ts";
-import { runPlugin, type RunningPlugin } from "./running-plugin.ts";
+import { deviceOfEntity, runPlugin, withDeviceForEachEntity, type RunningPlugin } from "./running-plugin.ts";
 import { waitUntil } from "./wait-until.ts";
 
 let running: RunningPlugin;
@@ -22,10 +22,10 @@ const sensor = { state: "20", attributes: { unit_of_measurement: "°C" }, change
 const noConnection = ["No connection to Home Assistant"];
 
 async function start(madeUp: FakeHome) {
-  running = await runPlugin(madeUp);
+  running = await runPlugin(withDeviceForEachEntity(madeUp));
 }
 
-const registered = (entity_id: string, others: object = {}) => ({ entity_id, area_id: null, device_id: null, platform: "hue", entity_category: null, ...others });
+const registered = (entity_id: string, others: object = {}) => ({ entity_id, area_id: null, device_id: `device-${entity_id}`, platform: "hue", entity_category: null, ...others });
 const errorOf = (object: { data?: { outputs: Record<string, { value?: unknown }> } }) => object.data?.outputs.error?.value;
 
 /** What the plugin says on its own object. */
@@ -52,7 +52,11 @@ test("a new name of a room reaches everything in it, and nothing else is sent", 
   await waitUntil(() => all.data["home-assistant/light.reading_lamp"]?.tags?.room?.[0] === "Lounge");
   running.home.setLists({ registry: [registered("light.reading_lamp", { platform: "zha" }), registered("sensor.outside")] });
   await waitUntil(() => all.data["home-assistant/light.reading_lamp"]?.tags?.integration?.[0] === "zha");
-  expect(all.data["home-assistant/light.reading_lamp"]?.tags).toEqual({ integration: ["zha"], domain: ["light"] });
+  expect(all.data["home-assistant/light.reading_lamp"]?.tags).toEqual({
+    integration: ["zha"],
+    domain: ["light"],
+    "device-id": ["home-assistant/device/device-light.reading_lamp"],
+  });
   expect(seen).toEqual([]);
 });
 
@@ -75,7 +79,7 @@ test("an entity that gets a new ID becomes a new object, and the old one is remo
   });
   const lamps = running.browser.subscribe({ type: "light@1" }, ["outputs.on"]);
   await lamps.ready;
-  running.home.setLists({ registry: [registered("light.new", { area_id: "hall" })] });
+  running.home.setLists({ registry: [registered("light.new", { area_id: "hall" })], devices: [deviceOfEntity("light.new").device] });
   running.home.remove("light.old");
   running.home.add("light.new", lamp);
   await waitUntil(() => lamps.data["home-assistant/light.new"]?.tags?.room?.[0] === "Hall");

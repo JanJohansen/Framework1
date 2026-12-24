@@ -5,7 +5,7 @@ import { connectToHomeAssistant } from "../src/plugin-server/home-assistant-conn
 import { startPluginServer, type PluginServer, type PluginTimes } from "../src/plugin-server/plugin-server.ts";
 import { readSettings } from "../src/plugin-server/settings.ts";
 import { startFakeHomeAssistant, type FakeHomeAssistant } from "./fake-home-assistant.ts";
-import { shortTimes } from "./running-plugin.ts";
+import { shortTimes, withDeviceForEachEntity } from "./running-plugin.ts";
 import { waitUntil } from "./wait-until.ts";
 
 let home: FakeHomeAssistant;
@@ -16,7 +16,7 @@ let consoles: Mock<(...texts: unknown[]) => void>[];
 let written: string[];
 
 beforeEach(async () => {
-  home = startFakeHomeAssistant({ entities: { "light.reading_lamp": { state: "on", attributes: { friendly_name: "Lamp" }, changed: 1700000000 } } });
+  home = startFakeHomeAssistant(withDeviceForEachEntity({ entities: { "light.reading_lamp": { state: "on", attributes: { friendly_name: "Lamp" }, changed: 1700000000 } } }));
   hub = await startTestHub({ plugins: ["home-assistant"] });
   f1 = await hub.connect("home-assistant");
   written = [];

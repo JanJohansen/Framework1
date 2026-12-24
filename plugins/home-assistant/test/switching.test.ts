@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, spyOn, test, type Mock } from "bun:test"
 import { F1Error, type Client } from "@f1/sdk";
 import type { PluginTimes } from "../src/plugin-server/plugin-server.ts";
 import type { FakeHome, FakeHomeAssistant } from "./fake-home-assistant.ts";
-import { runPlugin, type FollowedObject, type RunningPlugin } from "./running-plugin.ts";
+import { runPlugin, withDeviceForEachEntity, type FollowedObject, type RunningPlugin } from "./running-plugin.ts";
 import { waitUntil } from "./wait-until.ts";
 
 let running: RunningPlugin;
@@ -21,7 +21,7 @@ afterEach(async () => {
 });
 
 async function start(entities: FakeHome["entities"], times?: Partial<PluginTimes>) {
-  running = await runPlugin({ entities }, times);
+  running = await runPlugin(withDeviceForEachEntity({ entities }), times);
   ({ browser, home } = running);
 }
 

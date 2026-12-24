@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import type { Client, LiveObject } from "@f1/sdk";
 import type { FakeHome, FakeHomeAssistant } from "./fake-home-assistant.ts";
-import { runPlugin, type RunningPlugin } from "./running-plugin.ts";
+import { deviceOfEntity, runPlugin, withDeviceForEachEntity, type RunningPlugin } from "./running-plugin.ts";
 import { waitUntil } from "./wait-until.ts";
 
 let running: RunningPlugin;
@@ -11,7 +11,7 @@ let home: FakeHomeAssistant;
 afterEach(() => running.stop());
 
 async function start(madeUp: FakeHome) {
-  running = await runPlugin(madeUp);
+  running = await runPlugin(withDeviceForEachEntity(madeUp));
   ({ browser, home } = running);
 }
 
@@ -51,7 +51,7 @@ test("a lamp becomes an object with its ID, name, tags, types and values", async
 test("the room is that of the entity, or otherwise that of its device", async () => {
   const lamp = { state: "off", attributes: { supported_color_modes: ["onoff"] }, changed: 1700000000 };
   await start({
-    entities: { "light.own": lamp, "light.of_device": lamp, "light.nowhere": lamp, "light.not_registered": lamp },
+    entities: { "light.own": lamp, "light.of_device": lamp, "light.nowhere": lamp },
     registry: [
       { entity_id: "light.own", area_id: "garden", device_id: "d1", platform: "hue", entity_category: "config" },
       { entity_id: "light.of_device", area_id: null, device_id: "d1", platform: "hue", entity_category: null },
@@ -66,8 +66,8 @@ test("the room is that of the entity, or otherwise that of its device", async ()
   const tagsOf = async (entityId: string) => (await browser.get(`home-assistant/${entityId}` as const) as LiveObject).tags;
   expect(await tagsOf("light.own")).toMatchObject({ room: ["Garden"], device: ["Lamp"], integration: ["hue"], domain: ["light"], category: ["config"] });
   expect(await tagsOf("light.of_device")).toMatchObject({ room: ["Kitchen"], device: ["Lamp"], integration: ["hue"], domain: ["light"] });
-  expect(await tagsOf("light.nowhere")).toEqual({ integration: ["template"], domain: ["light"] });
-  expect(await tagsOf("light.not_registered")).toEqual({ domain: ["light"] });
+  // A light without a device has no object, whatever its tags would have been.
+  expect(Object.keys(await browser.get({ tags: { domain: "light" } })).sort()).toEqual(["home-assistant/light.of_device", "home-assistant/light.own"]);
 });
 
 test("a lamp has the types that fit what it can do", async () => {
@@ -159,6 +159,14 @@ test("a new lamp in Home Assistant appears, and a removed one disappears", async
   const lamps = browser.subscribe({ type: "light@1" }, ["outputs.on"]);
   await lamps.ready;
 
+  // Each new entity has a device, since an entity without one gets no object.
+  const lightOnDevice = deviceOfEntity("light.reading_lamp");
+  const newLight = deviceOfEntity("light.new");
+  const newSwitch = deviceOfEntity("switch.new");
+  running.home.setLists({
+    registry: [lightOnDevice.registry, newLight.registry, newSwitch.registry],
+    devices: [lightOnDevice.device, newLight.device, newSwitch.device],
+  });
   home.add("light.new", { state: "on", attributes: { supported_color_modes: ["onoff"] }, changed: 1700000000 });
   home.add("switch.new", { state: "on", changed: 1700000000 });
   await waitUntil(() => lamps.data["home-assistant/light.new"]?.outputs.on?.value === true);

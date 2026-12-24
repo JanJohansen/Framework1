@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import type { FakeEntity } from "./fake-home-assistant.ts";
-import { runPlugin, type RunningPlugin } from "./running-plugin.ts";
+import { runPlugin, withDeviceForEachEntity, type RunningPlugin } from "./running-plugin.ts";
 import { waitUntil } from "./wait-until.ts";
 
 let running: RunningPlugin;
@@ -9,7 +9,7 @@ afterEach(() => running.stop());
 const changed = 1700000000;
 
 async function start(entities: Record<string, FakeEntity>, registry?: Record<string, unknown>[]) {
-  running = await runPlugin({ entities, registry });
+  running = await runPlugin(withDeviceForEachEntity({ entities, registry }));
 }
 
 const moment = "2026-12-23T10:00:00.123456+01:00";
@@ -145,22 +145,25 @@ test("the object follows when its unit or its choices change", async () => {
   expect(select.data?.outputs.state).toEqual({ value: "eco", ts: changed * 1000 });
 });
 
-test("all tags of the design are set, also on an entity that is not registered", async () => {
-  await start(
-    {
+test("all tags of the design are set, and an entity that is not registered has no object", async () => {
+  // Not through `start`, which gives every entity a device, since this test needs one entity without.
+  running = await runPlugin({
+    entities: {
       "sensor.outside": { state: "20", attributes: { device_class: "temperature" }, changed },
       "sensor.unregistered": { state: "20", attributes: { friendly_name: "Made in a file", device_class: "humidity" }, changed },
     },
-    [{ entity_id: "sensor.outside", area_id: null, device_id: null, platform: "mqtt", entity_category: "diagnostic" }],
-  );
+    registry: [{ entity_id: "sensor.outside", area_id: null, device_id: "outside-device", platform: "mqtt", entity_category: "diagnostic" }],
+    devices: [{ id: "outside-device", name: null, name_by_user: null, area_id: null, disabled_by: null, identifiers: [] }],
+  });
   expect((await running.read("sensor.outside")).tags).toEqual({
     integration: ["mqtt"],
     domain: ["sensor"],
     category: ["diagnostic"],
     "device-class": ["temperature"],
+    "device-id": ["home-assistant/device/outside-device"],
   });
-  expect(await running.read("sensor.unregistered")).toMatchObject({ name: "Made in a file", tags: { domain: ["sensor"], "device-class": ["humidity"] } });
   expect(Object.keys(await running.browser.get({ tags: { "device-class": "temperature" } }))).toEqual(["home-assistant/sensor.outside"]);
+  expect(Object.keys(await running.browser.get({ tags: { "device-class": "humidity" } }))).toEqual([]);
 });
 
 test("the attributes are there for whoever asks for them, and only then", async () => {

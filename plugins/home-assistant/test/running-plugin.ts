@@ -29,6 +29,37 @@ export interface RunningPlugin {
 /** Short enough to wait for. */
 export const shortTimes: Partial<PluginTimes> = { retryAfter: 2, rereadAfter: 20 };
 
+/**
+ * Gives each entity of the made-up home that has no registry entry a device of its own. An entity without a
+ * device gets no object, so tests about entities use this, and the tests about devices do not.
+ */
+export function withDeviceForEachEntity(madeUp: FakeHome): FakeHome {
+  const registry = madeUp.registry ?? [];
+  const registered = new Set(registry.map(({ entity_id }) => entity_id));
+  const unregistered = Object.keys(madeUp.entities).filter((entityId) => !registered.has(entityId));
+  const newRegistry = [...registry, ...unregistered.map((entityId) => deviceOfEntity(entityId).registry)];
+  // A device that an entity refers to, but that the home does not list, is made here as well.
+  const listed = new Set((madeUp.devices ?? []).map(({ id }) => id));
+  const missing = new Set(newRegistry.map(({ device_id }) => device_id as string | null).filter((id): id is string => !!id && !listed.has(id)));
+  return {
+    ...madeUp,
+    registry: newRegistry,
+    devices: [
+      ...(madeUp.devices ?? []),
+      ...[...missing].map((id) => ({ id, name: null, name_by_user: null, area_id: null, disabled_by: null, identifiers: [] })),
+    ],
+  };
+}
+
+/** An entity with a device of its own, for a test that adds an entity while it runs. */
+export function deviceOfEntity(entityId: string) {
+  const deviceId = `device-${entityId}`;
+  return {
+    registry: { entity_id: entityId, area_id: null, device_id: deviceId, platform: "test", entity_category: null },
+    device: { id: deviceId, name: null, name_by_user: null, area_id: null, disabled_by: null, identifiers: [] },
+  };
+}
+
 /** Finished when the objects of the home are there. */
 export async function runPlugin(madeUp: FakeHome, times: Partial<PluginTimes> = {}): Promise<RunningPlugin> {
   const hub = await startTestHub({ plugins: ["home-assistant"] });

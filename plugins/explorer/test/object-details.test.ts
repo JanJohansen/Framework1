@@ -27,10 +27,10 @@ const object = {
 test("the outputs are listed with what the object says of them, and what is described but missing is listed too", () => {
   const { outputs } = portsOf(described, object);
   expect(outputs.map(({ name, isPresent }) => [name, isPresent])).toEqual([
+    ["on", true],
     ["brightness", false],
     ["colorTemperature", true],
     ["error", true],
-    ["on", true],
   ]);
   expect(outputs.find(({ name }) => name === "on")).toMatchObject({ description: "Whether it is on", value: "true", time: 1700000000000 });
   expect(outputs.find(({ name }) => name === "brightness")).toEqual({
@@ -77,8 +77,8 @@ test("an on-demand value is followable only when the object has it, and an input
   const live = { outputs: { traffic: { onDemand: true }, idle: { value: 1, ts: 5 } } } as unknown as LiveObject;
   const { outputs } = portsOf({ outputs: { traffic: { portType: "state", valueType: "number@1" }, idle: { portType: "state", valueType: "number@1" } } } as unknown as Described, live);
   expect(outputs.map(({ name, isFollowable }) => [name, isFollowable])).toEqual([
-    ["idle", false],
     ["traffic", true],
+    ["idle", false],
   ]);
 });
 
@@ -126,29 +126,30 @@ test("the main outputs are the ones the object has now, and the rest are kept ap
     line("light-reading_lamp-attributes", { isFollowable: true }),
     line("manufacturer", { isPresent: false }),
     line("light-reading_lamp-brightness", { value: "50 %" }),
-    ],
-    ["light-reading_lamp-on", "light-reading_lamp-brightness"],
-  );
+  ]);
   expect(primary.map(({ name }) => name)).toEqual(["light-reading_lamp-on", "light-reading_lamp-brightness"]);
   expect(more.map(({ name }) => name)).toEqual(["light-reading_lamp-attributes", "manufacturer"]);
 });
 
-test("the outputs that an input also sets come first, in the order of the inputs, then the other values by name, then events and on-demand values, and what is not there", () => {
+test("the outputs keep the order that the object declares them in, and under More, events and on-demand values come before what is not there", () => {
   const line = (name: string, extra: Record<string, unknown> = {}) => ({ name, type: "output" as const, isPresent: true, isFollowable: false, isEvent: false, ...extra });
-  const { primary, more } = outputGroupsOf(
-    [
-      line("temperature"),
-      line("power"),
-      line("brightness"),
-      line("on"),
-      line("pressed", { isEvent: true, isFollowable: true }),
-      line("traffic", { isFollowable: true }),
-      line("gone", { isPresent: false }),
-    ],
-    ["on", "brightness"],
-  );
-  expect(primary.map(({ name }) => name)).toEqual(["on", "brightness", "power", "temperature"]);
+  const { primary, more } = outputGroupsOf([
+    line("on"),
+    line("brightness"),
+    line("colorTemperature"),
+    line("gone", { isPresent: false }),
+    line("pressed", { isEvent: true, isFollowable: true }),
+    line("traffic", { isFollowable: true }),
+    line("available"),
+  ]);
+  expect(primary.map(({ name }) => name)).toEqual(["on", "brightness", "colorTemperature", "available"]);
   expect(more.map(({ name }) => name)).toEqual(["pressed", "traffic", "gone"]);
+});
+
+test("a port that the object does not declare comes after the declared ones, sorted by name", () => {
+  const described = { outputs: { on: { portType: "state", valueType: "boolean@1" }, available: { portType: "state", valueType: "boolean@1" } } };
+  const lines = portsOf(described as never, { outputs: { zeta: { value: 1, ts: 1 }, error: { value: [] }, on: { value: true, ts: 1 }, alpha: { value: 2, ts: 1 } } } as never);
+  expect(lines.outputs.map(({ name }) => name)).toEqual(["on", "available", "alpha", "error", "zeta"]);
 });
 
 test("a port is labelled with the last part of its name, in words, and the whole name stays the ID", () => {

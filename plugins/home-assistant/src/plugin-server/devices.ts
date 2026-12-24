@@ -4,7 +4,9 @@ import { device as deviceType } from "../types/device.ts";
 import { compareImportance } from "./importance.ts";
 import { replacingPatch, type PlainRecord } from "./patches.ts";
 import { inWords, namesOfPorts, ownNameOf } from "./port-names.ts";
-import { nameOfDevice, type DeviceEntry, type Registry, type Tags } from "./registry.ts";
+import { knownTextOf } from "./known-texts.ts";
+import { notExplained } from "./reading-texts.ts";
+import { domainOf, nameOfDevice, type DeviceEntry, type EntityEntry, type Registry, type Tags } from "./registry.ts";
 
 /**
  * An object for each device in Home Assistant. The ports of its entities are its own ports, named after each
@@ -41,12 +43,16 @@ interface Snapshot {
   outputs: Record<string, Output>;
 }
 
+type PartOfDefinition = keyof PortsOfEntity["definition"];
+
 /** What the registry says about an entity that has a device. */
 interface EntityOnDevice {
   deviceId: string;
   /** Its place among all of them, the most important first. It decides the order of the ports. */
   place: number;
   ownName: string | undefined;
+  /** What its most important port is, where more is known than its state tells. */
+  texts: Partial<Record<PartOfDefinition, string>>;
 }
 
 /** What is known about one device, and what has been sent about it. */
@@ -115,7 +121,7 @@ export function createDevices(f1: Client): Devices {
       registered = new Map(
         entities.map((entity, place) => {
           const deviceId = entity.device_id!;
-          return [entity.entity_id, { deviceId, place, ownName: ownNameOf(entity, registry.devices.get(deviceId)!) }];
+          return [entity.entity_id, { deviceId, place, ownName: ownNameOf(entity, registry.devices.get(deviceId)!), texts: textsOf(entity) }];
         }),
       );
 
@@ -189,9 +195,13 @@ function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: st
   const placeOf = (entityId: string) => registered.get(entityId)?.place ?? registered.size;
   const inOrder = [...ports].sort(([first], [second]) => placeOf(first) - placeOf(second));
   const names = namesOfPorts(inOrder.map(([entityId, entityPorts]) => ({ entityId, ownName: registered.get(entityId)?.ownName, ports: entityPorts })));
-  for (const [, entityPorts] of inOrder) {
+  for (const [entityId, entityPorts] of inOrder) {
     for (const part of ["inputs", "outputs", "calls"] as const) {
-      const named = Object.entries(entityPorts.definition[part]).map(([port, described]) => [port, { ...described, name: names.get(port) }]);
+      const text = registered.get(entityId)?.texts[part];
+      const named = Object.entries(entityPorts.definition[part]).map(([port, described]) => [
+        port,
+        { ...described, name: names.get(port), ...(text !== undefined && port === entityPorts.mainPort && { description: text }) },
+      ]);
       Object.assign(definition[part], Object.fromEntries(named));
     }
     Object.assign(inputs, entityPorts.inputs);
@@ -211,6 +221,14 @@ function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: st
   }
   outputs.error = { value: errors };
   return { name, description, tags, definition, inputs, onInput, calls, onCall, outputs };
+}
+
+/** What the registry knows about what an entity is: that it is in the list of known ones, or that it is a setting although it looks like a switch. */
+function textsOf(entity: EntityEntry): EntityOnDevice["texts"] {
+  const known = knownTextOf(entity)?.text;
+  if (known !== undefined) return { inputs: known, outputs: known, calls: known };
+  if (domainOf(entity.entity_id) !== "switch" || entity.entity_category !== "config") return {};
+  return { inputs: `Turns this setting on or off. ${notExplained}`, outputs: `Whether this setting is on. ${notExplained}` };
 }
 
 /** Only what is different, so that the others keep their time. A value that is gone is `null`. */

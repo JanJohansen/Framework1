@@ -3,6 +3,7 @@ import type { EntityState } from "./entity-states.ts";
 import type { HomeAssistantConnection } from "./home-assistant-connection.ts";
 import { partsOfLight } from "./light.ts";
 import { inWords, lowBattery } from "./port-names.ts";
+import { notExplained, textOfReading } from "./reading-texts.ts";
 import { domainOf } from "./registry.ts";
 import { isSwitchable, onOff, readerFor, readState } from "./state-values.ts";
 
@@ -39,9 +40,9 @@ export function partsOfEntity(entityId: string, state: EntityState, callService:
   const set = setterFor(entityId, callService);
   const part: EntityPart = {
     name: nameOfReading(domain, state),
-    output: { valueType: reader.valueType, description: set ? "What it is set to" : descriptionOfReading(state), value },
+    output: { valueType: reader.valueType, description: set ? `What this setting is now. ${notExplained}` : textOfReading(domain, state), value },
     // Without a list of choices, there is nothing to choose from.
-    ...(set && reader.valueType !== "string@1" && { input: { valueType: withLimits(reader.valueType, state), description: "Changes what it is set to", set } }),
+    ...(set && reader.valueType !== "string@1" && { input: { valueType: withLimits(reader.valueType, state), description: `Changes this setting. ${notExplained}`, set } }),
   };
   return { parts: [part], problem };
 }
@@ -74,7 +75,7 @@ const riskyIds = /(^|[._])(restart|reboot|factory_reset)(_|$)/;
 function partsOfButton(entityId: string, { attributes }: EntityState, callService: CallService): EntityPart[] {
   const deviceClass = attributes.device_class;
   if (riskyClasses.includes(String(deviceClass)) || riskyIds.test(entityId)) return [];
-  const [name, description] = deviceClass === "identify" ? ["Identify", "Makes the device show which one it is, such as by blinking"] : ["Press", "Presses the button"];
+  const [name, description] = deviceClass === "identify" ? ["Identify", "Makes the device show which one it is, such as by blinking"] : ["Press", `Presses this button. ${notExplained}`];
   return [{ name: name!, call: { description: description!, run: () => callService("button.press", entityId) } }];
 }
 
@@ -99,27 +100,9 @@ function withLimits(valueType: ValueTypeReference, { attributes }: EntityState):
   } as ValueTypeReference;
 }
 
-/** What a sensor measures, by its device class. A reading of another kind says what Home Assistant reports. */
-const measurementsByDeviceClass: Record<string, string> = {
-  battery: "Battery level",
-  current: "Current measured",
-  energy: "Energy the device has used",
-  humidity: "Humidity measured by the sensor",
-  illuminance: "Light level measured by the sensor",
-  power: "Power the device uses now",
-  temperature: "Temperature measured by the sensor",
-  voltage: "Voltage measured",
-};
-
-/** The description of a reading, such as "Temperature measured by the sensor". It is what the port is, not what Home Assistant calls the entity. */
-function descriptionOfReading({ attributes }: EntityState): string {
-  const deviceClass = attributes.device_class;
-  return (typeof deviceClass === "string" && measurementsByDeviceClass[deviceClass]) || "The state that Home Assistant reports";
-}
-
 /** What a reading is called when the entity has no name, from what it measures, such as "Temperature", or else from its domain. */
 function nameOfReading(domain: string, { attributes }: EntityState): string {
-  if (domain === "update") return "Firmware";
+  if (domain === "update") return "Update available";
   if (domain === "binary_sensor" && attributes.device_class === "battery") return lowBattery;
   return inWords(typeof attributes.device_class === "string" ? attributes.device_class : domain);
 }

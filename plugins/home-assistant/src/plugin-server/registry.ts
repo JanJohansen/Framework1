@@ -14,6 +14,8 @@ export interface EntityEntry {
   name?: string | null;
   /** What the integration calls it. Often missing on the entity that the device is for, such as the light of a lamp. */
   original_name?: string | null;
+  /** What the integration calls it in its translations, which is the same in every language. Missing when it has none. */
+  translation_key?: string | null;
 }
 
 export interface DeviceEntry {

@@ -17,7 +17,6 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | How |
 | --- | --- | --- |
-| Which UI library, if any, gives F1 the look that the owner wants, and must plugins share it? | [5.5](5.5-the-look-of-the-ui/spec.md) | Prototype |
 | How is one faulty node prevented from stopping other flows? | 6 | Research, then prototype |
 | Does the common look work in Firefox and Safari? | Somebody uses them | Trial |
 | How does SQLite do with compaction, and on a slow disk? | Recording history | Measurement |

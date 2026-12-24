@@ -2,7 +2,7 @@
 
 F1 gets a UI that is a pleasure to use: more room for what an object has, controls that one understands at once, and one look on every page. It comes before 5.4, since plugins should not make their own object UI on a look that is about to change.
 
-The owner has chosen the layout and the controls, see [the decisions](#decisions). The next step is that the owner looks at the prototype with the changes that were asked for.
+The owner has chosen the layout and the controls, see [the decisions](#decisions). The next step is that the owner agrees to the plan for building it.
 
 [Main frame](../../docs/design/main-frame.md) · [Explorer design](../../docs/design/explorer.md) · [What the reviews left open](ui-review.md)
 
@@ -50,10 +50,8 @@ By the owner, 2026-12-24:
 - **The value or control is to the right of the name,** at the right edge of the row.
 - **Each value has a button for its history,** with a clock.
 
-Not decided:
-
-- Whether each port type has a card of its own, or all inputs are in one card and all outputs in another. The assistant proposes a card for each port type: calls and events are then found at once, also below a long list of values.
-- How a colour is chosen. The assistant proposes some ready colours and one field below them: sideways changes the colour, and up mixes in white. Nothing makes it darker, since a lamp has its brightness as an input of its own.
+- **Each port type has a card of its own.** Calls and events are then found at once, also below a long list of values.
+- **A colour is chosen without its brightness:** some ready colours, and one field where sideways changes the colour and up mixes in white. An object is expected to have its brightness as an input of its own. One that has a colour and no brightness, as the doorbell in the prototype, cannot be made darker, which is accepted for now.
 
 Not built in F1 yet, and only shown in the prototype: history, streams and call-outs. Call-outs need links, which come with the flows.
 
@@ -62,4 +60,4 @@ Not built in F1 yet, and only shown in the prototype: history, streams and call-
 | Ticket | Status |
 | --- | --- |
 | 01 [Prototypes to choose from](tickets/01-prototypes-to-choose-from.md) | Done |
-| 02 [The chosen layout, as a prototype](tickets/02-the-chosen-layout.md) | Waits for the owner to try it |
+| 02 [The chosen layout, as a prototype](tickets/02-the-chosen-layout.md) | Done |

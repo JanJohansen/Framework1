@@ -10,9 +10,11 @@ import type { Described, LiveObject, Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import PortList from "./PortList.vue";
 import UsedBy from "./UsedBy.vue";
-import { errorsOf, latestEventCount, portsOf, sendingOf, type FollowedPort } from "./object-details.ts";
+import { errorsOf, isDebugName, latestEventCount, portsOf, sendingOf, type FollowedPort } from "./object-details.ts";
 import { configRowsOf } from "./configuration.ts";
 import { userTagAfterAdding, userTagAfterRemoving } from "./user-tags.ts";
+import { callControlsOf, inputControlsOf, type CallPanel } from "./port-controls.ts";
+import PortControls from "./PortControls.vue";
 import ConfigurationEditor from "./ConfigurationEditor.vue";
 import { linksFrom, linksTo, shownLinkCount, type LinkGroup } from "./links.ts";
 import type { ObjectRow } from "./objects.ts";
@@ -46,6 +48,25 @@ const configRows = computed(() => configRowsOf(described.value?.config ?? {}, li
 const saveFailure = ref("");
 /** The user tags of the object, which are kept apart from the owner's tags and are changed only by an administrator. */
 const userTags = computed(() => Object.entries(live.value?.userTags ?? {}));
+/** The inputs that anybody can set, and the calls that anybody can run. Debug ports are read only, so they are left out. */
+const inputControls = computed(() =>
+  inputControlsOf(Object.fromEntries(Object.entries(described.value?.inputs ?? {}).filter(([name]) => !isDebugName(name))), live.value?.inputs ?? {}),
+);
+const callPanels = computed<CallPanel[]>(() =>
+  Object.entries(described.value?.calls ?? {})
+    .filter(([name]) => !isDebugName(name))
+    .map(([name, definition]) => ({ name, description: definition.description, controls: callControlsOf(definition) })),
+);
+
+/** Sends one input, which the owner receives and may refuse. */
+async function setInput(name: string, value: unknown) {
+  await f1.patch(id, { inputs: { [name]: { value } } });
+}
+
+/** Runs a call, and gives the owner's answer: its result, or an error. */
+function runCall(name: string, given: Record<string, unknown>): Promise<unknown> {
+  return f1.call(`${id}:calls.${name}`, given);
+}
 const newUserTag = reactive({ name: "", value: "" });
 const userTagFailure = ref("");
 
@@ -173,6 +194,7 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
         <h3>Configuration</h3>
         <ConfigurationEditor :rows="configRows" :can-change="canChange" :failure="saveFailure" @save="saveConfiguration" />
       </section>
+      <PortControls :inputs="inputControls" :calls="callPanels" :set-input="setInput" :run-call="runCall" />
       <section v-if="canChange || userTags.length > 0" aria-label="User tags" class="user-tags">
         <h3>User tags</h3>
         <dl v-if="userTags.length > 0">

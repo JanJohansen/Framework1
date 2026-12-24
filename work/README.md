@@ -28,7 +28,7 @@ In progress. The [spec](5.3-property-editor/spec.md) and the tickets were answer
 | 4 [Simple checks from the type](5.3-property-editor/tickets/04-simple-checks-from-the-type.md) | Done (required text not built) |
 | 5 [The property editor](5.3-property-editor/tickets/05-the-property-editor.md) | Mostly done (owner's error next to a field open) |
 | 6 [User tags in the panel](5.3-property-editor/tickets/06-user-tags-in-the-panel.md) | Done |
-| 7 [Inputs and calls with controls](5.3-property-editor/tickets/07-inputs-and-calls-with-controls.md) | Not started |
+| 7 [Inputs and calls with controls](5.3-property-editor/tickets/07-inputs-and-calls-with-controls.md) | Mostly done (input refusal next to the input open) |
 | 8 [Debug ports, read only](5.3-property-editor/tickets/08-debug-ports-read-only.md) | Not started |
 | 9 [The whole step in the browser](5.3-property-editor/tickets/09-the-whole-step-in-the-browser.md) | Not started |
 | 10 [Types describe configuration](5.3-property-editor/tickets/10-types-describe-configuration.md) | Done |

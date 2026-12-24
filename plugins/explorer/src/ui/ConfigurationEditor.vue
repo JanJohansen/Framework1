@@ -32,7 +32,7 @@ watch(
 
 /** What a control shows: the draft, or else the value that is shown. A secret text shows nothing. */
 function currentOf(row: ConfigRow): unknown {
-  if (Object.hasOwn(drafts, row.name)) return drafts[row.name];
+  if (drafts[row.name] !== undefined) return drafts[row.name];
   return row.secret ? "" : shownValueOf(row);
 }
 

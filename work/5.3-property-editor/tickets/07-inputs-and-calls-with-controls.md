@@ -4,11 +4,11 @@
 
 **Blocked by:** none
 
-**Status:** not started
+**Status:** mostly done. Built in `PortControls.vue`, `FieldControl.vue` and `port-controls.ts`, tested in `explorer-controls.browser.ts`. The owner's text for a refused input is open, see the notes.
 
 **Design:** [Inputs, calls and errors](../../../docs/protocol.md#inputs-calls-and-errors-on-objects)
 
-- [ ] An input has a control that fits its type, and setting it sends one patch
-- [ ] A call has a field for each argument, and running it shows the result or the error, with its name
-- [ ] An input or call that the owner refuses shows the owner's text from `error` next to it
-- [ ] Nothing is sent by a control that has not been used
+- [x] An input has a control that fits its type, and setting it sends one patch
+- [x] A call has a field for each argument, and running it shows the result or the error, with its name (the error path is by code, not yet in the browser)
+- [ ] An input or call that the owner refuses shows the owner's text from `error` next to it (a call's error is shown next to it; an input's refusal is in the object's Errors section, not yet next to the input)
+- [x] Nothing is sent by a control that has not been used

@@ -65,7 +65,7 @@ function onRelease(event: Event) {
   display: flex;
   flex-direction: column;
   max-width: 16rem;
-  min-width: 10rem;
+  min-width: 0;
   width: 100%;
 }
 

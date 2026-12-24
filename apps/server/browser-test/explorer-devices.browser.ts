@@ -37,6 +37,11 @@ test("a device is found by its name in the Explorer, and its lamp shows its port
   expect(await portsIn("Outputs")).toEqual(["On", "Brightness", "Available"]);
 });
 
+test("the panel has room for the slider, so nothing has to be scrolled sideways", async () => {
+  const tooWide = await page.evaluate(`[...document.querySelectorAll("${panel}, ${panel} *")].filter((part) => part.scrollWidth > part.clientWidth + 1 && getComputedStyle(part).overflowX === "auto").map((part) => part.className || part.tagName)`);
+  expect(tooWide).toEqual([]);
+});
+
 test("the light is switched from the panel, and its output changes only when Home Assistant reports it", async () => {
   expect(await valueOf("On")).toBe("false");
   // Home Assistant holds the change until it reports it, as a real lamp does when it is slow.

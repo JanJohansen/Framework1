@@ -91,12 +91,12 @@ h3 {
   text-transform: uppercase;
 }
 
-/* One row per input: the name on the left, the control on the right. A narrow panel lets the control wrap below the name. */
+/* One row per input: the name on the left, the control on the right. Both give way in a narrow panel, the name first. */
 .input {
   align-items: center;
   column-gap: 0.75rem;
   display: grid;
-  grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   margin-bottom: 0.6rem;
   row-gap: 0.25rem;
 }

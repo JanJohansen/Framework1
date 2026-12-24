@@ -24,7 +24,6 @@ In the suggested order. Everything that is put off until later is added here at 
 Small things that can be done at any time:
 
 - Tests that went away with the Lamps plugin: a failed command shown to the user, and what is shown when the plugin does not run
-- A device that Home Assistant has no contact with gets the same error once for each of its entities, with their technical names, which can fill the top of the object. One error for the whole device would say the same
 - A plugin cannot describe the configuration of its objects or types yet. The SDK leaves `config` out of the definition that it sends, without saying so (`definition-messages.ts`), and its types do not have it. Only a patch of the definition works. A plugin with settings needs it, so it comes before 5.4 at the latest
 - The first load of 3,000 objects takes 3 to 13 seconds, see [ticket 02 of the Explorer](5.2-explorer/tickets/02-filters-and-search.md)
 

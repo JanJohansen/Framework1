@@ -20,6 +20,25 @@ export type { WhileNeeded } from "./owned-objects.ts";
 export type { PluginObject } from "./own-plugin.ts";
 export type { Match, ObjectQuery, QuerySubscription } from "./queries.ts";
 export type { Announcement, CallArguments, Changes, ErrorListener, OwnedObject, Scope } from "./scope.ts";
-export { colorLight, colorTemperatureLight, dimmableLight, light, rgbColor, switchable } from "./shared-types.ts";
+export {
+  camera,
+  climate,
+  colorLight,
+  colorTemperatureLight,
+  cover,
+  device,
+  dimmableLight,
+  fan,
+  light,
+  lock,
+  mediaPlayer,
+  pushButton,
+  rgbColor,
+  sensor,
+  siren,
+  switchable,
+  vacuum,
+  weather,
+} from "./shared-types.ts";
 export type { Subscription } from "./subscriptions.ts";
 export { describedConfig, F1Error, problemWithValue, type ConfigDefinition, type ErrorCode, type InputState, type LiveObject, type ObjectPatch, type OutputState } from "@f1/protocol";

@@ -69,7 +69,7 @@ The path always leads to a part of the object before the colon. An ID cannot con
 A type is an object too. The object for `lamp@1` has the ID `type/lamp@1` and the type `type@1`. Value types are found under `value-type/`. F1 owns them all, so they remain when a plugin is gone, and they are persistent. The ports are under `definition`, since the type itself has no ports. A value type has `definition: { valueType: ... }`, which says what it is based on.
 
 - **Any client can define a type**, by sending a `set` for its object. The owner is `f1` whoever sent it.
-- **When a type exists already**, the plugin whose name it begins with can change it freely, and so can F1. Others can add ports, but get `conflict` if they describe an existing one differently. Two plugins can therefore have different versions of a shared type, and none of them can break it for the other.
+- **When a type exists already**, the plugin whose name it begins with can change it freely, and so can F1. Others can add ports, and give better names and descriptions, but get `conflict` if they describe an existing one as something else. The latest names and descriptions count. Two plugins can therefore have different versions of a shared type, and none of them can break it for the other.
 - **An object is refused with `conflict` if two of its definitions of a port differ.** The error names the port and both sources. A different description counts as a difference. Types that nobody has defined are allowed, and nothing is known about their ports.
 - **The standard value types**, such as `number@1`, have no objects, because everyone knows them.
 

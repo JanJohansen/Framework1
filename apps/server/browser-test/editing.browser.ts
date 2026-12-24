@@ -20,7 +20,7 @@ const view = (text: string, colour = "teal") => `<script setup lang="ts">
 import { ref } from "vue";
 import { useF1 } from "@f1/sdk/vue";
 import { greeting } from "./greeting.ts";
-const devices = useF1().subscribe({ type: "home-assistant.device@1" }, ["outputs"]);
+const devices = useF1().subscribe({ type: "device@1" }, ["outputs"]);
 const count = ref<number>(0);
 </script>
 <template><button class="edited" @click="count++">${text} {{ greeting }} {{ count }} of {{ Object.keys(devices.data).length }}</button></template>

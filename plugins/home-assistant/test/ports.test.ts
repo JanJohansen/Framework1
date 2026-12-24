@@ -19,7 +19,7 @@ async function startWith(state: string, attributes: Record<string, unknown> = {}
 test("the state of an entity is an output of its device, named after the entity", async () => {
   await startWith("21.5");
   const device = await running.read("device/outside");
-  expect(device.type).toEqual(["home-assistant.device@1"]);
+  expect(device.type).toEqual(["sensor@1", "device@1"]);
   expect(device.outputs["sensor-outside"]).toEqual({ value: 21.5, ts: changed * 1000 });
   expect(device.definition?.outputs?.["sensor-outside"]).toEqual({
     portType: "state",
@@ -34,21 +34,21 @@ test("an entity has no object of its own, only its device", async () => {
   expect(Object.keys(await running.browser.get({ owner: "home-assistant" }))).toEqual(["home-assistant/device/outside"]);
 });
 
-test("a value that does not fit is an error of the device, named by its port", async () => {
+test("a value that does not fit is an error of the device, with the name of its port", async () => {
   await startWith("broken", { unit_of_measurement: "W" });
   const device = await running.follow("device/outside");
   await device.until((object) => object?.outputs.error?.value !== undefined && (object.outputs.error.value as string[]).length > 0);
   expect(device.data?.outputs["sensor-outside"]?.value).toBeUndefined();
-  expect(device.data?.outputs.error?.value).toEqual(['sensor-outside: Home Assistant sent "broken", which is not a number']);
+  expect(device.data?.outputs.error?.value).toEqual(['Temperature: Home Assistant sent "broken", which is not a number']);
 });
 
-test("unavailable keeps the last value, and the error of the device names the port", async () => {
+test("unavailable keeps the last value, and the device says once that there is no contact", async () => {
   await startWith("21.5");
   const device = await running.follow("device/outside");
   running.home.change("sensor.outside", { state: "unavailable", changed: changed + 10 });
   await device.until((object) => (object?.outputs.error?.value as string[] | undefined)?.length === 1);
   expect(device.data?.outputs["sensor-outside"]?.value).toBe(21.5);
-  expect(device.data?.outputs.error?.value).toEqual(["sensor-outside: Home Assistant has no contact with it"]);
+  expect(device.data?.outputs.error?.value).toEqual(["Home Assistant has no contact with it"]);
 });
 
 test("attributes are not ports, so nothing in them reaches the Explorer, not even a secret", async () => {

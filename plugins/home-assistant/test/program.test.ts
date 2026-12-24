@@ -36,8 +36,8 @@ async function untilPluginSays(browser: Client, start: string) {
 test("the plugin server runs as a program, and goes on when Home Assistant is gone", async () => {
   const program = run({ HOME_ASSISTANT_ADDRESS: home.address, HOME_ASSISTANT_TOKEN: home.token });
   const browser = await hub.connect("browser-1");
-  const devices = browser.subscribe({ type: "home-assistant.device@1" }, ["outputs"]);
-  await waitUntil(() => devices.data?.[device]?.outputs["light-reading_lamp-on"]?.value === true);
+  const devices = browser.subscribe({ type: "device@1" }, ["outputs"]);
+  await waitUntil(() => devices.data?.[device]?.outputs.on?.value === true);
   home.disconnect();
   await untilPluginSays(browser, "The connection to Home Assistant has ended");
   expect(program.exitCode).toBeNull();
@@ -61,7 +61,7 @@ test("the program ends when another one with the same name has taken over", asyn
   const lamp = browser.subscribe(`${device}:online`);
   await waitUntil(() => lamp.data === true);
   const second = await hub.connect("home-assistant");
-  second.announce("device/device-light-reading_lamp", { type: ["home-assistant.device@1"] });
+  second.announce("device/device-light-reading_lamp", { type: ["device@1"] });
   expect(await program.exited).toBe(1);
   expect(await program.stderr.text()).toContain("has taken over");
 });

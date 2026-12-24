@@ -162,3 +162,9 @@ test("a yes or no value is shown as true or false, like every other value", () =
   expect(textOf(true)).toBe("true");
   expect(textOf(false)).toBe("false");
 });
+
+test("inputs come in the order of the outputs with the same names, and the others keep their places", () => {
+  const port = { portType: "state", valueType: "boolean@1" };
+  const { inputs } = portsOf({ outputs: { on: port, warmth: port, color: port }, inputs: { on: port, only: port, color: port, warmth: port } } as unknown as Described, undefined);
+  expect(inputs.map(({ name }) => name)).toEqual(["on", "only", "warmth", "color"]);
+});

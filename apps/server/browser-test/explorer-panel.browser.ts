@@ -57,7 +57,7 @@ test("the header has the name, whether it is online, what is known of it, and a 
   expect(await page.evaluate(`document.querySelector(".object header code").textContent`)).toBe("home-assistant/device/reading-lamp");
   expect(await page.evaluate(`document.querySelector(".object header .online").textContent`)).toBe("Online");
   const facts = await page.evaluate(`[...document.querySelectorAll(".object .facts > div")].map((fact) => fact.querySelector("dt").textContent + ": " + [...fact.querySelectorAll("dd > *")].map((value) => value.textContent).join(", "))`);
-  expect(facts).toEqual(["Room: Living room", "Type: home-assistant.device@1", "Owner: Home Assistant", "ID: home-assistant/device/reading-lamp"]);
+  expect(facts).toEqual(["Room: Living room", "Type: Light, Switchable, Dimmable light, Device", "Owner: Home Assistant", "ID: home-assistant/device/reading-lamp"]);
   const button = await page.evaluate(`(() => { const found = document.querySelector('.object header button[aria-label="Show in Architecture"]'); return found && { text: found.textContent.trim(), title: found.title }; })()`);
   expect(button).toEqual({ text: "", title: "Show in Architecture" });
 });
@@ -81,7 +81,7 @@ test("an input shows what it is now, and has its own control and button, once", 
   expect(await page.evaluate(`document.querySelectorAll('.object [aria-label="Inputs"] button[role="switch"][aria-label="On"]').length`)).toBe(1);
   expect(await page.evaluate(`document.querySelectorAll('.object [aria-label="Inputs"] input[type="range"][aria-label="Brightness"]').length`)).toBe(1);
   expect(await page.evaluate(`document.querySelectorAll('.object [aria-label="Inputs"] button[aria-label^="Set "]').length`)).toBe(0);
-  await page.waitFor(`.object [aria-label="Inputs"] #input-light-reading_lamp-on`);
+  await page.waitFor(`.object [aria-label="Inputs"] #input-on`);
 });
 
 test("a call is shown once, in its own section, with its button", async () => {

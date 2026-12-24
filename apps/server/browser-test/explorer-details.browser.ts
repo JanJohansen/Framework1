@@ -49,7 +49,7 @@ test("choosing an object in the list shows it, with its description, ID, types a
   expect(await page.evaluate(`location.hash`)).toBe("#/explorer/test-administrator/desk");
   expect(await page.evaluate(`document.querySelector(".object code").textContent`)).toBe("test-administrator/desk");
   expect(await panelText()).toContain("Under the window");
-  expect(await panelText()).toContain("dimmable-light@1");
+  expect(await panelText()).toContain("Dimmable light");
   await page.waitFor(".object", "Brightness");
   expect(await panelText()).toContain("40%");
 });

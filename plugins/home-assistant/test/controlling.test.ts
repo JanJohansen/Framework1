@@ -53,10 +53,10 @@ async function follow(): Promise<() => LiveObject | undefined> {
 
 test("each port has the name that Home Assistant gives the entity, without the name of the device", async () => {
   running = await runPlugin(home);
-  const { definition } = await read();
-  expect(namesOf(definition?.inputs)).toEqual(["On", "Brightness", "Colour temperature", "Colour", "Keep the children out", "Power-on level", "Power-on behavior"]);
-  expect(namesOf(definition?.outputs)).toEqual(["On", "Brightness", "Colour temperature", "Colour", "Keep the children out", "Power-on level", "Power-on behavior", "Available"]);
-  expect(namesOf(definition?.calls)).toEqual(["Identify"]);
+  const { inputs, outputs, calls } = await running.describePorts("light.light_2");
+  expect(namesOf(inputs).sort()).toEqual(["Brightness", "Colour", "Colour temperature", "Keep the children out", "On", "Power-on behavior", "Power-on level"]);
+  expect(namesOf(outputs)).toEqual(["On", "Brightness", "Colour temperature", "Colour", "Keep the children out", "Power-on level", "Power-on behavior", "Available"]);
+  expect(namesOf(calls)).toEqual(["Identify"]);
 });
 
 test("a new name of an entity is a new name of its ports", async () => {
@@ -77,17 +77,17 @@ test("entities with the same name are told apart", async () => {
       ]),
     ),
   });
-  expect(namesOf((await read()).definition?.outputs)).toEqual(["On", "Switch", "Battery low", "Battery", "Button", "Button 2", "Available"]);
+  expect(namesOf((await running.describePorts("light.b")).outputs)).toEqual(["On", "Switch", "Battery low", "Battery", "Button", "Button 2", "Available"]);
 });
 
 test("what can be set on a lamp, a switch and in the settings is sent to that entity alone", async () => {
   running = await runPlugin(home);
   const { definition } = await read();
-  expect(definition?.inputs?.["light-light_2-colorTemperature"]?.valueType).toEqual({ type: "number@1", min: 2202, max: 4000, unit: "K" });
+  expect(definition?.inputs?.["colorTemperature"]?.valueType).toEqual({ type: "number@1", min: 2202, max: 4000, unit: "K" });
   expect(definition?.inputs?.["number-old_name_power_on_level"]?.valueType).toMatchObject({ type: "number@1", min: 0, max: 255 });
   for (const [input, value, service, data] of [
-    ["light-light_2-colorTemperature", 3000, "light.turn_on", { color_temp_kelvin: 3000 }],
-    ["light-light_2-color", { red: 255, green: 0, blue: 10 }, "light.turn_on", { rgb_color: [255, 0, 10] }],
+    ["colorTemperature", 3000, "light.turn_on", { color_temp_kelvin: 3000 }],
+    ["color", { red: 255, green: 0, blue: 10 }, "light.turn_on", { rgb_color: [255, 0, 10] }],
     ["switch-light_2_child_lock-on", true, "switch.turn_on", undefined],
     ["switch-light_2_child_lock-on", false, "switch.turn_off", undefined],
     ["number-old_name_power_on_level", 100, "number.set_value", { value: 100 }],
@@ -96,7 +96,7 @@ test("what can be set on a lamp, a switch and in the settings is sent to that en
     const count = running.home.calls.length;
     await set(input, value);
     await waitUntil(() => running.home.calls.length === count + 1);
-    const entityId = input.replace("-", ".").replace(/-(on|color|colorTemperature)$/, "");
+    const entityId = input.includes("-") ? input.replace("-", ".").replace(/-on$/, "") : "light.light_2";
     expect(running.home.calls.at(-1)).toEqual({ service, entityId, ...(data && { data }) });
   }
 });

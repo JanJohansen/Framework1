@@ -23,7 +23,7 @@ test("the facts of an object are its tags, its type and its owner, with a link w
   expect(factsOf(desk, byId)).toEqual([
     { title: "Device", values: [{ text: "Meter", id: "hub/meter" }] },
     { title: "Room", values: [{ text: "study" }] },
-    { title: "Type", values: [{ text: "light@1", id: "type/light@1" }] },
+    { title: "Type", values: [{ text: "Light", hint: "light@1", id: "type/light@1" }] },
     { title: "Owner", values: [{ text: "Hub", id: "client/hub-client" }] },
   ]);
 });
@@ -38,7 +38,7 @@ test("what is not an object is only a text, and an object does not link to itsel
   expect(factsOf(lonely, byId)).toEqual([
     { title: "Room", values: [{ text: "missing" }] },
     { title: "Self", values: [{ text: "hub/lonely" }] },
-    { title: "Type", values: [{ text: "unknown@1" }] },
+    { title: "Type", values: [{ text: "Unknown", hint: "unknown@1" }] },
     { title: "Owner", values: [{ text: "missing" }] },
   ]);
 });

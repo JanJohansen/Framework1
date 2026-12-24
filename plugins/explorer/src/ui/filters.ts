@@ -1,4 +1,4 @@
-import { titleOfTag, type ObjectRow } from "./objects.ts";
+import { titleOfTag, titleOfType, type ObjectRow } from "./objects.ts";
 
 /**
  * What the user has chosen in the left panel and typed in the search. Values in one group are alternatives, so an object
@@ -14,6 +14,8 @@ export interface Query {
 export interface FilterValue {
   readonly value: string;
   readonly label: string;
+  /** What the value really is, where the label is a name for it, such as `dimmable-light@1` for "Dimmable light". */
+  readonly hint?: string;
   readonly count: number;
   readonly isChosen: boolean;
 }
@@ -49,6 +51,8 @@ interface Index {
   readonly valuesOf: Map<string, string[]>[];
   /** The name of the owner, by its ID. */
   readonly ownerTitles: Map<string, string>;
+  /** The name of the type, by its ID. */
+  readonly typeTitles: Map<string, string>;
   /** For each row, the lower-case text that the search looks in, and the lower-case name that matches in the name come first. */
   readonly searchable: string[];
   readonly names: string[];
@@ -78,7 +82,7 @@ export function groupsOf(rows: readonly ObjectRow[], query: Query): FilterGroup[
     });
     const chosen = new Set(query.selection[key] ?? []);
     const values = [...domain]
-      .map((value): FilterValue => ({ value, label: (key === ownerKey ? index.ownerTitles.get(value) : undefined) ?? value, count: counts.get(value) ?? 0, isChosen: chosen.has(value) }))
+      .map((value): FilterValue => ({ value, ...labelOf(index, key, value), count: counts.get(value) ?? 0, isChosen: chosen.has(value) }))
       .filter(({ count, isChosen }) => count > 0 || isChosen)
       .sort((first, second) => compare(first.label, second.label));
     return { key, title: index.titles.get(key)!, values };
@@ -98,6 +102,20 @@ export function filterRows(rows: readonly ObjectRow[], query: Query): ObjectRow[
   });
   const inName = (number: number) => words.every((isIn) => isIn(index.names[number]!));
   return [...matching.filter(inName), ...matching.filter((number) => !inName(number))].map((number) => rows[number]!);
+}
+
+/** What a value is called in the left panel. The owner and the type have names, and the value of a tag is shown as it is. */
+function labelOf({ ownerTitles, typeTitles }: Index, key: string, value: string): Pick<FilterValue, "label" | "hint"> {
+  if (key === ownerKey) return { label: ownerTitles.get(value) ?? value };
+  if (key === typeKey) return { label: typeTitles.get(value) ?? value, hint: value };
+  return { label: value };
+}
+
+/** The name of each type, by its ID. Two types with the same name also show their IDs, so that they can be told apart. */
+function typeTitlesOf(rows: readonly ObjectRow[]): Map<string, string> {
+  const types = [...new Set(rows.flatMap((row) => row.types))];
+  const sameTitle = Map.groupBy(types, titleOfType);
+  return new Map(types.map((name) => [name, sameTitle.get(titleOfType(name))!.length > 1 ? `${titleOfType(name)} (${name})` : titleOfType(name)]));
 }
 
 /** Whether a row has one of the chosen values in every group, except `skipped` one. A group with nothing chosen fits everything. */
@@ -135,8 +153,9 @@ function indexOf(rows: readonly ObjectRow[]): Index {
     keys: [...titles.keys()],
     titles,
     valuesOf,
+    typeTitles: typeTitlesOf(rows),
     ownerTitles: new Map(rows.map(({ ownerId, owner }) => [ownerId, owner])),
-    searchable: rows.map((row) => [row.name, row.id, row.owner, row.ownerId, ...row.types, ...Object.values(row.tags).flat(), ...Object.values(row.userTags).flat()].join("\n").toLowerCase()),
+    searchable: rows.map((row) => [row.name, row.id, row.owner, row.ownerId, ...row.types, ...row.types.map(titleOfType), ...Object.values(row.tags).flat(), ...Object.values(row.userTags).flat()].join("\n").toLowerCase()),
     names: rows.map(({ name }) => name.toLowerCase()),
   };
   indexes.set(rows, index);

@@ -53,10 +53,15 @@ export function namesOfPorts(entities: readonly NamedEntity[]): Map<string, stri
  */
 export function ownNameOf(entity: EntityEntry, device: DeviceEntry): string | undefined {
   if (entity.name) return withoutDevice(entity.name, device);
-  const own = knownTextOf(entity)?.name ?? withoutDevice(entity.original_name ?? "", device);
+  const own = knownTextOf(entity)?.name ?? integrationNameOf(entity, device);
   if (domainOf(entity.entity_id) !== "update") return own;
   // Only a name such as "Zigbee firmware" says more than the name of the port does by itself, which is "Update available".
   return own === undefined || /^(firmware|update)$/i.test(own) ? undefined : `${own} update available`;
+}
+
+/** The same, but only what the integration calls it. It does not change when the user renames something. */
+export function integrationNameOf({ original_name: originalName }: EntityEntry, device: DeviceEntry): string | undefined {
+  return withoutDevice(originalName ?? "", device);
 }
 
 function withoutDevice(name: string, device: DeviceEntry): string | undefined {

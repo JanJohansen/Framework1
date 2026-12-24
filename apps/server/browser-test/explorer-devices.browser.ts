@@ -3,7 +3,7 @@ import type { Page } from "./browser.ts";
 import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
 
 // A device is found in the Explorer by its name, selected, and its light is switched there. The ports of a
-// device are its inputs and outputs, named after its entities.
+// device are its inputs and outputs, those of its lamp and those that are named after its other entities.
 let home: TestHome;
 let page: Page;
 
@@ -46,7 +46,7 @@ test("the light is switched from the panel, and its output changes only when Hom
   expect(await valueOf("On")).toBe("false");
   // Home Assistant holds the change until it reports it, as a real lamp does when it is slow.
   home.homeAssistant.holdLamps();
-  await page.click(`${panel} #input-light-reading_lamp-on`);
+  await page.click(`${panel} #input-on`);
   while (home.homeAssistant.calls.length === 0) await Bun.sleep(10);
   expect(home.homeAssistant.calls.at(-1)).toMatchObject({ service: "light.turn_on", entityId: "light.reading_lamp" });
   expect(await valueOf("On")).toBe("false");

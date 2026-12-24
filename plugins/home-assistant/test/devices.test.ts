@@ -42,7 +42,7 @@ test("each device that is not disabled is an object", async () => {
   running = await runPlugin(home);
   expect(await running.read("device/4f1c")).toMatchObject({
     id: "home-assistant/device/4f1c",
-    type: ["home-assistant.device@1"],
+    type: ["light@1", "switchable@1", "device@1"],
     name: "Reading lamp",
     tags: { room: ["Living room"] },
     owner: "home-assistant",
@@ -55,7 +55,7 @@ test("each device that is not disabled is an object", async () => {
   });
   expect(await running.read("device/strip")).toMatchObject({ name: "Power strip", outputs: { error: { value: [] } } });
   expect(Object.keys((await running.read("device/strip")).outputs)).toEqual(["error"]);
-  const all = Object.keys(await running.browser.get({ type: "home-assistant.device@1" }));
+  const all = Object.keys(await running.browser.get({ type: "device@1" }));
   expect(all.sort()).toEqual(["home-assistant/device/4f1c", "home-assistant/device/child", "home-assistant/device/strip"]);
 });
 
@@ -77,7 +77,7 @@ test("the tag part-of finds the child devices of a device", async () => {
 
 test("devices follow when they change in Home Assistant, and only what is different is sent", async () => {
   running = await runPlugin(home);
-  const devices = running.browser.subscribe({ type: "home-assistant.device@1" }, ["description"]);
+  const devices = running.browser.subscribe({ type: "device@1" }, ["description"]);
   const lamp = await running.follow("device/4f1c");
   await devices.ready;
   const updated = { ...device, name_by_user: null, sw_version: "2.0", area_id: null };

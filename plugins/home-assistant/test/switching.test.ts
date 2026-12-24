@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, spyOn, test, type Mock } from "bun:test";
-import { F1Error, type Client, type LiveObject } from "@f1/sdk";
+import { F1Error, type Client } from "@f1/sdk";
 import { portName } from "../src/plugin-server/entity-ports.ts";
 import type { PluginTimes } from "../src/plugin-server/plugin-server.ts";
 import type { FakeHome, FakeHomeAssistant } from "./fake-home-assistant.ts";
@@ -29,8 +29,8 @@ async function start(entities: FakeHome["entities"], times?: Partial<PluginTimes
 const changed = 1700000000;
 const simple = { state: "off", attributes: { supported_color_modes: ["onoff"] }, changed };
 const deviceOfLamp = `home-assistant/device/${deviceIdFor("light.reading_lamp")}`;
-const on = portName("light.reading_lamp", "on");
-const brightness = portName("light.reading_lamp", "brightness");
+const on = "on";
+const brightness = "brightness";
 
 const turn = (value: boolean) => browser.patch(deviceOfLamp, { inputs: { [on]: { value } } });
 const isOn = (value: boolean) => (object: FollowedObject["data"]) => object?.outputs[on]?.value === value;
@@ -54,7 +54,7 @@ test("the complete example: one command for each request, and both browsers show
   await start({ "light.reading_lamp": simple });
   home.holdLamps();
   const second = await running.hub.connect("browser-2");
-  const pages = [browser, second].map((client) => client.subscribe({ type: "home-assistant.device@1" }, ["outputs"]));
+  const pages = [browser, second].map((client) => client.subscribe({ type: "device@1" }, ["outputs"]));
   await Promise.all(pages.map((page) => page.ready));
   const shown = () => pages.map((page) => page.data?.[deviceOfLamp]?.outputs[on]?.value);
 
@@ -94,8 +94,7 @@ test("what can only be read, and the domains that are not built yet, cannot be s
     expect(Object.keys(other.inputs ?? {})).toEqual([]);
     expect(await errorOf(browser.patch(other.id, { inputs: { [portName(entityId, "on")]: { value: false } } }))).toBe("not-found");
   }
-  // The input of the lamp is described by its device, next to the lamp's other ports.
-  expect((await running.readPorts("light.reading_lamp")).definition?.inputs?.[on]).toMatchObject({ portType: "state", valueType: "boolean@1" });
+  expect((await running.describePorts("light.reading_lamp")).inputs[on]).toMatchObject({ portType: "state", valueType: "boolean@1" });
   await expectCalls(0);
 });
 
@@ -180,8 +179,7 @@ test("only a lamp that can be dimmed has the input for it, also when that change
   await lamp.until((object) => object?.inputs?.[brightness] !== undefined);
   await dim(40);
   await expectCalls(1);
-  const device = (await browser.get(deviceOfLamp)) as LiveObject;
-  expect(device.definition?.inputs?.[brightness]?.valueType).toMatchObject({ type: "number@1", min: 0, max: 100, unit: "%" });
+  expect((await running.describePorts("light.reading_lamp")).inputs[brightness]?.valueType).toMatchObject({ type: "number@1", min: 0, max: 100, unit: "%" });
 });
 
 const hasInputs = (...names: string[]) => (object: FollowedObject["data"]) => Bun.deepEquals(Object.keys(object?.inputs ?? {}), names);
@@ -202,7 +200,7 @@ test("a lamp that Home Assistant has no contact with cannot be switched until th
   home.change("light.reading_lamp", { state: "off", changed: 1700000020 });
   await lamp.until(hasInputs(on, brightness));
   home.change("light.unplugged", { state: "off", changed: 1700000020 });
-  await unplugged.until(hasInputs(portName("light.unplugged", "on"), portName("light.unplugged", "brightness")));
+  await unplugged.until(hasInputs("on", "brightness"));
   await turn(true);
   await lamp.until(isOn(true));
   await expectCalls(1);
@@ -227,7 +225,7 @@ test("a lamp that is missing after a restart of Home Assistant cannot be switche
   const lamp = await running.followPorts("light.reading_lamp");
   home.goDown();
   home.comeBack({});
-  await lamp.until((object) => (object?.outputs.error?.value as string[])[0] === `${on}: Home Assistant has no contact with it`);
+  await lamp.until((object) => (object?.outputs.error?.value as string[])[0] === "Home Assistant has no contact with it");
   expect(lamp.data?.inputs).toEqual({});
   home.add("light.reading_lamp", simple);
   await lamp.until(hasInputs(on));

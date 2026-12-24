@@ -195,6 +195,29 @@ test("an object is refused when a port is described in two ways, and the error n
   for (const part of ['"on"', "switchable@1", "its own definition"]) expect(errors[1]!.message).toContain(part);
 });
 
+test("the names and texts of a shared type can be improved, without a conflict with what is already saved", async () => {
+  const older = defineType({ name: "signal@1", description: "Older", outputs: { on: { portType: "state", valueType: "boolean@1", description: "On" } } });
+  const newer = defineType({
+    name: "signal@1",
+    description: "Something that signals",
+    inputs: { on: { portType: "state", valueType: "boolean@1" } },
+    outputs: { on: { portType: "state", valueType: "boolean@1", name: "On", description: "Whether it signals" } },
+  });
+  plugin.announce("a", { type: [older] });
+  await settle(plugin);
+  const other = await hub.connect("other");
+  other.announce("b", { type: [newer] });
+  await settle(other);
+  expect(await browser.get("type/signal@1")).toMatchObject({
+    description: "Something that signals",
+    definition: { inputs: { on: { portType: "state" } }, outputs: { on: { name: "On", description: "Whether it signals" } } },
+  });
+  // What it means still cannot be changed by somebody who does not own it.
+  plugin.announce("c", { type: [defineType({ name: "signal@1", outputs: { on: { portType: "event" } } })] });
+  await settle(plugin);
+  expect(errors).toEqual([{ code: "conflict", message: expect.stringContaining('"on"'), address: "type/signal@1" }]);
+});
+
 test("two names for the same port are two descriptions of it", async () => {
   plugin.announce("lamp", { type: [switchable], definition: { outputs: { on: { ...switchable.outputs.on, name: "Power" } } } });
   await settle(plugin);

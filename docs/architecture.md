@@ -262,13 +262,16 @@ F1 itself defines these types, because it needs them to work:
 | `switchable@1` | `on`: `boolean@1`, also as an input | Anything that can be turned on and off, such as a lamp or an outlet |
 | `light@1` | None | A lamp of any kind |
 | `dimmable-light@1` | `brightness`: `number@1`, 0 to 100 %, also as an input | A lamp that can be dimmed |
-| `color-temperature-light@1` | `colorTemperature`: `number@1`, K | A lamp that can change between warm and cold white |
-| `color-light@1` | `color`: `rgb-color@1` | A lamp with colours |
+| `color-temperature-light@1` | `colorTemperature`: `number@1`, K. Each lamp describes its own input, with its limits | A lamp that can change between warm and cold white |
+| `color-light@1` | `color`: `rgb-color@1`, also as an input | A lamp with colours |
+| `device@1` | None | Something physical in the home, or a service that it uses |
+| `sensor@1`, `push-button@1`, `media-player@1`, `camera@1`, `cover@1`, `lock@1`, `climate@1`, `fan@1`, `vacuum@1`, `siren@1`, `weather@1` | None | What the object is |
 
 `rgb-color@1` is a value type based on `record@1`, with `red`, `green` and `blue` from 0 to 255.
 
 Agreed:
 
+- **The types without ports** only say what an object is, so that it can be found and can later get a look of its own. They get ports when F1 agrees on what all of them have.
 - **`light@1` has no ports.** It only says what the object is. Without it, a lamp that can only be turned on and off could not be told apart from an outlet.
 - **The object lists all its types itself.** `dimmable-light@1` does not bring `light@1` with it, because a [type list is not a hierarchy](#types).
 - **They are part of the framework SDK**, since a plugin may depend on nothing else.

@@ -1,4 +1,4 @@
-import type { Client, LiveObject } from "@f1/sdk";
+import type { Client, Described, LiveObject } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { startPluginServer, type PluginServer, type PluginTimes } from "../src/plugin-server/plugin-server.ts";
 import { startFakeHomeAssistant, type FakeHome, type FakeHomeAssistant } from "./fake-home-assistant.ts";
@@ -23,6 +23,8 @@ export interface RunningPlugin {
   follow(entityId: string): Promise<FollowedObject>;
   /** The device that an entity is on, as it is now. The ports of the entity are its outputs and inputs, named by `portName`. */
   readPorts(entityId: string): Promise<LiveObject>;
+  /** The outputs, inputs and calls of that device, as its types and its own definition describe them together. */
+  describePorts(entityId: string): Promise<Described>;
   /** Follows the device that an entity is on. */
   followPorts(entityId: string): Promise<FollowedObject>;
   /** The process of the plugin ends, and a new one has started when `start` is finished. */
@@ -99,6 +101,7 @@ export async function runPlugin(madeUp: FakeHome, times: Partial<PluginTimes> = 
     browser,
     read: (entityId) => browser.get(`home-assistant/${entityId}` as const) as Promise<LiveObject>,
     readPorts: (entityId) => browser.get(`home-assistant/device/${deviceIdOf(entityId)}` as const) as Promise<LiveObject>,
+    describePorts: (entityId) => browser.describe(`home-assistant/device/${deviceIdOf(entityId)}` as const),
     async followPorts(entityId) {
       const subscription = browser.subscribe(`home-assistant/device/${deviceIdOf(entityId)}` as const);
       const latest = () => subscription.data as LiveObject | undefined;

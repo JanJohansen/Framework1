@@ -10,6 +10,8 @@ export interface EntityEntry {
   /** The integration that provides the entity. */
   platform: string;
   entity_category: string | null;
+  /** Who has disabled it, such as the user or the integration. It then has no state. */
+  disabled_by?: string | null;
   /** What the user calls it. `null` when the user has not given it a name. */
   name?: string | null;
   /** What the integration calls it. Often missing on the entity that the device is for, such as the light of a lamp. */

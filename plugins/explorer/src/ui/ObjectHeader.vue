@@ -24,9 +24,9 @@ const emit = defineEmits<{ select: [id: string]; showInArchitecture: [] }>();
       <div v-for="fact in facts" :key="fact.title">
         <dt>{{ fact.title }}</dt>
         <dd>
-          <template v-for="value in fact.values" :key="value.text">
-            <button v-if="value.id !== undefined" type="button" class="link" @click="emit('select', value.id)">{{ value.text }}</button>
-            <span v-else>{{ value.text }}</span>
+          <template v-for="value in fact.values" :key="value.hint ?? value.text">
+            <button v-if="value.id !== undefined" type="button" class="link" :title="value.hint" @click="emit('select', value.id)">{{ value.text }}</button>
+            <span v-else :title="value.hint">{{ value.text }}</span>
           </template>
         </dd>
       </div>

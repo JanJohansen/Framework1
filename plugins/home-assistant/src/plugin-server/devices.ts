@@ -1,6 +1,6 @@
-import type { Changes, Client, OwnedObject } from "@f1/sdk";
-import type { PortsOfEntity } from "./entity-ports.ts";
-import { device as deviceType } from "../types/device.ts";
+import type { Changes, Client, OwnedObject, TypeDefinition } from "@f1/sdk";
+import { isDescribed, isPrimary, mainEntityOf, typesOfDevice, withSharedNames } from "./device-types.ts";
+import { noContact, type PortsOfEntity } from "./entity-ports.ts";
 import { compareImportance } from "./importance.ts";
 import { replacingPatch, type PlainRecord } from "./patches.ts";
 import { inWords, namesOfPorts, ownNameOf } from "./port-names.ts";
@@ -22,7 +22,7 @@ export interface Devices {
   setTrouble(trouble: string | undefined): void;
 }
 
-type DeviceObject = OwnedObject<[typeof deviceType], {}>;
+type DeviceObject = OwnedObject<TypeDefinition[], {}>;
 
 /** An output of the device. A port has the time of its value, and the device's own outputs have none. */
 interface Output {
@@ -30,8 +30,9 @@ interface Output {
   ts?: number;
 }
 
-/** Everything the device has, as it is sent: its description, its definition, and the value of each output. */
+/** Everything the device has, as it is sent: its types, its description, its definition, and the value of each output. */
 interface Snapshot {
+  types: TypeDefinition[];
   name: string | undefined;
   description: string | undefined;
   tags: Tags;
@@ -51,6 +52,10 @@ interface EntityOnDevice {
   /** Its place among all of them, the most important first. It decides the order of the ports. */
   place: number;
   ownName: string | undefined;
+  /** Whether it is what its device is for, and not a setting or something for finding faults. */
+  isPrimary: boolean;
+  /** Whether it is the one entity that the device is for, so that its ports have the names of the shared types. */
+  isMain: boolean;
   /** What its most important port is, where more is known than its state tells. */
   texts: Partial<Record<PartOfDefinition, string>>;
 }
@@ -77,17 +82,17 @@ export function createDevices(f1: Client): Devices {
   const placedOn = new Map<string, string>();
   let trouble: string | undefined;
 
-  /** Sends what the device has now, announcing it again only when its definition has changed. */
+  /** Sends what the device has now, announcing it again only when its types or its definition have changed. */
   function sync(deviceId: string) {
     const device = devices.get(deviceId);
     if (!device) return;
     const next = snapshotOf(device, trouble, registered);
     const previous = device.sent;
-    if (!device.object || !previous || !Bun.deepEquals(previous.definition, next.definition)) {
+    if (!device.object || !previous || !Bun.deepEquals(previous.definition, next.definition) || !Bun.deepEquals(previous.types, next.types)) {
       device.object = announce(deviceId, next);
     } else {
       const changes = changesBetween(previous, next);
-      if (Object.keys(changes).length > 0) device.object.patch(changes as Changes<[typeof deviceType], {}>);
+      if (Object.keys(changes).length > 0) device.object.patch(changes as Changes<TypeDefinition[], {}>);
     }
     device.sent = next;
   }
@@ -118,14 +123,18 @@ export function createDevices(f1: Client): Devices {
       const enabled = [...registry.devices.values()].filter(({ disabled_by }) => !disabled_by);
       const ids = new Set(enabled.map(({ id }) => id));
       const entities = [...registry.entities.values()].filter(({ device_id }) => ids.has(device_id ?? "")).sort(compareImportance);
+      const entitiesByDevice = Map.groupBy(entities, ({ device_id }) => device_id!);
+      const main = new Set([...entitiesByDevice].map(([deviceId, itsEntities]) => mainEntityOf(itsEntities, registry.devices.get(deviceId)!)));
       registered = new Map(
         entities.map((entity, place) => {
           const deviceId = entity.device_id!;
-          return [entity.entity_id, { deviceId, place, ownName: ownNameOf(entity, registry.devices.get(deviceId)!), texts: textsOf(entity) }];
+          const isMain = main.has(entity.entity_id);
+          // The ports of the main entity have names that say what they are, and not which entity they belong to.
+          const ownName = isMain ? undefined : ownNameOf(entity, registry.devices.get(deviceId)!);
+          return [entity.entity_id, { deviceId, place, ownName, isPrimary: isPrimary(entity), isMain, texts: textsOf(entity) }];
         }),
       );
 
-      const entitiesByDevice = Map.groupBy(entities, ({ device_id }) => device_id!);
       for (const device of enabled) {
         const integrations = [...(entitiesByDevice.get(device.id) ?? []).map(({ platform }) => platform), ...integrationsIn(device)];
         const room = registry.areaNames.get(device.area_id ?? "");
@@ -166,7 +175,7 @@ export function createDevices(f1: Client): Devices {
   /** The announcement of the device, with its description, its ports and the value of each output. */
   function announce(deviceId: string, next: Snapshot): DeviceObject {
     return f1.announce(`device/${deviceId}`, {
-      type: [deviceType],
+      type: next.types,
       name: next.name,
       description: next.description,
       tags: next.tags,
@@ -182,7 +191,7 @@ export function createDevices(f1: Client): Devices {
 
 /**
  * Everything the device has, from its own facts and from the ports of each entity on it. The ports are in the
- * order of the places in `registered`, which the Explorer keeps.
+ * order of the places in `registered`, which the Explorer keeps. What the types describe is not in the definition.
  */
 function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: string | undefined, registered: ReadonlyMap<string, EntityOnDevice>): Snapshot {
   const definition: Snapshot["definition"] = { inputs: {}, outputs: {}, calls: {} };
@@ -191,14 +200,17 @@ function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: st
   const calls: Snapshot["calls"] = {};
   const onCall: Snapshot["onCall"] = {};
   const outputs: Record<string, Output> = {};
-  const errors: string[] = trouble === undefined ? [] : [trouble];
   const placeOf = (entityId: string) => registered.get(entityId)?.place ?? registered.size;
-  const inOrder = [...ports].sort(([first], [second]) => placeOf(first) - placeOf(second));
-  const names = namesOfPorts(inOrder.map(([entityId, entityPorts]) => ({ entityId, ownName: registered.get(entityId)?.ownName, ports: entityPorts })));
-  for (const [entityId, entityPorts] of inOrder) {
+  const inOrder = [...ports]
+    .sort(([first], [second]) => placeOf(first) - placeOf(second))
+    .map(([entityId, entityPorts]) => ({ entityId, entity: registered.get(entityId), entityPorts: registered.get(entityId)?.isMain ? withSharedNames(entityPorts) : entityPorts }));
+  const types = typesOfDevice(inOrder.map(({ entity, entityPorts }) => ({ ports: entityPorts, isPrimary: entity?.isPrimary ?? false, isMain: entity?.isMain ?? false })));
+  const names = namesOfPorts(inOrder.map(({ entityId, entity, entityPorts }) => ({ entityId, ownName: entity?.ownName, ports: entityPorts })));
+  for (const { entity, entityPorts } of inOrder) {
     for (const part of ["inputs", "outputs", "calls"] as const) {
-      const text = registered.get(entityId)?.texts[part];
-      const named = Object.entries(entityPorts.definition[part]).map(([port, described]) => [
+      const text = entity?.texts[part];
+      const undescribed = Object.entries(entityPorts.definition[part]).filter(([port]) => !isDescribed(types, part, port));
+      const named = undescribed.map(([port, described]) => [
         port,
         { ...described, name: names.get(port), ...(text !== undefined && port === entityPorts.mainPort && { description: text }) },
       ]);
@@ -209,7 +221,6 @@ function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: st
     Object.assign(calls, entityPorts.calls);
     Object.assign(onCall, entityPorts.onCall);
     Object.assign(outputs, entityPorts.outputs);
-    errors.push(...entityPorts.error);
   }
   // Without a connection, no input or call can be used, whichever entity it belongs to.
   if (trouble !== undefined) for (const usable of [inputs, calls]) for (const port of Object.keys(usable)) usable[port] = null;
@@ -219,8 +230,16 @@ function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: st
     definition.outputs.available = { portType: "state", valueType: "boolean@1", name: "Available", description: "Whether Home Assistant can reach the device" };
     outputs.available = { value: trouble === undefined && [...ports.values()].some(({ reachable }) => reachable) };
   }
-  outputs.error = { value: errors };
-  return { name, description, tags, definition, inputs, onInput, calls, onCall, outputs };
+  outputs.error = { value: trouble === undefined ? problemsOf(inOrder.map(({ entityPorts }) => entityPorts), names) : [trouble] };
+  return { types, name, description, tags, definition, inputs, onInput, calls, onCall, outputs };
+}
+
+/** What is wrong with the entities of a device, each with the name of its most important port. When Home Assistant has contact with none of them, that is said once. */
+function problemsOf(entities: readonly PortsOfEntity[], names: ReadonlyMap<string, string>): string[] {
+  const problems = entities.filter(({ problem }) => problem !== undefined);
+  const withPorts = entities.filter(({ mainPort }) => names.has(mainPort));
+  if (problems.length > 0 && problems.length === withPorts.length && problems.every(({ problem }) => problem === noContact)) return [noContact];
+  return problems.map(({ mainPort, problem }) => `${names.get(mainPort)}: ${problem}`);
 }
 
 /** What the registry knows about what an entity is: that it is in the list of known ones, or that it is a setting although it looks like a switch. */

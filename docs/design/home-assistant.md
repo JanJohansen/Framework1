@@ -1,6 +1,6 @@
 # Home Assistant plugin design
 
-Approved by the project owner, 2026-12-23, and [tried on a real installation](../research/home-assistant.md#trial). Changed on 2026-12-24 by [ADR 0008](../decisions/0008-devices-are-the-objects.md): devices are the objects, and their entities are their ports.
+Approved by the project owner, 2026-12-23, and [tried on a real installation](../research/home-assistant.md#trial). Changed on 2026-12-24 by [ADR 0008](../decisions/0008-devices-are-the-objects.md): devices are the objects, and their entities are their ports. [ADR 0009](../decisions/0009-shared-types-for-the-main-entity.md) then gave them shared types.
 
 The Home Assistant plugin shows the devices of a Home Assistant installation as live objects, and lets their lamps, switches, settings and buttons be used. The facts are in the [research](../research/home-assistant.md). "Entity", "device" and "area" are Home Assistant's own words here.
 
@@ -11,22 +11,22 @@ The Home Assistant plugin shows the devices of a Home Assistant installation as 
 ```ts
 {
   id: "home-assistant/device/4f1c...",
-  type: ["home-assistant.device@1"],
+  type: ["light@1", "switchable@1", "dimmable-light@1", "device@1"],
   name: "Reading lamp",
   tags: { room: ["Living room"] },
   description: "Signify LCA001, software 1.122.2, through Hue",
   definition: {
-    inputs: { "light-reading_lamp-on": { portType: "state", valueType: "boolean@1", name: "On", description: "Turns the light on or off" } },
+    // The types describe `on` and `brightness`.
     outputs: {
-      "light-reading_lamp-on": { portType: "state", valueType: "boolean@1", name: "On", description: "Whether the light is on" },
-      "light-reading_lamp-brightness": { portType: "state", valueType: { type: "number@1", min: 0, max: 100, unit: "%" }, name: "Brightness", description: "Actual brightness of the light" },
+      "sensor-reading_lamp_power": { portType: "state", valueType: { type: "number@1", unit: "W" }, name: "Power", description: "Power measured now" },
       available: { portType: "state", valueType: "boolean@1", name: "Available", description: "Whether Home Assistant can reach the device" },
     },
   },
-  inputs: { "light-reading_lamp-on": { value: true, ts: 1798034700120 } },
+  inputs: { on: { value: true, ts: 1798034700120 }, brightness: {} },
   outputs: {
-    "light-reading_lamp-on": { value: true, ts: 1798034700120 },
-    "light-reading_lamp-brightness": { value: 50.2, ts: 1798034702500 },
+    on: { value: true, ts: 1798034700120 },
+    brightness: { value: 50.2, ts: 1798034702500 },
+    "sensor-reading_lamp_power": { value: 4.1, ts: 1798034702500 },
     available: { value: true },
     error: { value: [] },
   },
@@ -38,15 +38,30 @@ The Home Assistant plugin shows the devices of a Home Assistant installation as 
 - **A child device** is not nested. It is its own object. The tag `part-of` has the ID of its parent's object, from Home Assistant's `parent_device_id`.
 - **A device that is connected through another,** such as an outlet of a power strip or a lamp behind a bridge, has the tag `connected-via` with the ID of the other's object, from `via_device_id`. The Explorer makes a link of it both ways. It is left out when the other device is disabled or not there.
 - **Not persistent**, since the plugin announces the objects again.
-- **The device describes its ports itself**, in its `definition`, since a device with several entities has ports that no shared type describes. Its type is only `home-assistant.device@1`.
+- **The device describes its ports itself**, in its `definition`, except those that its types describe.
 
-**Devices are only found by what they are.** A query finds a device by its room and its other tags. It does not find a device by the domain of its entities, since a domain is a fact about a port, not about the device.
+### The types of a device
+
+| The device has | Types |
+| --- | --- |
+| A light as its main entity | `light@1`, `switchable@1`, and `dimmable-light@1`, `color-temperature-light@1` and `color-light@1` as far as they fit |
+| A switch as its main entity | `switchable@1` |
+| Several lights, and none of them is the main one | `light@1` |
+| A camera, a media player, a cover, a lock, a fan, a siren, a vacuum, a climate or a weather entity, or a button to press | `camera@1`, `media-player@1` and so on, and `push-button@1`. They have no ports |
+| Only sensors | `sensor@1`. Most devices also measure something, so it is not given to those that have another of these types |
+| Anything | `device@1` |
+
+- **The main entity** is the light or switch that the device is for. [ADR 0009](../decisions/0009-shared-types-for-the-main-entity.md) says how it is found.
+- **Settings and diagnostics do not count,** so a robot with the setting "Child lock" is not something that can be switched.
+- **A lamp describes its own input `colorTemperature`,** with its warmest and coldest white. The type describes the output only.
+
+**Devices are only found by what they are.** A query finds a device by its types, its room and its other tags. It does not find a device by the domain of its entities, since a domain is a fact about a port, not about the device.
 
 ## Ports of an entity
 
-Each entity of a device that has a state gives its ports. A port is named after the entity: the entity ID, with the dot changed to a dash, so `light.reading_lamp` becomes `light-reading_lamp`. Port names cannot contain dots, since the address of a port is written with one, as in `outputs.on`. Home Assistant's object IDs contain only letters, digits and underscores, so the names stay readable.
+Each entity of a device that has a state gives its ports. Those of the main entity are `on`, `brightness`, `colorTemperature` and `color`. Any other port is named after its entity: the entity ID, with the dot changed to a dash, so `light.reading_lamp` becomes `light-reading_lamp`. Port names cannot contain dots, since the address of a port is written with one, as in `outputs.on`. Home Assistant's object IDs contain only letters, digits and underscores, so the names stay readable.
 
-| Kind of entity | Ports | Named |
+| Type of entity | Ports | Named, when it is not the main one |
 | --- | --- | --- |
 | A light | An input and an output for each of `on`, `brightness`, `colorTemperature` and `color` that it has | `light-reading_lamp-on`, `light-reading_lamp-brightness` |
 | A switch | An input and an output `on` | `switch-coffee-on` |
@@ -105,9 +120,9 @@ Attributes are not shown. Home Assistant has many of them, most change often, an
 | Situation | What the device shows |
 | --- | --- |
 | `unknown` | The port has no value. The patch is `{ value: null }`, which removes it |
-| `unavailable` | The last value stays, as for an offline object, and `error` says "Home Assistant has no contact with it" |
+| `unavailable` | The last value stays, as for an offline object, and `error` says "Home Assistant has no contact with it", once if it is so for all entities of the device |
 | No connection to Home Assistant | The same on every device: "No connection to Home Assistant". The plugin's own object says why |
-| The value does not fit its value type | The port has no value, and `error` says what was received: `sensor-outside: Home Assistant sent "broken", which is not a number` |
+| The value does not fit its value type | The port has no value, and `error` says what was received: `Temperature: Home Assistant sent "broken", which is not a number` |
 | The device is removed, or all its entities are | The object is removed |
 | Devices are missing after Home Assistant has restarted | They say "Home Assistant has no contact with it", and are removed when it says that it has finished starting, not before |
 

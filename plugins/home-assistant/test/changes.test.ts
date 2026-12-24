@@ -76,21 +76,20 @@ test("the lists are read again at most once a second, however much changes", asy
   expect(reads() - readsBefore).toBeLessThanOrEqual(2);
 });
 
-test("an entity that gets a new ID is a new port of its device, and the old one is removed", async () => {
+test("a sensor that gets a new ID is a new port of its device, and the old one is removed, while a lamp keeps its ports", async () => {
   running = await runPlugin({
-    entities: { "light.old": lamp },
-    registry: [onDevice("light.old", "lamp-device")],
+    entities: { "light.old": lamp, "sensor.old": sensor },
+    registry: [onDevice("light.old", "lamp-device"), onDevice("sensor.old", "lamp-device")],
     devices: [device("lamp-device", "hall")],
     areas: [{ area_id: "hall", name: "Hall" }],
   });
   const lampDevice = await running.follow("device/lamp-device");
-  running.home.setLists({ registry: [onDevice("light.new", "lamp-device")] });
-  running.home.remove("light.old");
-  running.home.add("light.new", lamp);
-  const newOn = portName("light.new", "on");
-  const oldOn = portName("light.old", "on");
-  await lampDevice.until((object) => object?.outputs[newOn]?.value === true && object?.outputs[oldOn] === undefined);
-  expect(Object.keys(lampDevice.data?.outputs ?? {})).toContain(newOn);
+  running.home.setLists({ registry: [onDevice("light.new", "lamp-device"), onDevice("sensor.new", "lamp-device")] });
+  for (const [entityId, state] of [["light", lamp], ["sensor", sensor]] as const) {
+    running.home.remove(`${entityId}.old`);
+    running.home.add(`${entityId}.new`, state);
+  }
+  await lampDevice.until((object) => object?.outputs["sensor-new"]?.value === 20 && object?.outputs["sensor-old"] === undefined && object?.outputs.on?.value === true);
 });
 
 test("without a connection, every device keeps its values and says so, and the plugin says why", async () => {
@@ -99,7 +98,7 @@ test("without a connection, every device keeps its values and says so, and the p
   const [light, outside] = [await running.followPorts("light.reading_lamp"), await running.followPorts("sensor.outside")];
   running.home.goDown();
   await waitUntil(() => Bun.deepEquals([errorOf(light), errorOf(outside)], [noConnection, noConnection]));
-  expect(light.data?.outputs[portName("light.reading_lamp", "on")]).toEqual({ value: true, ts: changed * 1000 });
+  expect(light.data?.outputs["on"]).toEqual({ value: true, ts: changed * 1000 });
   expect(outside.data?.outputs[portName("sensor.outside")]?.value).toBe(20);
   await plugin.until([`No answer from ${new URL(running.home.address).host}`]);
 
@@ -107,26 +106,26 @@ test("without a connection, every device keeps its values and says so, and the p
   running.home.comeBack();
   await waitUntil(() => Bun.deepEquals([errorOf(light), errorOf(outside)], [[], []]));
   await plugin.until([]);
-  expect(light.data?.outputs[portName("light.reading_lamp", "on")]).toEqual({ value: true, ts: changed * 1000 });
+  expect(light.data?.outputs["on"]).toEqual({ value: true, ts: changed * 1000 });
   running.home.change("sensor.outside", { state: "21", changed: changed + 10 });
   await outside.until((object) => object?.outputs[portName("sensor.outside")]?.value === 21);
 });
 
 test("when Home Assistant restarts, what is missing goes only when it has finished starting", async () => {
   await start({ entities: { "light.reading_lamp": lamp, "light.slow": lamp, "light.gone": lamp } });
-  const devices = running.browser.subscribe({ type: "home-assistant.device@1" }, ["outputs"]);
+  const devices = running.browser.subscribe({ type: "device@1" }, ["outputs"]);
   await devices.ready;
   const deviceNamed = (name: string) => devices.data?.[`home-assistant/device/${deviceIdFor(`light.${name}`)}`];
-  const hasOn = (name: string) => deviceNamed(name)?.outputs[portName(`light.${name}`, "on")] !== undefined;
+  const hasOn = (name: string) => deviceNamed(name)?.outputs["on"] !== undefined;
   const errorOfNamed = (name: string) => deviceNamed(name)?.outputs.error?.value;
 
   running.home.goDown();
   await waitUntil(() => Bun.deepEquals(errorOfNamed("slow"), noConnection));
   running.home.comeBack({ "light.reading_lamp": { ...lamp, changed: changed + 100 } });
   await waitUntil(() => Bun.deepEquals(errorOfNamed("reading_lamp"), []));
-  await waitUntil(() => Bun.deepEquals(errorOfNamed("slow"), [`${portName("light.slow", "on")}: Home Assistant has no contact with it`]));
+  await waitUntil(() => Bun.deepEquals(errorOfNamed("slow"), ["Home Assistant has no contact with it"]));
   running.home.add("light.slow", { ...lamp, state: "off", changed: changed + 101 });
-  await waitUntil(() => deviceNamed("slow")?.outputs[portName("light.slow", "on")]?.value === false);
+  await waitUntil(() => deviceNamed("slow")?.outputs["on"]?.value === false);
   // Home Assistant has not finished starting, so what is missing is still there.
   expect(hasOn("gone")).toBe(true);
 
@@ -138,14 +137,14 @@ test("when Home Assistant restarts, what is missing goes only when it has finish
 
 test("what was removed while the connection was lost goes, if Home Assistant has not been restarted", async () => {
   await start({ entities: { "light.reading_lamp": lamp, "light.gone": lamp } });
-  const devices = running.browser.subscribe({ type: "home-assistant.device@1" }, ["outputs"]);
+  const devices = running.browser.subscribe({ type: "device@1" }, ["outputs"]);
   await devices.ready;
   running.home.goDown();
   running.home.remove("light.gone");
   running.home.comeBack();
   const goneOn = `home-assistant/device/${deviceIdFor("light.gone")}`;
-  await waitUntil(() => devices.data?.[goneOn]?.outputs[portName("light.gone", "on")] === undefined && devices.data !== undefined);
-  expect(devices.data?.[`home-assistant/device/${deviceIdFor("light.reading_lamp")}`]?.outputs[portName("light.reading_lamp", "on")]).toBeDefined();
+  await waitUntil(() => devices.data?.[goneOn]?.outputs["on"] === undefined && devices.data !== undefined);
+  expect(devices.data?.[`home-assistant/device/${deviceIdFor("light.reading_lamp")}`]?.outputs["on"]).toBeDefined();
 });
 
 test("an error disappears when it is solved, also if the plugin has been restarted in the meantime", async () => {
@@ -160,6 +159,6 @@ test("an error disappears when it is solved, also if the plugin has been restart
   await crashed.start();
   // The new process knows nothing about the errors, and the times of Home Assistant are older than they are.
   await waitUntil(() =>
-    Bun.deepEquals(all.map(errorOf), [[], [`${portName("light.unplugged", "on")}: Home Assistant has no contact with it`], []]),
+    Bun.deepEquals(all.map(errorOf), [[], ["Home Assistant has no contact with it"], []]),
   );
 });

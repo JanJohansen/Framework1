@@ -73,16 +73,19 @@ test("what can be turned on and off has the output `on` and no other state", asy
   await start(Object.fromEntries(domains.map((domain, index) => [`${domain}.one`, { state: index % 2 ? "off" : "on", changed }])));
   for (const [index, domain] of domains.entries()) {
     const entityId = `${domain}.one`;
-    const { definition, outputs } = await running.readPorts(entityId);
-    expect(outputs[portName(entityId, "on")]).toEqual({ value: index % 2 === 0, ts: changed * 1000 });
+    const { outputs } = await running.readPorts(entityId);
+    const described = await running.describePorts(entityId);
+    // An outlet is what its device is for, so its port has the name of the shared type.
+    const on = domain === "switch" ? "on" : portName(entityId, "on");
+    expect(outputs[on]).toEqual({ value: index % 2 === 0, ts: changed * 1000 });
     expect(outputs[portName(entityId)]).toBeUndefined();
-    expect(definition?.outputs?.[portName(entityId, "on")]).toMatchObject({ portType: "state", valueType: "boolean@1" });
+    expect(described.outputs[on]).toMatchObject({ portType: "state", valueType: "boolean@1" });
     // Of these, only a switch can be set so far.
-    expect(Object.keys(definition?.inputs ?? {})).toEqual(entityId.startsWith("switch.") ? [portName(entityId, "on")] : []);
+    expect(Object.keys(described.inputs)).toEqual(domain === "switch" ? ["on"] : []);
   }
 });
 
-test("a value that does not fit gives no value, and the error of the device names the port", async () => {
+test("a value that does not fit gives no value, and the error of the device has the name of the port", async () => {
   const unfit: [string, string, Record<string, unknown>, string][] = [
     ["sensor.number", "broken", { unit_of_measurement: "W" }, "a number"],
     ["sensor.empty", "", { unit_of_measurement: "W" }, "a number"],
@@ -97,15 +100,15 @@ test("a value that does not fit gives no value, and the error of the device name
   const others = { "switch.pump": { state: "jammed", changed }, "light.lamp": { state: "2", changed } };
   await start({ ...Object.fromEntries(unfit.map(([entityId, state, attributes]) => [entityId, { state, attributes, changed }])), ...others });
   for (const [entityId, state, , expected] of unfit) {
-    const { outputs } = await running.readPorts(entityId);
-    const name = portName(entityId);
-    expect(outputs[name]?.value).toBeUndefined();
-    expect(outputs.error?.value).toEqual([`${name}: Home Assistant sent "${state}", which is not ${expected}`]);
+    const { definition, outputs } = await running.readPorts(entityId);
+    const port = portName(entityId);
+    expect(outputs[port]?.value).toBeUndefined();
+    expect(outputs.error?.value).toEqual([`${definition?.outputs?.[port]?.name}: Home Assistant sent "${state}", which is not ${expected}`]);
   }
   expect((await running.readPorts("switch.pump")).outputs.error?.value).toEqual([
-    `switch-pump-on: Home Assistant sent "jammed", which is not on or off`,
+    `On: Home Assistant sent "jammed", which is not on or off`,
   ]);
-  expect((await running.readPorts("light.lamp")).outputs[portName("light.lamp", "on")]?.value).toBeUndefined();
+  expect((await running.readPorts("light.lamp")).outputs["on"]?.value).toBeUndefined();
 
   const sensor = await running.followPorts("sensor.number");
   running.home.change("sensor.number", { state: "900", changed: changed + 10 });
@@ -113,7 +116,7 @@ test("a value that does not fit gives no value, and the error of the device name
   expect(sensor.data?.outputs.error?.value).toEqual([]);
   running.home.change("sensor.number", { state: "too much", changed: changed + 20 });
   await sensor.until((object) => object?.outputs[portName("sensor.number")]?.value === undefined);
-  expect(sensor.data?.outputs.error?.value).toEqual([`sensor-number: Home Assistant sent "too much", which is not a number`]);
+  expect(sensor.data?.outputs.error?.value).toEqual([`Sensor: Home Assistant sent "too much", which is not a number`]);
 });
 
 test("unknown removes the value, and unavailable keeps it", async () => {

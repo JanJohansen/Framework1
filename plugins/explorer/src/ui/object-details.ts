@@ -75,7 +75,7 @@ const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "
  */
 export function portsOf(described: Described | undefined, object: Live | undefined): Ports {
   const outputs = linesOf("output", described?.outputs, object?.outputs ?? {});
-  const inputs = linesOf("input", described?.inputs, object?.inputs ?? {});
+  const inputs = inOrderOf(outputs, linesOf("input", described?.inputs, object?.inputs ?? {}));
   const calls = linesOf("call", described?.calls, object?.calls ?? {});
   const debug = [...outputs, ...inputs, ...calls].filter(({ name }) => isDebugName(name));
   return {
@@ -84,6 +84,16 @@ export function portsOf(described: Described | undefined, object: Live | undefin
     calls: calls.filter(({ name }) => !isDebugName(name)),
     debug,
   };
+}
+
+/**
+ * Inputs in the same order as the outputs with the same names, so that a setting is found in the same place on both sides. The types and the
+ * object can describe the two in different orders. An input without such an output keeps its place.
+ */
+function inOrderOf(outputs: readonly PortLine[], inputs: readonly PortLine[]): PortLine[] {
+  const places = new Map(outputs.map(({ name }, place) => [name, place]));
+  const paired = inputs.filter(({ name }) => places.has(name)).sort((first, second) => places.get(first.name)! - places.get(second.name)!);
+  return inputs.map((input) => (places.has(input.name) ? paired.shift()! : input));
 }
 
 /**

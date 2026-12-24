@@ -1,6 +1,6 @@
 # 0008: Devices are the objects, and their entities are ports
 
-**Status:** accepted by the project owner, 2026-12-24.
+**Status:** accepted by the project owner, 2026-12-24. The point about shared types is replaced by [ADR 0009](0009-shared-types-for-the-main-entity.md).
 
 ## Context
 

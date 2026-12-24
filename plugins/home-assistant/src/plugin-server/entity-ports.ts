@@ -1,4 +1,5 @@
-import type { ValueTypeReference } from "@f1/sdk";
+import type { TypeDefinition, ValueTypeReference } from "@f1/sdk";
+import { typesOfEntity } from "./device-types.ts";
 import { partsOfEntity, type CallService } from "./entity-parts.ts";
 import type { EntityState } from "./entity-states.ts";
 
@@ -34,6 +35,10 @@ export interface CallDefinition {
 export interface PortsOfEntity {
   /** The port that the entity is mostly about, such as the one that says whether a lamp is on. It gets the name of the entity. */
   mainPort: string;
+  /** What the entity says that its device is, and can do. Those that promise ports count only for the entity that the device is for. */
+  types: TypeDefinition[];
+  /** What a port is called when its entity is the one that the device is for, such as `on` for `light-reading_lamp-on`. */
+  sharedNames: Record<string, string>;
   /** The inputs, outputs and calls, with their names and descriptions, for the definition of the device. */
   definition: { inputs: Record<string, PortDefinition>; outputs: Record<string, PortDefinition>; calls: Record<string, CallDefinition> };
   /** `{}` for an input that can be used, and `null` for one that cannot be used now. */
@@ -46,8 +51,8 @@ export interface PortsOfEntity {
   onCall: Record<string, () => unknown>;
   /** The value of each output and when Home Assistant saw it. No value means that it is not known. */
   outputs: Record<string, { value?: unknown; ts: number }>;
-  /** What is wrong, each text beginning with the name of the port that it is about. */
-  error: string[];
+  /** What is wrong with the entity, if anything. */
+  problem?: string;
   /** Whether Home Assistant can reach the entity now. A device is available when one of its entities is. */
   reachable: boolean;
 }
@@ -76,8 +81,9 @@ export function createEntityPorts(entityId: string, first: KnownAboutEntity, cal
 }
 
 /**
- * The name of a port. It is the entity ID with the dot changed to a dash, which is the whole name for a state
- * of an entity, and otherwise has the part of the value after it, such as `light-reading_lamp-brightness`.
+ * The ID of a port. It is the entity ID with the dot changed to a dash, which is the whole name for a state
+ * of an entity, and otherwise has the part of the value after it, such as `light-reading_lamp-brightness`. The entity that a device
+ * is for has only the part, see `withSharedNames`.
  */
 export function portName(entityId: string, part?: string): string {
   const base = entityId.replace(".", "-");
@@ -85,7 +91,7 @@ export function portName(entityId: string, part?: string): string {
 }
 
 /** The part of the ports that comes from the state, before anything is kept from earlier. */
-interface Description extends Pick<PortsOfEntity, "mainPort" | "definition" | "onInput" | "onCall"> {
+interface Description extends Pick<PortsOfEntity, "mainPort" | "types" | "sharedNames" | "definition" | "onInput" | "onCall"> {
   values: Record<string, unknown>;
   problem?: string;
 }
@@ -97,7 +103,7 @@ interface Description extends Pick<PortsOfEntity, "mainPort" | "definition" | "o
 function show(entityId: string, { state, trouble }: KnownAboutEntity, callService: CallService, previous?: PortsOfEntity): PortsOfEntity {
   const isUnavailable = state.state === "unavailable";
   const described = isUnavailable && previous ? undefined : describe(entityId, state, callService);
-  const { mainPort, definition, onInput, onCall } = described ?? previous!;
+  const { mainPort, types, sharedNames, definition, onInput, onCall } = described ?? previous!;
   const problem = trouble ?? (isUnavailable ? noContact : described?.problem);
   // Home Assistant would answer that all is well to a request for a lamp it cannot reach, and do nothing.
   const canBeUsed = trouble === undefined && !isUnavailable;
@@ -105,13 +111,15 @@ function show(entityId: string, { state, trouble }: KnownAboutEntity, callServic
   const hasPorts = Object.values(definition).some((ports) => Object.keys(ports).length > 0);
   return {
     mainPort,
+    types,
+    sharedNames,
     definition,
     inputs: usable(onInput),
     calls: usable(onCall),
     onInput,
     onCall,
     outputs: described ? latestOutputs(described, state, previous?.outputs) : previous!.outputs,
-    error: problem === undefined || !hasPorts ? [] : [`${mainPort}: ${problem}`],
+    ...(problem !== undefined && hasPorts && { problem }),
     reachable: canBeUsed,
   };
 }
@@ -121,6 +129,8 @@ function describe(entityId: string, state: EntityState, callService: CallService
   const { parts, problem } = partsOfEntity(entityId, state, callService);
   const described: Description = {
     mainPort: portName(entityId, parts[0]?.part),
+    types: typesOfEntity(entityId, parts),
+    sharedNames: Object.fromEntries(parts.flatMap(({ part }) => (part === undefined ? [] : [[portName(entityId, part), part]]))),
     definition: { inputs: {}, outputs: {}, calls: {} },
     onInput: {},
     onCall: {},

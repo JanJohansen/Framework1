@@ -1,5 +1,4 @@
 import { afterEach, expect, test } from "bun:test";
-import type { LiveObject } from "@f1/sdk";
 import { runPlugin, type RunningPlugin } from "./running-plugin.ts";
 
 let running: RunningPlugin;
@@ -10,9 +9,7 @@ const device = { id: "light-2", name: "Light 2", name_by_user: null, area_id: nu
 const onLight2 = (entity_id: string, entity_category: string | null = null) => ({ entity_id, area_id: null, device_id: "light-2", platform: "zha", entity_category });
 
 const light = { state: "on", attributes: { supported_color_modes: ["color_temp"], brightness: 128, color_temp_kelvin: 2700 }, changed };
-const lightPorts = ["light-light_2-on", "light-light_2-brightness", "light-light_2-colorTemperature"];
-
-const readDevice = async () => (await running.browser.get("home-assistant/device/light-2")) as LiveObject;
+const lightPorts = ["on", "brightness", "colorTemperature"];
 
 test("the light of a device comes first, then its readings, its settings and its diagnostics, with its availability last", async () => {
   running = await runPlugin({
@@ -33,10 +30,10 @@ test("the light of a device comes first, then its readings, its settings and its
       "light.light_2": light,
     },
   });
-  const { definition } = await readDevice();
+  const { inputs, outputs } = await running.describePorts("light.light_2");
   const settings = ["number-light_2_on_level", "select-light_2_power_on_behavior"];
-  expect(Object.keys(definition?.inputs ?? {})).toEqual([...lightPorts, ...settings]);
-  expect(Object.keys(definition?.outputs ?? {})).toEqual([
+  expect(Object.keys(inputs)).toEqual([...lightPorts, ...settings]);
+  expect(Object.keys(outputs)).toEqual([
     ...lightPorts,
     "sensor-light_2_power",
     ...settings,

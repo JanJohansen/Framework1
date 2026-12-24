@@ -18,7 +18,7 @@ const chosenCount = computed(() => group.values.filter(({ isChosen }) => isChose
   <details ref="menu" class="filter">
     <summary :class="{ active: chosenCount > 0 }">{{ group.title }}<span v-if="chosenCount > 0" class="chosen" :aria-label="`${chosenCount} chosen`">{{ chosenCount }}</span></summary>
     <div class="menu">
-      <label v-for="value in group.values" :key="value.value">
+      <label v-for="value in group.values" :key="value.value" :title="value.hint">
         <input type="checkbox" :checked="value.isChosen" @change="emit('toggle', value.value)" />
         <span class="label">{{ value.label }}</span>
         <span class="count">{{ value.count }}</span>

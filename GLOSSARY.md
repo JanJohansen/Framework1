@@ -15,6 +15,10 @@ _Avoid_: Class, category, kind
 **Type name**:
 The name and version of an object type or a value type, written `name@version`. A type that belongs to a plugin starts with the plugin's name and a dot, as in `hue.lamp@1`. Types without a prefix are shared by everyone.
 
+**Shared type**:
+An object type that F1 itself gives a meaning, such as `switchable@1`. It belongs to no plugin, so objects from any plugin can have it.
+_Avoid_: Built-in type, standard type
+
 **Definition**:
 The description of ports and configuration, on a type or on a single object. An object has what its types and its own definition describe together.
 _Avoid_: Schema, declaration

@@ -11,8 +11,8 @@ export function isTypeId(id: string): boolean {
 
 /**
  * The parts of a type object after a client has defined the type. If it exists already, the plugin whose
- * name the type begins with can change it freely. Others can only add ports, since they may have an older
- * or a newer version of a shared type.
+ * name the type begins with can change it freely. Others can only add ports and change names and descriptions,
+ * since they may have an older or a newer version of a shared type. The texts are for people, so the latest count.
  */
 export function readTypeObject(id: string, data: unknown, from: string, existing: LiveObject | undefined): PlainRecord {
   const prefix = prefixOf(id);
@@ -33,7 +33,12 @@ export function readTypeObject(id: string, data: unknown, from: string, existing
   const isOwnType = from === frameworkName || name.startsWith(`${from}.`);
   if (!existing || isOwnType) return typeObject(description, definition);
   requireSameMeaning(id, existing.definition ?? {}, definition);
-  return typeObject(existing.description ?? description, applyPatch(definition, existing.definition));
+  return typeObject(description ?? existing.description, applyPatch(existing.definition, definition));
+}
+
+/** The port as programs see it, without its name and description. */
+function withoutTexts<Port extends { name?: string; description?: string }>({ name, description, ...meaning }: Port): Port {
+  return meaning as Port;
 }
 
 function requireSameMeaning(id: string, existing: Definition, sent: Definition): void {
@@ -43,7 +48,7 @@ function requireSameMeaning(id: string, existing: Definition, sent: Definition):
   for (const part of portParts) {
     for (const [name, definition] of Object.entries(sent[part] ?? {})) {
       const current = existing[part]?.[name];
-      if (current && !isSamePort(part, current, definition)) {
+      if (current && !isSamePort(part, withoutTexts(current), withoutTexts(definition))) {
         throw new F1Error("conflict", `"${id}" already exists, and describes the ${singular(part)} "${name}" differently`);
       }
     }

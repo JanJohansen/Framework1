@@ -1,4 +1,4 @@
-import { titleOfTag, type ObjectRow } from "./objects.ts";
+import { titleOfTag, titleOfType, type ObjectRow } from "./objects.ts";
 
 /**
  * The links of the selected object, worked out from the rows of all objects. A link is a type, an owner, or a tag value that is
@@ -28,7 +28,8 @@ function ownerNameOf(id: string): string {
 /** Something that is known of an object, such as its room: a title and its values. One that is an object itself has its ID, to lead there. */
 export interface Fact {
   readonly title: string;
-  readonly values: { readonly text: string; readonly id?: string }[];
+  /** `hint` is what the value really is, where the text is a name for it. */
+  readonly values: { readonly text: string; readonly id?: string; readonly hint?: string }[];
 }
 
 /**
@@ -39,7 +40,7 @@ export interface Fact {
 export function factsOf(object: ObjectRow, rows: ReadonlyMap<string, Pick<ObjectRow, "name">>): Fact[] {
   const exists = (id: string) => id !== object.id && rows.has(id);
   const facts = Object.entries(object.tags).map(([name, values]): Fact => ({ title: titleOfTag(name), values: unique(values).map((text) => (exists(text) ? { text: rows.get(text)!.name, id: text } : { text })) }));
-  facts.push({ title: "Type", values: object.types.map((text) => (exists(typePrefix + text) ? { text, id: typePrefix + text } : { text })) });
+  facts.push({ title: "Type", values: object.types.map((name) => ({ text: titleOfType(name), hint: name, ...(exists(typePrefix + name) && { id: typePrefix + name }) })) });
   const owner = [...ownerPrefixes.map((prefix) => prefix + object.ownerId), object.ownerId].find(exists);
   facts.push({ title: "Owner", values: [owner === undefined ? { text: object.owner } : { text: object.owner, id: owner }] });
   return facts.filter(({ values }) => values.length > 0);

@@ -49,7 +49,7 @@ test("the list says where an object is, and what it is when nothing says where",
   expect(placeOf({ ...lamp, tags: { room: ["Hall"] } })).toBe("Hall");
   // A user knows better than the owner of the object.
   expect(placeOf({ ...lamp, tags: { room: ["Hall"] }, userTags: { room: ["Study", "Attic"] } })).toBe("Study, Attic");
-  expect(placeOf(lamp)).toBe("light@1");
+  expect(placeOf(lamp)).toBe("Light");
   expect(placeOf({ ...lamp, types: [] })).toBe("");
 });
 

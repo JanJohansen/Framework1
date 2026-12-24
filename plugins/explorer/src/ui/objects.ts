@@ -43,7 +43,13 @@ export function listOf(objects: Record<string, ListedObject>): ObjectRow[] {
  */
 export function placeOf({ types, tags, userTags }: Pick<ObjectRow, "types" | "tags" | "userTags">): string {
   const rooms = userTags.room ?? tags.room ?? [];
-  return rooms.length > 0 ? rooms.join(", ") : (types[0] ?? "");
+  return rooms.length > 0 ? rooms.join(", ") : types[0] === undefined ? "" : titleOfType(types[0]);
+}
+
+/** The name of a type as the page shows it, in words, such as "Dimmable light" for `dimmable-light@1`, and "Heat pump" for `acme.heat-pump@1`. */
+export function titleOfType(name: string): string {
+  // The names in code are in American English, and the texts of F1 are not.
+  return titleOfTag(name.replace(/@\d+$/, "").replace(/^.*\./, "").replace(/\bcolor\b/g, "colour"));
 }
 
 /** The name of a tag as the page shows it, in words, such as "Connected via" for `connected-via`. */

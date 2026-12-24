@@ -2,7 +2,6 @@ import { afterEach, beforeEach, expect, spyOn, test, type Mock } from "bun:test"
 import type { Client } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { connectToHomeAssistant } from "../src/plugin-server/home-assistant-connection.ts";
-import { portName } from "../src/plugin-server/entity-ports.ts";
 import { startPluginServer, type PluginServer, type PluginTimes } from "../src/plugin-server/plugin-server.ts";
 import { readSettings } from "../src/plugin-server/settings.ts";
 import { startFakeHomeAssistant, type FakeHomeAssistant } from "./fake-home-assistant.ts";
@@ -93,7 +92,7 @@ test("the plugin says on its own object why it cannot connect, and keeps trying"
   home.comeBack();
   await plugin!.ready;
   await pluginSays((text) => text === "");
-  expect(await f1.get(`home-assistant/device/${deviceIdFor("light.reading_lamp")}:outputs.${portName("light.reading_lamp", "on")}.value`)).toBe(true);
+  expect(await f1.get(`home-assistant/device/${deviceIdFor("light.reading_lamp")}:outputs.${"on"}.value`)).toBe(true);
 });
 
 test("settings that cannot work are not tried again, since Home Assistant can shut out who fails to log in", async () => {

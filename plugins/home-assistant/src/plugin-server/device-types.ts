@@ -62,33 +62,34 @@ const plainSwitchName = /^(switch|socket|outlet|plug|relay|power)( \d+)?$/i;
 
 /**
  * The entity that a device is for, if it is a lamp or an outlet. Its ports get the names that the shared types promise, such as `on`, while
- * the ports of all others are named after their entities. It is decided by what Home Assistant has registered and not by the states,
- * since the name of a port must not change while F1 runs: values are recorded under it.
+ * the ports of all others are named after their entities. It is decided by what Home Assistant has registered, and neither by the states
+ * nor by a name that the user has given, since the name of a port must stay the same: values are recorded under it.
  *
  * Home Assistant gives the entity that a device is for no name of its own. A device with several lamps or outlets, all with names, has none.
  */
 export function mainEntityOf(entities: readonly EntityEntry[], device: DeviceEntry): string | undefined {
-  const candidates = (domain: string) => entities.filter((entity) => domainOf(entity.entity_id) === domain && isPrimary(entity));
+  const nameOf = (entity: EntityEntry) => integrationNameOf(entity, { ...device, name_by_user: null });
+  const candidates = (domain: string) => entities.filter((entity) => domainOf(entity.entity_id) === domain && tellsTypeOfDevice(entity));
   const lights = candidates("light");
   const switches = candidates("switch");
   const among = lights.length > 0 ? lights : switches;
-  const unnamed = among.filter((entity) => integrationNameOf(entity, device) === undefined);
+  const unnamed = among.filter((entity) => nameOf(entity) === undefined);
   if (unnamed.length === 1) return unnamed[0]!.entity_id;
   const [only, ...others] = among;
   if (only === undefined || others.length > 0) return undefined;
   // A switch with a name can be for something else, such as whether new devices may join.
-  return lights.length > 0 || plainSwitchName.test(integrationNameOf(only, device) ?? "") ? only.entity_id : undefined;
+  return lights.length > 0 || plainSwitchName.test(nameOf(only) ?? "") ? only.entity_id : undefined;
 }
 
-/** Whether the entity is what its device is for, and neither one of its settings nor something for finding faults. */
-export function isPrimary({ entity_category: category, disabled_by: disabledBy }: EntityEntry): boolean {
+/** Whether the entity can tell what its device is. One of its settings, or something for finding faults, cannot. */
+export function tellsTypeOfDevice({ entity_category: category, disabled_by: disabledBy }: EntityEntry): boolean {
   return category === null && !disabledBy;
 }
 
 /** An entity of a device, with what decides which types it gives the device. */
 interface TypedEntity {
   ports: Pick<PortsOfEntity, "types">;
-  isPrimary: boolean;
+  tellsType: boolean;
   isMain: boolean;
 }
 
@@ -98,8 +99,8 @@ interface TypedEntity {
  */
 export function typesOfDevice(entities: readonly TypedEntity[]): TypeDefinition[] {
   const types = new Set<TypeDefinition>();
-  for (const { ports, isPrimary, isMain } of entities) {
-    if (!isPrimary) continue;
+  for (const { ports, tellsType, isMain } of entities) {
+    if (!tellsType) continue;
     for (const type of ports.types) if (isMain || !hasPorts(type)) types.add(type);
   }
   if (types.size > 1) types.delete(sensor);

@@ -59,7 +59,7 @@ export function ownNameOf(entity: EntityEntry, device: DeviceEntry): string | un
   return own === undefined || /^(firmware|update)$/i.test(own) ? undefined : `${own} update available`;
 }
 
-/** The same, but only what the integration calls it. It does not change when the user renames something. */
+/** The same, but only what the integration calls it. What the user calls the entity does not matter. */
 export function integrationNameOf({ original_name: originalName }: EntityEntry, device: DeviceEntry): string | undefined {
   // Matter numbers its buttons as "Button (1)".
   return withoutDevice(originalName ?? "", device)?.replace(/ \((\d+)\)$/, " $1");

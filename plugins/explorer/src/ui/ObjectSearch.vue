@@ -5,7 +5,7 @@
  */
 import { computed, onMounted, ref, useTemplateRef } from "vue";
 import { useOpenView } from "@f1/sdk/vue";
-import { filterRows } from "./filters.ts";
+import { filterRows, searchHint } from "./filters.ts";
 import { useObjects } from "./use-objects.ts";
 
 /** How many matches are listed. A search for more is the way to find the rest. */
@@ -28,7 +28,7 @@ function choose(id: string) {
 
 <template>
   <div class="search">
-    <input ref="field" v-model="search" type="search" aria-label="Search objects" placeholder="Search by name, ID, type, tag or owner" title="Every word must be found somewhere. Words in &quot;double quotes&quot; are found exactly as they are written" />
+    <input ref="field" v-model="search" type="search" aria-label="Search objects" placeholder="Search by name, ID, type, tag or owner" :title="searchHint" />
     <p v-if="!isLoaded">Loading …</p>
     <p v-else-if="found.length === 0">No object matches.</p>
     <ul v-else>

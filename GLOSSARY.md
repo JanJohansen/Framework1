@@ -19,6 +19,10 @@ The name and version of an object type or a value type, written `name@version`. 
 An object type that F1 itself gives a meaning, such as `switchable@1`. It belongs to no plugin, so objects from any plugin can have it.
 _Avoid_: Built-in type, standard type
 
+**Main entity**:
+The one light or switch in Home Assistant that a device is for. Its ports have the names that the shared types promise, such as `on`.
+_Avoid_: Primary entity
+
 **Definition**:
 The description of ports and configuration, on a type or on a single object. An object has what its types and its own definition describe together.
 _Avoid_: Schema, declaration

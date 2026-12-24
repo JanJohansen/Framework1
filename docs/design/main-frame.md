@@ -47,7 +47,7 @@ The top bar has the logo, the title and toolbar of the open view, and the icons 
 - **A place in the top bar that is always there**, whichever view is open. Each plugin that uses it shows an icon. For the Explorer it is a search.
 - **Clients and plugins can be disabled**, with a switch in the admin plugin like the one for administrators.
 - **The navigation is in alphabetical order**, with Admin and the Explorer at the bottom. A new browser opens the first entry, and the Explorer would otherwise come before the lamps. The user can change the order later, when there are enough plugins to need it.
-- **Each browser remembers** the last view and the size of the panels for each view. What is selected is a part of the web address, so that a link can open a certain lamp.
+- **Each browser remembers** the last view and the size of the panels for each view. What is selected is a part of the web address, so that a link can open a certain lamp. An address that leads to a plugin that is not installed is replaced by the last view.
 - **Withdrawing an approval** disconnects the client at once and forgets it. It has to ask again like a new one. An installed plugin cannot be withdrawn.
 - **An administrator can make another client an administrator**, when approving it or later, and can take it away again. The last administrator cannot be removed from the page. The administrator code remains the way back in.
 

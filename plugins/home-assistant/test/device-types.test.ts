@@ -14,11 +14,16 @@ interface MadeUpEntity {
 }
 
 /** The types and the outputs of one device with these entities, without what every device has. */
-async function deviceWith(...entities: MadeUpEntity[]) {
+function deviceWith(...entities: MadeUpEntity[]) {
+  return deviceCalled(null, ...entities);
+}
+
+/** The same for a device that the user has given a name. */
+async function deviceCalled(nameByUser: string | null, ...entities: MadeUpEntity[]) {
   running = await runPlugin({
     entities: Object.fromEntries(entities.map(({ id, state = "on", attributes = {} }) => [id, { state, attributes, changed: 1700000000 }])),
     registry: entities.map(({ id, original, category }) => ({ entity_id: id, area_id: null, device_id: "thing", platform: "test", entity_category: category ?? null, original_name: original ?? null })),
-    devices: [{ id: "thing", name: "Thing", name_by_user: null, area_id: null, disabled_by: null, identifiers: [] }],
+    devices: [{ id: "thing", name: "Thing", name_by_user: nameByUser, area_id: null, disabled_by: null, identifiers: [] }],
   });
   const { type } = await running.read("device/thing");
   expect(type.at(-1)).toBe("device@1");
@@ -52,6 +57,13 @@ test("a device with several lamps, all with names, has lamps, but no port that t
 
 test("of several lamps, the one without a name is the one that the device is for", async () => {
   expect(await deviceWith({ id: "light.thing_night", original: "Night light" }, { id: "light.thing" })).toEqual({
+    types: ["light@1", "switchable@1"],
+    outputs: ["on", "light-thing_night-on"],
+  });
+});
+
+test("a new name for the device does not change what its ports are called, since values are recorded under that", async () => {
+  expect(await deviceCalled("Night light", { id: "light.thing_night", original: "Night light" }, { id: "light.thing" })).toEqual({
     types: ["light@1", "switchable@1"],
     outputs: ["on", "light-thing_night-on"],
   });

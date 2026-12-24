@@ -103,10 +103,11 @@ These rules apply to each entity's port, as they did to its object's output.
 | `update` | `boolean@1`, `true` when an update is available |
 | `number`, `input_number`, `counter`, and sensors with a unit or a numeric class | `number@1` with the unit |
 | `select`, `input_select`, and sensors with a list of choices | `enum@1` with the choices. `string@1` if Home Assistant does not say what they are |
-| `input_button`, `scene`, `event`, `datetime`, and sensors with a point in time | `date-time@1` |
+| `input_button`, `scene`, `datetime`, and sensors with a point in time | `date-time@1` |
 | `image`, `notify`, `tts`, `stt`, `conversation` and `ai_task`, which show when they were last used or updated | `date-time@1` |
 | `date`, and sensors with a date | `date@1` |
 | `time` | `time@1` |
+| `event`, which is an event and not a state | `enum@1` with what can happen. `string@1` if Home Assistant does not say, see [buttons](#buttons-and-other-events) |
 | The rest | `string@1` |
 
 Home Assistant sends the texts `on` and `off` for a value with two states. The plugin always turns them into `true` and `false`, also for switchable entities. They stay texts only where they are two of several possibilities, such as a media player that is off, on, idle or playing.
@@ -142,14 +143,16 @@ Lights, switches, numbers and choices have inputs, and buttons are calls. The ot
 
 | Input or call | Command |
 | --- | --- |
-| `light-…-on` | `light.turn_on` or `light.turn_off` |
-| `light-…-brightness` | `light.turn_on` with the brightness, converted from 0 to 100 % into 0 to 255. A value above 0 becomes at least 1 |
-| `light-…-colorTemperature` | `light.turn_on` with `color_temp_kelvin`, within what the lamp can do |
-| `light-…-color` | `light.turn_on` with `rgb_color` |
-| `switch-…-on` | `switch.turn_on` or `switch.turn_off` |
+| `light-…-on`, or `on` | `light.turn_on` or `light.turn_off` |
+| `light-…-brightness`, or `brightness` | `light.turn_on` with the brightness, converted from 0 to 100 % into 0 to 255. A value above 0 becomes at least 1 |
+| `light-…-colorTemperature`, or `colorTemperature` | `light.turn_on` with `color_temp_kelvin`, within what the lamp can do |
+| `light-…-color`, or `color` | `light.turn_on` with `rgb_color` |
+| `switch-…-on`, or `on` | `switch.turn_on` or `switch.turn_off` |
 | `number-…` | `number.set_value`, within the limits that Home Assistant gives |
 | `select-…` | `select.select_option` |
 | `button-…` | `button.press` |
+
+The short names are those of the [main entity](../decisions/0009-shared-types-for-the-main-entity.md) of the device.
 
 - **There is no setting for it.** Agreed: controlling is always allowed. An earlier version of this design had a setting on the plugin's object.
 - **The fixed list names both the domain and the service**, because `call_service` alone would allow everything, also restarting Home Assistant. Every command names exactly one entity, of the same domain as the service.

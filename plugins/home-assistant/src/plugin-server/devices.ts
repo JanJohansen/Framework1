@@ -1,17 +1,18 @@
 import type { Changes, Client, OwnedObject, TypeDefinition } from "@f1/sdk";
 import { asHeldDown, besideButtons, isHeldDown } from "./buttons.ts";
-import { isDescribed, isPrimary, mainEntityOf, typesOfDevice, withSharedNames } from "./device-types.ts";
+import { descriptionOf } from "./device-description.ts";
+import { isDescribed, mainEntityOf, tellsTypeOfDevice, typesOfDevice, withSharedNames } from "./device-types.ts";
 import { noContact, type PortsOfEntity } from "./entity-ports.ts";
 import { compareImportance } from "./importance.ts";
 import { replacingPatch, type PlainRecord } from "./patches.ts";
-import { inWords, namesOfPorts, ownNameOf } from "./port-names.ts";
+import { namesOfPorts, ownNameOf } from "./port-names.ts";
 import { knownTextOf } from "./known-texts.ts";
 import { notExplained } from "./reading-texts.ts";
 import { domainOf, nameOfDevice, type DeviceEntry, type EntityEntry, type Registry, type Tags } from "./registry.ts";
 
 /**
- * An object for each device in Home Assistant. The ports of its entities are its own ports, named after each
- * entity, so an entity is found through its device and has no object of its own. `setPorts` is given what
+ * An object for each device in Home Assistant. The ports of its entities are its own ports. Those of the entity that the device is
+ * for have the names of the shared types, and the others are named after their entity. An entity is found through its device and has no object of its own. `setPorts` is given what
  * an entity has, and the device shows it if the registry says that the entity belongs to one.
  */
 export interface Devices {
@@ -53,8 +54,8 @@ interface EntityOnDevice {
   /** Its place among all of them, the most important first. It decides the order of the ports. */
   place: number;
   ownName: string | undefined;
-  /** Whether it is what its device is for, and not a setting or something for finding faults. */
-  isPrimary: boolean;
+  /** Whether it can tell what its device is, unlike a setting or something for finding faults. */
+  tellsType: boolean;
   /** Whether it is the one entity that the device is for, so that its ports have the names of the shared types. */
   isMain: boolean;
   /** Whether it only says that a button is held down, which Home Assistant has as a position. */
@@ -147,7 +148,7 @@ export function createDevices(f1: Client): Devices {
           const isMain = main.has(entity.entity_id);
           // The ports of the main entity have names that say what they are, and not which entity they belong to.
           const ownName = isMain ? undefined : ownNameOf(entity, registry.devices.get(deviceId)!);
-          return [entity.entity_id, { deviceId, place, ownName, isPrimary: isPrimary(entity), isMain, isHeldDown: heldDown.has(entity.entity_id), texts: textsOf(entity) }];
+          return [entity.entity_id, { deviceId, place, ownName, tellsType: tellsTypeOfDevice(entity), isMain, isHeldDown: heldDown.has(entity.entity_id), texts: textsOf(entity) }];
         }),
       );
 
@@ -222,7 +223,7 @@ function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: st
   const inOrder = [...ports]
     .sort(([first], [second]) => placeOf(first) - placeOf(second))
     .map(([entityId, entityPorts]) => ({ entityId, entity: registered.get(entityId), entityPorts: asShown(entityPorts, registered.get(entityId)) }));
-  const types = typesOfDevice(inOrder.map(({ entity, entityPorts }) => ({ ports: entityPorts, isPrimary: entity?.isPrimary ?? false, isMain: entity?.isMain ?? false })));
+  const types = typesOfDevice(inOrder.map(({ entity, entityPorts }) => ({ ports: entityPorts, tellsType: entity?.tellsType ?? false, isMain: entity?.isMain ?? false })));
   const names = namesOfPorts(inOrder.map(({ entityId, entity, entityPorts }) => ({ entityId, ownName: entity?.ownName, ports: entityPorts })));
   for (const { entity, entityPorts } of inOrder) {
     for (const part of ["inputs", "outputs", "calls"] as const) {
@@ -295,48 +296,6 @@ function changesBetween(previous: Snapshot, next: Snapshot): Changes {
 /** The value of an output as it is patched: a value that is gone is `null`. */
 function patchOf(after: Output): PlainRecord {
   return { value: after.value ?? null, ...(after.ts !== undefined && { ts: after.ts }) };
-}
-
-/** What the device is, such as "Signify LCA001, software 1.122.2, through Hue". `undefined` when Home Assistant knows none of it. */
-function descriptionOf({ manufacturer, model, sw_version }: DeviceEntry, integrations: readonly string[]): string | undefined {
-  // Some makers put their name in the model too.
-  const namesMaker = manufacturer && model?.toLowerCase().startsWith(`${manufacturer.toLowerCase()} `);
-  const parts = [namesMaker ? model : [manufacturer, model].filter(Boolean).join(" ")];
-  if (sw_version) parts.push(`software ${sw_version}`);
-  if (integrations.length > 0) parts.push(`through ${[...new Set(integrations.map(nameOfIntegration))].join(" and ")}`);
-  const text = parts.filter(Boolean).join(", ");
-  return text === "" ? undefined : text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-/** Integrations whose name is not simply their ID in words. Home Assistant does not give the name together with the device. */
-const integrationNames: Record<string, string> = {
-  cast: "Google Cast",
-  denonavr: "Denon AVR",
-  dlna_dmr: "DLNA",
-  esphome: "ESPHome",
-  google_translate: "Google Translate",
-  hacs: "HACS",
-  hassio: "Home Assistant",
-  heos: "HEOS",
-  homekit_controller: "HomeKit",
-  met: "Met.no",
-  mobile_app: "the Home Assistant app",
-  mqtt: "MQTT",
-  sabnzbd: "SABnzbd",
-  smartthings: "SmartThings",
-  smlight: "SMLIGHT",
-  tplink: "TP-Link",
-  unifi: "UniFi",
-  upnp: "UPnP",
-  upnp_host: "UPnP",
-  webostv: "LG webOS",
-  xiaomi_ble: "Xiaomi Bluetooth",
-  zha: "Zigbee (ZHA)",
-  zwave_js: "Z-Wave",
-};
-
-function nameOfIntegration(integration: string): string {
-  return integrationNames[integration] ?? inWords(integration);
 }
 
 /** The whole ID of the object of a device, by which a query can find what belongs to it. */

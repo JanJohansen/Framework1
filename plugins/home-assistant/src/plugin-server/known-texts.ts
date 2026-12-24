@@ -21,7 +21,7 @@ const sunTime = (event: string): KnownText => ({ text: `The next time that ${eve
 /**
  * Home Assistant names what a device has, but does not explain it. These are explained here, by the domain, the integration
  * and what the integration calls it: its key for translations, or its name where it has no such key. One without the last
- * part is for everything else of the domain in that integration.
+ * part is for what has a name that is not listed, and no key.
  *
  * What is written here has been looked up in the documentation or the code of the integration or the device. Leave out what
  * is only guessed from a name: a text that says that something is not explained is better than one that is wrong. Names that

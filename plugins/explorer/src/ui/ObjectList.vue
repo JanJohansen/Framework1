@@ -5,6 +5,7 @@
  */
 import { nextTick, onMounted, useTemplateRef, watch } from "vue";
 import FilterMenu from "./FilterMenu.vue";
+import { searchHint } from "./filters.ts";
 import { placeOf } from "./objects.ts";
 import type { ObjectList } from "./use-object-list.ts";
 
@@ -24,7 +25,7 @@ onMounted(showSelected);
 <template>
   <div class="list">
     <header>
-      <input v-model="list.search" type="search" aria-label="Search objects" placeholder="Search by name, room, type or ID" title="Every word must be found somewhere. Words in &quot;double quotes&quot; are found exactly as they are written" />
+      <input v-model="list.search" type="search" aria-label="Search objects" placeholder="Search by name, room, type or ID" :title="searchHint" />
       <div class="filters">
         <FilterMenu v-for="group in list.groups" :key="group.key" :group="group" @toggle="(value) => list.toggle(group.key, value)" />
         <button v-if="list.isFiltered" type="button" class="quiet" @click="list.clear()">Clear</button>

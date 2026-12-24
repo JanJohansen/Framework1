@@ -89,6 +89,9 @@ export function groupsOf(rows: readonly ObjectRow[], query: Query): FilterGroup[
   });
 }
 
+/** What a field for the search says about itself. */
+export const searchHint = 'Every word must be found somewhere. Words in "double quotes" are found exactly as they are written';
+
 /**
  * The rows that match the query: each chosen group must fit, and every word of the search must be found. Matches in the name
  * come first, and the rest keeps the order of the rows, which is by name.

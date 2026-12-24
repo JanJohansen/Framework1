@@ -29,9 +29,13 @@ function nameOfEvent(eventType: string): string {
   return pressNames[eventType] ?? inWords(eventType);
 }
 
+function eventTypesIn({ event_types: eventTypes }: EntityState["attributes"]): string[] {
+  return Array.isArray(eventTypes) ? eventTypes.map(String) : [];
+}
+
 /** Everything that an event entity can say, as a choice with names that can be read. */
 export function valueTypeOfEvent({ attributes }: EntityState): ValueTypeReference {
-  const eventTypes = Array.isArray(attributes.event_types) ? attributes.event_types.map(String) : [];
+  const eventTypes = eventTypesIn(attributes);
   if (eventTypes.length === 0) return "string@1";
   return { type: "enum@1", choices: eventTypes.map((value) => ({ value, name: nameOfEvent(value) })) };
 }
@@ -39,8 +43,7 @@ export function valueTypeOfEvent({ attributes }: EntityState): ValueTypeReferenc
 /** Whether the events of an event entity are presses of a button. Home Assistant also has events of other types, such as from a backup. */
 export function isButton({ attributes }: EntityState): boolean {
   if (attributes.device_class === "button" || attributes.device_class === "doorbell") return true;
-  const eventTypes = Array.isArray(attributes.event_types) ? attributes.event_types.map(String) : [];
-  return eventTypes.some((eventType) => Object.hasOwn(pressNames, eventType) || eventType.startsWith("multi_press_"));
+  return eventTypesIn(attributes).some((eventType) => Object.hasOwn(pressNames, eventType) || eventType.startsWith("multi_press_"));
 }
 
 /**

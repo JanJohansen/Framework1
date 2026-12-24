@@ -90,7 +90,7 @@ export interface CoreDb {
    * The IDs of the types of this client that can be removed, because nothing uses them. Those that have been sent since the Core DB was
    * started are left out, since the client still has them, unless `isGone` says that it has no use for any.
    */
-  unusedTypes(client: string, isGone?: boolean): Promise<string[]>;
+  unusedTypes(client: string, options?: { isGone: boolean }): Promise<string[]>;
   /** What F1 keeps for itself under this name, or `undefined`. It is not part of any object, and no client can read it. */
   getPrivate(name: string): Promise<unknown>;
   /** Saved when it is finished. `null` removes it. Another program that has the same file open can read it at once. */
@@ -212,7 +212,7 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
 
     openQueries: async () => queries.openIds(),
 
-    unusedTypes: async (client, isGone = false) => unusedTypesOf(client, objects, (id) => !isGone && sentTypes.has(id)),
+    unusedTypes: async (client, { isGone } = { isGone: false }) => unusedTypesOf(client, objects, (id) => !isGone && sentTypes.has(id)),
 
     getPrivate: async (name) => saved.getPrivate(name),
 

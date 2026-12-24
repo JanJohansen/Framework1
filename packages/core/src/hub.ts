@@ -40,8 +40,8 @@ export interface HubTimes {
   /** How long the objects of a client that has gone still look online, so that a quick restart is not visible. */
   offlineAfter: number;
   /**
-   * How long objects that are not persistent are kept offline. Types that a client has stopped using are removed when it has been
-   * connected for as long.
+   * How long objects that are not persistent are kept offline. Types that a client has stopped using are looked for
+   * as often, and are removed when it is connected at two such moments in a row.
    */
   removedAfter: number;
   /** The time between two pings. A client that has not answered three of them is disconnected at the next. */
@@ -452,18 +452,14 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     if (owner && Object.keys(inputs).length > 0) send(owner, { op: "patch", address: id, data: { inputs }, from: client });
   }
 
-  /**
-   * Changes the configuration of an object, which only an administrator can do, whoever owns the object. The Core DB keeps it, and the
-   * owner is told of the change if it is connected. The configuration is kept even when the owner is not there.
-   */
   /** A patch that holds only what an administrator changes, such as the configuration and the user tags. */
   function isAdministratorPatch(data: unknown): data is PlainRecord {
     return isRecord(data) && Object.keys(data).length > 0 && Object.keys(data).every((part) => administratorParts.includes(part));
   }
 
   /**
-   * Changes the configuration and the user tags, which only an administrator may change. The owner is told
-   * what changed, since it needs the values that it describes.
+   * Changes the configuration and the user tags, which only an administrator may change, whoever owns the object. The Core DB keeps them,
+   * also when the owner is not there. If it is, it is told what changed, since it needs the values that it describes.
    */
   async function changeByAdministrator(client: string, id: string, data: PlainRecord) {
     if (!(await clients.isAdministrator(client))) throw new F1Error("not-allowed", `Only an administrator can change the configuration or user tags of "${id}"`);
@@ -502,7 +498,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
 
   /**
    * Removes the types that a client had in an earlier version and does not use any more. A client sends each type the first time one of its
-   * objects has it, so it is given the time between two of these. One that is removed too early comes back when it is used.
+   * objects has it, so only a client that was connected the last time too is looked at. One that is removed too early comes back when it is used.
    */
   async function removeUnusedTypes() {
     const connected = new Set([...sockets].map((socket) => socket.data.name).filter((name) => name !== undefined));
@@ -631,7 +627,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
       const { promise, resolve, reject } = Promise.withResolvers<void>();
       const forget = async () => {
         await remove(`plugin/${name}`);
-        for (const id of await coreDb.unusedTypes(name, true)) await remove(id);
+        for (const id of await coreDb.unusedTypes(name, { isGone: true })) await remove(id);
       };
       inOrder(() => forget().then(resolve, reject));
       return promise;

@@ -14,11 +14,12 @@ export const rgbColor = defineValueType({
   },
 });
 
-/**
+/*
  * The types that F1 has a meaning for itself. Whoever uses an object can count on them, whichever plugin it comes from: everything
  * with `switchable@1` has an input and an output `on`. Give an object every type that fits, and end with `device@1` for
  * something that exists in the home. The first types say what it is, and are shown first.
  */
+
 export const switchable = defineType({
   name: "switchable@1",
   description: "Anything that can be turned on and off",

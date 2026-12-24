@@ -10,9 +10,9 @@ The tickets of each step, with their status, are in the [work list](../work/READ
 
 **Step 5, part 3: the property editor** has its [spec](../work/5.3-property-editor/spec.md), ten tickets and the decision in [ADR 0007](adr/0007-administrators-change-configuration-and-user-tags.md). It is built: configuration, secrets, user tags, the checks, the panel editor, inputs and calls, and debug ports. The browser suite passes. Open: the owner's own refusal shown next to a field, the device view in the browser, and the owner's hand check.
 
-**Changed on 2026-12-24:** the Home Assistant plugin makes one object per device, not per entity, and the lamp overview goes. This is [ADR 0008](adr/0008-devices-are-the-objects.md), proposed and not yet approved; its work is [step 4.3](#4-first-working-slice).
+**Changed on 2026-12-24:** the Home Assistant plugin makes one object per device, not per entity, and the lamp overview goes. The owner accepted this as [ADR 0008](adr/0008-devices-are-the-objects.md). Its work is [step 4.3](#4-first-working-slice), with the [spec](../work/4.3-devices-as-objects/spec.md).
 
-**Next:** the owner's full review of 5.3, then the owner's approval of ADR 0008 and step 4.3. Part 5.4 is not started.
+**Next:** the owner's full review of 5.3, then step 4.3, then part 5.4 (not started).
 
 Part 5.1, the main frame and the admin plugin, is finished: the owner tried it on 2026-12-23.
 
@@ -48,7 +48,7 @@ A server, the Core DB, the Home Assistant plugin in its own process, and a page 
 
 - **4.1 [First working slice](../work/4.1-first-working-slice/spec.md)**, which only reads. It is finished when a test proves the [log example](architecture.md#subscriptions-and-fan-out), without recording: two panels in one browser and one in another cause exactly one subscription at the owner, and none after all have closed.
 - **4.2 [Switching lamps](../work/4.2-switching-lamps/spec.md)**, which adds the first way to change something.
-- **4.3 Devices as the objects** ([ADR 0008](adr/0008-devices-are-the-objects.md)). The Home Assistant plugin makes one object for each device, and each entity becomes ports of its device. The per-entity objects, the lamp overview and the Lamps plugin are removed, so the Explorer is where lamps are found and switched. Proposed on 2026-12-24, not started. It comes after the owner's review of part 5.3 and before part 5.4, since it changes what the Explorer shows. Its tickets come once the owner has approved the design.
+- **4.3 Devices as the objects** ([ADR 0008](adr/0008-devices-are-the-objects.md)). The Home Assistant plugin makes one object for each device, and each entity becomes ports of its device. The per-entity objects, the lamp overview and the Lamps plugin are removed, so the Explorer is where lamps are found and switched. Accepted by the owner on 2026-12-24, with its [spec](../work/4.3-devices-as-objects/spec.md) and six tickets. Not started. It comes after the owner's review of part 5.3 and before part 5.4, since it changes what the Explorer shows.
 
 ### 5. Explorer and admin plugin
 

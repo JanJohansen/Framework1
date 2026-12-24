@@ -1,6 +1,6 @@
 # 0008: Devices are the objects, and their entities are ports
 
-**Status:** proposed by the project owner, 2026-12-24. Not yet built; see [plan step 4.3](plan.md#4-first-working-slice).
+**Status:** accepted by the project owner, 2026-12-24. Not yet built; see [plan step 4.3](../plan.md#4-first-working-slice) and its [spec](../../work/4.3-devices-as-objects/spec.md).
 
 ## Context
 

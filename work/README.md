@@ -77,6 +77,19 @@ Done. [Spec](5.1-main-frame-and-admin/spec.md)
 | 15 [Lamps from every view](5.1-main-frame-and-admin/tickets/15-lamps-from-every-view.md) | Done |
 | 16 [The admin plugin](5.1-main-frame-and-admin/tickets/16-the-admin-plugin.md) | Done |
 
+## 4.3 Devices as the objects
+
+Accepted by the project owner, 2026-12-24, with [ADR 0008](../docs/adr/0008-devices-are-the-objects.md). Not started. The [spec](4.3-devices-as-objects/spec.md) has the decisions.
+
+| Ticket | Status |
+| --- | --- |
+| 1 [One object for each device](4.3-devices-as-objects/tickets/01-one-object-per-device.md) | Not started |
+| 2 [Entities are ports of their device](4.3-devices-as-objects/tickets/02-entity-ports-on-the-device.md) | Not started |
+| 3 [Lights switched on their device](4.3-devices-as-objects/tickets/03-lights-switched-on-the-device.md) | Not started |
+| 4 [Attributes of each entity](4.3-devices-as-objects/tickets/04-attributes-on-the-device.md) | Not started |
+| 5 [Remove the lamp overview and the Lamps plugin](4.3-devices-as-objects/tickets/05-remove-the-lamps-plugin.md) | Not started |
+| 6 [Find a device and switch its light in the Explorer](4.3-devices-as-objects/tickets/06-find-and-switch-in-the-explorer.md) | Not started |
+
 ## 4.2 Switching lamps
 
 Done. [Spec](4.2-switching-lamps/spec.md)

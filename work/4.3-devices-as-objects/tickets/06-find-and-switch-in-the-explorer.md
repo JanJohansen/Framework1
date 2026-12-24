@@ -1,0 +1,13 @@
+# 06: Find a device and switch its light in the Explorer
+
+**What to build:** The owner can find a device in the Explorer and switch its light from the panel, which is the way lamps are now used.
+
+**Blocked by:** 03, 05
+
+**Status:** not started
+
+**Design:** [ADR 0008](../../../../docs/adr/0008-devices-are-the-objects.md), [Switching lamps](../../../../docs/home-assistant.md#switching-lamps)
+
+- [ ] A browser test searches for a device by name, selects it, sets its light's input and sees the output change
+- [ ] A test shows that a device with several entities shows each one's ports
+- [ ] The owner has checked it by hand

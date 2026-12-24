@@ -1,6 +1,6 @@
 # Home Assistant plugin design
 
-Status: approved by the project owner, 2026-12-23, and [tried on a real installation](research/home-assistant.md#trial). The first version is built in the [first working slice](../work/4.1-first-working-slice/spec.md), and [switching lamps](../work/4.2-switching-lamps/spec.md) too. **Changed on 2026-12-24** by [ADR 0008](adr/0008-devices-are-the-objects.md): devices are the objects, and their entities are their ports. This is not built yet; the [plan](plan.md#4-first-working-slice) has the step.
+Status: approved by the project owner, 2026-12-23, and [tried on a real installation](research/home-assistant.md#trial). The first version is built in the [first working slice](../work/4.1-first-working-slice/spec.md), and [switching lamps](../work/4.2-switching-lamps/spec.md) too. **Changed on 2026-12-24** by [ADR 0008](adr/0008-devices-are-the-objects.md): devices are the objects, and their entities are their ports. This is not built yet; the [plan](plan.md#4-first-working-slice) has the step, and its [spec](../work/4.3-devices-as-objects/spec.md) the tickets. The owner's decisions of 2026-12-24 are: entities without a device get nothing, the port names below are used, and the lamp overview and the Lamps plugin go.
 
 The Home Assistant plugin shows the devices of a Home Assistant installation as live objects, and lets their lamps and switches be changed. The facts are in the [research](research/home-assistant.md). "Entity", "device" and "area" are Home Assistant's own words here.
 
@@ -57,9 +57,9 @@ Each entity of a device that has a state gives its ports. A port is named after 
 - **The description of each port** says what Home Assistant calls the entity, its domain, its device class and its category, for example "Light, domain light". These are no longer tags, since they are not about the device.
 - **Entities in the category `diagnostic` or `config` keep their ports**, but the Explorer shows them as closed, as it does for debug ports.
 
-### Open question
+### Entities without a device
 
-Whether entities **without a device** get anything. Under "only devices", they get no object and no port. Most of them are automations, scripts, the sun, the weather and groups. The owner must decide: leave them out (the design as written), or give each integration one object for its devices-less entities.
+They get no object and no port. The owner decided this on 2026-12-24. Most of them are automations, scripts, the sun, the weather and groups.
 
 ## Value types of entities
 

@@ -15,14 +15,15 @@ export interface Traffic {
 /**
  * Counts the traffic of each client, and gives it per second. Nothing is counted for a client until `start` is called, and
  * nothing is counted after `stop`, so that a client that nobody looks at costs nothing. The first rate comes at least a second
- * after `start`. Each rate covers the time since the one before, and the counts start again from zero.
+ * after `start`. Each rate covers the time since the one before, and the counts start again from zero. When it is asked for a little too early,
+ * it is the last one, since a timer is not exact.
  */
 export interface TrafficCounter {
   start(name: string, now?: number): void;
   stop(name: string): void;
   /** Counts one message of the client, in one direction. Nothing happens for a client that is not counted. */
   count(name: string, direction: keyof Traffic, bytes: number): void;
-  /** The rates since the last rate, or `undefined` if the client is not counted or a second has not passed yet. */
+  /** The rate of the last whole second or more, or `undefined` if the client is not counted or the first second has not passed yet. */
   perSecond(name: string, now?: number): Traffic | undefined;
 }
 
@@ -33,6 +34,8 @@ interface Counting {
   since: number;
   from: TrafficCount;
   to: TrafficCount;
+  /** The rate that was given last. */
+  last?: Traffic;
 }
 
 export function createTrafficCounter(): TrafficCounter {
@@ -58,13 +61,13 @@ export function createTrafficCounter(): TrafficCounter {
       const counts = counting.get(name);
       if (counts === undefined) return undefined;
       const elapsed = now - counts.since;
-      if (elapsed < rateInterval) return undefined;
+      if (elapsed < rateInterval) return counts.last;
       const perSecond = (total: TrafficCount): TrafficCount => ({
         messages: Math.round((total.messages * 1000) / elapsed),
         bytes: Math.round((total.bytes * 1000) / elapsed),
       });
       const rate = { from: perSecond(counts.from), to: perSecond(counts.to) };
-      counting.set(name, { since: now, from: { messages: 0, bytes: 0 }, to: { messages: 0, bytes: 0 } });
+      counting.set(name, { since: now, from: { messages: 0, bytes: 0 }, to: { messages: 0, bytes: 0 }, last: rate });
       return rate;
     },
   };

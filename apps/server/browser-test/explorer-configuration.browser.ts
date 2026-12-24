@@ -74,6 +74,16 @@ test("a secret is saved, shows that it is set, and its value is never shown", as
   expect(await owner.get("test-administrator/desk:config")).toMatchObject({ token: { set: true } });
 });
 
+test("what is set can be taken away, so that the default is used again, and also a secret", async () => {
+  await page.evaluate(`document.querySelector('[aria-label="Clear Transition"]').click()`);
+  await page.waitUntil("the default", `document.querySelector("#config-transition").value === "1"`);
+  await page.waitUntil("no button for what is not set", `document.querySelector('[aria-label="Clear Transition"]') === null`);
+  await page.evaluate(`document.querySelector('[aria-label="Clear Token"]').click()`);
+  await page.waitUntil("no secret is set", `document.querySelector("#config-token").placeholder === "not set"`);
+  expect(await owner.get("test-administrator/desk:config")).toEqual({ transition: 1 });
+  await administrator.patch("test-administrator/desk", { config: { transition: 3 } });
+});
+
 test("an administrator adds a user tag, which is shown apart from the owner's tags and found by the search, and removes it again", async () => {
   await openPanelPart(page, "User tags");
   await page.type('input[aria-label="Tag name"]', "zone");

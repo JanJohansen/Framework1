@@ -15,29 +15,35 @@ test("bytes are shown in bytes below a thousand, and in kilobytes above", () => 
   expect(bytesText(1000)).toBe("1.0 kB");
 });
 
-test("the graph keeps the last seconds, and the newest sample is the last", () => {
+const second = 1000;
+
+test("only the samples that the graph shows are kept, with the one that held when it begins", () => {
   let samples: TrafficSample[] = [];
-  for (let second = 0; second < graphSeconds + 5; second++) samples = withSample(samples, { at: second, messages: 1, bytes: second });
-  expect(samples.length).toBe(graphSeconds);
-  expect(samples[0]!.at).toBe(5);
-  expect(samples.at(-1)!.at).toBe(graphSeconds + 4);
+  for (let at = 0; at <= graphSeconds + 5; at++) samples = withSample(samples, { at: at * second, messages: 1, bytes: at });
+  expect(samples[0]!.at).toBe(5 * second);
+  expect(samples.at(-1)!.at).toBe((graphSeconds + 5) * second);
+  // F1 sends a rate only when it is another one, so an old one can still be what holds.
+  const later = (graphSeconds + 500) * second;
+  expect(withSample(samples, { at: later, messages: 0, bytes: 0 }).map(({ at }) => at)).toEqual([(graphSeconds + 5) * second, later]);
 });
 
-test("the graph is drawn from the right edge, scaled to the largest value, and starts at the right when few samples are there", () => {
-  const one = graphPoints([{ at: 1, messages: 1, bytes: 50 }], 100, 10);
-  expect(one).toBe(`${(100).toFixed(1)},0.0`);
+test("the graph ends now at the right edge, is scaled to the largest value, and each rate holds until the next", () => {
+  const samples = [
+    { at: 100 * second, messages: 1, bytes: 50 },
+    { at: 110 * second, messages: 1, bytes: 100 },
+  ];
+  // One unit for each second, so that what was 20 seconds ago is 20 from the right edge.
+  expect(graphPoints(samples, graphSeconds, 10, 120 * second)).toBe(`${graphSeconds - 20}.0,5.0 ${graphSeconds - 10}.0,5.0 ${graphSeconds - 10}.0,0.0 ${graphSeconds}.0,0.0`);
+});
 
-  const two = graphPoints(
-    [
-      { at: 1, messages: 1, bytes: 50 },
-      { at: 2, messages: 1, bytes: 100 },
-    ],
-    (graphSeconds - 1) * 10,
-    10,
-  );
-  expect(two.split(" ")).toEqual([`${((graphSeconds - 2) * 10).toFixed(1)},5.0`, `${((graphSeconds - 1) * 10).toFixed(1)},0.0`]);
+test("what was before the graph begins is not drawn, except as the rate that still holds", () => {
+  const samples = [
+    { at: 0, messages: 1, bytes: 1000 },
+    { at: 10 * second, messages: 0, bytes: 0 },
+  ];
+  expect(graphPoints(samples, graphSeconds, 10, 500 * second)).toBe(`0.0,10.0 ${graphSeconds}.0,10.0`);
 });
 
 test("an empty graph draws nothing", () => {
-  expect(graphPoints([], 100, 10)).toBe("");
+  expect(graphPoints([], 100, 10, second)).toBe("");
 });

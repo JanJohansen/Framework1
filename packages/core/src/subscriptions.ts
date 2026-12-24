@@ -21,8 +21,11 @@ export interface Subscriptions<Subscriber> {
   subscribersOf(address: string): Subscriber[];
   /** The outputs of the object that somebody subscribes to by their own address. */
   outputsOf(id: string): Set<string>;
-  /** Calls `deliver` once for each subscriber that wants some of the change, with that part of it. */
-  distribute(id: string, patch: unknown, deliver: (subscriber: Subscriber, data: unknown) => void): void;
+  /**
+   * Calls `deliver` once for each subscriber that wants some of the change, with that part of it. Those who follow the whole object get `patch`, and
+   * those who follow only parts of it get them from `patchForParts`.
+   */
+  distribute(id: string, patch: unknown, deliver: (subscriber: Subscriber, data: unknown) => void, patchForParts?: unknown): void;
   /** The same for an on-demand value, which only those get who subscribe to the output by its own address. */
   distributeOnDemand(id: string, output: string, value: unknown, deliver: (subscriber: Subscriber, data: unknown) => void): void;
 }
@@ -48,10 +51,11 @@ export function createSubscriptions<Subscriber>(): Subscriptions<Subscriber> {
     patch: unknown,
     isIncluded: (path: string[]) => boolean,
     deliver: (subscriber: Subscriber, data: unknown) => void,
+    patchForParts = patch,
   ) {
     for (const [subscriber, addresses] of objects.get(id) ?? []) {
       const paths = [...addresses.values()].filter(({ path, isAnswered }) => isAnswered && isIncluded(path)).map(({ path }) => path);
-      const wanted = pickPaths(patch, paths);
+      const wanted = pickPaths(paths.some((path) => path.length === 0) ? patch : patchForParts, paths);
       if (wanted !== undefined) deliver(subscriber, wanted);
     }
   }
@@ -93,8 +97,8 @@ export function createSubscriptions<Subscriber>(): Subscriptions<Subscriber> {
       }
       return outputs;
     },
-    distribute(id, patch, deliver) {
-      distributeTo(id, patch, () => true, deliver);
+    distribute(id, patch, deliver, patchForParts) {
+      distributeTo(id, patch, () => true, deliver, patchForParts);
     },
     distributeOnDemand(id, output, value, deliver) {
       distributeTo(id, { outputs: { [output]: value } }, (path) => outputIn(path) === output, deliver);

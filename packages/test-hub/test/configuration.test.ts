@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -261,4 +261,90 @@ test("the owner is told when the last of its configuration is gone, and also whe
   await expectError(administrator.patch("hue/pump", { config: { transition: 4 }, userTags: "wrong" as never }), "invalid");
   await settle(owner, administrator, owner);
   expect(told[4]).toEqual({ transition: 4 });
+});
+
+test("a field is secret as soon as one of its descriptions says so, whichever comes first", async () => {
+  const valve = defineType({ name: "hue.open-valve@1", config: { token: { valueType: "string@1" } } });
+  owner.announce("valve", { type: [valve], definition: { config: { token: { valueType: "string@1", secret: true } } } });
+  await settle(owner);
+  await administrator.patch("hue/valve", { config: { token: "abc" } });
+  expect(await administrator.get("hue/valve:config")).toEqual({ token: { set: true } });
+  expect((await administrator.describe("hue/valve")).config.token).toEqual({ valueType: "string@1", secret: true });
+});
+
+test("somebody who follows the configuration gets the default back when a value is taken away, also the last one", async () => {
+  owner.announce("pump", { type: [heatPump] });
+  await settle(owner);
+  const following = administrator.subscribe("hue/pump:config");
+  const one = administrator.subscribe("hue/pump:config.interval");
+  await Promise.all([following.ready, one.ready]);
+  expect(following.data).toEqual({ interval: 10 });
+  await administrator.patch("hue/pump", { config: { interval: 5, address: "10.0.0.5" } });
+  await settle(administrator);
+  expect(following.data).toEqual({ interval: 5, address: "10.0.0.5" });
+  await administrator.patch("hue/pump", { config: { interval: null } });
+  await settle(administrator);
+  expect([following.data, one.data]).toEqual([{ interval: 10, address: "10.0.0.5" }, 10]);
+  await administrator.patch("hue/pump", { config: { interval: 7, address: null } });
+  await administrator.patch("hue/pump", { config: { interval: null } });
+  await settle(administrator);
+  expect([following.data, one.data]).toEqual([{ interval: 10 }, 10]);
+});
+
+test("somebody who follows the configuration gets a default that is described later", async () => {
+  const following = administrator.subscribe("hue/lamp-3:config");
+  await following.ready;
+  await owner.patch("hue/lamp-3", { definition: { config: { transition: { valueType: "number@1", default: 1 } } } });
+  await settle(administrator);
+  expect(following.data).toEqual({ transition: 1 });
+});
+
+test("a value that does not fit any more is not given to the owner, and the errors say so until it is corrected", async () => {
+  await administrator.patch("hue/lamp-3", { config: { transition: "slow" } });
+  const told: unknown[] = [];
+  owner.announce("lamp-3", { type: [light], definition: { config: { transition: { valueType: "number@1", name: "Fade" } } }, onConfig: (config) => void told.push(config) });
+  await settle(owner, administrator, owner);
+  expect(told).toEqual([]);
+  expect((await administrator.get("hue/lamp-3:outputs.error.value")) as unknown).toEqual([expect.stringMatching(/^Configuration: Fade.*number/)]);
+  await administrator.patch("hue/lamp-3", { config: { transition: 2 } });
+  await settle(owner, administrator, owner);
+  expect(told).toEqual([{ transition: 2 }]);
+  expect(await administrator.get("hue/lamp-3:outputs.error.value")).toEqual([]);
+});
+
+test("a secret text is not in the errors, also when the owner repeats it there", async () => {
+  owner.announce("pump", {
+    type: [heatPump],
+    onConfig({ password }) {
+      if (password !== undefined) throw new Error(`the pump refused "${password}"`);
+    },
+  });
+  await administrator.patch("hue/pump", { config: { password: "abc" } });
+  await settle(owner, administrator, owner);
+  expect(await administrator.get("hue/pump:outputs.error.value")).toEqual(['Configuration: the pump refused "•••"']);
+});
+
+test("a secret text is in nothing that another client can read: no object, no history and no log", async () => {
+  const secretText = "a-secret-to-look-for";
+  const written: string[] = [];
+  const consoles = (["log", "info", "warn", "error", "debug"] as const).map((method) => spyOn(console, method).mockImplementation((...texts: unknown[]) => void written.push(texts.map(String).join(" "))));
+  try {
+    owner.announce("pump", { type: [heatPump], outputs: { power: { value: 5 } }, onConfig: () => {} });
+    await settle(owner);
+    const everything: unknown[] = [];
+    const following = device.subscribe("hue/pump");
+    following.onChange((data) => everything.push(structuredClone(data)));
+    await administrator.patch("hue/pump", { recording: { all: "log" }, config: { password: secretText } });
+    // Refused, and the refusal must not repeat it either.
+    everything.push(await device.patch("hue/pump", { config: { password: secretText } }).catch(String));
+    await settle(owner, administrator, device);
+    const all = device.subscribe({ online: [true, false] });
+    await all.ready;
+    for (const id of Object.keys(all.data)) everything.push(await device.get(id as "hue/pump"));
+    everything.push(await device.get("client/browser-1:outputs._requests").catch(String));
+    expect(everything.length).toBeGreaterThan(5);
+    expect(JSON.stringify([everything, written])).not.toContain(secretText);
+  } finally {
+    for (const spy of consoles) spy.mockRestore();
+  }
 });

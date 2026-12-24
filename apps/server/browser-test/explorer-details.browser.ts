@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { dimmableLight, light, type Client, type OwnedObject } from "@f1/sdk";
+import { dimmableLight, light, switchable, type Client, type OwnedObject } from "@f1/sdk";
 import type { Page } from "./browser.ts";
 import { startTestHome, type TestHome } from "./home.ts";
 
@@ -79,8 +79,12 @@ test("a long value is shortened, and can be opened", async () => {
 test("an object that does not exist is said so, and is filled in by itself when it appears", async () => {
   await page.goTo(`${home.address}#/explorer/test-administrator/ghost`);
   await page.waitFor(".object", "There is no object with the ID “test-administrator/ghost” right now");
-  other.announce("ghost", { type: [light], name: "Ghost lamp" });
+  const ghost = other.announce("ghost", { type: [switchable], name: "Ghost lamp", onInput: { on: () => {} } });
   await page.waitFor(".object h2", "Ghost lamp");
+  // With its controls, which come from its types.
+  await page.waitUntil("the switch of the lamp", `document.querySelector(".object #input-on") !== null`);
+  ghost.patch({ definition: { config: { transition: { valueType: "number@1", name: "Fade" } } } });
+  await page.waitFor('.object [aria-label="Configuration"]', "Fade");
 });
 
 test("the back button returns to the object before", async () => {

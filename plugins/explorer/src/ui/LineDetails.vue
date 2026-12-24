@@ -4,13 +4,9 @@
  * the user, and for asks the user asks the owner, so the sentence says which way it goes.
  */
 import type { ArchitectureLine } from "./architecture.ts";
+import { timeOfDay } from "./time.ts";
 
 const { line, ownerName, userName } = defineProps<{ line: ArchitectureLine; ownerName: string; userName: string }>();
-
-/** The time of day, such as 14:03:22, for when a part was last asked for. */
-function timeOf(time: number): string {
-  return new Date(time).toLocaleTimeString();
-}
 </script>
 
 <template>
@@ -20,7 +16,7 @@ function timeOf(time: number): string {
     <ul>
       <li v-for="part in line.parts" :key="`${part.objectId} ${part.port}`">
         <code>{{ part.objectId }}</code> <span class="port">{{ part.port }}</span>
-        <span v-if="part.lastUsedAt !== undefined" class="port"> · last asked at {{ timeOf(part.lastUsedAt) }}</span>
+        <span v-if="part.lastUsedAt !== undefined" class="port"> · last asked at {{ timeOfDay(part.lastUsedAt) }}</span>
       </li>
     </ul>
   </section>

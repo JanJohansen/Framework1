@@ -14,6 +14,6 @@
 - [x] For a missing object, the panel says that it does not exist right now, and is filled in by itself if it appears
 - [x] What is selected is in the web address, so a link opens it, and the back button works
 - [x] Nothing can be changed. Inputs and calls are shown without controls
-- [ ] It can be used with a keyboard and on a phone. The panel uses plain buttons and links, but no test covers the keyboard or the phone yet
+- [x] It can be used with a keyboard and on a phone
 
 **Notes:** `describe` is in `packages/sdk/src/describe.ts`, with tests in `packages/test-hub/test/describe.test.ts`. The panel logic is in `plugins/explorer/src/ui/object-details.ts` (tests in `plugins/explorer/test/`), the view in `ObjectDetails.vue`. The browser test is `apps/server/browser-test/explorer-details.browser.ts`. A second connection under the same name takes over the first one, so the temporary device in that test has its own name (`home.connectAdministrator(name)`). Not built yet: the call outputs and `config` of a type (`describe` gives outputs, inputs and calls only). Those belong to a later ticket if they are needed.

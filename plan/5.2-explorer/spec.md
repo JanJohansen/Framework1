@@ -172,7 +172,7 @@ One set of plain functions works this out from the objects and the three outputs
 - **A program uses an object** if it subscribes to it or a part of it. **It asks for something** if it has used one of its inputs or calls.
 - **A query counts as use of F1's own objects** and not of every object that it finds. The Explorer itself has a query for everything, and would otherwise use everything.
 - **A line is one owner and one user**, and its thickness follows from the number of objects.
-- **What is inside a program** is found by tags that hold the ID of another object with the same owner: an entity is inside its device. An object that leads nowhere stands alone. If this leads in a circle, each object in the circle stands alone.
+- **What is inside a program** is found by tags that hold the ID of another object with the same owner: an outlet with the tag `part-of` is inside its power strip. An object whose tags lead nowhere stands alone. If this leads in a circle, each object in the circle stands alone.
 - **The user's side of a line ends at the program**, since F1 knows only which client subscribes. That changes with links in step 6.
 
 ### Programs
@@ -284,9 +284,10 @@ The new rules are in the design documents since the approval: what F1 tells abou
 | 06 [Search from every view](tickets/06-search-from-every-view.md) | Done |
 | 07 [Who uses an object](tickets/07-who-uses-an-object.md) | Done |
 | 08 [Who asks for something](tickets/08-who-asks-for-something.md) | Done |
-| 09 [What is running](tickets/09-what-is-running.md) | Done, keyboard and phone to check |
+| 09 [What is running](tickets/09-what-is-running.md) | Done |
 | 10 [How busy each one is](tickets/10-how-busy-each-one-is.md) | Done |
-| 11 [Who uses whose objects](tickets/11-who-uses-whose-objects.md) | Done (phone check open) |
+| 11 [Who uses whose objects](tickets/11-who-uses-whose-objects.md) | Done |
 | 12 [Both directions](tickets/12-both-directions.md) | Done |
 | 13 [Inside a program](tickets/13-inside-a-program.md) | Done |
 | 14 [The path of an object](tickets/14-the-path-of-an-object.md) | Done (owner checks open) |
+| 15 [What the review found](tickets/15-what-the-review-found.md) | Done |

@@ -1,4 +1,4 @@
-import { titleOfTag, titleOfType, type ObjectRow } from "./objects.ts";
+import { titleOfTag, titleOfType, titleOfUserTag, type ObjectRow } from "./objects.ts";
 
 /**
  * The links of the selected object, worked out from the rows of all objects. A link is a type, an owner, or a tag value that is
@@ -35,11 +35,14 @@ export interface Fact {
 /**
  * What is known of an object without its ports: each tag, its types and its owner. `rows` are the objects that exist, by ID, so that only
  * links to objects that exist are made. A type is `type/<name>`, and an owner is the object of the owner, which is `plugin/<name>` for a
- * plugin or `client/<name>` for a client. A tag leads to each of its values that is an ID, and shows the name of that object.
+ * plugin or `client/<name>` for a client. A tag leads to each of its values that is an ID, and shows the name of that object. Of the tags of
+ * users there are only those that lead to an object, since all of them are shown where they can be changed.
  */
 export function factsOf(object: ObjectRow, rows: ReadonlyMap<string, Pick<ObjectRow, "name">>): Fact[] {
   const exists = (id: string) => id !== object.id && rows.has(id);
-  const facts = Object.entries(object.tags).map(([name, values]): Fact => ({ title: titleOfTag(name), values: unique(values).map((text) => (exists(text) ? { text: rows.get(text)!.name, id: text } : { text })) }));
+  const factOf = (title: string, values: string[]): Fact => ({ title, values: unique(values).map((text) => (exists(text) ? { text: rows.get(text)!.name, id: text } : { text })) });
+  const facts = Object.entries(object.tags).map(([name, values]) => factOf(titleOfTag(name), values));
+  for (const [name, values] of Object.entries(object.userTags)) if (values.some(exists)) facts.push(factOf(titleOfUserTag(name), values));
   facts.push({ title: "Type", values: object.types.map((name) => ({ text: titleOfType(name), hint: name, ...(exists(typePrefix + name) && { id: typePrefix + name }) })) });
   const owner = [...ownerPrefixes.map((prefix) => prefix + object.ownerId), object.ownerId].find(exists);
   facts.push({ title: "Owner", values: [owner === undefined ? { text: object.owner } : { text: object.owner, id: owner }] });
@@ -48,7 +51,7 @@ export function factsOf(object: ObjectRow, rows: ReadonlyMap<string, Pick<Object
 
 /**
  * The objects that lead to the object: for a type, the objects of that type, and for any object, those that it owns and those that
- * have its ID in a tag. Given in the order of the rows, which is by name.
+ * have its ID in a tag, also one that a user has given. Given in the order of the rows, which is by name.
  */
 export function linksTo(object: ObjectRow, rows: readonly ObjectRow[]): LinkGroup[] {
   const others = (match: (row: ObjectRow) => boolean) => rows.filter((row) => row.id !== object.id && match(row)).map(({ id }) => id);
@@ -59,7 +62,7 @@ export function linksTo(object: ObjectRow, rows: readonly ObjectRow[]): LinkGrou
   const ownerName = ownerNameOf(object.id);
   const owned = others((row) => row.ownerId === ownerName);
   if (owned.length > 0) groups.push({ title: "Objects it owns", ids: owned });
-  const tagged = others((row) => Object.values(row.tags).some((values) => values.includes(object.id)));
+  const tagged = others((row) => [...Object.values(row.tags), ...Object.values(row.userTags)].some((values) => values.includes(object.id)));
   if (tagged.length > 0) groups.push({ title: "Objects with it in a tag", ids: tagged });
   return groups;
 }

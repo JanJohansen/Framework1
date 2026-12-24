@@ -48,6 +48,8 @@ export interface FakeHomeAssistant {
   readonly calls: FakeCall[];
   /** The lamps still take commands, but from now on they change only when the test says so. */
   holdLamps(): void;
+  /** The next one that subscribes to the entities is told nothing about them. */
+  holdFirstStates(): void;
   add(entityId: string, entity: FakeEntity): void;
   change(entityId: string, change: FakeChange): void;
   remove(entityId: string): void;
@@ -85,6 +87,7 @@ export function startFakeHomeAssistant({ entities: given, registry = [], devices
   const received: string[] = [];
   const calls: FakeCall[] = [];
   let areLampsHeld = false;
+  let areFirstStatesHeld = false;
   let entities = { ...given };
   let isDown = false;
   let isFrozen = false;
@@ -180,6 +183,7 @@ export function startFakeHomeAssistant({ entities: given, registry = [], devices
         answer({ id, type: "result", success: true, result: results[type] });
         if (type === "subscribe_events") socket.data.eventSubscriptions.set(event_type, id);
         if (type !== "subscribe_entities") return;
+        if (areFirstStatesHeld) return void (areFirstStatesHeld = false);
         socket.data.subscription = id;
         const added = Object.entries(entities).map(([entityId, entity]) => [entityId, compressed(entity)]);
         answer({ id, type: "event", event: { a: Object.fromEntries(added) } });
@@ -194,6 +198,9 @@ export function startFakeHomeAssistant({ entities: given, registry = [], devices
     calls,
     holdLamps() {
       areLampsHeld = true;
+    },
+    holdFirstStates() {
+      areFirstStatesHeld = true;
     },
     add(entityId, entity) {
       entities[entityId] = entity;

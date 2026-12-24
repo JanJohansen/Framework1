@@ -172,11 +172,18 @@ export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb 
       patch = { ...patch, outputs: split.stored };
     }
     const data = changedParts(current, patch) as ObjectChange["data"];
+    const readsConfig = isRecord(data) && ["config", "type", "definition"].some((part) => Object.hasOwn(data, part));
+    const configBefore = readsConfig ? withDefaults(id) : undefined;
     if (data !== undefined) replace(id, current, data === null ? undefined : (applyPatch(current, data) as LiveObject));
     const othersToAsk = data === undefined ? [] : recorder.changed(id, current, data);
 
     const change: ObjectChange = { id };
     if (data !== undefined) change.data = data;
+    if (readsConfig) {
+      const { config: _, ...others } = data as PlainRecord;
+      const config = changedParts(configBefore, replacingPatch(configBefore, withDefaults(id)));
+      change.dataWithDefaults = { ...others, ...(config !== undefined && { config }) };
+    }
     if (Object.keys(onDemand).length > 0) change.onDemand = onDemand;
     const changes = change.data === undefined && change.onDemand === undefined ? [] : [change];
     changes.push(...othersToAsk.map((other) => ({ id: other, recordingChanged: true as const })));
@@ -420,7 +427,7 @@ function emptyObject(id: string, owner: string): PlainRecord {
 }
 
 /** What F1 says about a plugin, which the plugin cannot change. */
-const outputsOfF1 = ["ui", "disabled"];
+const outputsOfF1 = ["ui", "server", "disabled"];
 
 /** A plugin knows best what is wrong with it. Everything else about its object is decided by F1. */
 function requireOnlyOutputs(id: string, data: unknown): void {

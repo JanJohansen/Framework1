@@ -24,7 +24,8 @@ const registryEvents = ["entity_registry_updated", "device_registry_updated", "a
 
 /**
  * Tells the listener everything about the home, and then every change for as long as the connection lasts.
- * Finished when all entities have been told about for the first time.
+ * Finished when all entities have been told about for the first time. If the connection is lost
+ * before that, it may never finish.
  */
 export async function followHome(connection: HomeAssistantConnection, { rereadAfter, ...listener }: FollowOptions): Promise<void> {
   const states = createEntityStates();

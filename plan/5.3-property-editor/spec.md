@@ -85,7 +85,7 @@ These are the answers of the project owner, and the rules that follow from them.
 | Ticket | Status |
 | --- | --- |
 | 1 [Configuration in the Core DB](tickets/01-configuration-in-the-core-db.md) | Done |
-| 2 [Secret configuration](tickets/02-secret-configuration.md) | Done (logs and history not yet checked) |
+| 2 [Secret configuration](tickets/02-secret-configuration.md) | Done |
 | 3 [User tags](tickets/03-user-tags.md) | Done in the Core DB and hub (Explorer part in 6) |
 | 4 [Simple checks from the type](tickets/04-simple-checks-from-the-type.md) | Done (required text not built) |
 | 5 [The property editor](tickets/05-the-property-editor.md) | Done |
@@ -94,3 +94,4 @@ These are the answers of the project owner, and the rules that follow from them.
 | 8 [Debug ports, read only](tickets/08-debug-ports-read-only.md) | Done |
 | 9 [The whole step in the browser](tickets/09-the-whole-step-in-the-browser.md) | Done, and the owner has not tried it on a phone |
 | 10 [Types describe configuration](tickets/10-types-describe-configuration.md) | Done |
+| 11 [What the review found](tickets/11-what-the-review-found.md) | Done |

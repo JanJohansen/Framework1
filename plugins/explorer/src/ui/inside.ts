@@ -1,7 +1,7 @@
 /**
- * What is inside a program in Architecture. An object is inside another when a tag of the other holds its ID and both have the same
- * owner, such as an entity inside its device. An object that holds nothing stands alone, and so does each object of a circle of
- * objects that hold each other. Plain functions, so that the rules are tested without the page.
+ * What is inside a program in Architecture. An object is inside another when a tag of it holds the ID of the other and both have the same
+ * owner, such as an outlet that has the tag `part-of` with the ID of its power strip. An object whose tags name no such object stands alone, and so
+ * does each object of a circle of objects that name each other. Plain functions, so that the rules are tested without the page.
  */
 
 /** What the rules need of an object: its ID, its owner, and its tags, where a tag holds a list of IDs. */
@@ -24,17 +24,16 @@ export interface InsideOfProgram {
 }
 
 /**
- * The object that holds each object, by object ID: the first object of the same owner that has its ID in a tag, in ID order. An
- * object in a circle of holders has no holder, so that each object of the circle stands alone.
+ * The object that holds each object, by object ID: the first one in its tags that has the same owner. An object in a circle of holders has no
+ * holder, so that each object of the circle stands alone.
  */
 export function holdersOf(objects: readonly ObjectFacts[]): Map<string, string> {
   const sorted = [...objects].sort((first, second) => (first.id < second.id ? -1 : first.id > second.id ? 1 : 0));
+  const ownerOf = new Map(objects.map(({ id, ownerId }) => [id, ownerId]));
   const holderOf = new Map<string, string>();
-  for (const child of sorted) {
-    const holder = sorted.find(
-      (other) => other.id !== child.id && other.ownerId === child.ownerId && Object.values(other.tags).some((values) => values.includes(child.id)),
-    );
-    if (holder !== undefined) holderOf.set(child.id, holder.id);
+  for (const { id, ownerId, tags } of sorted) {
+    const holder = Object.values(tags).flat().find((other) => other !== id && ownerOf.get(other) === ownerId);
+    if (holder !== undefined) holderOf.set(id, holder);
   }
   for (const { id } of sorted) {
     const chain = [id];
@@ -51,7 +50,7 @@ export function holdersOf(objects: readonly ObjectFacts[]): Map<string, string> 
 
 /**
  * What is inside a program, whose objects are those of `ownerName`. The items are the objects that somebody uses now, with the
- * objects that hold them, so that a device that is not used is still shown above the entity that is. Items are in order from the
+ * objects that hold them, so that a strip that is not used is still shown above the outlet that is. Items are in order from the
  * top, each object followed by what is inside it.
  */
 export function insideOf(ownerName: string, objects: readonly ObjectFacts[], usedIds: ReadonlySet<string>): InsideOfProgram {

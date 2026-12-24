@@ -58,3 +58,4 @@ The Explorer lists every entity of a Home Assistant installation as an object. M
 | 4 [Attributes of each entity](tickets/04-attributes-on-the-device.md) | Done, and then removed: attributes are not shown |
 | 5 [Remove the lamp overview and the Lamps plugin](tickets/05-remove-the-lamps-plugin.md) | Done |
 | 6 [Find a device and switch its light in the Explorer](tickets/06-find-and-switch-in-the-explorer.md) | Done |
+| 7 [What the review found](tickets/07-what-the-review-found.md) | Done |

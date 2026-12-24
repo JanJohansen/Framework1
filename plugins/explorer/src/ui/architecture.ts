@@ -1,5 +1,6 @@
+import { isAsked, objectIdIn, partIn } from "./address-texts.ts";
 import { insideOf, type InsideOfProgram, type ObjectFacts } from "./inside.ts";
-import type { Program, ProgramType } from "./programs.ts";
+import { nameOf, type Program } from "./programs.ts";
 
 const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
@@ -25,7 +26,6 @@ export interface ArchitectureNode {
   /** The ID of the client object, such as `client/kitchen`, or `f1` for F1 itself. */
   readonly id: string;
   readonly name: string;
-  readonly type?: ProgramType;
   readonly isMissing: boolean;
   readonly ownedCount: number;
   readonly column: Column;
@@ -61,16 +61,37 @@ export interface ArchitectureLine {
 /** How long after an ask its green line stays lit, in milliseconds. */
 export const litWindowMs = 3000;
 
-/** Whether an ask line has been used so recently that it is lit, which shows that something has just been asked for. */
-export function isLitNow(line: ArchitectureLine, now: number): boolean {
-  return line.lastAskedAt !== undefined && now - line.lastAskedAt < litWindowMs;
+/**
+ * Which green lines are lit, which shows that something has just been asked for. A line is lit from when the page sees that it has been used again, since the
+ * clock of F1, which says when that was, can be another one than that of the browser. Give `update` the lines each time they change.
+ */
+export interface LitLines {
+  update(lines: readonly ArchitectureLine[], now: number): void;
+  isLit(lineId: string, now: number): boolean;
+}
+
+export function createLitLines(): LitLines {
+  const lastAsked = new Map<string, number>();
+  const litFrom = new Map<string, number>();
+  return {
+    update(lines, now) {
+      for (const { id, lastAskedAt } of lines) {
+        if (lastAskedAt === undefined) continue;
+        const before = lastAsked.get(id);
+        lastAsked.set(id, lastAskedAt);
+        // Nothing but the clocks can tell whether a line that is seen for the first time has just been used.
+        const isJustUsed = before === undefined ? Math.abs(now - lastAskedAt) < litWindowMs : lastAskedAt > before;
+        if (isJustUsed) litFrom.set(id, now);
+      }
+    },
+    isLit: (id, now) => now - (litFrom.get(id) ?? -Infinity) < litWindowMs,
+  };
 }
 
 /** What is known of a program before its column is worked out, and the name of the owner its objects belong to. */
 interface NodeFacts {
   readonly id: string;
   readonly name: string;
-  readonly type?: ProgramType;
   readonly isMissing: boolean;
   readonly ownedCount: number;
   readonly ownerName: string;
@@ -87,35 +108,6 @@ export interface ArchitectureResult {
 /** The ID of the program that owns the objects of a name: `client/<name>`, or F1 itself. */
 export function nodeIdOfOwner(ownerName: string): string {
   return ownerName === frameworkOwnerId ? frameworkOwnerId : `client/${ownerName}`;
-}
-
-/** The name that a program owns objects under, which is the part of its ID after `client/`. */
-function ownerNameOf(program: Program): string {
-  return program.id.startsWith("client/") ? program.id.slice("client/".length) : program.id;
-}
-
-/** The ID of the object that an address names, which is the part before the colon. */
-function objectIdOf(address: string): string {
-  const colon = address.indexOf(":");
-  return colon < 0 ? address : address.slice(0, colon);
-}
-
-/** The port of an address, in words: `everything`, `output on`, `all outputs` or `input on` or `call blink`. */
-function portOf(address: string): string {
-  const colon = address.indexOf(":");
-  if (colon < 0) return "everything";
-  const [type, name] = address.slice(colon + 1).split(".");
-  const singular: Record<string, string> = { outputs: "output", inputs: "input", calls: "call" };
-  if (type === undefined || singular[type] === undefined) return address.slice(colon + 1);
-  return name === undefined ? `all ${type}` : `${singular[type]} ${name}`;
-}
-
-/** Whether an address of a request is an input or a call, which are what a program can ask for. */
-function isAsk(address: string): boolean {
-  const colon = address.indexOf(":");
-  if (colon < 0) return false;
-  const [type, name] = address.slice(colon + 1).split(".");
-  return name !== undefined && (type === "inputs" || type === "calls");
 }
 
 /**
@@ -139,8 +131,8 @@ export function architectureOf(
   const add = (type: LineType, ownerId: string, userId: string, address: string, ts?: number) => {
     const key = `${type}:${ownerId}>${userId}`;
     const group = groups.get(key) ?? { type, ownerId, userId, parts: new Map<string, LinePart>() };
-    const objectId = objectIdOf(address);
-    const port = portOf(address);
+    const objectId = objectIdIn(address);
+    const port = partIn(address);
     const partKey = `${objectId} ${port}`;
     const earlier = group.parts.get(partKey)?.lastUsedAt;
     const latest = ts === undefined ? earlier : Math.max(ts, earlier ?? ts);
@@ -149,15 +141,15 @@ export function architectureOf(
   };
 
   for (const program of programs) {
-    const ownName = ownerNameOf(program);
+    const ownName = nameOf(program.id);
     for (const address of program.subscriptions) {
-      const ownerId = nodeIdOfOwner(ownerOf(objectIdOf(address)));
+      const ownerId = nodeIdOfOwner(ownerOf(objectIdIn(address)));
       if (ownerId === nodeIdOfOwner(ownName) || !shownIds.has(ownerId)) continue;
       add("values", ownerId, program.id, address);
     }
     for (const { address, ts } of program.requests) {
-      if (!isAsk(address)) continue;
-      const ownerId = nodeIdOfOwner(ownerOf(objectIdOf(address)));
+      if (!isAsked(address)) continue;
+      const ownerId = nodeIdOfOwner(ownerOf(objectIdIn(address)));
       if (ownerId === nodeIdOfOwner(ownName) || !shownIds.has(ownerId)) continue;
       add("asks", ownerId, program.id, address, ts);
     }
@@ -197,7 +189,6 @@ export function architectureOf(
     return {
       id: facts.id,
       name: facts.name,
-      type: facts.type,
       isMissing: facts.isMissing,
       ownedCount: facts.ownedCount,
       column,
@@ -209,12 +200,11 @@ export function architectureOf(
     ...programs.map((program) => ({
       id: program.id,
       name: program.name,
-      type: program.type,
       isMissing: program.isMissing,
       ownedCount: program.ownedCount,
-      ownerName: ownerNameOf(program),
+      ownerName: nameOf(program.id),
     })),
-    ...(showsF1 ? [{ id: frameworkOwnerId, name: "F1 itself", type: undefined, isMissing: false, ownedCount: f1OwnedCount, ownerName: frameworkOwnerId }] : []),
+    ...(showsF1 ? [{ id: frameworkOwnerId, name: "F1 itself", isMissing: false, ownedCount: f1OwnedCount, ownerName: frameworkOwnerId }] : []),
   ];
   const all = facts.map(nodeOf).sort((first, second) => compare(first.name, second.name));
   return {
@@ -368,6 +358,16 @@ export function layoutArchitecture(nodes: readonly ArchitectureNode[], lines: re
 /** The lines that carry an object, whether values or requests for it, in the order of the lines. */
 export function linesOfObject(lines: readonly ArchitectureLine[], objectId: string): ArchitectureLine[] {
   return lines.filter((line) => line.objectIds.includes(objectId));
+}
+
+/**
+ * The programs that use an object: they subscribe to something of it, or have set an input or run a call. It is known also when the owner is not in the
+ * drawing. The owner itself does not count.
+ */
+export function usersOfObject(programs: readonly Program[], objectId: string): Program[] {
+  const isAbout = (address: string) => objectIdIn(address) === objectId;
+  const isOwner = ({ id }: Program) => objectId.startsWith(`${nameOf(id)}/`);
+  return programs.filter((program) => !isOwner(program) && (program.subscriptions.some(isAbout) || program.requests.some(({ address }) => isAsked(address) && isAbout(address))));
 }
 
 /** The ports of one object that a line carries, in words and sorted, such as `output on`. */

@@ -20,7 +20,7 @@ test("each field becomes a row with the control that fits its value type, sorted
     ["transition", "number"],
   ]);
   const transition = rows.find((row) => row.name === "transition");
-  expect(transition).toMatchObject({ unit: "s", description: "Seconds to fade", defaultValue: 1 });
+  expect(transition).toMatchObject({ unit: "s", description: "Seconds to fade" });
 });
 
 test("a row shows the value that is set, and the default when nothing is set", () => {
@@ -71,4 +71,9 @@ test("a value that does not fit its type holds back the whole save, and names th
   expect(result.changes).toEqual({});
   expect(Object.keys(result.problems)).toEqual(["transition"]);
   expect(result.problems.transition).toContain("99");
+});
+
+test("taking away what was set is sent as nothing, also for a secret, and is never checked", () => {
+  const rows = configRowsOf({ transition: { valueType: "number@1", default: 1 }, token: { valueType: "string@1", secret: true } }, { transition: 2, token: { set: true } });
+  expect(changesOf(rows, { transition: null, token: null })).toEqual({ changes: { transition: null, token: null }, problems: {} });
 });

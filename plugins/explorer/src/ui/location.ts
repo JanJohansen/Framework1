@@ -3,7 +3,8 @@
  * is read here. A plain object ID opens Objects, so that an address from before the parts still works. Otherwise the text begins
  * with the part, such as `programs`, and an optional selection after a colon, such as `programs:client/kitchen`.
  * `owned:<name>` opens Objects with the objects that the owner has. Architecture works like Programs, and a line is selected by its ID,
- * such as `values:client/hue>client/kitchen`. Object IDs have no colon, so the two never collide.
+ * such as `values:client/hue>client/kitchen`, F1 itself as `f1`, and an object inside a program as `item:` and its ID. Object IDs have no colon, so they
+ * never collide.
  *
  * The history of an output of the selected object comes last, such as `hue/lamp-3:history:on:day`. When it does not end now, the time when it
  * ends comes after it.
@@ -15,7 +16,7 @@ export type Part = "objects" | "programs" | "architecture";
 
 export interface Location {
   readonly part: Part;
-  /** What is selected: an object in Objects, and a program in Programs. Missing when nothing is. */
+  /** What is selected: an object in Objects, a program in Programs, and what `objectIn` reads in Architecture. Missing when nothing is. */
   readonly selection?: string;
   /** The name of an owner, when Objects shows what it owns. */
   readonly ownedBy?: string;
@@ -25,6 +26,8 @@ export interface Location {
 
 const ownedPrefix = "owned:";
 const historyMark = ":history:";
+const itemPrefix = "item:";
+const programPrefix = "client/";
 
 /** The location that a text of the web address stands for. `undefined` or an empty text is Objects with nothing selected. */
 export function locationOf(path: string | undefined): Location {
@@ -39,7 +42,29 @@ export function locationOf(path: string | undefined): Location {
   if (path === "architecture") return { part: "architecture" };
   if (path.startsWith("architecture:")) return { part: "architecture", selection: path.slice("architecture:".length) || undefined };
   if (path.startsWith("programs:")) return { part: "programs", selection: path.slice("programs:".length) || undefined };
-  return { part: "objects", selection: path };
+  // Somebody can have written anything by hand, and only the ID of an object can be looked up.
+  return /^[^:/]+\/[^:]+$/.test(path) ? { part: "objects", selection: path } : { part: "objects" };
+}
+
+/** The object that is selected inside a program in Architecture, or `undefined` when something else is, or nothing. */
+export function itemIn({ part, selection }: Location): string | undefined {
+  return part === "architecture" && selection?.startsWith(itemPrefix) ? selection.slice(itemPrefix.length) : undefined;
+}
+
+/** What Architecture selects for an object inside a program. */
+export function itemOf(objectId: string): string {
+  return itemPrefix + objectId;
+}
+
+/**
+ * The same location in another part, so that what is selected stays selected. A program is also an object, whose ID is the same. A line and F1 itself are
+ * only in Architecture, so nothing is selected in the others.
+ */
+export function inPart(location: Location, part: Part): Location {
+  const isOnlyThere = location.part === "architecture" && !location.selection?.startsWith(programPrefix);
+  const id = isOnlyThere ? itemIn(location) : location.selection;
+  if (id === undefined) return { part };
+  return { part, selection: part === "architecture" && !id.startsWith(programPrefix) ? itemOf(id) : id };
 }
 
 /** A day is shown unless the address says something that makes sense. */

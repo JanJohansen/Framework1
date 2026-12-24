@@ -72,6 +72,11 @@ export interface ObjectChange {
   id: string;
   /** A patch, or `null` when the object is gone. Missing when nothing that is stored has changed. */
   data?: Record<string, unknown> | null;
+  /**
+   * The same patch for those who read or follow the configuration by its own address, who also see the defaults of the fields that nobody has
+   * set. Missing when it is the same.
+   */
+  dataWithDefaults?: Record<string, unknown>;
   /** New values of on-demand states, by the name of the output. The Core DB does not store them. */
   onDemand?: Record<string, unknown>;
   /** Whether it has changed which events and on-demand states of the object are recorded, and so have to be asked for all the time. */

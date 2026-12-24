@@ -143,3 +143,23 @@ test("a description is shown when its name has the focus, so that it does not ne
   await page.evaluate(`[...document.querySelectorAll(".object .name")].find((name) => name.textContent === "Level").focus()`);
   expect(await isShown()).toEqual(["How much light it gives"]);
 });
+
+test("a text shows what somebody else has set, unless the user is typing in it", async () => {
+  owner.announce("sign", { type: [switchable], name: "Sign", definition: { inputs: { text: { portType: "state", valueType: "string@1" } } }, onInput: { on: () => {}, text: () => {} } } as never);
+  const other = await home.connectAdministrator("another-administrator");
+  await page.click(".objects button", "Sign");
+  await page.waitFor(".object h2", "Sign");
+  const type = (text: string) => page.evaluate(`(() => { const box = document.querySelector("#input-text"); box.value = ${JSON.stringify(text)}; box.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+  const shows = (text: string) => page.waitUntil(`the box shows ${text}`, `document.querySelector("#input-text")?.value === ${JSON.stringify(text)}`);
+  await shows("");
+  await type("hello");
+  await page.click(".object button", "Set");
+  while ((await owner.get("test-administrator/sign:inputs.text.value").catch(() => undefined)) !== "hello") await Bun.sleep(5);
+  await page.waitUntil("it is sent", `document.querySelector("#input-text").value === "hello"`);
+  await other.patch("test-administrator/sign", { inputs: { text: { value: "bye" } } });
+  await shows("bye");
+  await type("half of a");
+  await other.patch("test-administrator/sign", { inputs: { text: { value: "third" } } });
+  await Bun.sleep(100);
+  await shows("half of a");
+});

@@ -52,12 +52,11 @@ const shownLength = 120;
 /** How many events of a followed event are kept, the latest first. */
 export const latestEventCount = 100;
 
-/** One event that the page has followed, with when it happened and who sent it. */
+/** One event that the page has followed, with when it happened. */
 export interface FollowedEvent {
   readonly data: unknown;
   /** Milliseconds since 1970 in UTC. */
   readonly ts: number;
-  readonly from: string;
 }
 
 /**
@@ -75,7 +74,7 @@ export interface FollowedPort {
 const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
 /**
- * The outputs, inputs and calls, each once and sorted by name. What is described but not there is listed too, and so is what
+ * The outputs, inputs and calls, each once and in the order that they are described in. What is described but not there is listed too, and so is what
  * the object has without any description. A value comes from the object, and its unit from the value type that is described.
  */
 export function portsOf(described: Described | undefined, object: Live | undefined): Ports {

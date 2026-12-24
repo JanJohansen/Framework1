@@ -77,7 +77,7 @@ test("a user tag is value-checked like an owner's tag: a list of texts for each 
   await expectError(administrator.patch("hue/lamp-3", { userTags: { room: "upstairs" as unknown as string[] } }), "invalid");
 });
 
-test("a query finds an object by its user tag, and the owner's tags are not used for that", async () => {
+test("a query for a tag finds those of the owner and of the user, and one for a user tag only the latter", async () => {
   await administrator.patch("hue/lamp-3", { userTags: { room: ["upstairs"] } });
   await settle();
   const byUserTag = administrator.subscribe({ userTags: { room: "upstairs" } });
@@ -88,8 +88,19 @@ test("a query finds an object by its user tag, and the owner's tags are not used
   const byOwnerTag = administrator.subscribe({ tags: { room: "upstairs" } });
   await byOwnerTag.ready;
   await settle();
-  expect(Object.keys(byOwnerTag.data)).toEqual([]);
+  expect(Object.keys(byOwnerTag.data)).toEqual(["hue/lamp-3"]);
   byOwnerTag.cancel();
+  const byUserTagOfOwner = administrator.subscribe({ userTags: { room: "kitchen" } });
+  await byUserTagOfOwner.ready;
+  expect(Object.keys(byUserTagOfOwner.data)).toEqual([]);
+  byUserTagOfOwner.cancel();
+  // It still has the tag of the owner when the one of the user is gone.
+  await administrator.patch("hue/lamp-3", { userTags: { room: ["kitchen"] } });
+  await administrator.patch("hue/lamp-3", { userTags: { room: null } });
+  const both = administrator.subscribe({ tags: { room: "kitchen" } });
+  await both.ready;
+  expect(Object.keys(both.data)).toEqual(["hue/lamp-3"]);
+  both.cancel();
 });
 
 test("the user tags survive a restart of F1, also for an object that is not saved", async () => {
@@ -110,4 +121,10 @@ test("the configuration is kept when the owner announces again", async () => {
   owner.announce("lamp-3", { type: [light], name: "Hall lamp" });
   await settle();
   expect(await administrator.get("hue/lamp-3:config")).toEqual({ transition: 2 });
+});
+
+test("a tag can have a name that every object of JavaScript knows, but not the one that cannot be a name", async () => {
+  await administrator.patch("hue/lamp-3", { userTags: { constructor: ["Philips"] } });
+  expect(await administrator.get("hue/lamp-3:userTags")).toEqual({ constructor: ["Philips"] } as never);
+  await expectError(administrator.patch("hue/lamp-3", { userTags: JSON.parse('{"__proto__":["a"]}') }), "invalid");
 });

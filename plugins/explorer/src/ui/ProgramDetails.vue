@@ -3,13 +3,11 @@
  * The selected program in Programs, in the right panel: what it is, whether it is running, what it subscribes to and what it has asked
  * for, with the time of the last time. A button shows the objects that it owns in Objects. Nothing here can be changed.
  */
-import type { Program } from "./programs.ts";
+import { nameOf, stateTextOf, type Program } from "./programs.ts";
+import { timeOfDay } from "./time.ts";
 
 const { program } = defineProps<{ program: Program }>();
 const emit = defineEmits<{ owned: [name: string] }>();
-
-/** The time of day, for a request. */
-const timeOf = (ts: number) => new Date(ts).toLocaleTimeString();
 </script>
 
 <template>
@@ -21,13 +19,13 @@ const timeOf = (ts: number) => new Date(ts).toLocaleTimeString();
     <p>
       <span class="label">Type</span> {{ program.type }}
       <span class="label">Status</span>
-      {{ program.isMissing ? "should be running, but is not" : program.isDisabled ? "disabled" : program.isConnected ? "connected" : "not connected" }}
+      {{ stateTextOf(program) }}
     </p>
     <section v-for="error in program.errors" :key="error" aria-label="Errors" class="errors">
       <p>{{ error }}</p>
     </section>
     <p>
-      <button type="button" class="quiet" @click="emit('owned', program.id.slice('client/'.length))">
+      <button type="button" class="quiet" @click="emit('owned', nameOf(program.id))">
         Show the {{ program.ownedCount }} objects it owns in Objects
       </button>
     </p>
@@ -43,7 +41,7 @@ const timeOf = (ts: number) => new Date(ts).toLocaleTimeString();
       <p v-if="program.requests.length === 0" class="none">Nothing yet</p>
       <ul v-else>
         <li v-for="request in program.requests" :key="request.address">
-          <code>{{ request.address }}</code> <span class="none">{{ timeOf(request.ts) }}</span>
+          <code>{{ request.address }}</code> <span class="none">{{ timeOfDay(request.ts) }}</span>
         </li>
       </ul>
     </section>

@@ -3,6 +3,8 @@ import { standardTypeOf, type AnyValueType } from "@f1/sdk";
 
 /** With more steps than this, a slider is too coarse to hit the value that one wants, such as a number of seconds up to a whole day. */
 const mostSliderSteps = 5000;
+/** With fewer steps than this, a slider can hardly be set to anything between its ends. */
+const fewestSliderSteps = 20;
 
 /** What the type of a number says about it. */
 export interface NumberOptions {
@@ -22,10 +24,20 @@ export function numberOptionsOf(valueType: AnyValueType): NumberOptions {
   };
 }
 
-/** The lowest and highest value of a number that a slider fits. `undefined` when the type does not give both, or when there are too many between them. */
-export function sliderBoundsOf({ min, max, step = 1 }: NumberOptions): { min: number; max: number } | undefined {
+/**
+ * The limits and the step of a number that a slider fits. `undefined` when the type does not give both limits, or when there are too many steps between them.
+ * Without a step in the type, it is 1, or as fine as is needed to reach the limits and to have at least some steps between them.
+ */
+export function sliderOf({ min, max, step }: NumberOptions): { min: number; max: number; step: number } | undefined {
   if (min === undefined || max === undefined) return undefined;
-  return (max - min) / step <= mostSliderSteps ? { min, max } : undefined;
+  const usual = [1, 0.1, 0.01].find((fine) => (max - min) / fine >= fewestSliderSteps && [min, max].every((limit) => isMultiple(limit, fine))) ?? 0.001;
+  const chosen = step ?? usual;
+  return (max - min) / chosen <= mostSliderSteps ? { min, max, step: chosen } : undefined;
+}
+
+/** Whether a number is a whole number of steps, as far as numbers in a computer are exact. */
+function isMultiple(value: number, step: number): boolean {
+  return Math.abs(value / step - Math.round(value / step)) < 1e-6;
 }
 
 /** The values that a choice accepts, in the order the type gives them. */

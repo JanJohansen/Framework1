@@ -19,6 +19,11 @@ export function exactly(time: number): string {
   return new Date(time).toLocaleString();
 }
 
+/** The time of day, such as 14:03:22, for something that has just happened. */
+export function timeOfDay(time: number): string {
+  return new Date(time).toLocaleTimeString();
+}
+
 const withoutYear = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const withYear = new Intl.DateTimeFormat(undefined, { year: "numeric", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
@@ -29,10 +34,10 @@ export function periodText(from: number, to: number, now = Date.now()): string {
   return format.formatRange(from, Math.max(from, to));
 }
 
-/** The time now, which goes on by itself while the component is there. Often enough for a text that changes once a minute. Call it in `setup`. */
-export function useNow(): Readonly<Ref<number>> {
+/** The time now, which goes on by itself while the component is there. The usual is often enough for a text that changes once a minute. Call it in `setup`. */
+export function useNow(everyMs = 10_000): Readonly<Ref<number>> {
   const now = ref(Date.now());
-  const timer = setInterval(() => (now.value = Date.now()), 10_000);
+  const timer = setInterval(() => (now.value = Date.now()), everyMs);
   onScopeDispose(() => clearInterval(timer));
   return now;
 }

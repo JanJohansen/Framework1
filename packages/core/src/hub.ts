@@ -143,7 +143,11 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
         _subscriptions: (id) => addressesOfClient(clientNameOf(id)),
         _requests: (id) => requestLog.of(clientNameOf(id)),
         // Nothing for a client that is not connected, and the first rate only a second after somebody starts to follow it.
-        _traffic: (id) => (isConnected(clientNameOf(id)) ? (traffic.perSecond(clientNameOf(id)) ?? null) : null),
+        _traffic(id) {
+          // Asked for also while the client is away, so that its first rate when it is back is not about all of that time.
+          const rate = traffic.perSecond(clientNameOf(id));
+          return isConnected(clientNameOf(id)) ? (rate ?? null) : null;
+        },
       },
     },
     publish: (id, output, value) => subscriptions.distributeOnDemand(id, output, value, sendPatch(id)),
@@ -524,7 +528,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
   async function applied(id: string, changes: ObjectChange[]) {
     for (const change of changes) {
       if (change.data === null) ownerRequests.removed(change.id);
-      if (change.data !== undefined) subscriptions.distribute(change.id, change.data, sendPatch(change.id));
+      if (change.data !== undefined) subscriptions.distribute(change.id, change.data, sendPatch(change.id), change.dataWithDefaults);
     }
     // An output may have become on demand, and its value is held only once the owner has been asked.
     await reviewOwnerRequests(id);

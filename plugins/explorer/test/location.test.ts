@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { locationOf, pathOf } from "../src/ui/location.ts";
+import { inPart, locationOf, pathOf } from "../src/ui/location.ts";
+import type { Part } from "../src/ui/location.ts";
 
 test("a plain object ID opens Objects with that object selected, as the address did before the parts", () => {
   expect(locationOf("test-administrator/meter")).toEqual({ part: "objects", selection: "test-administrator/meter" });
@@ -37,4 +38,24 @@ test("the history of an output is in the address too, with its range, and with i
   expect(locationOf(`${selection}:history:on:century:soon`)).toEqual({ part: "objects", selection, history: { port: "on", range: "day" } });
   expect(locationOf(`${selection}:history:`)).toEqual({ part: "objects", selection });
   for (const path of [`${selection}:history:on:day`, `architecture:item:${selection}:history:on:year:1766570000000`]) expect(pathOf(locationOf(path))).toBe(path);
+});
+
+test("what is selected stays selected when the part is changed, through every part", () => {
+  const to = (path: string, ...parts: Part[]) => pathOf(parts.reduce(inPart, locationOf(path)));
+  expect(to("hue/lamp", "architecture")).toBe("architecture:item:hue/lamp");
+  expect(to("hue/lamp", "programs", "architecture")).toBe("architecture:item:hue/lamp");
+  expect(to("architecture:item:hue/lamp", "programs", "objects")).toBe("hue/lamp");
+  expect(to("client/kitchen", "programs", "architecture")).toBe("architecture:client/kitchen");
+  expect(to("programs:client/kitchen", "architecture", "objects")).toBe("client/kitchen");
+});
+
+test("a line and F1 itself are only in Architecture, so nothing is selected in the other parts", () => {
+  for (const path of ["architecture:values:client/hue>client/kitchen", "architecture:f1"]) {
+    expect(pathOf(inPart(locationOf(path), "objects"))).toBeUndefined();
+    expect(pathOf(inPart(locationOf(path), "programs"))).toBe("programs");
+  }
+});
+
+test("what cannot be the ID of an object is not selected in Objects", () => {
+  for (const path of ["foo", "/foo", "foo/", "a:b/c"]) expect(locationOf(path)).toEqual({ part: "objects" });
 });

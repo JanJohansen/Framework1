@@ -4,7 +4,7 @@ import type { LiveObject } from "./objects.ts";
 /**
  * The configuration fields that the types of an object and its own definition describe together, in the same way as its ports.
  * The Core DB checks values against them, and the Explorer shows them as controls. Where two describe a field differently, the first
- * counts, and `onConflict` is told.
+ * counts, and `onConflict` is told. A field is secret when any of them says so, since the others would otherwise make it public.
  */
 export function describedConfig(
   { type, definition }: Pick<LiveObject, "type" | "definition">,
@@ -20,7 +20,10 @@ export function describedConfig(
       if (first === undefined) {
         sources.set(name, source);
         fields[name] = field;
-      } else if (JSON.stringify(fields[name]) !== JSON.stringify(field)) onConflict?.(name, first, source);
+        continue;
+      }
+      if (JSON.stringify(fields[name]) !== JSON.stringify(field)) onConflict?.(name, first, source);
+      if (field.secret) fields[name] = { ...fields[name]!, secret: true };
     }
   }
   return fields;

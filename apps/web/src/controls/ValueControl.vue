@@ -10,14 +10,14 @@ import ChoiceControl from "./ChoiceControl.vue";
 import ColorControl from "./ColorControl.vue";
 import SliderControl from "./SliderControl.vue";
 import SwitchControl from "./SwitchControl.vue";
-import { choicesOf, numberFrom, numberOptionsOf, sliderBoundsOf } from "./value-type-options.ts";
+import { choicesOf, numberFrom, numberOptionsOf, sliderOf } from "./value-type-options.ts";
 
 const { id, label, valueType, modelValue, disabled = false } = defineProps<{ id?: string; label: string; valueType: AnyValueType; modelValue?: unknown; disabled?: boolean }>();
 const emit = defineEmits<{ "update:modelValue": [value: unknown] }>();
 
 const control = computed(() => controlFor(valueType));
 const options = computed(() => numberOptionsOf(valueType));
-const bounds = computed(() => sliderBoundsOf(options.value));
+const slider = computed(() => sliderOf(options.value));
 /** What is the same for all of them. */
 const common = computed(() => ({ id, label, disabled, "onUpdate:modelValue": (value: unknown) => emit("update:modelValue", value) }));
 const typedIn = (event: Event) => (event.target as HTMLInputElement).value;
@@ -25,7 +25,7 @@ const typedIn = (event: Event) => (event.target as HTMLInputElement).value;
 
 <template>
   <SwitchControl v-if="control === 'switch'" v-bind="common" :model-value="typeof modelValue === 'boolean' ? modelValue : undefined" />
-  <SliderControl v-else-if="control === 'number' && bounds" v-bind="{ ...common, ...options, ...bounds }" :model-value="modelValue === undefined ? undefined : Number(modelValue)" />
+  <SliderControl v-else-if="control === 'number' && slider" v-bind="{ ...common, ...options, ...slider }" :model-value="modelValue === undefined ? undefined : Number(modelValue)" />
   <span v-else-if="control === 'number'" class="number" data-frame>
     <input :id="id" type="number" :disabled="disabled" :aria-label="label" :min="options.min" :max="options.max" :step="options.step ?? 'any'" :value="String(modelValue ?? '')" @change="emit('update:modelValue', numberFrom(typedIn($event)))" />
     <small v-if="options.unit">{{ options.unit }}</small>

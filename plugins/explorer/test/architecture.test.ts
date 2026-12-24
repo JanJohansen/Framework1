@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { architectureOf, isLitNow, layoutArchitecture, lineWidthOf, linesOfObject, litWindowMs, portsOfObject, type ArchitectureBox } from "../src/ui/architecture.ts";
+import { architectureOf, createLitLines, layoutArchitecture, lineWidthOf, linesOfObject, litWindowMs, usersOfObject, portsOfObject, type ArchitectureBox, type ArchitectureLine } from "../src/ui/architecture.ts";
 import type { Program } from "../src/ui/programs.ts";
 import type { ObjectFacts } from "../src/ui/inside.ts";
 
@@ -151,20 +151,53 @@ test("an ask line keeps the latest time of its parts, and is lit only for a shor
   expect(line.lastAskedAt).toBe(4000);
   expect(line.parts.find(({ port }) => port === "input on")?.lastUsedAt).toBe(4000);
   expect(line.parts.find(({ port }) => port === "call blink")?.lastUsedAt).toBe(2000);
-  expect(isLitNow(line, 4000 + litWindowMs - 1)).toBe(true);
-  expect(isLitNow(line, 4000 + litWindowMs)).toBe(false);
+});
+
+/** A green line that was last used at this time. */
+const askedAt = (lastAskedAt: number) => ({ id: "asks:client/hue>client/kitchen", lastAskedAt }) as ArchitectureLine;
+
+test("a line is lit for a moment after each time that something is asked for", () => {
+  const lit = createLitLines();
+  lit.update([askedAt(4000)], 4500);
+  const { id } = askedAt(0);
+  expect([lit.isLit(id, 4500), lit.isLit(id, 4500 + litWindowMs - 1), lit.isLit(id, 4500 + litWindowMs)]).toEqual([true, true, false]);
+  lit.update([askedAt(4000)], 9000);
+  expect(lit.isLit(id, 9000)).toBe(false);
+  lit.update([askedAt(9500)], 9600);
+  expect(lit.isLit(id, 9600)).toBe(true);
+});
+
+test("a line is lit for the same time when the clock of the browser is wrong", () => {
+  for (const wrongBy of [-60_000, 60_000]) {
+    const lit = createLitLines();
+    const { id } = askedAt(0);
+    // It cannot be known whether it was just now when it is seen for the first time.
+    lit.update([askedAt(100_000)], 100_000 + wrongBy);
+    expect(lit.isLit(id, 100_000 + wrongBy)).toBe(false);
+    lit.update([askedAt(110_000)], 110_000 + wrongBy);
+    expect(lit.isLit(id, 110_000 + wrongBy)).toBe(true);
+    expect(lit.isLit(id, 110_000 + wrongBy + litWindowMs)).toBe(false);
+  }
+});
+
+test("who uses an object is known also when its owner is not shown", () => {
+  const programs = [program("client/hue", { subscriptions: ["hue/lamp"] }), program("client/browser", { subscriptions: ["plugin/hue:outputs.ui"] }), program("client/hall", { requests: [{ address: "plugin/hue:calls.stop", ts: 1 }] })];
+  expect(usersOfObject(programs, "plugin/hue").map(({ id }) => id)).toEqual(["client/browser", "client/hall"]);
+  expect(usersOfObject(programs, "plugin/hue-2")).toEqual([]);
 });
 
 test("a value line is never lit", () => {
   const line = architectureOf([program("client/hue", { ownedCount: 1 }), program("client/kitchen", { subscriptions: ["hue/lamp"] })], ownerOf, false, 0).lines[0]!;
-  expect(isLitNow(line, Date.now())).toBe(false);
+  const lit = createLitLines();
+  lit.update([line], Date.now());
+  expect(lit.isLit(line.id, Date.now())).toBe(false);
 });
 
 test("only an open program has what is inside it, and the objects in use are counted for each", () => {
   const programs = [program("client/hue", { ownedCount: 2 }), program("client/kitchen", { subscriptions: ["hue/bridge:outputs.on", "hue/lamp:outputs.on"] })];
   const objects: ObjectFacts[] = [
-    { id: "hue/bridge", ownerId: "hue", tags: { entities: ["hue/lamp"] } },
-    { id: "hue/lamp", ownerId: "hue", tags: {} },
+    { id: "hue/bridge", ownerId: "hue", tags: {} },
+    { id: "hue/lamp", ownerId: "hue", tags: { "part-of": ["hue/bridge"] } },
   ];
   const closed = architectureOf(programs, ownerOf, false, 0, objects, new Set());
   expect(closed.nodes.find(({ id }) => id === "client/hue")).toEqual(expect.objectContaining({ usedCount: 2 }));

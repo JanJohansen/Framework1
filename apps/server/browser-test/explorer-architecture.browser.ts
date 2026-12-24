@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { light, switchable, type Client, type Subscription } from "@f1/sdk";
 import type { Page } from "./browser.ts";
 import { startTestHome, type TestHome } from "./home.ts";
-import { findStickingOut } from "./usable.ts";
+import { findStickingOut, findTooSmall } from "./usable.ts";
 
 // Architecture draws the owner of a lamp, the administrator, on the left, and the browser that subscribes to the lamp on the right. The
 // line between them is blue, and selecting it shows the lamp. The lines are reached with the keyboard, since they are buttons.
@@ -15,9 +15,9 @@ let watching: Subscription<unknown>;
 beforeAll(async () => {
   home = await startTestHome();
   owner = await home.connectAdministrator();
-  owner.announce("desk", { type: [light, switchable], name: "Desk lamp", onInput: { on: () => {} } });
-  // The hub holds the lamp in a tag, so that the lamp is inside it when the owner opens its program.
-  owner.announce("hub", { type: [light], name: "Hub", tags: { entities: ["test-administrator/desk"] } });
+  // The lamp says in a tag that it is a part of the hub, so it is inside the hub when the program of the owner is opened.
+  owner.announce("desk", { type: [light, switchable], name: "Desk lamp", tags: { "part-of": ["test-administrator/hub"] }, onInput: { on: () => {} } });
+  owner.announce("hub", { type: [light], name: "Hub" });
   kitchen = await home.connectAdministrator("kitchen-tablet");
   watching = kitchen.subscribe("test-administrator/desk");
   await watching.ready;
@@ -105,6 +105,10 @@ test("a program can be opened to show what is inside it, and an object inside ca
   await page.click("button", "Show what is inside");
   await page.waitFor("main svg", "test-administrator/desk");
   await page.waitFor("main svg", "test-administrator/hub");
+  expect(await page.evaluate(`[...document.querySelectorAll("main svg .item text")].map((item) => [item.textContent, Number(item.getAttribute("x"))]).filter(([id]) => id.startsWith("test-administrator/")).map(([id], index, all) => id + (all[index][1] > all[0][1] ? " inside" : ""))`)).toEqual([
+    "test-administrator/hub",
+    "test-administrator/desk inside",
+  ]);
   await page.evaluate(
     `document.querySelector('[aria-label="test-administrator/desk, inside test-administrator"]').dispatchEvent(new MouseEvent("click", { bubbles: true }))`,
   );
@@ -140,4 +144,57 @@ test("choosing Objects keeps the object, and the view comes back the same after 
 test("an object that nobody uses says so in Architecture", async () => {
   await page.evaluate(`location.hash = "#/explorer/architecture:item:test-administrator/hub"`);
   await page.waitFor("main", "Nobody uses test-administrator/hub now.");
+});
+
+test("who uses an object of F1 is said, also while F1 itself is not shown", async () => {
+  const following = kitchen.subscribe("plugin/admin:outputs.ui");
+  await following.ready;
+  await page.goTo(`${home.address}#/explorer/architecture:item:plugin/admin`);
+  await page.waitFor("main .nobody", "plugin/admin is used by kitchen-tablet, but its owner is not shown here.");
+  following.cancel();
+});
+
+test("nothing is said before the programs are known", async () => {
+  // Every text that has been there from when the part is opened.
+  await page.click(".parts button", "Objects");
+  await page.evaluate(`(() => { window.said = []; new MutationObserver(() => window.said.push(document.querySelector("main").textContent)).observe(document.querySelector("main"), { childList: true, subtree: true, characterData: true }); })()`);
+  await page.click(".parts button", "Architecture");
+  await page.waitFor("main svg", "kitchen-tablet");
+  expect(await page.evaluate(`window.said.some((text) => text.includes("Nothing is running"))`)).toBe(false);
+});
+
+test("Objects opens without a selection after a line was selected, and F1 itself has a panel", async () => {
+  await page.goTo(`${home.address}#/explorer/architecture`);
+  await page.waitFor("main svg", "test-administrator");
+  await clickLabelled("Values from test-administrator to kitchen-tablet");
+  await page.waitFor("aside.right", "everything");
+  await page.click(".parts button", "Objects");
+  await page.waitFor("main", "Choose an object in the list");
+  await page.goTo(`${home.address}#/explorer/architecture:f1`);
+  await page.waitFor("aside.right", "The core of Framework1");
+  await page.click("aside.right button", "objects it owns in Objects");
+  await page.waitUntil("what F1 owns", `decodeURIComponent(location.hash) === "#/explorer/owned:f1"`);
+});
+
+test("a panel that was closed opens again when the same program is chosen", async () => {
+  await page.goTo(`${home.address}#/explorer/programs:client/kitchen-tablet`);
+  await page.waitFor("aside.right h2", "kitchen-tablet");
+  const isPanelShown = `document.querySelector("aside.right")?.checkVisibility() === true`;
+  await page.click('[aria-label="Hide the right panel"]');
+  await page.waitUntil("the panel is closed", `!(${isPanelShown})`);
+  await page.click("main .card", "kitchen-tablet");
+  await page.waitUntil("the panel is open", isPanelShown);
+});
+
+test("Programs and Architecture can be used on a phone", async () => {
+  await page.goTo(`${home.address}#/explorer/programs`);
+  await page.resize(390, 844);
+  for (const part of ["Programs", "Architecture"]) {
+    await page.click(".parts button", part);
+    await page.waitFor("main", "kitchen-tablet");
+    expect(await findTooSmall(page)).toEqual([]);
+    expect(await findStickingOut(page)).toEqual([]);
+    expect(await page.evaluate(`document.documentElement.scrollWidth <= innerWidth`)).toBe(true);
+  }
+  await page.resize(1280, 760);
 });

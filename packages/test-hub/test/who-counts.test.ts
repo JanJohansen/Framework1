@@ -121,7 +121,28 @@ test("the counter counts only once it is started, and gives rates once a second 
     to: { messages: 1, bytes: 30 },
   });
 
+  // A timer can be a little early. The rate is then still the last one, and what was counted is not lost.
+  counter.count("kitchen", "to", 60);
+  expect(counter.perSecond("kitchen", 4999)).toEqual({ from: { messages: 0, bytes: 0 }, to: { messages: 1, bytes: 30 } });
+  expect(counter.perSecond("kitchen", 6000)).toEqual({ from: { messages: 0, bytes: 0 }, to: { messages: 1, bytes: 30 } });
+
   counter.stop("kitchen");
   counter.count("kitchen", "from", 10);
   expect(counter.perSecond("kitchen", 9000)).toBeUndefined();
+});
+
+test("the first rate after a client has been away is about the time since it came back", async () => {
+  const first = await hub.connect("browser-1");
+  const { values } = await followTraffic("browser-1");
+  first.close();
+  await Bun.sleep(3100);
+  const browser = await hub.connect("browser-1");
+  announceLamp();
+  await settle(owner);
+  const before = values.length;
+  for (let count = 0; count < 200; count++) await browser.get("hue/lamp-1");
+  await Bun.sleep(1100);
+  const after = values.slice(before).filter((value) => value !== null);
+  // Spread over the four seconds since the last rate, it would be 50 a second at the most.
+  expect(Math.max(...after.map(({ from }) => from.messages))).toBeGreaterThan(90);
 });

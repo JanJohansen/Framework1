@@ -44,6 +44,9 @@ function currentOf(row: ConfigRow): unknown {
   return row.secret ? "" : shownValueOf(row);
 }
 
+/** Whether the button that takes away what is set is there: something is set, and it is not being changed. */
+const canBeCleared = (row: ConfigRow) => row.isSet && !Object.hasOwn(drafts, row.name);
+
 function setDraft(row: ConfigRow, value: unknown) {
   drafts[row.name] = value;
   delete problems.value[row.name];
@@ -73,7 +76,12 @@ function readingOf(row: ConfigRow): string {
   <!-- The browser must not refuse a value before the checks of the type do, since they show the reason below the field. -->
   <form v-else novalidate @submit.prevent="save">
     <PortRow v-for="row in rows" :key="row.name" :name="row.label" :description="row.description">
-      <FieldControl :id="`config-${row.name}`" :row="row" :model-value="currentOf(row)" @update:model-value="(value) => setDraft(row, value)" />
+      <span class="field">
+        <FieldControl :id="`config-${row.name}`" :row="row" :model-value="currentOf(row)" @update:model-value="(value) => setDraft(row, value)" />
+        <button v-if="canBeCleared(row)" type="button" class="quiet" :aria-label="`Clear ${row.label}`" title="Takes away what is set here, so that the default is used if there is one" @click="emit('save', { [row.name]: null })">×</button>
+        <!-- Keeps the controls of all rows below each other. -->
+        <button v-else-if="rows.some(canBeCleared)" type="button" class="quiet room" disabled aria-hidden="true">×</button>
+      </span>
       <template v-if="problems[row.name]" #below><p class="problem" role="alert">{{ problems[row.name] }}</p></template>
     </PortRow>
     <p class="actions">
@@ -86,6 +94,18 @@ function readingOf(row: ConfigRow): string {
 <style scoped>
 p {
   margin: 0;
+}
+
+.field {
+  align-items: center;
+  display: flex;
+  gap: 0.25rem;
+  justify-content: flex-end;
+  max-width: 100%;
+}
+
+.room {
+  visibility: hidden;
 }
 
 .problem {

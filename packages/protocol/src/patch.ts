@@ -13,6 +13,8 @@ export function applyPatch(data: unknown, patch: unknown): unknown {
   if (!isRecord(patch)) return patch;
   const result: PlainRecord = isRecord(data) ? { ...data } : {};
   for (const [key, change] of Object.entries(patch)) {
+    // It would change what the result is, and not become a part of it.
+    if (key === "__proto__") continue;
     const value = applyPatch(readPath(result, [key]), change);
     if (value === undefined) delete result[key];
     else result[key] = value;

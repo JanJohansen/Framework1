@@ -58,3 +58,11 @@ test("a plugin lists the objects it owns, which name it without the prefix", () 
   const explorer = rows.find(({ id }) => id === "plugin/explorer")!;
   expect(linksTo(explorer, rows)).toEqual([{ title: "Objects it owns", ids: ["explorer/view"] }]);
 });
+
+test("a tag of the user that names an object is a link too, from both sides", () => {
+  const lamp = row("hub/lamp-2", { name: "Lamp", userTags: { "belongs-to": ["hub/meter"], mood: ["calm"] } });
+  expect(factsOf(lamp, byId)[0]).toEqual({ title: "User belongs to", values: [{ text: "Meter", id: "hub/meter" }] });
+  // The other tags of the user are in a part of their own, where they can be changed.
+  expect(factsOf(lamp, byId).some(({ title }) => title === "User mood")).toBe(false);
+  expect(linksTo(rows.find(({ id }) => id === "hub/meter")!, [...rows, lamp])).toEqual([{ title: "Objects with it in a tag", ids: ["hub/desk", "hub/lamp-2"] }]);
+});

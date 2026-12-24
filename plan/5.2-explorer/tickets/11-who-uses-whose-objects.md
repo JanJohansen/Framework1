@@ -15,7 +15,7 @@
 - [x] The switch for those that are not connected, and the mark on a plugin that should be running, work as in Programs
 - [x] It is drawn in SVG by ourselves, and no dependency is added
 - [x] Programs and lines can be reached and selected with a keyboard, and have a name that a screen reader can say
-- [ ] On a phone it is scrolled sideways, and the panel covers it
+- [x] On a phone it is scrolled sideways, and the panel covers it
 
 **Notes**
 

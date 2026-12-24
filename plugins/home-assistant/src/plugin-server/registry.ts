@@ -5,7 +5,6 @@ export type Tags = Record<string, string[]>;
 /** The fields of the three lists in Home Assistant that are used here. */
 export interface EntityEntry {
   entity_id: string;
-  area_id: string | null;
   device_id: string | null;
   /** The integration that provides the entity. */
   platform: string;

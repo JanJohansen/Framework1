@@ -127,6 +127,13 @@ function programOf(client: ClientFacts, plugin: PluginFacts | undefined, type: P
   };
 }
 
+/** What a program is doing, in words, so that colour is not the only thing that shows it. */
+export function stateTextOf({ isMissing, isDisabled, isConnected }: Program): string {
+  if (isMissing) return "should be running, but is not";
+  if (isDisabled) return "disabled";
+  return isConnected ? "connected" : "not connected";
+}
+
 /** The name of the client that an ID of a client object names, such as `kitchen` for `client/kitchen`. */
 export function nameOf(clientId: string): string {
   return clientId.startsWith("client/") ? clientId.slice("client/".length) : clientId;

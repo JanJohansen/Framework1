@@ -1,4 +1,4 @@
-import { titleOfTag, titleOfType, type ObjectRow } from "./objects.ts";
+import { titleOfTag, titleOfType, titleOfUserTag, type ObjectRow } from "./objects.ts";
 
 /**
  * What the user has chosen in the left panel and typed in the search. Values in one group are alternatives, so an object
@@ -71,23 +71,31 @@ export function groupsOf(rows: readonly ObjectRow[], query: Query, links: Readon
   const words = wordsOf(query.search);
   const searched = rows.map((_, number) => matchesSearch(index, number, words));
 
-  return index.keys.filter((key) => !links.has(key)).map((key): FilterGroup => {
+  // What is chosen is always shown, also when the last object with it is gone, since the user could otherwise not see what hides the others.
+  const chosenKeys = Object.keys(query.selection).filter((key) => query.selection[key]!.length > 0);
+  const keys = new Set([...index.keys.filter((key) => !links.has(key)), ...chosenKeys]);
+  return [...keys].map((key): FilterGroup => {
     // The counts leave out the group itself, so that choosing one value shows what the others would give.
     const counts = new Map<string, number>();
-    const domain = new Set<string>();
+    const chosen = new Set(query.selection[key] ?? []);
+    const domain = new Set<string>(chosen);
     rows.forEach((_, number) => {
       const values = index.valuesOf[number]!.get(key) ?? [];
       for (const value of values) domain.add(value);
       if (!searched[number] || !fits(index.valuesOf[number]!, query.selection, key)) return;
       for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
     });
-    const chosen = new Set(query.selection[key] ?? []);
     const values = [...domain]
       .map((value): FilterValue => ({ value, ...labelOf(index, key, value), count: counts.get(value) ?? 0, isChosen: chosen.has(value) }))
       .filter(({ count, isChosen }) => count > 0 || isChosen)
       .sort((first, second) => compare(first.label, second.label));
-    return { key, title: index.titles.get(key)!, values };
+    return { key, title: index.titles.get(key) ?? titleOfKey(key), values };
   });
+}
+
+/** The title of the group of a tag. */
+function titleOfKey(key: string): string {
+  return key.startsWith(userTagPrefix) ? titleOfUserTag(key.slice(userTagPrefix.length)) : titleOfTag(key.slice(tagPrefix.length));
 }
 
 /** The keys of the tags whose values are the IDs of other objects. */
@@ -150,7 +158,7 @@ function indexOf(rows: readonly ObjectRow[]): Index {
     [ownerKey, "Owner"],
     [typeKey, "Type"],
     ...groupedTags.map((name): [string, string] => [tagPrefix + name, titleOfTag(name)]),
-    ...groupedUserTags.map((name): [string, string] => [userTagPrefix + name, `User ${titleOfTag(name).toLowerCase()}`]),
+    ...groupedUserTags.map((name): [string, string] => [userTagPrefix + name, titleOfUserTag(name)]),
   ]);
   const valuesOf = rows.map((row) => {
     const values = new Map<string, string[]>([

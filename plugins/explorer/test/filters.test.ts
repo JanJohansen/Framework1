@@ -182,3 +182,10 @@ test("a type has a name that can be read, and its ID as a hint", () => {
   ]);
   expect(filterRows(rows, { selection: {}, search: '"dimmable light"' }).map(({ id }) => id)).toEqual(["hue/a"]);
 });
+
+test("what is chosen is still there when no object has it any more, so that it can be left again", () => {
+  const rows = rowsOf(["hue/lamp", { id: "hue/lamp", type: ["light@1"], owner: "hue", online: true, tags: { room: ["kitchen"] } }]);
+  const groups = groupsOf(rows, { selection: { owner: ["browser-1"], "tag:floor": ["2"] }, search: "" });
+  expect(groups.find(({ key }) => key === "owner")?.values).toContainEqual({ value: "browser-1", label: "browser-1", count: 0, isChosen: true });
+  expect(groups.find(({ key }) => key === "tag:floor")).toEqual({ key: "tag:floor", title: "Floor", values: [{ value: "2", label: "2", count: 0, isChosen: true }] });
+});

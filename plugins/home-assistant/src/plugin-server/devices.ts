@@ -45,6 +45,8 @@ interface Snapshot {
   calls: PortsOfEntity["calls"];
   onCall: PortsOfEntity["onCall"];
   outputs: Record<string, Output>;
+  /** The entity that each output comes from. The device's own outputs come from none. */
+  sources: Record<string, string>;
 }
 
 type PartOfDefinition = keyof PortsOfEntity["definition"];
@@ -75,6 +77,8 @@ interface DeviceState {
   description: string | undefined;
   /** The ports of each entity that belongs to the device. */
   ports: Map<string, PortsOfEntity>;
+  /** The entity that each output comes from, and when it took over from another one whose value was newer. */
+  sources: Map<string, { entityId: string; since: number }>;
   sent?: Snapshot;
 }
 
@@ -94,6 +98,7 @@ export function createDevices(f1: Client): Devices {
     if (!device) return;
     const next = snapshotOf(device, trouble, registered);
     const previous = device.sent;
+    takeOver(device, next);
     if (!device.object || !previous || !Bun.deepEquals(previous.definition, next.definition) || !Bun.deepEquals(previous.types, next.types)) {
       device.object = announce(deviceId, next);
     } else {
@@ -101,6 +106,20 @@ export function createDevices(f1: Client): Devices {
       if (Object.keys(changes).length > 0) device.object.patch(changes);
     }
     device.sent = next;
+  }
+
+  /**
+   * An output can get its value from another entity than before, such as when a device is split and another lamp becomes the one that it is for. Its
+   * value then counts from now if it is older than the one before, which F1 would otherwise keep.
+   */
+  function takeOver({ sources, sent }: DeviceState, { outputs, sources: next }: Snapshot) {
+    for (const [port, entityId] of Object.entries(next)) {
+      const { value, ts } = outputs[port] ?? {};
+      if (ts === undefined) continue;
+      const before = sources.get(port);
+      if (before?.entityId !== entityId) sources.set(port, { entityId, since: before && ts < (sent?.outputs[port]?.ts ?? 0) ? Date.now() : 0 });
+      outputs[port] = { value, ts: Math.max(ts, sources.get(port)!.since) };
+    }
   }
 
   /**
@@ -160,7 +179,7 @@ export function createDevices(f1: Client): Devices {
         const integrations = [...(entitiesByDevice.get(device.id) ?? []).map(({ platform }) => platform), ...integrationsIn(device)];
         const room = registry.areaNames.get(device.area_id ?? "");
         const { parent_device_id: parent, via_device_id: via } = device;
-        const state: DeviceState = devices.get(device.id) ?? { name: undefined, tags: {}, description: undefined, ports: new Map() };
+        const state: DeviceState = devices.get(device.id) ?? { name: undefined, tags: {}, description: undefined, ports: new Map(), sources: new Map() };
         state.name = nameOfDevice(device);
         state.tags = {
           ...(room && { room: [room] }),
@@ -223,13 +242,14 @@ function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: st
   const calls: Snapshot["calls"] = {};
   const onCall: Snapshot["onCall"] = {};
   const outputs: Record<string, Output> = {};
+  const sources: Snapshot["sources"] = {};
   const placeOf = (entityId: string) => registered.get(entityId)?.place ?? registered.size;
   const inOrder = [...ports]
     .sort(([first], [second]) => placeOf(first) - placeOf(second))
     .map(([entityId, entityPorts]) => ({ entityId, entity: registered.get(entityId), entityPorts: asShown(entityPorts, registered.get(entityId)) }));
   const types = typesOfDevice(inOrder.map(({ entity, entityPorts }) => ({ ports: entityPorts, tellsType: entity?.tellsType ?? false, isMain: entity?.isMain ?? false })));
   const names = namesOfPorts(inOrder.map(({ entityId, entity, entityPorts }) => ({ entityId, ownName: entity?.ownName, ports: entityPorts })));
-  for (const { entity, entityPorts } of inOrder) {
+  for (const { entityId, entity, entityPorts } of inOrder) {
     for (const part of ["inputs", "outputs", "calls"] as const) {
       const text = entity?.texts[part];
       const undescribed = Object.entries(entityPorts.definition[part]).filter(([port]) => !isDescribed(types, part, port));
@@ -249,6 +269,7 @@ function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: st
     Object.assign(calls, entityPorts.calls);
     Object.assign(onCall, entityPorts.onCall);
     Object.assign(outputs, entityPorts.outputs);
+    for (const port of Object.keys(entityPorts.outputs)) sources[port] = entityId;
   }
   // Without a connection, no input or call can be used, whichever entity it belongs to.
   if (trouble !== undefined) for (const usable of [inputs, calls]) for (const port of Object.keys(usable)) usable[port] = null;
@@ -259,7 +280,7 @@ function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: st
     outputs.available = { value: trouble === undefined && [...ports.values()].some(({ reachable }) => reachable) };
   }
   outputs.error = { value: trouble === undefined ? problemsOf(inOrder.map(({ entityPorts }) => entityPorts), names) : [trouble] };
-  return { types, name, description, tags, definition, inputs, onInput, calls, onCall, outputs };
+  return { types, name, description, tags, definition, inputs, onInput, calls, onCall, outputs, sources };
 }
 
 /** The ports of an entity as its device shows them, which depends on what else the device has. */

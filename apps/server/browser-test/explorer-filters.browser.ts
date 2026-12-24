@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Page } from "./browser.ts";
 import { startTestHome, type TestHome } from "./home.ts";
+import { findTooSmall } from "./usable.ts";
 
 let home: TestHome;
 let page: Page;
@@ -124,4 +125,16 @@ test("a value is chosen with the keyboard, as with the mouse", async () => {
   await waitForListed(["Desk lamp"]);
   await page.press("Space");
   await page.waitFor(".objects", "Hall lamp");
+});
+
+test("a filter can be chosen on a phone, where its menu is inside the page", async () => {
+  await page.goTo(`${home.address}#/explorer`);
+  await page.resize(390, 844);
+  await page.waitFor(".objects", "Desk lamp");
+  await page.click("aside.left summary", "Room");
+  expect(await findTooSmall(page)).toEqual([]);
+  expect(await page.evaluate(`(() => { const { left, right } = document.querySelector("details.filter[open] .menu").getBoundingClientRect(); return left >= 0 && right <= innerWidth; })()`)).toBe(true);
+  await page.click("details.filter[open] label", "study");
+  await waitForListed(["Desk lamp"]);
+  await page.resize(1280, 760);
 });

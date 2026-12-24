@@ -52,8 +52,10 @@ test("no client can change the kind of a client", async () => {
   await expectError(reader.patch("client/kitchen-tablet", { outputs: { kind: { value: "plugin" } } }), "not-allowed");
 });
 
-test("a plugin says whether it has a plugin server, and no client can change that", async () => {
+test("a plugin says whether it has a plugin server, and no client can change that, not even the plugin itself", async () => {
   expect(await reader.get("plugin/with-server:outputs.server")).toMatchObject({ value: true });
   expect(await reader.get("plugin/ui-only:outputs.server")).toMatchObject({ value: false });
   await expectError(reader.patch("plugin/ui-only", { outputs: { server: { value: true } } }), "not-allowed");
+  const plugin = await hub.connect("with-server", { secret });
+  await expectError(plugin.patch("plugin/with-server", { outputs: { server: { value: false } } }), "not-allowed");
 });

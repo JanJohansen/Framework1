@@ -4,7 +4,8 @@
  * many objects its program owns and how many subscriptions it has. A switch shows those that are not connected. Choosing a card
  * selects it, and the right panel then shows it. Nothing here can be changed.
  */
-import type { Program, ProgramGroups } from "./programs.ts";
+import { stateTextOf, type Program, type ProgramGroups } from "./programs.ts";
+import { useNow } from "./time.ts";
 import { graphPoints, summaryOf } from "./traffic.ts";
 import type { TrafficHistory } from "./use-programs.ts";
 
@@ -21,9 +22,12 @@ const { groups, selected, showsDisconnected, objectCount, history } = defineProp
 const graphWidth = 160;
 const graphHeight = 28;
 
+/** The graph moves on also while nothing arrives, since F1 sends a rate only when it is another one. */
+const now = useNow(1000);
+
 /** The graph of a card, as the points of its line. */
 function graphOf(program: Program): string {
-  return graphPoints(history[program.id] ?? [], graphWidth, graphHeight);
+  return graphPoints(history[program.id] ?? [], graphWidth, graphHeight, now.value);
 }
 const emit = defineEmits<{ select: [id: string]; "update:showsDisconnected": [value: boolean] }>();
 
@@ -32,13 +36,6 @@ const sections = [
   { key: "browsers", title: "Browsers" },
   { key: "devices", title: "Devices" },
 ] as const;
-
-/** What a card says of its state, in words, so that colour is not the only thing that shows it. */
-function stateOf(program: Program): string {
-  if (program.isMissing) return "should be running, but is not";
-  if (program.isDisabled) return "disabled";
-  return program.isConnected ? "connected" : "not connected";
-}
 </script>
 
 <template>
@@ -64,7 +61,7 @@ function stateOf(program: Program): string {
             @click="emit('select', program.id)"
           >
             <span class="name">{{ program.name }}</span>
-            <span class="state">{{ stateOf(program) }}</span>
+            <span class="state">{{ stateTextOf(program) }}</span>
             <span class="numbers">
               {{ program.ownedCount }} {{ program.ownedCount === 1 ? "object" : "objects" }} owned,
               {{ program.subscriptions.length }} {{ program.subscriptions.length === 1 ? "subscription" : "subscriptions" }}

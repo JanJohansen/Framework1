@@ -138,7 +138,7 @@ A query filters on ID, type, tag, owner, and online or offline.
 
 - All conditions must be true, but each can list several values, such as "room is kitchen or living room". Types and tags are arrays of strings, and any string in them can match.
 - `lamp` finds every version of the type, and `lamp@1` only that one.
-- A condition on a tag searches both `tags` and `userTags`.
+- A condition on a tag searches both `tags` and `userTags`, and one on a user tag searches only `userTags`.
 
 Each open query is an **index object** with a name made from its conditions, such as `IDX/type=lamp@1`. It has one property for each match, named after the ID. The name begins with `IDX/` and not `IDX:`, so that it follows the same rule as every other ID.
 
@@ -190,11 +190,12 @@ An offline object keeps its values, marked as possibly outdated. The Explorer li
 ## Configuration
 
 - A type describes the configuration fields with the same value types as ports, including default values.
+- Who reads or follows the configuration by its own address, such as `hue/lamp-3:config`, sees the defaults of the fields that nobody has set. The object itself holds only what has been set.
 - The Core DB stores only what a user has changed. A better default in a new version then reaches everyone who has not changed the field.
 - The Core DB refuses a value that does not fit the described value type, such as its range or its choices. Only the owner can judge the rest.
 - When a value does not work, it is kept so that the user can correct it. The owner reports it in the [`error` output](protocol.md#inputs-calls-and-errors-on-objects), such as "Address: no answer from 10.0.0.5".
 - A user can enable a field as an input. While it is linked, the incoming value applies, and the last one is kept if the source goes offline. The stored value is not touched, and applies again when the link is removed.
-- A text can be marked `secret: true`. The value is sent only to the owner of the object, and for a plugin object to that plugin. Others see only whether it is set. It never appears in logs or history.
+- A text can be marked `secret: true`. One description that says so is enough. The value is sent only to the owner of the object, and for a plugin object to that plugin. Others see only whether it is set. It never appears in logs or history.
 
 ### From start to announced objects
 

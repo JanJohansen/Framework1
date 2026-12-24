@@ -147,7 +147,8 @@ Attributes are not shown. Home Assistant has many of them, most change often, an
 | `unavailable` | The last value stays, as for an offline object, and `error` says "Home Assistant has no contact with it", once if it is so for all entities of the device |
 | No connection to Home Assistant | The same on every device: "No connection to Home Assistant". The plugin's own object says why |
 | The value does not fit its value type | The port has no value, and `error` says what was received: `Temperature: Home Assistant sent "broken", which is not a number` |
-| The device is removed, or all its entities are | The object is removed |
+| All entities of the device are removed | The device stays, without ports |
+| The device is removed or disabled | The object is removed |
 | Devices are missing after Home Assistant has restarted | They say "Home Assistant has no contact with it", and are removed when it says that it has finished starting, not before |
 
 **The plugin's own object** is `plugin/home-assistant`, which F1 owns. The plugin must still be able to say "No answer from 10.0.0.5" there. It may therefore [set the outputs of its own plugin object](protocol.md#inputs-calls-and-errors-on-objects).
@@ -179,7 +180,7 @@ The short names are those of the [main entity](../decisions/0009-shared-types-fo
 
 ## Connecting
 
-- The address and the token are configuration of the plugin's object. The token is marked `secret`. Until the Explorer exists, they come from `HOME_ASSISTANT_ADDRESS` and `HOME_ASSISTANT_TOKEN` in `.env`.
+- The address and the token are `HOME_ASSISTANT_ADDRESS` and `HOME_ASSISTANT_TOKEN` in `.env`. That they become configuration of the plugin is a [later task](../../plan/README.md#next), since it first has to be decided how secrets are kept.
 - **A user of its own in Home Assistant**, without administrator rights, is recommended. The plugin can then be shut out without affecting anything else.
 - **The plugin itself limits what it can do**, because Home Assistant cannot limit a token. The code that sends commands has a fixed list: the read commands, and the services that [control devices](#controlling-devices).
 - When the connection is lost, the plugin tries again after 1, 2 and 4 seconds and so on, up to once a minute. It keeps running, and F1 does not have to restart it.

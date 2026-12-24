@@ -49,14 +49,20 @@ function makeShownObject(id: string, rows: () => readonly ObjectRow[], ways: Way
   const described = shallowRef<Described>();
   // What the types say. An object that does not exist has nothing described, and the page says so from the subscription.
   const isDescribed = ref(false);
-  f1.describe(id)
-    .then(
-      (result) => (described.value = result),
-      () => {},
-    )
-    .then(() => (isDescribed.value = true));
-
   const object = computed(() => subscription.data);
+  // Again when the object appears, and when it is announced in another way, such as by a new version of its plugin.
+  watch(
+    () => JSON.stringify([object.value?.type, object.value?.definition, object.value?.online]),
+    async (_now, _before, onCleanup) => {
+      let isLatest = true;
+      onCleanup(() => (isLatest = false));
+      const result = await f1.describe(id).catch(() => undefined);
+      if (!isLatest) return;
+      if (result) described.value = result;
+      isDescribed.value = true;
+    },
+    { immediate: true },
+  );
   const ports = computed(() => portsOf(described.value, object.value));
   const outputs = computed(() => outputsByPortType(ports.value.outputs));
   /** This browser's own client, which says whether it is an administrator. The hub checks the same thing before it changes the configuration. */
@@ -117,8 +123,8 @@ function makeShownObject(id: string, rows: () => readonly ObjectRow[], ways: Way
     const following = reactive<FollowedPort>({ subscription, state: subscription.data, events: [], lost: 0 });
     followed.set(name, following);
     subscription.onChange((state) => (following.state = state));
-    subscription.onEvent(({ data, ts, from }) => {
-      following.events.unshift({ data, ts, from });
+    subscription.onEvent(({ data, ts }) => {
+      following.events.unshift({ data, ts });
       if (following.events.length > latestEventCount) following.events.splice(latestEventCount);
     });
     subscription.onLost((count) => (following.lost += count));

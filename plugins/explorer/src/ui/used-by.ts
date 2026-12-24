@@ -1,3 +1,5 @@
+import { objectIdIn, partIn } from "./address-texts.ts";
+
 const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
 /**
@@ -38,10 +40,7 @@ export function usersOf(objectId: string, activityByClient: ReadonlyMap<string, 
   const lines: UserLine[] = [];
   for (const [clientId, { subscriptions }] of activityByClient) {
     const ports = new Set<string>();
-    for (const address of subscriptions) {
-      const port = portOf(address, objectId);
-      if (port !== undefined) ports.add(port);
-    }
+    for (const address of subscriptions) if (objectIdIn(address) === objectId) ports.add(partIn(address));
     if (ports.size === 0) continue;
     lines.push({ clientId, isThisBrowser: clientId === thisClientId, ports: [...ports].sort(compare) });
   }
@@ -66,17 +65,4 @@ export interface ClientOutputs {
   readonly outputs?: {
     readonly _subscriptions?: { readonly value?: unknown };
   };
-}
-
-/**
- * The part of the object that an address leads to, in words: `everything` for the whole object, `output on` for an output and
- * `all outputs` for every output together. `undefined` for an address that leads to nothing of the object.
- */
-function portOf(address: string, objectId: string): string | undefined {
-  if (address === objectId) return "everything";
-  if (!address.startsWith(`${objectId}:`)) return undefined;
-  const [type, name] = address.slice(objectId.length + 1).split(".");
-  if (type !== "outputs" && type !== "inputs") return undefined;
-  const singular = type === "outputs" ? "output" : "input";
-  return name === undefined ? `all ${type}` : `${singular} ${name}`;
 }

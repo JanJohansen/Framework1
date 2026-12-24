@@ -108,3 +108,22 @@ test("everything that can be switched is found by its type, whatever it is", asy
   expect(await found("dimmable-light@1")).toEqual(["a"]);
   expect(await found("device@1")).toEqual(["a", "b", "c"]);
 });
+
+test("when another lamp becomes the one that the device is for, its value is shown, also when it is the older one", async () => {
+  const lamps = [
+    { entity_id: "light.lamp", area_id: null, device_id: "thing", platform: "test", entity_category: null, original_name: null },
+    { entity_id: "light.lamp_backlight", area_id: null, device_id: "thing", platform: "test", entity_category: null, original_name: "Backlight" },
+  ];
+  const device = { id: "thing", name: "Thing", name_by_user: null, area_id: null, disabled_by: null, identifiers: [] };
+  running = await runPlugin({
+    entities: { "light.lamp": { state: "on", changed: 1700000500 }, "light.lamp_backlight": { state: "off", changed: 1700000000 } },
+    registry: lamps,
+    devices: [device],
+  });
+  expect((await running.read("device/thing")).outputs.on).toEqual({ value: true, ts: 1700000500000 });
+  const followed = await running.follow("device/thing");
+  running.home.setLists({ registry: [{ ...lamps[0]!, device_id: "child" }, lamps[1]!], devices: [device, { ...device, id: "child", name: "Child" }] });
+  await followed.until((object) => object?.outputs["light-lamp_backlight-on"] === undefined);
+  expect((await running.read("device/thing")).outputs.on).toMatchObject({ value: false });
+  expect((await running.read("device/child")).outputs.on).toEqual({ value: true, ts: 1700000500000 });
+});

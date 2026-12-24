@@ -78,7 +78,7 @@ function withKnownFields(id: string, outputs: PlainRecord): PlainRecord {
 
 /** Tags of an object: a list of texts for each tag, and `null` removes a tag in a patch. */
 export function isTags(value: unknown): boolean {
-  return value === null || (isRecord(value) && Object.values(value).every((texts) => texts === null || isTextList(texts)));
+  return value === null || (isRecord(value) && !Object.hasOwn(value, "__proto__") && Object.values(value).every((texts) => texts === null || isTextList(texts)));
 }
 
 function isTextList(value: unknown): value is string[] {

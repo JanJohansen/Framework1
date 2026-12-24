@@ -99,7 +99,7 @@ export function startPluginServer({ f1, address, token, times = {} }: PluginServ
     // The devices are shown only once the states are known, since a device announced without its ports would lose
     // the inputs that somebody has set, such as a lamp that was asked to be on before the plugin restarted.
     let hasStates = false;
-    await followHome(connection, {
+    const following = followHome(connection, {
       rereadAfter,
       onRegistry(latest) {
         if (hasStates) showRegistry(latest);
@@ -120,6 +120,7 @@ export function startPluginServer({ f1, address, token, times = {} }: PluginServ
       },
       onFailure: lost.resolve,
     });
+    await Promise.race([following, lost.promise.then((reason) => Promise.reject(new Error(reason)))]);
     for (const entityId of missing) {
       const entity = entities.get(entityId);
       if (entity) changeEntity(entityId, entity, { trouble: noContact });

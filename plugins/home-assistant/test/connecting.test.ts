@@ -166,3 +166,13 @@ test("the token never appears in a log, an object or an error", async () => {
   expect(JSON.stringify([written, seen])).not.toContain(token);
   expect(JSON.stringify([written, seen])).toContain("Something about");
 });
+
+test("the plugin tries again when the contact is lost just before the first states arrive", async () => {
+  home.holdFirstStates();
+  await start();
+  await waitUntil(() => home.received.includes("subscribe_entities"));
+  home.disconnect();
+  await waitUntil(() => home.received.filter((type) => type === "subscribe_entities").length > 1);
+  const lamp = f1.subscribe(`home-assistant/device/${deviceIdFor("light.reading_lamp")}`);
+  await waitUntil(() => lamp.data !== undefined);
+});

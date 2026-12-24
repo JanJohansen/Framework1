@@ -1,5 +1,5 @@
-import { addressOfOutput, applyPatch, callIn, F1Error, isOlder, isRecord, outputIn, parseAddress, problemWithArguments, readPath, type ClientMessage, type PlainRecord } from "@f1/protocol";
-import type { ObjectDefinition, TypeReference } from "./define.ts";
+import { addressOfOutput, applyPatch, callIn, describedConfig, F1Error, isOlder, isRecord, outputIn, parseAddress, problemWithArguments, problemWithValue, readPath, type ClientMessage, type Definition, type PlainRecord } from "@f1/protocol";
+import type { InputListener, ObjectDefinition, TypeReference } from "./define.ts";
 import { createOwnedInputs, type InputFunctions, type OwnedInputs } from "./owned-inputs.ts";
 import { isSameData } from "./same-data.ts";
 import { createUnsent } from "./unsent.ts";
@@ -220,7 +220,7 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
       };
       noteTimes(owned, namesIn(object, "outputs"), previous);
       describeInputs(owned);
-      owned.configuring.describe({ onInput: { [configurationInErrors]: onConfig }, valueTypeOf: () => undefined });
+      owned.configuring.describe({ onInput: { [configurationInErrors]: onConfig && checkedConfiguration(owned, onConfig) }, valueTypeOf: () => undefined });
       if (previous) forgetProblems(owned, previous.latest);
       objects.set(id, owned);
       removals.delete(id);
@@ -332,6 +332,28 @@ function describeInputs(owned: Owned): void {
     onInput: owned.onInput,
     valueTypeOf: (input) => definitionsOf(owned).map(({ inputs }) => inputs?.[input]?.valueType).find((valueType) => valueType !== undefined),
   });
+}
+
+/**
+ * The function that the author has given for the configuration, called only with values that fit their descriptions. F1 refuses the others, but a field can be
+ * described in another way after its value was set. What the function says is wrong is shown to everybody, so secret texts are taken out of it.
+ */
+function checkedConfiguration(owned: Owned, onConfig: (config: never) => unknown): InputListener<never> {
+  return async (config: PlainRecord) => {
+    const definitions = definitionsOf(owned) as Definition[];
+    const described = describedConfig({ type: Object.keys(definitions) }, (place) => definitions[Number(place)]);
+    try {
+      for (const [name, { valueType, name: title = name }] of Object.entries(described)) {
+        const problem = config[name] === undefined ? undefined : problemWithValue(valueType, config[name]);
+        if (problem !== undefined) throw new Error(`${title}: ${problem}`);
+      }
+      await onConfig(config as never);
+    } catch (error) {
+      const secrets = Object.keys(described).filter((name) => described[name]!.secret).map((name) => config[name]);
+      const text = error instanceof Error ? error.message : String(error);
+      throw new Error(secrets.reduce<string>((shown, secret) => (typeof secret === "string" && secret !== "" ? shown.replaceAll(secret, "•••") : shown), text));
+    }
+  };
 }
 
 /** What the author has said about the ports. Nothing is known about a type that is only a name. */

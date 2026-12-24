@@ -38,7 +38,7 @@ const time: StateReader = {
   expected: "a time",
 };
 
-/** Whether the entity can be turned on and off. It then has the output `on` of `switchable@1` instead of a `state`. */
+/** Whether the entity can be turned on and off. Its state is then the output `on`, as `switchable@1` describes it. */
 export function isSwitchable(domain: string): boolean {
   return switchableDomains.includes(domain);
 }

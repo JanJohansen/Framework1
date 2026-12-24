@@ -8,7 +8,9 @@
 
 **Design:** [Ports of an entity](../../../docs/design/home-assistant.md#ports-of-an-entity), [Value types of entities](../../../docs/design/home-assistant.md#value-types-of-entities)
 
-- [ ] The port is named with the entity ID, with the dot changed to a dash: `sensor.outside` becomes `sensor-outside`
-- [ ] Its value type and unit are described in the device's `definition`, and the description says the domain, device class and category
-- [ ] Values, `ts`, `unknown`, `unavailable` and a value that does not fit are handled as before, on the port
-- [ ] The device's `error` says what is wrong with a port, named by the port
+**As built:** The ports of the entity that the device is for have the names of the shared types, see [ADR 0009](../../../docs/decisions/0009-shared-types-for-the-main-entity.md). The description of a port says what it measures, and not the domain, device class or category.
+
+- [x] The port is named with the entity ID, with the dot changed to a dash: `sensor.outside` becomes `sensor-outside`
+- [x] Its value type and unit are described in the device's `definition`, and the description says the domain, device class and category
+- [x] Values, `ts`, `unknown`, `unavailable` and a value that does not fit are handled as before, on the port
+- [x] The device's `error` says what is wrong with a port, named by the port

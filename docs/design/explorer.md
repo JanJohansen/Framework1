@@ -14,9 +14,10 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
 
 - **Filters and not a tree.** Above the list are small buttons for owner, type and tags, such as room. Each opens a menu with its values and a count. They are combined with each other and with a search field. A tree would force one order on objects that belong in several places.
 - **A filter is what a person looks for.** Each tag with few enough values is one, and the Explorer knows no names of tags, so whoever writes a plugin decides. A plugin should give tags that people would look for whichever system the object comes from, such as the room. Facts about where the object comes from belong in its description.
-- **A tag whose values are other objects is a link and no filter,** such as `part-of` and `connected-via`. It is at the top of the object, and in "Links to it" at the other end.
+- **A tag whose values are other objects is a link and no filter,** such as `part-of` and `connected-via`. It is at the top of the object, and in "Links to it" at the other end. The same goes for a tag that a user has given.
 - **One list in the left panel,** with the name of each object, whether it is online, and its room, or its type when it has none. It lists everything, also types, clients and plugins. It was a wide table until 2026-12-24, when the owner wanted the selected object to have the room.
 - **The search looks in name, ID, types, tags and owner.** Every word must be found somewhere, so "kitchen light" finds the lights in the kitchen, and matches in the name come first. Words in "double quotes" are found only as whole words next to each other. It does not look in values or descriptions, because the page does not have them for every object. The icon in the top bar and the field above the list search in the same way.
+- **What is chosen in a filter is always shown,** also when no object has it any more. The user could otherwise not see what hides the others.
 - **The filters start empty each time the view is opened.** A forgotten filter would make it look as if objects were missing. The web address holds the selected object, and whether the architecture view is open.
 - **The list shows no values**, only what an object is and whether it is online. The page would otherwise subscribe to values from every object in the home.
 
@@ -66,10 +67,10 @@ The Explorer has three parts: **Objects**, the list and the object above, **Prog
 
 The [prototype](#what-the-prototype-showed) changed this part. It was first agreed to draw F1 in the middle with the programs around it, but the owner wants to see how the plugins and browsers interact, and every line then ended at F1.
 
-- **Programs shows what is running, and how busy it is:** F1 as a bar, and below it a card for each plugin server, browser and device, with how many objects it owns, how many subscriptions it has, and a small graph of its traffic.
+- **Programs shows what is running, and how busy it is:** F1 as a bar, and below it a card for each plugin server, browser and device, with how many objects it owns, how many subscriptions it has, and a small graph of its traffic in the last 40 seconds.
 - **Architecture shows how they interact:** a line goes from the owner of objects to whoever uses them. It follows from the subscriptions, and later from the [links](protocol.md#links) too. Those who only own are on the left, those who only use on the right, and those who do both in the middle.
 - **Both directions can be seen:** what a program gets, and what it asks for by setting inputs and making calls. F1 knows the second from [`_requests`](#subscriptions-and-traffic).
-- **Every program is closed at first, and can be opened** to see what is inside, such as the devices of Home Assistant. That keeps a very large diagram manageable. Only what somebody uses now is listed, with a line for how many others there are. What belongs together is found by the links between objects that are described above.
+- **Every program is closed at first, and can be opened** to see what is inside, such as the devices of Home Assistant. That keeps a very large diagram manageable. Only what somebody uses now is listed, with a line for how many others there are. An object is inside another when one of its tags names it, such as an outlet that is `part-of` a power strip.
 - **Something inside a program can be selected**, such as a lamp. Its lines are highlighted, to the program that uses it, or to the part of it, such as a script, if that program is open and the part is known. The hub knows only which client has subscribed, and not which script in it. A link has the IDs of both objects, so the part is known from step 6 for everything that is linked. Until then, a line leads to the program. Whether a script that subscribes in its own code should say who it is, is decided in step 6.
 - **The thickness of a line is the number of objects**, and not the traffic. Programs shows how busy each one is. `_traffic` can be divided by owner later if it is missed.
 - **The objects of F1 itself are left out**, with a switch that shows them. Every browser uses the list of plugins, so there would be a line from F1 to each.
@@ -97,14 +98,6 @@ Each client object, such as `client/kitchen-tablet`, gets three on-demand output
 - **They are [debug ports](../architecture.md#debug-ports)**, which the underscore says. The architecture view uses them without showing their names.
 - **They are sent at most once a second**, and only while somebody looks.
 - **They replace the earlier idea of a call that lists the subscriptions.** With a call, the page would have to keep asking. Making every subscription an object was rejected already, because watching them would create more of them. Here, watching costs at most three subscriptions for each client, so it cannot grow without end.
-
-## What it needs that is not built
-
-- `describe` in the [SDK](framework-sdk.md#what-an-object-has).
-- On-demand outputs on the objects of F1 itself. The hub can only ask a connected client for them today.
-- Counting messages and bytes in the hub.
-- A way in the SDK to ask for all objects. The hub can do it already, since a query for `online` accepts both values.
-- What kind of client each one is, and whether a plugin has a plugin server. F1 does not tell today. The outputs [`kind`](protocol.md#what-f1-tells-about-a-client) and [`server`](../architecture.md#disabling-a-plugin) will.
 
 ## What the prototype showed
 

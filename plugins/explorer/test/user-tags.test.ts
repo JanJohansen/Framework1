@@ -14,3 +14,8 @@ test("removing a value gives the rest of the list, and null when none is left, w
   expect(userTagAfterRemoving({ zone: ["upstairs"] }, "zone", "upstairs")).toBeNull();
   expect(userTagAfterRemoving({ zone: ["upstairs"] }, "zone", "hall")).toBeUndefined();
 });
+
+test("a tag can have a name that every object of JavaScript knows", () => {
+  expect(userTagAfterAdding({}, "constructor", "Philips")).toEqual(["Philips"]);
+  expect(userTagAfterRemoving({}, "constructor", "Philips")).toBeUndefined();
+});

@@ -110,8 +110,9 @@ function termsOf(object: LiveObject | undefined): Set<string> {
   for (const [tag, values] of Object.entries(tags)) {
     for (const value of values) terms.add(queryTerm(`tags.${tag}`, value));
   }
+  // A user who tags a lamp wants it to be found like one that its owner has tagged. A query can also ask for the tags of users alone.
   for (const [tag, values] of Object.entries(userTags)) {
-    for (const value of values) terms.add(queryTerm(`userTags.${tag}`, value));
+    for (const value of values) terms.add(queryTerm(`tags.${tag}`, value)).add(queryTerm(`userTags.${tag}`, value));
   }
   terms.add(queryTerm("owner", owner));
   terms.add(queryTerm("online", String(online)));

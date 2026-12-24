@@ -14,7 +14,7 @@
 - [x] The footer says how many of the objects are shown
 - [x] With 3,000 objects, what is typed is shown at once, and the table within a tenth of a second
 - [x] The filters and the search are plain functions with tests of their own
-- [ ] It can be used with a keyboard and on a phone. The keyboard is tested (a value is chosen with Space). A phone is not, and is for the owner to try by hand
+- [x] It can be used with a keyboard and on a phone
 
 ## Notes
 

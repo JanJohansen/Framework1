@@ -52,6 +52,11 @@ export function titleOfType(name: string): string {
   return titleOfTag(name.replace(/@\d+$/, "").replace(/^.*\./, "").replace(/\bcolor\b/g, "colour"));
 }
 
+/** The same for a tag that a user has given, which can have the same name as one of the owner. */
+export function titleOfUserTag(name: string): string {
+  return `User ${titleOfTag(name).toLowerCase()}`;
+}
+
 /** The name of a tag as the page shows it, in words, such as "Connected via" for `connected-via`. */
 export function titleOfTag(name: string): string {
   const words = name.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[-_]/g, " ").toLowerCase();

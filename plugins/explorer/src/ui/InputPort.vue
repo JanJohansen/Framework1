@@ -20,6 +20,8 @@ const shown = useShownObject();
 
 /** The value that the user has set, until the object has it too. The control shows it, so that it does not jump back in between. */
 const draft = ref<unknown>();
+/** Whether the user has typed something that is not sent yet, which must not be lost when somebody else sets the input. */
+const isUnsent = ref(false);
 const failure = ref("");
 const isSending = ref(false);
 /** What did not fit or could not be sent, or else what the owner says about it. */
@@ -29,6 +31,7 @@ const sendsAtOnce = computed(() => input.control !== "text");
 /** The user has changed the control. */
 async function changed(value: unknown) {
   draft.value = value;
+  isUnsent.value = true;
   if (sendsAtOnce.value) await send();
 }
 
@@ -38,7 +41,10 @@ async function send() {
   if (failure.value !== "") return;
   isSending.value = true;
   try {
-    await shown.setInput(input.name, draft.value);
+    const sent = draft.value;
+    await shown.setInput(input.name, sent);
+    // More can have been typed in the meantime.
+    if (draft.value === sent) isUnsent.value = false;
   } catch (error) {
     draft.value = undefined;
     failure.value = messageOf(error);
@@ -51,7 +57,7 @@ async function send() {
 watch(
   () => JSON.stringify(input.value),
   () => {
-    if (sendsAtOnce.value) draft.value = undefined;
+    if (sendsAtOnce.value || !isUnsent.value) draft.value = undefined;
   },
 );
 </script>

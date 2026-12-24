@@ -5,24 +5,27 @@
  * what is inside it. Everything is drawn in SVG by hand, and each program, line and object is a button that a keyboard can reach. The
  * placement comes from `layoutArchitecture`, and this component only draws it.
  */
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, watch } from "vue";
 import {
   boxHeight,
-  isLitNow,
+  createLitLines,
   itemHeight,
   linesOfObject,
   lineWidthOf,
   portsOfObject,
+  usersOfObject,
   type ArchitectureBox,
-  type ArchitectureLayout,
   type ArchitectureLine,
-  type ArchitectureNode,
 } from "./architecture.ts";
+import { itemOf } from "./location.ts";
+import type { Program } from "./programs.ts";
+import { useNow } from "./time.ts";
+import type { Architecture } from "./use-architecture.ts";
 
-const { layout, lines, apart, selected, selectedObjectId, panelClientId, showsRequests = true } = defineProps<{
-  layout: ArchitectureLayout;
-  lines: readonly ArchitectureLine[];
-  apart: readonly ArchitectureNode[];
+const { architecture, programs, selected, selectedObjectId, panelClientId } = defineProps<{
+  architecture: Architecture;
+  /** All programs that are listed, also those that are not in the drawing. */
+  programs: readonly Program[];
   /** What is selected: a program, a line, or an object inside a program, as the address names it. */
   selected?: string;
   /** The object inside a program that is selected, if one is. Its lines are drawn purple. */
@@ -32,31 +35,34 @@ const { layout, lines, apart, selected, selectedObjectId, panelClientId, showsRe
    * and "nobody uses it" is said when no other client does.
    */
   panelClientId?: string;
-  /** Whether the green lines of what users ask for are drawn. */
-  showsRequests?: boolean;
 }>();
-const emit = defineEmits<{ select: [id: string]; toggle: [id: string] }>();
+const emit = defineEmits<{ select: [id: string] }>();
+const layout = computed(() => architecture.layout);
+const lines = computed(() => architecture.lines);
 
 /**
  * The time, which moves once a second while the drawing is shown, so that a green line that has just been asked for turns back to
  * normal after a moment. Only this drawing ticks, not the whole Explorer.
  */
-const now = ref(Date.now());
-let ticker: ReturnType<typeof setInterval> | undefined;
-onMounted(() => (ticker = setInterval(() => (now.value = Date.now()), 1000)));
-onUnmounted(() => clearInterval(ticker));
+const now = useNow(1000);
+const litLines = createLitLines();
+watch(
+  lines,
+  (changed) => litLines.update(changed, Date.now()),
+  { immediate: true },
+);
 
-const boxes = computed(() => [...layout.boxes.values()]);
+const boxes = computed(() => [...layout.value.boxes.values()]);
 /** The lines that are drawn: values always, and the asks only when the switch shows them. */
-const drawnLines = computed(() => lines.filter((line) => line.type === "values" || showsRequests));
+const drawnLines = computed(() => lines.value.filter((line) => line.type === "values" || architecture.showsRequests));
 const columnWords = { owners: "owns objects", users: "uses objects", both: "owns and uses objects" } as const;
 
 /** The name of a program in the drawing. Lines always end at programs in the drawing, so the name is there. */
 function nameOf(id: string): string {
-  return layout.boxes.get(id)?.node.name ?? id;
+  return layout.value.boxes.get(id)?.node.name ?? id;
 }
 function pointsOf(line: ArchitectureLine): string {
-  return layout.routes.get(line.id)!.map(({ x, y }) => `${x},${y}`).join(" ");
+  return layout.value.routes.get(line.id)!.map(({ x, y }) => `${x},${y}`).join(" ");
 }
 /** What a line says, for a screen reader: what goes from where to where, and how many objects are behind it. */
 function labelOf(line: ArchitectureLine): string {
@@ -75,17 +81,24 @@ function itemY(box: ArchitectureBox, index: number): number {
   return box.y + boxHeight + index * itemHeight;
 }
 /** The lines that carry the selected object. Only these are drawn in full while an object is selected. */
-const objectLines = computed(() => (selectedObjectId === undefined ? [] : linesOfObject(lines, selectedObjectId).filter(({ userId }) => userId !== panelClientId)));
+const objectLines = computed(() => (selectedObjectId === undefined ? [] : linesOfObject(lines.value, selectedObjectId).filter(({ userId }) => userId !== panelClientId)));
+/** What is said when no line leads to the selected object: that nobody uses it, or who does when its owner is not in the drawing. */
+const withoutLines = computed(() => {
+  if (selectedObjectId === undefined || objectLines.value.length > 0) return undefined;
+  const users = usersOfObject(programs, selectedObjectId).filter(({ id }) => id !== panelClientId);
+  return users.length === 0 ? `Nobody uses ${selectedObjectId} now.` : `${selectedObjectId} is used by ${users.map(({ name }) => name).join(", ")}, but its owner is not shown here.`;
+});
 const carriedIds = computed(() => new Set(objectLines.value.map(({ id }) => id)));
 /** Dots move along the lines of the object, unless the device asks for less motion. */
 const reducesMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-/** The route of a line as the path that an animated dot follows. */
+/** The route of a line as the path that an animated dot follows: from the owner to who gets its values, and from who asks to the owner. */
 function pathOfLine(line: ArchitectureLine): string {
-  return "M " + layout.routes.get(line.id)!.map(({ x, y }) => `${x},${y}`).join(" L ");
+  const route = layout.value.routes.get(line.id)!;
+  return "M " + (line.type === "asks" ? route.toReversed() : route).map(({ x, y }) => `${x},${y}`).join(" L ");
 }
 /** Where the ports of the selected object are written on a line: at the middle corner of its route. */
 function portLabelOf(line: ArchitectureLine): { x: number; y: number; text: string } {
-  const route = layout.routes.get(line.id)!;
+  const route = layout.value.routes.get(line.id)!;
   const corner = route[Math.floor(route.length / 2)]!;
   return { x: corner.x + 4, y: corner.y - 6, text: portsOfObject(line, selectedObjectId!).join(", ") };
 }
@@ -96,14 +109,14 @@ function portLabelOf(line: ArchitectureLine): { x: number; y: number; text: stri
     <p class="legend">
       Blue: values that an owner sends to a user. Green: what a user asks its owner for. Select a program or a line to see what is behind it.
     </p>
-    <p v-if="selectedObjectId !== undefined && objectLines.length === 0" class="nobody" role="status">Nobody uses {{ selectedObjectId }} now.</p>
+    <p v-if="withoutLines" class="nobody" role="status">{{ withoutLines }}</p>
     <div v-if="boxes.length > 0" class="drawing">
       <svg :viewBox="`0 0 ${layout.width} ${layout.height}`" :width="layout.width" :height="layout.height" role="group" aria-label="Who uses whose objects">
         <g
           v-for="line in drawnLines"
           :key="line.id"
           class="line"
-          :class="[line.type, { selected: selected === line.id, lit: isLitNow(line, now), related: carriedIds.has(line.id), dimmed: selectedObjectId !== undefined && !carriedIds.has(line.id) }]"
+          :class="[line.type, { selected: selected === line.id, lit: litLines.isLit(line.id, now), related: carriedIds.has(line.id), dimmed: selectedObjectId !== undefined && !carriedIds.has(line.id) }]"
         >
           <polyline :points="pointsOf(line)" fill="none" :stroke-width="lineWidthOf(line)" />
           <template v-if="carriedIds.has(line.id)">
@@ -150,9 +163,9 @@ function portLabelOf(line: ArchitectureLine): { x: number; y: number; text: stri
             tabindex="0"
             :aria-label="box.node.inside === undefined ? `Show what is inside ${box.node.name}` : `Close ${box.node.name}`"
             :aria-expanded="box.node.inside !== undefined"
-            @click.stop="emit('toggle', box.node.id)"
-            @keydown.enter.prevent.stop="emit('toggle', box.node.id)"
-            @keydown.space.prevent.stop="emit('toggle', box.node.id)"
+            @click.stop="architecture.toggle(box.node.id)"
+            @keydown.enter.prevent.stop="architecture.toggle(box.node.id)"
+            @keydown.space.prevent.stop="architecture.toggle(box.node.id)"
           >
             <text :x="box.x + box.width - 14" :y="box.y + 22" text-anchor="end">{{ box.node.inside === undefined ? "▸" : "▾" }}</text>
           </g>
@@ -166,9 +179,9 @@ function portLabelOf(line: ArchitectureLine): { x: number; y: number; text: stri
               tabindex="0"
               :aria-label="`${item.objectId}, inside ${box.node.name}`"
               :aria-pressed="selectedObjectId === item.objectId"
-              @click.stop="emit('select', `item:${item.objectId}`)"
-              @keydown.enter.prevent.stop="emit('select', `item:${item.objectId}`)"
-              @keydown.space.prevent.stop="emit('select', `item:${item.objectId}`)"
+              @click.stop="emit('select', itemOf(item.objectId))"
+              @keydown.enter.prevent.stop="emit('select', itemOf(item.objectId))"
+              @keydown.space.prevent.stop="emit('select', itemOf(item.objectId))"
             >
               <text :x="box.x + 16 + item.depth * 12" :y="itemY(box, index) + 13">{{ item.objectId }}</text>
             </g>
@@ -185,11 +198,12 @@ function portLabelOf(line: ArchitectureLine): { x: number; y: number; text: stri
       </svg>
     </div>
 
-    <section v-if="apart.length > 0" class="apart">
+    <section v-if="architecture.apart.length > 0" class="apart">
       <h3>Without any line</h3>
       <ul>
-        <li v-for="node in apart" :key="node.id">
+        <li v-for="node in architecture.apart" :key="node.id">
           <button type="button" class="quiet" :aria-pressed="selected === node.id" @click="emit('select', node.id)">{{ node.name }}</button>
+          <span v-if="node.isMissing" class="missing">should be running, but is not</span>
         </li>
       </ul>
     </section>
@@ -217,22 +231,22 @@ svg {
 }
 
 .line polyline:not(.hit) {
-  stroke: #2563eb;
+  stroke: var(--f1-state);
   stroke-linejoin: round;
   opacity: 0.75;
 }
 
 .line.asks polyline:not(.hit) {
-  stroke: #16a34a;
+  stroke: var(--f1-good);
 }
 
 .line.asks.lit polyline:not(.hit) {
-  stroke: #22c55e;
   opacity: 1;
+  stroke-dasharray: 9 4;
 }
 
 .line.related polyline:not(.hit) {
-  stroke: #7c3aed;
+  stroke: var(--f1-call);
   opacity: 1;
 }
 
@@ -241,13 +255,17 @@ svg {
 }
 
 .line .dot {
-  fill: #7c3aed;
+  fill: var(--f1-call);
 }
 
 .line text.ports {
-  fill: #7c3aed;
+  fill: var(--f1-call);
   font-size: 12px;
   pointer-events: none;
+}
+
+.apart .missing {
+  color: var(--f1-bad);
 }
 
 .nobody {
@@ -268,8 +286,8 @@ svg {
 }
 
 .program rect {
-  fill: var(--f1-surface, #fff);
-  stroke: var(--f1-quiet, #888);
+  fill: var(--f1-surface);
+  stroke: var(--f1-quiet);
   stroke-width: 1.2;
   cursor: pointer;
 }
@@ -279,7 +297,7 @@ svg {
 }
 
 .program.missing rect {
-  stroke: #b45309;
+  stroke: var(--f1-bad);
   stroke-dasharray: 5 3;
 }
 
@@ -291,7 +309,7 @@ svg {
 
 .program text.sub {
   font-size: 12px;
-  fill: var(--f1-quiet, #666);
+  fill: var(--f1-quiet);
 }
 
 .toggle {

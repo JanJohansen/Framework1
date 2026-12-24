@@ -8,6 +8,8 @@
 
 **Design:** [Attributes](../../../docs/design/home-assistant.md#attributes)
 
-- [ ] `<entity>-attributes` is a `json@1` on demand on the device, with everything Home Assistant says about the entity
-- [ ] Secret attributes, and addresses with a token or password, are removed, also inside lists and nested attributes, as before
-- [ ] Brightness and colour are converted as before
+**As built:** The attributes were built and later removed, so the first two lines no longer apply. Brightness and colour are still converted.
+
+- [x] `<entity>-attributes` is a `json@1` on demand on the device, with everything Home Assistant says about the entity
+- [x] Secret attributes, and addresses with a token or password, are removed, also inside lists and nested attributes, as before
+- [x] Brightness and colour are converted as before

@@ -16,7 +16,6 @@ export interface ConfigRow {
   readonly control: ControlType;
   /** The value type as the type says it, which the checks use as they are. */
   readonly valueType: ConfigDefinition["valueType"];
-  readonly defaultValue?: unknown;
   /** A secret text is never shown; only whether it is set. */
   readonly secret: boolean;
   /** Whether a value is set. For a secret text this is what the object says, `{ set: true }`. */
@@ -47,7 +46,6 @@ export function rowOf(name: string, field: ConfigDefinition, given: unknown): Co
     unit: typeof unit === "string" ? unit : undefined,
     control: controlFor(field.valueType),
     valueType: field.valueType,
-    defaultValue: field.default,
     secret,
     isSet,
     value: secret ? undefined : (given ?? field.default),
@@ -68,7 +66,7 @@ export function checkConfigValue(row: ConfigRow, value: unknown): string | undef
 }
 
 /**
- * What a save sends, from what the user has typed or chosen. A secret text that is left empty keeps its value, since it is never shown.
+ * What a save sends, from what the user has typed or chosen. `null` takes away what was set, so that the default counts again. A secret text that is left empty keeps its value, since it is never shown.
  * When any value does not fit its type, nothing is sent, and the problem is named by its field, so that the user can correct it.
  */
 export function changesOf(
@@ -81,7 +79,7 @@ export function changesOf(
     if (!Object.hasOwn(drafts, row.name)) continue;
     const value = drafts[row.name];
     if (row.secret && value === "") continue;
-    const problem = checkConfigValue(row, value);
+    const problem = value === null ? undefined : checkConfigValue(row, value);
     if (problem) problems[row.name] = problem;
     else changes[row.name] = value;
   }

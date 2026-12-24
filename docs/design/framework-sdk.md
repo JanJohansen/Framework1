@@ -2,7 +2,7 @@
 
 Approved by the project owner, 2026-12-23.
 
-The framework SDK, `@f1/sdk`, is what every plugin and page uses to talk to F1. This first part covers connecting, defining types, owning objects and subscribing. [Templates](#templates) were added with the [main frame](../../plan/5.1-main-frame-and-admin/spec.md). The property editor comes later in step 5.
+The framework SDK, `@f1/sdk`, is what every plugin and page uses to talk to F1. This first part covers connecting, defining types, owning objects and subscribing. [Templates](#templates) were added with the [main frame](../../plan/5.1-main-frame-and-admin/spec.md).
 
 It hides the [protocol](protocol.md): messages, request numbers, reconnecting, sharing of subscriptions, and what to send when nobody is listening. An author works with objects and values.
 
@@ -100,7 +100,7 @@ const lamp = f1.announce("lamp-3", {
   - **The arguments are checked first** against the definition. If they do not fit, the caller gets `invalid` with a text such as `times: 11 is above the highest value, 10`, and the function is not called. An argument that the definition does not have is refused too.
   - **When nobody knows the arguments**, because nothing describes the call, the function must say what it expects: `({ times }: { times: number }) => ...`. Nothing is checked then.
   - **Calls do not wait for each other**, and none is skipped, unlike the values of an input.
-- `onConfig` gets the whole configuration, with the defaults filled in and the text of secret fields: once when F1 has got the object, and each time it has changed.
+- `onConfig` gets the whole configuration, with the defaults filled in and the text of secret fields: once when F1 has got the object, and each time it has changed. It is not called while a value does not fit its description, which can happen when the description has changed since it was set. The errors of the object then say so. When the function fails, its text is in the errors too, without the secret texts.
   - **It is described with `config`** in the type or in the definition of the object: `config: { transition: { valueType: "number@1", default: 1 } }`. A field can also have a `name`, a `description` and `secret: true`. The default must fit the value type, and the editor checks it. A secret field cannot have one, since everybody can read a description.
   - **A field without a default is missing** until an administrator has set it, and TypeScript knows that.
   - **If it throws an error**, the text is in the `error` output as `Configuration: ...`, until a later configuration succeeds. It can return a promise, and then the latest configuration waits for it.

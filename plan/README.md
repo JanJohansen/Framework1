@@ -10,13 +10,14 @@ In the suggested order. Everything that is put off until later is added here at 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | The owner tries [5.4](5.4-object-ui-from-plugins/spec.md) with `bun start --demo`, [5.5](5.5-the-look-of-the-ui/spec.md) from ticket 08 and [5.6](5.6-history/spec.md). What the owner says about them becomes tickets | The owner |
-| 2 | "Type" instead of "kind" everywhere, in code, protocol and documents, as the [glossary](../GLOSSARY.md) says. Left: the output `kind` of a client in the protocol with its tests, `ClientKind`, `outbox.ts`, `own-calls.ts` and `own-on-demand.ts` in the core, `KindsOfLight` in the Home Assistant plugin, and the documents. In the Explorer, `PortType` now means input, output or call, while the glossary uses "port type" for state, event, call and stream, so it needs another name | The owner says when |
-| 3 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | A design discussion |
-| 4 | History from Home Assistant, which has recorded for longer than F1. It could fill the time before F1 recorded, and the gaps when F1 was not running. The owner would like it. Its states are kept for some days, and its averages for each hour for much longer | A design |
-| 5 | A history browser: a page of its own that shows history in much more detail, such as several values in one graph, events beside them, and zoom | The owner has tried 5.6 |
-| 6 | The token of Home Assistant in the configuration of the plugin instead of in `.env`. It would then be saved in the database of F1 as readable text, and be changed from a page, so it first needs a decision about how secrets are kept. The object of a plugin, such as `plugin/home-assistant`, also needs to get configuration, which only the objects that a plugin announces have now | A discussion of security |
-| 7 | The settings for the brightness of Matter lamps in percent. Home Assistant has them from 0 to 255, where 255 means that nothing is set, so a percentage also needs a way to say "nothing" | Nothing |
+| 1 | Step 6, the flows: agree on the design, and then build it | The owner's answers |
+| 2 | "Type" instead of "kind" everywhere, in code, protocol and documents, as the [glossary](../GLOSSARY.md) says. Left: the output `kind` of a client in the protocol with its tests, `ClientKind`, `outbox.ts`, `own-calls.ts` and `own-on-demand.ts` in the core, `KindsOfLight` in the Home Assistant plugin, and the documents. In the Explorer, `PortType` now means input, output or call, while the glossary uses "port type" for state, event, call and stream, so it needs another name | Nothing. The owner wants it before step 6 |
+| 3 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | Other people than the owner use F1. Until then the owner accepts the risk, 2026-12-25 |
+| 4 | History from Home Assistant, which has recorded for longer than F1. It could fill the time before F1 recorded, and the gaps when F1 was not running. The owner would like it. Its states are kept for some days, and its averages for each hour for much longer | A design, after step 6 |
+| 5 | A history browser: a page of its own that shows history in much more detail, such as several values in one graph, events beside them, and zoom | A design, after step 6 |
+| 6 | The token of Home Assistant in the configuration of the plugin instead of in `.env`. It would then be saved in the database of F1 as readable text, and be changed from a page, so it first needs a decision about how secrets are kept. The object of a plugin, such as `plugin/home-assistant`, also needs to get configuration, which only the objects that a plugin announces have now | A discussion of security. The owner keeps it in `.env` for now, 2026-12-25 |
+| 7 | The settings for the brightness of Matter lamps in percent. Home Assistant has them from 0 to 255, where 255 means that nothing is set, so a percentage also needs a way to say "nothing" | Nothing. The owner wants it before step 6 |
+| 8 | A faulty node that cannot stop other flows: a script with an endless loop, and nodes that are linked in a ring. See the [questions](questions.md#to-investigate) | An investigation, after the first flows work |
 
 Small things that can be done at any time:
 
@@ -39,10 +40,10 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | **5. The page** | [5.1 Main frame and admin plugin](5.1-main-frame-and-admin/spec.md) | Done |
 | | [5.2 The Explorer](5.2-explorer/spec.md): everything that exists, and how it is connected | Done |
 | | [5.3 The property editor](5.3-property-editor/spec.md): configuration, tags, inputs and calls | Done |
-| | [5.4 Object UI from plugins](5.4-object-ui-from-plugins/spec.md): a plugin decides how its own objects look | Done. The owner has not seen it yet |
-| | [5.5 The look of the UI](5.5-the-look-of-the-ui/spec.md). It comes before 5.4 | Done. The owner has not seen tickets 08 to 13 yet |
-| | [5.6 History](5.6-history/spec.md): what is recorded, and seeing it on each output. It comes before 5.4 | Done. The owner has not seen it yet |
-| **6. Flows** | First the flow engine, then the flow editor with the generic node look and property editor | Not started |
+| | [5.4 Object UI from plugins](5.4-object-ui-from-plugins/spec.md): a plugin decides how its own objects look | Done |
+| | [5.5 The look of the UI](5.5-the-look-of-the-ui/spec.md). It comes before 5.4 | Done |
+| | [5.6 History](5.6-history/spec.md): what is recorded, and seeing it on each output. It comes before 5.4 | Done |
+| **6. Flows** | First the flow engine, then the flow editor with the generic node look and property editor | Being designed |
 | **7. Custom node UI** | A graph node and a script node are the first two examples | Not started |
 
 ## Open questions

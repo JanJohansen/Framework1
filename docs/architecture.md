@@ -495,7 +495,8 @@ It has a [design document of its own](design/explorer.md). The [architecture vie
 - Agreed: a node that shows an object from another plugin has no object of its own. The flow, which is persistent, stores the ID of the object, its types, and the position and links of the node. If the object is missing, the node can still be drawn, marked as missing. Nodes that exist only in the flow have a persistent object.
 - A node either **refers to** an existing object, such as a lamp owned by another plugin, or **is created by** the flow, such as a script node. In the second case the flow engine owns the object. Deleting the first kind of node leaves the lamp alone, and deleting the second removes the object.
 - Agreed: the hub carries the data across every [link](design/protocol.md#links), also between two nodes in the same flow.
-- Script nodes run user-written code, so an endless loop in one must not stop the engine. How to isolate them is a design topic of its own.
+- **From the project owner, 2026-12-25: changes to a flow take effect on an explicit deploy,** and not while it is being edited.
+- Script nodes run user-written code, so an endless loop in one should not stop the engine. How to isolate them is [investigated later](../plan/questions.md#to-investigate).
 
 ### Look of the flow editor
 

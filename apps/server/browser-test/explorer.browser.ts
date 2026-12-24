@@ -22,66 +22,70 @@ afterAll(async () => {
   await home.stop();
 });
 
-/** The cells of each row of the table, as they are read on the screen. */
-const rowsOnScreen = (): Promise<string[][]> =>
-  page.evaluate(`[...document.querySelectorAll("main tbody tr")].map((row) => [...row.children].map((cell) => cell.textContent.replace(/\\s+/g, " ").trim()))`);
-/** The row of an object, by its name as it is shown, or undefined while it is not there. */
-const rowNamed = async (name: string): Promise<string[] | undefined> => (await rowsOnScreen()).find(([shown]) => shown?.startsWith(name));
+/** The name of each object in the list, and what is below it. */
+const rowsOnScreen = (): Promise<string[][]> => page.evaluate(`[...document.querySelectorAll(".objects li")].map((row) => [row.querySelector(".name").textContent, row.querySelector(".place").textContent])`);
+/** The row of an object, by its name, or undefined while it is not there. */
+const rowNamed = async (name: string): Promise<string[] | undefined> => (await rowsOnScreen()).find(([shown]) => shown === name);
+/** What is seen of the list and of an object, which are not seen at the same time on a phone. */
+const isSeen = (selector: string): Promise<boolean> => page.evaluate(`(() => { const { x, y, width, height } = document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect() ?? {}; return !!width && document.querySelector(${JSON.stringify(selector)}).contains(document.elementFromPoint(x + width / 2, y + Math.min(height / 2, 200))); })()`);
 
 test("the Explorer is at the bottom of the navigation, next to Admin", async () => {
   expect(await page.evaluate(`[...document.querySelectorAll("nav a .name")].map((name) => name.textContent)`)).toEqual(["Admin", "Explorer"]);
 });
 
-test("the table lists every object with its name, ID, types and owner, and types, clients and plugins too", async () => {
+test("the list has every object with its name, and its room or else its type, and types, clients and plugins too", async () => {
   await page.click("nav a", "Explorer");
-  await page.waitFor("main tbody", "Desk lamp");
-  const lamp = await rowNamed("Desk lamp");
-  expect(lamp?.[0]).toBe("Desk lamp");
-  expect(lamp?.[1]).toBe("test-administrator/desk");
-  expect(lamp?.[2]).toBe("light@1");
-  expect(lamp?.[3]).toBe("test-administrator");
-  const everything = (await rowsOnScreen()).map(([, id]) => id);
-  expect(everything).toEqual(expect.arrayContaining(["home-assistant/device/ceiling", "plugin/home-assistant", "client/test-administrator"]));
-});
-
-test("the owner of a plugin is shown with the title of the plugin", async () => {
-  expect(await rowNamed("Ceiling")).toEqual(expect.arrayContaining(["Ceiling", expect.any(String), expect.any(String), "Home Assistant"]));
+  await page.waitFor(".objects", "Desk lamp");
+  expect(await rowNamed("Desk lamp")).toEqual(["Desk lamp", "light@1"]);
+  expect(await rowNamed("Reading lamp")).toEqual(["Reading lamp", "Living room"]);
+  expect((await rowsOnScreen()).map(([name]) => name)).toEqual(expect.arrayContaining(["Home Assistant", "client/test-administrator"]));
+  await page.waitFor("main .content", "Choose an object in the list");
 });
 
 test("an object without a name shows its ID, and the footer says how many there are", async () => {
   other.announce("nameless", { type: ["light@1"] });
-  await page.waitFor("main tbody", "test-administrator/nameless");
+  await page.waitFor(".objects", "test-administrator/nameless");
   expect(await rowNamed("test-administrator/nameless")).toBeDefined();
   const count = (await rowsOnScreen()).length;
   await page.waitFor("footer", `${count} objects`);
 });
 
-test("an object that changes its name changes in the table, by itself", async () => {
+test("an object that changes its name changes in the list, by itself", async () => {
   desk.patch({ name: "Bedside lamp" });
-  await page.waitFor("main tbody", "Bedside lamp");
+  await page.waitFor(".objects", "Bedside lamp");
   expect(await rowNamed("Desk lamp")).toBeUndefined();
 });
 
 test("an object that goes offline is marked", async () => {
   other.announce("kiln", { type: ["light@1"], name: "Kiln lamp" });
-  await page.waitFor("main tbody", "Kiln lamp");
+  await page.waitFor(".objects", "Kiln lamp");
   other.close();
-  await page.waitFor("main tbody tr.offline", "Kiln lamp");
-  expect(await page.evaluate(`document.querySelector("main tbody tr.offline .mark").textContent`)).toBe("offline");
+  await page.waitFor(".objects li.offline", "Kiln lamp");
+  expect(await page.evaluate(`document.querySelector(".objects li.offline .dot").ariaLabel`)).toBe("Offline");
 });
 
 test("an object that is removed is marked offline, since F1 keeps it for a while in case it comes back", async () => {
   desk.remove();
-  await page.waitFor("main tbody tr.offline", "Bedside lamp");
+  await page.waitFor(".objects li.offline", "Bedside lamp");
 });
 
-test("when there is little room, the ID goes first, and then the types, and a phone keeps the name and the owner", async () => {
-  const columnsShown = () => page.evaluate(`[...document.querySelectorAll("main thead th")].filter((header) => header.checkVisibility()).map((header) => header.textContent)`);
+test("on a phone, one sees either the list or the object, and can go back and forth", async () => {
+  await page.resize(390, 844);
+  await page.waitUntil("the list", `document.querySelector(".objects") !== null`);
+  expect(await isSeen(".objects")).toBe(true);
+  await page.click(".objects button", "Reading lamp");
+  await page.waitFor(".object h2", "Reading lamp");
+  await page.waitUntilGone(".objects");
+  expect(await isSeen(".object")).toBe(true);
+  await page.click(".object button", "Objects");
+  await page.waitFor(".objects button[aria-current]", "Reading lamp");
+  expect(await isSeen(".objects")).toBe(true);
+  // The one that is selected already can be chosen again.
+  await page.click(".objects button", "Reading lamp");
+  await page.waitUntilGone(".objects");
+  // Everything can be used with a finger, and nothing is cut off.
+  expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(390);
   await page.resize(1200, 800);
-  expect(await columnsShown()).toEqual(["Name", "ID", "Types", "Owner"]);
-  await page.resize(700, 800);
-  expect(await columnsShown()).toEqual(["Name", "Types", "Owner"]);
-  await page.resize(400, 800);
-  expect(await columnsShown()).toEqual(["Name", "Owner"]);
-  await page.resize(1200, 800);
+  await page.waitFor(".objects", "Reading lamp");
+  expect(await isSeen(".object")).toBe(true);
 });

@@ -1,0 +1,159 @@
+<script setup lang="ts">
+/**
+ * The left panel of Objects: the search, a small button for each filter, and every object that matches, by name. Each has a dot that says
+ * whether it is online, and the room it is in. What the user has searched for and chosen is kept by the view, in `list`.
+ */
+import { nextTick, onMounted, useTemplateRef, watch } from "vue";
+import FilterMenu from "./FilterMenu.vue";
+import { placeOf } from "./objects.ts";
+import type { ObjectList } from "./use-object-list.ts";
+
+const { list, isLoaded, selected } = defineProps<{ list: ObjectList; isLoaded: boolean; selected?: string }>();
+const emit = defineEmits<{ select: [id: string] }>();
+
+/** An object can also be selected with a link or the search in the top bar, and is then perhaps further down. */
+const objects = useTemplateRef<HTMLElement>("objects");
+async function showSelected() {
+  await nextTick();
+  objects.value?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" });
+}
+watch([() => selected, () => isLoaded], showSelected);
+onMounted(showSelected);
+</script>
+
+<template>
+  <div class="list">
+    <header>
+      <input v-model="list.search" type="search" aria-label="Search objects" placeholder="Search by name, room, type or ID" />
+      <div class="filters">
+        <FilterMenu v-for="group in list.groups" :key="group.key" :group="group" @toggle="(value) => list.toggle(group.key, value)" />
+        <button v-if="list.isFiltered" type="button" class="quiet" @click="list.clear()">Clear</button>
+      </div>
+      <p v-if="list.limitedTo" class="limited">
+        Only the {{ list.count }} of “{{ list.limitedTo }}”. <button type="button" class="quiet" @click="list.showAll()">Show all objects</button>
+      </p>
+    </header>
+    <p v-if="!isLoaded">Loading …</p>
+    <p v-else-if="list.count === 0">There are no objects.</p>
+    <p v-else-if="list.matchCount === 0">No object matches.</p>
+    <ul v-else ref="objects" class="objects">
+      <li v-for="row in list.displayed" :key="row.id" :class="{ offline: !row.online }">
+        <button type="button" :title="row.description || undefined" :aria-current="row.id === selected ? 'true' : undefined" @click="emit('select', row.id)">
+          <span class="dot" role="img" :aria-label="row.online ? 'Online' : 'Offline'" />
+          <span class="names"><span class="name">{{ row.name }}</span><span class="place">{{ placeOf(row) }}</span></span>
+        </button>
+      </li>
+      <li v-if="list.nextCount > 0" class="more"><button type="button" @click="list.showMore()">Show {{ list.nextCount }} more</button></li>
+    </ul>
+  </div>
+</template>
+
+<style scoped>
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  height: 100%;
+}
+
+header {
+  display: grid;
+  gap: 0.5rem;
+}
+
+input {
+  width: 100%;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  position: relative;
+}
+
+p {
+  color: var(--f1-quiet);
+  margin: 0;
+}
+
+.quiet {
+  color: var(--f1-accent);
+  padding-inline: 0.4rem;
+}
+
+/* The list has a scroll bar of its own, at the edge of the panel, so that the search stays where it is. */
+.objects {
+  border-top: 1px solid var(--f1-line);
+  flex: 1;
+  list-style: none;
+  margin: 0 -0.75rem -0.75rem;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.4rem;
+}
+
+.objects button {
+  align-items: center;
+  background: none;
+  border: none;
+  display: flex;
+  gap: 0.65rem;
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+  width: 100%;
+}
+
+.objects button:hover {
+  background: var(--f1-raised);
+}
+
+.objects button[aria-current] {
+  background: var(--f1-selected);
+}
+
+.dot {
+  background: var(--f1-good);
+  border-radius: 50%;
+  box-sizing: border-box;
+  flex: none;
+  height: 0.5rem;
+  width: 0.5rem;
+}
+
+.offline .dot {
+  background: none;
+  border: 2px solid var(--f1-bad);
+}
+
+.names {
+  display: grid;
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.name,
+.place {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  font-weight: 550;
+}
+
+.offline .name {
+  color: var(--f1-quiet);
+}
+
+.place {
+  color: var(--f1-quiet);
+  font-size: 0.8rem;
+}
+
+.objects .more button {
+  color: var(--f1-accent);
+  justify-content: center;
+}
+</style>

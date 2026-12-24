@@ -21,7 +21,7 @@ beforeAll(async () => {
   await watching.ready;
   page = await home.openAsAdministrator();
   await page.click("nav a", "Explorer");
-  await page.waitFor("main tbody", "Desk lamp");
+  await page.waitFor(".objects", "Desk lamp");
 });
 
 afterAll(async () => {
@@ -30,20 +30,20 @@ afterAll(async () => {
 });
 
 test("the panel lists the client that subscribes to the object, and marks this browser", async () => {
-  await page.click("main tbody button", "Desk lamp");
-  await page.waitFor("aside.right h2", "Desk lamp");
-  await page.waitFor("aside.right .used-by", "client/watcher");
-  await page.waitFor("aside.right .used-by", "This browser");
-  expect(await page.evaluate(`document.querySelector("aside.right .used-by").textContent`)).toContain("subscribes to everything");
+  await page.click(".objects button", "Desk lamp");
+  await page.waitFor(".object h2", "Desk lamp");
+  await page.waitFor(".object .used-by", "client/watcher");
+  await page.waitFor(".object .used-by", "This browser");
+  expect(await page.evaluate(`document.querySelector(".object .used-by").textContent`)).toContain("subscribes to everything");
 });
 
 test("a client that stops subscribing is no longer listed, and this browser stays, without any parts", async () => {
   watching.cancel();
   await page.waitUntil(
     "the watcher is no longer listed in Used by",
-    `![...document.querySelectorAll("aside.right .used-by li")].some((item) => item.textContent.includes("client/watcher"))`,
+    `![...document.querySelectorAll(".object .used-by li")].some((item) => item.textContent.includes("client/watcher"))`,
   );
-  const usedBy = await page.evaluate(`document.querySelector("aside.right .used-by").textContent`);
+  const usedBy = await page.evaluate(`document.querySelector(".object .used-by").textContent`);
   expect(usedBy).toContain("This browser");
   expect(usedBy).not.toContain("subscribes");
 });

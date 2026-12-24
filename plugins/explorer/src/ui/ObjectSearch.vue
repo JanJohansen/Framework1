@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The search of the top bar's window: a field that is ready to type in, and the first objects that match, the same way as the field
- * above the table. Choosing one opens it in the Explorer and closes the window. The objects are followed only while this is shown.
+ * above the list. Choosing one opens it in the Explorer and closes the window. The objects are followed only while this is shown.
  */
 import { computed, onMounted, ref, useTemplateRef } from "vue";
 import { useOpenView } from "@f1/sdk/vue";

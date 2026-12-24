@@ -7,7 +7,7 @@ import { throttle } from "./throttle.ts";
 const refreshWait = 100;
 
 /**
- * Every object that exists, whether it is online or not, as rows of the table. The subscription lasts as long as the
+ * Every object that exists, whether it is online or not, as rows of the list. The subscription lasts as long as the
  * component that calls this, so the list is followed only while its view is open. `isLoaded` is false until F1 has answered.
  */
 export function useObjects() {

@@ -24,8 +24,8 @@ beforeAll(async () => {
   });
   page = await home.openAsAdministrator();
   await page.click("nav a", "Explorer");
-  await page.waitFor("main tbody", "Desk lamp");
-  await page.click("main tbody button", "Desk lamp");
+  await page.waitFor(".objects", "Desk lamp");
+  await page.click(".objects button", "Desk lamp");
   await openPanelPart(page, "Configuration");
 });
 
@@ -44,13 +44,13 @@ test("the administrator sees a control for each field, with its default, and a s
   expect(await page.evaluate(`document.querySelector('#config-transition').value`)).toBe("1");
   expect(await page.evaluate(`document.querySelector('#config-enabled').type`)).toBe("checkbox");
   expect(await page.evaluate(`document.querySelector('#config-token').placeholder`)).toBe("not set");
-  await page.waitFor("aside.right", "Seconds to fade");
+  await page.waitFor(".object", "Seconds to fade");
 });
 
 test("a value that does not fit its type is refused next to its field, and is not sent", async () => {
   await typeInto("transition", "99");
   await page.click("button", "Save configuration");
-  await page.waitFor("aside.right", "above the highest value");
+  await page.waitFor(".object", "above the highest value");
   expect(await owner.get("test-administrator/desk:config")).toMatchObject({ transition: 1 });
   // The value stays where the user put it, so that it can be corrected.
   expect(await page.evaluate(`document.querySelector('#config-transition').value`)).toBe("99");
@@ -76,12 +76,12 @@ test("an administrator adds a user tag, which is shown apart from the owner's ta
   await page.type('input[aria-label="Tag name"]', "zone");
   await page.type('input[aria-label="Tag value"]', "upstairs");
   await page.click("button", "Add user tag");
-  await page.waitFor('aside.right [aria-label="User tags"]', "upstairs");
+  await page.waitFor('.object [aria-label="User tags"]', "upstairs");
   expect(await owner.get("test-administrator/desk:userTags")).toEqual({ zone: ["upstairs"] });
   await page.type("input[type=search]", "upstairs");
-  await page.waitFor("main tbody", "Desk lamp");
-  await page.click("aside.right button", "remove");
-  await page.waitUntilGone('aside.right [aria-label="User tags"] dd', "upstairs");
+  await page.waitFor(".objects", "Desk lamp");
+  await page.click(".object button", "remove");
+  await page.waitUntilGone('.object [aria-label="User tags"] dd', "upstairs");
   let removed = false;
   try {
     await owner.get("test-administrator/desk:userTags");

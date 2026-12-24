@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { listOf, type ListedObject } from "../src/ui/objects.ts";
+import { listOf, placeOf, titleOfTag, type ListedObject } from "../src/ui/objects.ts";
 
 function object(id: string, data: Partial<ListedObject> = {}): [string, ListedObject] {
   return [id, { id, type: ["light@1"], owner: "hue", online: true, ...data }];
@@ -42,4 +42,19 @@ test("objects that are offline are marked, and types, clients and plugins are li
 test("the rows are sorted by name, without regard to capitals, and numbers count as numbers", () => {
   const rows = listed(object("hue/3", { name: "window 10" }), object("hue/1", { name: "Window 2" }), object("hue/2", { name: "ceiling" }));
   expect(rows.map(({ name }) => name)).toEqual(["ceiling", "Window 2", "window 10"]);
+});
+
+test("the list says where an object is, and what it is when nothing says where", () => {
+  const lamp = { types: ["light@1", "switchable@1"], tags: {}, userTags: {} };
+  expect(placeOf({ ...lamp, tags: { room: ["Hall"] } })).toBe("Hall");
+  // A user knows better than the owner of the object.
+  expect(placeOf({ ...lamp, tags: { room: ["Hall"] }, userTags: { room: ["Study", "Attic"] } })).toBe("Study, Attic");
+  expect(placeOf(lamp)).toBe("light@1");
+  expect(placeOf({ ...lamp, types: [] })).toBe("");
+});
+
+test("the name of a tag is shown as words", () => {
+  expect(titleOfTag("connected-via")).toBe("Connected via");
+  expect(titleOfTag("room")).toBe("Room");
+  expect(titleOfTag("softwareVersion")).toBe("Software version");
 });

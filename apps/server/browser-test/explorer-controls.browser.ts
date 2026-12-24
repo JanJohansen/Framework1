@@ -30,9 +30,9 @@ beforeAll(async () => {
   });
   page = await home.openAsAdministrator();
   await page.click("nav a", "Explorer");
-  await page.waitFor("main tbody", "Desk lamp");
-  await page.click("main tbody button", "Desk lamp");
-  await page.waitFor('aside.right [aria-label="Calls"] button', "Run Greet");
+  await page.waitFor(".objects", "Desk lamp");
+  await page.click(".objects button", "Desk lamp");
+  await page.waitFor('.object [aria-label="Calls"] button', "Run Greet");
 });
 
 afterAll(async () => {
@@ -40,20 +40,20 @@ afterAll(async () => {
 });
 
 test("a call has a field for each argument, and nothing is run while a required one is missing", async () => {
-  await page.waitFor("aside.right", "Greet");
-  await page.click("aside.right button", "Run Greet");
-  await page.waitFor("aside.right", "is required");
-  expect(await page.evaluate(`document.querySelector('aside.right [role="status"]')`)).toBeNull();
+  await page.waitFor(".object", "Greet");
+  await page.click(".object button", "Run Greet");
+  await page.waitFor(".object", "is required");
+  expect(await page.evaluate(`document.querySelector('.object [role="status"]')`)).toBeNull();
 });
 
 test("a call that is run shows the result of the owner, next to it", async () => {
   await page.type("#call-greet-name", "hall");
-  await page.click("aside.right button", "Run Greet");
-  await page.waitFor("aside.right", "Result: hello hall");
+  await page.click(".object button", "Run Greet");
+  await page.waitFor(".object", "Result: hello hall");
 });
 
 test("an input is set with its switch as soon as it is switched, and the owner has the value", async () => {
-  await page.click("aside.right [role=switch]", "On");
+  await page.click(".object [role=switch]", "On");
   await page.waitUntil("the input is set", `document.querySelector('#input-on').getAttribute("aria-checked") === "true"`);
   expect(await owner.get("test-administrator/desk:inputs")).toMatchObject({ on: { value: true } });
 });
@@ -70,8 +70,8 @@ test("a control shows how the object is, follows it when it changes, and has the
     onCall: { find: () => {} },
     outputs: { on: { value: true }, glow: { value: { red: 255, green: 0, blue: 10 } }, wait: { value: 90 } },
   } as never);
-  await page.click("main tbody button", "Shelf lamp");
-  await page.waitFor("aside.right", "Time to wait");
+  await page.click(".objects button", "Shelf lamp");
+  await page.waitFor(".object", "Time to wait");
   // Nobody has set any of them.
   await page.waitUntil("the switch shows that the lamp is on", `${attribute("#input-on", "aria-checked")} === "true"`);
   expect(await page.evaluate(`document.querySelector("#input-glow").ariaLabel`)).toBe("Colour: #ff000a");
@@ -98,14 +98,14 @@ test("a slider and a colour are sent once when the user stops, and not for every
     definition: { inputs: { level, glow } },
     onInput: { on: () => {}, level: (value: unknown) => void asked.push(value), glow: (value: unknown) => void asked.push(value) },
   } as never);
-  await page.click("main tbody button", "Strip lamp");
+  await page.click(".objects button", "Strip lamp");
   // Nothing is known about it yet, and the controls say so.
-  await page.waitFor("aside.right .slider", "not set yet");
+  await page.waitFor(".object .slider", "not set yet");
   await page.waitFor("#input-glow", "not set yet");
 
   await page.evaluate(`document.querySelector("#input-level").focus()`);
   for (let step = 0; step < 3; step++) await page.press("ArrowRight");
-  await page.waitFor("aside.right .slider .value", "3%");
+  await page.waitFor(".object .slider .value", "3%");
   expect(asked).toEqual([]);
   while (asked.length === 0) await Bun.sleep(20);
   await Bun.sleep(100);
@@ -127,8 +127,8 @@ test("a slider and a colour are sent once when the user stops, and not for every
 });
 
 test("a description is shown when its name has the focus, so that it does not need a mouse", async () => {
-  const isShown = () => page.evaluate(`[...document.querySelectorAll("aside.right [role=tooltip]")].filter((part) => part.checkVisibility()).map((part) => part.textContent)`);
+  const isShown = () => page.evaluate(`[...document.querySelectorAll(".object [role=tooltip]")].filter((part) => part.checkVisibility()).map((part) => part.textContent)`);
   expect(await isShown()).toEqual([]);
-  await page.evaluate(`[...document.querySelectorAll("aside.right .name")].find((name) => name.textContent === "Level").focus()`);
+  await page.evaluate(`[...document.querySelectorAll(".object .name")].find((name) => name.textContent === "Level").focus()`);
   expect(await isShown()).toEqual(["How much light it gives"]);
 });

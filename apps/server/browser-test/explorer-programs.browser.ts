@@ -21,7 +21,7 @@ beforeAll(async () => {
   await kitchen.patch("test-administrator/desk", { inputs: { on: { value: true } } });
   page = await home.openAsAdministrator();
   await page.click("nav a", "Explorer");
-  await page.waitFor("main tbody", "Desk lamp");
+  await page.waitFor(".objects", "Desk lamp");
 });
 
 afterAll(async () => {
@@ -52,7 +52,7 @@ test("the objects of a program can be shown in Objects, with its owner chosen in
   await page.click("main .card", "test-administrator");
   await page.waitFor("aside.right h2", "test-administrator");
   await page.click("aside.right button", "Show the");
-  await page.waitFor("main tbody", "Desk lamp");
+  await page.waitFor(".objects", "Desk lamp");
   expect(await page.evaluate(`decodeURIComponent(location.hash)`)).toBe("#/explorer/owned:test-administrator");
 });
 
@@ -60,5 +60,5 @@ test("the parts can be changed from the toolbar, and a plain object opens Object
   await page.click(".parts button", "Programs");
   await page.waitFor("main", "Devices");
   await page.click(".parts button", "Objects");
-  await page.waitFor("main tbody", "Desk lamp");
+  await page.waitFor(".objects", "Desk lamp");
 });

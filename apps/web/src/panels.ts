@@ -4,7 +4,7 @@ import { useRemembered } from "./remembered.ts";
 export type Side = "left" | "right";
 
 /** In pixels. */
-export const usualSize = { left: 230, right: 300 };
+export const usualSize = { left: 290, right: 340 };
 
 const narrow = matchMedia("(max-width: 700px)");
 /** Whether the screen is so narrow that a panel covers the view. The styles of the frame use the same limit. */

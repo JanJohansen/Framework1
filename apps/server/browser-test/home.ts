@@ -146,13 +146,13 @@ function homeEntity(entityId: string, areaId: string, deviceId: string) {
 }
 
 /**
- * Opens a part of the panel that is closed, such as Details, and does nothing when it is open already, since a click would close it.
- * The panel shows the parts that are closed, so a test that uses one of them opens it first.
+ * Opens a part of the selected object that is closed, such as Details, and does nothing when it is open already, since a click would close it.
+ * Those parts are closed at first, so a test that uses one of them opens it first.
  */
 export async function openPanelPart(page: Page, summary: string): Promise<void> {
-  await page.waitFor("aside.right summary", summary);
-  const isOpen = await page.evaluate(`[...document.querySelectorAll("aside.right details")].find((part) => part.querySelector("summary")?.textContent.trim() === ${JSON.stringify(summary)})?.open === true`);
-  if (!isOpen) await page.click("aside.right summary", summary);
+  await page.waitFor(".object summary", summary);
+  const isOpen = await page.evaluate(`[...document.querySelectorAll(".object details")].find((part) => part.querySelector("summary")?.textContent.trim() === ${JSON.stringify(summary)})?.open === true`);
+  if (!isOpen) await page.click(".object summary", summary);
 }
 
 /** Until all plugins have come, the entries in the navigation can still move, and a click can hit the one next to it. */

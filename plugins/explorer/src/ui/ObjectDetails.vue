@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * The selected object: its name, ID, description, errors, types, tags, configuration, and every output, input and call with what it has now.
+ * The selected object: its name, whether it is online, its description, what else is known of it, its errors and configuration, and every
+ * output, input and call with what it has now.
  * Only an administrator can change the configuration, here. The object is followed while it is selected, and the view gives each selection a new copy of
  * this component, so that what was followed ends when another object is selected. Following an event or an on-demand output is
  * started by a button, and ends by its button or when this component goes away, which also ends the one that F1 asks for.
@@ -17,12 +18,12 @@ import { callControlsOf, inputControlsOf, type CallPanel } from "./port-controls
 import InputControls from "./InputControls.vue";
 import CallControls from "./CallControls.vue";
 import ConfigurationEditor from "./ConfigurationEditor.vue";
-import { linksFrom, linksTo, shownLinkCount, type LinkGroup } from "./links.ts";
+import { factsOf, linksTo, shownLinkCount, type LinkGroup } from "./links.ts";
 import type { ObjectRow } from "./objects.ts";
 
-/** The rows of all objects are what the links are worked out from, and the table is in the view that shows this panel. */
+/** The rows of all objects are what the links are worked out from. */
 const { id, rows } = defineProps<{ id: string; rows: readonly ObjectRow[] }>();
-const emit = defineEmits<{ select: [id: string]; showAll: [group: LinkGroup]; showInArchitecture: [id: string] }>();
+const emit = defineEmits<{ select: [id: string]; showAll: [group: LinkGroup]; showInArchitecture: [id: string]; back: [] }>();
 const f1 = useF1();
 const object = f1.subscribe(id) as Subscription<LiveObject | undefined>;
 const isLoaded = ref(false);
@@ -39,7 +40,6 @@ const ports = computed(() => portsOf(described.value, live.value));
 /** The outputs the panel shows at once, and those it keeps under "More": what needs Follow, and what the object does not have right now. */
 const outputGroups = computed(() => outputGroupsOf(ports.value.outputs));
 const errors = computed(() => (live.value ? errorsOf(live.value) : []));
-const tags = computed(() => Object.entries(live.value?.tags ?? {}));
 /** This browser's own client, which says whether it is an administrator. The hub checks the same thing before it changes the configuration. */
 const me = markRaw(f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefined>);
 onScopeDispose(() => me.cancel());
@@ -111,11 +111,10 @@ async function saveConfiguration(changes: Record<string, unknown>) {
 
 /** The rows by ID, which is what the links check for objects that exist. */
 const rowsById = computed(() => new Map(rows.map((row) => [row.id, row])));
-/** The links to and from this object, forward first. Nothing is made for an object that has no row yet. */
-const linkGroups = computed<LinkGroup[]>(() => {
-  const self = rowsById.value.get(id);
-  return self === undefined ? [] : [...linksFrom(self, rowsById.value), ...linksTo(self, rows)];
-});
+/** Its tags, types and owner, which lead to other objects, and the objects that lead to it. An object that has no row yet has none. */
+const self = computed(() => rowsById.value.get(id));
+const facts = computed(() => (self.value === undefined ? [] : factsOf(self.value, rowsById.value)));
+const linkGroups = computed<LinkGroup[]>(() => (self.value === undefined ? [] : linksTo(self.value, rows)));
 const nameOf = (linked: string) => rowsById.value.get(linked)?.name ?? linked;
 
 /**
@@ -155,18 +154,35 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
 </script>
 
 <template>
-  <article class="details">
+  <article class="object">
+    <button type="button" class="quiet back" @click="emit('back')">← Objects</button>
     <p v-if="!isLoaded">Loading …</p>
     <p v-else-if="live === undefined">There is no object with the ID “{{ id }}” right now. It is filled in by itself when it appears.</p>
     <template v-else>
       <header>
         <div class="title">
-          <h2 :title="live.description || undefined">{{ live.name ?? live.id }}</h2>
+          <h2>{{ live.name ?? live.id }}</h2>
+          <span class="online" :class="{ offline: !live.online }">{{ live.online ? "Online" : "Offline" }}</span>
           <button type="button" class="quiet architecture-link" title="Show in Architecture" aria-label="Show in Architecture" @click="emit('showInArchitecture', live.id)">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1" /><rect x="15" y="3" width="6" height="6" rx="1" /><rect x="9" y="15" width="6" height="6" rx="1" /><path d="M6 9v3h12V9M12 12v3" /></svg>
           </button>
         </div>
-        <code>{{ live.id }}</code>
+        <p v-if="live.description" class="description">{{ live.description }}</p>
+        <dl class="facts" aria-label="Facts">
+          <div v-for="fact in facts" :key="fact.title">
+            <dt>{{ fact.title }}</dt>
+            <dd>
+              <template v-for="value in fact.values" :key="value.text">
+                <button v-if="value.id !== undefined" type="button" class="link" @click="emit('select', value.id)">{{ value.text }}</button>
+                <span v-else>{{ value.text }}</span>
+              </template>
+            </dd>
+          </div>
+          <div>
+            <dt>ID</dt>
+            <dd><code>{{ live.id }}</code></dd>
+          </div>
+        </dl>
         <p v-if="!live.online" class="notice" role="status">The object is offline, so its values may be outdated.</p>
       </header>
       <section v-if="errors.length > 0" aria-label="Errors" class="errors">
@@ -184,16 +200,6 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
       </details>
       <details class="more">
         <summary>Details</summary>
-        <p v-if="live.description" class="description">{{ live.description }}</p>
-        <section v-if="tags.length > 0" aria-label="Tags">
-          <h3>Tags</h3>
-          <dl class="indented">
-            <template v-for="[name, values] in tags" :key="name">
-              <dt>{{ name }}</dt>
-              <dd>{{ values.join(", ") }}</dd>
-            </template>
-          </dl>
-        </section>
         <section v-if="linkGroups.length > 0" aria-label="Links" class="links">
           <h3>Links</h3>
           <div v-for="group in linkGroups" :key="group.title" class="group">
@@ -204,7 +210,7 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
               </li>
             </ul>
             <p v-if="group.ids.length > shownLinkCount">
-              <button type="button" class="quiet" @click="emit('showAll', group)">Show all {{ group.ids.length }} in the table</button>
+              <button type="button" class="quiet" @click="emit('showAll', group)">Show all {{ group.ids.length }} in the list</button>
             </p>
           </div>
         </section>
@@ -243,12 +249,27 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
 </template>
 
 <style scoped>
-.details {
+.object {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1rem;
+  margin: 0 auto;
+  max-width: 78rem;
   overflow-wrap: anywhere;
-  padding: 0.75rem 1rem;
+}
+
+/* Only on a phone, where the list and the object are not seen at the same time. */
+.back {
+  align-self: flex-start;
+  color: var(--f1-accent);
+  display: none;
+  padding-inline: 0;
+}
+
+@media (max-width: 700px) {
+  .back {
+    display: block;
+  }
 }
 
 header {
@@ -260,18 +281,65 @@ header {
 .title {
   align-items: center;
   display: flex;
-  gap: 0.5rem;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
 }
 
 h2 {
-  font-size: 1.15rem;
+  color: var(--f1-text);
+  font-size: 1.6rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
   margin: 0;
 }
 
-header code {
-  color: var(--f1-quiet);
+.online {
+  background: color-mix(in srgb, var(--f1-good) 16%, transparent);
+  border-radius: 2rem;
+  color: var(--f1-good);
+  font-size: 0.8rem;
+  padding: 0.1rem 0.65rem;
+}
+
+.online.offline {
+  background: color-mix(in srgb, var(--f1-bad) 16%, transparent);
+  color: var(--f1-bad);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.8rem;
+  margin-top: 0.5rem;
+}
+
+.facts dt {
+  font-size: 0.8rem;
+}
+
+.facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.8rem;
+}
+
+.facts code {
   font-size: 0.85em;
+}
+
+.link {
+  background: none;
+  border: none;
+  color: var(--f1-accent);
+  min-height: 0;
+  padding: 0;
+  text-align: left;
+}
+
+.link:hover {
+  background: none;
+  text-decoration: underline;
 }
 
 .architecture-link:focus-visible {
@@ -293,10 +361,6 @@ h3 {
   font-size: 0.75rem;
   margin: 0 0 0.35rem;
   text-transform: uppercase;
-}
-
-.indented {
-  padding-left: 0.75rem;
 }
 
 /* A link group is one line: its title, then its links after it, indented under the Links headline. */

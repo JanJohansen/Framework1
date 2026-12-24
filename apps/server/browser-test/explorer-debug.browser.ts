@@ -20,9 +20,9 @@ beforeAll(async () => {
   await owner.patch("test-administrator/desk", { outputs: { _temperature: { value: 21 } } });
   page = await home.openAsAdministrator();
   await page.click("nav a", "Explorer");
-  await page.waitFor("main tbody", "Desk lamp");
-  await page.click("main tbody button", "Desk lamp");
-  await page.waitFor("aside.right", "Debug");
+  await page.waitFor(".objects", "Desk lamp");
+  await page.click(".objects button", "Desk lamp");
+  await page.waitFor(".object", "Debug");
 });
 
 afterAll(async () => {
@@ -30,14 +30,14 @@ afterAll(async () => {
 });
 
 test("the debug section is closed at first, and no control in it changes a port", async () => {
-  expect(await page.evaluate(`document.querySelector("aside.right details.debug").open`)).toBe(false);
-  expect(await page.evaluate(`document.querySelectorAll("aside.right details.debug input, aside.right details.debug select, aside.right details.debug textarea").length`)).toBe(0);
+  expect(await page.evaluate(`document.querySelector(".object details.debug").open`)).toBe(false);
+  expect(await page.evaluate(`document.querySelectorAll(".object details.debug input, .object details.debug select, .object details.debug textarea").length`)).toBe(0);
 });
 
 test("the section opens to show the value, and closes again", async () => {
-  await page.click("aside.right details.debug summary", "Debug");
-  await page.waitFor("aside.right details.debug", "_temperature");
-  expect(await page.evaluate(`document.querySelector("aside.right details.debug").open`)).toBe(true);
-  await page.click("aside.right details.debug summary", "Debug");
-  expect(await page.evaluate(`document.querySelector("aside.right details.debug").open`)).toBe(false);
+  await page.click(".object details.debug summary", "Debug");
+  await page.waitFor(".object details.debug", "_temperature");
+  expect(await page.evaluate(`document.querySelector(".object details.debug").open`)).toBe(true);
+  await page.click(".object details.debug summary", "Debug");
+  expect(await page.evaluate(`document.querySelector(".object details.debug").open`)).toBe(false);
 });

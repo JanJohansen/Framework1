@@ -1,24 +1,23 @@
 <script setup lang="ts">
 /**
- * The Explorer's parts: Objects, the table of every object that exists, Programs, the cards of what is running, and Architecture, who uses
- * whose objects. The part and what is selected are in the web address, see `location.ts`. In Objects the filters and the search start
- * empty each time the view is opened, so that a forgotten one cannot hide objects. The subscriptions of Programs and Architecture are
- * made only while one of them is open.
+ * The Explorer's parts: Objects, the list of every object that exists with the selected one beside it, Programs, the cards of what is
+ * running, and Architecture, who uses whose objects. The part and what is selected are in the web address, see `location.ts`. In Objects
+ * the filters and the search start empty each time the view is opened, so that a forgotten one cannot hide objects. The subscriptions of
+ * Programs and Architecture are made only while one of them is open.
  */
-import { computed, ref, watch } from "vue";
+import { computed, onScopeDispose, ref, watch } from "vue";
 import { useF1, useViewPath, ViewTemplate } from "@f1/sdk/vue";
 import ArchitectureView from "./ArchitectureView.vue";
 import LineDetails from "./LineDetails.vue";
 import ObjectDetails from "./ObjectDetails.vue";
-import ObjectFilters from "./ObjectFilters.vue";
-import ObjectTable from "./ObjectTable.vue";
+import ObjectList from "./ObjectList.vue";
 import ProgramCards from "./ProgramCards.vue";
 import ProgramDetails from "./ProgramDetails.vue";
 import { architectureOf, layoutArchitecture, type ArchitectureLine } from "./architecture.ts";
-import { filterRows, groupsOf, type Query } from "./filters.ts";
 import { locationOf, pathOf, type Part } from "./location.ts";
-import type { LinkGroup } from "./links.ts";
 import type { Program } from "./programs.ts";
+import { useObjectList } from "./use-object-list.ts";
+import type { LinkGroup } from "./links.ts";
 import { usePrograms } from "./use-programs.ts";
 import { useObjects } from "./use-objects.ts";
 
@@ -42,62 +41,45 @@ function setPart(next: Part) {
   else changePath(pathOf({ part: next, selection }));
 }
 function select(id: string) {
+  // Also when it is selected already, since the user then wants to see it again.
+  isListOpen.value = false;
   changePath(pathOf({ part: "objects", selection: id }));
 }
 function selectProgram(id: string) {
   changePath(pathOf({ part: "programs", selection: id }));
 }
+/** Shows all objects of a list of links that was cut short, in the list of Objects. */
+function showOnly(group: LinkGroup) {
+  list.showOnly(group);
+  if (part.value === "objects") isListOpen.value = true;
+  else setPart("objects");
+}
 /** Opens Objects with what the owner owns, which is the filter on the owner. */
 function showOwned(owner: string) {
   changePath(pathOf({ part: "objects", ownedBy: owner }));
 }
-/**
- * The objects of a list of links that was shown in full, with the title of the list. While it is set, the table has only these
- * objects. The button above the table takes it away. It stays when the selection changes, so that the list is still there.
- */
-const listed = ref<{ title: string; ids: ReadonlySet<string> }>();
-function showAll({ title, ids }: LinkGroup) {
-  listed.value = { title, ids: new Set(ids) };
-}
-const selection = ref<Record<string, string[]>>({});
-const search = ref("");
-// "Show what it owns" in Programs chooses the owner in the filters, so that the table shows exactly those objects.
+const list = useObjectList(rows);
+// "Show what it owns" in Programs chooses the owner in the filters, so that the list shows exactly those objects.
 watch(
   () => location.value.ownedBy,
-  (owner) => {
-    if (owner === undefined) return;
-    selection.value = { owner: [owner] };
-    listed.value = undefined;
-  },
+  (owner) => owner !== undefined && list.showOwnedBy(owner),
   { immediate: true },
 );
 
-/** The objects that the table, the groups and the search work on: all of them, or the ones of a list that was shown in full. */
-const scope = computed(() => {
-  const current = listed.value;
-  return current === undefined ? rows.value : rows.value.filter(({ id }) => current.ids.has(id));
-});
-const query = computed<Query>(() => ({ selection: selection.value, search: search.value }));
-const groups = computed(() => groupsOf(scope.value, query.value));
-const shown = computed(() => filterRows(scope.value, query.value));
-/** The table draws only the first rows, since drawing thousands on each keystroke would be slow. The user shows more with a button. */
-const pageSize = 200;
-const limit = ref(pageSize);
-watch([query, listed], () => (limit.value = pageSize));
-const displayed = computed(() => shown.value.slice(0, limit.value));
-const isFiltered = computed(() => search.value.trim() !== "" || Object.values(selection.value).some((values) => values.length > 0));
-
-/** Chooses a value of a group, or leaves it when it is chosen already. Values in a group are alternatives. */
-function toggle(key: string, value: string) {
-  const chosen = selection.value[key] ?? [];
-  const next = chosen.includes(value) ? chosen.filter((other) => other !== value) : [...chosen, value];
-  selection.value = { ...selection.value, [key]: next };
-}
-
-function clear() {
-  selection.value = {};
-  search.value = "";
-}
+/** On a phone, where a panel covers the view, one sees either the list or the object. The frame uses the same limit. */
+const narrow = matchMedia("(max-width: 700px)");
+const isNarrow = ref(narrow.matches);
+const narrowChanged = () => (isNarrow.value = narrow.matches);
+narrow.addEventListener("change", narrowChanged);
+onScopeDispose(() => narrow.removeEventListener("change", narrowChanged));
+/** Only used on a phone. Otherwise the user opens and closes the panel, and the browser remembers it. */
+const isListOpen = ref(true);
+watch(
+  () => location.value.selection,
+  (selection) => (isListOpen.value = selection === undefined),
+  { immediate: true },
+);
+const leftOpen = computed(() => (isNarrow.value && part.value === "objects" ? isListOpen.value : undefined));
 
 const plural = (count: number) => (count === 1 ? "object" : "objects");
 
@@ -167,8 +149,6 @@ function closeAllInside() {
   openIds.value = new Set();
 }
 const rightTitle = computed(() => {
-  // The object panel has its own name at the top, so the frame does not repeat it.
-  if (part.value === "objects") return undefined;
   if (selectedObjectId.value !== undefined) return rows.value.find(({ id }) => id === selectedObjectId.value)?.name ?? selectedObjectId.value;
   if (selectedLine.value !== undefined) return `${nameOfProgram(selectedLine.value.ownerId)} and ${nameOfProgram(selectedLine.value.userId)}`;
   return selectedProgram.value?.name;
@@ -179,11 +159,14 @@ const rightTitle = computed(() => {
   <ViewTemplate
     v-model:right-open="showsDetails"
     title="Explorer"
-    :left-title="part === 'objects' ? 'Filters' : undefined"
+    :left-open="leftOpen"
+    :left-title="part === 'objects' ? 'Objects' : undefined"
     :right-title="rightTitle"
+    :edge-to-edge="part === 'objects'"
+    @update:left-open="(open) => (isListOpen = open)"
   >
-    <template v-if="part === 'objects' && isLoaded && groups.length > 0" #left>
-      <ObjectFilters :groups="groups" @toggle="toggle" />
+    <template v-if="part === 'objects'" #left>
+      <ObjectList :list="list" :is-loaded="isLoaded" :selected="location.selection" @select="select" />
     </template>
     <template v-if="isLoaded" #toolbar>
       <div class="parts" role="group" aria-label="Part">
@@ -197,10 +180,6 @@ const rightTitle = computed(() => {
         <label><input v-model="showsDisconnected" type="checkbox" /> Show those that are not connected</label>
         <button type="button" @click="showAllInside">Show what is inside</button>
         <button type="button" :disabled="openIds.size === 0" @click="closeAllInside">Close all</button>
-      </template>
-      <template v-if="part === 'objects'">
-        <input v-model="search" type="search" aria-label="Search objects" placeholder="Search by name, ID, type, tag or owner" />
-        <button type="button" :disabled="!isFiltered" @click="clear">Clear filters</button>
       </template>
     </template>
 
@@ -230,26 +209,16 @@ const rightTitle = computed(() => {
         @toggle="toggleOpen"
       />
     </template>
-    <template v-else>
-      <p v-if="!isLoaded">Loading …</p>
-      <p v-else-if="scope.length === 0">There are no objects.</p>
-      <p v-else-if="shown.length === 0">No object matches. <button type="button" class="quiet" @click="clear">Clear the filters</button></p>
-      <template v-else>
-        <p v-if="listed" class="listed">
-          Showing the {{ listed.ids.size }} objects of “{{ listed.title }}”. <button type="button" class="quiet" @click="listed = undefined">Show all objects</button>
-        </p>
-        <ObjectTable :rows="displayed" :selected="location.selection" @select="select" />
-        <p v-if="shown.length > displayed.length" class="more">
-          <button type="button" @click="limit += pageSize">Show {{ Math.min(pageSize, shown.length - displayed.length) }} more</button>
-        </p>
-      </template>
-    </template>
+    <!-- It has a new scroll bar for each object, so that each is shown from its top. -->
+    <div v-else-if="location.selection !== undefined" :key="location.selection" class="page">
+      <ObjectDetails :id="location.selection" :rows="rows" @select="select" @show-all="showOnly" @show-in-architecture="showInArchitecture" @back="isListOpen = true" />
+    </div>
+    <div v-else class="page">
+      <p>Choose an object in the list to see how it is and to control it. <button type="button" class="to-list" @click="isListOpen = true">Show the list</button></p>
+    </div>
 
-    <template v-if="part === 'objects' && location.selection !== undefined" #right>
-      <ObjectDetails :key="location.selection" :id="location.selection" :rows="rows" @select="select" @show-all="showAll" @show-in-architecture="showInArchitecture" />
-    </template>
-    <template v-else-if="part === 'architecture' && selectedObjectId !== undefined" #right>
-      <ObjectDetails :key="selectedObjectId" :id="selectedObjectId" :rows="rows" @select="select" @show-all="showAll" @show-in-architecture="showInArchitecture" />
+    <template v-if="part === 'architecture' && selectedObjectId !== undefined" #right>
+      <ObjectDetails :key="selectedObjectId" :id="selectedObjectId" :rows="rows" @select="select" @show-all="showOnly" @show-in-architecture="showInArchitecture" />
     </template>
     <template v-else-if="part === 'architecture' && selectedLine !== undefined" #right>
       <LineDetails :line="selectedLine" :owner-name="nameOfProgram(selectedLine.ownerId)" :user-name="nameOfProgram(selectedLine.userId)" />
@@ -259,23 +228,37 @@ const rightTitle = computed(() => {
     </template>
 
     <template v-if="part === 'objects' && isLoaded" #footer>
-      {{ displayed.length === scope.length ? scope.length : `${displayed.length} of ${scope.length}` }} {{ plural(scope.length) }}
+      {{ list.displayed.length === list.count ? list.count : `${list.displayed.length} of ${list.count}` }} {{ plural(list.count) }}
     </template>
   </ViewTemplate>
 </template>
 
 <style scoped>
-p {
-  margin: 0;
-  padding: 0.75rem 1rem;
+/* The object has a scroll bar of its own, at the edge of the view. */
+.page {
+  box-sizing: border-box;
+  height: 100%;
+  overflow: auto;
+  padding: 1rem 1.25rem 2rem;
 }
 
-.more {
-  padding-inline: 1rem;
-}
-
-.listed {
+.page > p {
   color: var(--f1-quiet);
+  margin: 0;
+}
+
+.to-list {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .page {
+    padding-inline: 0.75rem;
+  }
+
+  .to-list {
+    display: inline-block;
+  }
 }
 
 .parts {
@@ -285,11 +268,5 @@ p {
 
 .parts .selected {
   font-weight: 600;
-}
-
-input[type="search"] {
-  flex: 1;
-  max-width: 28rem;
-  min-width: 0;
 }
 </style>

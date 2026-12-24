@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { linksFrom, linksTo } from "../src/ui/links.ts";
+import { factsOf, linksTo } from "../src/ui/links.ts";
 import type { ObjectRow } from "../src/ui/objects.ts";
 
 /** A row of the table, with only what the links need changed from the defaults. */
@@ -12,29 +12,35 @@ const rows = [
   row("plugin/explorer", { name: "Explorer", types: ["plugin@1"] }),
   row("client/hub-client", { name: "Hub", types: ["client@1"] }),
   row("hub/meter", { name: "Meter", types: ["light@1"], ownerId: "hub-client", owner: "Hub" }),
-  row("hub/desk", { name: "Desk lamp", types: ["light@1"], ownerId: "hub-client", tags: { device: ["hub/meter"], room: ["study"] } }),
+  row("hub/desk", { name: "Desk lamp", types: ["light@1"], ownerId: "hub-client", owner: "Hub", tags: { device: ["hub/meter"], room: ["study"] } }),
   row("explorer/view", { name: "View", ownerId: "explorer", owner: "Explorer" }),
   row("hub/lamp-1", { types: ["light@1"], ownerId: "hub-client", tags: { hub: ["hub/desk"] } }),
 ];
 const byId = new Map(rows.map((item) => [item.id, item]));
 
-test("the links from an object are its type, its owner, and each tag value that is the ID of an object", () => {
+test("the facts of an object are its tags, its type and its owner, with a link where one is an object", () => {
   const desk = rows.find(({ id }) => id === "hub/desk")!;
-  expect(linksFrom(desk, byId)).toEqual([
-    { title: "Type", ids: ["type/light@1"] },
-    { title: "Owner", ids: ["client/hub-client"] },
-    { title: "Tag device", ids: ["hub/meter"] },
+  expect(factsOf(desk, byId)).toEqual([
+    { title: "Device", values: [{ text: "Meter", id: "hub/meter" }] },
+    { title: "Room", values: [{ text: "study" }] },
+    { title: "Type", values: [{ text: "light@1", id: "type/light@1" }] },
+    { title: "Owner", values: [{ text: "Hub", id: "client/hub-client" }] },
   ]);
 });
 
-test("the owner of a plugin is its plugin object, and a tag value that is not an ID leads nowhere", () => {
+test("the owner of an object of a plugin is the object of the plugin", () => {
   const view = rows.find(({ id }) => id === "explorer/view")!;
-  expect(linksFrom(view, byId)).toEqual([{ title: "Owner", ids: ["plugin/explorer"] }]);
+  expect(factsOf(view, byId)).toEqual([{ title: "Owner", values: [{ text: "Explorer", id: "plugin/explorer" }] }]);
 });
 
-test("a link to a missing object is not made, and an object does not link to itself", () => {
-  const lonely = row("hub/lonely", { types: ["unknown@1"], ownerId: "missing", tags: { room: ["missing"], self: ["hub/lonely"] } });
-  expect(linksFrom(lonely, byId)).toEqual([]);
+test("what is not an object is only a text, and an object does not link to itself", () => {
+  const lonely = row("hub/lonely", { types: ["unknown@1"], ownerId: "missing", owner: "missing", tags: { room: ["missing"], self: ["hub/lonely"] } });
+  expect(factsOf(lonely, byId)).toEqual([
+    { title: "Room", values: [{ text: "missing" }] },
+    { title: "Self", values: [{ text: "hub/lonely" }] },
+    { title: "Type", values: [{ text: "unknown@1" }] },
+    { title: "Owner", values: [{ text: "missing" }] },
+  ]);
 });
 
 test("from a type, the objects of that type are listed, and from any object, what it owns and what has its ID in a tag", () => {

@@ -1,4 +1,4 @@
-import type { ObjectRow } from "./objects.ts";
+import { titleOfTag, type ObjectRow } from "./objects.ts";
 
 /**
  * What the user has chosen in the left panel and typed in the search. Values in one group are alternatives, so an object
@@ -25,7 +25,7 @@ export interface FilterGroup {
   readonly values: FilterValue[];
 }
 
-/** A tag gets a group only when it has at most this many values, since a group with more would be as long as the table. */
+/** A tag gets a group only when it has at most this many values, since a group with more would be as long as the list. */
 const maximumValues = 50;
 /** Up to this many values are always few enough, even when most objects have their own. */
 const fewValues = 10;
@@ -49,6 +49,8 @@ interface Index {
   readonly valuesOf: Map<string, string[]>[];
   /** The name of the owner, by its ID. */
   readonly ownerTitles: Map<string, string>;
+  /** The name of each object, by its ID, since the value of a tag can be an object. */
+  readonly objectNames: Map<string, string>;
   /** For each row, the lower-case text that the search looks in, and the lower-case name that matches in the name come first. */
   readonly searchable: string[];
   readonly names: string[];
@@ -77,7 +79,7 @@ export function groupsOf(rows: readonly ObjectRow[], query: Query): FilterGroup[
     });
     const chosen = new Set(query.selection[key] ?? []);
     const values = [...domain]
-      .map((value): FilterValue => ({ value, label: key === ownerKey ? (index.ownerTitles.get(value) ?? value) : value, count: counts.get(value) ?? 0, isChosen: chosen.has(value) }))
+      .map((value): FilterValue => ({ value, label: (key === ownerKey ? index.ownerTitles : index.objectNames).get(value) ?? value, count: counts.get(value) ?? 0, isChosen: chosen.has(value) }))
       .filter(({ count, isChosen }) => count > 0 || isChosen)
       .sort((first, second) => compare(first.label, second.label));
     return { key, title: index.titles.get(key)!, values };
@@ -118,8 +120,8 @@ function indexOf(rows: readonly ObjectRow[]): Index {
   const titles = new Map<string, string>([
     [ownerKey, "Owner"],
     [typeKey, "Type"],
-    ...groupedTags.map((name): [string, string] => [tagPrefix + name, name]),
-    ...groupedUserTags.map((name): [string, string] => [userTagPrefix + name, `User ${name}`]),
+    ...groupedTags.map((name): [string, string] => [tagPrefix + name, titleOfTag(name)]),
+    ...groupedUserTags.map((name): [string, string] => [userTagPrefix + name, `User ${titleOfTag(name).toLowerCase()}`]),
   ]);
   const valuesOf = rows.map((row) => {
     const values = new Map<string, string[]>([
@@ -135,6 +137,7 @@ function indexOf(rows: readonly ObjectRow[]): Index {
     titles,
     valuesOf,
     ownerTitles: new Map(rows.map(({ ownerId, owner }) => [ownerId, owner])),
+    objectNames: new Map(rows.map(({ id, name }) => [id, name])),
     searchable: rows.map((row) => [row.name, row.id, row.owner, row.ownerId, ...row.types, ...Object.values(row.tags).flat(), ...Object.values(row.userTags).flat()].join("\n").toLowerCase()),
     names: rows.map(({ name }) => name.toLowerCase()),
   };

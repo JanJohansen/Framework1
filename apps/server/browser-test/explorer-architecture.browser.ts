@@ -24,7 +24,7 @@ beforeAll(async () => {
   await kitchen.patch("test-administrator/desk", { inputs: { on: { value: true } } });
   page = await home.openAsAdministrator();
   await page.click("nav a", "Explorer");
-  await page.waitFor("main tbody", "Desk lamp");
+  await page.waitFor(".objects", "Desk lamp");
 });
 
 afterAll(async () => {
@@ -111,8 +111,8 @@ test("Close all closes the programs that were opened", async () => {
 
 test("an object found in Objects is shown in Architecture with its path lit and its ports written on the lines", async () => {
   await page.evaluate(`location.hash = "#/explorer/test-administrator/desk"`);
-  await page.waitFor("aside.right code", "test-administrator/desk");
-  await page.click("aside.right button", "Show in Architecture");
+  await page.waitFor(".object code", "test-administrator/desk");
+  await page.click(".object button", "Show in Architecture");
   await page.waitFor("main svg", "everything");
   expect(await page.evaluate(`decodeURIComponent(location.hash)`)).toBe("#/explorer/architecture:item:test-administrator/desk");
   expect(await page.evaluate(`document.querySelectorAll("main svg .line.related").length`)).toBeGreaterThan(0);

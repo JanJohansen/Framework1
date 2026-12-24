@@ -1,4 +1,4 @@
-import type { ObjectRow } from "./objects.ts";
+import { titleOfTag, type ObjectRow } from "./objects.ts";
 
 /**
  * The links of the selected object, worked out from the rows of all objects. A link is a type, an owner, or a tag value that is
@@ -6,7 +6,7 @@ import type { ObjectRow } from "./objects.ts";
  * a tag that holds the ID of a device works in the same way as any other.
  */
 
-/** How many objects of one group of links are shown before the rest is offered in the table. */
+/** How many objects of one group of links are shown before the rest is offered in the list. */
 export const shownLinkCount = 10;
 
 /** A group of links: its title, and the IDs of the objects it leads to, in order and each once. */
@@ -25,23 +25,24 @@ function ownerNameOf(id: string): string {
   return prefix === undefined ? id : id.slice(prefix.length);
 }
 
+/** Something that is known of an object, such as its room: a title and its values. One that is an object itself has its ID, to lead there. */
+export interface Fact {
+  readonly title: string;
+  readonly values: { readonly text: string; readonly id?: string }[];
+}
+
 /**
- * The links that the object has. `rows` are the objects that exist, by ID, so that only links to objects that exist are made.
- * A type is `type/<name>`, an owner is the object of the owner, which is `plugin/<name>` for a plugin or `client/<name>` for a client,
- * and a tag leads to each of its values that is an ID.
+ * What is known of an object without its ports: each tag, its types and its owner. `rows` are the objects that exist, by ID, so that only
+ * links to objects that exist are made. A type is `type/<name>`, and an owner is the object of the owner, which is `plugin/<name>` for a
+ * plugin or `client/<name>` for a client. A tag leads to each of its values that is an ID, and shows the name of that object.
  */
-export function linksFrom(object: ObjectRow, rows: ReadonlyMap<string, unknown>): LinkGroup[] {
+export function factsOf(object: ObjectRow, rows: ReadonlyMap<string, Pick<ObjectRow, "name">>): Fact[] {
   const exists = (id: string) => id !== object.id && rows.has(id);
-  const groups: LinkGroup[] = [];
-  const types = unique(object.types.map((type) => `${typePrefix}${type}`).filter(exists));
-  if (types.length > 0) groups.push({ title: "Type", ids: types });
-  const owner = [...ownerPrefixes.map((prefix) => `${prefix}${object.ownerId}`), object.ownerId].find(exists);
-  if (owner !== undefined) groups.push({ title: "Owner", ids: [owner] });
-  for (const [name, values] of Object.entries(object.tags)) {
-    const ids = unique(values.filter(exists));
-    if (ids.length > 0) groups.push({ title: `Tag ${name}`, ids });
-  }
-  return groups;
+  const facts = Object.entries(object.tags).map(([name, values]): Fact => ({ title: titleOfTag(name), values: unique(values).map((text) => (exists(text) ? { text: rows.get(text)!.name, id: text } : { text })) }));
+  facts.push({ title: "Type", values: object.types.map((text) => (exists(typePrefix + text) ? { text, id: typePrefix + text } : { text })) });
+  const owner = [...ownerPrefixes.map((prefix) => prefix + object.ownerId), object.ownerId].find(exists);
+  facts.push({ title: "Owner", values: [owner === undefined ? { text: object.owner } : { text: object.owner, id: owner }] });
+  return facts.filter(({ values }) => values.length > 0);
 }
 
 /**

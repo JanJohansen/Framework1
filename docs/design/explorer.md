@@ -2,7 +2,7 @@
 
 Approved by the project owner, 2026-12-23. The [spec](../../plan/5.2-explorer/spec.md) says what is built and in which detail.
 
-The Explorer is the plugin in which a developer or an administrator sees everything that exists in F1 and how it is connected. This document covers the first version, which only reads. It is [part 5.2 of the plan](../../plan/README.md#steps-and-parts). Terms are defined in the [glossary](../../GLOSSARY.md).
+The Explorer is the plugin in which a developer or an administrator sees everything that exists in F1, how it is connected, and can control it. It was built in the parts [5.2, 5.3 and 5.5 of the plan](../../plan/README.md#steps-and-parts). Terms are defined in the [glossary](../../GLOSSARY.md).
 
 ## Decided by the owner
 
@@ -12,21 +12,23 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
 
 ### Finding an object
 
-- **Filters and not a tree.** The left panel has owner, type and tags, such as room, each with a count. They are combined with each other and with a search field. A tree would force one order on objects that belong in several places.
-- **One table** with name, ID, types and owner. It lists everything, also types, clients and plugins.
-- **The search looks in name, ID, types, tags and owner.** Every word must be found somewhere, so "kitchen light" finds the lights in the kitchen, and matches in the name come first. It does not look in values or descriptions, because the page does not have them for every object. The icon in the top bar and the field above the table search in the same way.
+- **Filters and not a tree.** Above the list are small buttons for owner, type and tags, such as room. Each opens a menu with its values and a count. They are combined with each other and with a search field. A tree would force one order on objects that belong in several places.
+- **One list in the left panel,** with the name of each object, whether it is online, and its room, or its type when it has none. It lists everything, also types, clients and plugins. It was a wide table until 2026-12-24, when the owner wanted the selected object to have the room.
+- **The search looks in name, ID, types, tags and owner.** Every word must be found somewhere, so "kitchen light" finds the lights in the kitchen, and matches in the name come first. It does not look in values or descriptions, because the page does not have them for every object. The icon in the top bar and the field above the list search in the same way.
 - **The filters start empty each time the view is opened.** A forgotten filter would make it look as if objects were missing. The web address holds the selected object, and whether the architecture view is open.
-- **The table shows no values**, only what an object is and whether it is online. The page would otherwise subscribe to values from every object in the home.
+- **The list shows no values**, only what an object is and whether it is online. The page would otherwise subscribe to values from every object in the home.
 
 ### The selected object
 
-- **It is shown in the right panel**, so that the table stays visible. Its top has the name, the ID and a small button that shows it in Architecture, then the errors, the inputs, one row each: the name, then the control that shows the value and sets it (a switch that shows true or false, a slider with its range and value, or a box, a choice or a colour), and the outputs with live values and, under each value, the time it last changed. Events, on-demand values and outputs that are not there right now sit in a closed "More outputs" section. The calls come next. The description, type, links, tags, user tags, configuration and debug ports are closed until they are opened, so the panel is not crowded.
+- **It has the rest of the page**, beside the list. On a phone, one sees either the list or the object. In Architecture it is in the right panel, so that the drawing stays visible.
+- **Its top says what is known of it:** the name, whether it is online, its description, its tags, types, owner and ID, and a small button that shows it in Architecture. What is an object itself is a link.
+- **Below it are** the errors, the inputs, one row each: the name, then the control that shows the value and sets it (a switch that shows true or false, a slider with its range and value, or a box, a choice or a colour), and the outputs with live values and, under each value, the time it last changed. Events, on-demand values and outputs that are not there right now sit in a closed "More outputs" section. The calls come next. The links, user tags, configuration and debug ports are closed until they are opened, so the panel is not crowded.
 - **The ports are in the order in which the object describes them.** The Explorer has no rule for what matters most, since only the owner of the object knows it.
 - **A port has the name that its description gives it,** or otherwise one made from the last part of its ID.
 - **The control of an input shows how the object is.** An input holds what was last asked for, and the output with the same name how it is. The later of the two is shown, so the control follows a lamp that is switched on the wall, and is right when nobody has asked for anything. If a request is refused, the control goes on showing what was asked for until the output changes, and the error is shown. "not set yet" is shown only when neither is known.
 - **An input or call that the object does not have right now** cannot be used, such as those of a lamp without contact.
 - **A boolean is shown as `true` or `false`** everywhere.
-- **Descriptions are shown on hover:** of a port on its name, and of the object on its name, in the table and in the panel.
+- **Descriptions are shown on hover:** of a port on its name, and of an object on its name in the list.
 - **"Subscribers"** lists the clients that subscribe to the object. It was called "Used by", and also listed who had set an input or made a call. Programs and Architecture still show those.
 - **Events and on-demand values do not start by themselves.** Each has a button in the place of its value, "Follow", and following stops when something else is selected.
 - **An object that goes offline** keeps its last values, dimmed and marked as possibly outdated. When it disappears, the panel says that it does not exist right now, and is filled in again by itself if the object returns. A link to an object that is missing works the same way.
@@ -35,7 +37,7 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
 
 ### Programs and architecture
 
-The Explorer has three parts: **Objects**, the table above, **Programs**, version C of the prototype, and **Architecture**, version D.
+The Explorer has three parts: **Objects**, the list and the object above, **Programs**, version C of the prototype, and **Architecture**, version D.
 
 **Programs and Architecture have no left panel.** An object is chosen in Objects or with the search, and stays selected when the part is changed.
 
@@ -49,7 +51,7 @@ The [prototype](#what-the-prototype-showed) changed this part. It was first agre
 - **The thickness of a line is the number of objects**, and not the traffic. Programs shows how busy each one is. `_traffic` can be divided by owner later if it is missed.
 - **The objects of F1 itself are left out**, with a switch that shows them. Every browser uses the list of plugins, so there would be a line from F1 to each.
 - **Both show every connected client**, and each installed plugin whose process should be running but is not, clearly marked. A switch shows the clients that are not connected too.
-- **A plugin with only UI is not drawn.** It runs inside the browsers, and F1 does not know which of them use it. It is in the table.
+- **A plugin with only UI is not drawn.** It runs inside the browsers, and F1 does not know which of them use it. It is in the list of objects.
 - **When an object is selected**, only its path is shown: the owner, and every client that subscribes to it.
 - **The lines of a path say what is sent**, such as `on` and `brightness`. Whether a value is sent only while somebody follows it is shown by the Follow button of its port, and not in words in the panel. The owner decided on 2026-12-24 that the sentence about each value was not worth its space in the panel.
 - **Dots move along the lines**, and are still for those whose device asks for less motion. Agreed for now.

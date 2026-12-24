@@ -47,8 +47,8 @@ test("choosing an object opens it in the Explorer, and closes the window", async
   await page.type(searchField, "Search lamp 07");
   await page.waitFor('[role="dialog"]', "Search lamp 07");
   await page.click('[role="dialog"] li button', "Search lamp 07");
-  await page.waitFor("main tbody", "Search lamp 07");
-  await page.waitFor("aside.right h2", "Search lamp 07");
+  await page.waitFor(".objects", "Search lamp 07");
+  await page.waitFor(".object h2", "Search lamp 07");
   expect(await page.evaluate(`location.hash`)).toBe("#/explorer/test-administrator/search-lamp-07");
   expect(await isWindowOpen()).toBe(false);
 });

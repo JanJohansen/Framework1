@@ -78,7 +78,7 @@ test("the user chooses a view, and one that is closed is removed and ends its su
   await page.waitFor(".path", "food: hay");
   expect(needed).toBe(1);
   await page.click("nav a", "Explorer");
-  await page.waitFor("main tbody", "Reading lamp");
+  await page.waitFor(".objects", "Reading lamp");
   expect(await hash()).toBe("#/explorer");
   expect(await heading()).toBe("Explorer");
   expect(await page.text()).not.toContain("Path:");
@@ -167,7 +167,7 @@ test("on a narrow screen, the navigation is at the bottom with its names, and no
   expect((await boxOf("nav a")).height).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(390);
   await page.click("nav a", "Explorer");
-  await page.waitFor("main tbody", "Reading lamp");
+  await page.waitFor(".objects", "Reading lamp");
   await page.resize(1280, 760);
   await page.click("nav button");
 });
@@ -187,7 +187,7 @@ test("everything works in a browser that refuses to save, until the page is clos
   await strict.click("button", "Approve");
   await waitForEntries(strict, 5);
   await strict.click("nav a", "Explorer");
-  await strict.waitFor("main tbody", "Reading lamp");
+  await strict.waitFor(".objects", "Reading lamp");
   await strict.click("nav button");
   await strict.waitFor("nav button", "»");
 });

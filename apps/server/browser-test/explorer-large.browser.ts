@@ -45,14 +45,14 @@ test("the first load of about 3,000 objects is shown, and the footer counts them
   expect(seconds).toBeLessThan(60);
 });
 
-test("typing a search shows the table within a tenth of a second, also when it matches many", async () => {
+test("typing a search shows the list within a tenth of a second, also when it matches many", async () => {
   // The page still works through the messages of the objects for a while after the list has stopped growing, so it is measured after that.
   await Bun.sleep(3000);
-  // Each step is timed from the typing until the table shows what the search gives.
+  // Each step is timed from the typing until the list shows what the search gives.
   const typedAt = async (text: string, expected: (rows: string[]) => boolean) => {
     const started = performance.now();
     await page.type("input[type=search]", text);
-    await page.waitUntil(`the search for “${text}”`, `(${expected.toString()})([...document.querySelectorAll("main tbody tr .name")].map((name) => name.textContent.trim()))`);
+    await page.waitUntil(`the search for “${text}”`, `(${expected.toString()})([...document.querySelectorAll(".objects li:not(.more) .name")].map((name) => name.textContent.trim()))`);
     return performance.now() - started;
   };
   const oneLamp = await typedAt("lamp 2999", (rows) => rows.length === 1 && rows[0] === "Lamp 2999");
@@ -65,7 +65,7 @@ test("typing a search shows the table within a tenth of a second, also when it m
   expect(await page.evaluate(`document.querySelector("footer").textContent`)).toContain(`200 of ${count + 12} objects`);
 });
 
-test("the table shows 200 objects at a time, and a button shows the next 200", async () => {
-  await page.click("main p.more button", "Show 200 more");
-  await page.waitUntil("400 rows", `document.querySelectorAll("main tbody tr").length === 400`);
+test("the list shows 200 objects at a time, and a button shows the next 200", async () => {
+  await page.click(".objects .more button", "Show 200 more");
+  await page.waitUntil("400 rows", `document.querySelectorAll(".objects li:not(.more)").length === 400`);
 });

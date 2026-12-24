@@ -69,7 +69,7 @@ By the owner, 2026-12-24:
 | 01 [Prototypes to choose from](tickets/01-prototypes-to-choose-from.md) | Done |
 | 02 [The chosen layout, as a prototype](tickets/02-the-chosen-layout.md) | Done |
 | 03 [The look and our own controls](tickets/03-the-look-and-our-own-controls.md) | Done |
-| 04 [The object gets the room](tickets/04-the-object-gets-the-room.md) | Being built |
-| 05 [A card for each port type](tickets/05-a-card-for-each-port-type.md) | Not started |
+| 04 [The object gets the room](tickets/04-the-object-gets-the-room.md) | Done |
+| 05 [A card for each port type](tickets/05-a-card-for-each-port-type.md) | Being built |
 | 06 [The rest of the object](tickets/06-the-rest-of-the-object.md) | Not started |
 | 07 [Check and clean up](tickets/07-check-and-clean-up.md) | Not started |

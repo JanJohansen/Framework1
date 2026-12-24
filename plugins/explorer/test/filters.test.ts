@@ -26,13 +26,13 @@ const home = rowsOf(
 );
 
 test("there is a group for the owner, one for the type and one for each tag with few values", () => {
-  expect(groupsOf(home, none).map(({ title }) => title)).toEqual(["Owner", "Type", "floor", "room"]);
+  expect(groupsOf(home, none).map(({ title }) => title)).toEqual(["Owner", "Type", "Floor", "Room"]);
 });
 
 test("a tag with a different value for nearly every object gets no group, and the Explorer knows no names of tags", () => {
   const devices = Array.from({ length: 30 }, (_, number) => object(`hue/entity-${number}`, { name: `Entity ${number}`, tags: { device: [`device-${number}`], room: ["hall"] } }));
   const titles = groupsOf(rowsOf(...devices), none).map(({ title }) => title);
-  expect(titles).toEqual(["Owner", "Type", "room"]);
+  expect(titles).toEqual(["Owner", "Type", "Room"]);
 });
 
 test("a tag with more than 50 values gets no group, even when they are shared", () => {
@@ -41,23 +41,23 @@ test("a tag with more than 50 values gets no group, even when they are shared", 
 });
 
 test("the number beside a value is how many objects there would be with it, given the other groups and the search", () => {
-  expect(valuesOf(home, none, "room")).toEqual([
+  expect(valuesOf(home, none, "Room")).toEqual([
     ["hall", 1],
     ["kitchen", 2],
     ["living room", 2],
   ]);
-  expect(valuesOf(home, { selection: { type: ["light@1"] }, search: "" }, "room")).toEqual([
+  expect(valuesOf(home, { selection: { type: ["light@1"] }, search: "" }, "Room")).toEqual([
     ["hall", 1],
     ["kitchen", 1],
     ["living room", 1],
   ]);
-  expect(valuesOf(home, { selection: {}, search: "speaker" }, "room")).toEqual([["living room", 1]]);
+  expect(valuesOf(home, { selection: {}, search: "speaker" }, "Room")).toEqual([["living room", 1]]);
 });
 
 test("a value that gives nothing is hidden, except one that is chosen", () => {
   // The plugin itself is an object too, and is owned by F1, which has nothing with the hall.
   expect(valuesOf(home, { selection: { "tag:room": ["hall"] }, search: "" }, "Owner")).toEqual([["Hue", 1]]);
-  expect(valuesOf(home, { selection: { "tag:room": ["hall"] }, search: "outlet" }, "room")).toEqual([
+  expect(valuesOf(home, { selection: { "tag:room": ["hall"] }, search: "outlet" }, "Room")).toEqual([
     ["hall", 0],
     ["kitchen", 1],
   ]);
@@ -117,7 +117,13 @@ test("user tags get their own group, apart from the owner's tags, and the filter
     ["cellar", 1],
     ["upstairs", 2],
   ]);
-  expect(valuesOf(rows, none, "room")).toEqual([["kitchen", 1]]);
+  expect(valuesOf(rows, none, "Room")).toEqual([["kitchen", 1]]);
   expect(namesOf(filterRows(rows, { selection: { "user:zone": ["upstairs"] }, search: "" }))).toEqual(["hue/a", "hue/b"]);
   expect(filterRows(rows, { selection: {}, search: "cellar" }).map(({ id }) => id)).toEqual(["hue/c"]);
+});
+
+test("a tag that leads to an object is shown with the name of that object, and still chosen by its ID", () => {
+  const rows = rowsOf(object("hue/strip", { name: "Power strip" }), object("hue/outlet", { tags: { "connected-via": ["hue/strip"] } }));
+  const group = groupsOf(rows, none).find(({ title }) => title === "Connected via");
+  expect(group?.values).toMatchObject([{ value: "hue/strip", label: "Power strip", count: 1 }]);
 });

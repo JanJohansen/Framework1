@@ -4,6 +4,6 @@
 
 **Blocked by:** None
 
-- [ ] A device that is connected through another, as Home Assistant says, has a tag with that device's object
-- [ ] The links in the panel lead both ways
-- [ ] It is not shown for a device that is disabled or not there
+- [x] A device that is connected through another, as Home Assistant says, has a tag with that device's object
+- [x] The links in the panel lead both ways
+- [x] It is not shown for a device that is disabled or not there

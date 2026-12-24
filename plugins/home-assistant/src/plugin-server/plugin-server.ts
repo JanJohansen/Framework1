@@ -2,7 +2,7 @@ import type { Client } from "@f1/sdk";
 import { createDevices } from "./devices.ts";
 import { createEntityPorts, noContact, type EntityPorts, type KnownAboutEntity } from "./entity-ports.ts";
 import type { EntityState } from "./entity-states.ts";
-import type { CallService } from "./light.ts";
+import type { CallService } from "./entity-parts.ts";
 import { followHome } from "./follow-home.ts";
 import { connectToHomeAssistant, WrongSettingsError, type ConnectionTimes, type HomeAssistantConnection } from "./home-assistant-connection.ts";
 import type { Registry } from "./registry.ts";
@@ -27,7 +27,7 @@ export interface PluginServerOptions extends Settings {
 
 /**
  * Shows everything in a Home Assistant installation as live objects, and follows it until `stop` is called.
- * It switches a lamp when somebody asks for it, and never changes anything else. When there is no connection,
+ * It sets an entity or presses a button when somebody asks for it, and never changes anything unasked. When there is no connection,
  * the objects stay, the plugin's own object says why, and it tries again by itself.
  */
 export interface PluginServer {
@@ -83,7 +83,7 @@ export function startPluginServer({ f1, address, token, times = {} }: PluginServ
     devices.setPorts(entityId, undefined);
   }
 
-  /** The connection can be another one than when the lamp was announced. */
+  /** The connection can be another one than when the device was announced. */
   const callService: CallService = async (...call) => {
     if (!connection) throw new Error(noConnection);
     return connection.callService(...call);

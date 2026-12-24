@@ -9,6 +9,30 @@ test("an input has a control that fits its type, with the value it has now", () 
   ]);
 });
 
+const on = { on: { valueType: "boolean@1", name: "Power" } } as const;
+const shown = (asked: object, actual?: object) => inputControlsOf(on, { on: asked }, actual && { on: actual })[0]!.value;
+
+test("an input that nobody has set shows how the object is", () => {
+  expect(shown({}, { value: true, ts: 5 })).toBe(true);
+  expect(shown({}, {})).toBeUndefined();
+  expect(shown({})).toBeUndefined();
+});
+
+test("an input that was set shows what was asked for, until the object has changed after that", () => {
+  expect(shown({ value: true, ts: 10 }, { value: false, ts: 5 })).toBe(true);
+  expect(shown({ value: true, ts: 10 }, { value: false, ts: 15 })).toBe(false);
+  expect(shown({ value: true, ts: 10 }, { ts: 15 })).toBe(true);
+});
+
+test("an output with the same name that has values of another kind says nothing about the input", () => {
+  expect(shown({}, { value: "bright", ts: 5 })).toBeUndefined();
+});
+
+test("a control has the name of its input, and cannot be used while the object does not have the input", () => {
+  expect(inputControlsOf(on, { on: {} })[0]).toMatchObject({ label: "Power", isPresent: true });
+  expect(inputControlsOf(on, {})[0]).toMatchObject({ label: "Power", isPresent: false });
+});
+
 test("a call has a field for each argument, and says which of them can be left out", () => {
   const call = callControlsOf({ arguments: { name: { valueType: "string@1" }, times: { valueType: "number@1", optional: true } } });
   expect(call.rows.map((row) => row.name)).toEqual(["name", "times"]);

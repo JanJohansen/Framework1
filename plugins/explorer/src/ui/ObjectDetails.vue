@@ -10,7 +10,7 @@ import type { Described, LiveObject, Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import PortList from "./PortList.vue";
 import UsedBy from "./UsedBy.vue";
-import { errorsOf, isDebugName, latestEventCount, outputGroupsOf, portsOf, type FollowedPort } from "./object-details.ts";
+import { errorsOf, isDebugName, labelOf, latestEventCount, outputGroupsOf, portsOf, type FollowedPort } from "./object-details.ts";
 import { configRowsOf } from "./configuration.ts";
 import { userTagAfterAdding, userTagAfterRemoving } from "./user-tags.ts";
 import { callControlsOf, inputControlsOf, type CallPanel } from "./port-controls.ts";
@@ -51,12 +51,18 @@ const saveFailure = ref("");
 const userTags = computed(() => Object.entries(live.value?.userTags ?? {}));
 /** The inputs that anybody can set, and the calls that anybody can run. Debug ports are read only, so they are left out. */
 const inputControls = computed(() =>
-  inputControlsOf(Object.fromEntries(Object.entries(described.value?.inputs ?? {}).filter(([name]) => !isDebugName(name))), live.value?.inputs ?? {}),
+  inputControlsOf(Object.fromEntries(Object.entries(described.value?.inputs ?? {}).filter(([name]) => !isDebugName(name))), live.value?.inputs ?? {}, live.value?.outputs),
 );
 const callPanels = computed<CallPanel[]>(() =>
   Object.entries(described.value?.calls ?? {})
     .filter(([name]) => !isDebugName(name))
-    .map(([name, definition]) => ({ name, description: definition.description, controls: callControlsOf(definition) })),
+    .map(([name, definition]) => ({
+      name,
+      label: definition.name ?? labelOf(name),
+      description: definition.description,
+      isPresent: live.value?.calls?.[name] !== undefined,
+      controls: callControlsOf(definition),
+    })),
 );
 
 /** Sends one input, which the owner receives and may refuse. */

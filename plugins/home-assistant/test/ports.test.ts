@@ -24,6 +24,7 @@ test("the state of an entity is an output of its device, named after the entity"
   expect(device.definition?.outputs?.["sensor-outside"]).toEqual({
     portType: "state",
     valueType: { type: "number@1", unit: "°C" },
+    name: "Temperature",
     description: "Temperature measured by the sensor",
   });
 });

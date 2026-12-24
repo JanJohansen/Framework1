@@ -1,11 +1,15 @@
 import type { Described, LiveObject, Subscription } from "@f1/sdk";
+import { colorText } from "./color.ts";
 
 /** Which part of the object a line is from. */
 export type PortType = "output" | "input" | "call";
 
 /** One output, input or call, as the panel of the selected object shows it. */
 export interface PortLine {
+  /** The ID of the port, such as `light-reading_lamp-brightness`. */
   readonly name: string;
+  /** What the panel calls it: the name in its description, or one made from the ID. */
+  readonly label: string;
   readonly type: PortType;
   readonly description?: string;
   /** Whether the object has it right now. One that only its types describe is shown dimmed. An event is there when it is described. */
@@ -13,6 +17,8 @@ export interface PortLine {
   /** What the object says it is, as text. Only for an output or an input, and only when there is a value. */
   readonly value?: string;
   readonly unit?: string;
+  /** Only for a colour: how the page writes it, so that the colour itself can be shown beside its value. */
+  readonly color?: string;
   /** Milliseconds since 1970 in UTC, when the value was measured or set. */
   readonly time?: number;
   /** An event, or an on-demand value: it is sent only while somebody follows it, so the panel offers "Follow". */
@@ -113,8 +119,8 @@ export function textOf(value: unknown): string {
 }
 
 /**
- * The short name that the panel shows for a port: the last part of its name, in words, such as "Brightness" for
- * `light-reading_lamp-brightness`. The whole name stays the ID, which is shown as a tooltip and in Details.
+ * The name that the panel makes for a port whose description has none: the last part of its ID, in words, such as
+ * "Brightness" for `light-reading_lamp-brightness`.
  */
 export function labelOf(name: string): string {
   const part = name.slice(name.lastIndexOf("-") + 1);
@@ -134,6 +140,7 @@ export function errorsOf(object: Live): string[] {
 }
 
 interface DescribedPort {
+  readonly name?: string;
   readonly description?: string;
   readonly valueType?: unknown;
   readonly portType?: string;
@@ -155,12 +162,15 @@ function linesOf(type: PortType, described: Record<string, DescribedPort> | unde
     const definition = described?.[name];
     const state = present[name];
     const isEvent = type === "output" && definition?.portType === "event";
+    const color = definition?.valueType === "rgb-color@1" ? colorText(state?.value) : undefined;
     return {
       name,
+      label: definition?.name ?? labelOf(name),
       type,
       description: definition?.description,
       isPresent: state !== undefined || isEvent,
-      value: state?.value === undefined ? undefined : textOf(state.value),
+      value: color ?? (state?.value === undefined ? undefined : textOf(state.value)),
+      ...(color && { color }),
       unit: unitOf(definition?.valueType),
       time: state?.ts,
       isEvent,

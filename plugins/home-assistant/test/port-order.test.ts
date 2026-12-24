@@ -26,7 +26,7 @@ test("the light of a device comes first, then its readings, its settings and its
       onLight2("light.light_2"),
     ],
     entities: {
-      "button.light_2_identify": { state: "unknown", changed },
+      "button.light_2_identify": { state: "unknown", attributes: { device_class: "identify" }, changed },
       "number.light_2_on_level": { state: "255", changed },
       "select.light_2_power_on_behavior": { state: "on", attributes: { options: ["on", "off"] }, changed },
       "sensor.light_2_power": { state: "4", attributes: { device_class: "power", unit_of_measurement: "W" }, changed },
@@ -34,13 +34,12 @@ test("the light of a device comes first, then its readings, its settings and its
     },
   });
   const { definition } = await readDevice();
-  expect(Object.keys(definition?.inputs ?? {})).toEqual(["light-light_2-on", "light-light_2-brightness"]);
+  const settings = ["number-light_2_on_level", "select-light_2_power_on_behavior"];
+  expect(Object.keys(definition?.inputs ?? {})).toEqual([...lightPorts, ...settings]);
   expect(Object.keys(definition?.outputs ?? {})).toEqual([
     ...lightPorts,
     "sensor-light_2_power",
-    "number-light_2_on_level",
-    "select-light_2_power_on_behavior",
-    "button-light_2_identify",
+    ...settings,
     "available",
   ]);
 });

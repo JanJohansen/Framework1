@@ -23,10 +23,10 @@ By the owner, 2026-12-24:
 
 Facts from the owner's home, read on 2026-12-24:
 
-- `number.office_light_2_power_on_color_temperature` is called "Power-on color temperature" by Home Assistant. Only its old ID has the word "office".
+- Home Assistant has a good name for every setting, such as "Power-on color temperature". Only the ID can be old, and still have the first name of the lamp.
 - Each outlet of a power strip is a device of its own, connected through the strip (`via_device_id`). F1 did not show that.
 - A tablet has five switches, and a doorbell nine. All of them were called "On" in the panel.
-- 29 of the 56 buttons identify a device, and 21 restart one.
+- Most of the buttons identify a device or restart one. The rest do something on it, such as starting a robot vacuum cleaner.
 
 ## Out of scope
 
@@ -37,8 +37,8 @@ Facts from the owner's home, read on 2026-12-24:
 
 | Ticket | Status |
 | --- | --- |
-| 01 [Names of ports](tickets/01-names-of-ports.md) | Not started |
-| 02 [A control shows how it is](tickets/02-a-control-shows-how-it-is.md) | Not started |
-| 03 [More that can be set](tickets/03-more-that-can-be-set.md) | Not started |
-| 04 [Buttons are calls](tickets/04-buttons-are-calls.md) | Not started |
-| 05 [Devices that are connected through another](tickets/05-connected-through-another.md) | Not started |
+| 01 [Names of ports](tickets/01-names-of-ports.md) | Done |
+| 02 [A control shows how it is](tickets/02-a-control-shows-how-it-is.md) | Done |
+| 03 [More that can be set](tickets/03-more-that-can-be-set.md) | Done |
+| 04 [Buttons are calls](tickets/04-buttons-are-calls.md) | Done |
+| 05 [Devices that are connected through another](tickets/05-connected-through-another.md) | Done |

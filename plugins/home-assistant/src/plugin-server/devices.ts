@@ -1,8 +1,9 @@
 import type { Changes, Client, OwnedObject } from "@f1/sdk";
-import type { PortDefinition, PortsOfEntity } from "./entity-ports.ts";
+import type { PortsOfEntity } from "./entity-ports.ts";
 import { device as deviceType } from "../types/device.ts";
 import { compareImportance } from "./importance.ts";
 import { replacingPatch, type PlainRecord } from "./patches.ts";
+import { namesOfPorts, ownNameOf } from "./port-names.ts";
 import { nameOfDevice, type DeviceEntry, type Registry, type Tags } from "./registry.ts";
 
 /**
@@ -32,10 +33,20 @@ interface Snapshot {
   name: string | undefined;
   description: string | undefined;
   tags: Tags;
-  definition: { inputs: Record<string, PortDefinition>; outputs: Record<string, PortDefinition> };
-  inputs: Record<string, {} | null>;
+  definition: PortsOfEntity["definition"];
+  inputs: PortsOfEntity["inputs"];
   onInput: PortsOfEntity["onInput"];
+  calls: PortsOfEntity["calls"];
+  onCall: PortsOfEntity["onCall"];
   outputs: Record<string, Output>;
+}
+
+/** What the registry says about an entity that has a device. */
+interface EntityOnDevice {
+  deviceId: string;
+  /** Its place among all of them, the most important first. It decides the order of the ports. */
+  place: number;
+  ownName: string | undefined;
 }
 
 /** What is known about one device, and what has been sent about it. */
@@ -52,10 +63,8 @@ interface DeviceState {
 
 export function createDevices(f1: Client): Devices {
   const devices = new Map<string, DeviceState>();
-  /** The device of each entity that has one, according to the registry. */
-  let deviceOfEntity = new Map<string, string>();
-  /** The place of each entity among those with a device, the most important first. It decides the order of the ports. */
-  let placeOfEntity = new Map<string, number>();
+  /** Every entity that has a device, according to the registry. */
+  let registered = new Map<string, EntityOnDevice>();
   /** The ports of each entity that has any, whether it has a device or not. */
   const latest = new Map<string, PortsOfEntity>();
   /** The device that the ports of each entity are on now. */
@@ -66,7 +75,7 @@ export function createDevices(f1: Client): Devices {
   function sync(deviceId: string) {
     const device = devices.get(deviceId);
     if (!device) return;
-    const next = snapshotOf(device, trouble, placeOfEntity);
+    const next = snapshotOf(device, trouble, registered);
     const previous = device.sent;
     if (!device.object || !previous || !Bun.deepEquals(previous.definition, next.definition)) {
       device.object = announce(deviceId, next);
@@ -83,7 +92,7 @@ export function createDevices(f1: Client): Devices {
    */
   function place(entityId: string, sendNow = true) {
     const ports = latest.get(entityId);
-    const target = ports ? deviceOfEntity.get(entityId) : undefined;
+    const target = ports ? registered.get(entityId)?.deviceId : undefined;
     const current = placedOn.get(entityId);
     if (current !== undefined && current !== target) {
       devices.get(current)?.ports.delete(entityId);
@@ -103,20 +112,25 @@ export function createDevices(f1: Client): Devices {
       const enabled = [...registry.devices.values()].filter(({ disabled_by }) => !disabled_by);
       const ids = new Set(enabled.map(({ id }) => id));
       const entities = [...registry.entities.values()].filter(({ device_id }) => ids.has(device_id ?? "")).sort(compareImportance);
-      deviceOfEntity = new Map(entities.map(({ entity_id, device_id }) => [entity_id, device_id!]));
-      placeOfEntity = new Map(entities.map(({ entity_id }, place) => [entity_id, place]));
+      registered = new Map(
+        entities.map((entity, place) => {
+          const deviceId = entity.device_id!;
+          return [entity.entity_id, { deviceId, place, ownName: ownNameOf(entity, registry.devices.get(deviceId)!) }];
+        }),
+      );
 
       const entitiesByDevice = Map.groupBy(entities, ({ device_id }) => device_id!);
       for (const device of enabled) {
         const integrations = [...(entitiesByDevice.get(device.id) ?? []).map(({ platform }) => platform), ...integrationsIn(device)];
         const room = registry.areaNames.get(device.area_id ?? "");
-        const parent = device.parent_device_id;
+        const { parent_device_id: parent, via_device_id: via } = device;
         const state: DeviceState = devices.get(device.id) ?? { name: undefined, tags: {}, description: undefined, ports: new Map() };
         state.name = nameOfDevice(device);
         state.tags = {
           ...(room && { room: [room] }),
           ...(integrations.length > 0 && { integration: [...new Set(integrations)].sort() }),
           ...(parent && ids.has(parent) && { "device-id": [objectId(parent)] }),
+          ...(via && ids.has(via) && { "connected-via": [objectId(via)] }),
         };
         state.description = descriptionOf(device);
         devices.set(device.id, state);
@@ -154,6 +168,8 @@ export function createDevices(f1: Client): Devices {
       definition: next.definition,
       inputs: next.inputs,
       onInput: next.onInput,
+      calls: next.calls,
+      onCall: next.onCall,
       outputs: next.outputs,
     } as never) as DeviceObject;
   }
@@ -161,34 +177,41 @@ export function createDevices(f1: Client): Devices {
 
 /**
  * Everything the device has, from its own facts and from the ports of each entity on it. The ports are in the
- * order of `placeOfEntity`, which the Explorer keeps.
+ * order of the places in `registered`, which the Explorer keeps.
  */
-function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: string | undefined, placeOfEntity: ReadonlyMap<string, number>): Snapshot {
-  const definition: Snapshot["definition"] = { inputs: {}, outputs: {} };
+function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: string | undefined, registered: ReadonlyMap<string, EntityOnDevice>): Snapshot {
+  const definition: Snapshot["definition"] = { inputs: {}, outputs: {}, calls: {} };
   const inputs: Snapshot["inputs"] = {};
   const onInput: Snapshot["onInput"] = {};
+  const calls: Snapshot["calls"] = {};
+  const onCall: Snapshot["onCall"] = {};
   const outputs: Record<string, Output> = {};
   const errors: string[] = trouble === undefined ? [] : [trouble];
-  const placeOf = (entityId: string) => placeOfEntity.get(entityId) ?? placeOfEntity.size;
+  const placeOf = (entityId: string) => registered.get(entityId)?.place ?? registered.size;
   const inOrder = [...ports].sort(([first], [second]) => placeOf(first) - placeOf(second));
+  const names = namesOfPorts(inOrder.map(([entityId, entityPorts]) => ({ entityId, ownName: registered.get(entityId)?.ownName, ports: entityPorts })));
   for (const [, entityPorts] of inOrder) {
-    Object.assign(definition.inputs, entityPorts.definition.inputs);
-    Object.assign(definition.outputs, entityPorts.definition.outputs);
+    for (const part of ["inputs", "outputs", "calls"] as const) {
+      const named = Object.entries(entityPorts.definition[part]).map(([port, described]) => [port, { ...described, name: names.get(port) }]);
+      Object.assign(definition[part], Object.fromEntries(named));
+    }
     Object.assign(inputs, entityPorts.inputs);
     Object.assign(onInput, entityPorts.onInput);
+    Object.assign(calls, entityPorts.calls);
+    Object.assign(onCall, entityPorts.onCall);
     Object.assign(outputs, entityPorts.outputs);
     errors.push(...entityPorts.error);
   }
-  // Without a connection, no input can be used, whichever entity it belongs to.
-  if (trouble !== undefined) for (const input of Object.keys(inputs)) inputs[input] = null;
+  // Without a connection, no input or call can be used, whichever entity it belongs to.
+  if (trouble !== undefined) for (const usable of [inputs, calls]) for (const port of Object.keys(usable)) usable[port] = null;
   // A device with entities is available when Home Assistant can reach one of them. One without any has nothing to say.
   // Its port is the last of the definition, so that the device lists what its entities have first.
   if (ports.size > 0) {
-    definition.outputs.available = { portType: "state", valueType: "boolean@1", description: "Whether Home Assistant can reach the device" };
+    definition.outputs.available = { portType: "state", valueType: "boolean@1", name: "Available", description: "Whether Home Assistant can reach the device" };
     outputs.available = { value: trouble === undefined && [...ports.values()].some(({ reachable }) => reachable) };
   }
   outputs.error = { value: errors };
-  return { name, description, tags, definition, inputs, onInput, outputs };
+  return { name, description, tags, definition, inputs, onInput, calls, onCall, outputs };
 }
 
 /** Only what is different, so that the others keep their time. A value that is gone is `null`. */
@@ -205,6 +228,7 @@ function changesBetween(previous: Snapshot, next: Snapshot): Changes {
   }
   if (Object.keys(outputs).length > 0) changes.outputs = outputs as Changes["outputs"];
   if (!Bun.deepEquals(previous.inputs, next.inputs)) changes.inputs = next.inputs as Changes["inputs"];
+  if (!Bun.deepEquals(previous.calls, next.calls)) changes.calls = next.calls as Changes["calls"];
   return changes;
 }
 

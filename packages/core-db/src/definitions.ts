@@ -50,23 +50,31 @@ function readPort(part: keyof typeof portTypes, name: string, port: unknown, ref
   if (!isRecord(port) || !portTypes[part].includes(port.portType as string)) {
     throw refuse(`${what} must have the port type ${portTypes[part].join(" or ")}`);
   }
-  const { portType, valueType, description } = port;
+  const { portType, valueType, name: shownName, description } = port;
+  requireName(what, shownName, refuse);
   requireDescription(what, description, refuse);
   const problem = valueType === undefined ? portType !== "event" && "it needs a value type" : problemWith(valueType);
   if (problem) throw refuse(`${what}: ${problem}`);
-  return { portType, ...(valueType !== undefined && { valueType }), ...(description !== undefined && { description }) };
+  return {
+    portType,
+    ...(valueType !== undefined && { valueType }),
+    ...(shownName !== undefined && { name: shownName }),
+    ...(description !== undefined && { description }),
+  };
 }
 
 function readCall(name: string, call: unknown, refuse: Refuse): CallDefinition {
   const what = `the call "${name}"`;
   if (!isRecord(call)) throw refuse(`${what} must be an object`);
-  const { description, arguments: described, result } = call;
+  const { name: shownName, description, arguments: described, result } = call;
+  requireName(what, shownName, refuse);
   requireDescription(what, description, refuse);
   if (described !== undefined && !isRecord(described)) throw refuse(`the arguments of ${what} must be an object with a definition for each`);
   const problem = result === undefined ? undefined : problemWith(result);
   if (problem) throw refuse(`the result of ${what}: ${problem}`);
   const known = described && Object.fromEntries(Object.entries(described).map(([argument, given]) => [argument, readArgument(what, argument, given, refuse)]));
   return {
+    ...(shownName !== undefined && { name: shownName as string }),
     ...(description !== undefined && { description: description as string }),
     ...(known && { arguments: known }),
     ...(result !== undefined && { result: result as ValueType }),
@@ -87,6 +95,11 @@ function readArgument(call: string, name: string, argument: unknown, refuse: Ref
     ...(description !== undefined && { description: description as string }),
     ...(optional !== undefined && { optional }),
   };
+}
+
+/** An empty name would leave nothing to read in the Explorer. */
+function requireName(what: string, name: unknown, refuse: Refuse): void {
+  if (name !== undefined && (typeof name !== "string" || name.trim() === "")) throw refuse(`the name of ${what} must be a text`);
 }
 
 function requireDescription(what: string, description: unknown, refuse: Refuse): void {

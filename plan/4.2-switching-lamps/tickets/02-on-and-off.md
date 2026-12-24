@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Design:** [switching lamps](../../../docs/design/home-assistant.md#switching-lamps), [how Home Assistant handles commands](../../../docs/research/home-assistant.md#commands), [the page in the spec](../spec.md#the-page)
+**Design:** [switching lamps](../../../docs/design/home-assistant.md#controlling-devices), [how Home Assistant handles commands](../../../docs/research/home-assistant.md#commands), [the page in the spec](../spec.md#the-page)
 
 - [x] `switchable@1` describes the input `on`, and every lamp has it. Other entities have no inputs, and a client that tries to switch an outlet gets `not-found`
 - [x] `light.turn_on` and `light.turn_off` are added to the fixed list. Every command names exactly one lamp, and the connection refuses every other command and service

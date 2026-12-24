@@ -119,6 +119,8 @@ export type ValueOf<Type> = Type extends keyof NamedValues
 export interface StateDefinition {
   readonly portType: "state";
   readonly valueType: ValueTypeReference;
+  /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
+  readonly name?: string;
   readonly description?: string;
 }
 
@@ -126,12 +128,16 @@ export interface EventDefinition {
   readonly portType: "event";
   /** Left out when the event carries no data. */
   readonly valueType?: ValueTypeReference;
+  /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
+  readonly name?: string;
   readonly description?: string;
 }
 
 export interface StreamDefinition {
   readonly portType: "stream";
   readonly valueType: ValueTypeReference;
+  /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
+  readonly name?: string;
   readonly description?: string;
 }
 
@@ -151,6 +157,8 @@ export interface ArgumentDefinition {
 
 /** Something that others can ask an object to do. */
 export interface CallDefinition {
+  /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
+  readonly name?: string;
   readonly description?: string;
   /** Names that begin with `f1` are reserved, such as `f1Timeout`. */
   readonly arguments?: { readonly [name: string]: ArgumentDefinition } & { readonly [name: `f1${string}`]: never };

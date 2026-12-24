@@ -4,7 +4,7 @@
  * to it: the result, or the error. Anybody may run a call. Missing or wrong arguments are shown next to their field, and then the call is not run.
  */
 import { reactive, ref } from "vue";
-import { labelOf, textOf } from "./object-details.ts";
+import { textOf } from "./object-details.ts";
 import { givenOf, type CallPanel } from "./port-controls.ts";
 import FieldControl from "./FieldControl.vue";
 
@@ -49,14 +49,14 @@ async function run(call: CallPanel) {
   <section v-if="calls.length > 0" aria-label="Calls" class="calls">
     <h3>Calls</h3>
     <form v-for="call in calls" :key="call.name" class="call" @submit.prevent="run(call)">
-      <h4 class="name" :title="call.description ? `${call.name}: ${call.description}` : call.name">{{ labelOf(call.name) }}</h4>
+      <h4 class="name" :title="call.description ? `${call.name}: ${call.description}` : call.name">{{ call.label }}</h4>
       <div v-for="row in call.controls.rows" :key="row.name" class="control">
-        <label :for="`call-${call.name}-${row.name}`" :title="row.description || undefined">{{ labelOf(row.name) }}<span v-if="call.controls.optional.includes(row.name)"> (optional)</span></label>
-        <FieldControl :id="`call-${call.name}-${row.name}`" :row="row" :label="labelOf(row.name)" :model-value="draftsOf(call.name)[row.name]" @update:model-value="(value) => (draftsOf(call.name)[row.name] = value)" />
+        <label :for="`call-${call.name}-${row.name}`" :title="row.description || undefined">{{ row.label }}<span v-if="call.controls.optional.includes(row.name)"> (optional)</span></label>
+        <FieldControl :id="`call-${call.name}-${row.name}`" :row="row" :label="row.label" :disabled="!call.isPresent" :model-value="draftsOf(call.name)[row.name]" @update:model-value="(value) => (draftsOf(call.name)[row.name] = value)" />
         <span v-if="problems[call.name]?.[row.name]" class="problem" role="alert">{{ problems[call.name]![row.name] }}</span>
       </div>
       <p class="actions">
-        <button type="submit" :aria-label="`Run ${labelOf(call.name)}`" :disabled="running !== ''">Run</button>
+        <button type="submit" :aria-label="`Run ${call.label}`" :disabled="!call.isPresent || running !== ''">Run</button>
         <span v-if="outcomes[call.name]?.result !== undefined" role="status">Result: {{ outcomes[call.name]!.result }}</span>
         <span v-if="outcomes[call.name]?.failure" class="problem" role="alert">{{ outcomes[call.name]!.failure }}</span>
       </p>

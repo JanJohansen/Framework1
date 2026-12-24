@@ -2,11 +2,6 @@
 
 An AI reviewer looked at the panel of the selected object twice on 2026-12-24. This is what is still open, after what the owner decided about the rest. It is input for [the discussion about the UI](../README.md#next), so nothing here is started before that.
 
-## Found by looking at the page
-
-- **An input that nobody has set looks as if it were off.** The switch says `false` and the slider stands at 0 %, also when the lamp is on at 50 %. An input holds what somebody last asked for, and nobody has asked for anything yet.
-- **Two ports can have the same name.** The panel shows only the last part of the port's ID, so a power strip has two outputs that are both called "On".
-
 ## From the second review
 
 - Events and on-demand values are under "More outputs", with a Follow button. The owner accepts this, and suggested that they could be shown by themselves while the panel is open. Not decided

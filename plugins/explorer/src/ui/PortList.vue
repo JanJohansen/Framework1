@@ -6,7 +6,7 @@
  * the place of its value, since F1 sends it only while somebody asks. Once followed, an event lists its latest events with their times, and
  * an on-demand value shows the latest value, beside a "Stop following" button. Nothing here can change the object.
  */
-import { labelOf, shortened, textOf, type FollowedPort, type PortLine } from "./object-details.ts";
+import { shortened, textOf, type FollowedPort, type PortLine } from "./object-details.ts";
 
 const { ports, dimmed, followed, title, showType = false } = defineProps<{
   ports: PortLine[];
@@ -52,7 +52,7 @@ function fullTimeOf(ts: number): string {
     <ul v-else class="ports">
       <li v-for="port in ports" :key="`${port.type}-${port.name}`" :class="{ dimmed: dimmed || !port.isPresent }">
         <span v-if="showType" class="type">{{ port.type }}</span>
-        <span class="name" :title="port.description || undefined">{{ showType ? port.name : labelOf(port.name) }}</span>
+        <span class="name" :title="port.description || undefined">{{ showType ? port.name : port.label }}</span>
         <span v-if="!port.isPresent" class="missing">not there right now</span>
         <span v-else class="end">
           <button v-if="canFollow(port)" type="button" class="quiet" @click="emit('follow', port.name)">Follow</button>
@@ -62,7 +62,7 @@ function fullTimeOf(ts: number): string {
               <summary>{{ shortened(shownTextOf(port) ?? "").short }}</summary>
               {{ shownTextOf(port) }}
             </details>
-            <template v-else>{{ shownTextOf(port) }}</template>
+            <template v-else><span v-if="port.color" class="swatch" :style="{ background: port.color }" aria-hidden="true" />{{ shownTextOf(port) }}</template>
             <span v-if="port.unit && shownTextOf(port) !== undefined" class="unit">{{ port.unit }}</span>
           </span>
           <button v-if="followed.has(port.name)" type="button" class="quiet" @click="emit('stop', port.name)">Stop following</button>
@@ -106,13 +106,14 @@ ul {
   padding: 0;
 }
 
-/* The name is on the left and the value, or its Follow button, on the right, with the time of the value beneath it, so that the values line up. */
+/* The name is on the left and the value, or its Follow button, on the right, with the time of the value beneath it, so that the values line up.
+   A long value is broken into lines, so that it does not take the room of the name. */
 .ports > li {
   align-items: baseline;
   border-bottom: 1px solid var(--f1-line, rgb(0 0 0 / 0.08));
   column-gap: 0.6rem;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) fit-content(65%);
   padding: 0.45rem 0;
 }
 
@@ -154,6 +155,16 @@ ul {
 .from,
 .missing {
   color: var(--f1-quiet);
+}
+
+.swatch {
+  border: 1px solid var(--f1-border);
+  border-radius: 0.25rem;
+  display: inline-block;
+  height: 0.9em;
+  margin-right: 0.4rem;
+  vertical-align: -0.1em;
+  width: 0.9em;
 }
 
 .unit {

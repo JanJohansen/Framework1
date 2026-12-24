@@ -12,6 +12,8 @@ export interface OutputDefinition {
   readonly portType: "state" | "event" | "stream";
   /** Only an event can be without one, when it carries no data. */
   readonly valueType?: ValueType;
+  /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
+  readonly name?: string;
   readonly description?: string;
 }
 
@@ -19,6 +21,8 @@ export interface OutputDefinition {
 export interface InputDefinition {
   readonly portType: "state";
   readonly valueType: ValueType;
+  /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
+  readonly name?: string;
   readonly description?: string;
 }
 
@@ -32,6 +36,8 @@ export interface ArgumentDefinition {
 
 /** Something that others can ask an object to do. */
 export interface CallDefinition {
+  /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
+  readonly name?: string;
   readonly description?: string;
   readonly arguments?: { readonly [name: string]: ArgumentDefinition };
   /** The value type of what the caller gets. Left out when there is nothing to get. */
@@ -43,7 +49,6 @@ export function isReservedArgument(name: string): boolean {
   return name.startsWith("f1");
 }
 
-/** What a type, or a single object, says about its ports. */
 /** One field of the configuration that an object has. A text can be secret, so that only its owner sees it. */
 export interface ConfigDefinition {
   readonly valueType: ValueType;
@@ -54,6 +59,7 @@ export interface ConfigDefinition {
   readonly secret?: boolean;
 }
 
+/** What a type, or a single object, says about its ports. */
 export interface Definition {
   readonly inputs?: { readonly [name: string]: InputDefinition };
   readonly outputs?: { readonly [name: string]: OutputDefinition };

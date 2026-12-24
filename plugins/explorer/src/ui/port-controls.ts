@@ -3,7 +3,7 @@
  * for each argument. Nothing is sent for a control that has not been used, and a value that does not fit its type holds back the
  * whole call, with the problem named by its field. The rules are plain functions, tested without the page.
  */
-import type { ConfigDefinition, InputState } from "@f1/sdk";
+import { problemWithValue, type ConfigDefinition, type InputState, type OutputState } from "@f1/sdk";
 import { checkConfigValue, configRowsOf, rowOf, type ConfigRow } from "./configuration.ts";
 
 /** What a call takes: a row for each argument, and the names of those that can be left out. */
@@ -12,9 +12,19 @@ export interface CallControls {
   readonly optional: string[];
 }
 
+/** The control of an input. */
+export interface InputRow extends ConfigRow {
+  /** Whether the object has the input right now. If not, such as for a lamp without contact, it cannot be used. */
+  readonly isPresent: boolean;
+}
+
 /** A call of the object, with its description and the fields of its arguments. */
 export interface CallPanel {
   readonly name: string;
+  /** What the panel calls it: the name in its description, or one made from `name`. */
+  readonly label: string;
+  /** Whether the object has the call right now. If not, it cannot be run. */
+  readonly isPresent: boolean;
   readonly description?: string;
   readonly controls: CallControls;
 }
@@ -22,13 +32,32 @@ export interface CallPanel {
 /** What a field of a description needs: its value type, and optionally its description, and whether it can be left out. */
 interface FieldDescription {
   readonly valueType: ConfigDefinition["valueType"];
+  readonly name?: string;
   readonly description?: string;
   readonly optional?: boolean;
 }
 
-/** One row for each input that the object describes, with the value that it has now. The order is the object's own, which puts what matters most first. */
-export function inputControlsOf(inputs: Readonly<Record<string, FieldDescription>>, current: Readonly<Record<string, Pick<InputState, "value">>>): ConfigRow[] {
-  return Object.entries(inputs).map(([name, input]) => rowOf(name, asField(input), current[name]?.value));
+/** One row for each input that the object describes, with the value to show in it. The order is the object's own, which puts what matters most first. */
+export function inputControlsOf(
+  inputs: Readonly<Record<string, FieldDescription>>,
+  current: Readonly<Record<string, InputState>>,
+  outputs: Readonly<Record<string, OutputState>> = {},
+): InputRow[] {
+  return Object.entries(inputs).map(([name, input]) => ({
+    ...rowOf(name, asField(input), latestOf(input, current[name], outputs[name])),
+    isPresent: Object.hasOwn(current, name),
+  }));
+}
+
+/**
+ * What the control of an input shows. The input holds what was last asked for, and the output with the same name how the
+ * object is, so the later of the two is shown. The control then follows a lamp that is switched on the wall, and shows how the
+ * lamp is when nobody has asked for anything. An output with values of another kind has only the name in common.
+ */
+function latestOf({ valueType }: FieldDescription, asked: InputState | undefined, actual: OutputState | undefined): unknown {
+  if (actual?.value === undefined || problemWithValue(valueType, actual.value) !== undefined) return asked?.value;
+  if (asked?.value === undefined) return actual.value;
+  return (actual.ts ?? 0) > (asked.ts ?? 0) ? actual.value : asked.value;
 }
 
 /** The fields of a call, from its arguments. A call without arguments has none. */
@@ -62,7 +91,7 @@ export function givenOf(
   return Object.keys(problems).length > 0 ? { given: {}, problems } : { given, problems };
 }
 
-/** The part of a description that a field needs: its value type and its description. */
-function asField({ valueType, description }: FieldDescription): ConfigDefinition {
-  return description === undefined ? { valueType } : { valueType, description };
+/** The part of a description that a field needs: its value type, its name and its description. */
+function asField({ valueType, name, description }: FieldDescription): ConfigDefinition & { name?: string } {
+  return { valueType, ...(name !== undefined && { name }), ...(description !== undefined && { description }) };
 }

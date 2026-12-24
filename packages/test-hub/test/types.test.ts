@@ -195,6 +195,12 @@ test("an object is refused when a port is described in two ways, and the error n
   for (const part of ['"on"', "switchable@1", "its own definition"]) expect(errors[1]!.message).toContain(part);
 });
 
+test("two names for the same port are two descriptions of it", async () => {
+  plugin.announce("lamp", { type: [switchable], definition: { outputs: { on: { ...switchable.outputs.on, name: "Power" } } } });
+  await settle(plugin);
+  expect(errors).toEqual([{ code: "conflict", message: expect.stringContaining('"on"'), address: "acme/lamp" }]);
+});
+
 test("a change that gives an object two descriptions of a port is refused, and the object stays as it was", async () => {
   plugin.announce("lamp", { type: [switchable] });
   await settle(plugin);
@@ -232,6 +238,8 @@ test("a definition with the wrong form is refused", async () => {
     { outputs: { mode: { portType: "state", valueType: { type: "enum@1" } } } },
     { outputs: { mode: { portType: "state", valueType: { type: "enum@1", choices: ["auto"] } } } },
     { outputs: { on: "boolean@1" } },
+    { outputs: { on: { portType: "state", valueType: "boolean@1", name: 5 } } },
+    { calls: { blink: { name: "" } } },
     { inputs: { on: { portType: "event", valueType: "boolean@1" } } },
     { inputs: { on: { portType: "state" } } },
     { inputs: { on: "boolean@1" } },

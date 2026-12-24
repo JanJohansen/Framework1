@@ -10,6 +10,10 @@ export interface EntityEntry {
   /** The integration that provides the entity. */
   platform: string;
   entity_category: string | null;
+  /** What the user calls it. `null` when the user has not given it a name. */
+  name?: string | null;
+  /** What the integration calls it. Often missing on the entity that the device is for, such as the light of a lamp. */
+  original_name?: string | null;
 }
 
 export interface DeviceEntry {
@@ -20,6 +24,8 @@ export interface DeviceEntry {
   disabled_by: string | null;
   /** Only a child device has one, such as an outlet of a power strip. */
   parent_device_id?: string | null;
+  /** The device that this one is connected through, such as the power strip of an outlet, or the bridge of a lamp. */
+  via_device_id?: string | null;
   /** Each begins with the integration that the device comes from. */
   identifiers?: unknown[][];
   /** The rest is missing on a child device. */
@@ -55,7 +61,6 @@ export async function readRegistry(connection: HomeAssistantConnection): Promise
     areaNames: new Map(areas.map(({ area_id, name }) => [area_id, name])),
   };
 }
-
 
 export function nameOfDevice({ name, name_by_user: nameByUser }: DeviceEntry): string | undefined {
   return nameByUser ?? name ?? undefined;

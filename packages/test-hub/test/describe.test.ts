@@ -31,6 +31,20 @@ test("describe gives the outputs, inputs and calls of the types of an object and
   expect(described.calls).toEqual({ blink: { description: "Blinks once", result: "number@1" } });
 });
 
+test("an output, an input and a call can each have a name for people, and everybody gets it", async () => {
+  hue.announce("reading", {
+    type: ["lamp@1"],
+    definition: {
+      outputs: { "power-on": { portType: "state", valueType: "number@1", name: "Power-on level" } },
+      inputs: { "power-on": { portType: "state", valueType: "number@1", name: "Power-on level" } },
+      calls: { find: { name: "Identify" } },
+    },
+  });
+  await settle(hue);
+  const { outputs, inputs, calls } = await browser.describe("hue/reading");
+  expect([outputs["power-on"]?.name, inputs["power-on"]?.name, calls.find?.name]).toEqual(["Power-on level", "Power-on level", "Identify"]);
+});
+
 test("an object that does not exist gives not-found", async () => {
   await expectError(browser.describe("hue/nothing"), "not-found");
 });

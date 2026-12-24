@@ -35,6 +35,7 @@ test("the outputs are listed with what the object says of them, and what is desc
   expect(outputs.find(({ name }) => name === "on")).toMatchObject({ description: "Whether it is on", value: "true", time: 1700000000000 });
   expect(outputs.find(({ name }) => name === "brightness")).toEqual({
     name: "brightness",
+    label: "Brightness",
     type: "output",
     description: "How bright it is",
     isPresent: false,
@@ -53,14 +54,14 @@ test("a unit comes from the value type, and a value without one has none", () =>
 test("inputs show what was last asked for, and calls are only listed, since nothing can be changed", () => {
   const { inputs, calls } = portsOf(described, object);
   expect(inputs).toEqual([
-    { name: "on", type: "input", description: "Turns it on or off", isPresent: true, value: "false", time: 1700000001000, isFollowable: false, isEvent: false },
+    { name: "on", label: "On", type: "input", description: "Turns it on or off", isPresent: true, value: "false", time: 1700000001000, isFollowable: false, isEvent: false },
   ]);
-  expect(calls).toEqual([{ name: "blink", type: "call", description: "Blinks once", isPresent: false, isFollowable: false, isEvent: false }]);
+  expect(calls).toEqual([{ name: "blink", label: "Blink", type: "call", description: "Blinks once", isPresent: false, isFollowable: false, isEvent: false }]);
 });
 
 test("with no type and nothing described, the object still shows what it has", () => {
   const { outputs } = portsOf(undefined, { outputs: { reading: { value: 3 } }, inputs: undefined, calls: undefined } as unknown as LiveObject);
-  expect(outputs).toEqual([{ name: "reading", type: "output", isPresent: true, value: "3", isFollowable: false, isEvent: false }]);
+  expect(outputs).toEqual([{ name: "reading", label: "Reading", type: "output", isPresent: true, value: "3", isFollowable: false, isEvent: false }]);
 });
 
 test("an event is there when it is described, has no value, and can be followed", () => {
@@ -69,7 +70,7 @@ test("an event is there when it is described, has no value, and can be followed"
   } as unknown as Described;
   const { outputs } = portsOf(withEvent, { outputs: {} } as unknown as LiveObject);
   expect(outputs).toEqual([
-    { name: "pressed", type: "output", description: "A press", isPresent: true, isFollowable: true, isEvent: true },
+    { name: "pressed", label: "Pressed", type: "output", description: "A press", isPresent: true, isFollowable: true, isEvent: true },
   ]);
 });
 
@@ -118,7 +119,7 @@ test("the errors of the object are its error output, as text", () => {
 });
 
 test("the main outputs are the ones the object has now, and the rest are kept apart: attributes to follow, what is not there, and the error", () => {
-  const line = (name: string, extra: Record<string, unknown> = {}) => ({ name, type: "output" as const, isPresent: true, isFollowable: false, isEvent: false, ...extra });
+  const line = (name: string, extra: Record<string, unknown> = {}) => ({ name, label: name, type: "output" as const, isPresent: true, isFollowable: false, isEvent: false, ...extra });
   const { primary, more } = outputGroupsOf(
     [
     line("light-reading_lamp-on", { value: "true" }),
@@ -132,7 +133,7 @@ test("the main outputs are the ones the object has now, and the rest are kept ap
 });
 
 test("the outputs keep the order that the object declares them in, and under More, events and on-demand values come before what is not there", () => {
-  const line = (name: string, extra: Record<string, unknown> = {}) => ({ name, type: "output" as const, isPresent: true, isFollowable: false, isEvent: false, ...extra });
+  const line = (name: string, extra: Record<string, unknown> = {}) => ({ name, label: name, type: "output" as const, isPresent: true, isFollowable: false, isEvent: false, ...extra });
   const { primary, more } = outputGroupsOf([
     line("on"),
     line("brightness"),
@@ -158,6 +159,18 @@ test("a port is labelled with the last part of its name, in words, and the whole
   expect(labelOf("light-reading_lamp-colorTemperature")).toBe("Color temperature");
   expect(labelOf("switch-hall_plug-on")).toBe("On");
   expect(labelOf("temperature")).toBe("Temperature");
+});
+
+test("a port is shown with the name that its description gives it, and otherwise with one made from its ID", () => {
+  const port = { portType: "state", valueType: "number@1" };
+  const lines = portsOf({ outputs: { "number-a_b": { ...port, name: "Power-on level" }, "number-on_level": port } } as never, {});
+  expect(lines.outputs.map(({ label }) => label)).toEqual(["Power-on level", "On level"]);
+});
+
+test("a colour is shown as a colour, and not as its parts", () => {
+  const described = { outputs: { glow: { portType: "state", valueType: "rgb-color@1" } } };
+  const lines = portsOf(described as never, { outputs: { glow: { value: { red: 255, green: 0, blue: 10 } } } } as never);
+  expect(lines.outputs[0]).toMatchObject({ value: "#ff000a", color: "#ff000a" });
 });
 
 test("a yes or no value is shown as true or false, like every other value", () => {

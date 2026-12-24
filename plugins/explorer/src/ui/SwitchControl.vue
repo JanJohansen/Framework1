@@ -1,15 +1,15 @@
 <script setup lang="ts">
 /**
  * An on-off switch for a yes-or-no value. It is a button that shows its state as `true` or `false`, so a screen reader and the keyboard
- * get the same as a mouse. A click asks for the other value, and the parent decides what to do with it.
+ * get the same as a mouse. Without a value it says so, instead of claiming that it is `false`. A click asks for the other value, and the parent decides what to do with it.
  */
-const { id, label, modelValue, disabled = false } = defineProps<{ id?: string; label: string; modelValue: boolean; disabled?: boolean }>();
+const { id, label, modelValue, disabled = false } = defineProps<{ id?: string; label: string; modelValue: boolean | undefined; disabled?: boolean }>();
 const emit = defineEmits<{ "update:modelValue": [value: boolean] }>();
 </script>
 
 <template>
-  <button :id="id" type="button" role="switch" class="switch" :aria-checked="modelValue" :aria-label="label" :disabled="disabled" @click="emit('update:modelValue', !modelValue)">
-    {{ modelValue ? "true" : "false" }}
+  <button :id="id" type="button" role="switch" class="switch" :aria-checked="modelValue === true" :aria-label="label" :disabled="disabled" @click="emit('update:modelValue', !modelValue)">
+    {{ modelValue ?? "not set yet" }}
   </button>
 </template>
 

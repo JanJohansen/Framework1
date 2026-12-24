@@ -59,7 +59,7 @@ test("a device with several entities shows the ports of each of them", async () 
   await page.waitUntilGone("main tbody", "Reading lamp");
   await page.click("main tbody button", "Hall plug");
   await page.waitFor(`${panel} header`, "Hall plug");
-  await page.waitFor(`${panel} [aria-label="Outputs"] .name`, "Hall plug power");
-  expect(await portsIn("Outputs")).toEqual(["On", "Hall plug power", "Available"]);
-  expect(await valueOf("Hall plug power")).toContain("12");
+  await page.waitFor(`${panel} [aria-label="Outputs"] .name`, "Power");
+  expect(await portsIn("Outputs")).toEqual(["On", "Power", "Available"]);
+  expect(await valueOf("Power")).toContain("12");
 });

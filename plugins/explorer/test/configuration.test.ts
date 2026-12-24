@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import type { ConfigDefinition } from "@f1/sdk";
+import { colorText, colorValue } from "../src/ui/color.ts";
 import { changesOf, checkConfigValue, configRowsOf, shownValueOf, valueFromText } from "../src/ui/configuration.ts";
 
 const fields: Record<string, ConfigDefinition> = {
@@ -79,4 +80,16 @@ test("a value that does not fit its type holds back the whole save, and names th
   expect(result.changes).toEqual({});
   expect(Object.keys(result.problems)).toEqual(["transition"]);
   expect(result.problems.transition).toContain("99");
+});
+
+test("a colour has a control of its own, which writes it as the page does", () => {
+  const [row] = configRowsOf({ glow: { valueType: "rgb-color@1" } }, { glow: { red: 255, green: 0, blue: 10 } });
+  expect(row!.control).toBe("color");
+  expect(colorText(row!.value)).toBe("#ff000a");
+  expect(colorText(undefined)).toBeUndefined();
+  expect(colorValue("#ff000a")).toEqual({ red: 255, green: 0, blue: 10 });
+});
+
+test("a number has the step of its type", () => {
+  expect(configRowsOf({ offset: { valueType: { type: "number@1", step: 0.5 } } }, undefined)[0]!.step).toBe(0.5);
 });

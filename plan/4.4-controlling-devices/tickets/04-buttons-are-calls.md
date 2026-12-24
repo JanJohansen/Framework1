@@ -4,7 +4,7 @@
 
 **Blocked by:** 01, 03
 
-- [ ] A button of a device is a call without arguments, and running it presses the button
-- [ ] A button has no output
-- [ ] A button that restarts or updates something is left out
-- [ ] A button cannot be pressed while Home Assistant has no contact with it
+- [x] A button of a device is a call without arguments, and running it presses the button
+- [x] A button has no output
+- [x] A button that restarts or updates something, or resets it to how it left the factory, is left out
+- [x] A button cannot be pressed while Home Assistant has no contact with it

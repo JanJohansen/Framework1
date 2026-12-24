@@ -4,13 +4,16 @@
  * is shown at once. The rest is left to the owner, which decides whether a value is right. These are plain functions, tested without the page.
  */
 import { problemWithValue, type ConfigDefinition } from "@f1/sdk";
+import { labelOf } from "./object-details.ts";
 
-/** What a user types or clicks for a field: a box for yes or no, a number, a list of choices, or a text. */
-export type ConfigControl = "checkbox" | "number" | "choice" | "text";
+/** What a user types or clicks for a field: a box for yes or no, a number, a list of choices, a colour, or a text. */
+export type ConfigControl = "checkbox" | "number" | "choice" | "color" | "text";
 
 /** One field of the configuration, with what the editor needs to show and check it. */
 export interface ConfigRow {
   readonly name: string;
+  /** What the panel calls it: the name in its description, or one made from `name`. */
+  readonly label: string;
   readonly description?: string;
   readonly unit?: string;
   readonly control: ConfigControl;
@@ -18,6 +21,8 @@ export interface ConfigRow {
   readonly valueType: ConfigDefinition["valueType"];
   readonly min?: number | string;
   readonly max?: number | string;
+  /** How far apart the numbers are that a control offers. */
+  readonly step?: number;
   /** The values that a choice accepts, in the order the type gives them. */
   readonly choices: unknown[];
   readonly defaultValue?: unknown;
@@ -40,19 +45,21 @@ export function configRowsOf(fields: Readonly<Record<string, ConfigDefinition>>,
 }
 
 /** The row of one field, with the value that is given for it, or its default. */
-export function rowOf(name: string, field: ConfigDefinition, given: unknown): ConfigRow {
+export function rowOf(name: string, field: ConfigDefinition & { readonly name?: string }, given: unknown): ConfigRow {
   const options = typeof field.valueType === "string" ? {} : (field.valueType as Record<string, unknown>);
   const choices = Array.isArray(options.choices) ? options.choices.map((choice: { value: unknown }) => choice.value) : [];
   const secret = field.secret === true;
   const isSet = given !== undefined;
   return {
     name,
+    label: field.name ?? labelOf(name),
     description: field.description,
     unit: typeof options.unit === "string" ? options.unit : undefined,
     control: controlOf(typeNameOf(field.valueType), choices.length > 0),
     valueType: field.valueType,
     min: typeof options.min === "number" || typeof options.min === "string" ? options.min : undefined,
     max: typeof options.max === "number" || typeof options.max === "string" ? options.max : undefined,
+    step: typeof options.step === "number" ? options.step : undefined,
     choices,
     defaultValue: field.default,
     secret,
@@ -66,6 +73,7 @@ function controlOf(typeName: string | undefined, hasChoices: boolean): ConfigCon
   if (hasChoices) return "choice";
   if (typeName === "boolean@1") return "checkbox";
   if (typeName === "number@1") return "number";
+  if (typeName === "rgb-color@1") return "color";
   return "text";
 }
 

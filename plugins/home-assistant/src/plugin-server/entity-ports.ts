@@ -1,8 +1,6 @@
-import { colorLight, colorTemperatureLight, dimmableLight, type ValueTypeReference } from "@f1/sdk";
+import type { ValueTypeReference } from "@f1/sdk";
+import { partsOfEntity, type CallService } from "./entity-parts.ts";
 import type { EntityState } from "./entity-states.ts";
-import { inputsOfLight, kindsOfLight, valuesOfLight, type CallService } from "./light.ts";
-import { domainOf } from "./registry.ts";
-import { isSwitchable, onOff, readerFor, readState } from "./state-values.ts";
 
 /** What Home Assistant says about the object's ports when it has no contact with the entity. */
 export const noContact = "Home Assistant has no contact with it";
@@ -14,10 +12,18 @@ export interface KnownAboutEntity {
   trouble?: string;
 }
 
-/** A port as the device describes it: a state, with its value type and a description for the user. */
+/** A port as the device describes it: a state, with its value type, and a name and a description for the user. */
 export interface PortDefinition {
   portType: "state";
   valueType: ValueTypeReference;
+  /** What it is called by itself, such as "Brightness". The device puts the name of the entity to it. */
+  name: string;
+  description: string;
+}
+
+/** Something that the device can be asked to do. None of them has arguments. */
+export interface CallDefinition {
+  name: string;
   description: string;
 }
 
@@ -26,12 +32,18 @@ export interface PortDefinition {
  * The device puts the ports of all its entities together, and sends only what is different.
  */
 export interface PortsOfEntity {
-  /** The inputs and outputs, with their value types and descriptions, for the definition of the device. */
-  definition: { inputs: Record<string, PortDefinition>; outputs: Record<string, PortDefinition> };
+  /** The port that the entity is mostly about, such as the one that says whether a lamp is on. It gets the name of the entity. */
+  mainPort: string;
+  /** The inputs, outputs and calls, with their names and descriptions, for the definition of the device. */
+  definition: { inputs: Record<string, PortDefinition>; outputs: Record<string, PortDefinition>; calls: Record<string, CallDefinition> };
   /** `{}` for an input that can be used, and `null` for one that cannot be used now. */
   inputs: Record<string, {} | null>;
+  /** The same for each call. */
+  calls: Record<string, {} | null>;
   /** What happens when somebody asks for a value of an input. */
   onInput: Record<string, (value: never) => unknown>;
+  /** What happens when somebody runs a call. */
+  onCall: Record<string, () => unknown>;
   /** The value of each output and when Home Assistant saw it. No value means that it is not known. */
   outputs: Record<string, { value?: unknown; ts: number }>;
   /** What is wrong, each text beginning with the name of the port that it is about. */
@@ -73,10 +85,8 @@ export function portName(entityId: string, part?: string): string {
 }
 
 /** The part of the ports that comes from the state, before anything is kept from earlier. */
-interface Description {
-  definition: PortsOfEntity["definition"];
+interface Description extends Pick<PortsOfEntity, "mainPort" | "definition" | "onInput" | "onCall"> {
   values: Record<string, unknown>;
-  onInput: PortsOfEntity["onInput"];
   problem?: string;
 }
 
@@ -84,129 +94,66 @@ interface Description {
  * `previous` is what was there before. When the entity is unavailable, Home Assistant may have left out what
  * it cannot reach, so the ports that were there stay, and only the error changes.
  */
-function show(entityId: string, known: KnownAboutEntity, callService: CallService, previous?: PortsOfEntity): PortsOfEntity {
-  const { state, trouble } = known;
+function show(entityId: string, { state, trouble }: KnownAboutEntity, callService: CallService, previous?: PortsOfEntity): PortsOfEntity {
   const isUnavailable = state.state === "unavailable";
-  const kept = isUnavailable ? previous : undefined;
-  const described = kept ? undefined : describe(entityId, known, callService);
-  const definition = kept ? kept.definition : described!.definition;
-  const onInput = kept ? kept.onInput : described!.onInput;
-  // Home Assistant would answer that all is well to a request for a lamp it cannot reach, and do nothing.
-  const canBeSwitched = trouble === undefined && !isUnavailable;
-  const inputs = Object.fromEntries(Object.keys(onInput).map((name) => [name, canBeSwitched ? {} : null]));
+  const described = isUnavailable && previous ? undefined : describe(entityId, state, callService);
+  const { mainPort, definition, onInput, onCall } = described ?? previous!;
   const problem = trouble ?? (isUnavailable ? noContact : described?.problem);
-  const primary = isSwitchable(domainOf(entityId)) ? portName(entityId, "on") : portName(entityId);
-
-  const outputs = kept ? kept.outputs : latestOutputs(entityId, described!.values, state, previous?.outputs);
+  // Home Assistant would answer that all is well to a request for a lamp it cannot reach, and do nothing.
+  const canBeUsed = trouble === undefined && !isUnavailable;
+  const usable = (listeners: object) => Object.fromEntries(Object.keys(listeners).map((name) => [name, canBeUsed ? {} : null]));
+  const hasPorts = Object.values(definition).some((ports) => Object.keys(ports).length > 0);
   return {
+    mainPort,
     definition,
-    inputs,
+    inputs: usable(onInput),
+    calls: usable(onCall),
     onInput,
-    outputs,
-    error: problem === undefined ? [] : [`${primary}: ${problem}`],
-    reachable: !isUnavailable && trouble === undefined,
+    onCall,
+    outputs: described ? latestOutputs(described, state, previous?.outputs) : previous!.outputs,
+    error: problem === undefined || !hasPorts ? [] : [`${mainPort}: ${problem}`],
+    reachable: canBeUsed,
   };
 }
 
 /** What the state and attributes say about the ports: their value types, values and what can be asked of them. */
-function describe(entityId: string, known: KnownAboutEntity, callService: CallService): Description {
-  const { state } = known;
-  const domain = domainOf(entityId);
-  const outputs: Record<string, PortDefinition> = {};
-  const inputs: Record<string, PortDefinition> = {};
-  const values: Record<string, unknown> = {};
-  let onInput: PortsOfEntity["onInput"] = {};
-  let problem: string | undefined;
-
-  if (!isSwitchable(domain)) {
-    const reader = readerFor(domain, state);
-    const read = readState(reader, state);
-    const name = portName(entityId);
-    outputs[name] = statePort(reader.valueType, descriptionOfReading(state));
-    values[name] = read.value;
-    problem = read.problem;
-  } else {
-    const read = readState(onOff, state);
-    const onName = portName(entityId, "on");
-    outputs[onName] = statePort("boolean@1", `Whether ${nounOfDomain(domain)} is on`);
-    values[onName] = read.value;
-    problem = read.problem;
-    if (domain === "light") {
-      const kinds = kindsOfLight(state);
-      const lightValues = valuesOfLight(state);
-      inputs[portName(entityId, "on")] = statePort("boolean@1", "Turns the light on or off");
-      if (kinds.dimmable) inputs[portName(entityId, "brightness")] = statePort(dimmableLight.outputs.brightness.valueType, "Sets the desired brightness of the light");
-      const extras = [
-        kinds.dimmable && { part: "brightness", valueType: dimmableLight.outputs.brightness.valueType, description: "Actual brightness of the light", value: lightValues.brightness },
-        kinds.colorTemperature && {
-          part: "colorTemperature",
-          valueType: colorTemperatureLight.outputs.colorTemperature.valueType,
-          description: "Actual colour temperature of the light",
-          value: lightValues.colorTemperature,
-        },
-        kinds.colour && { part: "color", valueType: colorLight.outputs.color.valueType, description: "Actual colour of the light", value: lightValues.color },
-      ];
-      for (const extra of extras) {
-        if (!extra) continue;
-        const name = portName(entityId, extra.part);
-        outputs[name] = statePort(extra.valueType, extra.description);
-        values[name] = extra.value;
-      }
-      onInput = Object.fromEntries(
-        Object.entries(inputsOfLight(entityId, kinds.dimmable, callService)).map(([part, call]) => [portName(entityId, part), call]),
-      );
+function describe(entityId: string, state: EntityState, callService: CallService): Description {
+  const { parts, problem } = partsOfEntity(entityId, state, callService);
+  const described: Description = {
+    mainPort: portName(entityId, parts[0]?.part),
+    definition: { inputs: {}, outputs: {}, calls: {} },
+    onInput: {},
+    onCall: {},
+    values: {},
+    problem,
+  };
+  for (const { part, name, input, output, call } of parts) {
+    const port = portName(entityId, part);
+    if (input) {
+      described.definition.inputs[port] = { portType: "state", valueType: input.valueType, name, description: input.description };
+      described.onInput[port] = input.set;
+    }
+    if (output) {
+      described.definition.outputs[port] = { portType: "state", valueType: output.valueType, name, description: output.description };
+      described.values[port] = output.value;
+    }
+    if (call) {
+      described.definition.calls[port] = { name, description: call.description };
+      described.onCall[port] = call.run;
     }
   }
-  return { definition: { inputs, outputs }, values, onInput, problem };
+  return described;
 }
 
-function statePort(valueType: ValueTypeReference, description: string): PortDefinition {
-  return { portType: "state", valueType, description };
-}
-
-/** What a sensor measures, by its device class. A reading of another kind says what Home Assistant reports. */
-const measurementsByDeviceClass: Record<string, string> = {
-  battery: "Battery level",
-  current: "Current measured",
-  energy: "Energy the device has used",
-  humidity: "Humidity measured by the sensor",
-  illuminance: "Light level measured by the sensor",
-  power: "Power the device uses now",
-  temperature: "Temperature measured by the sensor",
-  voltage: "Voltage measured",
-};
-
-/** The description of a reading, such as "Temperature measured by the sensor". It is what the port is, not what Home Assistant calls the entity. */
-function descriptionOfReading({ attributes }: EntityState): string {
-  const deviceClass = attributes.device_class;
-  return (typeof deviceClass === "string" && measurementsByDeviceClass[deviceClass]) || "The state that Home Assistant reports";
-}
-
-/** What a switchable entity is called in a description, such as "the light" in "Whether the light is on". */
-function nounOfDomain(domain: string): string {
-  const nouns: Record<string, string> = { light: "the light", switch: "the switch" };
-  return nouns[domain] ?? "the device";
-}
-
-/** Keeps the time of a value that has not changed, so that a later value is not taken for an older one. */
-function latestOutputs(
-  entityId: string,
-  values: Record<string, unknown>,
-  state: EntityState,
-  previous: PortsOfEntity["outputs"] = {},
-): PortsOfEntity["outputs"] {
+/**
+ * Keeps the time of a value that has not changed, so that a later value is not taken for an older one. The main port has the
+ * time when the state changed, and the others, which come from attributes, the time of the latest update.
+ */
+function latestOutputs({ mainPort, values }: Description, { changedAt, updatedAt }: EntityState, previous: PortsOfEntity["outputs"] = {}): PortsOfEntity["outputs"] {
   const outputs: PortsOfEntity["outputs"] = {};
   for (const [name, value] of Object.entries(values)) {
-    outputs[name] = sameOr(previous[name], { value, ts: timestampOf(entityId, name, state) });
+    const before = previous[name];
+    outputs[name] = before && Bun.deepEquals(before.value, value) ? before : { value, ts: name === mainPort ? changedAt : updatedAt };
   }
   return outputs;
-}
-
-function sameOr<Output extends { value?: unknown; ts: number }>(previous: Output | undefined, next: Output): Output {
-  return previous !== undefined && Bun.deepEquals(previous.value, next.value) ? previous : next;
-}
-
-/** When Home Assistant saw the value. The state and the on-off value come from the time of the change, everything else from the update. */
-function timestampOf(entityId: string, name: string, { changedAt, updatedAt }: EntityState): number {
-  return name === portName(entityId) || name === portName(entityId, "on") ? changedAt : updatedAt;
 }

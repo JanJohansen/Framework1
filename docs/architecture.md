@@ -171,7 +171,7 @@ An object that receives something cannot tell, and need not know, whether an eve
 
 ### Value types
 
-**From the project owner.** A value type has a `type` that gives its name and version, just like an object type. The framework defines the standard ones, and plugins can add their own. A value type can have options, such as a range for a number, a list of choices for an enum, and a default value. Objects and ports have an optional description, which the UI shows. It should be filled in whenever possible.
+**From the project owner.** A value type has a `type` that gives its name and version, just like an object type. The framework defines the standard ones, and plugins can add their own. A value type can have options, such as a range for a number, a list of choices for an enum, and a default value. Objects and ports have an optional description, which the UI shows. It should be filled in whenever possible. Outputs, inputs and calls can also have a `name` for people, such as "Power-on level". Without one, the UI makes a name from the ID of the port.
 
 Every port type needs value types: a state has one for its value, an event for its data, a stream for its content, and a call has one for its arguments and one for its result. Two ports can be linked when their value types match.
 

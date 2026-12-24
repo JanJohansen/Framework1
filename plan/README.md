@@ -10,13 +10,12 @@ In the suggested order. Everything that is put off until later is added here at 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | [4.4 Controlling devices](4.4-controlling-devices/spec.md): good names for ports, settings as inputs, buttons, wall plugs, and controls that show how it is | Being built |
-| 2 | [5.5 The look of the UI](5.5-the-look-of-the-ui/spec.md): a proposal for a much better UI, made with and without a UI library | The owner's choice between the prototypes |
-| 3 | The owner tries 4.3, 4.4, 5.2 and 5.3 by hand, with their own home and on a phone | 1 and 2, since they change what is seen |
-| 4 | A review of the code of 5.2, 5.3 and 4.3 against their specs and our rules. It was built quickly, by a smaller model and without the review that [How we work](../docs/how-we-work.md#building-a-part) asks for. The checklists of tickets 02 and 03 of 4.3 are not ticked either | The owner says when |
-| 5 | "Type" instead of "kind" everywhere, in code, protocol and documents, as the [glossary](../GLOSSARY.md) says. Left: the output `kind` of a client in the protocol with its tests, `ClientKind`, `outbox.ts`, `own-calls.ts` and `own-on-demand.ts` in the core, `KindsOfLight` in the Home Assistant plugin, and the documents. In the Explorer, `PortType` now means input, output or call, while the glossary uses "port type" for state, event, call and stream, so it needs another name | The owner says when |
-| 6 | Who may do what. Today every approved client can set every input, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | A design discussion |
-| 7 | 5.4 Object UI from plugins | 2 and 3 |
+| 1 | [5.5 The look of the UI](5.5-the-look-of-the-ui/spec.md): a proposal for a much better UI, made with and without a UI library | The owner's choice between the prototypes |
+| 2 | The owner tries 4.3, 4.4, 5.2 and 5.3 by hand, with their own home and on a phone | Can be done now, or after 1, which changes what is seen |
+| 3 | A review of the code of 5.2, 5.3 and 4.3 against their specs and our rules. It was built quickly, by a smaller model and without the review that [How we work](../docs/how-we-work.md#building-a-part) asks for. The checklists of tickets 02 and 03 of 4.3 are not ticked either | The owner says when |
+| 4 | "Type" instead of "kind" everywhere, in code, protocol and documents, as the [glossary](../GLOSSARY.md) says. Left: the output `kind` of a client in the protocol with its tests, `ClientKind`, `outbox.ts`, `own-calls.ts` and `own-on-demand.ts` in the core, `KindsOfLight` in the Home Assistant plugin, and the documents. In the Explorer, `PortType` now means input, output or call, while the glossary uses "port type" for state, event, call and stream, so it needs another name | The owner says when |
+| 5 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | A design discussion |
+| 6 | 5.4 Object UI from plugins | 1 and 2 |
 
 Small things that can be done at any time:
 
@@ -36,7 +35,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | **4. Home Assistant** | [4.1 First working slice](4.1-first-working-slice/spec.md): a server, the Core DB, the Home Assistant plugin and a page, which only read | Done |
 | | [4.2 Switching lamps](4.2-switching-lamps/spec.md): the first way to change something | Done |
 | | [4.3 Devices as the objects](4.3-devices-as-objects/spec.md): one object for each device, with the entities as its ports | Waits for the owner to try it |
-| | [4.4 Controlling devices](4.4-controlling-devices/spec.md) | Being built |
+| | [4.4 Controlling devices](4.4-controlling-devices/spec.md): lamps, switches, settings and buttons | Waits for the owner to try it |
 | **5. The page** | [5.1 Main frame and admin plugin](5.1-main-frame-and-admin/spec.md) | Done |
 | | [5.2 The Explorer](5.2-explorer/spec.md): everything that exists, and how it is connected | Waits for the owner to try it |
 | | [5.3 The property editor](5.3-property-editor/spec.md): configuration, tags, inputs and calls | Waits for the owner to try it |

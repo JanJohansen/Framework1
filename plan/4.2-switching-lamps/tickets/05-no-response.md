@@ -4,7 +4,7 @@
 
 **Blocked by:** 04
 
-**Design:** [switching lamps](../../../docs/design/home-assistant.md#switching-lamps), [the page in the spec](../spec.md#the-page)
+**Design:** [switching lamps](../../../docs/design/home-assistant.md#controlling-devices), [the page in the spec](../spec.md#the-page)
 
 - [x] A lamp has no inputs while Home Assistant has no contact with it, or while there is no connection to Home Assistant. They return when the contact does
 - [x] If Home Assistant does not answer within 10 seconds, the lamp says so

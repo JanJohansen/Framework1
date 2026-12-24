@@ -1,6 +1,6 @@
-import { colorLight, type ValueOf } from "@f1/sdk";
+import { colorLight, colorTemperatureLight, dimmableLight, type ValueOf } from "@f1/sdk";
+import type { CallService, EntityPart } from "./entity-parts.ts";
 import type { EntityState } from "./entity-states.ts";
-import type { HomeAssistantConnection } from "./home-assistant-connection.ts";
 
 const colorModes = ["hs", "xy", "rgb", "rgbw", "rgbww"];
 
@@ -8,13 +8,13 @@ const colorModes = ["hs", "xy", "rgb", "rgbw", "rgbww"];
  * Which values a lamp can have, from the modes it supports. Each one is a port of the lamp's device, so a
  * lamp that cannot be dimmed has no brightness port at all.
  */
-export interface KindsOfLight {
+interface KindsOfLight {
   dimmable: boolean;
   colorTemperature: boolean;
   colour: boolean;
 }
 
-export function kindsOfLight({ attributes }: EntityState): KindsOfLight {
+function kindsOfLight({ attributes }: EntityState): KindsOfLight {
   const modes = Array.isArray(attributes.supported_color_modes) ? attributes.supported_color_modes : [];
   return {
     // Every other mode can also be dimmed.
@@ -25,7 +25,7 @@ export function kindsOfLight({ attributes }: EntityState): KindsOfLight {
 }
 
 /** What a lamp has besides being on or off. A value that is missing is not known, as when the lamp is off. */
-export interface LightValues {
+interface LightValues {
   /** From 0 to 100 %. */
   brightness?: number;
   /** In K. */
@@ -33,21 +33,52 @@ export interface LightValues {
   color?: ValueOf<(typeof colorLight)["outputs"]["color"]["valueType"]>;
 }
 
-/** Asks Home Assistant to do something with one lamp. */
-export type CallService = HomeAssistantConnection["callService"];
-
 /**
- * What a lamp does when somebody asks for something, by the name of its input without the entity: `on`, and
- * `brightness` for a lamp that can be dimmed. The values change only when Home Assistant reports it.
+ * What a lamp has besides being on or off, and what it does when somebody asks for something. The values change only when
+ * Home Assistant reports it. Setting any of them turns the lamp on as well, and a brightness of 0 turns it off.
  */
-export function inputsOfLight(entityId: string, dimmable: boolean, callService: CallService) {
-  return {
-    on: (value: boolean) => callService(value ? "light.turn_on" : "light.turn_off", entityId),
-    // Home Assistant turns the lamp on as well, and turns it off when the brightness is 0.
-    ...(dimmable && {
-      brightness: (percent: number) => callService("light.turn_on", entityId, { brightness: fromPercent(percent) }),
-    }),
-  };
+export function partsOfLight(entityId: string, state: EntityState, callService: CallService): EntityPart[] {
+  const kinds = kindsOfLight(state);
+  const values = valuesOfLight(state);
+  const turnOn = (data: Record<string, unknown>) => callService("light.turn_on", entityId, data);
+  const parts: EntityPart[] = [];
+  if (kinds.dimmable) {
+    const { valueType } = dimmableLight.outputs.brightness;
+    parts.push({
+      part: "brightness",
+      name: "Brightness",
+      output: { valueType, description: "Actual brightness of the light", value: values.brightness },
+      input: { valueType, description: "Sets the desired brightness of the light", set: (percent: number) => turnOn({ brightness: fromPercent(percent) }) },
+    });
+  }
+  if (kinds.colorTemperature) {
+    const { valueType } = colorTemperatureLight.outputs.colorTemperature;
+    const { min_color_temp_kelvin: min, max_color_temp_kelvin: max } = state.attributes;
+    parts.push({
+      part: "colorTemperature",
+      name: "Colour temperature",
+      output: { valueType, description: "Actual colour temperature of the light", value: values.colorTemperature },
+      input: {
+        valueType: { ...valueType, ...(typeof min === "number" && { min }), ...(typeof max === "number" && { max }) },
+        description: "Sets how warm or cold the white is. A low number is warm",
+        set: (kelvin: number) => turnOn({ color_temp_kelvin: Math.round(kelvin) }),
+      },
+    });
+  }
+  if (kinds.colour) {
+    const { valueType } = colorLight.outputs.color;
+    parts.push({
+      part: "color",
+      name: "Colour",
+      output: { valueType, description: "Actual colour of the light", value: values.color },
+      input: {
+        valueType,
+        description: "Sets the desired colour of the light",
+        set: ({ red, green, blue }: { red: number; green: number; blue: number }) => turnOn({ rgb_color: [red, green, blue].map(Math.round) }),
+      },
+    });
+  }
+  return parts;
 }
 
 /** The opposite of what `valuesOfLight` does. A little light must not become none. */
@@ -55,7 +86,7 @@ function fromPercent(percent: number): number {
   return percent > 0 ? Math.max(1, Math.round((percent / 100) * 255)) : 0;
 }
 
-export function valuesOfLight({ attributes }: EntityState): LightValues {
+function valuesOfLight({ attributes }: EntityState): LightValues {
   const { brightness, color_temp_kelvin: kelvin, rgb_color: rgb } = attributes;
   const values: LightValues = {};
   // Home Assistant has it from 0 to 255. One decimal is enough to tell all of its steps apart.

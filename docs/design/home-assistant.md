@@ -2,7 +2,7 @@
 
 Approved by the project owner, 2026-12-23, and [tried on a real installation](../research/home-assistant.md#trial). Changed on 2026-12-24 by [ADR 0008](../decisions/0008-devices-are-the-objects.md): devices are the objects, and their entities are their ports.
 
-The Home Assistant plugin shows the devices of a Home Assistant installation as live objects, and lets their lamps be switched and dimmed. The facts are in the [research](../research/home-assistant.md). "Entity", "device" and "area" are Home Assistant's own words here.
+The Home Assistant plugin shows the devices of a Home Assistant installation as live objects, and lets their lamps, switches, settings and buttons be used. The facts are in the [research](../research/home-assistant.md). "Entity", "device" and "area" are Home Assistant's own words here.
 
 ## Devices are the objects
 
@@ -16,11 +16,11 @@ The Home Assistant plugin shows the devices of a Home Assistant installation as 
   tags: { room: ["Living room"], integration: ["hue"] },
   description: "Signify LCA001, software 1.122.2",
   definition: {
-    inputs: { "light-reading_lamp-on": { portType: "state", valueType: "boolean@1", description: "Turns the light on or off" } },
+    inputs: { "light-reading_lamp-on": { portType: "state", valueType: "boolean@1", name: "On", description: "Turns the light on or off" } },
     outputs: {
-      "light-reading_lamp-on": { portType: "state", valueType: "boolean@1", description: "Whether the light is on" },
-      "light-reading_lamp-brightness": { portType: "state", valueType: { type: "number@1", min: 0, max: 100, unit: "%" }, description: "Actual brightness of the light" },
-      available: { portType: "state", valueType: "boolean@1", description: "Whether Home Assistant can reach the device" },
+      "light-reading_lamp-on": { portType: "state", valueType: "boolean@1", name: "On", description: "Whether the light is on" },
+      "light-reading_lamp-brightness": { portType: "state", valueType: { type: "number@1", min: 0, max: 100, unit: "%" }, name: "Brightness", description: "Actual brightness of the light" },
+      available: { portType: "state", valueType: "boolean@1", name: "Available", description: "Whether Home Assistant can reach the device" },
     },
   },
   inputs: { "light-reading_lamp-on": { value: true, ts: 1798034700120 } },
@@ -37,6 +37,7 @@ The Home Assistant plugin shows the devices of a Home Assistant installation as 
 - **`integration` is where its entities come from**, together with what the device itself says. A device can therefore have several.
 - **`room` is the area of the device.**
 - **A child device** is not nested. It is its own object. The tag `device-id` has the ID of its parent's object, from Home Assistant's `parent_device_id`.
+- **A device that is connected through another,** such as an outlet of a power strip or a lamp behind a bridge, has the tag `connected-via` with the ID of the other's object, from `via_device_id`. The Explorer makes a link of it both ways. It is left out when the other device is disabled or not there.
 - **Not persistent**, since the plugin announces the objects again.
 - **The device describes its ports itself**, in its `definition`, since a device with several entities has ports that no shared type describes. Its type is only `home-assistant.device@1`.
 
@@ -48,16 +49,21 @@ Each entity of a device that has a state gives its ports. A port is named after 
 
 | Kind of entity | Ports | Named |
 | --- | --- | --- |
-| A light | An input `on`, an input `brightness` if it can be dimmed, and an output for each | `light-reading_lamp-on`, `light-reading_lamp-brightness` |
-| A switch or other switchable entity | An output `on`. Only lights have inputs so far | `switch-coffee-on` |
+| A light | An input and an output for each of `on`, `brightness`, `colorTemperature` and `color` that it has | `light-reading_lamp-on`, `light-reading_lamp-brightness` |
+| A switch | An input and an output `on` | `switch-coffee-on` |
+| Another entity that is on or off, such as a fan | An output `on` | `fan-ceiling-on` |
+| A number or a choice (`number` and `select`) | An input and an output | `number-coffee_strength` |
+| A button | A call without arguments, and no output | `button-reading_lamp_identify` |
 | Any other entity | One output | `sensor-outside`, `binary_sensor-door` |
 
 - **An entity with several values has one port for each,** named with the value after the entity, such as `light-reading_lamp-brightness`.
+- **The name of each port is what Home Assistant calls the entity,** or what the user called it, without the name of the device in front: "Power-on level". An entity with several values has its name in front of each: "Left brightness". The entity that the device is for often has no name, and its ports are then called "On", "Brightness" and so on. The ID is never used for a name, since it can be old: a lamp that has been renamed keeps its first ID.
+- **No two entities of a device have ports with the same name.** Home Assistant calls both the level of a battery and the warning about it "Battery", so the warning is "Battery low". Any others that are still the same get a number: "Button", "Button 2".
 - **The description of the device** says what it is: its maker, model and software version, for example "Signify LCA001, software 1.122.2". These do not change, so they are not outputs.
 - **The description of each port** says what the port is, in words, such as "Whether the light is on", "Sets the desired brightness of the light" or, for a sensor, "Temperature measured by the sensor" by its device class. It does not name the domain, device class or category, and it does not change when the entity is renamed.
 - **The ports come in order of importance,** and the Explorer shows them in that order. First what the device is for, with lights and switches before sensors, then its settings (`config`), then what is for finding faults (`diagnostic`), and `available` last. A light has `on` first, then brightness, colour temperature and colour.
 - **The output `available`** of a device is `false` when Home Assistant cannot reach it, which is when every one of its entities is unavailable or the connection is down. A device without entities has no `available` output.
-- **Entities in the category `diagnostic` or `config` keep their ports.** The first design had them in a closed section in the Explorer. That is not built, and belongs to [settings and buttons of a device](../../plan/README.md#next).
+- **Settings and diagnostics are ports like the others.** They have no group of their own, and only come later in the order.
 
 ### Entities without a device
 
@@ -73,7 +79,7 @@ These rules apply to each entity's port, as they did to its object's output.
 | `update` | `boolean@1`, `true` when an update is available |
 | `number`, `input_number`, `counter`, and sensors with a unit or a numeric class | `number@1` with the unit |
 | `select`, `input_select`, and sensors with a list of choices | `enum@1` with the choices. `string@1` if Home Assistant does not say what they are |
-| `button`, `scene`, `event`, `datetime`, and sensors with a point in time | `date-time@1` |
+| `input_button`, `scene`, `event`, `datetime`, and sensors with a point in time | `date-time@1` |
 | `image`, `notify`, `tts`, `stt`, `conversation` and `ai_task`, which show when they were last used or updated | `date-time@1` |
 | `date`, and sensors with a date | `date@1` |
 | `time` | `time@1` |
@@ -106,27 +112,34 @@ Attributes are not shown. Home Assistant has many of them, most change often, an
 
 **The plugin's own object** is `plugin/home-assistant`, which F1 owns. The plugin must still be able to say "No answer from 10.0.0.5" there. It may therefore [set the outputs of its own plugin object](protocol.md#inputs-calls-and-errors-on-objects).
 
-## Switching lamps
+## Controlling devices
 
-A light entity has the input `on`, and `brightness` if it can be dimmed. The input of a light on a device is named after the entity, as in the table above. Nothing else has inputs yet.
+Lights, switches, numbers and choices have inputs, and buttons are calls. The other domains, such as covers, locks and climate, can only be read so far.
 
-| Input | Command |
+| Input or call | Command |
 | --- | --- |
 | `light-…-on` | `light.turn_on` or `light.turn_off` |
 | `light-…-brightness` | `light.turn_on` with the brightness, converted from 0 to 100 % into 0 to 255. A value above 0 becomes at least 1 |
+| `light-…-colorTemperature` | `light.turn_on` with `color_temp_kelvin`, within what the lamp can do |
+| `light-…-color` | `light.turn_on` with `rgb_color` |
+| `switch-…-on` | `switch.turn_on` or `switch.turn_off` |
+| `number-…` | `number.set_value`, within the limits that Home Assistant gives |
+| `select-…` | `select.select_option` |
+| `button-…` | `button.press` |
 
-- **There is no setting for it.** Agreed: switching is always allowed. An earlier version of this design had a setting on the plugin's object.
-- **The fixed list names both the domain and the service**, because `call_service` alone would allow everything, also restarting Home Assistant. Every command names exactly one entity.
-- **Setting the brightness turns the light on, and 0 turns it off.** That is how Home Assistant works.
+- **There is no setting for it.** Agreed: controlling is always allowed. An earlier version of this design had a setting on the plugin's object.
+- **The fixed list names both the domain and the service**, because `call_service` alone would allow everything, also restarting Home Assistant. Every command names exactly one entity, of the same domain as the service.
+- **A button that restarts, updates or resets a device is left out,** so that nobody presses it by mistake. It is known by its device class (`restart` or `update`) or by its ID (`restart`, `reboot` or `factory_reset`).
+- **Setting the brightness, colour temperature or colour turns the light on, and a brightness of 0 turns it off.** That is how Home Assistant works.
 - **The outputs change only when Home Assistant reports it**, never because of the request.
-- **A light has no inputs while Home Assistant has no contact with it**, or while there is no connection to Home Assistant. Home Assistant [would answer that all is well](../research/home-assistant.md#commands) and do nothing.
-- If Home Assistant refuses a command, or does not answer within 10 seconds, the `error` of the device says so.
+- **An entity has no inputs or calls while Home Assistant has no contact with it**, or while there is no connection to Home Assistant. Home Assistant [would answer that all is well](../research/home-assistant.md#commands) and do nothing.
+- If Home Assistant refuses to set something, or does not answer within 10 seconds, the `error` of the device says so. For a button, the one who pressed it gets the error.
 
 ## Connecting
 
 - The address and the token are configuration of the plugin's object. The token is marked `secret`. Until the Explorer exists, they come from `HOME_ASSISTANT_ADDRESS` and `HOME_ASSISTANT_TOKEN` in `.env`.
 - **A user of its own in Home Assistant**, without administrator rights, is recommended. The plugin can then be shut out without affecting anything else.
-- **The plugin itself limits what it can do**, because Home Assistant cannot limit a token. The code that sends commands has a fixed list: the read commands, and the two that [switch lamps](#switching-lamps).
+- **The plugin itself limits what it can do**, because Home Assistant cannot limit a token. The code that sends commands has a fixed list: the read commands, and the services that [control devices](#controlling-devices).
 - When the connection is lost, the plugin tries again after 1, 2 and 4 seconds and so on, up to once a minute. It keeps running, and F1 does not have to restart it.
 - **A connection can be lost without a word**, such as when the network fails. The plugin therefore sends a ping every 30 seconds, and gives up the connection if nothing has been heard since the one before.
 - **Wrong settings are not tried again.** Home Assistant can shut out a computer that fails to log in several times. The plugin's own object says what is wrong with the address or the token, and F1 must be restarted after `.env` has been changed.

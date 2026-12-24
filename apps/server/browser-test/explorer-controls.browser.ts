@@ -57,3 +57,34 @@ test("an input is set with its switch as soon as it is switched, and the owner h
   await page.waitUntil("the input is set", `document.querySelector('#input-on').getAttribute("aria-checked") === "true"`);
   expect(await owner.get("test-administrator/desk:inputs")).toMatchObject({ on: { value: true } });
 });
+
+const attribute = (selector: string, name: string) => `document.querySelector('${selector}')?.getAttribute("${name}")`;
+
+test("a control shows how the object is, follows it when it changes, and has the name that the object gives it", async () => {
+  const [glow, wait] = [{ portType: "state", valueType: "rgb-color@1", name: "Colour" }, { portType: "state", valueType: { type: "number@1", min: 0, max: 86400 }, name: "Time to wait" }] as const;
+  const lamp = owner.announce("shelf", {
+    type: [switchable],
+    name: "Shelf lamp",
+    definition: { inputs: { glow, wait }, outputs: { glow, wait }, calls: { find: { name: "Identify" } } },
+    onInput: { on: () => {} },
+    onCall: { find: () => {} },
+    outputs: { on: { value: true }, glow: { value: { red: 255, green: 0, blue: 10 } }, wait: { value: 90 } },
+  } as never);
+  await page.click("main tbody button", "Shelf lamp");
+  await page.waitFor("aside.right", "Time to wait");
+  // Nobody has set any of them.
+  await page.waitUntil("the switch shows that the lamp is on", `${attribute("#input-on", "aria-checked")} === "true"`);
+  expect(await page.evaluate(`document.querySelector("#input-glow").value`)).toBe("#ff000a");
+  // A slider could not hit a value among so many.
+  expect(await page.evaluate(`[document.querySelector("#input-wait").type, document.querySelector("#input-wait").value]`)).toEqual(["number", "90"]);
+
+  // On the wall, after somebody has asked for something here.
+  await owner.patch("test-administrator/shelf", { inputs: { on: { value: true } } });
+  await Bun.sleep(5);
+  (lamp as { patch(changes: object): void }).patch({ outputs: { on: { value: false } } });
+  await page.waitUntil("the switch follows the lamp", `${attribute("#input-on", "aria-checked")} === "false"`);
+
+  // Without contact, nothing can be used.
+  (lamp as { patch(changes: object): void }).patch({ inputs: { on: null }, calls: { find: null } });
+  await page.waitUntil("neither can be used", `document.querySelector("#input-on").disabled && document.querySelector('[aria-label="Run Identify"]').disabled`);
+});

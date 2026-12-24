@@ -4,7 +4,7 @@
 
 **Blocked by:** 03
 
-**Design:** [switching lamps](../../../docs/design/home-assistant.md#switching-lamps), [`onInput`](../../../docs/design/framework-sdk.md#owning-objects), [slow clients](../../../docs/design/protocol.md#when-a-client-reads-too-slowly)
+**Design:** [switching lamps](../../../docs/design/home-assistant.md#controlling-devices), [`onInput`](../../../docs/design/framework-sdk.md#owning-objects), [slow clients](../../../docs/design/protocol.md#when-a-client-reads-too-slowly)
 
 - [x] `dimmable-light@1` describes the input `brightness`, and every lamp that can be dimmed has it
 - [x] The brightness is converted from 0 to 100 % into 0 to 255, and a value above 0 becomes at least 1. Setting it turns the lamp on, and 0 turns it off

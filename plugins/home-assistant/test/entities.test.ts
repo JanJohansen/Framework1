@@ -34,7 +34,6 @@ const rows: [string, string, Record<string, unknown>, unknown, unknown][] = [
   ["input_select.scene", "a", { options: ["a"] }, { type: "enum@1", choices: [{ value: "a" }] }, "a"],
   ["sensor.washer", "idle", { device_class: "enum", options: ["idle", "busy"] }, { type: "enum@1", choices: [{ value: "idle" }, { value: "busy" }] }, "idle"],
   ["sensor.no_choices", "idle", { device_class: "enum" }, "string@1", "idle"],
-  ["button.restart", moment, {}, "date-time@1", momentAsNumber],
   ["input_button.bell", moment, {}, "date-time@1", momentAsNumber],
   ["scene.evening", moment, {}, "date-time@1", momentAsNumber],
   ["event.doorbell", moment, { event_type: "pressed" }, "date-time@1", momentAsNumber],
@@ -62,7 +61,7 @@ test("the state of an entity is a port of its device, with the value type that f
     const name = portName(entityId);
     expect({ entityId, definition: definition?.outputs?.[name], state: outputs[name], error: outputs.error?.value }).toEqual({
       entityId,
-      definition: { portType: "state", valueType: valueType as string, description: expect.any(String) },
+      definition: { portType: "state", valueType: valueType as string, name: expect.any(String), description: expect.any(String) },
       state: { value, ts: changed * 1000 },
       error: [],
     });
@@ -78,8 +77,8 @@ test("what can be turned on and off has the output `on` and no other state", asy
     expect(outputs[portName(entityId, "on")]).toEqual({ value: index % 2 === 0, ts: changed * 1000 });
     expect(outputs[portName(entityId)]).toBeUndefined();
     expect(definition?.outputs?.[portName(entityId, "on")]).toMatchObject({ portType: "state", valueType: "boolean@1" });
-    // Only lamps can be switched, so only they have an input.
-    expect(Object.keys(definition?.inputs ?? {})).toEqual([]);
+    // Of these, only a switch can be set so far.
+    expect(Object.keys(definition?.inputs ?? {})).toEqual(entityId.startsWith("switch.") ? [portName(entityId, "on")] : []);
   }
 });
 
@@ -90,7 +89,7 @@ test("a value that does not fit gives no value, and the error of the device name
     ["sensor.endless", "Infinity", { unit_of_measurement: "W" }, "a number"],
     ["binary_sensor.door", "ajar", {}, "on or off"],
     ["select.mode", "slow", { options: ["eco", "fast"] }, "one of the choices"],
-    ["button.restart", "yesterday", {}, "a date and time"],
+    ["input_button.bell", "yesterday", {}, "a date and time"],
     ["sensor.no_zone", "2026-12-23T10:00:00", { device_class: "timestamp" }, "a date and time"],
     ["date.holiday", "2026-02-30", {}, "a date"],
     ["time.wake", "25:00", {}, "a time"],

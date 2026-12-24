@@ -7,7 +7,6 @@
  */
 import { computed, reactive, ref, watch } from "vue";
 import { changesOf, shownValueOf, valueFromText, type ConfigRow } from "./configuration.ts";
-import { labelOf } from "./object-details.ts";
 
 const { rows, canChange, failure = "" } = defineProps<{ rows: readonly ConfigRow[]; canChange: boolean; failure?: string }>();
 const emit = defineEmits<{ save: [changes: Record<string, unknown>] }>();
@@ -61,7 +60,7 @@ function targetOf(event: Event): HTMLInputElement | HTMLSelectElement {
   <div class="configuration-editor">
     <dl v-if="!canChange">
       <template v-for="row in rows" :key="row.name">
-        <dt :title="row.description || undefined">{{ labelOf(row.name) }}</dt>
+        <dt :title="row.description || undefined">{{ row.label }}</dt>
         <dd>
           <span v-if="row.secret">{{ shownValueOf(row) }}</span>
           <span v-else>{{ shownValueOf(row) }}<span v-if="row.unit"> {{ row.unit }}</span></span>
@@ -72,7 +71,7 @@ function targetOf(event: Event): HTMLInputElement | HTMLSelectElement {
     <!-- The browser must not refuse a value before the checks of the type do, since they show the reason next to the field. -->
     <form v-else novalidate @submit.prevent="save">
       <div v-for="row in rows" :key="row.name" class="field">
-        <label :for="`config-${row.name}`">{{ labelOf(row.name) }}</label>
+        <label :for="`config-${row.name}`">{{ row.label }}</label>
         <input
           v-if="row.control === 'checkbox'"
           :id="`config-${row.name}`"

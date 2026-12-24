@@ -87,9 +87,9 @@ test("a lamp is turned on and off", async () => {
   expect(home.calls.map(({ service }) => service)).toEqual(["light.turn_on", "light.turn_off"]);
 });
 
-test("only lamps can be switched", async () => {
-  await start({ "light.reading_lamp": simple, "switch.freezer": { state: "on", changed }, "sensor.outside": { state: "20", changed } });
-  for (const entityId of ["switch.freezer", "sensor.outside"]) {
+test("what can only be read, and the domains that are not built yet, cannot be set", async () => {
+  await start({ "light.reading_lamp": simple, "fan.ceiling": { state: "on", changed }, "sensor.outside": { state: "20", changed } });
+  for (const entityId of ["fan.ceiling", "sensor.outside"]) {
     const other = await running.readPorts(entityId);
     expect(Object.keys(other.inputs ?? {})).toEqual([]);
     expect(await errorOf(browser.patch(other.id, { inputs: { [portName(entityId, "on")]: { value: false } } }))).toBe("not-found");

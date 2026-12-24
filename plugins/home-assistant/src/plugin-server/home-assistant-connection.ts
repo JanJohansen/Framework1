@@ -18,19 +18,33 @@ const readCommands: ReadonlySet<string> = new Set([
  * Everything that the plugin may change. With the command `call_service` alone, it could do anything, such
  * as restarting Home Assistant, so the list has both the domain and the name of each service.
  */
-const services: ReadonlySet<string> = new Set(["light.turn_on", "light.turn_off"]);
+const services: ReadonlySet<string> = new Set([
+  "light.turn_on",
+  "light.turn_off",
+  "switch.turn_on",
+  "switch.turn_off",
+  "number.set_value",
+  "select.select_option",
+  "button.press",
+]);
 
-/** One lamp by its full name. Home Assistant would also accept `all`, or several names with a comma between. */
-const oneLamp = /^light\.[a-z0-9_]+$/;
+/** One entity by its full name. Home Assistant would also accept `all`, or several names with a comma between. */
+const oneEntity = /^([a-z_]+)\.[a-z0-9_]+$/;
+
+/** Whether the service is on the list, and is asked for one entity of its own domain. */
+function isAllowed(service: string, entityId: unknown): boolean {
+  if (!services.has(service) || typeof entityId !== "string") return false;
+  return oneEntity.exec(entityId)?.[1] === service.slice(0, service.indexOf("."));
+}
 
 /**
  * The connection to Home Assistant, and the only place that sends anything to it. `command` asks for
  * something once. If the command subscribes, `onEvent` gets what comes later. `callService` changes one
- * lamp, and is finished when Home Assistant has done it. Errors never contain the token.
+ * entity, and is finished when Home Assistant has done it. Errors never contain the token.
  */
 export interface HomeAssistantConnection {
   command(type: string, fields?: object, onEvent?: (event: unknown) => void): Promise<unknown>;
-  callService(service: string, entityId: string, data?: { brightness: number }): Promise<void>;
+  callService(service: string, entityId: string, data?: Readonly<Record<string, unknown>>): Promise<void>;
   /** Nothing more is heard from it. */
   close(): void;
 }
@@ -99,8 +113,8 @@ export async function connectToHomeAssistant({ address, token, onEnd, times }: C
       return send(type, fields, onEvent);
     },
     async callService(service, entityId, data) {
-      if (!services.has(service) || typeof entityId !== "string" || !oneLamp.test(entityId)) {
-        throw new Error(`"${service}" for "${entityId}" was not sent, because the plugin may only switch one lamp at a time`);
+      if (!isAllowed(service, entityId)) {
+        throw new Error(`"${service}" for "${entityId}" was not sent, because the plugin may only change one entity at a time, with the services on its list`);
       }
       const [domain, name] = service.split(".");
       const id = ++lastId;

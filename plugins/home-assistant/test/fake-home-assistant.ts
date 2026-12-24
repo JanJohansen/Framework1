@@ -31,7 +31,7 @@ export interface FakeCall {
   /** The domain and the name, such as `light.turn_on`. */
   service: string;
   entityId: unknown;
-  data?: { brightness?: number };
+  data?: Record<string, unknown>;
 }
 
 /**
@@ -75,9 +75,9 @@ interface FakeSocket {
   eventSubscriptions: Map<string, number>;
 }
 
-/** The events that a user who is not an administrator may subscribe to, among those used here. */
-const lampServices = ["light.turn_on", "light.turn_off"];
+const knownServices = ["light.turn_on", "light.turn_off", "switch.turn_on", "switch.turn_off", "number.set_value", "select.select_option", "button.press"];
 
+/** The events that a user who is not an administrator may subscribe to, among those used here. */
 const allowedEvents = ["entity_registry_updated", "device_registry_updated", "area_registry_updated", "core_config_updated"];
 
 export function startFakeHomeAssistant({ entities: given, registry = [], devices = [], areas = [] }: FakeHome): FakeHomeAssistant {
@@ -126,8 +126,10 @@ export function startFakeHomeAssistant({ entities: given, registry = [], devices
   function carryOut({ service, entityId, data }: FakeCall) {
     const lamp = entities[String(entityId)];
     if (!lamp || lamp.state === "unavailable" || areLampsHeld) return;
-    const isOn = service === "light.turn_on" && data?.brightness !== 0;
+    const isOn = service.endsWith(".turn_on") && data?.brightness !== 0;
     const changed = Date.now() / 1000;
+    if (service === "button.press") return change(String(entityId), { state: new Date().toISOString(), changed });
+    if (service === "number.set_value" || service === "select.select_option") return change(String(entityId), { state: String(data?.value ?? data?.option), changed });
     if (isOn) change(String(entityId), { state: "on", attributes: data ?? {}, changed });
     else change(String(entityId), { state: "off", removedAttributes: ["brightness"], changed });
   }
@@ -169,7 +171,7 @@ export function startFakeHomeAssistant({ entities: given, registry = [], devices
           return socket.close();
         }
         if (type === "ping") return answer({ id, type: "pong" });
-        const isKnown = type === "call_service" ? lampServices.includes(call.service) : Object.hasOwn(results, type) && (type !== "subscribe_events" || allowedEvents.includes(event_type));
+        const isKnown = type === "call_service" ? knownServices.includes(call.service) : Object.hasOwn(results, type) && (type !== "subscribe_events" || allowedEvents.includes(event_type));
         if (failure !== undefined || !isKnown) {
           return answer({ id, type: "result", success: false, error: { code: "unknown_error", message: failure ?? "Unknown command" } });
         }

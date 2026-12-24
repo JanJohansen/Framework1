@@ -1,13 +1,11 @@
 <script setup lang="ts">
-/** Not a part of the design: it switches between the variants of the prototype. */
+/** Not a part of the design: it switches what is still open. */
 import { ref } from "vue";
 import { settings } from "./settings.ts";
 
 const isOpen = ref(innerWidth > 760);
 const choices = [
-  { key: "layout", label: "Layout", options: { rows: "One row per thing", cards: "In and out apart" } },
-  { key: "kit", label: "Controls", options: { own: "Our own", reka: "Reka UI" } },
-  { key: "descriptions", label: "Descriptions", options: { below: "Below", hover: "On hover" } },
+  { key: "cards", label: "Cards", options: { types: "One for each port type", sides: "Only inputs and outputs" } },
   { key: "colours", label: "Colours", options: { dark: "Dark", light: "Light" } },
 ] as const;
 </script>

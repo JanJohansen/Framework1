@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from "vue";
 import { objects, type F1Object } from "./data.ts";
-import { kit } from "./settings.ts";
+import Filter from "./controls/Filter.vue";
 
 defineProps<{ selected: string }>();
 const emit = defineEmits<{ select: [id: string] }>();
@@ -30,7 +30,7 @@ function clear() { search.value = ""; for (const label in chosen) chosen[label] 
     <header>
       <input v-model="search" type="search" placeholder="Search by name, room or ID" aria-label="Search" />
       <div class="filters">
-        <component :is="kit.Filter" v-for="filter in filters" :key="filter.label" v-model="chosen[filter.label]!" :label="filter.label" :options="filter.options" />
+        <Filter v-for="filter in filters" :key="filter.label" v-model="chosen[filter.label]!" :label="filter.label" :options="filter.options" />
         <button v-if="isFiltered" type="button" class="plain" @click="clear">Clear</button>
       </div>
     </header>

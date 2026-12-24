@@ -1,12 +1,13 @@
 /** Made-up objects that behave a little like real ones: what is asked for happens after a moment, readings move, and buttons are pressed. */
 import { reactive } from "vue";
 
-export type PortType = "in" | "out" | "both" | "event" | "call";
+/** `both` is a state that can be set and read. */
+export type PortType = "out" | "both" | "event" | "call" | "callout" | "stream-in" | "stream-out";
 export interface Argument { id: string; name: string; type: string; min?: number; max?: number; unit?: string; choices?: string[]; optional?: boolean; value?: unknown }
 export interface Port {
   id: string; name: string; type: string; port: PortType; description: string;
   value?: unknown; asked?: unknown; updated: number; min?: number; max?: number; step?: number; unit?: string; choices?: string[];
-  history: number[]; events?: { at: number; text: string }[]; args?: Argument[]; result?: string; drifts?: number;
+  history: number[]; events?: { at: number; text: string }[]; args?: Argument[]; result?: string; drifts?: number; linkedTo?: string;
 }
 export interface F1Object { id: string; name: string; description: string; room?: string; integration: string; type: string; online: boolean; error?: string; via?: string; ports: Port[] }
 
@@ -54,6 +55,11 @@ const sensor = (id: string, name: string, room: string, temperature: number, hum
   ports: [out("Temperature", "number@1", temperature, "Temperature measured by the sensor", { unit: "°C", drifts: 0.1 }), out("Humidity", "number@1", humidity, "Humidity measured by the sensor", { unit: "%", drifts: 0.5 }), out("Battery", "number@1", 87, "Battery level", { unit: "%" }), out("Battery low", "boolean@1", false, "Whether the battery must be changed"), { ...available }, { ...identify }],
 });
 
+/** Which of F1's four port types it is. */
+export function typeOf({ port }: Port): "state" | "event" | "call" | "stream" {
+  return port === "event" ? "event" : port === "call" || port === "callout" ? "call" : port.startsWith("stream") ? "stream" : "state";
+}
+
 export const objects = reactive<F1Object[]>([
   lamp("reading-lamp", "Reading lamp", "Living room", true, true), lamp("floor-lamp", "Floor lamp", "Living room", false), lamp("hall-lamp", "Hall lamp", "Hall", true), lamp("bed-lamp", "Bedside lamp", "Bedroom", false),
   lamp("garden-lamp", "Garden lamp", "Garden", false, false, false), lamp("kitchen-1", "Kitchen lamp 1", "Kitchen", true), lamp("kitchen-2", "Kitchen lamp 2", "Kitchen", true),
@@ -83,6 +89,17 @@ export const objects = reactive<F1Object[]>([
     id: "announcer/kitchen", name: "Kitchen speaker", description: "Says things out loud", room: "Kitchen", integration: "announcer", type: "announcer.speaker@1", online: true,
     ports: [both("Volume", "number@1", 35, "How loud it is", percent), both("Muted", "boolean@1", false, "Whether it is silent"), out("Speaking", "boolean@1", false, "Whether it says something right now"), event("Heard", "Somebody said its name", [{ at: ago(12), text: "“lights off”" }]), call("Say", "Reads a text out loud", [{ id: "text", name: "Text", type: "string@1", value: "Dinner is ready" }, { id: "volume", name: "Volume", type: "number@1", ...percent, optional: true, value: 50 }]), call("Stop", "Stops what it is saying")],
   },
+  {
+    id: "home-assistant/device/doorbell", name: "Doorbell", description: "Dingdong Pro doorbell with a camera, software 5.0.12", room: "Hall", integration: "dingdong", type: "home-assistant.device@1", online: true,
+    ports: [
+      both("Night light", "boolean@1", true, "Whether the button is lit in the dark"), both("Volume", "number@1", 70, "How loud the bell is", percent), both("Light colour", "rgb-color@1", "#2ec4ff", "The colour of the ring around the button"), both("Sensitivity", "enum@1", "medium", "How easily it notices somebody", { choices: ["low", "medium", "high"] }),
+      out("Somebody is there", "boolean@1", false, "Whether it sees a person right now"), out("Battery", "number@1", 71, "Battery level", { unit: "%" }), { ...available },
+      event("Rang", "Somebody pressed the button", [{ at: ago(26), text: "pressed" }, { at: ago(310), text: "pressed" }]), event("Package", "Something was left at the door", [{ at: ago(1500), text: "left" }]),
+      call("Play a sound", "Plays one of its sounds", [{ id: "sound", name: "Sound", type: "enum@1", choices: ["ding dong", "chime", "dog"], value: "chime" }]), { ...identify },
+      { ...make("callout")("Unlock the door", "call", undefined, "What it calls when it knows the face"), linkedTo: "Front door", updated: ago(190) },
+      { ...make("stream-out")("Camera", "video@1", undefined, "What the camera sees") }, { ...make("stream-in")("Speaker", "audio@1", undefined, "Sound that is played at the door") },
+    ],
+  },
   sensor("climate-1", "Living room climate", "Living room", 21.4, 44), sensor("climate-2", "Bathroom climate", "Bathroom", 22.9, 61), sensor("climate-3", "Garden climate", "Garden", 3.2, 88),
   { id: "plugin/home-assistant", name: "Home Assistant", description: "Shows the devices of a Home Assistant installation", integration: "f1", type: "plugin@1", online: true, ports: [both("Enabled", "boolean@1", true, "Whether F1 runs the plugin"), out("Running", "boolean@1", true, "Whether it runs right now"), out("Restarts", "number@1", 0, "How often it was started again")] },
 ]);
@@ -93,6 +110,13 @@ for (const object of objects) for (const port of object.ports) {
   port.history = Array.from({ length: 48 }, (_, index) => round((port.value as number) + Math.sin(index / 5 + object.name.length) * span * 2 + Math.sin(index * 1.7) * span));
 }
 function round(value: number) { return Math.round(value * 10) / 10; }
+
+/** The latest changes of what is not a number. Made up from what the value can be. */
+export function earlierOf(port: Port): { at: number; text: string }[] {
+  if (port.events) return port.events;
+  const values = port.type === "boolean@1" ? [!port.value, port.value, !port.value] : (port.choices ?? []).filter((choice) => choice !== port.value).slice(0, 3);
+  return [port.value, ...values].map((value, index) => ({ at: port.updated - index * 97 * 60_000, text: String(value) }));
+}
 
 /** Asks an object for a value. The object does it a moment later, as a lamp does. */
 export function ask(port: Port, value: unknown) {

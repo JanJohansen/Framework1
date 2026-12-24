@@ -106,6 +106,8 @@ test("the last administrator cannot be disabled or stop being one, and the hub r
   expect((await switchCalled(other, `${ownName} is disabled`))!.disabled).toBe(false);
   await page.click("main [role=switch]", `${otherName} is an administrator`);
   await other.waitFor("main", "This browser is not an administrator");
+  // A switch asks for the opposite of what it shows, so the next test must not begin before this browser shows it too.
+  await waitForSwitch(page, `${otherName} is an administrator`, "unchecked");
 });
 
 test("a switch is used with the keyboard several times in a row", async () => {

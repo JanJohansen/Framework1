@@ -122,7 +122,7 @@ test("the events before the latest one can be opened, the newest first, and the 
 
 test("the debug ports are in a part that is closed at first, and are followed only while it is open", async () => {
   expect(await page.evaluate(`document.querySelector(".object details.debug").open`)).toBe(false);
-  expect(await page.evaluate(`[...document.querySelectorAll(".object .card .name")].map((name) => name.textContent).includes("_pulse")`)).toBe(false);
+  expect(await page.evaluate(`[...document.querySelectorAll(".object section.card .name")].map((name) => name.textContent).includes("_pulse")`)).toBe(false);
   await page.click(".object details.debug summary", "Debug");
   await page.waitFor(".object details.debug", "_pulse");
   await until(() => pulseStarts === 1, "the owner to start the debug port");

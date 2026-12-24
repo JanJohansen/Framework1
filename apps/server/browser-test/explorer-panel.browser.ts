@@ -46,7 +46,7 @@ test("the cards come first, with what goes in on the left and what comes out on 
   expect(inputs!.y).toBe(outputs!.y);
   expect(inputs!.x).toBeLessThan(outputs!.x);
   expect(parts.slice(3).every((part) => part?.startsWith("details:"))).toBe(true);
-  expect(parts).toContain("details:Details");
+  expect(parts).toContain("details:Subscribers");
   expect(await page.evaluate(`document.querySelector("main .content .object") !== null`)).toBe(true);
 });
 
@@ -67,8 +67,8 @@ test("how values are sent is not shown in the panel", async () => {
 
 test("the sections that are not needed to use the object are closed until they are opened", async () => {
   expect(await page.evaluate(`[...document.querySelectorAll(".object details")].some((part) => part.open)`)).toBe(false);
-  await page.click(".object summary", "Details");
-  await page.waitFor(".object details[open]", "Subscribers");
+  await page.click(".object summary", "Subscribers");
+  await page.waitFor(".object details[open]", "This browser");
 });
 
 test("an input shows what it is now, and has its own control and button, once", async () => {

@@ -240,18 +240,28 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
 
   const described = (selector: string, text?: string) => (text === undefined ? selector : `${selector} with "${text}"`);
 
-  /** The middle of something that can be clicked. */
+  /**
+   * The middle of something that can be clicked and stands still. While the page is still being laid out, such as after a new size, the
+   * mouse would be pressed on one thing and released on another, and that is no click.
+   */
   function pointOn(selector: string, text?: string): Promise<{ x: number; y: number }> {
     // Found again after it has been scrolled to. What is in front of it would get the click of a user.
     return untilOnPage(
       `${described(selector, text)} to be clicked`,
-      `(() => {
-        const found = ${finding(selector, text)};
-        found?.scrollIntoView({ block: "nearest" });
-        const { x, y, width, height } = found?.getBoundingClientRect() ?? {};
-        const point = { x: x + width / 2, y: y + height / 2 };
-        const atPoint = found && document.elementFromPoint(point.x, point.y);
-        return atPoint && (found.contains(atPoint) || atPoint.contains(found)) && !found.disabled ? point : undefined;
+      `(async () => {
+        const find = () => {
+          const found = ${finding(selector, text)};
+          found?.scrollIntoView({ block: "nearest" });
+          const { x, y, width, height } = found?.getBoundingClientRect() ?? {};
+          const point = { x: x + width / 2, y: y + height / 2 };
+          const atPoint = found && document.elementFromPoint(point.x, point.y);
+          return atPoint && (found.contains(atPoint) || atPoint.contains(found)) && !found.disabled ? point : undefined;
+        };
+        const first = find();
+        // What a new size changes is drawn in the first frame, and what the page then does about it in the second.
+        for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
+        const second = find();
+        return first && second && first.x === second.x && first.y === second.y ? second : undefined;
       })()`,
     );
   }

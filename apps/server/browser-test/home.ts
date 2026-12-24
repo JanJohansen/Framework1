@@ -151,7 +151,7 @@ function homeEntity(entityId: string, areaId: string, deviceId: string) {
  */
 export async function openPanelPart(page: Page, summary: string): Promise<void> {
   await page.waitFor(".object summary", summary);
-  const isOpen = await page.evaluate(`[...document.querySelectorAll(".object details")].find((part) => part.querySelector("summary")?.textContent.trim() === ${JSON.stringify(summary)})?.open === true`);
+  const isOpen = await page.evaluate(`[...document.querySelectorAll(".object details")].find((part) => part.querySelector("summary")?.textContent.trim().startsWith(${JSON.stringify(summary)}))?.open === true`);
   if (!isOpen) await page.click(".object summary", summary);
 }
 

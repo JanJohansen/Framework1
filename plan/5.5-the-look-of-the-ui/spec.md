@@ -4,7 +4,7 @@ F1 gets a UI that is a pleasure to use: more room for what an object has, contro
 
 The owner has chosen the layout and the controls, see [the decisions](#decisions). The owner agreed to the plan for building it on 2026-12-24.
 
-[Main frame](../../docs/design/main-frame.md) · [Explorer design](../../docs/design/explorer.md) · [What the reviews left open](ui-review.md)
+[Main frame](../../docs/design/main-frame.md) · [Explorer design](../../docs/design/explorer.md)
 
 ## What the owner has said, 2026-12-24
 
@@ -71,5 +71,5 @@ By the owner, 2026-12-24:
 | 03 [The look and our own controls](tickets/03-the-look-and-our-own-controls.md) | Done |
 | 04 [The object gets the room](tickets/04-the-object-gets-the-room.md) | Done |
 | 05 [A card for each port type](tickets/05-a-card-for-each-port-type.md) | Done |
-| 06 [The rest of the object](tickets/06-the-rest-of-the-object.md) | Being built |
-| 07 [Check and clean up](tickets/07-check-and-clean-up.md) | Not started |
+| 06 [The rest of the object](tickets/06-the-rest-of-the-object.md) | Done |
+| 07 [Check and clean up](tickets/07-check-and-clean-up.md) | Being built |

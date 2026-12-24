@@ -33,7 +33,7 @@ const linksOf = (title: string): Promise<string[]> =>
   page.evaluate(
     `(() => {
       const group = [...document.querySelectorAll(".object .group, .object .facts > div")].find((item) => item.querySelector(".group-title, dt")?.textContent === ${JSON.stringify(title)});
-      return group ? [...group.querySelectorAll("li button, dd button")].map((button) => button.textContent) : [];
+      return group ? [...group.querySelectorAll("li:not(.more) button, dd button")].map((button) => button.textContent) : [];
     })()`,
   );
 
@@ -62,7 +62,7 @@ test("the link leads to the other object, which lists the object with that tag, 
   expect(await page.evaluate(`location.hash`)).toBe("#/explorer/test-administrator/meter");
   await page.waitFor(".object .links", "Objects with it in a tag");
   expect(await linksOf("Objects with it in a tag")).toEqual(["Desk lamp"]);
-  await openPanelPart(page, "Details");
+  await openPanelPart(page, "Links to it");
   await page.click(".object .links button", "Desk lamp");
   await page.waitFor(".object h2", "Desk lamp");
   await page.goBack();
@@ -86,7 +86,7 @@ test("a long list shows the first ten, and a button shows them all in the list",
   await page.waitFor(".object h2", "Hub");
   await page.waitFor(".object .links", "Show all 12 in the list");
   expect((await linksOf("Objects with it in a tag")).length).toBe(10);
-  await openPanelPart(page, "Details");
+  await openPanelPart(page, "Links to it");
   await page.click(".object .group button", "Show all 12 in the list");
   await page.waitFor("aside.left .limited", "Only the 12 of “Objects with it in a tag”");
   expect(await page.evaluate(`document.querySelectorAll(".objects li:not(.more)").length`)).toBe(12);

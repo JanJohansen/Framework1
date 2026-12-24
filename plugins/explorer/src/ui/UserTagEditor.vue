@@ -1,0 +1,109 @@
+<script setup lang="ts">
+/**
+ * The tags that an administrator has given the selected object, apart from those of its owner. An administrator can remove a value and
+ * add one, which is sent at once. Everybody else sees them.
+ */
+import { computed, reactive, ref } from "vue";
+import PortRow from "./PortRow.vue";
+import { userTagAfterAdding, userTagAfterRemoving } from "./user-tags.ts";
+
+const { userTags, canChange, change } = defineProps<{
+  userTags: Readonly<Record<string, string[]>>;
+  canChange: boolean;
+  /** Sends the tags that have changed, where `null` removes one. It fails with a text when F1 refuses. */
+  change: (changed: Record<string, string[] | null>) => Promise<void>;
+}>();
+const entries = computed(() => Object.entries(userTags));
+const added = reactive({ name: "", value: "" });
+const failure = ref("");
+
+async function send(changed: Record<string, string[] | null>): Promise<boolean> {
+  failure.value = "";
+  try {
+    await change(changed);
+    return true;
+  } catch (error) {
+    failure.value = error instanceof Error ? error.message : String(error);
+    return false;
+  }
+}
+
+async function add() {
+  const values = userTagAfterAdding(userTags, added.name, added.value);
+  if (values !== undefined && (await send({ [added.name.trim()]: values }))) added.value = "";
+}
+
+async function remove(name: string, value: string) {
+  const values = userTagAfterRemoving(userTags, name, value);
+  if (values !== undefined) await send({ [name]: values });
+}
+</script>
+
+<template>
+  <PortRow v-for="[name, values] in entries" :key="name" :name="name">
+    <span class="values">
+      <span v-for="value in values" :key="value" class="user-tag">
+        {{ value }}<button v-if="canChange" type="button" class="quiet" :aria-label="`Remove ${name} ${value}`" title="Remove" @click="remove(name, value)">×</button>
+      </span>
+    </span>
+  </PortRow>
+  <form v-if="canChange" @submit.prevent="add">
+    <label>Name <input v-model="added.name" type="text" aria-label="Tag name" placeholder="zone" /></label>
+    <label>Value <input v-model="added.value" type="text" aria-label="Tag value" placeholder="upstairs" /></label>
+    <button type="submit">Add user tag</button>
+  </form>
+  <p v-if="failure" class="problem" role="alert">{{ failure }}</p>
+</template>
+
+<style scoped>
+.values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: flex-end;
+}
+
+.user-tag {
+  align-items: center;
+  background: var(--f1-raised);
+  border-radius: 2rem;
+  display: inline-flex;
+  min-height: var(--f1-control);
+  padding-left: 0.8rem;
+}
+
+.user-tag:not(:has(button)) {
+  padding-right: 0.8rem;
+}
+
+.quiet {
+  border-radius: 2rem;
+  color: var(--f1-quiet);
+  min-width: var(--f1-control);
+  padding: 0;
+}
+
+form {
+  align-items: end;
+  border-top: 1px solid var(--f1-line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 0.6rem 1rem;
+}
+
+label {
+  color: var(--f1-quiet);
+  display: grid;
+  flex: 1 1 8rem;
+  font-size: 0.8rem;
+  max-width: 16rem;
+  min-width: 0;
+}
+
+.problem {
+  color: var(--f1-bad);
+  margin: 0;
+  padding: 0 1rem 0.6rem;
+}
+</style>

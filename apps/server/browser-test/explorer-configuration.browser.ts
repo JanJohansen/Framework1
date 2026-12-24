@@ -16,7 +16,7 @@ beforeAll(async () => {
   await owner.patch("test-administrator/desk", {
     definition: {
       config: {
-        transition: { valueType: { type: "number@1", min: 0, max: 10, unit: "s" }, description: "Seconds to fade", default: 1 },
+        transition: { valueType: { type: "number@1", max: 10, unit: "s" }, description: "Seconds to fade", default: 1 },
         enabled: { valueType: "boolean@1", description: "Whether it fades at all" },
         token: { valueType: "string@1", secret: true, description: "The access token" },
       },
@@ -33,18 +33,19 @@ afterAll(async () => {
   await home.stop();
 });
 
-/** Types a value into a field of the configuration, the way a user does: the field gets the value and an input event. */
+/** Types a value into a field of the configuration, the way a user does: the field gets the value, and the events of typing it and leaving the field. */
 function typeInto(field: string, value: string) {
   return page.evaluate(
-    `(() => { const element = document.querySelector('#config-${field}'); element.value = ${JSON.stringify(value)}; element.dispatchEvent(new Event('input', { bubbles: true })); })()`,
+    `(() => { const element = document.querySelector('#config-${field}'); element.value = ${JSON.stringify(value)}; for (const type of ['input', 'change']) element.dispatchEvent(new Event(type, { bubbles: true })); })()`,
   );
 }
 
 test("the administrator sees a control for each field, with its default, and a secret that says nothing is set", async () => {
   expect(await page.evaluate(`document.querySelector('#config-transition').value`)).toBe("1");
-  expect(await page.evaluate(`document.querySelector('#config-enabled').type`)).toBe("checkbox");
+  expect(await page.evaluate(`document.querySelector('#config-enabled').role`)).toBe("switch");
   expect(await page.evaluate(`document.querySelector('#config-token').placeholder`)).toBe("not set");
-  await page.waitFor(".object", "Seconds to fade");
+  // The description is there for whoever points at the name.
+  await page.waitFor(".object [role=tooltip]", "Seconds to fade");
 });
 
 test("a value that does not fit its type is refused next to its field, and is not sent", async () => {
@@ -80,8 +81,8 @@ test("an administrator adds a user tag, which is shown apart from the owner's ta
   expect(await owner.get("test-administrator/desk:userTags")).toEqual({ zone: ["upstairs"] });
   await page.type("input[type=search]", "upstairs");
   await page.waitFor(".objects", "Desk lamp");
-  await page.click(".object button", "remove");
-  await page.waitUntilGone('.object [aria-label="User tags"] dd', "upstairs");
+  await page.click(".object button", "Remove zone upstairs");
+  await page.waitUntilGone('.object [aria-label="User tags"] .user-tag', "upstairs");
   let removed = false;
   try {
     await owner.get("test-administrator/desk:userTags");

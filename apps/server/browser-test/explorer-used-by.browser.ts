@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { light, switchable, type Client, type Subscription } from "@f1/sdk";
 import type { Page } from "./browser.ts";
-import { startTestHome, type TestHome } from "./home.ts";
+import { openPanelPart, startTestHome, type TestHome } from "./home.ts";
 
 // A client that subscribes to an object is one of its subscribers, and the Explorer lists them under "Subscribers" in the panel of the object. The
 // page marks its own client as "This browser", and lists no parts for it, since its panel subscribes to the whole object too.
@@ -32,6 +32,9 @@ afterAll(async () => {
 test("the panel lists the client that subscribes to the object, and marks this browser", async () => {
   await page.click(".objects button", "Desk lamp");
   await page.waitFor(".object h2", "Desk lamp");
+  // It costs something at every client, so it is asked for only when it is seen.
+  expect(await page.evaluate(`document.querySelector(".object .used-by")`)).toBeNull();
+  await openPanelPart(page, "Subscribers");
   await page.waitFor(".object .used-by", "client/watcher");
   await page.waitFor(".object .used-by", "This browser");
   expect(await page.evaluate(`document.querySelector(".object .used-by").textContent`)).toContain("subscribes to everything");
@@ -41,7 +44,7 @@ test("a client that stops subscribing is no longer listed, and this browser stay
   watching.cancel();
   await page.waitUntil(
     "the watcher is no longer listed in Used by",
-    `![...document.querySelectorAll(".object .used-by li")].some((item) => item.textContent.includes("client/watcher"))`,
+    `![...document.querySelectorAll(".object .used-by .port")].some((item) => item.textContent.includes("client/watcher"))`,
   );
   const usedBy = await page.evaluate(`document.querySelector(".object .used-by").textContent`);
   expect(usedBy).toContain("This browser");

@@ -51,12 +51,12 @@ async function run(call: CallPanel) {
     <form v-for="call in calls" :key="call.name" class="call" @submit.prevent="run(call)">
       <h4 class="name" :title="call.description ? `${call.name}: ${call.description}` : call.name">{{ labelOf(call.name) }}</h4>
       <div v-for="row in call.controls.rows" :key="row.name" class="control">
-        <label :for="`call-${call.name}-${row.name}`">{{ row.name }}<span v-if="call.controls.optional.includes(row.name)"> (optional)</span></label>
+        <label :for="`call-${call.name}-${row.name}`" :title="row.description || undefined">{{ labelOf(row.name) }}<span v-if="call.controls.optional.includes(row.name)"> (optional)</span></label>
         <FieldControl :id="`call-${call.name}-${row.name}`" :row="row" :label="labelOf(row.name)" :model-value="draftsOf(call.name)[row.name]" @update:model-value="(value) => (draftsOf(call.name)[row.name] = value)" />
         <span v-if="problems[call.name]?.[row.name]" class="problem" role="alert">{{ problems[call.name]![row.name] }}</span>
       </div>
       <p class="actions">
-        <button type="submit" :aria-label="`Run ${call.name}`" :disabled="running !== ''">Run</button>
+        <button type="submit" :aria-label="`Run ${labelOf(call.name)}`" :disabled="running !== ''">Run</button>
         <span v-if="outcomes[call.name]?.result !== undefined" role="status">Result: {{ outcomes[call.name]!.result }}</span>
         <span v-if="outcomes[call.name]?.failure" class="problem" role="alert">{{ outcomes[call.name]!.failure }}</span>
       </p>

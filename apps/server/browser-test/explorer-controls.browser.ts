@@ -32,7 +32,7 @@ beforeAll(async () => {
   await page.click("nav a", "Explorer");
   await page.waitFor("main tbody", "Desk lamp");
   await page.click("main tbody button", "Desk lamp");
-  await page.waitFor('aside.right [aria-label="Calls"] button', "Run greet");
+  await page.waitFor('aside.right [aria-label="Calls"] button', "Run Greet");
 });
 
 afterAll(async () => {
@@ -41,14 +41,14 @@ afterAll(async () => {
 
 test("a call has a field for each argument, and nothing is run while a required one is missing", async () => {
   await page.waitFor("aside.right", "Greet");
-  await page.click("aside.right button", "Run greet");
+  await page.click("aside.right button", "Run Greet");
   await page.waitFor("aside.right", "is required");
   expect(await page.evaluate(`document.querySelector('aside.right [role="status"]')`)).toBeNull();
 });
 
 test("a call that is run shows the result of the owner, next to it", async () => {
   await page.type("#call-greet-name", "hall");
-  await page.click("aside.right button", "Run greet");
+  await page.click("aside.right button", "Run Greet");
   await page.waitFor("aside.right", "Result: hello hall");
 });
 

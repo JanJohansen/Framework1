@@ -118,12 +118,6 @@ export function labelOf(name: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** A value as the panel shows it: a yes or no value as On or Off, and anything else as its text. */
-export function valueTextOf(value: unknown): string {
-  if (typeof value === "boolean") return value ? "On" : "Off";
-  return textOf(value);
-}
-
 /** The part of a text that is shown at first, and whether there is more to open. */
 export function shortened(text: string, length = shownLength): { short: string; isLong: boolean } {
   return text.length > length ? { short: `${text.slice(0, length)}…`, isLong: true } : { short: text, isLong: false };
@@ -159,7 +153,7 @@ function linesOf(kind: PortKind, described: Record<string, DescribedPort> | unde
       kind,
       description: definition?.description,
       isPresent: state !== undefined || isEvent,
-      value: state?.value === undefined ? undefined : valueTextOf(state.value),
+      value: state?.value === undefined ? undefined : textOf(state.value),
       unit: unitOf(definition?.valueType),
       time: state?.ts,
       isEvent,

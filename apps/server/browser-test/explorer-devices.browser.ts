@@ -38,15 +38,15 @@ test("a device is found by its name in the Explorer, and its lamp shows its port
 });
 
 test("the light is switched from the panel, and its output changes only when Home Assistant reports it", async () => {
-  expect(await valueOf("On")).toBe("Off");
+  expect(await valueOf("On")).toBe("false");
   // Home Assistant holds the change until it reports it, as a real lamp does when it is slow.
   home.homeAssistant.holdLamps();
   await page.click(`${panel} #input-light-reading_lamp-on`);
   while (home.homeAssistant.calls.length === 0) await Bun.sleep(10);
   expect(home.homeAssistant.calls.at(-1)).toMatchObject({ service: "light.turn_on", entityId: "light.reading_lamp" });
-  expect(await valueOf("On")).toBe("Off");
+  expect(await valueOf("On")).toBe("false");
   home.homeAssistant.change("light.reading_lamp", { state: "on", changed: Date.now() / 1000 });
-  await page.waitUntil("the output to be true", `[...document.querySelectorAll("${panel} li")].some((port) => port.querySelector(".name")?.textContent.trim() === "On" && port.querySelector(".value")?.textContent.trim() === "On")`);
+  await page.waitUntil("the output to be true", `[...document.querySelectorAll("${panel} li")].some((port) => port.querySelector(".name")?.textContent.trim() === "On" && port.querySelector(".value")?.textContent.trim() === "true")`);
 });
 
 test("a device with several entities shows the ports of each of them", async () => {

@@ -63,7 +63,7 @@ test("an input shows what it is now, and has its own control and button, once", 
   expect(inputs).toBeGreaterThan(0);
   expect(await page.evaluate(`document.querySelectorAll('aside.right [aria-label="Set inputs"], aside.right [aria-label="Inputs"] ul.ports').length`)).toBe(0);
   const onRow = await page.evaluate(`[...document.querySelectorAll('aside.right [aria-label="Inputs"] .input')].find((row) => row.querySelector("label")?.textContent.trim() === "On")?.textContent.replace(/\\s+/g, " ").trim()`);
-  expect(onRow).toContain("nothing asked yet");
+  expect(onRow).toContain("false");
   expect(await page.evaluate(`document.querySelectorAll('aside.right [aria-label="Inputs"] button[role="switch"][aria-label="On"]').length`)).toBe(1);
   expect(await page.evaluate(`document.querySelectorAll('aside.right [aria-label="Inputs"] input[type="range"][aria-label="Brightness"]').length`)).toBe(1);
   expect(await page.evaluate(`document.querySelectorAll('aside.right [aria-label="Inputs"] button[aria-label^="Set "]').length`)).toBe(0);
@@ -73,9 +73,9 @@ test("an input shows what it is now, and has its own control and button, once", 
 test("a call is shown once, in its own section, with its button", async () => {
   await page.click("main tbody button", "Kettle");
   await page.waitFor("aside.right header", "Kettle");
-  await page.waitFor('aside.right [aria-label="Calls"] button', "Run boil");
+  await page.waitFor('aside.right [aria-label="Calls"] button', "Run Boil");
   expect((await partsOfPanel()).slice(0, 3)).toEqual(["header", "Outputs", "Calls"]);
   expect(await page.evaluate(`document.querySelectorAll('aside.right [aria-label="Calls"]').length`)).toBe(1);
-  expect(await page.evaluate(`document.querySelector('aside.right [aria-label="Calls"]').querySelector('button[aria-label="Run boil"]') !== null`)).toBe(true);
+  expect(await page.evaluate(`document.querySelector('aside.right [aria-label="Calls"]').querySelector('button[aria-label="Run Boil"]') !== null`)).toBe(true);
   expect(await page.evaluate(`document.querySelectorAll('aside.right [aria-label="Run a call"], aside.right [aria-label="Calls"] ul.ports').length`)).toBe(0);
 });

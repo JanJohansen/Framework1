@@ -1,12 +1,13 @@
 <script setup lang="ts">
 /**
- * The inputs of the selected object, one row each: its name, what it is now, and the control that sets it. A switch, a slider, a number or
- * a choice is sent as soon as the user has changed it, so there is no button to press. A text, which is typed in, is sent with its Set
- * button. Anybody may set an input, not only an administrator. A value that does not fit its type is shown next to the control and nothing
- * is sent, and what the owner refuses is shown there too. Debug ports are not here, since they are read only.
+ * The inputs of the selected object, one row each: the name of the input, then the control that sets it. The control shows the value
+ * that the object has, or the value that was set last, so the row does not repeat it. A switch, a slider, a number or a choice is sent as
+ * soon as the user has changed it, so there is no button to press. A text, which is typed in, is sent with its Set button. Anybody may set
+ * an input, not only an administrator. A value that does not fit its type is shown under the row and nothing is sent, and what the owner
+ * refuses is shown there too. Debug ports are not here, since they are read only.
  */
 import { reactive, ref, watch } from "vue";
-import { labelOf, textOf } from "./object-details.ts";
+import { labelOf } from "./object-details.ts";
 import { checkConfigValue, type ConfigRow } from "./configuration.ts";
 import FieldControl from "./FieldControl.vue";
 
@@ -34,16 +35,6 @@ function messageOf(error: unknown): string {
 /** What the control shows: the value that was set, or else the value that the object has. */
 function shownOf(row: ConfigRow): unknown {
   return drafts[row.name] !== undefined ? drafts[row.name] : row.value;
-}
-
-/** The whole ID and the description of an input, which the label shows when it is pointed at. */
-function tooltipOf(row: ConfigRow): string {
-  return row.description ? `${row.name}: ${row.description}` : row.name;
-}
-
-/** What the input is now: the value that was asked for, or that nothing was asked yet. */
-function nowOf(row: ConfigRow): string {
-  return row.value === undefined ? "nothing asked yet" : textOf(row.value);
 }
 
 /** The user has changed a control. One that is sent at once is sent now. */
@@ -82,10 +73,7 @@ watch(
   <section v-if="inputs.length > 0" aria-label="Inputs" class="inputs">
     <h3>Inputs</h3>
     <div v-for="row in inputs" :key="row.name" class="input">
-      <div class="heading">
-        <label :for="`input-${row.name}`" class="name" :title="tooltipOf(row)">{{ labelOf(row.name) }}</label>
-        <span class="now">{{ nowOf(row) }}</span>
-      </div>
+      <label :for="`input-${row.name}`" class="name" :title="row.description || undefined">{{ labelOf(row.name) }}</label>
       <div class="entry">
         <FieldControl :id="`input-${row.name}`" :row="row" :label="labelOf(row.name)" :model-value="shownOf(row)" @update:model-value="(value) => changed(row, value)" />
         <button v-if="!sendsAtOnce(row)" type="button" :aria-label="`Set ${labelOf(row.name)}`" :disabled="drafts[row.name] === undefined || sending !== ''" @click="send(row)">Set</button>
@@ -103,19 +91,14 @@ h3 {
   text-transform: uppercase;
 }
 
+/* One row per input: the name on the left, the control on the right. A narrow panel lets the control wrap below the name. */
 .input {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  margin-bottom: 0.75rem;
-}
-
-.heading {
-  align-items: baseline;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.6rem;
-  justify-content: space-between;
+  align-items: center;
+  column-gap: 0.75rem;
+  display: grid;
+  grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr);
+  margin-bottom: 0.6rem;
+  row-gap: 0.25rem;
 }
 
 .name {
@@ -123,19 +106,16 @@ h3 {
   overflow-wrap: anywhere;
 }
 
-.now {
-  color: var(--f1-quiet);
-  white-space: nowrap;
-}
-
 .entry {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  min-width: 0;
 }
 
 .problem {
   color: var(--f1-bad);
+  grid-column: 1 / -1;
 }
 </style>

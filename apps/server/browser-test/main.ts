@@ -4,15 +4,18 @@
  * that part. It is a command of its own and not a part of `bun test`, because it needs a browser.
  */
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
-import { availableParallelism, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { finishFiles } from "../src/finished-files.ts";
 import { installedPlugins } from "../src/installed-plugins.ts";
 import { closeBrowserIn } from "./browser.ts";
 
 /** In milliseconds. How long a part can take before it is stopped. */
 const partLimit = 50_000;
-/** How many run at the same time. Each has a whole browser, and with too many of them, some would wait too long for theirs. */
-const atOnce = Math.max(2, Math.min(6, Math.floor(availableParallelism() / 2)));
+/**
+ * How many run at the same time. Each has a whole browser, so three keeps the computer responsive, and with too many of them, some
+ * would wait too long for theirs.
+ */
+const atOnce = 3;
 
 const wanted = process.argv.slice(2);
 const files = [...new Bun.Glob("*.browser.ts").scanSync({ cwd: import.meta.dir })].sort();

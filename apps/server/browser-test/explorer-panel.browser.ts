@@ -64,7 +64,9 @@ test("an input shows what it is now, and has its own control and button, once", 
   expect(await page.evaluate(`document.querySelectorAll('aside.right [aria-label="Set inputs"], aside.right [aria-label="Inputs"] ul.ports').length`)).toBe(0);
   const onRow = await page.evaluate(`[...document.querySelectorAll('aside.right [aria-label="Inputs"] .input')].find((row) => row.querySelector("label")?.textContent.trim() === "light-reading_lamp-on")?.textContent.replace(/\\s+/g, " ").trim()`);
   expect(onRow).toContain("nothing asked yet");
-  expect(await page.evaluate(`document.querySelectorAll('aside.right [aria-label="Inputs"] button[aria-label="Set light-reading_lamp-on"]').length`)).toBe(1);
+  expect(await page.evaluate(`document.querySelectorAll('aside.right [aria-label="Inputs"] button[role="switch"][aria-label="light-reading_lamp-on"]').length`)).toBe(1);
+  expect(await page.evaluate(`document.querySelectorAll('aside.right [aria-label="Inputs"] input[type="range"][aria-label="light-reading_lamp-brightness"]').length`)).toBe(1);
+  expect(await page.evaluate(`document.querySelectorAll('aside.right [aria-label="Inputs"] button[aria-label^="Set "]').length`)).toBe(0);
   await page.waitFor(`aside.right [aria-label="Inputs"] #input-light-reading_lamp-on`);
 });
 

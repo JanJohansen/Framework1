@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Described, LiveObject } from "@f1/sdk";
-import { errorsOf, isDebugName, portsOf, shortened, textOf } from "../src/ui/object-details.ts";
+import { errorsOf, isDebugName, outputGroupsOf, portsOf, shortened, textOf } from "../src/ui/object-details.ts";
 
 const described: Described = {
   outputs: {
@@ -117,3 +117,15 @@ test("the errors of the object are its error output, as text", () => {
   expect(errorsOf({ outputs: {} } as unknown as LiveObject)).toEqual([]);
 });
 
+test("the main outputs are the ones the object has now, and the rest are kept apart: attributes to follow, what is not there, and the error", () => {
+  const line = (name: string, extra: Record<string, unknown> = {}) => ({ name, kind: "output" as const, isPresent: true, isFollowable: false, isEvent: false, ...extra });
+  const { primary, more } = outputGroupsOf([
+    line("light-reading_lamp-on", { value: "true" }),
+    line("error", { value: "" }),
+    line("light-reading_lamp-attributes", { isFollowable: true }),
+    line("manufacturer", { isPresent: false }),
+    line("light-reading_lamp-brightness", { value: "50 %" }),
+  ]);
+  expect(primary.map(({ name }) => name)).toEqual(["light-reading_lamp-on", "light-reading_lamp-brightness"]);
+  expect(more.map(({ name }) => name)).toEqual(["light-reading_lamp-attributes", "manufacturer"]);
+});

@@ -39,10 +39,9 @@ test("a device is found by its name in the Explorer, and its lamp shows its port
 
 test("the light is switched from the panel, and its output changes only when Home Assistant reports it", async () => {
   expect(await valueOf("light-reading_lamp-on")).toBe("false");
-  await page.click(`${panel} #input-light-reading_lamp-on`);
   // Home Assistant holds the change until it reports it, as a real lamp does when it is slow.
   home.homeAssistant.holdLamps();
-  await page.click(`${panel} button`, "Set light-reading_lamp-on");
+  await page.click(`${panel} #input-light-reading_lamp-on`);
   while (home.homeAssistant.calls.length === 0) await Bun.sleep(10);
   expect(home.homeAssistant.calls.at(-1)).toMatchObject({ service: "light.turn_on", entityId: "light.reading_lamp" });
   expect(await valueOf("light-reading_lamp-on")).toBe("false");

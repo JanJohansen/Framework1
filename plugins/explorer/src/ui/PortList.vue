@@ -47,7 +47,7 @@ function timeOf(ts: number): string {
     <ul v-else class="ports">
       <li v-for="port in ports" :key="`${port.kind}-${port.name}`" :class="{ dimmed: dimmed || !port.isPresent }">
         <span v-if="showKind" class="kind">{{ port.kind }}</span>
-        <span class="name">{{ port.name }}</span>
+        <span class="name" :title="port.description">{{ port.name }}</span>
         <span v-if="!port.isPresent" class="missing">not there right now</span>
         <template v-else>
           <span v-if="!port.isEvent" class="value" :class="{ unknown: valueOf(port).text === undefined && !valueOf(port).hint }">
@@ -69,7 +69,6 @@ function timeOf(ts: number): string {
         <span v-if="followed.has(port.name)" class="follow">
           <button type="button" class="quiet" @click="emit('stop', port.name)">Stop following</button>
         </span>
-        <span v-if="port.description" class="description">{{ port.description }}</span>
         <ul v-if="port.isEvent && followed.has(port.name)" class="events">
           <li v-for="(event, index) in followed.get(port.name)?.events ?? []" :key="index">
             <span class="time">{{ timeOf(event.ts) }}</span>

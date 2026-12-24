@@ -79,6 +79,21 @@ export function portsOf(described: Described | undefined, object: Live | undefin
   };
 }
 
+/**
+ * The outputs that the panel shows at once, and the ones it keeps under "More": what needs a Follow button, and what the object does
+ * not have right now. The `error` output is left out of both, since the errors are shown with their own heading.
+ */
+export function outputGroupsOf(outputs: readonly PortLine[]): { primary: PortLine[]; more: PortLine[] } {
+  const primary: PortLine[] = [];
+  const more: PortLine[] = [];
+  for (const output of outputs) {
+    if (output.name === "error") continue;
+    if (output.isPresent && !output.isFollowable) primary.push(output);
+    else more.push(output);
+  }
+  return { primary, more };
+}
+
 /** A debug port has a name that begins with an underscore, such as `_traffic`. Those are kept out of the way of the normal ports. */
 export function isDebugName(name: string): boolean {
   return name.startsWith("_");

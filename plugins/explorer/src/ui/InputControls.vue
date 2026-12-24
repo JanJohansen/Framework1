@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
- * The inputs of the selected object, one row each: what the input is now, and the control that sets it with its own button. Anybody may
- * set an input, not only an administrator. A value that does not fit its type is shown next to its control, and nothing is sent. What
- * the owner refuses is shown next to the control too. Debug ports are not here, since they are read only.
+ * The inputs of the selected object, one row each: its name, what it is now, and the control that sets it. A switch, a slider, a number or
+ * a choice is sent as soon as the user has changed it, so there is no button to press. A text, which is typed in, is sent with its Set
+ * button. Anybody may set an input, not only an administrator. A value that does not fit its type is shown next to the control and nothing
+ * is sent, and what the owner refuses is shown there too. Debug ports are not here, since they are read only.
  */
-import { reactive, ref } from "vue";
+import { reactive, ref, watch } from "vue";
 import { textOf } from "./object-details.ts";
 import { checkConfigValue, type ConfigRow } from "./configuration.ts";
 import FieldControl from "./FieldControl.vue";
@@ -15,13 +16,24 @@ const { inputs, setInput } = defineProps<{
   setInput: (name: string, value: unknown) => Promise<void>;
 }>();
 
+/** The value that the user has set, until the object has it too. A control shows it, so that it does not jump back in between. */
 const drafts = reactive<Record<string, unknown>>({});
 const failures = reactive<Record<string, string>>({});
-/** The input that is being sent, so that its button is not used twice. */
+/** The input that is being sent, so that no other is sent meanwhile. */
 const sending = ref("");
+
+/** A switch, a slider, a number and a choice are sent at once. A text is sent with its Set button, since it is typed in. */
+function sendsAtOnce(row: ConfigRow): boolean {
+  return !row.secret && row.control !== "text";
+}
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/** What the control shows: the value that was set, or else the value that the object has. */
+function shownOf(row: ConfigRow): unknown {
+  return drafts[row.name] !== undefined ? drafts[row.name] : row.value;
 }
 
 /** What the input is now: the value that was asked for, or that nothing was asked yet. */
@@ -29,21 +41,36 @@ function nowOf(row: ConfigRow): string {
   return row.value === undefined ? "nothing asked yet" : textOf(row.value);
 }
 
-/** Sends an input with the value that was used. A value that does not fit is shown and not sent. */
+/** The user has changed a control. One that is sent at once is sent now. */
+async function changed(row: ConfigRow, value: unknown) {
+  drafts[row.name] = value;
+  if (sendsAtOnce(row)) await send(row);
+}
+
+/** Sends an input with the value that was set. A value that does not fit is shown and not sent. */
 async function send(row: ConfigRow) {
   delete failures[row.name];
-  const problem = checkConfigValue(row, drafts[row.name]);
+  const value = drafts[row.name];
+  const problem = checkConfigValue(row, value);
   if (problem) return (failures[row.name] = problem);
   sending.value = row.name;
   try {
-    await setInput(row.name, drafts[row.name]);
-    delete drafts[row.name];
+    await setInput(row.name, value);
   } catch (error) {
+    delete drafts[row.name];
     failures[row.name] = messageOf(error);
   } finally {
     sending.value = "";
   }
 }
+
+/** When the object changes its inputs, the values that were set are no longer needed: the object has its own now. */
+watch(
+  () => inputs.map((row) => JSON.stringify(row.value)),
+  () => {
+    for (const row of inputs) if (sendsAtOnce(row)) delete drafts[row.name];
+  },
+);
 </script>
 
 <template>
@@ -55,10 +82,10 @@ async function send(row: ConfigRow) {
         <span class="now">{{ nowOf(row) }}</span>
       </div>
       <div class="entry">
-        <FieldControl :id="`input-${row.name}`" :row="row" :model-value="drafts[row.name] !== undefined ? drafts[row.name] : row.value" @update:model-value="(value) => (drafts[row.name] = value)" />
-        <button type="button" :aria-label="`Set ${row.name}`" :disabled="drafts[row.name] === undefined || sending !== ''" @click="send(row)">Set</button>
+        <FieldControl :id="`input-${row.name}`" :row="row" :model-value="shownOf(row)" @update:model-value="(value) => changed(row, value)" />
+        <button v-if="!sendsAtOnce(row)" type="button" :aria-label="`Set ${row.name}`" :disabled="drafts[row.name] === undefined || sending !== ''" @click="send(row)">Set</button>
       </div>
-      <span v-if="row.description" class="description">{{ row.description }}</span>
+      <span v-if="row.description" class="description" :title="row.description">{{ row.description }}</span>
       <span v-if="failures[row.name]" class="problem" role="alert">{{ failures[row.name] }}</span>
     </div>
   </section>

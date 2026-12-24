@@ -10,7 +10,7 @@ import type { Described, LiveObject, Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import PortList from "./PortList.vue";
 import UsedBy from "./UsedBy.vue";
-import { errorsOf, isDebugName, latestEventCount, portsOf, type FollowedPort } from "./object-details.ts";
+import { errorsOf, isDebugName, latestEventCount, outputGroupsOf, portsOf, type FollowedPort } from "./object-details.ts";
 import { configRowsOf } from "./configuration.ts";
 import { userTagAfterAdding, userTagAfterRemoving } from "./user-tags.ts";
 import { callControlsOf, inputControlsOf, type CallPanel } from "./port-controls.ts";
@@ -36,6 +36,8 @@ f1.describe(id).then(
 
 const live = computed(() => object.data);
 const ports = computed(() => portsOf(described.value, live.value));
+/** The outputs the panel shows at once, and those it keeps under "More": what needs Follow, and what the object does not have right now. */
+const outputGroups = computed(() => outputGroupsOf(ports.value.outputs));
 const errors = computed(() => (live.value ? errorsOf(live.value) : []));
 const tags = computed(() => Object.entries(live.value?.tags ?? {}));
 /** This browser's own client, which says whether it is an administrator. The hub checks the same thing before it changes the configuration. */
@@ -168,8 +170,12 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
         </ul>
       </section>
       <InputControls :inputs="inputControls" :set-input="setInput" />
-      <PortList title="Outputs" :ports="ports.outputs" :dimmed="!live.online" :followed="followed" @follow="follow" @stop="stop" />
+      <PortList title="Outputs" :ports="outputGroups.primary" :dimmed="!live.online" :followed="followed" @follow="follow" @stop="stop" />
       <CallControls :calls="callPanels" :run-call="runCall" />
+      <details v-if="outputGroups.more.length > 0" class="more">
+        <summary>More outputs</summary>
+        <PortList title="Other outputs" :ports="outputGroups.more" :dimmed="!live.online" :followed="followed" @follow="follow" @stop="stop" />
+      </details>
       <details class="more">
         <summary>Details</summary>
         <p v-if="live.description" class="description">{{ live.description }}</p>

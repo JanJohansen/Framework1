@@ -52,9 +52,8 @@ test("a call that is run shows the result of the owner, next to it", async () =>
   await page.waitFor("aside.right", "Result: hello hall");
 });
 
-test("an input is set with its control, and the owner has the value", async () => {
-  await page.click("#input-on");
-  await page.click("aside.right button", "Set on");
-  await page.waitUntil("the input is set", `document.querySelector('#input-on').checked === true`);
+test("an input is set with its switch as soon as it is switched, and the owner has the value", async () => {
+  await page.click("aside.right [role=switch]", "on");
+  await page.waitUntil("the input is set", `document.querySelector('#input-on').getAttribute("aria-checked") === "true"`);
   expect(await owner.get("test-administrator/desk:inputs")).toMatchObject({ on: { value: true } });
 });

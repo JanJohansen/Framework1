@@ -1,68 +1,69 @@
 # Home Assistant plugin design
 
-Status: approved by the project owner, 2026-12-23, and [tried on a real installation](research/home-assistant.md#trial). It is implemented in the [first working slice](../work/4.1-first-working-slice/spec.md), which only reads. [Switching lamps](#switching-lamps) is [built](../work/4.2-switching-lamps/spec.md) too.
+Status: approved by the project owner, 2026-12-23, and [tried on a real installation](research/home-assistant.md#trial). The first version is built in the [first working slice](../work/4.1-first-working-slice/spec.md), and [switching lamps](../work/4.2-switching-lamps/spec.md) too. **Changed on 2026-12-24** by [ADR 0008](adr/0008-devices-are-the-objects.md): devices are the objects, and their entities are their ports. This is not built yet; the [plan](plan.md#4-first-working-slice) has the step.
 
-The Home Assistant plugin shows everything in a Home Assistant installation as live objects. It reads everything, and can switch lamps. The facts are in the [research](research/home-assistant.md). "Entity", "device" and "area" are Home Assistant's own words here.
+The Home Assistant plugin shows the devices of a Home Assistant installation as live objects, and lets their lamps and switches be changed. The facts are in the [research](research/home-assistant.md). "Entity", "device" and "area" are Home Assistant's own words here.
 
-## From entity to object
+## Devices are the objects
 
-**Every entity with a state becomes one object, and so does every [device](#devices).** An area is only a tag.
+**Every device that is not disabled becomes one object.** An entity does not become an object. An area is only a tag.
 
 ```ts
 {
-  id: "home-assistant/light.reading_lamp",
-  type: ["dimmable-light@1", "light@1", "switchable@1", "home-assistant.entity@1"],
+  id: "home-assistant/device/4f1c...",
+  type: ["home-assistant.device@1"],
   name: "Reading lamp",
-  tags: {
-    room: ["Living room"], device: ["Reading lamp"], integration: ["hue"], domain: ["light"],
+  tags: { room: ["Living room"], integration: ["hue"] },
+  definition: {
+    inputs: { "light-reading_lamp-on": { portType: "state", valueType: "boolean@1", description: "Light, on or off" } },
+    outputs: {
+      "light-reading_lamp-on": { portType: "state", valueType: "boolean@1", description: "Light, domain light" },
+      "light-reading_lamp-brightness": { portType: "state", valueType: { type: "number@1", min: 0, max: 100, unit: "%" }, description: "Light brightness" },
+      manufacturer: { portType: "state", valueType: "string@1" },
+      model: { portType: "state", valueType: "string@1" },
+      softwareVersion: { portType: "state", valueType: "string@1" },
+    },
   },
+  inputs: { "light-reading_lamp-on": { value: true, ts: 1798034700120 } },
   outputs: {
-    on: { value: true, ts: 1798034700120 },
-    brightness: { value: 50.2, ts: 1798034702500 },
-    attributes: { onDemand: true },
+    "light-reading_lamp-on": { value: true, ts: 1798034700120 },
+    "light-reading_lamp-brightness": { value: 50.2, ts: 1798034702500 },
+    manufacturer: { value: "Signify" }, model: { value: "LCA001" }, softwareVersion: { value: "1.122.2" },
     error: { value: [] },
   },
 }
 ```
 
-- **The ID is the entity ID**, because the user knows it and can read it. If it is changed in Home Assistant, the object gets a new ID, and what a user has set on the old one must be moved by hand. Home Assistant's internal ID would survive the change, but nobody can read it, and not every entity has one.
-- **`name` is the name in Home Assistant**, and is [shown instead of the ID](architecture.md#base-types).
-- **`ts` is when Home Assistant saw the change.** For the state it is the time when it last changed. A value that goes away also gets the time from Home Assistant, so that the next value is not taken for an older one if the two clocks differ. Only `error` has the time when F1 heard of it. What solves an error can be older than the error itself, and must still replace it, also after the plugin has been restarted.
-- **Only what is different is sent.** An output keeps its `ts` when something else on the entity has changed.
+- **The ID is Home Assistant's own ID of the device.** It cannot be read, but a device has no other that is unique. The name is what people see.
+- **`integration` is where its entities come from**, together with what the device itself says. A device can therefore have several.
+- **`room` is the area of the device**, or of the entity if the device has none.
+- **A child device** is not nested. It is its own object. Home Assistant's `parent_device_id` is not shown.
 - **Not persistent**, since the plugin announces the objects again.
+- **The device describes its ports itself**, in its `definition`, since a device with several entities has ports that no shared type describes. Its type is only `home-assistant.device@1`.
 
-| Tag | From |
-| --- | --- |
-| `room` | The name of the entity's area, or of its device's area. Called `room` so that other plugins can use the same tag |
-| `device` | The name of the device |
-| `integration` | The part of Home Assistant that provides it, such as `hue` |
-| `domain` | The part of the entity ID before the dot |
-| `device-class` | What is measured, such as `temperature` |
-| `category` | `diagnostic` or `config`, for entities that are not in daily use |
+**Devices are only found by what they are.** A query finds a device by its name, its room, its integration and its tags. It does not find a device by the domain of its entities, since a domain is a fact about a port, not about the device.
 
-## Types
+## Ports of an entity
 
-A lamp that can only be switched has no brightness. Each ability is therefore a type of its own, and a lamp has all the ones that fit. They are [shared types](architecture.md#shared-types), so that lamps from other plugins can use them too:
+Each entity of a device that has a state gives its ports. A port is named after the entity: the entity ID, with the dot changed to a dash, so `light.reading_lamp` becomes `light-reading_lamp`. Port names cannot contain dots, since the address of a port is written with one, as in `outputs.on`. Home Assistant's object IDs contain only letters, digits and underscores, so the names stay readable.
 
-| Type | Given to |
-| --- | --- |
-| `switchable@1` | Every light, and other entities that can be turned on and off: `switch`, `input_boolean`, `fan`, `automation`, `script`, `siren`, `humidifier` and `remote` |
-| `light@1` | Every light |
-| `dimmable-light@1` | Lights with any mode except `onoff` |
-| `color-temperature-light@1` | Lights with `color_temp` |
-| `color-light@1` | Lights with a colour mode |
+| Kind of entity | Ports | Named |
+| --- | --- | --- |
+| A light | An input `on`, an input `brightness` if it can be dimmed, and an output for each | `light-reading_lamp-on`, `light-reading_lamp-brightness` |
+| A switch or other switchable entity | An input and an output `on` | `switch-coffee-on` |
+| Any other entity | One output, `state` | `sensor-outside`, `binary_sensor-door` |
 
-The plugin has two types of its own: `home-assistant.device@1` for [devices](#devices), and `home-assistant.entity@1` for every entity. The latter has the output `attributes`, which is a `json@1` and on demand.
+- **An entity with several values has one port for each,** named with the value after the entity, such as `light-reading_lamp-brightness`.
+- **The description of each port** says what Home Assistant calls the entity, its domain, its device class and its category, for example "Light, domain light". These are no longer tags, since they are not about the device.
+- **Entities in the category `diagnostic` or `config` keep their ports**, but the Explorer shows them as closed, as it does for debug ports.
 
-- **`attributes` has everything Home Assistant says about the entity**, so nothing is hidden because the plugin does not know it. It is on demand, since it can change often and is seldom looked at.
-- **Secrets are removed from `attributes`.** Cameras and images have an access token there, and in the address of their picture, and everyone connected to F1 could otherwise read it. The plugin leaves out attributes whose name says that they are secret, and addresses that contain a token or a password, also inside lists and nested attributes.
-- **An attribute without a value is left out**, since nothing in F1 can have the value `null`.
-- **Brightness is converted** from Home Assistant's 0 to 255 into 0 to 100 %, with one decimal.
-- **Colour is RGB.** Home Assistant gives it for every lamp with a colour that is on, whichever mode the lamp uses.
+### Open question
 
-### Everything else
+Whether entities **without a device** get anything. Under "only devices", they get no object and no port. Most of them are automations, scripts, the sun, the weather and groups. The owner must decide: leave them out (the design as written), or give each integration one object for its devices-less entities.
 
-Entities that are neither lights nor switchable have `home-assistant.entity@1` and one output of their own, `state`. Its value type is found with these rules:
+## Value types of entities
+
+These rules apply to each entity's port, as they did to its object's output.
 
 | Entity | Value type |
 | --- | --- |
@@ -76,74 +77,51 @@ Entities that are neither lights nor switchable have `home-assistant.entity@1` a
 | `time` | `time@1` |
 | The rest | `string@1` |
 
-Home Assistant sends the texts `on` and `off` for a value with two states. The plugin always turns them into `true` and `false`, also for `switchable@1`. They stay texts only where they are two of several possibilities, such as a media player that is off, on, idle or playing.
+Home Assistant sends the texts `on` and `off` for a value with two states. The plugin always turns them into `true` and `false`, also for switchable entities. They stay texts only where they are two of several possibilities, such as a media player that is off, on, idle or playing.
 
 A date and time is accepted only with a time zone, since it could otherwise mean different moments.
 
-A domain gets a type of its own when there is something to gain from it, such as a doorbell with a real event output.
+- **`ts` is when Home Assistant saw the change.** For the state it is the time when it last changed. A value that goes away also gets the time from Home Assistant, so that the next value is not taken for an older one if the two clocks differ. The `error` output has the time when F1 heard of it. What solves an error can be older than the error itself, and must still replace it, also after the plugin has been restarted.
+- **Only what is different is sent.** A port keeps its `ts` when something else on the device has changed.
 
-Normally, a type describes the ports, and the object only names the type. Here the unit is different for each sensor, so one type cannot describe the output of all of them. The object therefore describes it itself, in its [`definition`](architecture.md#definitions-on-objects):
+## Attributes
 
-```ts
-{
-  id: "home-assistant/sensor.outside",
-  type: ["home-assistant.entity@1"],
-  definition: { outputs: { state: { portType: "state", valueType: { type: "number@1", unit: "°C" } } } },
-  outputs: { state: { value: 21.5, ts: 1798034700000 } },
-}
-```
+Each entity has one more output, on demand: `attributes`, named after the entity, such as `light-reading_lamp-attributes`. It is a `json@1`.
 
-## Devices
-
-Every device that is not disabled is an object too:
-
-```ts
-{
-  id: "home-assistant/device/4f1c...",
-  type: ["home-assistant.device@1"],
-  name: "Reading lamp",
-  tags: { room: ["Living room"], integration: ["hue"] },
-  outputs: {
-    manufacturer: { value: "Signify" }, model: { value: "LCA001" }, softwareVersion: { value: "1.122.2" },
-  },
-}
-```
-
-- **`integration` is where its entities come from**, together with what the device itself says. A device can therefore have several.
-- **The ID is Home Assistant's own ID of the device.** It cannot be read, but a device has no other that is unique. The name is what people see.
-- **Entities get the tag `device-id`** with the whole ID of the device object, `home-assistant/device/4f1c...`, so that a query finds everything that belongs to a device. Two devices can have the same name, so the tag `device` is not enough.
-- A child device has the tag `device-id` with the ID of its parent. Home Assistant calls it `parent_device_id`. That a device is connected through another, such as a bridge, is something else and is not shown.
-
-**This part must be easy to remove**, since it is not certain that it is useful. It is one module that makes the device objects and adds the tag `device-id`. Nothing else in the plugin, and nothing outside it, may depend on either. The tags `device` and `room` do not come from it, and stay.
+- **It has everything Home Assistant says about the entity**, so nothing is hidden because the plugin does not know it. It is on demand, since it can change often and is seldom looked at.
+- **Secrets are removed from it.** Cameras and images have an access token there, and in the address of their picture, and everyone connected to F1 could otherwise read it. The plugin leaves out attributes whose name says that they are secret, and addresses that contain a token or a password, also inside lists and nested attributes.
+- **An attribute without a value is left out**, since nothing in F1 can have the value `null`.
+- **Brightness is converted** from Home Assistant's 0 to 255 into 0 to 100 %, with one decimal.
+- **Colour is RGB.** Home Assistant gives it for every lamp with a colour that is on, whichever mode the lamp uses.
 
 ## When something is missing
 
-| Situation | What the object shows |
+| Situation | What the device shows |
 | --- | --- |
-| `unknown` | The output has no value. The patch is `{ value: null }`, which removes it |
+| `unknown` | The port has no value. The patch is `{ value: null }`, which removes it |
 | `unavailable` | The last value stays, as for an offline object, and `error` says "Home Assistant has no contact with it" |
-| No connection to Home Assistant | The same on every object: "No connection to Home Assistant". The plugin's own object says why |
-| The value does not fit its value type | The output has no value, and `error` says what was received: `state: Home Assistant sent "broken", which is not a number` |
-| The entity is removed | The object is removed |
-| Entities are missing after Home Assistant has restarted | They say "Home Assistant has no contact with it", and are removed when it says that it has finished starting, not before |
+| No connection to Home Assistant | The same on every device: "No connection to Home Assistant". The plugin's own object says why |
+| The value does not fit its value type | The port has no value, and `error` says what was received: `sensor-outside: Home Assistant sent "broken", which is not a number` |
+| The device is removed, or all its entities are | The object is removed |
+| Devices are missing after Home Assistant has restarted | They say "Home Assistant has no contact with it", and are removed when it says that it has finished starting, not before |
 
 **The plugin's own object** is `plugin/home-assistant`, which F1 owns. The plugin must still be able to say "No answer from 10.0.0.5" there. It may therefore [set the outputs of its own plugin object](protocol.md#inputs-calls-and-errors-on-objects).
 
 ## Switching lamps
 
-A lamp has the input `on`, and `brightness` if it can be dimmed. Nothing else has inputs yet, not even other objects with `switchable@1`.
+A light entity has the input `on`, and `brightness` if it can be dimmed. The input of a light on a device is named after the entity, as in the table above. Nothing else has inputs yet.
 
 | Input | Command |
 | --- | --- |
-| `on` | `light.turn_on` or `light.turn_off` |
-| `brightness` | `light.turn_on` with the brightness, converted from 0 to 100 % into 0 to 255. A value above 0 becomes at least 1 |
+| `light-…-on` | `light.turn_on` or `light.turn_off` |
+| `light-…-brightness` | `light.turn_on` with the brightness, converted from 0 to 100 % into 0 to 255. A value above 0 becomes at least 1 |
 
 - **There is no setting for it.** Agreed: switching is always allowed. An earlier version of this design had a setting on the plugin's object.
 - **The fixed list names both the domain and the service**, because `call_service` alone would allow everything, also restarting Home Assistant. Every command names exactly one entity.
-- **Setting the brightness turns the lamp on, and 0 turns it off.** That is how Home Assistant works.
+- **Setting the brightness turns the light on, and 0 turns it off.** That is how Home Assistant works.
 - **The outputs change only when Home Assistant reports it**, never because of the request.
-- **A lamp has no inputs while Home Assistant has no contact with it**, or while there is no connection to Home Assistant. Home Assistant [would answer that all is well](research/home-assistant.md#commands) and do nothing.
-- If Home Assistant refuses a command, or does not answer within 10 seconds, the `error` of the object says so.
+- **A light has no inputs while Home Assistant has no contact with it**, or while there is no connection to Home Assistant. Home Assistant [would answer that all is well](research/home-assistant.md#commands) and do nothing.
+- If Home Assistant refuses a command, or does not answer within 10 seconds, the `error` of the device says so.
 
 ## Connecting
 
@@ -158,4 +136,4 @@ A lamp has the input `on`, and `brightness` if it can be dimmed. Nothing else ha
 
 ## Tests
 
-The plugin's tests start a small fake Home Assistant with made-up entities, and a [test hub](framework-sdk.md#test-hub). Nothing from a real installation is saved in the repo.
+The plugin's tests start a small fake Home Assistant with made-up devices and entities, and a [test hub](framework-sdk.md#test-hub). Nothing from a real installation is saved in the repo.

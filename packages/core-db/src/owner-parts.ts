@@ -1,17 +1,16 @@
 import { F1Error, frameworkName, isRecord, type PlainRecord } from "@f1/protocol";
 
-const notBuilt = ["userTags", "recording"];
+const notBuilt = ["recording"];
 const outputFields = ["value", "ts", "onDemand"];
 const decidedByFramework = ["owner", "online"];
+/** Parts that only an administrator changes. The owner never sends them, and an announcement must not remove them. */
+export const administratorParts = ["config", "userTags"];
 
 const ownerParts: Record<string, { isValid(value: unknown): boolean; form: string }> = {
   type: { isValid: (value) => isTextList(value) && value.length > 0, form: "a list with at least one type name" },
   name: { isValid: isRemovableText, form: "a text" },
   description: { isValid: isRemovableText, form: "a text" },
-  tags: {
-    isValid: (value) => value === null || (isRecord(value) && Object.values(value).every((texts) => texts === null || isTextList(texts))),
-    form: "a list of texts for each tag",
-  },
+  tags: { isValid: isTags, form: "a list of texts for each tag" },
   persist: { isValid: (value) => value === null || typeof value === "boolean", form: "true or false" },
   inputs: { isValid: isInputs, form: "an object for each input, and its value cannot be null" },
   calls: { isValid: isCalls, form: "an empty object for each call" },
@@ -31,7 +30,9 @@ export function readOwnerParts(id: string, data: unknown): PlainRecord {
   if (!isRecord(data)) throw new F1Error("invalid", `The data of "${id}" must be an object`);
   const decided = decidedByFramework.find((name) => Object.hasOwn(data, name));
   if (decided) throw new F1Error("not-allowed", `"${decided}" of "${id}" is decided by Framework1`);
-  if (Object.hasOwn(data, "config")) throw new F1Error("not-allowed", `"config" of "${id}" is changed by an administrator, not by its owner`);
+  for (const part of administratorParts) {
+    if (Object.hasOwn(data, part)) throw new F1Error("not-allowed", `"${part}" of "${id}" is changed by an administrator, not by its owner`);
+  }
 
   const parts: PlainRecord = {};
   for (const [name, { isValid, form }] of Object.entries(ownerParts)) {
@@ -77,6 +78,11 @@ function withKnownFields(id: string, outputs: PlainRecord): PlainRecord {
     known[name] = isRecord(output) ? Object.fromEntries(Object.entries(output).filter(([field]) => outputFields.includes(field))) : output;
   }
   return known;
+}
+
+/** Tags of an object: a list of texts for each tag, and `null` removes a tag in a patch. */
+export function isTags(value: unknown): boolean {
+  return value === null || (isRecord(value) && Object.values(value).every((texts) => texts === null || isTextList(texts)));
 }
 
 function isTextList(value: unknown): value is string[] {

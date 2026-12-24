@@ -10,6 +10,7 @@ export interface ObjectQuery<Types extends OneOrMore<TypeReference> = OneOrMore<
   /** A definition, or a name. `lamp` finds every version of the type, and `lamp@1` only that one. */
   type?: Types;
   tags?: Record<string, OneOrMore<string>>;
+  userTags?: Record<string, OneOrMore<string>>;
   owner?: OneOrMore<string>;
   /** `[true, false]` finds both, which is every object. */
   online?: boolean | readonly boolean[];

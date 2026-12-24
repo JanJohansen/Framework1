@@ -20,6 +20,8 @@ export interface LiveObject {
   name?: string;
   description?: string;
   tags?: Record<string, string[]>;
+  /** The tags that an administrator gives. They are kept apart from the owner's tags. */
+  userTags?: Record<string, string[]>;
   owner: string;
   online: boolean;
   /** Whether the object is saved, and exists again after a restart of F1. */
@@ -36,7 +38,7 @@ export interface LiveObject {
 }
 
 /** What a query shows of each object that matches. */
-export type ObjectSummary = Pick<LiveObject, "id" | "type" | "name" | "tags" | "owner" | "online">;
+export type ObjectSummary = Pick<LiveObject, "id" | "type" | "name" | "tags" | "userTags" | "owner" | "online">;
 
 export type Removable<Value> = { [Key in keyof Value]?: Value[Key] | null };
 
@@ -46,6 +48,8 @@ export interface ObjectPatch {
   name?: string | null;
   description?: string | null;
   tags?: Record<string, string[] | null> | null;
+  /** Only an administrator changes these tags, and `null` removes one. */
+  userTags?: Record<string, string[] | null> | null;
   definition?: Definition | null;
   /** Anybody can give an input a value. Only the owner can add one, as `{}`, and remove one, with `null`. */
   inputs?: Record<string, { value?: unknown } | null>;

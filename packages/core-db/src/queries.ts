@@ -101,7 +101,7 @@ function isMatch({ conditions }: OpenQuery, terms: ReadonlySet<string>): boolean
 function termsOf(object: LiveObject | undefined): Set<string> {
   const terms = new Set<string>();
   if (!object) return terms;
-  const { id, type, tags = {}, owner, online } = object;
+  const { id, type, tags = {}, userTags = {}, owner, online } = object;
   terms.add(queryTerm("id", id));
   for (const name of type) {
     terms.add(queryTerm("type", name));
@@ -110,12 +110,15 @@ function termsOf(object: LiveObject | undefined): Set<string> {
   for (const [tag, values] of Object.entries(tags)) {
     for (const value of values) terms.add(queryTerm(`tags.${tag}`, value));
   }
+  for (const [tag, values] of Object.entries(userTags)) {
+    for (const value of values) terms.add(queryTerm(`userTags.${tag}`, value));
+  }
   terms.add(queryTerm("owner", owner));
   terms.add(queryTerm("online", String(online)));
   return terms;
 }
 
-const summaryParts = ["id", "type", "name", "tags", "owner", "online"] as const;
+const summaryParts = ["id", "type", "name", "tags", "userTags", "owner", "online"] as const;
 
 /** Whether a patch of an object changes something that queries find it by or show. */
 export function concernsQueries(patch: PlainRecord | null): boolean {

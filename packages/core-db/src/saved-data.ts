@@ -21,6 +21,10 @@ export interface SavedData {
   configs(): Record<string, StoredConfiguration>;
   /** `null` removes the configuration of the object. */
   saveConfig(id: string, config: StoredConfiguration | null): void;
+  /** The user tags that administrators have given, for every object, persistent or not. */
+  userTags(): Record<string, Record<string, string[]>>;
+  /** `null` removes the user tags of the object. */
+  saveUserTags(id: string, tags: Record<string, string[]> | null): void;
   /** Always read from the file, since another program may have written it. */
   getPrivate(name: string): unknown;
   /** `null` removes it. */
@@ -40,6 +44,7 @@ export function openSavedData(file = ":memory:"): SavedData {
   database.run("CREATE TABLE IF NOT EXISTS objects (id TEXT PRIMARY KEY, data TEXT NOT NULL)");
   database.run("CREATE TABLE IF NOT EXISTS private (name TEXT PRIMARY KEY, data TEXT NOT NULL)");
   database.run("CREATE TABLE IF NOT EXISTS configs (id TEXT PRIMARY KEY, data TEXT NOT NULL)");
+  database.run("CREATE TABLE IF NOT EXISTS user_tags (id TEXT PRIMARY KEY, data TEXT NOT NULL)");
 
   const readObjects = database.query<{ data: string }, []>("SELECT data FROM objects");
   const writeObject = database.query("INSERT OR REPLACE INTO objects (id, data) VALUES (?, ?)");
@@ -47,6 +52,9 @@ export function openSavedData(file = ":memory:"): SavedData {
   const readConfigs = database.query<{ id: string; data: string }, []>("SELECT id, data FROM configs");
   const writeConfig = database.query("INSERT OR REPLACE INTO configs (id, data) VALUES (?, ?)");
   const deleteConfig = database.query("DELETE FROM configs WHERE id = ?");
+  const readUserTags = database.query<{ id: string; data: string }, []>("SELECT id, data FROM user_tags");
+  const writeUserTags = database.query("INSERT OR REPLACE INTO user_tags (id, data) VALUES (?, ?)");
+  const deleteUserTags = database.query("DELETE FROM user_tags WHERE id = ?");
   const readPrivate = database.query<{ data: string }, [string]>("SELECT data FROM private WHERE name = ?");
   const writePrivate = database.query("INSERT OR REPLACE INTO private (name, data) VALUES (?, ?)");
   const deletePrivate = database.query("DELETE FROM private WHERE name = ?");
@@ -65,6 +73,13 @@ export function openSavedData(file = ":memory:"): SavedData {
     saveConfig(id, config) {
       if (config === null) deleteConfig.run(id);
       else writeConfig.run(id, JSON.stringify(config));
+    },
+    userTags() {
+      return Object.fromEntries(readUserTags.all().map(({ id, data }) => [id, JSON.parse(data)]));
+    },
+    saveUserTags(id, tags) {
+      if (tags === null) deleteUserTags.run(id);
+      else writeUserTags.run(id, JSON.stringify(tags));
     },
     getPrivate(name) {
       const row = readPrivate.get(name);

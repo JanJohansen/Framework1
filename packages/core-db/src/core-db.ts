@@ -19,7 +19,7 @@ import {
 import { changedParts } from "./changes.ts";
 import { describedConfig, describedPorts, portParts, readDefinition, singular } from "./definitions.ts";
 import { splitOnDemand } from "./on-demand.ts";
-import { readOwnerParts, readRequest, refuseUnbuiltParts } from "./owner-parts.ts";
+import { isTags, readOwnerParts, readRequest, refuseUnbuiltParts } from "./owner-parts.ts";
 import { concernsQueries, createQueries } from "./queries.ts";
 import { withInputTimestamps, withKnownInputs, withKnownTimestamps, withTimestamps } from "./timestamps.ts";
 import { openSavedData } from "./saved-data.ts";
@@ -76,6 +76,8 @@ export interface CoreDb {
    * `data` holds the fields that change, and `null` removes one. Kept for the object, saved, and kept when it is announced again.
    */
   configure(write: { id: string; data: unknown }): Promise<ObjectChange[]>;
+  /** Sets user tags, which only an administrator may do. `null` in the data removes a tag. */
+  tagAsUser(write: { id: string; data: unknown }): Promise<ObjectChange[]>;
   /** Creates the index object if it does not exist. What `set` and `patch` return then includes changes to it. */
   openQuery(id: string): Promise<void>;
   /** Nobody needs the index object any longer. */
@@ -95,6 +97,8 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
   const objects = new Map(saved.objects().map((object) => [object.id, object]));
   // What users have set, with the fields that are secret, so that a secret stays hidden even before its owner has described it again.
   const configs = new Map(Object.entries(saved.configs()));
+  // The user tags that administrators have given. Like the configuration, they are attached to an object when it first appears.
+  const userTags = new Map(Object.entries(saved.userTags()));
   const queries = createQueries(objects);
   for (const object of objects.values()) queries.update(undefined, object);
 
@@ -109,6 +113,9 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
       const stored = configs.get(id)!;
       const described = describedConfig({ type: (patch.type as string[] | undefined) ?? [], definition: patch.definition as Definition | undefined }, findType);
       patch = { ...patch, config: shownConfig(stored.values, new Set([...stored.secrets, ...secretNamesOf(described)])) };
+    }
+    if (current === undefined && patch !== null && userTags.has(id) && !Object.hasOwn(patch, "userTags")) {
+      patch = { ...patch, userTags: userTags.get(id) };
     }
     let onDemand: PlainRecord = {};
     if (isRecord(patch?.outputs)) {
@@ -125,6 +132,14 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
     if (Object.keys(onDemand).length > 0) change.onDemand = onDemand;
     const changes = change.data === undefined && change.onDemand === undefined ? [] : [change];
     return data !== undefined && concernsQueries(data) ? [...changes, ...queries.update(current, objects.get(id))] : changes;
+  }
+
+  /** The parts that F1 holds for an object, and that an owner never sends. An announcement must keep them. */
+  function heldParts(current: LiveObject | undefined): PlainRecord {
+    const held: PlainRecord = {};
+    if (current?.config !== undefined) held.config = current.config;
+    if (current?.userTags !== undefined) held.userTags = current.userTags;
+    return held;
   }
 
   /** Saves first, so that nobody sees a change that could not be saved. */
@@ -216,7 +231,7 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
       const announced = applyPatch(emptyObject(id, from), withCheckedDefinition(id, parts)) as PlainRecord;
       if (isRecord(announced.outputs)) announced.outputs = withKnownTimestamps(current?.outputs ?? {}, announced.outputs);
       if (isRecord(announced.inputs)) announced.inputs = withKnownInputs(current?.inputs ?? {}, announced.inputs, Date.now());
-      return store(id, replacingPatch(current, announced) as PlainRecord);
+      return store(id, replacingPatch(current, { ...announced, ...heldParts(current) }) as PlainRecord);
     },
 
     async patch({ id, data, from }) {
@@ -260,6 +275,19 @@ export function createCoreDb({ file }: CoreDbOptions = {}): CoreDb {
       // A replacing patch, since the shown configuration is what the object must hold, and removed fields must go.
       const shown = stored === undefined ? null : (replacingPatch(objects.get(id)?.config, shownConfig(values, new Set(secrets))) as PlainRecord);
       return store(id, { config: shown });
+    },
+
+    async tagAsUser({ id, data }) {
+      if (!objects.has(id)) throw new F1Error("not-found", `"${id}" does not exist`);
+      if (!isRecord(data) || !isTags(data)) throw new F1Error("invalid", `The user tags of "${id}" must be a list of texts for each tag`);
+      // A tag that is removed with `null` is gone from the merged tags, which are what is saved and shown.
+      const merged = applyPatch(userTags.get(id) ?? {}, data) as Record<string, string[]>;
+      const stored = Object.keys(merged).length > 0 ? merged : undefined;
+      if (stored === undefined) userTags.delete(id);
+      else userTags.set(id, stored);
+      saved.saveUserTags(id, stored ?? null);
+      const shown = stored === undefined ? null : (replacingPatch(objects.get(id)?.userTags, stored) as PlainRecord);
+      return store(id, { userTags: shown });
     },
 
     async markOffline(id) {

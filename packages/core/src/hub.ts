@@ -1,4 +1,4 @@
-import type { CoreDb } from "@f1/core-db";
+import { administratorParts, type CoreDb } from "@f1/core-db";
 import {
   addressOfOutput,
   applyPatch,
@@ -342,8 +342,8 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
         return null;
       case "set":
       case "patch": {
-        if (message.op === "patch" && ownerOf(message.address) !== client && isRecord(message.data) && Object.hasOwn(message.data, "config") && Object.keys(message.data).length === 1) {
-          await changeConfig(client, message.address, message.data);
+        if (message.op === "patch" && ownerOf(message.address) !== client && isAdministratorPatch(message.data)) {
+          await changeByAdministrator(client, message.address, message.data);
           return null;
         }
         if (message.op === "patch" && ownerOf(message.address) !== client && isRecord(message.data) && Object.hasOwn(message.data, "inputs")) {
@@ -448,12 +448,22 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
    * Changes the configuration of an object, which only an administrator can do, whoever owns the object. The Core DB keeps it, and the
    * owner is told of the change if it is connected. The configuration is kept even when the owner is not there.
    */
-  async function changeConfig(client: string, id: string, data: PlainRecord) {
-    if (!(await clients.isAdministrator(client))) throw new F1Error("not-allowed", `Only an administrator can change the configuration of "${id}"`);
+  /** A patch that holds only what an administrator changes, such as the configuration and the user tags. */
+  function isAdministratorPatch(data: unknown): data is PlainRecord {
+    return isRecord(data) && Object.keys(data).length > 0 && Object.keys(data).every((part) => administratorParts.includes(part));
+  }
+
+  /**
+   * Changes the configuration and the user tags, which only an administrator may change. The owner is told
+   * what changed, since it needs the values that it describes.
+   */
+  async function changeByAdministrator(client: string, id: string, data: PlainRecord) {
+    if (!(await clients.isAdministrator(client))) throw new F1Error("not-allowed", `Only an administrator can change the configuration or user tags of "${id}"`);
     if ((await coreDb.get(id)) === undefined) throw new F1Error("not-found", `"${id}" does not exist`);
-    await applied(id, await coreDb.configure({ id, data: data.config }));
+    if (Object.hasOwn(data, "config")) await applied(id, await coreDb.configure({ id, data: data.config }));
+    if (Object.hasOwn(data, "userTags")) await applied(id, await coreDb.tagAsUser({ id, data: data.userTags }));
     const owner = ownerRequests.ownerOf(id);
-    if (owner) send(owner, { op: "patch", address: id, data: { config: data.config }, from: client });
+    if (owner) send(owner, { op: "patch", address: id, data, from: client });
   }
 
   /** What the Core DB has, together with the on-demand value that the hub holds while somebody needs it. */

@@ -12,3 +12,5 @@
 - [ ] An administrator can add a tag with a value and remove one; others see them without controls
 - [ ] A tag is saved as one patch of `userTags`
 - [ ] A tag that the owner refuses, if the owner says so in `error`, is shown next to it
+- [ ] The Explorer's filter and search find objects by user tags too, shown apart from the owner's tags (moved from ticket 03)
+- [ ] The Explorer can tell the owner's tags and the user's tags apart in the object

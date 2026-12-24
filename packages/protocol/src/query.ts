@@ -9,6 +9,8 @@ export interface Query {
   /** `lamp` finds every version of the type, and `lamp@1` only that one. */
   readonly type?: Values;
   readonly tags?: { readonly [name: string]: Values };
+  /** The tags that an administrator gives, which are searched apart from the owner's tags. */
+  readonly userTags?: { readonly [name: string]: Values };
   readonly owner?: Values;
   /** `[true, false]` finds both, which is every object. */
   readonly online?: boolean | readonly boolean[];
@@ -28,10 +30,11 @@ export function isQueryId(id: string): boolean {
 }
 
 /** The ID of the index object. It is the same for identical queries, however they are written. */
-export function queryId({ tags = {}, ...others }: Query): string {
+export function queryId({ tags = {}, userTags = {}, ...others }: Query): string {
   const given: [string, Values | boolean | readonly boolean[] | undefined][] = [
     ...Object.entries(others),
     ...Object.entries(tags).map(([name, values]): [string, Values] => [`tags.${name}`, values]),
+    ...Object.entries(userTags).map(([name, values]): [string, Values] => [`userTags.${name}`, values]),
   ];
   const conditions = given
     .filter(([, values]) => values !== undefined)
@@ -51,7 +54,7 @@ export function readQueryId(id: string): QueryCondition[] {
     if (!property || !values || rest.length > 0) throw invalid(`"${id}" is not a query. A query looks like "IDX/owner=hue&type=lamp@1"`);
     return { property: decode(property), values: values.split(",").map(decode) };
   });
-  const unknown = conditions.find(({ property }) => !properties.includes(property) && !property.startsWith("tags."));
+  const unknown = conditions.find(({ property }) => !properties.includes(property) && !property.startsWith("tags.") && !property.startsWith("userTags."));
   if (unknown) throw invalid(`A query cannot filter on "${unknown.property}"`);
   // Updates are sent with the ID, so everybody must use the same one for the same query.
   const right = idOf(conditions);

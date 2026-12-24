@@ -144,7 +144,7 @@ test("an operation that is not built yet gives invalid, with a text that says so
   const unbuilt = [
     { op: "emit", address: "hue/lamp-3:outputs.pressed", age: 5000 },
     { op: "open", address: "hue/lamp-3:outputs.video", formats: [] },
-    { op: "patch", address: "hue/lamp-3", data: { userTags: { room: ["kitchen"] } } },
+    { op: "patch", address: "hue/lamp-3", data: { recording: true } },
     { op: "get", address: "hue/lamp-3:outputs.on", history: { entries: 100 } },
     { op: "subscribe", address: "hue/lamp-3:outputs.on", history: { entries: 100 } },
     { op: "subscribe", address: "IDX/?" },
@@ -160,12 +160,12 @@ test("an operation that is not built yet gives invalid, with a text that says so
   expect(await client.next()).toEqual({ op: "error", about: "open", address: "hue/lamp-3:outputs.video", error: notBuilt });
 });
 
-test("somebody who may not change an object still learns that configuration is not built yet", async () => {
+test("somebody who may not change an object still learns that recording is not built yet", async () => {
   const plugin = await hub.connect("hue");
   plugin.announce("lamp-3", { type: ["lamp@1"] });
   await plugin.get("hue/lamp-3");
   const client = await connectRawClient(hub.url, "browser-1");
-  client.send({ op: "patch", request: 1, address: "hue/lamp-3", data: { userTags: { room: ["kitchen"] } } });
+  client.send({ op: "patch", request: 1, address: "hue/lamp-3", data: { recording: true } });
   expect(await client.next()).toMatchObject({ error: { code: "invalid", message: expect.stringContaining("not built yet") } });
 });
 

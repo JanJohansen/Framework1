@@ -563,6 +563,7 @@ plugins/
   flow/           Flow engine and flow editor
     sdk/          The flow SDK: what other plugins need to provide nodes
   admin/          Approve, disable and withdraw clients, and disable plugins
+  demo/           Made-up objects that show what a plugin can do, only with `--demo`
   explorer/       Browse all objects, and configure them in the property editor
     sdk/          The Explorer SDK: what other plugins need to provide object UI
   home-assistant/ Everything in Home Assistant as objects
@@ -624,7 +625,7 @@ The name of a package is what other code writes to import it. The part before th
 | `packages/protocol` | `@f1/protocol` | Used by the core, the Core DB and the framework SDK |
 | `packages/test-hub` | `@f1/test-hub` | `import { startTestHub } from "@f1/test-hub"`, only in tests |
 | `plugins/flow` | `@f1/flow` | Listed as an installed plugin |
-| `plugins/explorer/sdk` | `@f1/explorer-sdk` | `import { PropertyEditor } from "@f1/explorer-sdk"` |
+| `plugins/explorer/sdk` | `@f1/explorer-sdk` | `import { ObjectTemplate } from "@f1/explorer-sdk"` |
 | `plugins/flow/sdk` | `@f1/flow-sdk` | `import { NodeTemplate } from "@f1/flow-sdk"` |
 | Someone else's plugin | `@acme/hue` | Installed from outside this repo |
 

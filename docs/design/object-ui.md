@@ -86,4 +86,12 @@ This shows one output differently, adds a graph below the outputs, and removes t
 
 ## The demo plugin
 
-`plugins/demo` has made-up objects that show what is possible. It is only there when F1 is started with `--demo`, such as `bun run dev --demo`, so that a real home has no made-up objects.
+`plugins/demo` has made-up objects that show what is possible. It is only there when F1 is started with `--demo`, such as `bun start --demo` or `bun run dev --demo`, so that a real home has no made-up objects. When F1 is started without it again, the objects are gone. What was set on them and their history stay, as for any plugin that is removed.
+
+| Object | Look | Shows |
+| --- | --- | --- |
+| Made-up heat pump | "Heat pump" | The generic look with parts that are added, replaced and removed |
+| | "Control panel" | A look that is entirely its own, with the controls of F1 and a history graph |
+| Made-up doorbell | "Doorbell" | A large button at the top, a list of visitors instead of the events, and configuration with a value that it refuses: an empty greeting |
+
+The first time, it makes up a day of history, so that the graphs have something to show.

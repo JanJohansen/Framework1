@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { mkdir, mkdtemp, readdir, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { connect } from "@f1/sdk";
-import { installedPlugins, type PluginPackage } from "../src/installed-plugins.ts";
+import { demoPlugin, pluginsFor, type PluginPackage } from "../src/installed-plugins.ts";
 import { compilePlugins } from "../src/finished-files.ts";
 import { startServer } from "../src/server.ts";
 import { connectApproved } from "./approved-client.ts";
@@ -181,8 +181,13 @@ test("nothing is written in the folder of the plugin", async () => {
   expect(await readdir(`${folder}/greeting`, { recursive: true })).toEqual(before);
 });
 
+test("the demo is there only when it is asked for", () => {
+  expect(pluginsFor(["bun", "main.ts", "--development"])).not.toContain(demoPlugin);
+  expect(pluginsFor(["bun", "main.ts", "--development", "--demo"])).toContain(demoPlugin);
+});
+
 test("the plugins of this repo can be compiled, and contain no Vue of their own", async () => {
-  const compiled = await compile(installedPlugins);
+  const compiled = await compile(pluginsFor(["--demo"]));
   const explorer = compiled.find(({ name }) => name === "explorer")!;
   const code = await Bun.file(`${folder}/finished${explorer.ui!.replace("/plugins", "")}`).text();
   expect(new Set(new Bun.Transpiler({ loader: "js" }).scanImports(code).map(({ path }) => path))).toEqual(new Set(["vue"]));

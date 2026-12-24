@@ -1,0 +1,61 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { demoPlugin } from "../src/installed-plugins.ts";
+import type { Page } from "./browser.ts";
+import { startTestHome, type TestHome } from "./home.ts";
+
+// The demo plugin shows what a plugin can do in the Explorer. It runs here as it does with `--demo`.
+let home: TestHome;
+let page: Page;
+
+beforeAll(async () => {
+  home = await startTestHome({ plugins: [demoPlugin] });
+  page = await home.openAsAdministrator();
+  await page.click("nav a", "Explorer");
+  await open("Made-up heat pump");
+});
+
+afterAll(() => home?.stop());
+
+async function open(name: string) {
+  await page.waitFor(".objects button", name);
+  await page.click(".objects button", name);
+}
+const isThere = (selector: string): Promise<boolean> => page.evaluate(`document.querySelector(${JSON.stringify(selector)}) !== null`);
+
+test("the heat pump has parts that are added, replaced and removed", async () => {
+  await page.waitFor(".house", "Inside");
+  await page.waitFor("[aria-label=Outputs] .scale");
+  await page.waitFor("[aria-label=Outputs] meter");
+  expect(await page.text()).not.toContain("Service code");
+  // A day has been made up, so there is a graph at once.
+  await page.waitFor('[aria-label="Inside, the last day"] svg');
+  await page.click(".boosts button", "15 min");
+  await page.waitFor(".house.working", "Heating the house");
+});
+
+test("its other look is a panel with the controls of F1", async () => {
+  await page.choose(".look select", "Control panel");
+  await page.waitFor(".panel", "21° wanted");
+  expect(await isThere(".object .port")).toBe(false);
+  await page.waitFor('[aria-label="Power, the last day"] svg');
+  await page.click(".panel [role=switch]");
+  await page.waitFor(".panel", "Turned off");
+  await page.click(".panel [role=switch]");
+  await page.waitFor(".panel", "21° wanted");
+});
+
+test("the generic look has everything", async () => {
+  await page.choose(".look select", "Generic");
+  await page.waitFor("[aria-label=Outputs]", "Service code");
+  await page.waitFor("[aria-label=Calls]", "Full power");
+});
+
+test("the doorbell rings, and its visitors are listed", async () => {
+  await open("Made-up doorbell");
+  await page.waitFor('[aria-label^="Visitors"]', "Somebody is at the door");
+  await page.click(".bell button");
+  await page.waitFor(".bell.ringing", "Ringing");
+  // The four that were made up, and this one.
+  await page.waitUntil("the new visitor is in the list", `document.querySelectorAll('[aria-label^="Visitors"] tbody tr').length === 5`);
+  expect(await isThere("[aria-label=Calls]")).toBe(false);
+});

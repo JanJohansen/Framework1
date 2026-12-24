@@ -4,6 +4,6 @@
 
 **Blocked by:** 01, 04
 
-- [ ] It is only there with `--demo`
-- [ ] Its objects show adding, replacing, removing, a look of its own, two looks for the same type, and configuration
-- [ ] It works on a phone, and in dark and light
+- [x] It is only there with `--demo`
+- [x] Its objects show adding, replacing, removing, a look of its own, two looks for the same type, and configuration
+- [x] It works on a phone, and in dark and light

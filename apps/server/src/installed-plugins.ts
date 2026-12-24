@@ -6,12 +6,20 @@ export interface PluginPackage extends Omit<InstalledPlugin, "ui" | "uiProblem">
   uiFile?: string;
 }
 
-/** The only place that knows which plugins there are. */
+/** Those that are always there. This file is the only place that knows which plugins there are. */
 export const installedPlugins: readonly PluginPackage[] = [
   { name: "home-assistant", title: "Home Assistant", serverFile: pathOf("@f1/home-assistant/plugin-server") },
   { name: "admin", title: "Admin", uiFile: pathOf("@f1/admin/ui"), neededFor: "to approve new devices" },
   { name: "explorer", title: "Explorer", uiFile: pathOf("@f1/explorer/ui") },
 ];
+
+/** Has made-up objects that show what a plugin can do. A real home does not want them. */
+export const demoPlugin: PluginPackage = { name: "demo", title: "Demo", serverFile: pathOf("@f1/demo/plugin-server"), uiFile: pathOf("@f1/demo/ui") };
+
+/** The plugins that F1 is started with. `--demo` among the arguments of the command adds the demo. */
+export function pluginsFor(commandArguments: readonly string[]): readonly PluginPackage[] {
+  return commandArguments.includes("--demo") ? [...installedPlugins, demoPlugin] : installedPlugins;
+}
 
 function pathOf(entryPoint: string): string {
   return Bun.fileURLToPath(import.meta.resolve(entryPoint));

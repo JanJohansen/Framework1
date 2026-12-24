@@ -10,6 +10,7 @@
     "@f1/admin": "workspace:*",
     "@f1/core": "workspace:*",
     "@f1/core-db": "workspace:*",
+    "@f1/demo": "workspace:*",
     "@f1/explorer": "workspace:*",
     "@f1/home-assistant": "workspace:*",
     "@f1/web": "workspace:*"

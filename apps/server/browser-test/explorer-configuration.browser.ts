@@ -70,3 +70,22 @@ test("a secret is saved, shows that it is set, and its value is never shown", as
   expect(await page.evaluate(`document.body.innerText.includes("a-secret-value")`)).toBe(false);
   expect(await owner.get("test-administrator/desk:config")).toMatchObject({ token: { set: true } });
 });
+
+test("an administrator adds a user tag, which is shown apart from the owner's tags and found by the search, and removes it again", async () => {
+  await page.type('input[aria-label="Tag name"]', "zone");
+  await page.type('input[aria-label="Tag value"]', "upstairs");
+  await page.click("button", "Add user tag");
+  await page.waitFor('aside.right section[aria-label="User tags"]', "upstairs");
+  expect(await owner.get("test-administrator/desk:userTags")).toEqual({ zone: ["upstairs"] });
+  await page.type("input[type=search]", "upstairs");
+  await page.waitFor("main tbody", "Desk lamp");
+  await page.click("aside.right button", "remove");
+  await page.waitUntilGone('aside.right section[aria-label="User tags"] dd', "upstairs");
+  let removed = false;
+  try {
+    await owner.get("test-administrator/desk:userTags");
+  } catch {
+    removed = true;
+  }
+  expect(removed).toBe(true);
+});

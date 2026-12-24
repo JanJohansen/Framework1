@@ -18,6 +18,8 @@ export interface ObjectRow {
   ownerId: string;
   online: boolean;
   tags: Record<string, string[]>;
+  /** The tags that an administrator gives. They are shown and searched apart from the owner's tags. */
+  userTags: Record<string, string[]>;
 }
 
 const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
@@ -29,6 +31,6 @@ const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "
 export function listOf(objects: Record<string, ListedObject>): ObjectRow[] {
   const ownerTitle = (owner: string) => objects[`plugin/${owner}`]?.name ?? owner;
   return Object.values(objects)
-    .map(({ id, name, type, owner, online, tags }): ObjectRow => ({ id, name: name ?? id, types: type, owner: ownerTitle(owner), ownerId: owner, online, tags: tags ?? {} }))
+    .map(({ id, name, type, owner, online, tags, userTags }): ObjectRow => ({ id, name: name ?? id, types: type, owner: ownerTitle(owner), ownerId: owner, online, tags: tags ?? {}, userTags: userTags ?? {} }))
     .sort((first, second) => compare(first.name, second.name) || compare(first.id, second.id));
 }

@@ -33,6 +33,7 @@ const fewValues = 10;
 const ownerKey = "owner";
 const typeKey = "type";
 const tagPrefix = "tag:";
+const userTagPrefix = "user:";
 
 const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
@@ -112,12 +113,13 @@ function fits(valuesOf: Map<string, string[]>, selection: Query["selection"], sk
 function indexOf(rows: readonly ObjectRow[]): Index {
   const known = indexes.get(rows);
   if (known) return known;
-  const tags = tagStatistics(rows);
-  const groupedTags = [...tags].filter(([, { values, holders }]) => isGrouped(values.size, holders)).map(([name]) => name).sort(compare);
+  const groupedTags = groupedNamesOf(rows, (row) => row.tags);
+  const groupedUserTags = groupedNamesOf(rows, (row) => row.userTags);
   const titles = new Map<string, string>([
     [ownerKey, "Owner"],
     [typeKey, "Type"],
     ...groupedTags.map((name): [string, string] => [tagPrefix + name, name]),
+    ...groupedUserTags.map((name): [string, string] => [userTagPrefix + name, `User ${name}`]),
   ]);
   const valuesOf = rows.map((row) => {
     const values = new Map<string, string[]>([
@@ -125,6 +127,7 @@ function indexOf(rows: readonly ObjectRow[]): Index {
       [typeKey, row.types],
     ]);
     for (const name of groupedTags) if (row.tags[name]) values.set(tagPrefix + name, row.tags[name]);
+    for (const name of groupedUserTags) if (row.userTags[name]) values.set(userTagPrefix + name, row.userTags[name]);
     return values;
   });
   const index: Index = {
@@ -132,17 +135,23 @@ function indexOf(rows: readonly ObjectRow[]): Index {
     titles,
     valuesOf,
     ownerTitles: new Map(rows.map(({ ownerId, owner }) => [ownerId, owner])),
-    searchable: rows.map((row) => [row.name, row.id, row.owner, row.ownerId, ...row.types, ...Object.values(row.tags).flat()].join("\n").toLowerCase()),
+    searchable: rows.map((row) => [row.name, row.id, row.owner, row.ownerId, ...row.types, ...Object.values(row.tags).flat(), ...Object.values(row.userTags).flat()].join("\n").toLowerCase()),
     names: rows.map(({ name }) => name.toLowerCase()),
   };
   indexes.set(rows, index);
   return index;
 }
 
-/** For each tag: its values, and how many objects have it. */
-function tagStatistics(rows: readonly ObjectRow[]): Map<string, { values: Set<string>; holders: number }> {
+/** The names of the tags, of one kind, that are worth a group, sorted by name. */
+function groupedNamesOf(rows: readonly ObjectRow[], tagsOf: (row: ObjectRow) => Record<string, string[]>): string[] {
+  return [...tagStatistics(rows, tagsOf)].filter(([, { values, holders }]) => isGrouped(values.size, holders)).map(([name]) => name).sort(compare);
+}
+
+/** For each tag of one kind: its values, and how many objects have it. */
+function tagStatistics(rows: readonly ObjectRow[], tagsOf: (row: ObjectRow) => Record<string, string[]>): Map<string, { values: Set<string>; holders: number }> {
   const statistics = new Map<string, { values: Set<string>; holders: number }>();
-  for (const { tags } of rows) {
+  for (const row of rows) {
+    const tags = tagsOf(row);
     for (const [name, values] of Object.entries(tags)) {
       if (values.length === 0) continue;
       const entry = statistics.get(name) ?? { values: new Set<string>(), holders: 0 };

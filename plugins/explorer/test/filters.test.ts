@@ -106,3 +106,18 @@ test("a large home is filtered and counted quickly", () => {
   expect(performance.now() - started).toBeLessThan(100);
   expect(shown.length).toBeGreaterThan(0);
 });
+
+test("user tags get their own group, apart from the owner's tags, and the filter and the search find by them", () => {
+  const rows = rowsOf(
+    object("hue/a", { tags: { room: ["kitchen"] }, userTags: { zone: ["upstairs"] } }),
+    object("hue/b", { userTags: { zone: ["upstairs"] } }),
+    object("hue/c", { userTags: { zone: ["cellar"] } }),
+  );
+  expect(valuesOf(rows, none, "User zone")).toEqual([
+    ["cellar", 1],
+    ["upstairs", 2],
+  ]);
+  expect(valuesOf(rows, none, "room")).toEqual([["kitchen", 1]]);
+  expect(namesOf(filterRows(rows, { selection: { "user:zone": ["upstairs"] }, search: "" }))).toEqual(["hue/a", "hue/b"]);
+  expect(filterRows(rows, { selection: {}, search: "cellar" }).map(({ id }) => id)).toEqual(["hue/c"]);
+});

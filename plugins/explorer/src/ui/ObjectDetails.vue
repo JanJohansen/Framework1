@@ -12,6 +12,7 @@ import PortList from "./PortList.vue";
 import UsedBy from "./UsedBy.vue";
 import { errorsOf, latestEventCount, portsOf, sendingOf, type FollowedPort } from "./object-details.ts";
 import { configRowsOf } from "./configuration.ts";
+import { userTagAfterAdding, userTagAfterRemoving } from "./user-tags.ts";
 import ConfigurationEditor from "./ConfigurationEditor.vue";
 import { linksFrom, linksTo, shownLinkCount, type LinkGroup } from "./links.ts";
 import type { ObjectRow } from "./objects.ts";
@@ -43,6 +44,32 @@ const canChange = computed(() => me.data?.outputs?.administrator?.value === true
 /** The configuration fields that the types and the object describe, as rows for the editor. */
 const configRows = computed(() => configRowsOf(described.value?.config ?? {}, live.value?.config));
 const saveFailure = ref("");
+/** The user tags of the object, which are kept apart from the owner's tags and are changed only by an administrator. */
+const userTags = computed(() => Object.entries(live.value?.userTags ?? {}));
+const newUserTag = reactive({ name: "", value: "" });
+const userTagFailure = ref("");
+
+/** Sends the user tags that changed, as one patch. `null` removes a tag. */
+async function changeUserTags(changed: Record<string, string[] | null>) {
+  userTagFailure.value = "";
+  try {
+    await f1.patch(id, { userTags: changed });
+  } catch (error) {
+    userTagFailure.value = error instanceof Error ? error.message : String(error);
+  }
+}
+
+async function addUserTag() {
+  const list = userTagAfterAdding(live.value?.userTags ?? {}, newUserTag.name, newUserTag.value);
+  if (list === undefined) return;
+  await changeUserTags({ [newUserTag.name.trim()]: list });
+  newUserTag.value = "";
+}
+
+async function removeUserTag(name: string, value: string) {
+  const list = userTagAfterRemoving(live.value?.userTags ?? {}, name, value);
+  if (list !== undefined) await changeUserTags({ [name]: list });
+}
 
 /** Saves the changed values as one change of the configuration. A refusal is shown next to the editor. */
 async function saveConfiguration(changes: Record<string, unknown>) {
@@ -145,6 +172,26 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
       <section v-if="configRows.length > 0" aria-label="Configuration" class="configuration">
         <h3>Configuration</h3>
         <ConfigurationEditor :rows="configRows" :can-change="canChange" :failure="saveFailure" @save="saveConfiguration" />
+      </section>
+      <section v-if="canChange || userTags.length > 0" aria-label="User tags" class="user-tags">
+        <h3>User tags</h3>
+        <dl v-if="userTags.length > 0">
+          <template v-for="[name, values] in userTags" :key="name">
+            <dt>{{ name }}</dt>
+            <dd>
+              <span v-for="value in values" :key="value" class="user-tag">
+                {{ value }}
+                <button v-if="canChange" type="button" class="quiet" :aria-label="`Remove ${name} ${value}`" @click="removeUserTag(name, value)">remove</button>
+              </span>
+            </dd>
+          </template>
+        </dl>
+        <form v-if="canChange" class="add-user-tag" @submit.prevent="addUserTag">
+          <input v-model="newUserTag.name" aria-label="Tag name" placeholder="name, such as zone" />
+          <input v-model="newUserTag.value" aria-label="Tag value" placeholder="value, such as upstairs" />
+          <button type="submit">Add user tag</button>
+        </form>
+        <p v-if="userTagFailure" class="problem" role="alert">{{ userTagFailure }}</p>
       </section>
       <PortList title="Outputs" :ports="ports.outputs" :dimmed="!live.online" :followed="followed" @follow="follow" @stop="stop" />
       <PortList title="Inputs" :ports="ports.inputs" :dimmed="!live.online" :followed="followed" @follow="follow" @stop="stop" />

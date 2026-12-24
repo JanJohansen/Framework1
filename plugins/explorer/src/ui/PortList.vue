@@ -24,12 +24,14 @@ const now = useNow();
 function readingOf(port: PortLine): { text: string | undefined; time: number | undefined } {
   if (!port.isFollowable) return { text: port.value, time: port.time };
   const state = followed.get(port.name)?.state;
-  return { text: state?.value === undefined ? undefined : textOf(state.value), time: state?.ts };
+  return { text: state?.value === undefined ? undefined : textFor(port, state.value), time: state?.ts };
 }
 
+/** A choice has a name, and any other value is written as it is. */
+const textFor = (port: PortLine, value: unknown) => port.choices?.get(value) ?? textOf(value);
 const eventsOf = (port: PortLine) => followed.get(port.name)?.events ?? [];
 /** An event without data only says that it happened. */
-const textOfEvent = (data: unknown) => (data === undefined ? "happened" : textOf(data));
+const textOfEvent = (port: PortLine, data: unknown) => (data === undefined ? "happened" : textFor(port, data));
 </script>
 
 <template>
@@ -41,7 +43,7 @@ const textOfEvent = (data: unknown) => (data === undefined ? "happened" : textOf
         <small v-if="!port.isPresent">not there right now</small>
         <template v-else-if="port.isEvent">
           <template v-if="eventsOf(port)[0]">
-            <span class="reading">{{ textOfEvent(eventsOf(port)[0]!.data) }}</span>
+            <span class="reading">{{ textOfEvent(port, eventsOf(port)[0]!.data) }}</span>
             <small :title="exactly(eventsOf(port)[0]!.ts)">{{ since(eventsOf(port)[0]!.ts, now) }}</small>
           </template>
           <small v-else>nothing since you opened it</small>
@@ -61,7 +63,7 @@ const textOfEvent = (data: unknown) => (data === undefined ? "happened" : textOf
             <summary>{{ eventsOf(port).length - 1 }} before it</summary>
             <ol>
               <li v-for="(event, index) in eventsOf(port).slice(1)" :key="index">
-                <span class="data">{{ textOfEvent(event.data) }}</span>
+                <span class="data">{{ textOfEvent(port, event.data) }}</span>
                 <small :title="exactly(event.ts)">{{ since(event.ts, now) }}</small>
               </li>
             </ol>

@@ -55,7 +55,7 @@ function boundsOf({ min, max, step = 1 }: ConfigRow): { min: number; max: number
   <ColorControl v-else-if="row.control === 'color'" :id="id" :label="label ?? row.label" :model-value="modelValue" :disabled="disabled" @update:model-value="(value) => emit('update:modelValue', value)" />
   <select v-else-if="row.control === 'choice'" :id="id" :disabled="disabled" :aria-label="label ?? row.label" :value="row.choices.findIndex((choice) => choice === modelValue)" @change="emit('update:modelValue', row.choices[Number(targetOf($event as Event).value)])">
     <option value="-1" disabled>choose</option>
-    <option v-for="(choice, index) in row.choices" :key="index" :value="index">{{ String(choice) }}</option>
+    <option v-for="(name, index) in row.choiceNames" :key="index" :value="index">{{ name }}</option>
   </select>
   <input v-else-if="row.secret" :id="id" :disabled="disabled" :aria-label="label ?? row.label" type="password" autocomplete="new-password" :placeholder="row.isSet ? 'set, type to change' : 'not set'" @input="emit('update:modelValue', targetOf($event as Event).value)" />
   <input v-else :id="id" :disabled="disabled" :aria-label="label ?? row.label" type="text" :value="String(modelValue ?? '')" @input="emit('update:modelValue', targetOf($event as Event).value)" />

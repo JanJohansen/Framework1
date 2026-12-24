@@ -1,4 +1,5 @@
 import type { Changes, Client, OwnedObject, TypeDefinition } from "@f1/sdk";
+import { asHeldDown, besideButtons, isHeldDown } from "./buttons.ts";
 import { isDescribed, isPrimary, mainEntityOf, typesOfDevice, withSharedNames } from "./device-types.ts";
 import { noContact, type PortsOfEntity } from "./entity-ports.ts";
 import { compareImportance } from "./importance.ts";
@@ -22,7 +23,7 @@ export interface Devices {
   setTrouble(trouble: string | undefined): void;
 }
 
-type DeviceObject = OwnedObject<TypeDefinition[], {}>;
+type DeviceObject = OwnedObject;
 
 /** An output of the device. A port has the time of its value, and the device's own outputs have none. */
 interface Output {
@@ -56,6 +57,8 @@ interface EntityOnDevice {
   isPrimary: boolean;
   /** Whether it is the one entity that the device is for, so that its ports have the names of the shared types. */
   isMain: boolean;
+  /** Whether it only says that a button is held down, which Home Assistant has as a position. */
+  isHeldDown: boolean;
   /** What its most important port is, where more is known than its state tells. */
   texts: Partial<Record<PartOfDefinition, string>>;
 }
@@ -92,7 +95,7 @@ export function createDevices(f1: Client): Devices {
       device.object = announce(deviceId, next);
     } else {
       const changes = changesBetween(previous, next);
-      if (Object.keys(changes).length > 0) device.object.patch(changes as Changes<TypeDefinition[], {}>);
+      if (Object.keys(changes).length > 0) device.object.patch(changes);
     }
     device.sent = next;
   }
@@ -118,11 +121,24 @@ export function createDevices(f1: Client): Devices {
     if (sendNow) sync(target);
   }
 
+  /** Sends what has happened since the last time. What is the first that is known of an entity happened before, so it is not sent. */
+  function sendEvents(entityId: string, before: PortsOfEntity["events"], now: PortsOfEntity["events"]) {
+    const device = devices.get(placedOn.get(entityId) ?? "");
+    for (const [port, { data, ts }] of Object.entries(now)) {
+      if (before[port] && ts > before[port].ts) device?.object?.emitAt(ts, port, data);
+    }
+  }
+
   return {
     show(registry) {
       const enabled = [...registry.devices.values()].filter(({ disabled_by }) => !disabled_by);
       const ids = new Set(enabled.map(({ id }) => id));
-      const entities = [...registry.entities.values()].filter(({ device_id }) => ids.has(device_id ?? "")).sort(compareImportance);
+      const onDevices = Map.groupBy([...registry.entities.values()].filter(({ device_id }) => ids.has(device_id ?? "")), ({ device_id }) => device_id!);
+      const heldDown = new Set([...onDevices.values()].flatMap((all) => all.filter((entity) => isHeldDown(entity, all)).map(({ entity_id }) => entity_id)));
+      const entities = [...onDevices.values()]
+        .flat()
+        .map((entity) => (heldDown.has(entity.entity_id) ? besideButtons(entity) : entity))
+        .sort(compareImportance);
       const entitiesByDevice = Map.groupBy(entities, ({ device_id }) => device_id!);
       const main = new Set([...entitiesByDevice].map(([deviceId, itsEntities]) => mainEntityOf(itsEntities, registry.devices.get(deviceId)!)));
       registered = new Map(
@@ -131,7 +147,7 @@ export function createDevices(f1: Client): Devices {
           const isMain = main.has(entity.entity_id);
           // The ports of the main entity have names that say what they are, and not which entity they belong to.
           const ownName = isMain ? undefined : ownNameOf(entity, registry.devices.get(deviceId)!);
-          return [entity.entity_id, { deviceId, place, ownName, isPrimary: isPrimary(entity), isMain, texts: textsOf(entity) }];
+          return [entity.entity_id, { deviceId, place, ownName, isPrimary: isPrimary(entity), isMain, isHeldDown: heldDown.has(entity.entity_id), texts: textsOf(entity) }];
         }),
       );
 
@@ -160,9 +176,11 @@ export function createDevices(f1: Client): Devices {
     },
 
     setPorts(entityId, ports) {
+      const before = latest.get(entityId)?.events ?? {};
       if (ports) latest.set(entityId, ports);
       else latest.delete(entityId);
       place(entityId);
+      sendEvents(entityId, before, ports?.events ?? {});
     },
 
     setTrouble(next) {
@@ -203,7 +221,7 @@ function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: st
   const placeOf = (entityId: string) => registered.get(entityId)?.place ?? registered.size;
   const inOrder = [...ports]
     .sort(([first], [second]) => placeOf(first) - placeOf(second))
-    .map(([entityId, entityPorts]) => ({ entityId, entity: registered.get(entityId), entityPorts: registered.get(entityId)?.isMain ? withSharedNames(entityPorts) : entityPorts }));
+    .map(([entityId, entityPorts]) => ({ entityId, entity: registered.get(entityId), entityPorts: asShown(entityPorts, registered.get(entityId)) }));
   const types = typesOfDevice(inOrder.map(({ entity, entityPorts }) => ({ ports: entityPorts, isPrimary: entity?.isPrimary ?? false, isMain: entity?.isMain ?? false })));
   const names = namesOfPorts(inOrder.map(({ entityId, entity, entityPorts }) => ({ entityId, ownName: entity?.ownName, ports: entityPorts })));
   for (const { entity, entityPorts } of inOrder) {
@@ -232,6 +250,12 @@ function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: st
   }
   outputs.error = { value: trouble === undefined ? problemsOf(inOrder.map(({ entityPorts }) => entityPorts), names) : [trouble] };
   return { types, name, description, tags, definition, inputs, onInput, calls, onCall, outputs };
+}
+
+/** The ports of an entity as its device shows them, which depends on what else the device has. */
+function asShown(ports: PortsOfEntity, entity: EntityOnDevice | undefined): PortsOfEntity {
+  if (entity?.isMain) return withSharedNames(ports);
+  return entity?.isHeldDown ? asHeldDown(ports) : ports;
 }
 
 /** What is wrong with the entities of a device, each with the name of its most important port. When Home Assistant has contact with none of them, that is said once. */

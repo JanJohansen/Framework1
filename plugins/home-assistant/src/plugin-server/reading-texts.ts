@@ -72,7 +72,6 @@ const readingsByDomain: Record<string, string> = {
   climate: "What it is set to do, such as heat or cool",
   cover: "Whether it is open or closed, or on its way",
   device_tracker: "Where the device is, such as at home",
-  event: "When it last happened",
   image: "When the picture was last changed",
   lock: "Whether it is locked or unlocked",
   media_player: "What the player is doing",

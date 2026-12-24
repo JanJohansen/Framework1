@@ -100,4 +100,4 @@ The owner answered these at once, so that the assistant could build tickets 08 t
 | 10 [An exact search](tickets/10-an-exact-search.md) | Done |
 | 11 [Only what people look for](tickets/11-only-what-people-look-for.md) | Done |
 | 12 [Types that say what a device is](tickets/12-types-that-say-what-a-device-is.md) | Done |
-| 13 [Buttons are events](tickets/13-buttons-are-events.md) | Not started |
+| 13 [Buttons are events](tickets/13-buttons-are-events.md) | Done |

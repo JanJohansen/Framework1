@@ -1,6 +1,6 @@
 import type { TypeDefinition, ValueTypeReference } from "@f1/sdk";
 import { typesOfEntity } from "./device-types.ts";
-import { partsOfEntity, type CallService } from "./entity-parts.ts";
+import { partsOfEntity, type CallService, type LastEvent } from "./entity-parts.ts";
 import type { EntityState } from "./entity-states.ts";
 
 /** What Home Assistant says about the object's ports when it has no contact with the entity. */
@@ -13,9 +13,9 @@ export interface KnownAboutEntity {
   trouble?: string;
 }
 
-/** A port as the device describes it: a state, with its value type, and a name and a description for the user. */
+/** A port as the device describes it: a state or an event, with its value type, and a name and a description for the user. */
 export interface PortDefinition {
-  portType: "state";
+  portType: "state" | "event";
   valueType: ValueTypeReference;
   /** What it is called by itself, such as "Brightness". The device puts the name of the entity to it. */
   name: string;
@@ -51,6 +51,8 @@ export interface PortsOfEntity {
   onCall: Record<string, () => unknown>;
   /** The value of each output and when Home Assistant saw it. No value means that it is not known. */
   outputs: Record<string, { value?: unknown; ts: number }>;
+  /** The latest of each event. An event that has a later time than the one before it has just happened, or happened while there was no contact. */
+  events: Record<string, LastEvent>;
   /** What is wrong with the entity, if anything. */
   problem?: string;
   /** Whether Home Assistant can reach the entity now. A device is available when one of its entities is. */
@@ -93,6 +95,7 @@ export function portName(entityId: string, part?: string): string {
 /** The part of the ports that comes from the state, before anything is kept from earlier. */
 interface Description extends Pick<PortsOfEntity, "mainPort" | "types" | "sharedNames" | "definition" | "onInput" | "onCall"> {
   values: Record<string, unknown>;
+  events: PortsOfEntity["events"];
   problem?: string;
 }
 
@@ -118,6 +121,8 @@ function show(entityId: string, { state, trouble }: KnownAboutEntity, callServic
     calls: usable(onCall),
     onInput,
     onCall,
+    // Without contact, the latest that is known is kept, so that it is not taken for a new one when the contact returns.
+    events: described ? { ...previous?.events, ...described.events } : previous!.events,
     outputs: described ? latestOutputs(described, state, previous?.outputs) : previous!.outputs,
     ...(problem !== undefined && hasPorts && { problem }),
     reachable: canBeUsed,
@@ -129,15 +134,16 @@ function describe(entityId: string, state: EntityState, callService: CallService
   const { parts, problem } = partsOfEntity(entityId, state, callService);
   const described: Description = {
     mainPort: portName(entityId, parts[0]?.part),
-    types: typesOfEntity(entityId, parts),
+    types: typesOfEntity(entityId, state, parts),
     sharedNames: Object.fromEntries(parts.flatMap(({ part }) => (part === undefined ? [] : [[portName(entityId, part), part]]))),
     definition: { inputs: {}, outputs: {}, calls: {} },
     onInput: {},
     onCall: {},
     values: {},
+    events: {},
     problem,
   };
-  for (const { part, name, input, output, call } of parts) {
+  for (const { part, name, input, output, call, event } of parts) {
     const port = portName(entityId, part);
     if (input) {
       described.definition.inputs[port] = { portType: "state", valueType: input.valueType, name, description: input.description };
@@ -146,6 +152,10 @@ function describe(entityId: string, state: EntityState, callService: CallService
     if (output) {
       described.definition.outputs[port] = { portType: "state", valueType: output.valueType, name, description: output.description };
       described.values[port] = output.value;
+    }
+    if (event) {
+      described.definition.outputs[port] = { portType: "event", valueType: event.valueType, name, description: event.description };
+      if (event.last) described.events[port] = event.last;
     }
     if (call) {
       described.definition.calls[port] = { name, description: call.description };

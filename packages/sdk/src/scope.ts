@@ -65,6 +65,8 @@ export interface OwnedObject<Types extends readonly TypeReference[] = readonly s
   patch(changes: Changes<Types, Own>): void;
   /** Sends an event, if anybody subscribes to it. */
   emit<Name extends EventName<Types, Own>>(output: Name, ...data: EventData<Types, Own, Name>): void;
+  /** The same for something that is told about later. `ts` is when it happened, in milliseconds since 1970 in UTC. */
+  emitAt<Name extends EventName<Types, Own>>(ts: number, output: Name, ...data: EventData<Types, Own, Name>): void;
   remove(): void;
 }
 

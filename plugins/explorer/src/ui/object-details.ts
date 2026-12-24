@@ -17,6 +17,8 @@ export interface PortLine {
   /** What the object says it is, as text. Only for an output or an input, and only when there is a value. */
   readonly value?: string;
   readonly unit?: string;
+  /** Only for a choice: what its values are called, for those that have a name. `value` is that name already, and events need it. */
+  readonly choices?: ReadonlyMap<unknown, string>;
   /** Only for a colour: how the page writes it, so that the colour itself can be shown beside its value. */
   readonly color?: string;
   /** Milliseconds since 1970 in UTC, when the value was measured or set. */
@@ -124,6 +126,13 @@ export function textOf(value: unknown): string {
   return JSON.stringify(value);
 }
 
+/** What the values of a choice are called, such as "Pressed twice" for `multi_press_2`, for those that have a name. */
+export function choiceNamesOf(valueType: unknown): ReadonlyMap<unknown, string> {
+  const { choices } = (typeof valueType === "object" && valueType !== null ? valueType : {}) as { choices?: unknown };
+  if (!Array.isArray(choices)) return new Map();
+  return new Map(choices.flatMap(({ value, name }: { value: unknown; name?: unknown }) => (typeof name === "string" ? [[value, name]] : [])));
+}
+
 /**
  * The name that the page makes for a port whose description has none: the last part of its ID, in words, such as
  * "Brightness" for `light-reading_lamp-brightness`.
@@ -174,14 +183,16 @@ function linesOf(type: PortType, described: Record<string, DescribedPort> | unde
     const state = present[name];
     const isEvent = type === "output" && definition?.portType === "event";
     const color = definition?.valueType === "rgb-color@1" ? colorText(state?.value) : undefined;
+    const choices = choiceNamesOf(definition?.valueType);
     return {
       name,
       label: definition?.name ?? labelOf(name),
       type,
       description: definition?.description,
       isPresent: state !== undefined || isEvent,
-      value: color ?? (state?.value === undefined ? undefined : textOf(state.value)),
+      value: color ?? choices.get(state?.value) ?? (state?.value === undefined ? undefined : textOf(state.value)),
       ...(color && { color }),
+      ...(choices.size > 0 && { choices }),
       unit: unitOf(definition?.valueType),
       time: state?.ts,
       isEvent,

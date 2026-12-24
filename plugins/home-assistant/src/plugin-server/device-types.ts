@@ -18,7 +18,9 @@ import {
   weather,
   type TypeDefinition,
 } from "@f1/sdk";
+import { isButton } from "./buttons.ts";
 import type { EntityPart } from "./entity-parts.ts";
+import type { EntityState } from "./entity-states.ts";
 import type { PortsOfEntity } from "./entity-ports.ts";
 import { integrationNameOf } from "./port-names.ts";
 import { domainOf, type DeviceEntry, type EntityEntry } from "./registry.ts";
@@ -29,7 +31,6 @@ const typesByDomain: Record<string, TypeDefinition> = {
   camera,
   climate,
   cover,
-  event: pushButton,
   fan,
   lock,
   media_player: mediaPlayer,
@@ -40,8 +41,9 @@ const typesByDomain: Record<string, TypeDefinition> = {
 };
 
 /** The shared types that fit an entity, what it is first. Those of a lamp also depend on what the lamp can do. */
-export function typesOfEntity(entityId: string, parts: readonly EntityPart[]): TypeDefinition[] {
+export function typesOfEntity(entityId: string, state: EntityState, parts: readonly EntityPart[]): TypeDefinition[] {
   const domain = domainOf(entityId);
+  if (domain === "event") return isButton(state) ? [pushButton] : [];
   if (domain === "switch") return [switchable];
   if (domain !== "light") return typesByDomain[domain] ? [typesByDomain[domain]] : [];
   const has = (name: string) => parts.some(({ part }) => part === name);

@@ -16,6 +16,7 @@ const domains = [
   "siren",
   "remote",
   "vacuum",
+  "event",
   "binary_sensor",
   "sensor",
 ];

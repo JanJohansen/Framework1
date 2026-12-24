@@ -279,3 +279,18 @@ test("a connection that takes over the objects of a client is asked instead of t
   expect(await first.next()).toEqual({ op: "close", reason: "replaced" });
   await first.closed;
 });
+
+test("an event that is told about later has the time when it happened, and never a time in the future", async () => {
+  const button = plugin.announce("button-1", { type: ["button@1"] });
+  await settle(plugin);
+  const events: OutputEvent[] = [];
+  const subscription = browser.subscribe(pressed);
+  subscription.onEvent((event) => events.push(event));
+  await subscription.ready;
+
+  button.emitAt(1700000000000, "pressed", "long");
+  button.emitAt(Date.now() + 60_000, "pressed");
+  await settle(plugin, browser);
+  expect(events[0]).toEqual({ data: "long", ts: 1700000000000, from: "hue" });
+  expect(events[1]!.ts).toBeLessThanOrEqual(Date.now());
+});

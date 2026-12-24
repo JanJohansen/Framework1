@@ -61,7 +61,8 @@ export function ownNameOf(entity: EntityEntry, device: DeviceEntry): string | un
 
 /** The same, but only what the integration calls it. It does not change when the user renames something. */
 export function integrationNameOf({ original_name: originalName }: EntityEntry, device: DeviceEntry): string | undefined {
-  return withoutDevice(originalName ?? "", device);
+  // Matter numbers its buttons as "Button (1)".
+  return withoutDevice(originalName ?? "", device)?.replace(/ \((\d+)\)$/, " $1");
 }
 
 function withoutDevice(name: string, device: DeviceEntry): string | undefined {

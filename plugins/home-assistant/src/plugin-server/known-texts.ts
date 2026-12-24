@@ -182,6 +182,7 @@ const knownTexts: Record<string, KnownText> = {
   "switch.smlight.auto_zigbee_update": { text: "Installs new Zigbee firmware by itself when it is released" },
 
   // Home Assistant, its backups and the sun
+  "event.backup.automatic_backup_event": { text: "Sent when Home Assistant begins an automatic backup, and when it succeeds or fails" },
   "sensor.backup.backup_manager_state": { text: "What Home Assistant is doing with backups now" },
   "sensor.backup.next_scheduled_automatic_backup": { text: "When Home Assistant makes its next backup" },
   "sensor.backup.last_successful_automatic_backup": { text: "When Home Assistant last made a backup that succeeded" },

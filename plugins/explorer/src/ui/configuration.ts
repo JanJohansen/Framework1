@@ -4,7 +4,7 @@
  * is shown at once. The rest is left to the owner, which decides whether a value is right. These are plain functions, tested without the page.
  */
 import { problemWithValue, type ConfigDefinition } from "@f1/sdk";
-import { labelOf } from "./object-details.ts";
+import { choiceNamesOf, labelOf } from "./object-details.ts";
 
 /** What a user types or clicks for a field: a box for yes or no, a number, a list of choices, a colour, or a text. */
 export type ConfigControl = "checkbox" | "number" | "choice" | "color" | "text";
@@ -25,6 +25,8 @@ export interface ConfigRow {
   readonly step?: number;
   /** The values that a choice accepts, in the order the type gives them. */
   readonly choices: unknown[];
+  /** What each of them is called, in the same order. */
+  readonly choiceNames: string[];
   readonly defaultValue?: unknown;
   /** A secret text is never shown; only whether it is set. */
   readonly secret: boolean;
@@ -48,6 +50,7 @@ export function configRowsOf(fields: Readonly<Record<string, ConfigDefinition>>,
 export function rowOf(name: string, field: ConfigDefinition & { readonly name?: string }, given: unknown): ConfigRow {
   const options = typeof field.valueType === "string" ? {} : (field.valueType as Record<string, unknown>);
   const choices = Array.isArray(options.choices) ? options.choices.map((choice: { value: unknown }) => choice.value) : [];
+  const names = choiceNamesOf(field.valueType);
   const secret = field.secret === true;
   const isSet = given !== undefined;
   return {
@@ -61,6 +64,7 @@ export function rowOf(name: string, field: ConfigDefinition & { readonly name?: 
     max: typeof options.max === "number" || typeof options.max === "string" ? options.max : undefined,
     step: typeof options.step === "number" ? options.step : undefined,
     choices,
+    choiceNames: choices.map((choice: unknown) => names.get(choice) ?? String(choice)),
     defaultValue: field.default,
     secret,
     isSet,

@@ -68,6 +68,7 @@ Each entity of a device that has a state gives its ports. Those of the main enti
 | Another entity that is on or off, such as a fan | An output `on` | `fan-ceiling-on` |
 | A number or a choice (`number` and `select`) | An input and an output | `number-coffee_strength` |
 | A button | A call without arguments, and no output | `button-reading_lamp_identify` |
+| A button on the wall, or anything else that happens (`event`) | An output that is an event | `event-remote_button_1` |
 | Any other entity | One output | `sensor-outside`, `binary_sensor-door` |
 
 - **An entity with several values has one port for each,** named with the value after the entity, such as `light-reading_lamp-brightness`.
@@ -80,6 +81,13 @@ Each entity of a device that has a state gives its ports. Those of the main enti
 - **The ports come in order of importance,** and the Explorer shows them in that order. First what the device is for, with lights and switches before sensors, then its settings (`config`), then what is for finding faults (`diagnostic`), and `available` last. A light has `on` first, then brightness, colour temperature and colour.
 - **The output `available`** of a device is `false` when Home Assistant cannot reach it, which is when every one of its entities is unavailable or the connection is down. A device without entities has no `available` output.
 - **Settings and diagnostics are ports like the others.** They have no group of their own, and only come later in the order.
+
+### Buttons and other events
+
+- **An event entity is an event output,** and its data is what happened, as one of the choices that Home Assistant gives: `multi_press_2`, which is shown as "Pressed twice".
+- **It has the time when it happened.** Home Assistant keeps the latest event of each entity as its state. What it says when the plugin starts happened before, and is not sent. A press while there was no contact is sent when the contact returns, with its own time, so that it can be recorded without starting anything.
+- **Whether a button is held down right now** is an output beside it, "Button 1 is held down", when Home Assistant knows. Matter has it as "Current switch position", which is 0 or 1, and Home Assistant keeps it among what is for finding faults. For older remotes, it is disabled in Home Assistant, and F1 can only see it when it is enabled there.
+- **The choices of all entities have a name** that can be read, since many integrations give them as words in code: "Max plus" for `max_plus`.
 
 ### Entities without a device
 

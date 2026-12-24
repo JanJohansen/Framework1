@@ -30,13 +30,12 @@ const rows: [string, string, Record<string, unknown>, unknown, unknown][] = [
   ["sensor.outside", "21.5", { unit_of_measurement: "°C", device_class: "temperature" }, { type: "number@1", unit: "°C" }, 21.5],
   ["sensor.index", "3", { device_class: "aqi" }, "number@1", 3],
   ["sensor.count", "12", { state_class: "total" }, "number@1", 12],
-  ["select.mode", "eco", { options: ["eco", "fast"] }, { type: "enum@1", choices: [{ value: "eco" }, { value: "fast" }] }, "eco"],
-  ["input_select.scene", "a", { options: ["a"] }, { type: "enum@1", choices: [{ value: "a" }] }, "a"],
-  ["sensor.washer", "idle", { device_class: "enum", options: ["idle", "busy"] }, { type: "enum@1", choices: [{ value: "idle" }, { value: "busy" }] }, "idle"],
+  ["select.mode", "eco", { options: ["eco", "fast"] }, { type: "enum@1", choices: [{ value: "eco", name: "Eco" }, { value: "fast", name: "Fast" }] }, "eco"],
+  ["input_select.scene", "a", { options: ["a"] }, { type: "enum@1", choices: [{ value: "a", name: "A" }] }, "a"],
+  ["sensor.washer", "idle", { device_class: "enum", options: ["idle", "busy"] }, { type: "enum@1", choices: [{ value: "idle", name: "Idle" }, { value: "busy", name: "Busy" }] }, "idle"],
   ["sensor.no_choices", "idle", { device_class: "enum" }, "string@1", "idle"],
   ["input_button.bell", moment, {}, "date-time@1", momentAsNumber],
   ["scene.evening", moment, {}, "date-time@1", momentAsNumber],
-  ["event.doorbell", moment, { event_type: "pressed" }, "date-time@1", momentAsNumber],
   ["datetime.alarm", moment, {}, "date-time@1", momentAsNumber],
   ["sensor.next_alarm", moment, { device_class: "timestamp" }, "date-time@1", momentAsNumber],
   ["sensor.started", moment, { device_class: "uptime" }, "date-time@1", momentAsNumber],
@@ -153,7 +152,7 @@ test("the port follows when its unit or its choices change", async () => {
 
   const select = await running.followPorts("select.mode");
   running.home.change("select.mode", { attributes: { options: ["eco"] }, updated: changed + 10 });
-  await select.until((object) => JSON.stringify(object?.definition).includes('[{"value":"eco"}]'));
+  await select.until((object) => JSON.stringify(object?.definition).includes('[{"value":"eco","name":"Eco"}]'));
   expect(select.data?.outputs[portName("select.mode")]).toEqual({ value: "eco", ts: changed * 1000 });
 });
 

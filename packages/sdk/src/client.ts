@@ -136,6 +136,11 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
     );
   }
 
+  /** Sends an event if anybody needs it. Without a time, F1 gives it the time when it arrives. */
+  function sendEvent(id: string, output: string, data: unknown, ts?: number) {
+    if (owned.isNeeded(id, output)) connection.send({ op: "emit", address: addressOfOutput(id, output), data, ...(ts !== undefined && { ts }) });
+  }
+
   return createScope(
     {
       name,
@@ -149,9 +154,8 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
             const data = owned.patch(id, withTypeNames(changes), changes);
             if (data !== undefined) connection.send({ op: "patch", address: id, data });
           },
-          emit(output: string, data?: unknown) {
-            if (owned.isNeeded(id, output)) connection.send({ op: "emit", address: addressOfOutput(id, output), data });
-          },
+          emit: (output: string, data?: unknown) => sendEvent(id, output, data),
+          emitAt: (ts: number, output: string, data?: unknown) => sendEvent(id, output, data, ts),
           remove() {
             owned.remove(id);
             sendRemoval(id);

@@ -1,5 +1,6 @@
 import type { ValueTypeReference } from "@f1/sdk";
 import type { EntityState } from "./entity-states.ts";
+import { inWords } from "./port-names.ts";
 
 /** How the text that Home Assistant sends as a state is turned into a value. */
 interface StateReader {
@@ -21,7 +22,7 @@ const onOffDomains = ["binary_sensor", "schedule", "calendar", "update"];
 const numberDomains = ["number", "input_number", "counter"];
 const choiceDomains = ["select", "input_select"];
 /** Their state is when they were last used or updated, except for `datetime`, which is a moment itself. */
-const momentDomains = ["button", "input_button", "scene", "event", "datetime", "image", "notify", "tts", "stt", "conversation", "ai_task"];
+const momentDomains = ["button", "input_button", "scene", "datetime", "image", "notify", "tts", "stt", "conversation", "ai_task"];
 
 const text: StateReader = { valueType: "string@1", read: (state) => state, expected: "a text" };
 export const onOff: StateReader = {
@@ -29,7 +30,7 @@ export const onOff: StateReader = {
   read: (state) => (state === "on" ? true : state === "off" ? false : undefined),
   expected: "on or off",
 };
-const moment: StateReader = { valueType: "date-time@1", read: readMoment, expected: "a date and time" };
+export const moment: StateReader = { valueType: "date-time@1", read: readMoment, expected: "a date and time" };
 const date: StateReader = { valueType: "date@1", read: (state) => (isDate(state) ? state : undefined), expected: "a date" };
 const time: StateReader = {
   valueType: "time@1",
@@ -82,10 +83,15 @@ function numberWith(unit: unknown): StateReader {
 function choiceOf(options: unknown): StateReader {
   if (!Array.isArray(options) || options.length === 0) return text;
   return {
-    valueType: { type: "enum@1", choices: options.map((option) => ({ value: String(option) })) },
+    valueType: { type: "enum@1", choices: options.map((option) => choiceFor(String(option))) },
     read: (state) => (options.includes(state) ? state : undefined),
     expected: "one of the choices",
   };
+}
+
+/** Many integrations give their choices as words in code, such as `max_plus`. They get a name that can be read. */
+function choiceFor(value: string): { value: string; name?: string } {
+  return /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/.test(value) ? { value, name: inWords(value) } : { value };
 }
 
 /** Only with a time zone, since the text could otherwise mean different moments. */

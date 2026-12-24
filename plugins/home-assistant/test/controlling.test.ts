@@ -77,7 +77,7 @@ test("entities with the same name are told apart", async () => {
       ]),
     ),
   });
-  expect(namesOf((await running.describePorts("light.b")).outputs)).toEqual(["On", "Switch", "Battery low", "Battery", "Button", "Button 2", "Available"]);
+  expect(namesOf((await running.describePorts("light.b")).outputs)).toEqual(["On", "Switch", "Button", "Button 2", "Battery low", "Battery", "Available"]);
 });
 
 test("what can be set on a lamp, a switch and in the settings is sent to that entity alone", async () => {

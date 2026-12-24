@@ -52,7 +52,14 @@ const saveFailure = ref("");
 const userTags = computed(() => live.value?.userTags ?? {});
 /** The inputs that anybody can set, and the calls that anybody can run. Debug ports are read only, so they are left out. */
 const inputControls = computed(() =>
-  presentFirst(inputControlsOf(Object.fromEntries(Object.entries(described.value?.inputs ?? {}).filter(([name]) => !isDebugName(name))), live.value?.inputs ?? {}, live.value?.outputs)),
+  presentFirst(
+    inputControlsOf(
+      // In the order of the rows, which is that of the outputs.
+      Object.fromEntries(ports.value.inputs.flatMap(({ name }) => (described.value?.inputs[name] ? [[name, described.value.inputs[name]]] : []))),
+      live.value?.inputs ?? {},
+      live.value?.outputs,
+    ),
+  ),
 );
 const callPanels = computed(() =>
   presentFirst(

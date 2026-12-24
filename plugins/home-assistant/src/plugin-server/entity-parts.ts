@@ -1,11 +1,12 @@
 import type { ValueTypeReference } from "@f1/sdk";
 import type { EntityState } from "./entity-states.ts";
 import type { HomeAssistantConnection } from "./home-assistant-connection.ts";
+import { isButton, valueTypeOfEvent } from "./buttons.ts";
 import { partsOfLight } from "./light.ts";
 import { inWords, lowBattery } from "./port-names.ts";
 import { notExplained, textOfReading } from "./reading-texts.ts";
 import { domainOf } from "./registry.ts";
-import { isSwitchable, onOff, readerFor, readState } from "./state-values.ts";
+import { isSwitchable, moment, onOff, readerFor, readState } from "./state-values.ts";
 
 /** Asks Home Assistant to do something with one entity. */
 export type CallService = HomeAssistantConnection["callService"];
@@ -22,6 +23,15 @@ export interface EntityPart {
   output?: { valueType: ValueTypeReference; description: string; value: unknown };
   input?: { valueType: ValueTypeReference; description: string; set(value: never): unknown };
   call?: { description: string; run(): unknown };
+  /** Something that happens, and is not kept. `last` is the latest of them, or `undefined` when Home Assistant does not say, such as without contact. */
+  event?: { valueType: ValueTypeReference; description: string; last: LastEvent | undefined };
+}
+
+/** The latest event of an entity. Its time is 0 when it has never happened. */
+export interface LastEvent {
+  data?: unknown;
+  /** Milliseconds since 1970. */
+  ts: number;
 }
 
 /** The parts of an entity, and what is wrong with its state if it does not make sense. */
@@ -33,6 +43,7 @@ export interface PartsOfEntity {
 export function partsOfEntity(entityId: string, state: EntityState, callService: CallService): PartsOfEntity {
   const domain = domainOf(entityId);
   if (domain === "button") return { parts: partsOfButton(entityId, state, callService) };
+  if (domain === "event") return partsOfEvent(state);
   if (isSwitchable(domain)) return switchableParts(entityId, state, callService);
 
   const reader = readerFor(domain, state);
@@ -45,6 +56,15 @@ export function partsOfEntity(entityId: string, state: EntityState, callService:
     ...(set && reader.valueType !== "string@1" && { input: { valueType: withLimits(reader.valueType, state), description: `Changes this setting. ${notExplained}`, set } }),
   };
   return { parts: [part], problem };
+}
+
+/** An event entity, such as a button on the wall. Its state is when it last happened, and an attribute says what happened. */
+function partsOfEvent(state: EntityState): PartsOfEntity {
+  const { value, problem } = readState(moment, state);
+  const description = isButton(state) ? "Sent each time the button is used, with how it was pressed" : "Sent each time it happens, with what happened";
+  const happened = typeof value === "number" ? { data: state.attributes.event_type, ts: value } : undefined;
+  const last = state.state === "unknown" ? { ts: 0 } : happened;
+  return { parts: [{ name: "Event", event: { valueType: valueTypeOfEvent(state), description, last } }], problem };
 }
 
 /** Something that is on or off. Lamps and switches can be set, and the other domains are only shown so far. */

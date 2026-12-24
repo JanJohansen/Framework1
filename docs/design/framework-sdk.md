@@ -124,6 +124,8 @@ whileNeeded: {
 
 The function runs when the first subscriber comes, and the one it returns when the last has gone. It can use the handle that `announce` returns, but then needs braces: `() => { lamp.emit("pressed"); }`. Without them, TypeScript cannot work out the type of the handle.
 
+`emitAt(ts, "pressed")` does the same for something that the owner is told about later, such as a button that was pressed while the connection to it was lost. `ts` is when it happened.
+
 - It is only for events and on-demand states, since other states are always sent.
 - It also stops when the object is removed and when the connection ends. If the object is announced again while the output is needed, the old function is stopped and the new one is started.
 - If it throws an error, the error is written to the console, and the subscription goes on.

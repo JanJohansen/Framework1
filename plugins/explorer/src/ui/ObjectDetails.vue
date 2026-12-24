@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * The selected object: its name, ID, description, errors, types, tags, and every output, input and call with what it has now.
- * Nothing can be changed here. The object is followed while it is selected, and the view gives each selection a new copy of
+ * The selected object: its name, ID, description, errors, types, tags, configuration, and every output, input and call with what it has now.
+ * Only an administrator can change the configuration, here. The object is followed while it is selected, and the view gives each selection a new copy of
  * this component, so that what was followed ends when another object is selected. Following an event or an on-demand output is
  * started by a button, and ends by its button or when this component goes away, which also ends the one that F1 asks for.
  */
@@ -11,6 +11,8 @@ import { useF1 } from "@f1/sdk/vue";
 import PortList from "./PortList.vue";
 import UsedBy from "./UsedBy.vue";
 import { errorsOf, latestEventCount, portsOf, sendingOf, type FollowedPort } from "./object-details.ts";
+import { configRowsOf } from "./configuration.ts";
+import ConfigurationEditor from "./ConfigurationEditor.vue";
 import { linksFrom, linksTo, shownLinkCount, type LinkGroup } from "./links.ts";
 import type { ObjectRow } from "./objects.ts";
 
@@ -34,6 +36,23 @@ const ports = computed(() => portsOf(described.value, live.value));
 const sendingNotes = computed(() => sendingOf(ports.value.outputs));
 const errors = computed(() => (live.value ? errorsOf(live.value) : []));
 const tags = computed(() => Object.entries(live.value?.tags ?? {}));
+/** This browser's own client, which says whether it is an administrator. The hub checks the same thing before it changes the configuration. */
+const me = markRaw(f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefined>);
+onScopeDispose(() => me.cancel());
+const canChange = computed(() => me.data?.outputs?.administrator?.value === true);
+/** The configuration fields that the types and the object describe, as rows for the editor. */
+const configRows = computed(() => configRowsOf(described.value?.config ?? {}, live.value?.config));
+const saveFailure = ref("");
+
+/** Saves the changed values as one change of the configuration. A refusal is shown next to the editor. */
+async function saveConfiguration(changes: Record<string, unknown>) {
+  saveFailure.value = "";
+  try {
+    await f1.patch(id, { config: changes });
+  } catch (error) {
+    saveFailure.value = error instanceof Error ? error.message : String(error);
+  }
+}
 
 /** The rows by ID, which is what the links check for objects that exist. */
 const rowsById = computed(() => new Map(rows.map((row) => [row.id, row])));
@@ -122,6 +141,10 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
             <dd>{{ values.join(", ") }}</dd>
           </template>
         </dl>
+      </section>
+      <section v-if="configRows.length > 0" aria-label="Configuration" class="configuration">
+        <h3>Configuration</h3>
+        <ConfigurationEditor :rows="configRows" :can-change="canChange" :failure="saveFailure" @save="saveConfiguration" />
       </section>
       <PortList title="Outputs" :ports="ports.outputs" :dimmed="!live.online" :followed="followed" @follow="follow" @stop="stop" />
       <PortList title="Inputs" :ports="ports.inputs" :dimmed="!live.online" :followed="followed" @follow="follow" @stop="stop" />

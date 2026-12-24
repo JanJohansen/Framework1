@@ -95,3 +95,24 @@ export function valueFromText(row: ConfigRow, text: string): unknown {
 export function checkConfigValue(row: ConfigRow, value: unknown): string | undefined {
   return problemWithValue(row.valueType, value);
 }
+
+/**
+ * What a save sends, from what the user has typed or chosen. A secret text that is left empty keeps its value, since it is never shown.
+ * When any value does not fit its type, nothing is sent, and the problem is named by its field, so that the user can correct it.
+ */
+export function changesOf(
+  rows: readonly ConfigRow[],
+  drafts: Readonly<Record<string, unknown>>,
+): { changes: Record<string, unknown>; problems: Record<string, string> } {
+  const problems: Record<string, string> = {};
+  const changes: Record<string, unknown> = {};
+  for (const row of rows) {
+    if (!Object.hasOwn(drafts, row.name)) continue;
+    const value = drafts[row.name];
+    if (row.secret && value === "") continue;
+    const problem = checkConfigValue(row, value);
+    if (problem) problems[row.name] = problem;
+    else changes[row.name] = value;
+  }
+  return Object.keys(problems).length > 0 ? { changes: {}, problems } : { changes, problems };
+}

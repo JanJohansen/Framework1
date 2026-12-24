@@ -1,0 +1,72 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { light, type Client } from "@f1/sdk";
+import type { Page } from "./browser.ts";
+import { startTestHome, type TestHome } from "./home.ts";
+
+// The panel of an object shows its configuration with a control for each field. The administrator changes it there, and a value that
+// does not fit its type is refused next to its field, without being sent. A secret text shows only that it is set.
+let home: TestHome;
+let page: Page;
+let owner: Client;
+
+beforeAll(async () => {
+  home = await startTestHome();
+  owner = await home.connectAdministrator();
+  owner.announce("desk", { type: [light], name: "Desk lamp" });
+  await owner.patch("test-administrator/desk", {
+    definition: {
+      config: {
+        transition: { valueType: { type: "number@1", min: 0, max: 10, unit: "s" }, description: "Seconds to fade", default: 1 },
+        enabled: { valueType: "boolean@1", description: "Whether it fades at all" },
+        token: { valueType: "string@1", secret: true, description: "The access token" },
+      },
+    },
+  });
+  page = await home.openAsAdministrator();
+  await page.click("nav a", "Explorer");
+  await page.waitFor("main tbody", "Desk lamp");
+  await page.click("main tbody button", "Desk lamp");
+  await page.waitFor("aside.right", "Configuration");
+});
+
+afterAll(async () => {
+  await home.stop();
+});
+
+/** Types a value into a field of the configuration, the way a user does: the field gets the value and an input event. */
+function typeInto(field: string, value: string) {
+  return page.evaluate(
+    `(() => { const element = document.querySelector('#config-${field}'); element.value = ${JSON.stringify(value)}; element.dispatchEvent(new Event('input', { bubbles: true })); })()`,
+  );
+}
+
+test("the administrator sees a control for each field, with its default, and a secret that says nothing is set", async () => {
+  expect(await page.evaluate(`document.querySelector('#config-transition').value`)).toBe("1");
+  expect(await page.evaluate(`document.querySelector('#config-enabled').type`)).toBe("checkbox");
+  expect(await page.evaluate(`document.querySelector('#config-token').placeholder`)).toBe("not set");
+  await page.waitFor("aside.right", "Seconds to fade");
+});
+
+test("a value that does not fit its type is refused next to its field, and is not sent", async () => {
+  await typeInto("transition", "99");
+  await page.click("button", "Save configuration");
+  await page.waitFor("aside.right", "above the highest value");
+  expect(await owner.get("test-administrator/desk:config")).toMatchObject({ transition: 1 });
+  // The value stays where the user put it, so that it can be corrected.
+  expect(await page.evaluate(`document.querySelector('#config-transition').value`)).toBe("99");
+});
+
+test("a valid value is saved as one change, and the control then shows what the owner has", async () => {
+  await typeInto("transition", "3");
+  await page.click("button", "Save configuration");
+  await page.waitUntil("the saved value is shown", `document.querySelector('#config-transition').value === '3'`);
+  expect(await owner.get("test-administrator/desk:config")).toMatchObject({ transition: 3 });
+});
+
+test("a secret is saved, shows that it is set, and its value is never shown", async () => {
+  await typeInto("token", "a-secret-value");
+  await page.click("button", "Save configuration");
+  await page.waitUntil("the secret is shown as set", `document.querySelector('#config-token').placeholder === 'set, type to change'`);
+  expect(await page.evaluate(`document.body.innerText.includes("a-secret-value")`)).toBe(false);
+  expect(await owner.get("test-administrator/desk:config")).toMatchObject({ token: { set: true } });
+});

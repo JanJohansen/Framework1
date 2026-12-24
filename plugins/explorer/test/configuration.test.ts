@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { ConfigDefinition } from "@f1/sdk";
-import { checkConfigValue, configRowsOf, shownValueOf, valueFromText } from "../src/ui/configuration.ts";
+import { changesOf, checkConfigValue, configRowsOf, shownValueOf, valueFromText } from "../src/ui/configuration.ts";
 
 const fields: Record<string, ConfigDefinition> = {
   transition: { valueType: { type: "number@1", min: 0, max: 10, unit: "s" }, description: "Seconds to fade", default: 1 },
@@ -62,4 +62,21 @@ test("text from a control becomes a number when it is one, and is otherwise kept
   expect(valueFromText(transition, " 2.5 ")).toBe(2.5);
   expect(valueFromText(transition, "fast")).toBe("fast");
   expect(checkConfigValue(transition, valueFromText(transition, "fast"))).toBeDefined();
+});
+
+test("a save sends the drafted values as one configuration, and a secret draft that is left empty is not sent", () => {
+  const rows = configRowsOf(fields, { token: { set: true } });
+  expect(changesOf(rows, { transition: 3, room: "hall", token: "" })).toEqual({
+    changes: { transition: 3, room: "hall" },
+    problems: {},
+  });
+  expect(changesOf(rows, { token: "new-secret" }).changes).toEqual({ token: "new-secret" });
+});
+
+test("a value that does not fit its type holds back the whole save, and names the problem next to its field", () => {
+  const rows = configRowsOf(fields, undefined);
+  const result = changesOf(rows, { transition: 99, room: "hall" });
+  expect(result.changes).toEqual({});
+  expect(Object.keys(result.problems)).toEqual(["transition"]);
+  expect(result.problems.transition).toContain("99");
 });

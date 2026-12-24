@@ -138,6 +138,12 @@ function stop(name: string) {
   followed.delete(name);
 }
 
+/** The debug ports are followed only while their section is open. Closing it stops what is followed there. */
+function debugToggled(event: Event) {
+  if ((event.target as HTMLDetailsElement).open) return;
+  for (const port of ports.value.debug) stop(port.name);
+}
+
 onScopeDispose(() => [...followed.keys()].forEach(stop));
 </script>
 
@@ -218,7 +224,7 @@ onScopeDispose(() => [...followed.keys()].forEach(stop));
       <PortList title="Outputs" :ports="ports.outputs" :dimmed="!live.online" :followed="followed" @follow="follow" @stop="stop" />
       <PortList title="Inputs" :ports="ports.inputs" :dimmed="!live.online" :followed="followed" @follow="follow" @stop="stop" />
       <PortList title="Calls" :ports="ports.calls" :dimmed="!live.online" :followed="followed" @follow="follow" @stop="stop" />
-      <details v-if="ports.debug.length > 0" class="debug">
+      <details v-if="ports.debug.length > 0" class="debug" @toggle="debugToggled">
         <summary>Debug</summary>
         <PortList :ports="ports.debug" :dimmed="!live.online" :followed="followed" show-kind @follow="follow" @stop="stop" />
       </details>

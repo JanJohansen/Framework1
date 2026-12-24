@@ -11,7 +11,7 @@ A folder here is one part of a step: `5.1` is step 5, part 1. It holds a `spec.m
 | 4.2 | [Switching lamps](#42-switching-lamps) | Done |
 | 5.1 | [Main frame and admin plugin](#51-main-frame-and-admin-plugin) | Done |
 | **5.2** | **[The Explorer](#52-the-explorer)** | **In progress**, tickets 01 to 09 built |
-| 5.3 | The property editor | Not started, no spec yet |
+| 5.3 | The property editor | Built, waiting for the owner's review |
 | 5.4 | Object UI from plugins | Not started, no spec yet |
 | 6 | Flows | Not started, no spec yet |
 | 7 | Custom node UI | Not started, no spec yet |
@@ -29,8 +29,8 @@ In progress. The [spec](5.3-property-editor/spec.md) and the tickets were answer
 | 5 [The property editor](5.3-property-editor/tickets/05-the-property-editor.md) | Mostly done (owner's error next to a field open) |
 | 6 [User tags in the panel](5.3-property-editor/tickets/06-user-tags-in-the-panel.md) | Done |
 | 7 [Inputs and calls with controls](5.3-property-editor/tickets/07-inputs-and-calls-with-controls.md) | Mostly done (input refusal next to the input open) |
-| 8 [Debug ports, read only](5.3-property-editor/tickets/08-debug-ports-read-only.md) | Not started |
-| 9 [The whole step in the browser](5.3-property-editor/tickets/09-the-whole-step-in-the-browser.md) | Not started |
+| 8 [Debug ports, read only](5.3-property-editor/tickets/08-debug-ports-read-only.md) | Done |
+| 9 [The whole step in the browser](5.3-property-editor/tickets/09-the-whole-step-in-the-browser.md) | Mostly done (device view and owner refusal open) |
 | 10 [Types describe configuration](5.3-property-editor/tickets/10-types-describe-configuration.md) | Done |
 
 ## 5.2 The Explorer

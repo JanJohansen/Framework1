@@ -4,10 +4,10 @@
 
 **Blocked by:** none
 
-**Status:** not started
+**Status:** done. The section and its read-only rule are tested in `explorer-debug.browser.ts`. Stopping the followings when it closes is by code, not yet tested directly.
 
 **Design:** [Debug ports](../../../docs/architecture.md#debug-ports)
 
-- [ ] The section appears only when the object has debug ports
-- [ ] It is closed at first, and its values are followed only while it is open
-- [ ] No control changes a debug port
+- [x] The section appears only when the object has debug ports
+- [x] It is closed at first, and its values are followed only while it is open (closing stops the followings, by code)
+- [x] No control changes a debug port

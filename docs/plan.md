@@ -8,9 +8,9 @@ The tickets of each step, with their status, are in the [work list](../work/READ
 
 **Step 5, part 2: the Explorer** is built: the owner has approved the [design](explorer.md), the [spec](../work/5.2-explorer/spec.md) and the [tickets](../work/README.md#52-the-explorer). All 14 tickets are done. The owner still has to check an object of their own home and the look on a phone.
 
-**Step 5, part 3: the property editor** has its [spec](../work/5.3-property-editor/spec.md), nine tickets and the decision in [ADR 0007](adr/0007-administrators-change-configuration-and-user-tags.md). The owner asked for it to be built in one go, with a full review before part 4.
+**Step 5, part 3: the property editor** has its [spec](../work/5.3-property-editor/spec.md), ten tickets and the decision in [ADR 0007](adr/0007-administrators-change-configuration-and-user-tags.md). It is built: configuration, secrets, user tags, the checks, the panel editor, inputs and calls, and debug ports. The browser suite passes. Open: the owner's own refusal shown next to a field, the device view in the browser, and the owner's hand check.
 
-**Next:** ticket 01 of 5.3, configuration in the Core DB.
+**Next:** the owner's full review of 5.3, then part 4. Part 5.4 is not started.
 
 Part 5.1, the main frame and the admin plugin, is finished: the owner tried it on 2026-12-23.
 

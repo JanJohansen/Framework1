@@ -487,16 +487,16 @@ It has a [design document of its own](design/explorer.md). The [architecture vie
 
 ## Flows
 
-**From the project owner.** A flow-based editor in which nodes represent objects. Flows run on a server.
+**From the project owner.** A flow-based editor in which nodes represent objects. Flows run on a server. There is a [design document of its own](design/flows.md).
 
 **Proposed.**
 
 - The flow engine and the flow editor belong to one plugin: the engine is its plugin server, and the editor is its UI.
-- Agreed: a node that shows an object from another plugin has no object of its own. The flow, which is persistent, stores the ID of the object, its types, and the position and links of the node. If the object is missing, the node can still be drawn, marked as missing. Nodes that exist only in the flow have a persistent object.
+- Agreed: a node that shows an object from another plugin has no object of its own. The flow, which is persistent, stores the ID of the object, what it was called, and the position and links of the node. If the object is missing, the node can still be drawn, marked as missing. Nodes that exist only in the flow have a persistent object.
 - A node either **refers to** an existing object, such as a lamp owned by another plugin, or **is created by** the flow, such as a script node. In the second case the flow engine owns the object. Deleting the first kind of node leaves the lamp alone, and deleting the second removes the object.
 - Agreed: the hub carries the data across every [link](design/protocol.md#links), also between two nodes in the same flow.
 - **From the project owner, 2026-12-25: changes to a flow take effect on an explicit deploy,** and not while it is being edited.
-- Script nodes run user-written code, so an endless loop in one should not stop the engine. How to isolate them is [investigated later](../plan/questions.md#to-investigate).
+- **From the project owner, 2026-12-25: each flow runs in a thread of its own** ([ADR 0014](decisions/0014-each-flow-has-a-thread.md)), so an endless loop in a script stops only its own flow.
 
 ### Look of the flow editor
 

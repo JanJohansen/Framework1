@@ -15,7 +15,7 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | How |
 | --- | --- | --- |
-| How is one faulty node prevented from stopping other flows, and what is done about nodes that are linked in a ring? | Nothing. Put off by the owner, 2026-12-25 | Prototype. A first trial with Bun 1.4.2 on Windows: a thread (`Worker`) started in 4 ms, and one with an endless loop was stopped in 1 ms while the rest went on. The time limit of `node:vm` stopped a loop too, but not one that came after an `await`. Memory and many threads have not been measured |
+| What is done about nodes that are linked in a ring, beyond stopping one that never comes to rest? And about a script that uses up the memory? | Nothing. Put off by the owner, 2026-12-25 | Look at what happens when flows are used |
 | Does the common look work in Firefox and Safari? | Somebody uses them | Trial |
 | How does the history do on a slow disk? | F1 runs on a computer with one | Measurement |
 | What do plugin processes cost on Linux, and on a slower computer? | F1 runs there | Measurement |

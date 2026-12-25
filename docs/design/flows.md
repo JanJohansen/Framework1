@@ -1,0 +1,167 @@
+# Flow design
+
+How flows work: what a flow consists of, what runs it, and how it is edited. The owner has decided [the main lines](../../plan/6.1-links/spec.md#decisions), 2026-12-25. The details here were chosen by the assistant while the owner was away. Terms are defined in the [glossary](../../GLOSSARY.md), and [links](protocol.md#links) are a part of the protocol.
+
+## What a flow is
+
+A flow is a live object of the plugin `flow`, such as `flow/evening-lights`, with the type `flow.flow@1`. It holds its **drawing**: which nodes there are, where they are and how they are linked. There are two of them:
+
+| Output | Is |
+| --- | --- |
+| `deployed` | The drawing that runs |
+| `draft` | The drawing that is being edited. It is missing when nothing has been changed since the last deploy |
+| `draftVersion` | A number that goes up each time the draft is saved |
+| `running` | Whether the flow runs |
+
+```ts
+interface Drawing {
+  nodes: DrawnNode[];
+  links: { id: string; from: { node: string; port: string }; to: { node: string; port: string } }[];
+}
+
+/** A node that shows an object which exists without the flow, or one that the flow makes. */
+type DrawnNode =
+  | { id: string; x: number; y: number; object: string; name?: string; shown?: string[] }
+  | { id: string; x: number; y: number; type: string; name?: string; settings: Record<string, unknown> };
+```
+
+- A port is written as in an address: `outputs.on`, `inputs.on` or `calls.blink`.
+- **`name` of an existing object is what it was called last,** so that a node can be drawn also when the object is gone.
+- **`shown` has the ports that the user wants to see on the node,** besides those that are always there.
+
+**The drawing is what is saved, and everything else is made from it.** See [ADR 0013](../decisions/0013-a-flow-is-a-drawing-that-is-deployed.md).
+
+### Calls
+
+| On | Call | Does |
+| --- | --- | --- |
+| `flow/engine` | `create` | Makes an empty flow with a name, and returns its ID |
+| A flow | `saveDraft` | Saves the drawing as the draft. It is refused with a `basedOn` that is not the latest `draftVersion`, so that two browsers cannot overwrite each other |
+| | `deploy` | Lets the draft run |
+| | `discardDraft` | Goes back to what runs |
+| | `restart` | Starts it again, such as after a script has stopped it |
+| | `rename`, `remove` | What they say. Removing ends everything that the flow has made |
+
+All of them are only [for administrators](protocol.md#calls-that-are-for-administrators), since a script can do whatever the computer lets it.
+
+### Deploying
+
+1. The drawing is checked: every node type is known, every setting fits, and every link leads to a node that is there. If something is wrong, nothing is changed, and the caller is told.
+2. Links and nodes that are not in it any more are removed.
+3. New nodes are made, and those that were there keep their values.
+4. The thread of the flow starts again with the new drawing.
+5. New links are made. One that was there with the same two ends stays as it is, and so does not repeat what it has carried.
+
+When only places on the drawing have changed, nothing is started again.
+
+## The objects that a flow makes
+
+- **A node that the flow makes is an object,** such as `flow/evening-lights/n3`, with a type such as `flow.toggle@1`. A node for a lamp is not: it only refers to the lamp.
+- **A link is an object,** such as `flow/evening-lights/l5`, with the type `link@1`. The hub carries the data, also between two nodes of the same flow.
+- **They are [persistent](core-db.md#what-is-held-and-saved),** with their values, so a toggle knows after a restart whether it was on. A link between two devices works also while the flow plugin is starting.
+- **They have the tag `flow`** with the ID of the flow.
+
+## What runs a flow
+
+The plugin server of `flow` is the **flow engine**. It has the connection to F1 and owns all the objects. Each flow that has nodes of its own runs in **a thread of its own** ([ADR 0014](../decisions/0014-each-flow-has-a-thread.md)): the engine passes on what the inputs get and which calls are made, and the thread answers with new values, events, errors and lines of log.
+
+- **The thread notes which node it is about to run.** When it has not answered for 5 seconds, the engine stops it. The flow says which node it was, `running` is false, and its nodes have no inputs or calls until it is deployed or restarted. Other flows notice nothing.
+- **A thread that ends by itself** is treated in the same way.
+- **An error in a node** is shown in the output `error` of the node, until the node succeeds the next time.
+- **What a stopped flow still does:** links directly between two devices are carried by the hub, and go on.
+- **After a restart of F1,** all flows start. Each node begins with the values that it had.
+
+### The nodes that come with it
+
+| Node | Inputs and calls | Outputs | Settings |
+| --- | --- | --- | --- |
+| Toggle | `toggle`, `turnOn`, `turnOff`, and `on`, which tells it how things really are | `on` | |
+| Set value | `send` | `sent`, an event with the value | The type of the value, and the value |
+| Compare | `value` | `result`, and the events `becameTrue` and `becameFalse` | What is compared, how, and with what |
+| All or any | `a`, `b`, … | `result`, `becameTrue`, `becameFalse` | All, any or none, and how many inputs |
+| Delay | `on`, and `pulse`, which turns it on for a while | `on` | How long to wait before it goes on, and before it goes off |
+| Schedule | | `on`, and the events `started` and `ended` | From, to, and which days |
+| Script | Those that the user makes | Those that the user makes, and `log` | The ports and the code |
+
+- **A state cannot be linked to a call,** so the events `becameTrue` and `becameFalse` are what a node uses to start something.
+- **A toggle that is linked back from the lamp** follows it when somebody uses the switch on the wall.
+- **The time of a delay is not saved.** After a restart, a delay that was waiting begins again.
+- **A schedule that ends before it begins** goes past midnight, and belongs to the day on which it began.
+
+### Scripts
+
+The code is TypeScript. It runs once when the flow starts, and says what is to happen later:
+
+```ts
+let count = 0;
+
+on("temperature", (value) => {
+  outputs.tooWarm = value > inputs.limit;
+});
+
+on("reset", () => {
+  count = 0;
+  emit("wasReset", "by hand");
+  log("Reset");
+});
+```
+
+| Name | Is |
+| --- | --- |
+| `inputs` | The latest value of each input. `undefined` until there is one |
+| `outputs` | Setting one sends it. Reading gives what was set last |
+| `on(name, function)` | Runs the function when the input gets a value, or when the call is made |
+| `emit(name, data)` | Sends an event |
+| `log(...)` | Writes a line in the output `log`, which the editor shows. `console.log` does the same |
+
+- **The function can be `async`,** and timers such as `setTimeout` can be used. They end when the flow is deployed again.
+- **What the script remembers in its variables is gone** when the flow starts again. What must last is an output.
+- **A value that does not fit its port is refused,** and the error says which.
+- **It reaches the rest of F1 only through its ports,** so the drawing shows what affects what. This is not a protection: the code can use everything in Bun, such as files and the network.
+
+## The flow editor
+
+The editor is the view of the plugin. The [navigation](main-frame.md) lists the flows.
+
+```
++-----------+-------------------------------------------+-----------+
+| Search    |  Evening lights      Undo Redo   Deploy   | Settings  |
+| Ready-made|                                           | of what   |
+|  Toggle   |     [Switch]----◇  ■[Toggle]---○[Lamp]    | is        |
+| Devices   |                                           | selected  |
+|  Lamp …   |                              − 100% + ⛶   |           |
++-----------+-------------------------------------------+-----------+
+```
+
+- **Nodes are added** by dragging them from the left, or by clicking them, which puts them in the middle.
+- **A link is made** by dragging from a port to another, in either direction. While that goes on, **the ports that match light up** and grow, and all others are dimmed, as in the [drawings of the owner](../architecture.md#look-of-the-flow-editor). The reason why a port does not match is shown when the pointer is over it.
+- **A link of a state to an input that already follows a state replaces it.**
+- **What is selected can be removed** with Delete. Ctrl+Z and Ctrl+Y undo and redo. Ctrl+C and Ctrl+V copy. Shift selects several, and so does dragging over them on the background with Shift held down.
+- **The view is moved** by dragging the background, and is zoomed with the wheel. There are buttons to zoom in and out, to show all, and to go back to 100 %.
+- **Everything is saved as a draft at once.** The bar says that there are changes that are not deployed, and has buttons to deploy and to discard them.
+- **Live values are shown** beside the ports, for what runs. A link lights up when it carries something, and is red when it cannot, with the reason.
+- **A node of an existing object** shows its main ports, those that are linked, and those that the user has chosen. The main ports are those that its shared types describe, or the first three of each side when there are none. A button shows the rest.
+- **On a phone, or without being an administrator,** one can look and move around, but not change anything.
+- **The editor is made without a graph library.** Links are drawn with SVG, below nodes that are ordinary HTML.
+
+What a plugin can decide about its own nodes comes in step 7.
+
+## Which ports can be linked
+
+The rule is one function in the framework SDK, `whyNotLinked`, which both the hub and the editor use. It returns the reason in words, or nothing.
+
+| Output | Input | Can be linked when |
+| --- | --- | --- |
+| State | State | The value types match |
+| Event | State | The event carries a value, and the value types match |
+| Event | Call | The call needs no arguments, or its only required argument matches the value, or the value is a record with all that are required |
+| State | Call | Never |
+
+Two value types match when they are of the same standard type, and:
+
+- **Numbers** have the same unit, or one of them has none. The limits can differ, and a value outside those of the input is refused when it comes.
+- **A choice** can go to another choice that has all its values, and to a text.
+- **Lists and records** match in what they contain.
+- **A value type of a plugin** counts as what it is based on.
+
+Nothing is converted on the way. A node in between does that where it can be seen.

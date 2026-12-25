@@ -137,6 +137,48 @@ _Avoid_: Source, feed, channel
 A connection from an output of one live object to an input of another. It is a live object itself.
 _Avoid_: Connection, wire, edge
 
+**Ring**:
+Objects that are linked so that data can come back to where it began.
+_Avoid_: Loop, cycle, circle
+
+## Flows
+
+**Flow**:
+A live object that holds a drawing of nodes and links, and runs it on the server.
+_Avoid_: Program, automation, rule, graph
+
+**Drawing**:
+Which nodes a flow has, where they are, what their settings are and how they are linked. A flow can have two: the one that runs and the draft.
+_Avoid_: Layout, diagram, canvas
+
+**Draft**:
+The drawing that is being edited. It changes nothing that runs.
+_Avoid_: Working copy, unsaved changes
+
+**Deploy**:
+To let the draft of a flow run in place of the drawing that ran before.
+_Avoid_: Save, publish, activate
+
+**Ready-made node**:
+A type of node that comes with F1, such as a toggle or a delay. The flow makes its object.
+_Avoid_: Built-in node, block, function
+
+**Script**:
+A node whose ports and code the user writes.
+_Avoid_: Function, function node, code node
+
+**Node setting**:
+What the user has decided about a node that the flow makes. It is a part of the drawing, so it takes effect when the flow is deployed, unlike configuration.
+_Avoid_: Configuration, option, parameter
+
+**Flow engine**:
+The plugin server that runs the flows.
+_Avoid_: Runtime, executor
+
+**Flow editor**:
+The view in which flows are drawn and followed.
+_Avoid_: Canvas, designer
+
 ## Clients and plugins
 
 **Client**:

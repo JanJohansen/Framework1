@@ -168,7 +168,8 @@ Each open query is an **index object** with a name made from its conditions, suc
 
 - **On-demand values.** The value of a state is always sent to the server, unless the owner marks the state `onDemand: true` because it changes very often ([ADR 0001](../decisions/0001-values-are-sent-unless-on-demand.md)).
 - **Persistent objects.** The provider marks an object `persist: true` when nobody else would recreate it at start, such as flows, script nodes and plugins. Lamps from Home Assistant are normally not persistent, since the plugin announces them again.
-- **What a crash may lose.** What a user has set is saved before the reply, so nothing of that. Up to a minute of everything else. For now, every change to a persistent object is saved at once, because only F1 itself has any: clients, plugins and types. A plugin that sets `persist` is told that it is not built yet.
+- **What a crash may lose.** Five seconds of the values of objects that a client owns, which are saved together to spare the disk. Everything else is saved at once: what a user has set, the objects of F1 itself, and which persistent objects there are and what they have.
+- **An owner reads what was saved for it** before it announces its objects again, since an announcement replaces everything that the owner decides. A persistent object that it does not announce stays, offline.
 - **Private data.** F1 keeps some data for itself, which is not part of any object and which no client can read: the hashes of the clients' secrets and of the administrator code. It is saved in the same file.
 - **Where it is.** In `data/framework1.sqlite` in the folder of F1, which Git ignores. `F1_DATA_FOLDER` in `.env` chooses another folder. The command that prints an administrator code opens the same file while the server is running.
 

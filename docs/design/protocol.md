@@ -246,6 +246,12 @@ If the owner is not there, the sender gets an error. The value is not saved for 
 - **Messages from others are not delayed** while the hub waits for the result.
 - **F1 answers calls on its own objects**, such as those on `client@1`, by the same rules.
 
+### Calls that are for administrators
+
+The description of a call can have `forAdministrators: true`. The hub then refuses it with `not-allowed` for everybody else, before the owner hears of it, and a link cannot make it. The calls on the objects of F1 itself, such as those on `client@1`, are all like that.
+
+### Time limits
+
 The caller can set a time limit in milliseconds with the argument `f1Timeout`:
 
 ```ts
@@ -316,18 +322,26 @@ A link is an object, and the hub carries the data across every link, also betwee
 }
 ```
 
-- **The flow engine creates and owns the links of its flows.** They are the only place where the links are stored.
-- **The tag `links` holds the IDs of both objects**, so that a normal query finds everything that is linked to a lamp. The hub adds it. If queries can later search `from` and `to` directly, the tag is no longer needed.
+- **Any client can create links** under its own name. The flow engine makes those of its flows from their [drawings](flows.md#what-a-flow-is).
+- **`from` and `to` cannot be changed.** Another link is a new object.
+- **The tag `links` holds the IDs of both objects**, so that a normal query finds everything that is linked to a lamp. F1 adds it. If queries can later search `from` and `to` directly, the tag is no longer needed.
+- **The output `value` is what the link carried last.** F1 sets it, together with `error`.
+- **A link gives its input the value of a state when that is another one than it carried last.** A new link therefore gives it at once. After a restart of F1, of an owner or of a connection, nothing is repeated, and what was missed is given when the input is there again.
+- **Of several values that arrive together, only the last is given,** and an event that is older than 10 seconds starts nothing.
+- **What can be linked** is decided by [one function](flows.md#which-ports-can-be-linked). A link that cannot carry stays, and its `error` says why.
+- **A link works also while its owner is away,** but not when the owner is disabled or no longer installed.
 - **A link stays when one of its objects disappears.** The hub sets the `error` output of the link. This is an exception to the rule that only the owner sets outputs, because only the hub knows whether a link works.
 - **A link counts as a subscriber**, so the source sends events and on-demand values as long as the link exists.
 
 | Input | Links it can have |
 | --- | --- |
 | State | One from a state, or any number from events. The latest value applies |
-| Call | Any number, from events and call-outs |
+| Call | Any number, from events and, when they are built, call-outs |
 | Stream | One |
 
-A call-out has exactly one link. A second one is refused with `conflict`.
+A call-out has exactly one link. A second one is refused with `conflict`. Of two links from states to the same input, the first counts, and the other has an `error`.
+
+**Rings.** Objects can be linked in a ring, such as a lamp and a node that follow each other. One that comes to rest is fine. A link in a ring that carries more than 100 times in a second is stopped, and its `error` says so. It starts again when it is announced again.
 
 - If the source of a state goes offline, the input keeps its last value.
 - A linked input can also be set by hand. That value applies until the link delivers a new one.

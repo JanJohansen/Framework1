@@ -5,6 +5,7 @@ import { addLink, addNode, changeSetting, copyParts, freeId, moveNodes, pastePar
 import { boxBetween, freePlace, overlaps, showingAll, toDrawing, zoomed } from "../src/ui/geometry.ts";
 import { headerHeight, placeOfPort, rowHeight, viewOf, type KnownObject } from "../src/ui/node-view.ts";
 import { createUndo } from "../src/ui/undo.ts";
+import { nodeGroups, objectGroups, titleOfType } from "../src/ui/palette.ts";
 import { examplesFor, insertExample } from "../src/ui/script-help.ts";
 import { durationText, splitDuration, valueText } from "../src/ui/value-text.ts";
 
@@ -171,4 +172,24 @@ test("there is an example for each port of a script, with its name and a value t
   const examples = examplesFor({ inputs: port("warmth", "number@1"), calls: port("ring", "none"), outputs: port("said", "string@1"), events: port("done", "none") });
   const codes = examples.map(({ code }) => code).join("\n");
   for (const wanted of ["inputs.warmth.onChange((value)", "inputs.warmth.onSet((value)", "calls.ring.onCall(()", 'outputs.said.value = "text"', "outputs.done.emit()", "log("]) expect(codes).toContain(wanted);
+});
+
+test("nodes are in the categories of their plugins, the usual ones first, and a search looks at all their words", () => {
+  const node = (title: string, category: string) => ({ name: `x.${title}@1` as const, title, category, description: `Does ${title}`, settings: () => ({}), ports: () => ({}) });
+  const types = [node("Zebra", "Zoo"), node("Speak", "Audio"), node("Compare", "Logic"), node("Wait", "Time"), node("Ant", "Bees")];
+  const titles = (search: string) => nodeGroups(types, search).map(({ title, entries }) => [title, ...entries.map((each) => each.title)].join(" "));
+  expect(titles("")).toEqual(["Logic Compare", "Time Wait", "Audio Speak", "Bees Ant", "Zoo Zebra"]);
+  expect(titles("does zeb")).toEqual(["Zoo Zebra"]);
+  expect(titles("audio")).toEqual(["Audio Speak"]);
+});
+
+test("objects are divided by room, type, plugin or nothing, and found by any of them", () => {
+  const object = (name: string, type: string, room?: string, given?: string) => ({ id: `hue/${name}`, name, type: [type, "device@1"], owner: "hue", ...(room && { tags: { room: [room] } }), ...(given && { userTags: { room: given.split("+") } }) });
+  const objects = [object("Lamp 10", "light@1", "Office"), object("Lamp 2", "light@1", "Office"), object("Button", "push-button@1"), object("Oven", "acme.oven@1", "Hall", "Kitchen+Office")];
+  const grouped = (by: "room" | "type" | "plugin" | "none", search = "") => objectGroups(objects, by, search, (name) => name.toUpperCase()).map(({ title, entries }) => `${title}: ${entries.map((each) => each.title).join(", ")}`);
+  expect(grouped("room")).toEqual(["Kitchen: Oven", "Office: Lamp 2, Lamp 10, Oven", "No room: Button"]);
+  expect(grouped("type")).toEqual(["Light: Lamp 2, Lamp 10", "Oven: Oven", "Push button: Button"]);
+  expect(grouped("plugin")).toEqual(["HUE: Button, Lamp 2, Lamp 10, Oven"]);
+  expect(grouped("none", "office lamp")).toEqual([": Lamp 2, Lamp 10"]);
+  expect(titleOfType("color-light@1")).toBe("Colour light");
 });

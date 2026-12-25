@@ -200,11 +200,11 @@ function wheel(event: WheelEvent) {
 const steps: Record<string, [number, number]> = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] };
 /**
  * The keys work wherever the user has just been in the editor, such as at a button that is gone after it was clicked. A field where something is written
- * keeps its keys, and so does everything outside of the editor.
+ * keeps its keys, and so do the tree of flows and everything outside of the editor.
  */
 function key(event: KeyboardEvent) {
   const at = event.target as HTMLElement;
-  if (at !== document.body && (!at.closest('[data-plugin="flow"]') || at.closest("input, textarea, select"))) return;
+  if (at !== document.body && (!at.closest('[data-plugin="flow"]') || at.closest("input, textarea, select, [data-own-keys]"))) return;
   const { key: pressed, shiftKey } = event;
   const isCommand = event.ctrlKey || event.metaKey;
   const step = steps[pressed];
@@ -290,7 +290,7 @@ const choosePort = (node: string, port: PortView) => beginLink({ node, port: por
     </div>
     <div v-if="selecting" class="selecting" :style="{ left: `${selecting.x}px`, top: `${selecting.y}px`, width: `${selecting.width}px`, height: `${selecting.height}px` }"></div>
     <p v-if="linking?.reason" class="reason" role="status" :style="inWindow(linking.pointer)">{{ linking.reason }}</p>
-    <p v-if="editor.isLoaded.value && drawing.nodes.length === 0" class="empty">{{ editor.canEdit.value ? "Drag something here from the list on the left, or click it" : "There is nothing in this flow yet" }}</p>
+    <p v-if="editor.isLoaded.value && drawing.nodes.length === 0" class="empty">{{ editor.canEdit.value ? "Choose something under Nodes or Objects on the left, or drag it here" : "There is nothing in this flow yet" }}</p>
   </div>
 </template>
 

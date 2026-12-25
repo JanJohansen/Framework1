@@ -19,6 +19,10 @@ export interface FlowHome {
   /** Until the draft is on the server. */
   untilSaved(): Promise<void>;
   untilLinks(count: number): Promise<void>;
+  /** Makes a flow at the top of the tree, which is then open. */
+  create(name: string): Promise<void>;
+  /** Puts something in the drawing from its tab on the left, with a click. */
+  add(tab: "Nodes" | "Objects", title: string): Promise<void>;
   /** Draws a link with the mouse. */
   link(from: string, to: string): Promise<void>;
 }
@@ -60,6 +64,18 @@ export async function startFlowHome(): Promise<FlowHome> {
     untilDeployed: () => untilStatus("Deployed"),
     untilSaved: () => untilStatus("Not deployed"),
     untilLinks: (count) => page.waitUntil(`${count} links`, `document.querySelectorAll("[data-link]").length === ${count}`),
+    async create(name) {
+      await page.click(".tree .new button", "+ Flow");
+      await page.type('[aria-label="Name of the new flow"]', name);
+      await page.click(".tree form button", "Create");
+      await page.waitFor("header", name);
+    },
+    async add(tab, title) {
+      await page.click("[role=tab]", tab);
+      await page.type(".left-panel input[type=search]", title);
+      await page.click(".left-panel .entry", title);
+      await page.type(".left-panel input[type=search]", " ");
+    },
     async link(from, to) {
       await page.holdMouse(from);
       await page.moveMouse(to);

@@ -4,8 +4,8 @@ import { computed } from "vue";
 import { NavigationTemplate, useF1 } from "@f1/sdk/vue";
 import { useFlows } from "./use-flows.ts";
 
-const { list } = useFlows(useF1());
-const stopped = computed(() => list.value.filter(({ status }) => status === "Stopped").length);
+const { byId } = useFlows(useF1());
+const stopped = computed(() => [...byId.value.values()].filter(({ status }) => status === "Stopped").length);
 </script>
 
 <template>

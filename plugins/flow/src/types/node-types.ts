@@ -13,6 +13,8 @@ export interface NodeType {
   readonly name: `${string}@${number}`;
   readonly title: string;
   readonly description: string;
+  /** What it is listed under. One of `categoryOrder` if it fits, so that two plugins do not write "Audio" and "Sound", or else one of its own. */
+  readonly category: (typeof categoryOrder)[number] | (string & {});
   /** What a new node has, when that is more than the default values. */
   readonly startsWith?: Settings;
   /** The fields can depend on what has been set, since what a value is compared with has the type of that value. */
@@ -22,6 +24,9 @@ export interface NodeType {
   /** What is wrong with the settings, besides values that do not fit their field. */
   problem?(settings: Settings): string | undefined;
 }
+
+/** The usual categories of nodes, in the order in which they are listed. Others come after them. */
+export const categoryOrder = ["Logic", "Time", "Values", "Script", "Display", "Audio", "AI"] as const;
 
 const choicesOf = (names: Readonly<Record<string, string>>): Choice[] => Object.entries(names).map(([value, name]) => ({ value, name }));
 const choice = (names: Readonly<Record<string, string>>) => ({ type: "enum@1", choices: choicesOf(names) }) as const;
@@ -45,6 +50,7 @@ const resultOutputs = {
 const toggle: NodeType = {
   name: "flow.toggle@1",
   title: "Toggle",
+  category: "Logic",
   description: "Switches between true and false each time something happens, such as to turn a lamp on and off with one button",
   settings: () => ({}),
   ports: () => ({
@@ -57,6 +63,7 @@ const toggle: NodeType = {
 const setValue: NodeType = {
   name: "flow.set-value@1",
   title: "Set value",
+  category: "Values",
   description: "Sends a value that you choose, each time something happens",
   settings: ({ valueType }) => ({
     valueType: valueTypeField,
@@ -81,6 +88,7 @@ const comparisons = { above: "is above", below: "is below", atLeast: "is at leas
 const compare: NodeType = {
   name: "flow.compare@1",
   title: "Compare",
+  category: "Logic",
   description: "Finds out whether a value is what you say, such as whether it is above 25",
   settings: ({ valueType }) => ({
     valueType: valueTypeField,
@@ -97,6 +105,7 @@ const compare: NodeType = {
 const combine: NodeType = {
   name: "flow.combine@1",
   title: "All or any",
+  category: "Logic",
   description: "Finds out whether all of several things are true, or any of them",
   settings: () => ({
     how: { name: "True when", valueType: choice({ all: "all are true", any: "any is true", none: "none is true" }), default: "all" },
@@ -112,6 +121,7 @@ export const combinedInputs = (count: number): string[] => [..."abcdefgh"].slice
 const delay: NodeType = {
   name: "flow.delay@1",
   title: "Delay",
+  category: "Time",
   description: "Becomes true or false a while later, such as for a lamp that stays on for five minutes after somebody has moved",
   settings: () => ({
     onAfter: { name: "Wait before it becomes true", valueType: { type: "duration@1", min: 0, max: longestDelay }, default: 0 },
@@ -132,6 +142,7 @@ const days = { monday: "Monday", tuesday: "Tuesday", wednesday: "Wednesday", thu
 const schedule: NodeType = {
   name: "flow.schedule@1",
   title: "Schedule",
+  category: "Time",
   description: "Is true between two times of day, on the days that you choose. The time is that of the computer that runs F1",
   settings: () => ({
     from: { name: "From", valueType: "time@1", default: "08:00" },
@@ -181,6 +192,7 @@ function cleanup() {
 const script: NodeType = {
   name: "flow.script@1",
   title: "Script",
+  category: "Script",
   description: "Does what you write in TypeScript",
   startsWith: { inputs: [{ name: "input1", valueType: "number@1" }], outputs: [{ name: "output1", valueType: "number@1" }], code: scriptTemplate },
   settings: () => ({

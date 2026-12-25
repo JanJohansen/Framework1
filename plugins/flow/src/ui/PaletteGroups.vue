@@ -1,0 +1,120 @@
+<script setup lang="ts">
+/** Groups of what can be put in the drawing. Each entry is dragged into the drawing, or clicked. While something is searched for, all groups are open. */
+import NodeIcon from "./NodeIcon.vue";
+import type { PaletteEntry, PaletteGroup } from "./palette.ts";
+import { useRemembered } from "./remembered.ts";
+import type { Editor } from "./use-editor.ts";
+
+const { groups, name, startsOpen, isSearching, editor } = defineProps<{
+  groups: readonly PaletteGroup[];
+  /** What the browser remembers the open groups under. */
+  name: string;
+  startsOpen: boolean;
+  isSearching: boolean;
+  /** Missing while no flow is open. */
+  editor: Editor | undefined;
+}>();
+/** How many entries are drawn in a group, since thousands would be slow. */
+const most = 200;
+
+/** Those that the user has opened or closed, by their titles. */
+const chosen = useRemembered<Record<string, boolean>>(`groups.${name}`, {});
+const isOpen = (title: string) => title === "" || isSearching || (chosen.value[title] ?? startsOpen);
+
+function drag(event: DragEvent, { node }: PaletteEntry) {
+  event.dataTransfer!.setData("application/x-f1-node", JSON.stringify(node));
+  event.dataTransfer!.effectAllowed = "copy";
+}
+</script>
+
+<template>
+  <p v-if="groups.length === 0">None found</p>
+  <section v-for="{ title, entries } in groups" :key="title" :aria-label="title || 'All'">
+    <button v-if="title" type="button" class="quiet group" :aria-expanded="isOpen(title)" :disabled="isSearching" @click="chosen = { ...chosen, [title]: !isOpen(title) }">
+      <span class="chevron" aria-hidden="true">▸</span><span class="title">{{ title }}</span><small>{{ entries.length }}</small>
+    </button>
+    <template v-if="isOpen(title)">
+      <button v-for="entry in entries.slice(0, most)" :key="entry.key" type="button" class="quiet entry" :class="{ inside: title }" draggable="true" :disabled="!editor?.canEdit.value" :title="entry.description" @dragstart="(event) => drag(event, entry)" @click="editor?.add(entry.node)">
+        <NodeIcon :type="entry.type" />
+        <span class="title">{{ entry.title }}</span>
+        <small v-if="entry.detail">{{ entry.detail }}</small>
+      </button>
+      <p v-if="entries.length > most">And {{ entries.length - most }} more. Search to find them</p>
+    </template>
+  </section>
+</template>
+
+<style scoped>
+section {
+  display: grid;
+  /* A long name would otherwise make it wider than the panel. */
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.group,
+.entry {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.1rem 0.4rem;
+  text-align: left;
+  width: 100%;
+}
+
+.group {
+  font-weight: 600;
+  /* It is open while one searches, which does not make it less readable. */
+  opacity: 1;
+}
+
+.entry {
+  cursor: grab;
+}
+
+.inside {
+  padding-left: 1.3rem;
+}
+
+.entry svg {
+  color: var(--f1-accent);
+  flex: none;
+}
+
+.chevron {
+  color: var(--f1-quiet);
+  flex: none;
+  transition: rotate 0.1s;
+  width: 0.8rem;
+}
+
+[aria-expanded="true"] > .chevron {
+  rotate: 90deg;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+small,
+p {
+  color: var(--f1-quiet);
+  font-size: 0.78rem;
+}
+
+small {
+  flex: none;
+  font-weight: 400;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+p {
+  margin: 0.3rem 0.4rem;
+}
+</style>

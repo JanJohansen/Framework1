@@ -161,6 +161,18 @@ _Avoid_: Working copy, unsaved changes
 To let the draft of a flow run in place of the drawing that ran before.
 _Avoid_: Save, publish, activate
 
+**Tree of flows**:
+How the user has organised the flows: headings with flows and other headings in them.
+_Avoid_: List of flows, flow library
+
+**Heading**:
+A name in the tree of flows that others are put under. It only organises, and does nothing to the flows in it.
+_Avoid_: Folder, group, category
+
+**Category**:
+What a type of node is listed under in the flow editor, such as Logic or Time. Its provider decides it.
+_Avoid_: Heading, group, kind
+
 **Ready-made node**:
 A type of node that comes with F1, such as a toggle or a delay. The flow makes its object.
 _Avoid_: Built-in node, block, function

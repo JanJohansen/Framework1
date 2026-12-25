@@ -13,26 +13,24 @@ afterAll(async () => {
 });
 
 test("a new flow is made with a name, and is empty", async () => {
-  const { page } = flows;
+  const { page, create } = flows;
   await page.waitFor("p", "There are no flows yet");
-  await page.type("form input", "Hall light");
-  await page.click("form button", "Create");
-  await page.waitFor("header", "Hall light");
-  await page.waitFor("p", "Drag something here");
+  await create("Hall light");
+  await page.waitFor("p", "Choose something under Nodes or Objects");
   expect(await page.evaluate("location.hash")).toBe("#/flow/hall-light");
 });
 
 test("nodes and objects are found by searching, and come into the drawing with a click", async () => {
-  const { page, placeOf } = flows;
-  await page.click(".palette button", "Toggle");
+  const { page, placeOf, add } = flows;
+  await page.click("[role=tab]", "Nodes");
+  await page.waitFor(".group", "Logic");
+  await page.click(".entry", "Toggle");
   await page.waitFor(node("Toggle"));
-  await page.type(".palette input", "wall but");
-  await page.waitUntilGone(".palette button", "Toggle");
-  await page.click(".palette button", "Wall button");
-  await page.type(".palette input", "desk");
-  await page.click(".palette button", "Desk lamp");
+  await add("Objects", "Wall button");
+  await add("Objects", "Desk lamp");
   await page.waitFor(port("Desk lamp", "inputs.on"));
-  await page.type(".palette input", " ");
+  await page.waitUntilGone(".entry");
+  await page.click("[role=tab]", "Nodes");
   // They are not on top of each other.
   const places = await Promise.all(["Toggle", "Wall button", "Desk lamp"].map((title) => placeOf(node(title))));
   expect(new Set(places.map(({ x, y }) => `${x} ${y}`)).size).toBe(3);
@@ -43,7 +41,7 @@ test("an object can also be dragged to where it shall be", async () => {
   // The browser gives a test no way to drag with the mouse from one element to another, so the page is told that it has happened.
   await page.evaluate(`(() => {
     const data = new DataTransfer();
-    [...document.querySelectorAll(".palette button")].find((entry) => entry.textContent.includes("Delay")).dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer: data }));
+    [...document.querySelectorAll(".entry")].find((entry) => entry.textContent.includes("Delay")).dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer: data }));
     const { left, top } = document.querySelector(".canvas").getBoundingClientRect();
     document.querySelector(".canvas").dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: data, clientX: left + 200, clientY: top + 600 }));
   })()`);
@@ -179,9 +177,11 @@ test("what was changed last is saved, also when the user goes somewhere else at 
   const { page, untilDeployed } = flows;
   await page.click(`${node("Toggle")} .head`);
   await page.press("ArrowRight");
-  await page.click(".toolbar button", "All flows");
-  await page.waitFor("li", "Has changes");
-  await page.click("li button", "Hall light");
+  await page.click("nav a", "Explorer");
+  await page.waitUntilGone(".canvas");
+  await page.click("nav a", "Flows");
+  await page.waitFor(".toolbar .status", "Not deployed");
+  await page.waitFor(".tree .name", "Changed");
   await page.waitFor(node("Toggle"));
   await page.click(".toolbar button", "Discard");
   await untilDeployed();

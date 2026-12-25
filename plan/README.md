@@ -10,8 +10,8 @@ In the suggested order. Everything that is put off until later is added here at 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | The second round of the flows, from what the owner said after trying them: the new tickets of [6.1](6.1-links/spec.md#tickets), [6.2](6.2-flow-engine/spec.md#tickets) and [6.3](6.3-flow-editor/spec.md#tickets) | Nothing |
-| 2 | Step 7, custom node UI: a code editor for scripts, a graph in a node, and the property editor of the Explorer in the flow editor | A design, after the second round of the flows |
+| 1 | The owner tries the second round of the flows, which came from what was said about the first | Nothing |
+| 2 | Step 7, custom node UI: a code editor for scripts, a graph in a node, and the property editor of the Explorer in the flow editor | A design, after the owner has tried the second round of the flows |
 | 3 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | Other people than the owner use F1. Until then the owner accepts the risk, 2026-12-25 |
 | 4 | History from Home Assistant, which has recorded for longer than F1. It could fill the time before F1 recorded, and the gaps when F1 was not running. The owner would like it. Its states are kept for some days, and its averages for each hour for much longer | A design, after step 6 |
 | 5 | A history browser: a page of its own that shows history in much more detail, such as several values in one graph, events beside them, and zoom | A design, after step 6 |
@@ -48,8 +48,8 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | | [5.5 The look of the UI](5.5-the-look-of-the-ui/spec.md). It comes before 5.4 | Done |
 | | [5.6 History](5.6-history/spec.md): what is recorded, and seeing it on each output. It comes before 5.4 | Done |
 | **6. Flows** | [6.1 Links](6.1-links/spec.md): F1 carries data from an output to an input | Done |
-| | [6.2 The flow engine](6.2-flow-engine/spec.md): flows that run on the server | Second round |
-| | [6.3 The flow editor](6.3-flow-editor/spec.md): drawing them, with the generic node look and property editor | Second round |
+| | [6.2 The flow engine](6.2-flow-engine/spec.md): flows that run on the server | Done |
+| | [6.3 The flow editor](6.3-flow-editor/spec.md): drawing them, with the generic node look and property editor | Done |
 | **7. Custom node UI** | A graph node and a script node are the first two examples | Not started |
 
 ## Open questions

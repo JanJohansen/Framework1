@@ -1,14 +1,140 @@
 <script setup lang="ts">
-/** The view of the plugin: the list of flows, or the flow that the web address names. */
-import { useViewPath } from "@f1/sdk/vue";
-import FlowEditor from "./FlowEditor.vue";
-import FlowList from "./FlowList.vue";
+/**
+ * The view of the plugin: the flows and what can be put in them on the left, the open flow in the middle, and what is selected in it on the right. The
+ * web address says which flow is open. Without one, it is the one that was open last.
+ */
+import { computed, effectScope, onScopeDispose, ref, shallowRef, watch, type EffectScope } from "vue";
+import { useF1, useViewPath, ViewTemplate } from "@f1/sdk/vue";
+import FlowCanvas from "./FlowCanvas.vue";
+import FlowTree from "./FlowTree.vue";
+import LeftPanel from "./LeftPanel.vue";
+import { useRemembered } from "./remembered.ts";
+import SelectionDetails from "./SelectionDetails.vue";
+import { useEditor, type Editor } from "./use-editor.ts";
+import { useFlows } from "./use-flows.ts";
+import { useRights } from "./use-rights.ts";
+import ZoomButtons from "./ZoomButtons.vue";
 
 const { path } = defineProps<{ path?: string }>();
 const changePath = useViewPath();
+const f1 = useF1();
+const flows = useFlows(f1);
+const { mayEdit, isNarrow } = useRights(f1);
+const tab = ref<"flows" | "nodes" | "objects">("flows");
+
+const last = useRemembered<string>("last", "");
+const flowId = computed(() => (path ? `flow/${path}` : flows.byId.value.has(last.value) ? last.value : undefined));
+watch(flowId, (id) => id !== undefined && (last.value = id), { immediate: true });
+
+// What is on the left stays as it is when another flow is opened, so the editor of a flow is not a component of its own.
+const editor = shallowRef<Editor>();
+let opened: EffectScope | undefined;
+watch(
+  flowId,
+  (id) => {
+    opened?.stop();
+    opened = effectScope(true);
+    editor.value = id === undefined ? undefined : opened.run(() => useEditor(id, f1));
+  },
+  { immediate: true },
+);
+onScopeDispose(() => opened?.stop());
+
+/** On a phone, the panel covers the flow, so it is closed when one is chosen. Elsewhere, the page remembers whether it is open. */
+const isLeftOpen = ref(false);
+function open(id: string) {
+  isLeftOpen.value = false;
+  changePath(id.slice(id.indexOf("/") + 1));
+}
+/** The address would otherwise lead to something that is gone. */
+function removed(id: string) {
+  if (id === flowId.value) changePath();
+}
+/** Done here and not in the panel, which is gone as soon as the flow is. */
+async function remove() {
+  const { flowId: id } = editor.value!;
+  if (await editor.value!.remove()) removed(id);
+}
+
+const exists = computed(() => editor.value?.exists.value === true);
+const title = computed(() => (exists.value ? editor.value!.name.value : "Flows"));
+const status = computed(() => {
+  const { isUnsaved, hasDraft, isDeployed, isDisabled } = editor.value!;
+  const text = isUnsaved.value ? "Saving …" : hasDraft.value ? "Not deployed" : isDeployed.value ? "Deployed" : "";
+  return isDisabled.value ? [text, "disabled"].filter(Boolean).join(", ") : text;
+});
 </script>
 
 <template>
-  <FlowEditor v-if="path" :key="path" :flow-id="`flow/${path}`" @close="changePath()" />
-  <FlowList v-else @open="changePath" />
+  <ViewTemplate :title="title" right-title="Properties" edge-to-edge :left-open="isNarrow ? isLeftOpen : undefined" @update:left-open="(open) => (isLeftOpen = open)">
+    <template v-if="editor && exists && mayEdit" #toolbar>
+      <span class="status" :class="{ waiting: editor.hasDraft.value }" role="status">{{ status }}</span>
+      <button type="button" class="quiet icon" title="Undo (Ctrl+Z)" aria-label="Undo" :disabled="!editor.canEdit.value || !editor.steps.canUndo" @click="editor.undo()">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3" /></svg>
+      </button>
+      <button type="button" class="quiet icon" title="Redo (Ctrl+Y)" aria-label="Redo" :disabled="!editor.canEdit.value || !editor.steps.canRedo" @click="editor.redo()">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h3" /></svg>
+      </button>
+      <button type="button" title="Go back to what was deployed" :disabled="!editor.canEdit.value || !editor.hasDraft.value || !editor.isDeployed.value || editor.isBusy.value" @click="editor.discard()">Discard</button>
+      <button type="button" class="primary" :title="editor.isDisabled.value ? 'Let what is drawn run as soon as the flow is enabled' : 'Let what is drawn run'" :disabled="!editor.canEdit.value || !editor.hasDraft.value || editor.isBusy.value" @click="editor.deploy()">Deploy</button>
+    </template>
+    <template #left><LeftPanel v-model:tab="tab" :f1="f1" :flows="flows" :editor="exists ? editor : undefined" :selected="flowId" :may-edit="mayEdit" @open="open" @removed="removed" /></template>
+    <template v-if="!editor">
+      <!-- On a phone, the panel on the left is closed at first. -->
+      <div v-if="isNarrow" class="message"><FlowTree :f1="f1" :flows="flows" search="" :selected="undefined" :may-edit="mayEdit" @open="open" /></div>
+      <p v-else-if="flows.isLoaded.value" class="message">{{ flows.byId.value.size === 0 ? "There are no flows yet. Make one on the left" : "Choose a flow on the left" }}</p>
+    </template>
+    <p v-else-if="!editor.isLoaded.value" class="message">Loading …</p>
+    <p v-else-if="!exists" class="message">There is no flow at this address. It may have been removed.</p>
+    <div v-else class="middle">
+      <FlowCanvas :key="editor.flowId" :editor="editor" />
+      <ZoomButtons :editor="editor" />
+      <p v-if="editor.notice.value" class="notice" role="alert">{{ editor.notice.value }} <button type="button" class="quiet" aria-label="Close the message" @click="editor.notice.value = ''">✕</button></p>
+    </div>
+    <template v-if="editor && exists" #right><SelectionDetails :key="editor.flowId" :editor="editor" @remove="remove" /></template>
+  </ViewTemplate>
 </template>
+
+<style scoped>
+.middle {
+  height: 100%;
+  position: relative;
+}
+
+.message {
+  margin: 1rem;
+}
+
+.status {
+  color: var(--f1-quiet);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.waiting {
+  color: var(--f1-warning);
+}
+
+.icon {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  min-width: var(--f1-control);
+  padding: 0;
+}
+
+.notice {
+  align-items: center;
+  background: var(--f1-card);
+  border: 1px solid var(--f1-warning);
+  border-radius: var(--f1-radius);
+  display: flex;
+  gap: 0.5rem;
+  left: 0.75rem;
+  margin: 0;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.25rem 0.25rem 0.25rem 0.75rem;
+  position: absolute;
+  top: 0.75rem;
+}
+</style>

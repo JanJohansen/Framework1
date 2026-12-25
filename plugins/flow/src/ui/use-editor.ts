@@ -1,6 +1,5 @@
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from "vue";
-import { F1Error, whyNotLinked, type LinkableOutput, type LinkableTarget, type LiveObject, type Subscription } from "@f1/sdk";
-import { useF1 } from "@f1/sdk/vue";
+import { F1Error, whyNotLinked, type LinkableOutput, type LinkableTarget, type LiveObject, type Scope, type Subscription } from "@f1/sdk";
 import { emptyDrawing, isOwnNode, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing } from "../types/drawing.ts";
 import { addLink, addNode, changeNode, changeSetting, copyParts, moveNodes, pasteParts, removeParts, type NewNode } from "./edit-drawing.ts";
 import { freePlace, showingAll, toDrawing, zoomed, type Camera, type Place } from "./geometry.ts";
@@ -29,10 +28,12 @@ export type Editor = ReturnType<typeof useEditor>;
 
 /**
  * One flow that is open in the editor: its drawing with all that a user can do to it, what is selected, what is seen, and what the objects in it say
- * right now. What the user changes is saved as the draft of the flow by itself, and nothing runs until `deploy`. Call it in `setup`, once for each flow.
+ * right now. What the user changes is saved as the draft of the flow by itself, and nothing runs until `deploy`. Call it in an effect
+ * scope of its own for each flow, which ends it. `page` is what the view got from `useF1`.
  */
-export function useEditor(flowId: string) {
-  const f1 = useF1();
+export function useEditor(flowId: string, page: Scope) {
+  const f1 = page.scope();
+  onScopeDispose(f1.close);
   const flow = f1.subscribe(flowId) as Subscription<LiveObject | undefined>;
   /** The nodes and links that the flow has made, which exist only for what is deployed. */
   const made = f1.subscribe({ tags: { flow: flowId } }, ["outputs", "inputs"]);
@@ -236,6 +237,7 @@ export function useEditor(flowId: string) {
     /** Whether the flow exists. */
     exists: computed(() => flow.data !== undefined),
     name: computed(() => flow.data?.name ?? flowId),
+    isDisabled: computed(() => flow.data?.outputs.disabled?.value === true),
     isRunning: computed(() => flow.data?.outputs.running?.value === true),
     isDeployed: computed(() => deployed.value !== undefined),
     /** What the flow itself says is wrong, such as that a script has stopped it. */
@@ -266,6 +268,7 @@ export function useEditor(flowId: string) {
 
     deploy: () => ask("deploy"),
     restart: () => ask("restart"),
+    enable: () => ask("setDisabled", { value: false }),
     rename: (name: string) => ask("rename", { name }),
     remove: () => ask("remove"),
     async discard() {

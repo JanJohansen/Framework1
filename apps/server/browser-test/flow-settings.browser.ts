@@ -19,7 +19,7 @@ beforeAll(async () => {
   const flow = await flows.wall.call("flow/engine:calls.create", { name: "Hall light" });
   await flows.wall.call(`${flow}:calls.saveDraft`, { drawing: { nodes, links } });
   await flows.wall.call(`${flow}:calls.deploy`);
-  await flows.page.click("li button", "Hall light");
+  await flows.page.click(".tree .name", "Hall light");
   await flows.page.waitFor(node("Desk lamp"));
 });
 
@@ -28,9 +28,8 @@ afterAll(async () => {
 });
 
 test("settings are changed on the right, and what is wrong is said in words", async () => {
-  const { page, drawing, untilSaved } = flows;
-  await page.type(".palette input", "compare");
-  await page.click(".palette button", "Compare");
+  const { page, drawing, untilSaved, add } = flows;
+  await add("Nodes", "Compare");
   await page.waitFor('[aria-label="This"]');
   await page.type('[aria-label="This"]', "25");
   await page.press("Enter");
@@ -42,8 +41,7 @@ test("settings are changed on the right, and what is wrong is said in words", as
   await page.type('[aria-label="Name of the node"]', "Is it a party?");
   await page.press("Enter");
   await page.waitFor(node("Is it a party?"));
-  await page.type(".palette input", "script");
-  await page.click(".palette button", "Script");
+  await add("Nodes", "Script");
   // It begins with a template that can be edited, and an example comes where it belongs.
   const code = () => page.evaluate(`document.querySelector("textarea").value`) as Promise<string>;
   expect(await code()).toContain("inputs.input1.onChange((value) => {");
@@ -166,7 +164,7 @@ test("somebody who is not an administrator can look at everything, and change no
   await page.waitUntilGone(".toolbar button", "Deploy");
   await page.click(`${node("Script")} .head`);
   await page.waitFor("textarea");
-  expect(await count(".details input:enabled, .details textarea:enabled, .details select:enabled, .palette, button[data-port]")).toBe(0);
+  expect(await count(".details input:enabled, .details textarea:enabled, .details select:enabled, [role=tab], .tree .icon, .tree summary, .tree .new, button[data-port]")).toBe(0);
   await page.press("Delete");
   await page.press("ArrowRight");
   expect(await count(node("Script"))).toBe(1);

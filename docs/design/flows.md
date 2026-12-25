@@ -36,7 +36,9 @@ type DrawnNode =
 
 | On | Call | Does |
 | --- | --- | --- |
-| `flow/engine` | `create` | Makes an empty flow with a name, and returns its ID |
+| `flow/engine` | `create` | Makes an empty flow with a name, in a heading if one is given, and returns its ID |
+| | `addHeading`, `renameHeading`, `removeHeading` | What they say, in [the tree of flows](#the-tree-of-flows) |
+| | `moveInTree` | Moves a flow or a heading into a heading or to the top level, before something else there or last |
 | A flow | `saveDraft` | Saves the drawing as the draft. It is refused with a `basedOn` that is not the latest `draftVersion`, so that two browsers cannot overwrite each other |
 | | `deploy` | Lets the draft run |
 | | `discardDraft` | Goes back to what runs |
@@ -59,6 +61,20 @@ When only places on the drawing have changed, nothing is started again.
 ### Disabling
 
 A disabled flow does nothing, and stays so when F1 is started again. Its nodes have no inputs or calls, and [its links are disabled](protocol.md#links), also those directly between two devices. It can be edited and deployed meanwhile, which starts nothing. When it is enabled, it runs what was deployed last. The nodes have the values that they had, and a link carries the value of a state only if it is another one than it carried last.
+
+### The tree of flows
+
+The user organises the flows in a tree: headings such as Home, with flows and other headings in them. A heading only organises, and does nothing to the flows in it.
+
+- **The tree is the output `tree` of `flow/engine`,** which is persistent. Every browser therefore shows the same one.
+- **Every flow is in it.** One that is made without a heading comes last at the top level.
+- **Removing a heading** leaves what is in it, in the place where the heading was.
+
+```ts
+type TreeItem =
+  | { flow: string }                                     // such as "flow/evening-lights"
+  | { heading: string; name: string; items: TreeItem[] } // such as "h1"
+```
 
 ## The objects that a flow makes
 
@@ -146,19 +162,30 @@ Every port is an object that is found by its name:
 
 ## The flow editor
 
-The editor is the view of the plugin. It begins with a list of all flows, where a new one is made, and each flow has a web address of its own, such as `#/flow/evening-lights`. The entry in the [navigation](main-frame.md) has the number of flows that have stopped.
+The editor is the view of the plugin. Each flow has a web address of its own, such as `#/flow/evening-lights`, and without one the flow that was open last in the browser opens. The entry in the [navigation](main-frame.md) has the number of flows that have stopped.
 
 ```
-+-----------+-------------------------------------------+-----------+
-| Search    |  Evening lights      Undo Redo   Deploy   | Settings  |
-| Ready-made|                                           | of what   |
-|  Toggle   |     [Switch]◆- - -■[Toggle]●-----●[Lamp]  | is        |
-| Objects   |                                           | selected  |
-|  Lamp …   |                              − 100% + ⛶   |           |
-+-----------+-------------------------------------------+-----------+
++----------------------+--------------------------------------+-----------+
+| Flows Nodes Objects  |  Evening lights   Undo Redo  Deploy  | Settings  |
+| Search flows         |                                      | of what   |
+| + Flow  + Heading    |  [Switch]◆- - -■[Toggle]●-----●[Lamp]| is        |
+| ▾ Home               |                                      | selected  |
+|   ▾ Office           |                                      |           |
+|       Evening lights |                                      |           |
+|   ▸ Garden           |                         − 100% + ⛶   |           |
++----------------------+--------------------------------------+-----------+
 ```
 
-- **Nodes are added** by dragging them from the left, or by clicking them, which puts them in the middle.
+The panel on the left has three tabs, as the owner decided 2026-12-25, each with a search of its own:
+
+- **Flows** has [the tree](#the-tree-of-flows). Flows and headings are moved by dragging them, or step by step from their menus, which also have rename and remove. A button on each flow disables and enables it. What is wrong with a flow, or that it is disabled, is shown beside it.
+- **Nodes** has those that a flow makes, in **categories** such as Logic and Time. The provider of a node decides its category. F1 suggests names, so that two plugins do not write "Audio" and "Sound", but a plugin can have its own.
+- **Objects** has all the objects that exist, divided by room, type, plugin or nothing. Those without a room come last.
+
+The browser remembers how the objects are divided, and which headings and groups are open. A search opens all that have something in them.
+
+
+- **Nodes and objects are added** by dragging them from the left, or by clicking them, which puts them in the middle.
 - **A link is made** by dragging from a port to another, in either direction, or with a click on each. A port can also be chosen with the keyboard. While that goes on, **the ports that match light up** and grow, and all others are dimmed, as in the [drawings of the owner](../architecture.md#look-of-the-flow-editor). The reason why a port does not match is shown when the pointer is over it. Near a port that matches, the link jumps to it. Over "10 more", the node shows its other ports.
 - **A link of a state to an input that already follows a state replaces it.**
 - **What is selected can be removed** with Delete. Ctrl+Z and Ctrl+Y undo and redo. Ctrl+C and Ctrl+V copy. Shift selects several, and so does dragging over them on the background with Shift held down. The arrow keys move what is selected. The keys work wherever one was last in the editor, except in a field where something is written.
@@ -170,7 +197,7 @@ The editor is the view of the plugin. It begins with a list of all flows, where 
 - **A node of an existing object** shows its main ports, those that are linked, and those that the user has chosen. The main ports are those that its shared types describe, or the first three of each side when there are none. A button shows the rest.
 - **On the right is what is selected:** the settings of a node, the ports of an object with the choice of which are shown, or what a link carried last. While nothing is selected, it is the flow: its name, whether it runs, and a list of all that is wrong in it.
 - **The log of a script** is shown while the script is selected, from then on.
-- **On a phone, or without being an administrator,** one can look and move around, but not change anything.
+- **On a phone, or without being an administrator,** one can look and move around, but not change anything. The left panel then has only the flows.
 - **The editor is made without a graph library.** Links are drawn with SVG, below nodes that are ordinary HTML.
 
 What a plugin can decide about its own nodes comes in step 7.

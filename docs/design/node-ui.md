@@ -1,0 +1,137 @@
+# Node UI design
+
+How a plugin decides what a node looks like in the [flow editor](flows.md#the-flow-editor), how nodes are resized, and the first block that uses it: a graph. The owner has decided the main lines, 2026-12-25, and the details here were suggested by the assistant. How far it is built is in the [plan](../../plan/README.md). Terms are defined in the [glossary](../../GLOSSARY.md).
+
+**The owner decided:**
+
+- A plugin fills the slots of a template with ordinary Vue code, as it does in [the main frame](main-frame.md#four-templates) and in [the Explorer](object-ui.md). The flow editor keeps the frame, the name, the ports and the links.
+- A graph is a block of its own, "Graph", which up to four numbers or booleans are linked to.
+- The history gives the earlier values, if they are recorded, and the linked sources give the next ones.
+- Every node can be resized, and follows the grid. The time that a graph shows is a setting.
+- Graphs are drawn with D3.js.
+
+## A look for a type
+
+A node without a look of its own is drawn as today. A plugin gives one to a type, and fills as much of it as it likes:
+
+```vue
+<!-- LampNode.vue -->
+<script setup lang="ts">
+import { NodeTemplate, type NodeInfo } from "@f1/flow-sdk";
+defineProps<{ node: NodeInfo }>();
+</script>
+
+<template>
+  <NodeTemplate :min-height="60">
+    <template #body="{ width, height }"><Dimmer :lamp="node.objectId" :width="width" :height="height" /></template>
+  </NodeTemplate>
+</template>
+```
+
+```ts
+export default definePluginUi({ fills: [fillTemplate(NodeTemplate, { type: lamp, title: "Lamp", component: LampNode })] });
+```
+
+`NodeTemplate` is in a new package, `@f1/flow-sdk`, in `plugins/flow/sdk`. It has only names and types, and the flow editor provides what they show.
+
+### The slots of `flow.node@1`
+
+| Slot | Is | Left out |
+| --- | --- | --- |
+| `icon` | The icon in the heading | Generic |
+| `title` | The name, and what the node is | Generic |
+| `input:<name>`, `output:<name>`, `call:<name>` | What is beside the mark of one port: its label and its value | Generic |
+| `body` | Below the ports, with all the space that is left | Nothing |
+
+- **A slot that is filled with nothing removes what is there,** as in the Explorer. The heading keeps its height, and a port keeps its mark, so that a link always has somewhere to end.
+- **`body` gets its `width` and `height`** in the pixels of the drawing. They do not change when the user zooms.
+- **`min-width` and `min-height`** say how small the body can be. Without `min-height`, there is no space for one.
+
+### What the component gets
+
+The property `node` is plain data that changes with the node:
+
+| In `node` | Is |
+| --- | --- |
+| `objectId`, `object` | The live object that the node shows. `object` is missing for a block that has not been deployed |
+| `name`, `settings` | As they are in the drawing now, also before they are deployed |
+| `sources` | For each input that has links, the outputs that they come from: the address, a name that a user can read, and the value type |
+| `isSelected`, `canEdit` | What they say |
+
+### Which look is shown
+
+- **The rule is that of the Explorer:** the most specific type, then the owner of the object, then the plugin that was installed first. The function moves to the framework SDK, so that there is one rule and not two.
+- **The user can choose the generic look,** or another one, in the panel on the right. The choice is saved in the drawing, since it is about this node.
+- **A look that fails is replaced by the generic one,** and the node says why.
+- **Blocks of the flow plugin use the same way.** Graph is registered with `fillTemplate` like any other look, which shows that the template is enough for it.
+
+### Clicks and dragging
+
+The body belongs to the node, so dragging it moves the node, and the wheel zooms. Buttons, fields, sliders and what has the attribute `data-own-pointer` keep the pointer for themselves.
+
+## The size of a node
+
+- **Every node can be resized,** by dragging its right edge, its lower edge or the corner between them. With the keyboard, Alt and the arrow keys do it for what is selected.
+- **The size follows the grid,** and so does the place. Both use the dots that are seen, which are 20 pixels apart. Places are in steps of 10 today. A node that is between the dots stays there until it is moved.
+- **A node never becomes smaller than what is in it.** If it gets more ports, it grows, and it returns to the size that the user chose when they are gone.
+- **What the space is used for:** the body gets all of it. A node without a body shows more of its labels and values when it is wider. When it is higher, there is only more room below the ports.
+- **A double click on the corner** gives the node the size that it has by itself.
+- **`width` and `height` are saved in the drawing,** and are missing for a node that nobody has resized. They come along when it is copied and exported. Resizing is one step to undo, and deploying it does not start the flow again.
+
+## The block Graph
+
+It is in the category Display, and is 360 × 240 pixels when it is new.
+
+```
++------------------------------------------+
+| ~ Graph                                  |
+●■ Kitchen temperature             21.4 °C |
+●■ Garden temperature               3.2 °C |
+◆■ Heating                            true |
+|  22 |      ____/‾‾‾\____                 |
+|  12 |  ___/                              |
+|   2 |‾‾‾‾‾‾‾‾\______________             |
+|      ▆▆▆▆▆▆        ▆▆▆▆▆▆▆               |
+|      13:15    13:30     13:45     14:00  |
++------------------------------------------+
+```
+
+| Setting | Is |
+| --- | --- |
+| Number of values | 1 to 4, and 1 from the start |
+| Time | 10 minutes, an hour, 6 hours, a day or a week. An hour from the start |
+
+- **An input takes a number or a boolean.** Other outputs do not match when a link is drawn, and the reason is shown.
+- **The rows of the inputs are the key to the graph:** each has the colour of its line, the name of what is linked and the latest value. So the graph needs no other key.
+- **A number is a line with steps,** since a value holds until the next one. Where values are compacted, the area from the lowest to the highest is behind it.
+- **A boolean is a band** at the bottom, filled while it is true.
+- **Numbers with the same unit share a plot. Those with another unit have a plot of their own,** below the first, with the same axis of time. Two scales in one plot would show crossings that mean nothing.
+- **Where nothing is known, there is a gap,** as in the Explorer.
+- **Pointing at the graph** shows a line, and what every value was at that moment.
+- **When the node is small,** it leaves out the axes before the lines.
+
+### Where the values come from
+
+**The graph reads the sources, and not its own inputs.** F1 records outputs only, so what is linked to the graph already has the history. Nothing is recorded twice, and the graph has something to show as soon as a link is drawn, before the flow is deployed.
+
+- **One subscription for each source** gives its history and what happens afterwards. The [SDK](framework-sdk.md) can do that already.
+- **A source that is not recorded** begins empty and is drawn from the moment when the flow is opened. The panel on the right says which ones they are, and leads to the Explorer, where an administrator can start recording. The outputs of blocks, such as Compare, are not recorded from the start.
+- **An event that carries a number or a boolean** counts as that value until the next event.
+- **The graph shows the sources also while the flow is stopped or disabled,** since they go on without it.
+- **The links are real all the same.** The inputs of the block have the latest values, as for every other block, and the block does nothing with them.
+- **Changing the time does not start the flow again,** since it only matters for what is seen.
+
+### Drawing with D3
+
+- **D3 calculates, and Vue draws.** `d3-scale`, which the Explorer uses already, makes the axes, and `d3-shape` makes the lines and areas. `d3-shape` is new. The package `d3` contains 30 of them, and the rest mostly changes the page by itself or is for maps and networks.
+- **What turns history into lines moves from the Explorer to the framework SDK,** such as the times in which nothing is known. The graph in the Explorer and the one in a node then never disagree.
+
+## The demo plugin
+
+The made-up heat pump gets a node with a body of its own, so that it is seen to work for a plugin that knows nothing about the flow editor but its SDK.
+
+## Not in this part
+
+- **Replacing the whole node,** or removing its heading. The [architecture](../architecture.md#when-one-plugin-builds-on-another) describes a slot `node` for it. It can be added without changing the others.
+- **Blocks from other plugins.** They can change how nodes look, and only the flow plugin and scripts can make new ones.
+- **Several values with zoom and events beside them,** which is the history browser.

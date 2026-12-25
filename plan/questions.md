@@ -15,14 +15,13 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 Step 7 has three parts. The owner decided the order, 2026-12-25: [the code editor](7.1-code-editor/spec.md), then a graph in a node, as the first example of a node whose look a plugin decides, and then the property editor of the Explorer in the flow editor.
 
-The code editor is built. Before the graph in a node is designed:
+The code editor is built. The [design of node UI](../docs/design/node-ui.md) has the graph, the look of nodes and their size, with what the owner answered 2026-12-25. Before it is built:
 
 | # | Question | Suggested answer |
 | --- | --- | --- |
-| 1 | How does a plugin decide what its nodes look like? In the Explorer, a plugin fills [a template](../docs/design/object-ui.md) for a type, as little or as much of it as it likes, and the rest is generic | In the same way. The plugin fills what is inside the node, and the flow editor keeps the frame, the name, the ports and the links, so that all nodes work alike |
-| 2 | What is a graph in a flow? It can be a block of its own that values are linked to, or something that any node can show about its own values | A block "Graph", which up to four numbers or booleans are linked to. It is the clearest in a drawing, and changes nothing about other nodes |
-| 3 | Where do the values come from? The graph can begin empty when the flow is opened, or show what F1 has recorded | What F1 has recorded, so that there is something to see at once. The inputs of the block are then recorded like other values |
-| 4 | Can the user change the size of the node, and how long a time it shows? | Yes, both. The size by dragging a corner, saved in the drawing, and the time in the settings, with one hour from the start |
+| 1 | Is the design right? | Yes |
+| 2 | Shall moving a node follow the same grid as resizing it? The dots in the drawing are 20 pixels apart, but nodes move in steps of 10 today | Yes, both in steps of 20, so that edges end at the dots. Nodes that are between the dots stay there until they are moved |
+| 3 | What does a graph do with values in different units, such as °C and W? They can share one plot with a scale at each side, or have a plot each | A plot for each unit, below one another, with the same time. With two scales in one plot, lines cross in places that mean nothing |
 
 ## To investigate
 

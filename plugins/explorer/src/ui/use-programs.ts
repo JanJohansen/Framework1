@@ -10,7 +10,7 @@ import type { RequestedPart } from "./used-by.ts";
  * Programs is open, and the graph of traffic begins then.
  */
 const clientParts = [
-  "outputs.kind.value",
+  "outputs.type.value",
   "outputs.connections.value",
   "outputs.waiting.value",
   "outputs.disabled.value",
@@ -24,7 +24,7 @@ const pluginParts = ["outputs.server.value", "outputs.disabled.value", "outputs.
 /** The shape of a query match, as far as Programs reads it. */
 interface ClientMatch {
   readonly id: string;
-  readonly outputs?: Partial<Record<"kind" | "connections" | "waiting" | "disabled" | "_subscriptions" | "_requests" | "_traffic", { value?: unknown }>>;
+  readonly outputs?: Partial<Record<"type" | "connections" | "waiting" | "disabled" | "_subscriptions" | "_requests" | "_traffic", { value?: unknown }>>;
 }
 interface PluginMatch {
   readonly id: string;
@@ -104,7 +104,7 @@ function clientFactsOf(match: ClientMatch): ClientFacts {
   const rates = outputs._traffic?.value;
   return {
     id: match.id,
-    type: typeOf(outputs.kind?.value),
+    type: typeOf(outputs.type?.value),
     connections: typeof outputs.connections?.value === "number" ? outputs.connections.value : undefined,
     waiting: outputs.waiting?.value === true,
     disabled: outputs.disabled?.value === true,

@@ -8,13 +8,13 @@ const colorModes = ["hs", "xy", "rgb", "rgbw", "rgbww"];
  * Which values a lamp can have, from the modes it supports. Each one is a port of the lamp's device, so a
  * lamp that cannot be dimmed has no brightness port at all.
  */
-interface KindsOfLight {
+interface LightAbilities {
   dimmable: boolean;
   colorTemperature: boolean;
   colour: boolean;
 }
 
-function kindsOfLight({ attributes }: EntityState): KindsOfLight {
+function abilitiesOfLight({ attributes }: EntityState): LightAbilities {
   const modes = Array.isArray(attributes.supported_color_modes) ? attributes.supported_color_modes : [];
   return {
     // Every other mode can also be dimmed.
@@ -38,11 +38,11 @@ interface LightValues {
  * Home Assistant reports it. Setting any of them turns the lamp on as well, and a brightness of 0 turns it off.
  */
 export function partsOfLight(entityId: string, state: EntityState, callService: CallService): EntityPart[] {
-  const kinds = kindsOfLight(state);
+  const abilities = abilitiesOfLight(state);
   const values = valuesOfLight(state);
   const turnOn = (data: Record<string, unknown>) => callService("light.turn_on", entityId, data);
   const parts: EntityPart[] = [];
-  if (kinds.dimmable) {
+  if (abilities.dimmable) {
     const { valueType } = dimmableLight.outputs.brightness;
     parts.push({
       part: "brightness",
@@ -51,7 +51,7 @@ export function partsOfLight(entityId: string, state: EntityState, callService: 
       input: { valueType, description: "Sets the desired brightness of the light", set: (percent: number) => turnOn({ brightness: fromPercent(percent) }) },
     });
   }
-  if (kinds.colorTemperature) {
+  if (abilities.colorTemperature) {
     const { valueType } = colorTemperatureLight.outputs.colorTemperature;
     const { min_color_temp_kelvin: min, max_color_temp_kelvin: max } = state.attributes;
     parts.push({
@@ -65,7 +65,7 @@ export function partsOfLight(entityId: string, state: EntityState, callService: 
       },
     });
   }
-  if (kinds.colour) {
+  if (abilities.colour) {
     const { valueType } = colorLight.outputs.color;
     parts.push({
       part: "color",

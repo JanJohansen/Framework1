@@ -63,7 +63,7 @@ function summaryOf(object: LiveObject): string {
       </span>
     </template>
     <template #belowPort="{ object, port }">
-      <meter v-if="port.type === 'output' && port.name === 'power'" min="0" max="3000" :value="numberOf(object, 'power')" :aria-label="port.label"></meter>
+      <meter v-if="port.role === 'output' && port.name === 'power'" min="0" max="3000" :value="numberOf(object, 'power')" :aria-label="port.label"></meter>
     </template>
     <template #belowOutputs>
       <Card title="Inside, the last day" spaced><HistoryGraph output="indoor" /></Card>

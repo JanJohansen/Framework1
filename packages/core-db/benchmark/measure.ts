@@ -6,9 +6,9 @@ export interface Amounts {
   objects: number;
   /** How many different queries are open all the time. */
   queries: number;
-  /** How many changes of each kind. */
+  /** How many changes of each type. */
   changes: number;
-  /** How many new queries of each kind. */
+  /** How many new queries of each type. */
   newQueries: number;
 }
 

@@ -57,7 +57,7 @@ provideObjectSlots(slots);
     <TemplateSlot :content="slots.debug" :data="{ object: shown.object }">
       <ObjectPart v-if="shown.debug.length > 0" v-model:open="shown.isDebugOpen" class="debug" title="Debug">
         <ul class="ports">
-          <li v-for="port in shown.debug" :key="`${port.type}-${port.name}`"><OutputPort :port="port" is-debug /></li>
+          <li v-for="port in shown.debug" :key="`${port.role}-${port.name}`"><OutputPort :port="port" is-debug /></li>
         </ul>
       </ObjectPart>
     </TemplateSlot>

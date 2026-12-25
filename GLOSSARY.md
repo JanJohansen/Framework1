@@ -89,6 +89,10 @@ _Avoid_: Property, pin, endpoint
 How a port behaves: state, event, call or stream.
 _Avoid_: Kind
 
+**Port role**:
+What a port is to its object: an input, an output or a call. An event is an output.
+_Avoid_: Port type, side, direction
+
 **Value type**:
 A named description of the data a port carries, such as `number@1`, `boolean@1` or `string@1`.
 _Avoid_: Data type, format

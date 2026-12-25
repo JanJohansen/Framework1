@@ -101,7 +101,7 @@ test("a name that ends with update does not say it twice", async () => {
   expect(outputs?.["update-nas"]?.name).toBe("DSM update available");
 });
 
-test("a device with several kinds of firmware says which of them has an update", async () => {
+test("a device with several sorts of firmware says which of them has an update", async () => {
   const firmware = { platform: "smlight", category: "config", attributes: { device_class: "firmware" } } as const;
   const { outputs } = await definitionWith({
     "update.core": { ...firmware, key: "core_update", original: "Core firmware" },

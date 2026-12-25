@@ -24,7 +24,7 @@ test("an input that was set shows what was asked for, until the object has chang
   expect(shown({ value: true, ts: 10 }, { ts: 15 })).toBe(true);
 });
 
-test("an output with the same name that has values of another kind says nothing about the input", () => {
+test("an output with the same name that has values of another type says nothing about the input", () => {
   expect(shown({}, { value: "bright", ts: 5 })).toBeUndefined();
 });
 

@@ -1,6 +1,6 @@
 import type { Match } from "@f1/sdk";
 
-/** What the lists need to know about each client and plugin. Both kinds of objects belong to F1. */
+/** What the lists need to know about each client and plugin. Both types of objects belong to F1. */
 export const clientParts = ["description", "outputs.waiting", "outputs.administrator", "outputs.disabled", "outputs.connections", "outputs.code"] as const;
 export const pluginParts = ["calls", "outputs.disabled", "outputs.error"] as const;
 

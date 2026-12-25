@@ -143,7 +143,7 @@ Besides the outputs above, the client object has some that show what the client 
 
 | Output | Holds |
 | --- | --- |
-| `kind` | `plugin`, `browser` or `device`. An installed plugin is known, a browser always says which page it comes from, and everything else is a device. It is only for showing, and gives no access |
+| `type` | `plugin`, `browser` or `device`. An installed plugin is known, a browser always says which page it comes from, and everything else is a device. It is only for showing, and gives no access |
 | `_subscriptions` | A list of the addresses that the client subscribes to, queries included |
 | `_traffic` | Messages and bytes per second, from the client and to it |
 | `_requests` | A list of the inputs and calls that the client has used, each with its address and when it last did. Not the values |

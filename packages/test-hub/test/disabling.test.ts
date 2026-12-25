@@ -46,7 +46,7 @@ test("a disabled client is shut out and told why, and is back by itself when it 
   await expectError(client.get("client/browser-1"), "offline");
   await until(async () => (await administrator.get("kitchen/panel:online")) === false);
   // It has been approved, so it does not wait for that.
-  expect(await outputsOf(administrator, "client/kitchen")).toEqual({ waiting: false, administrator: false, disabled: true, connections: 1, kind: "device", error: [] });
+  expect(await outputsOf(administrator, "client/kitchen")).toEqual({ waiting: false, administrator: false, disabled: true, connections: 1, type: "device", error: [] });
 
   await setDisabled("kitchen", false);
   await until(() => client.connection === "connected");
@@ -119,7 +119,7 @@ test("only a disabled client can be withdrawn, and it then waits as a new one", 
     administrator: false,
     disabled: false,
     connections: 1,
-    kind: "device",
+    type: "device",
     code: waits[0]!.code,
     error: [],
   });

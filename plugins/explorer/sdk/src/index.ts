@@ -8,7 +8,7 @@ import { defineTemplate } from "@f1/sdk/vue";
 /** What a slot is told about a port. */
 export interface PortInfo {
   /** An event is an output. */
-  readonly type: "input" | "output" | "call";
+  readonly role: "input" | "output" | "call";
   readonly name: string;
   /** What the user calls it. */
   readonly label: string;
@@ -73,9 +73,9 @@ export const ObjectTemplate = defineTemplate<
 
 /**
  * The row of one port of the object, as it is in the generic look: with its control, its button or its value. Use it in a slot to put something around
- * it, or in a look that is entirely your own. `type` is `output` also for an event.
+ * it, or in a look that is entirely your own. `role` is `output` also for an event.
  */
-export const ObjectPort = defineTemplate<{ type: PortInfo["type"]; name: string }>("explorer.port@1");
+export const ObjectPort = defineTemplate<{ role: PortInfo["role"]; name: string }>("explorer.port@1");
 
 /**
  * The box around the ports, with a title. Rows reach its edges, and `spaced` puts some space around anything else:

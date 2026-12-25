@@ -29,7 +29,7 @@ const isTopShown = ref(true);
     <template #output:secret />
     <template #calls />
     <template #top><button v-if="isTopShown" class="top" @click="isTopShown = false">Hide me</button></template>
-    <template #besidePort="{ port }"><i v-if="port.name === 'indoor'" class="beside-it">{{ port.type }}</i></template>
+    <template #besidePort="{ port }"><i v-if="port.name === 'indoor'" class="beside-it">{{ port.role }}</i></template>
     <template #belowPort="{ port }"><button v-if="port.name === 'indoor'" class="below-it" @click="count++">Counted {{ count }}</button></template>
     <template #belowOutputs><p class="below-card">Below the outputs</p></template>
     <template #userTags />
@@ -76,13 +76,13 @@ const output = ref("level");
 </script>
 <template>
   <ObjectTemplate>
-    <template #output:level="{ port }"><div class="around"><ObjectPort type="output" :name="port.name" /></div></template>
+    <template #output:level="{ port }"><div class="around"><ObjectPort role="output" :name="port.name" /></div></template>
     <template #belowPort="{ port }"><i class="under">Under {{ port.label }}</i></template>
     <template #top="{ object }">
       <Card title="Summary" :count="2">
         <Row name="Filled" description="How full it is"><b class="filled">{{ object.outputs.level.value }} %</b><template #below><i class="more">More of it</i></template></Row>
-        <ObjectPort type="call" name="empty" />
-        <ObjectPort type="output" name="nothing" />
+        <ObjectPort role="call" name="empty" />
+        <ObjectPort role="output" name="nothing" />
       </Card>
       <Card title="Today" spaced><HistoryGraph :output="output" /><button class="other" @click="output = 'state'">Other</button></Card>
       <Card title="Elsewhere" spaced><HistoryGraph output="outdoor" object="test-administrator/boiler" range="hour" /></Card>

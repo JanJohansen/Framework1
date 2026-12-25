@@ -1,7 +1,7 @@
 import { colorText, type Described, type LiveObject, type OutputState, type Subscription } from "@f1/sdk";
 
 /** Which part of the object a line is from. */
-export type PortType = "output" | "input" | "call";
+export type PortRole = "output" | "input" | "call";
 
 /** One output, input or call, as the page of the selected object shows it. */
 export interface PortLine {
@@ -9,7 +9,7 @@ export interface PortLine {
   readonly name: string;
   /** What the page calls it: the name in its description, or one made from the ID. */
   readonly label: string;
-  readonly type: PortType;
+  readonly role: PortRole;
   readonly description?: string;
   /** Whether the object has it right now. One that only its types describe is shown dimmed. An event is there when it is described. */
   readonly isPresent: boolean;
@@ -185,7 +185,7 @@ interface PresentPort {
   readonly onDemand?: boolean;
 }
 
-function linesOf(type: PortType, described: Record<string, DescribedPort> | undefined, present: Record<string, PresentPort>): PortLine[] {
+function linesOf(role: PortRole, described: Record<string, DescribedPort> | undefined, present: Record<string, PresentPort>): PortLine[] {
   // The declared ports come in the order the object declares them, since that is how it says what matters most. The others follow by name.
   const declared = Object.keys(described ?? {});
   const undeclared = Object.keys(present).filter((name) => !declared.includes(name)).sort(compare);
@@ -193,13 +193,13 @@ function linesOf(type: PortType, described: Record<string, DescribedPort> | unde
   return names.map((name): PortLine => {
     const definition = described?.[name];
     const state = present[name];
-    const isEvent = type === "output" && definition?.portType === "event";
+    const isEvent = role === "output" && definition?.portType === "event";
     const color = definition?.valueType === "rgb-color@1" ? colorText(state?.value) : undefined;
     const choices = choiceNamesOf(definition?.valueType);
     return {
       name,
       label: definition?.name ?? labelOf(name),
-      type,
+      role,
       description: definition?.description,
       isPresent: state !== undefined || isEvent,
       value: color ?? choices.get(state?.value) ?? (state?.value === undefined ? undefined : textOf(state.value)),
@@ -210,7 +210,7 @@ function linesOf(type: PortType, described: Record<string, DescribedPort> | unde
       ...(definition?.recording !== undefined && { recording: definition.recording }),
       time: state?.ts,
       isEvent,
-      isFollowable: type === "output" && (isEvent || state?.onDemand === true),
+      isFollowable: role === "output" && (isEvent || state?.onDemand === true),
     };
   });
 }

@@ -23,7 +23,7 @@ const allCards: readonly Omit<PortCard, "count">[] = [
 ];
 
 /** What the slots call the ports of a card. An event is an output there. */
-export function typeOfPortsIn(card: CardKey): PortInfo["type"] {
+export function roleOfPortsIn(card: CardKey): PortInfo["role"] {
   return card === "inputs" ? "input" : card === "calls" ? "call" : "output";
 }
 

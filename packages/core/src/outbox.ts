@@ -36,10 +36,10 @@ export interface Outbox {
 
 /** Something that waits for its turn. A patch and an event can still change or disappear. */
 type Waiting =
-  | { kind: "message"; message: HubMessage }
-  | { kind: "patch"; address: string; patch: WaitingPatch }
-  | { kind: "request"; part: string; message: Patch }
-  | { kind: "event"; message: Event };
+  | { type: "message"; message: HubMessage }
+  | { type: "patch"; address: string; patch: WaitingPatch }
+  | { type: "request"; part: string; message: Patch }
+  | { type: "event"; message: Event };
 
 interface WaitingEvents {
   /** In the order they happened. */
@@ -56,7 +56,7 @@ export function createOutbox(socket: OutboxSocket, onWritten?: (bytes: number) =
   /** In the order it will be sent. Empty as long as the client reads fast enough. */
   const queue = new Set<Waiting>();
   /** The patches that a later one can be combined with, by the ID of the object. */
-  const openPatches = new Map<string, Extract<Waiting, { kind: "patch" }>>();
+  const openPatches = new Map<string, Extract<Waiting, { type: "patch" }>>();
   /** What was last asked of each input, and the latest configuration of each object, by address. */
   const requests = new Map<string, Waiting>();
   const eventsByAddress = new Map<string, WaitingEvents>();
@@ -76,7 +76,7 @@ export function createOutbox(socket: OutboxSocket, onWritten?: (bytes: number) =
     if (message.op === "emit") return keepEvent(message);
     // A reply holds the current data. A later change must come after it, and not be moved to a patch before it.
     openPatches.clear();
-    queue.add({ kind: "message", message });
+    queue.add({ type: "message", message });
   }
 
   function keepPatch({ address, data }: Patch) {
@@ -85,7 +85,7 @@ export function createOutbox(socket: OutboxSocket, onWritten?: (bytes: number) =
       open.patch = withNextPatch(open.patch, data);
       return;
     }
-    const waiting = { kind: "patch", address, patch: { removals: undefined, latest: data } } as const satisfies Waiting;
+    const waiting = { type: "patch", address, patch: { removals: undefined, latest: data } } as const satisfies Waiting;
     openPatches.set(address, waiting);
     queue.add(waiting);
   }
@@ -100,13 +100,13 @@ export function createOutbox(socket: OutboxSocket, onWritten?: (bytes: number) =
   function keepLatest(part: string, message: Patch) {
     const overtaken = requests.get(part);
     if (overtaken) queue.delete(overtaken);
-    const waiting = { kind: "request", part, message } as const;
+    const waiting = { type: "request", part, message } as const;
     requests.set(part, waiting);
     queue.add(waiting);
   }
 
   function keepEvent(message: Event) {
-    const waiting = { kind: "event", message } as const;
+    const waiting = { type: "event", message } as const;
     const sameAddress = eventsByAddress.getOrInsertComputed(message.address, () => ({ events: new Set(), lost: 0 }));
     queue.add(waiting);
     sameAddress.events.add(waiting);
@@ -119,7 +119,7 @@ export function createOutbox(socket: OutboxSocket, onWritten?: (bytes: number) =
 
   /** The messages that something waiting has become. */
   function messagesOf(waiting: Waiting): HubMessage[] {
-    switch (waiting.kind) {
+    switch (waiting.type) {
       case "message":
         return [waiting.message];
       case "patch": {

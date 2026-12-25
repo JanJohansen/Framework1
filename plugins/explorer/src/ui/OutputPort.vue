@@ -38,8 +38,8 @@ const textOfEvent = (data: unknown) => (data === undefined ? "happened" : textFo
 </script>
 
 <template>
-  <PortRow :name="isDebug ? port.name : port.label" :description="port.description" :dimmed="!shown.object.online || !port.isPresent" :port="isDebug ? undefined : portInfoOf(port.type, port)">
-    <template v-if="isDebug" #after-name><small class="type">{{ port.type }}</small></template>
+  <PortRow :name="isDebug ? port.name : port.label" :description="port.description" :dimmed="!shown.object.online || !port.isPresent" :port="isDebug ? undefined : portInfoOf(port.role, port)">
+    <template v-if="isDebug" #after-name><small class="type">{{ port.role }}</small></template>
 
     <small v-if="!port.isPresent">not there right now</small>
     <template v-else-if="port.isEvent">
@@ -56,7 +56,7 @@ const textOfEvent = (data: unknown) => (data === undefined ? "happened" : textFo
         {{ reading.text }}
       </details>
       <span v-else class="reading"><span v-if="port.color" class="swatch" :style="{ background: port.color }" aria-hidden="true" />{{ reading.text }}<small v-if="port.unit" class="unit">{{ port.unit }}</small></span>
-      <small v-if="reading.time !== undefined && port.type !== 'call'" class="time" :title="exactly(reading.time!)">{{ since(reading.time!, now) }}</small>
+      <small v-if="reading.time !== undefined && port.role !== 'call'" class="time" :title="exactly(reading.time!)">{{ since(reading.time!, now) }}</small>
     </template>
 
     <template v-if="!isDebug" #action><ClockButton :label="port.label" @click="shown.showHistory(port.name)" /></template>

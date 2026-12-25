@@ -163,7 +163,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
   /** The clients that were connected when the types were last looked through. */
   let connectedBefore = new Set<string>();
   let lastRequest = 0;
-  /** One series for everything that owners are asked, since they answer all of it with the same kind of reply. */
+  /** One series for everything that owners are asked, since they answer all of it with the same form of reply. */
   const nextRequest = () => ++lastRequest;
   const ownerRequests = createOwnerRequests<Socket>({
     nextRequest,

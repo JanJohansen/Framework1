@@ -44,6 +44,6 @@ export function useObjectSlots(): ObjectSlots {
 }
 
 /** What a slot is told about a port. */
-export function portInfoOf(type: PortInfo["type"], { name, label, description, isPresent }: Omit<PortInfo, "type">): PortInfo {
-  return { type, name, label, isPresent, ...(description !== undefined && { description }) };
+export function portInfoOf(role: PortInfo["role"], { name, label, description, isPresent }: Omit<PortInfo, "role">): PortInfo {
+  return { role, name, label, isPresent, ...(description !== undefined && { description }) };
 }

@@ -21,7 +21,7 @@ export interface OwnOnDemand {
 export type Computation = (id: string) => unknown;
 
 export interface OwnOnDemandOptions {
-  /** What F1 computes, by the kind of object (the text before the slash of its ID), and then by the output. */
+  /** What F1 computes, by the prefix of the object (the text before the slash of its ID), and then by the output. */
   computations: Readonly<Record<string, Readonly<Record<string, Computation>>>>;
   /** Tells those who subscribe to the output about a new value. */
   publish(id: string, output: string, value: PlainRecord): void;
@@ -109,8 +109,8 @@ export function createOwnOnDemand({ computations, publish, everyMs = 1000, start
 
 /** The computation for this output of an object, if F1 makes one. */
 function computationOf(computations: OwnOnDemandOptions["computations"], id: string, output: string): Computation | undefined {
-  const kind = prefixOf(id);
-  if (!Object.hasOwn(computations, kind)) return undefined;
-  const outputs = computations[kind]!;
+  const prefix = prefixOf(id);
+  if (!Object.hasOwn(computations, prefix)) return undefined;
+  const outputs = computations[prefix]!;
   return Object.hasOwn(outputs, output) ? outputs[output] : undefined;
 }

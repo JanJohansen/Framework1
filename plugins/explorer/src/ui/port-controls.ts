@@ -52,7 +52,7 @@ export function inputControlsOf(
 /**
  * What the control of an input shows. The input holds what was last asked for, and the output with the same name how the
  * object is, so the later of the two is shown. The control then follows a lamp that is switched on the wall, and shows how the
- * lamp is when nobody has asked for anything. An output with values of another kind has only the name in common.
+ * lamp is when nobody has asked for anything. An output with values of another type has only the name in common.
  */
 function latestOf({ valueType }: FieldDescription, asked: InputState | undefined, actual: OutputState | undefined): unknown {
   if (actual?.value === undefined || problemWithValue(valueType, actual.value) !== undefined) return asked?.value;

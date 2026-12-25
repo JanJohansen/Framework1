@@ -57,10 +57,10 @@ export interface Clients<Connection> {
  * What a client is, for showing it in the Explorer: a plugin with a process of its own, a browser, which says where its page came
  * from, or any other program, which is a device. It is saved with the object and gives no access.
  */
-export type ClientKind = "plugin" | "browser" | "device";
+export type ClientType = "plugin" | "browser" | "device";
 
 interface ConnectedClient<Connection> {
-  kind: ClientKind;
+  type: ClientType;
   name: string;
   secretHash: string;
   /** What it last said about itself, to be shown if it has to be approved. */
@@ -80,7 +80,7 @@ const clientType = {
       disabled: { portType: "state", valueType: "boolean@1", description: "Whether an administrator has shut the client out for now" },
       connections: { portType: "state", valueType: "number@1", description: "How many connections the client has now" },
       code: { portType: "state", valueType: "string@1", description: "What the client shows while it waits, so that a user can recognise it" },
-      kind: {
+      type: {
         portType: "state",
         valueType: { type: "enum@1", choices: [{ value: "plugin" }, { value: "browser" }, { value: "device" }] },
         description: "What the client is: a plugin, a browser, or any other program, which is a device",
@@ -151,10 +151,10 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
   }
 
   /** Shows a client that nobody has approved, with what a user can recognise it by. */
-  async function describeNew({ name, kind, introduction: { description, code }, connections }: ConnectedClient<Connection>) {
+  async function describeNew({ name, type, introduction: { description, code }, connections }: ConnectedClient<Connection>) {
     await describe(name, {
       ...(description !== undefined && { description }),
-      outputs: { waiting: { value: true }, connections: { value: connections.size }, kind: { value: kind }, ...(code !== undefined && { code: { value: code } }) },
+      outputs: { waiting: { value: true }, connections: { value: connections.size }, type: { value: type }, ...(code !== undefined && { code: { value: code } }) },
     });
   }
 
@@ -259,10 +259,16 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
       await set("type/client@1", { ...clientType, definition: { ...clientType.definition, calls: definitionOf(calls) } });
       // The numbers are from when F1 was last running, and it may have been an older version with other calls.
       for (const id of Object.keys((await coreDb.get(queryId({ type: "client@1" }))) as Record<string, LiveObject>)) {
-        const { disabled } = await outputsOf(id.slice("client/".length));
+        // An earlier version called the output `type` `kind`.
+        const { disabled, type, kind } = await outputsOf(id.slice("client/".length));
         await patch(id, {
           calls: callsOn(calls),
-          outputs: { connections: { value: 0 }, disabled: { value: disabled?.value === true }, ...onDemandOutputs },
+          outputs: {
+            connections: { value: 0 },
+            disabled: { value: disabled?.value === true },
+            ...(kind && { kind: null, ...(!type && { type: { value: kind.value } }) }),
+            ...onDemandOutputs,
+          },
         });
       }
     },
@@ -281,7 +287,7 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
       }
 
       const client = connected.getOrInsertComputed(name, () => {
-        return { name, secretHash, kind: plugins.has(name) ? "plugin" : fromBrowser ? "browser" : "device", introduction: {}, whyWaiting: undefined, connections: new Set() };
+        return { name, secretHash, type: plugins.has(name) ? "plugin" : fromBrowser ? "browser" : "device", introduction: {}, whyWaiting: undefined, connections: new Set() };
       });
       // The other connections of a client that waits already wait for the same.
       if (client.connections.size === 0) {
@@ -292,7 +298,7 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
       client.connections.add(connection);
       clientOf.set(connection, client);
       if (client.whyWaiting === "new") return describeNew(client);
-      await describe(name, { ...(description !== undefined && { description }), outputs: { connections: { value: client.connections.size }, kind: { value: client.kind } } });
+      await describe(name, { ...(description !== undefined && { description }), outputs: { connections: { value: client.connections.size }, type: { value: client.type } } });
       if (client.whyWaiting) return;
       welcome(connection, name);
       plugins.get(name)?.onConnections?.(client.connections.size);

@@ -45,7 +45,7 @@ This shows one output differently, adds a graph below the outputs, and removes t
 | `bottom` | After everything else | Nothing |
 
 - **A slot that is filled with nothing removes what is there.** So `<template #calls />` hides the calls, and a `v-if` in it can do so for a while.
-- **Every slot gets `object`,** which is the object as it is now. Those of a port get `port` too, with its `type`, `name`, `label`, `description` and whether it is there right now.
+- **Every slot gets `object`,** which is the object as it is now. Those of a port get `port` too, with its `role` (`input`, `output` or `call`), `name`, `label`, `description` and whether it is there right now.
 - **`besidePort` and `belowPort` are asked about every port,** and usually fill only some: `<template #belowPort="{ port }"><Graph v-if="port.name === 'indoor'" /></template>`.
 - **The component gets the `id` of the object,** and can also use the object as any other program does, with `useF1`.
 

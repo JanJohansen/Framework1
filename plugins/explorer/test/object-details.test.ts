@@ -36,7 +36,7 @@ test("the outputs are listed with what the object says of them, and what is desc
   expect(outputs.find(({ name }) => name === "brightness")).toEqual({
     name: "brightness",
     label: "Brightness",
-    type: "output",
+    role: "output",
     description: "How bright it is",
     isPresent: false,
     unit: "%",
@@ -55,14 +55,14 @@ test("a unit comes from the value type, and a value without one has none", () =>
 test("inputs show what was last asked for, and calls are only listed, since nothing can be changed", () => {
   const { inputs, calls } = portsOf(described, object);
   expect(inputs).toEqual([
-    { name: "on", label: "On", type: "input", description: "Turns it on or off", valueType: "boolean@1", isPresent: true, value: "false", time: 1700000001000, isFollowable: false, isEvent: false },
+    { name: "on", label: "On", role: "input", description: "Turns it on or off", valueType: "boolean@1", isPresent: true, value: "false", time: 1700000001000, isFollowable: false, isEvent: false },
   ]);
-  expect(calls).toEqual([{ name: "blink", label: "Blink", type: "call", description: "Blinks once", isPresent: false, isFollowable: false, isEvent: false }]);
+  expect(calls).toEqual([{ name: "blink", label: "Blink", role: "call", description: "Blinks once", isPresent: false, isFollowable: false, isEvent: false }]);
 });
 
 test("with no type and nothing described, the object still shows what it has", () => {
   const { outputs } = portsOf(undefined, { outputs: { reading: { value: 3 } }, inputs: undefined, calls: undefined } as unknown as LiveObject);
-  expect(outputs).toEqual([{ name: "reading", label: "Reading", type: "output", isPresent: true, value: "3", isFollowable: false, isEvent: false }]);
+  expect(outputs).toEqual([{ name: "reading", label: "Reading", role: "output", isPresent: true, value: "3", isFollowable: false, isEvent: false }]);
 });
 
 test("an event is there when it is described, has no value, and can be followed", () => {
@@ -71,7 +71,7 @@ test("an event is there when it is described, has no value, and can be followed"
   } as unknown as Described;
   const { outputs } = portsOf(withEvent, { outputs: {} } as unknown as LiveObject);
   expect(outputs).toEqual([
-    { name: "pressed", label: "Pressed", type: "output", description: "A press", valueType: "string@1", isPresent: true, isFollowable: true, isEvent: true },
+    { name: "pressed", label: "Pressed", role: "output", description: "A press", valueType: "string@1", isPresent: true, isFollowable: true, isEvent: true },
   ]);
 });
 
@@ -92,7 +92,7 @@ test("a debug port begins with an underscore, and is kept apart from the other p
   expect(ports.outputs).toEqual([]);
   expect(ports.inputs).toEqual([]);
   expect(ports.calls).toEqual([]);
-  expect(ports.debug.map(({ name, type }) => [name, type])).toEqual([
+  expect(ports.debug.map(({ name, role }) => [name, role])).toEqual([
     ["_traffic", "output"],
     ["_step", "input"],
     ["_reset", "call"],
@@ -120,7 +120,7 @@ test("the errors of the object are its error output, as text", () => {
 });
 
 test("the outputs are divided into values and events, in the order of the object, with what is not there last and without the errors", () => {
-  const line = (name: string, extra: Record<string, unknown> = {}) => ({ name, label: name, type: "output" as const, isPresent: true, isFollowable: false, isEvent: false, ...extra });
+  const line = (name: string, extra: Record<string, unknown> = {}) => ({ name, label: name, role: "output" as const, isPresent: true, isFollowable: false, isEvent: false, ...extra });
   const { values, events } = outputsByPortType([
     line("on"),
     line("gone", { isPresent: false }),

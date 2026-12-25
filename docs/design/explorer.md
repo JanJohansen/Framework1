@@ -43,6 +43,20 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
 - **[Debug ports](../architecture.md#debug-ports)** are in a section called "Debug", which is closed until the user opens it.
 - **Everything that leads to an object is a link:** a type, an owner, or the value of a tag that is the ID of an object. It works backwards too: a type lists its objects, a client what it owns, and a device its child devices. The Explorer knows nothing about Home Assistant for this.
 
+### In other plugins
+
+A plugin can show an object in its own view just as the Explorer does, with `ObjectProperties` from the Explorer SDK. The [flow editor](flows.md#the-flow-editor) does so for the selected device.
+
+```vue
+<ObjectProperties v-if="isOffered" id="hue/lamp-3" />
+```
+
+- **It is all of the object,** also the [look that a plugin has made](object-ui.md) for it, and the choice between looks. Whoever can control the object in the Explorer can do it here.
+- **The history opens over the page,** without changing the web address, which belongs to the other plugin.
+- **What leads to something else opens the Explorer there,** such as a type or an owner.
+- **The object is followed as long as this is on the page,** so what is folded together should not contain it.
+- **It is [offered](framework-sdk.md#what-a-plugin-offers) by the Explorer,** so it is gone when the Explorer is disabled. `useIsOffered(ObjectProperties)` tells.
+
 ### The history of an output
 
 Each output and event has a small clock at the end of its row, which opens the [history](core-db.md#history) in a wide window over the page.

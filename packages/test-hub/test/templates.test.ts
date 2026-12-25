@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { defineTemplate, fillTemplate, isFilled, NavigationTemplate, provideFills, providePluginName, provideTemplate, provideTemplateInside, provideViewPath, TemplateSlot, usePluginName, useViewPath, ViewTemplate, type AvailableFill } from "@f1/sdk/vue";
-import { defineComponent, h, nextTick, ref, type Component } from "vue";
+import { defineTemplate, fillTemplate, isFilled, NavigationTemplate, offerTemplate, provideFills, provideOffers, providePluginName, provideTemplate, provideTemplateInside, provideViewPath, TemplateSlot, usePluginName, useViewPath, ViewTemplate, type AvailableFill, type Offer } from "@f1/sdk/vue";
+import { defineComponent, h, nextTick, ref, shallowRef, type Component } from "vue";
 import { loadSeparateSdk } from "./separate-sdk.ts";
 import { createTestApp, textOf, type TestNode } from "./vue-renderer.ts";
 
@@ -196,6 +196,32 @@ test("a plugin finds what others show in its template, also when a plugin comes 
   fills.value = [...fills.value, { ...lamp, plugin: "demo", title: "Other" }];
   await nextTick();
   expect(textOf(root)).toBe("hue hue.lamp@1 Lamp. demo hue.lamp@1 Other. ");
+});
+
+test("a plugin places what another one offers, as long as that one is there", async () => {
+  const separate = await loadSeparateSdk();
+  const Properties = defineTemplate<{ id: string }>("explorer.properties@1");
+  const shown = offerTemplate(Properties, defineComponent({ props: { id: String }, setup: ({ id }) => () => `Properties of ${id}` }));
+  const offers = shallowRef<Offer[]>([]);
+  const Flow = defineComponent(() => {
+    const isOffered = separate.useIsOffered(Properties);
+    const Own = separate.defineTemplate("explorer.properties@1");
+    return () => (isOffered.value ? h(Own, { id: "hue/lamp" }) : "Nobody offers it");
+  });
+  const { app, root } = createTestApp(
+    defineComponent(() => {
+      provideOffers(() => offers.value);
+      return () => h(Flow);
+    }),
+  );
+  app.mount(root);
+  expect(textOf(root)).toBe("Nobody offers it");
+  offers.value = [shown];
+  await nextTick();
+  expect(textOf(root)).toBe("Properties of hue/lamp");
+  offers.value = [];
+  await nextTick();
+  expect(textOf(root)).toBe("Nobody offers it");
 });
 
 test("the name of a template needs a version", () => {

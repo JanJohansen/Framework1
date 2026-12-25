@@ -77,7 +77,7 @@ This shows one output differently, adds a graph below the outputs, and removes t
 
 - **All controls work the same way:** `label`, `v-model` and `disabled`. A slider tells the value when the user lets go, and not all the way.
 - **A control shows what it is given,** and cannot know that a value was refused. Give it what the user asked for until the object has it or has refused it, as `use-inputs.ts` in the demo plugin does.
-- **Those of the Explorer work only in the Explorer.** Elsewhere, there is a short text in their place.
+- **Those of the Explorer work only inside an object that the Explorer shows,** which can also be [in another plugin](explorer.md#in-other-plugins). Elsewhere, there is a short text in their place.
 - **In a slot of a port, `ObjectPort` is the generic row,** so that a plugin can put something around it. What the plugin adds with `besidePort` and `belowPort` is not in a row that it places itself.
 
 ## How it is connected

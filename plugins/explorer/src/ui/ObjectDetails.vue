@@ -19,11 +19,13 @@ import type { ObjectRow } from "./objects.ts";
 import ObjectLayout from "./ObjectLayout.vue";
 import { provideShownObject } from "./use-shown-object.ts";
 
-const { id, rows, history } = defineProps<{
+const { id, rows, history, isInside = false } = defineProps<{
   id: string;
   /** The rows of all objects, which the links are worked out from. */
   rows: readonly ObjectRow[];
   history?: HistoryPlace;
+  /** Whether it is a part of another plugin, where there is no list to go back to. */
+  isInside?: boolean;
 }>();
 const emit = defineEmits<{ changeHistory: [place: HistoryPlace | undefined]; select: [id: string]; showAll: [group: LinkGroup]; showInArchitecture: [id: string]; back: [] }>();
 const shown = provideShownObject(id, () => rows, {
@@ -56,7 +58,7 @@ const historyPort = computed(() => {
 
 <template>
   <article class="object">
-    <button type="button" class="quiet back" @click="emit('back')">← Objects</button>
+    <button v-if="!isInside" type="button" class="quiet back" @click="emit('back')">← Objects</button>
     <p v-if="!shown.isLoaded">Loading …</p>
     <p v-else-if="shown.object === undefined">There is no object with the ID “{{ id }}” right now. It is filled in by itself when it appears.</p>
     <template v-else>
@@ -90,6 +92,8 @@ const historyPort = computed(() => {
   margin: 0 auto;
   max-width: 78rem;
   overflow-wrap: anywhere;
+  /* A container has no width of its own, so it would be as narrow as possible in a grid. */
+  width: 100%;
 }
 
 p {

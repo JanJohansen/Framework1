@@ -7,6 +7,7 @@ export { useClosingMenu } from "./closing-menu.ts";
 export { ChoiceControl, ColorControl, ConfigurationEditor, SliderControl, SwitchControl, ValueControl } from "./controls.ts";
 export { chosenLook, fillTemplate, genericLook, looksFor, provideFills, useFills, type AvailableFill, type Fill, type Look } from "./fills.ts";
 export { definePluginUi, NavigationTemplate, provideOpenView, provideViewPath, StatusTemplate, ToolTemplate, useOpenView, useViewPath, ViewTemplate, type ChangeViewPath, type OpenView, type PluginUi } from "./frame-templates.ts";
+export { offerTemplate, provideOffers, useIsOffered, type Offer } from "./offers.ts";
 export { providePluginName, provideTemplateInside, usePluginName } from "./plugin-places.ts";
 export { defineTemplate, isFilled, provideTemplate, TemplateSlot, type SlotData, type Template } from "./templates.ts";
 

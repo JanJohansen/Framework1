@@ -1,11 +1,13 @@
 <script setup lang="ts">
 /** What is selected, described and changed in the panel on the right. While nothing is, it is the flow itself. */
 import { computed, ref, watch } from "vue";
-import { ChoiceControl, genericLook, useOpenView } from "@f1/sdk/vue";
+import { ObjectProperties } from "@f1/explorer-sdk";
+import { ChoiceControl, genericLook, useIsOffered, useOpenView } from "@f1/sdk/vue";
 import { isBlock, objectIdOf } from "../types/drawing.ts";
 import { isChangedFrom, readVersionName } from "../types/script-types.ts";
 import { detailOf, roomsOf } from "./candidates.ts";
 import FlowDetails from "./FlowDetails.vue";
+import FoldedPart from "./FoldedPart.vue";
 import LinkDetails from "./LinkDetails.vue";
 import BlockDetails from "./BlockDetails.vue";
 import ReplaceWindow from "./ReplaceWindow.vue";
@@ -17,6 +19,8 @@ import type { Flows } from "./use-flows.ts";
 const { editor, flows } = defineProps<{ editor: Editor; flows: Flows }>();
 const emit = defineEmits<{ remove: [] }>();
 const openView = useOpenView();
+/** Not when the Explorer is disabled. The rest of the panel works without it. */
+const hasProperties = useIsOffered(ObjectProperties);
 
 const node = computed(() => editor.selectedNode.value);
 const link = computed(() => editor.selectedLink.value);
@@ -70,7 +74,7 @@ function rename(event: Event) {
       <p v-if="problem" class="problem" role="status">{{ problem }}</p>
       <template v-if="node">
         <BlockDetails v-if="isBlock(node)" :key="node.id" :node="node" :editor="editor" />
-        <ShownPorts v-else :key="`object ${node.id}`" :node="node" :editor="editor" />
+        <FoldedPart v-else name="ports" title="Shown ports" starts-open><ShownPorts :key="`object ${node.id}`" :node="node" :editor="editor" /></FoldedPart>
         <div v-if="looks.length > 0" class="look">
           <label for="node-look">Look</label>
           <ChoiceControl id="node-look" label="Look" :choices="lookChoices" :model-value="chosenKey" :disabled="!editor.canEdit.value" @update:model-value="(key) => editor.chooseLook(node!.id, key)" />
@@ -83,6 +87,11 @@ function rename(event: Event) {
         <button v-if="node && !isBlock(node) && editor.mayEdit.value" type="button" :disabled="!editor.canEdit.value" title="Shows another object here, and moves the links to it" @click="isReplacing = true">Replace …</button>
         <button v-if="editor.mayEdit.value" type="button" :disabled="!editor.canEdit.value" @click="editor.removeSelected()">Remove</button>
       </div>
+      <!-- The keys of the drawing would otherwise remove or move the node while something in here is used. -->
+      <FoldedPart v-if="node && !isBlock(node) && isInExplorer && hasProperties" name="object" title="The object itself" data-own-keys>
+        <p class="hint">What you do here happens at once, and is not a part of the drawing.</p>
+        <ObjectProperties :id="node.object" />
+      </FoldedPart>
       <ReplaceWindow v-if="isReplacing && node && !isBlock(node)" :node="node" :editor="editor" :flows="flows" @close="isReplacing = false" />
     </template>
   </div>
@@ -111,6 +120,12 @@ h2 {
 .title {
   display: grid;
   gap: 0.3rem;
+}
+
+.hint {
+  color: var(--f1-quiet);
+  font-size: 0.8rem;
+  margin: 0;
 }
 
 .look {

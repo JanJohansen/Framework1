@@ -11,17 +11,15 @@ What is not decided yet, and what must be investigated first. A question is remo
 | Can two clients exchange stream data directly? | Nothing | Decide when the server becomes a bottleneck |
 | Which other [shared types](../docs/architecture.md#shared-types) should exist? | Nothing | Decide when there are concrete examples |
 
-### The property editor in the flow editor
+### What comes after step 7
 
-Step 7 has three parts. The owner decided the order, 2026-12-25: [the code editor](7.1-code-editor/spec.md), then a graph in a node, as the first example of a node whose look a plugin decides, and then the property editor of the Explorer in the flow editor.
-
-The first two are built, and what they became is in their specs. These are the questions for the third, 7.3. Today, the panel at the right of a flow has the name of a selected device, which of its ports are shown, its look, and a button that leads to the Explorer. The Explorer has the whole device: its values with history, its inputs and calls to try, its configuration and its tags, or the look that a plugin has made for it. That the flow editor gets it through the Explorer SDK is [decided](../docs/architecture.md#when-one-plugin-builds-on-another).
+Steps 1 to 7 are built: objects, the hub, Home Assistant, the page with the Explorer, flows, and a look for nodes. No step is planned after them. These are the candidates, from ["Next"](README.md#next) and from the original ideas of the owner.
 
 | Question | Suggested answer |
 | --- | --- |
-| What does the panel show when a device is selected? | What is about the node first, as today: its name, ports and look. Below it is the device itself, just as the Explorer shows it, also with the look of its plugin. It is folded together until it is opened, and F1 remembers that |
-| May a device be controlled from there while a flow is being drawn, such as turning on a lamp? | Yes, for those who can do it in the Explorer. It is a good way to try a flow. It happens at once, and is not a part of the drawing, which the panel must say clearly |
-| What does it show for a block, such as Compare? | Its settings, as today, and not the object behind it. The button that leads to the Explorer stays, for its history |
+| What is step 8? | **A backup of all of F1.** The flows, script types, approved clients, tags and history are now worth something, and only flows and script types can be exported. It is also needed before F1 moves to a computer that is always on. The others are the history from Home Assistant, a history browser, blocks from other plugins, and streams or a first small device such as an ESP32 |
+| Where does F1 run every day, and does it start by itself there? | Decide it together with the backup, since both are about trusting F1 with the home. Which computer is it? |
+| Should a flow show only the ports that have a link, when one wants it to be as simple as possible? | Yes, as one button in the panel of a device, "Hide all without a link". Without it, a device with many ports still says "14 more" |
 
 ## To investigate
 

@@ -18,6 +18,11 @@ function placeOf(templateName: string): string {
   return `f1:template:${templateName}`;
 }
 
+/** Finds what a plugin offers to all others under the name of a template. It changes when a plugin comes or goes. */
+export type FindOffered = (templateName: string) => Component | undefined;
+/** Where the page puts it. The name stays the same, since each plugin has its own copy of this code. */
+export const offersPlace = "f1:offers@1";
+
 /**
  * Defines a template with a name and a version. The types say which properties it has, and what each of its
  * slots gets:
@@ -33,7 +38,11 @@ export function defineTemplate<Properties extends object = {}, Slots extends Slo
     inheritAttrs: false,
     setup(_properties, { attrs, slots }) {
       const provided = inject<Component | undefined>(placeOf(templateName), undefined);
-      return () => (provided ? h(provided, attrs, slots) : h("em", `Nothing here can show "${templateName}"`));
+      const findOffered = inject<FindOffered>(offersPlace, () => undefined);
+      return () => {
+        const shown = provided ?? findOffered(templateName);
+        return shown ? h(shown, attrs, slots) : h("em", `Nothing here can show "${templateName}"`);
+      };
     },
   });
   return Object.assign(template, { templateName }) as unknown as Template<Properties, Slots>;

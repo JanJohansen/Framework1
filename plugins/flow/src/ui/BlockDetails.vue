@@ -12,6 +12,7 @@ import DeployButton from "./DeployButton.vue";
 import DeployStatus from "./DeployStatus.vue";
 import GraphSources from "./GraphSources.vue";
 import FlowWindow from "./FlowWindow.vue";
+import FoldedPart from "./FoldedPart.vue";
 import ScriptCode from "./ScriptCode.vue";
 import ScriptGuide from "./ScriptGuide.vue";
 import ScriptLog from "./ScriptLog.vue";
@@ -94,10 +95,7 @@ async function closeLarge() {
   <DefaultValues v-if="!hasCode && !isGraph" :node="node" :ports="ports" :editor="editor" />
   <ShownPorts v-if="!hasCode" :node="node" :editor="editor" is-described />
   <!-- The ports of a script are among its settings already, so this is only for whoever wants to hide some. -->
-  <details v-else class="shown-ports">
-    <summary>Shown ports</summary>
-    <ShownPorts :node="node" :editor="editor" />
-  </details>
+  <FoldedPart v-else name="script-ports" title="Shown ports"><ShownPorts :node="node" :editor="editor" /></FoldedPart>
   <Teleport :to="left" :disabled="!left"><ScriptGuide v-if="hasCode && type" :settings="complete" :disabled="!editor.canEdit.value" @insert="(example) => code!.insert(example)" /></Teleport>
   <Teleport :to="log" :disabled="!log">
     <ScriptLog v-if="hasCode && editor.madeObject(node.id)" :key="node.id" :address="`${editor.flowId}/${node.id}:outputs.log`" />
@@ -112,12 +110,6 @@ async function closeLarge() {
 }
 
 .field label {
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-
-.shown-ports summary {
-  cursor: pointer;
   font-size: 0.85rem;
   font-weight: 500;
 }

@@ -316,6 +316,23 @@ changePath("hue/lamp-3");   // #/lamps/hue/lamp-3
 - **`path` is the part of the web address that belongs to the view**, and `useViewPath` gives the function that changes it. Any text can be a path. Each change can be undone with the back button.
 - **A tool or a view can open another view** with `useOpenView`, which gives `open(plugin, path?)`, the same function the navigation uses. The search in the top bar uses it to open the Explorer at a chosen object.
 
+### What a plugin offers
+
+A plugin can offer a finished part of its UI to all others, such as [an object as the Explorer shows it](explorer.md#in-other-plugins):
+
+```ts
+// In the SDK of the Explorer: only a name and the properties
+export const ObjectProperties = defineTemplate<{ id: string }>("explorer.properties@1");
+
+// In the UI of the Explorer
+export default definePluginUi({ offers: [offerTemplate(ObjectProperties, Properties)] });
+```
+
+- **Any plugin places it as an ordinary component,** and depends only on the SDK of the other one.
+- **`useIsOffered(ObjectProperties)`** tells whether somebody offers it now. That changes when the plugin is disabled or removed.
+- **It is the opposite of `fills`,** where others decide what is shown in the UI of a plugin. A part that is offered has no slots.
+- **Styles and errors stay inside it,** as for everything that a plugin shows in another. Of several plugins that offer the same, the one that was installed first is used.
+
 ### One connection for all plugins on a page
 
 Each plugin's UI contains its own copy of the SDK. If each copy made a connection, two plugins that show the same lamp would cause two subscriptions. The page therefore makes the connection and `provideF1` puts it in a fixed place in the Vue app, where `useF1` of every copy finds it.

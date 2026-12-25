@@ -1,10 +1,15 @@
 import { defineComponent, h, type Component } from "vue";
-import type { AvailableFill, PluginUi } from "@f1/sdk/vue";
+import type { AvailableFill, Offer, PluginUi } from "@f1/sdk/vue";
 import PluginPlace from "./PluginPlace.vue";
 
 /** What a plugin shows in the templates of others, ready to be shown there. To be called once for each UI, since a component that is made again starts again. */
 export function fillsOf(plugin: string, title: string, { fills = [] }: PluginUi): AvailableFill[] {
   return fills.map((fill) => ({ ...fill, plugin, component: inPlaceOf(plugin, title, fill.component) }));
+}
+
+/** What a plugin offers to the others, ready to be shown anywhere. To be called once for each UI, as `fillsOf`. */
+export function offersOf(plugin: string, title: string, { offers = [] }: PluginUi): Offer[] {
+  return offers.map((offer) => ({ ...offer, component: inPlaceOf(plugin, title, offer.component) }));
 }
 
 /**

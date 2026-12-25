@@ -72,6 +72,16 @@ export const ObjectTemplate = defineTemplate<
 >("explorer.object@1");
 
 /**
+ * An object with everything that the Explorer shows of it, for a view of any plugin, such as the panel beside a flow: its ports with their controls and
+ * history, its tags and configuration, and the look that a plugin has made for it. What the user does there happens at once.
+ *
+ *     <ObjectProperties v-if="isOffered" id="hue/lamp-3" />
+ *
+ * `useIsOffered(ObjectProperties)` tells whether the Explorer is there. Everything about the object is followed as long as this is on the page.
+ */
+export const ObjectProperties = defineTemplate<{ id: string }>("explorer.properties@1");
+
+/**
  * The row of one port of the object, as it is in the generic look: with its control, its button or its value. Use it in a slot to put something around
  * it, or in a look that is entirely your own. `role` is `output` also for an event.
  */

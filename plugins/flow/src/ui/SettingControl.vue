@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The control for one setting of a node: one of F1's own for a simple value, and else one for a wait, a time of day, several choices, code, or the ports of a script. */
+/** The control for one setting of a node: one of F1's own for a simple value, and else one for a wait, a time of day, several choices, or the ports of a script. */
 import { computed, ref, watch } from "vue";
 import { standardTypeOf, type AnyValueType, type Choice, type ConfigFieldDefinition } from "@f1/sdk";
 import { ChoiceControl, ValueControl } from "@f1/sdk/vue";
@@ -50,17 +50,6 @@ function choose(value: string, isChosen: boolean) {
     </label>
   </span>
   <ScriptPorts v-else-if="portTypes" :taken="taken" :id="id" :label="label" :types="portTypes" :model-value="(modelValue as ScriptPort[])" :disabled="disabled" @update:model-value="(ports) => emit('update:modelValue', ports)" />
-  <textarea
-    v-else-if="valueType.multiline"
-    :id="id"
-    class="code"
-    spellcheck="false"
-    wrap="off"
-    :disabled="disabled"
-    :aria-label="label"
-    :value="(modelValue as string)"
-    @input="(event) => emit('update:modelValue', typed(event))"
-  ></textarea>
   <ValueControl v-else :id="id" :label="label" :value-type="(field.valueType as AnyValueType)" :model-value="modelValue" :disabled="disabled" @update:model-value="(value) => emit('update:modelValue', value)" />
 </template>
 
@@ -81,14 +70,5 @@ function choose(value: string, isChosen: boolean) {
   align-items: center;
   display: flex;
   gap: 0.5rem;
-}
-
-.code {
-  display: block;
-  font: 0.8rem/1.5 ui-monospace, Consolas, monospace;
-  height: 18rem;
-  resize: vertical;
-  tab-size: 2;
-  width: 100%;
 }
 </style>

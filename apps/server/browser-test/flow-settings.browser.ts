@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { node, port, startFlowHome, type FlowHome } from "./flow-home.ts";
+import { node, port, startFlowHome, waitForCode, writeCode, type FlowHome } from "./flow-home.ts";
 import { findTooSmall, findUnreadable } from "./usable.ts";
 
 // What is selected in a flow is described and changed on the right. The flow is there already: a button on the wall switches a lamp, through a toggle.
@@ -77,11 +77,10 @@ test("settings are changed on the right, and what is wrong is said in words", as
   await page.waitFor(node("Is it a party?"));
   await add("Blocks", "Script");
   // It begins with a template that can be edited, and an example comes where it belongs.
-  const code = () => page.evaluate(`document.querySelector("textarea").value`) as Promise<string>;
-  expect(await code()).toContain("inputs.input1.onChange((value) => {");
+  await waitForCode(page, "inputs.input1.onChange((value) => {");
   await page.click(".guide summary");
   await page.click(".guide button", "Insert: Set output1");
-  expect(await code()).toContain("function setup() {\n  outputs.output1.value = 1;\n");
+  await waitForCode(page, "function setup() {\n  outputs.output1.value = 1;\n");
   await page.press("z", "Control");
   await page.type('[aria-label="Name of output1"]', "not good");
   await page.press("Enter");
@@ -111,7 +110,7 @@ test("a script has ports and code, writes in its log, and says on which line it 
   await page.click("button", "Add to Calls");
   await page.waitFor(port("Script", "calls.call1"));
   await page.choose('select[aria-label="Type of call1"]', "Nothing");
-  await page.type("textarea", script("call1"));
+  await writeCode(page, script("call1"));
   await page.click("button", "Show all");
   await link(port("Wall button", "outputs.pressed"), port("Script", "calls.call1"));
   await untilLinks(3);
@@ -121,7 +120,7 @@ test("a script has ports and code, writes in its log, and says on which line it 
   await page.press("Enter");
   await page.waitFor(port("Script", "calls.ring"));
   expect(await count("[data-link]")).toBe(3);
-  expect(await page.evaluate(`document.querySelector("textarea").value`)).toBe(script("ring"));
+  await waitForCode(page, script("ring"));
   await page.click(".toolbar button", "Deploy");
   await untilDeployed();
   await page.waitFor('[aria-label="Log"]');

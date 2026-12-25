@@ -160,6 +160,7 @@ Every port is an object that is found by its name:
 - **A script can be made a type,** which can then be used in every flow. See [script types](script-types.md).
 - **There is [an example](export-and-import.md#importing)** that can be imported, with a script type and a flow with three nodes of it.
 - **`onSet` is for an event that is linked to an input,** such as a button that is pressed twice and gives the same text both times.
+- **It is written in [an editor](code-editor.md)** that suggests the ports, underlines mistakes, and can be opened in a large window.
 - **The functions can be `async`,** and timers such as `setTimeout` can be used. They end when the flow stops.
 - **Script-local values,** which are variables outside of the hooks, are reinitialized each time the flow starts. What must last is an output.
 - **A value that does not fit its port is refused,** and the error says which. So is a name that no port has, and a port that is used in the wrong way, with what to write instead.
@@ -206,7 +207,7 @@ The browser remembers how the objects are divided, and which folders and groups 
 - **Live values are shown** beside the ports, for what runs. A link lights up when it carries something, and is red when it cannot, with the reason.
 - **A node of an existing object** shows its main ports, those that are linked, and those that the user has chosen. The main ports are those that its shared types describe, or the first three of each side when there are none. A button shows the rest.
 - **On the right is what is selected.** It begins with the name of the node, which can be changed there, and then what the node is, such as "Toggle", "Room light, version 2" or "Light, Kitchen". After that come the settings of a block and its ports with their values, the ports of an object with the choice of which are shown, or what a link carried last. While nothing is selected, it is the flow: its name, whether it runs, and a list of all that is wrong in it.
-- **The log of a script** is shown while the script is selected, from then on.
+- **The log of a script** is shown while the script is selected, from then on. What `setup` writes when the flow is deployed or started again is in it too.
 - **On a phone, or without being an administrator,** one can look and move around, but not change anything. The left panel then has only the flows.
 - **The editor is made without a graph library.** Links are drawn with SVG, below nodes that are ordinary HTML.
 

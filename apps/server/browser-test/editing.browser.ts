@@ -22,14 +22,22 @@ import { useF1 } from "@f1/sdk/vue";
 import { greeting } from "./greeting.ts";
 const devices = useF1().subscribe({ type: "device@1" }, ["outputs"]);
 const count = ref<number>(0);
+const counted = ref("");
+const start = async () => (await import("./later.ts")).count((text) => (counted.value = text));
 </script>
-<template><button class="edited" @click="count++">${text} {{ greeting }} {{ count }} of {{ Object.keys(devices.data).length }}</button></template>
+<template><button class="edited" @click="count++">${text} {{ greeting }} {{ count }} of {{ Object.keys(devices.data).length }}</button><button class="later" @click="start">Start {{ counted }}</button></template>
 <style>.edited { color: ${colour}; }</style>
 `;
+/** A part that is loaded when it is needed, with styles and a thread. */
+const laterFiles = {
+  "later.ts": 'import "./later.css";\nimport Counter from "./counter.ts?worker";\nexport const count = (done: (text: string) => void) => (new Counter().onmessage = ({ data }) => done(data));\n',
+  "later.css": ".later { color: rgb(7, 8, 9); }",
+  "counter.ts": 'postMessage("counted");\n',
+};
 const greeting = (text: string) => `export const greeting = "${text}";\n`;
 
 beforeAll(async () => {
-  const plugins = [await writePlugin(folder, "edited", { "View.vue": view("Seen"), "greeting.ts": greeting("devices") }), await writePlugin(folder, "other", { "View.vue": madeUpView("Other"), "index.ts": 'import View from "./View.vue";\nexport default { navigation: View, view: View };\n' })];
+  const plugins = [await writePlugin(folder, "edited", { "View.vue": view("Seen"), "greeting.ts": greeting("devices"), ...laterFiles }), await writePlugin(folder, "other", { "View.vue": madeUpView("Other"), "index.ts": 'import View from "./View.vue";\nexport default { navigation: View, view: View };\n' })];
   home = await startTestHome({ plugins, isDevelopment: true });
   page = await home.openAsAdministrator();
   await waitForEntries(page, 4);
@@ -63,6 +71,15 @@ test("an edit of a Vue template is shown at once, and even the component keeps i
   await expectTheRestToBeKept();
 });
 
+test("a part that is loaded later brings its styles, and its thread runs", async () => {
+  const colour = () => page.evaluate(`getComputedStyle(document.querySelector(".later")).color`);
+  expect(await colour()).not.toBe("rgb(7, 8, 9)");
+  await page.click(".later");
+  await page.waitFor(".later", "Start counted");
+  expect(await colour()).toBe("rgb(7, 8, 9)");
+  await expectTheRestToBeKept();
+});
+
 test("an edit of a style is shown at once", async () => {
   await edit("View.vue", view("Changed", "rgb(1, 2, 3)"));
   await page.waitUntil("the new colour", `getComputedStyle(document.querySelector(".edited")).color === "rgb(1, 2, 3)"`);
@@ -74,7 +91,7 @@ test("the styles of a plugin reach nothing else while it is edited either", asyn
   await edit("View.vue", view("Changed", "rgb(1, 2, 3); } button, nav, h1 { outline: 5px solid rgb(4, 5, 6)"));
   const outlined = `[...document.querySelectorAll("*")].filter((element) => getComputedStyle(element).outlineColor === "rgb(4, 5, 6)").map(({ className }) => className)`;
   await page.waitUntil("the careless style", `${outlined}.length > 0`);
-  expect(await page.evaluate(outlined)).toEqual(["edited"]);
+  expect(await page.evaluate(outlined)).toEqual(["edited", "later"]);
   await edit("View.vue", view("Changed", "rgb(1, 2, 3)"));
   await page.waitUntil("the careless style to be gone", `${outlined}.length === 0`);
   await expectTheRestToBeKept();

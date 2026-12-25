@@ -13,19 +13,16 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 ### Custom node UI
 
-Step 7 begins with the code editor. The owner agreed, 2026-12-25:
+Step 7 has three parts. The owner decided the order, 2026-12-25: [the code editor](7.1-code-editor/spec.md), then a graph in a node, as the first example of a node whose look a plugin decides, and then the property editor of the Explorer in the flow editor.
 
-- **The code editor comes first,** then a graph in a node, as the first example of a node whose look a plugin decides, and then the property editor of the Explorer in the flow editor.
-- **It uses Monaco,** the editor in VS Code, which is loaded only when a script is opened. It was [compared with CodeMirror](../docs/research/code-editor.md).
-- **A flow may be deployed when the editor has underlined a mistake in a script.** The mistake is shown at the node and in the list of problems of the flow, but does not stop anybody.
-- **The code is edited in the panel on the right, as today, and in a large window** that a button opens. It has the ports on the left, the code in the middle and the log on the right, so that a wide screen shows both the code and the log.
-
-The [code editor is designed](../docs/design/code-editor.md). Before it is built, the owner confirms the design, and answers:
+The code editor is built. Before the graph in a node is designed:
 
 | # | Question | Suggested answer |
 | --- | --- | --- |
-| 1 | May mistakes be shown only for scripts that have been opened since the page was loaded? The checker comes with the editor, which is loaded when a script is opened. To know about all scripts, 2.8 MB would be loaded with every flow that has one | Yes. A script is opened when it is written, and errors when it runs are shown in any case |
-| 2 | Is there a "Deploy" button in the large window too? It deploys the whole flow, also what has been changed in other nodes | Yes. Otherwise the window must be closed each time a change is tried |
+| 1 | How does a plugin decide what its nodes look like? In the Explorer, a plugin fills [a template](../docs/design/object-ui.md) for a type, as little or as much of it as it likes, and the rest is generic | In the same way. The plugin fills what is inside the node, and the flow editor keeps the frame, the name, the ports and the links, so that all nodes work alike |
+| 2 | What is a graph in a flow? It can be a block of its own that values are linked to, or something that any node can show about its own values | A block "Graph", which up to four numbers or booleans are linked to. It is the clearest in a drawing, and changes nothing about other nodes |
+| 3 | Where do the values come from? The graph can begin empty when the flow is opened, or show what F1 has recorded | What F1 has recorded, so that there is something to see at once. The inputs of the block are then recorded like other values |
+| 4 | Can the user change the size of the node, and how long a time it shows? | Yes, both. The size by dragging a corner, saved in the drawing, and the time in the settings, with one hour from the start |
 
 ## To investigate
 

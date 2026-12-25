@@ -213,9 +213,10 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     if (thread) await thread.stop();
     if (isOver) return;
     removeUnwanted(drawing);
+    // Announcing a node ends what somebody follows for a moment, and `setup` can write in the log before it has begun again.
+    const followed = [...wantedLogs];
     const own = drawing.nodes.filter(isBlock).map((node) => announceNode(node, drawing));
-    thread = startThread(own, { outputs: showOutputs, event: sendEvent, error: showError, log: (node, line) => sendEvent(node, "log", line), ended }, times);
-    for (const id of wantedLogs) thread.setLogWanted(id, true);
+    thread = startThread(own, followed, { outputs: showOutputs, event: sendEvent, error: showError, log: (node, line) => sendEvent(node, "log", line), ended }, times);
     // Last, since the values that they carry are for the new nodes. One that is as it was does not repeat what it has carried, but tries again if it was stopped.
     for (const link of drawing.links) {
       const ends = endsOfLink(flowId, drawing, link)!;

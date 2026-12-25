@@ -1,0 +1,22 @@
+<script setup lang="ts">
+/** Says whether what is drawn is what runs. It is in the bar above the drawing, and in the window with the code of a script. */
+import type { Editor } from "./use-editor.ts";
+
+const { editor } = defineProps<{ editor: Editor }>();
+</script>
+
+<template>
+  <span class="status" :class="{ waiting: editor.hasDraft.value }" role="status">{{ editor.status.value }}</span>
+</template>
+
+<style scoped>
+.status {
+  color: var(--f1-quiet);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.waiting {
+  color: var(--f1-warning);
+}
+</style>

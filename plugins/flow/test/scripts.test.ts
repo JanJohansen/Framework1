@@ -145,6 +145,19 @@ test("what cannot be done with a port says what to write instead", async () => {
   expect(await errorsOf(`${flow}/n15`)).toEqual([]);
 });
 
+test("somebody who follows the log also gets what is written while the flow starts again", async () => {
+  const flow = await flows.runFlow([inSetup("n1", `log("Began");`)]);
+  const lines: unknown[] = [];
+  const log = flows.browser.subscribe(`${flow}/n1:outputs.log`);
+  log.onEvent(({ data }) => lines.push(data));
+  await log.ready;
+  for (let times = 0; times < 2; times++) {
+    await flows.browser.call(`${flow}:calls.restart`);
+    await flows.settled();
+  }
+  expect(lines).toEqual(["Began", "Began"]);
+});
+
 test("the log is sent to those who follow it", async () => {
   const flow = await flows.runFlow([inSetup("n1", `calls.choose.onCall((value) => { log("chosen", { value }); console.log(value); });`)]);
   const lines: unknown[] = [];

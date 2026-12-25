@@ -6,6 +6,8 @@
 import { computed, effectScope, onScopeDispose, ref, shallowRef, watch, type EffectScope } from "vue";
 import { useF1, useViewPath, ViewTemplate } from "@f1/sdk/vue";
 import type { ExportChoice } from "../types/export-file.ts";
+import DeployButton from "./DeployButton.vue";
+import DeployStatus from "./DeployStatus.vue";
 import ExportWindow from "./ExportWindow.vue";
 import FlowCanvas from "./FlowCanvas.vue";
 import FlowTree from "./FlowTree.vue";
@@ -79,17 +81,12 @@ async function remove() {
 
 const exists = computed(() => editor.value?.exists.value === true);
 const title = computed(() => (exists.value ? editor.value!.name.value : "Flows"));
-const status = computed(() => {
-  const { isUnsaved, hasDraft, isDeployed, isDisabled } = editor.value!;
-  const text = isUnsaved.value ? "Saving …" : hasDraft.value ? "Not deployed" : isDeployed.value ? "Deployed" : "";
-  return isDisabled.value ? [text, "disabled"].filter(Boolean).join(", ") : text;
-});
 </script>
 
 <template>
   <ViewTemplate :title="title" right-title="Properties" edge-to-edge :left-open="isNarrow ? isLeftOpen : undefined" @update:left-open="(open) => (isLeftOpen = open)">
     <template v-if="editor && exists && mayEdit" #toolbar>
-      <span class="status" :class="{ waiting: editor.hasDraft.value }" role="status">{{ status }}</span>
+      <DeployStatus :editor="editor" />
       <button type="button" class="quiet icon" title="Undo (Ctrl+Z)" aria-label="Undo" :disabled="!editor.canEdit.value || !editor.steps.canUndo" @click="editor.undo()">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3" /></svg>
       </button>
@@ -97,7 +94,7 @@ const status = computed(() => {
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h3" /></svg>
       </button>
       <button type="button" title="Go back to what was deployed" :disabled="!editor.canEdit.value || !editor.hasDraft.value || !editor.isDeployed.value || editor.isBusy.value" @click="editor.discard()">Discard</button>
-      <button type="button" class="primary" :title="editor.isDisabled.value ? 'Let what is drawn run as soon as the flow is enabled' : 'Let what is drawn run'" :disabled="!editor.canEdit.value || !editor.hasDraft.value || editor.isBusy.value" @click="editor.deploy()">Deploy</button>
+      <DeployButton :editor="editor" />
     </template>
     <template #left><LeftPanel v-model:tab="tab" :f1="f1" :flows="flows" :types="types" :editor="exists ? editor : undefined" :selected="flowId" :may-edit="mayEdit" @open="open" @removed="removed" @export="(choice) => (exporting = choice)" @import="(text, inside) => (importing = { text, inside })" /></template>
     <template v-if="!editor">
@@ -127,16 +124,6 @@ const status = computed(() => {
 
 .message {
   margin: 1rem;
-}
-
-.status {
-  color: var(--f1-quiet);
-  font-size: 0.8rem;
-  white-space: nowrap;
-}
-
-.waiting {
-  color: var(--f1-warning);
 }
 
 .icon {

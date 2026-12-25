@@ -38,7 +38,7 @@ ol {
   font: 0.78rem/1.5 ui-monospace, Consolas, monospace;
   list-style: none;
   margin: 0;
-  max-height: 16rem;
+  max-height: var(--log-height, 16rem);
   overflow: auto;
   padding: 0.5rem;
 }

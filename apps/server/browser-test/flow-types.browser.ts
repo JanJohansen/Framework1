@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { node, port, startFlowHome, type FlowHome } from "./flow-home.ts";
+import { node, port, startFlowHome, waitForCode, writeCode, type FlowHome } from "./flow-home.ts";
 import { findTooSmall, findUnreadable } from "./usable.ts";
 
 // A script is made a type in one flow, used in another, changed in one place, and given to the nodes that the user chooses. The flows are there already.
@@ -57,7 +57,7 @@ test("a script is made a type, keeps its link and its value, and is listed with 
   await untilDeployed();
   await page.click("[role=tab]", "Blocks");
   await page.waitFor(".left-panel .entry", "Step counter");
-  expect(await page.evaluate(`document.querySelector("textarea").value`)).toBe(code(1));
+  await waitForCode(page, code(1));
 });
 
 test("the type is put in another flow, where a node begins with its values", async () => {
@@ -78,14 +78,14 @@ test("the type is put in another flow, where a node begins with its values", asy
 test("a change is only in that node until the type is updated, and can be discarded", async () => {
   const { page, count } = flows;
   await page.click(`${node("Step counter")} .head`);
-  await page.type("textarea", code(3));
+  await writeCode(page, code(3));
   await page.waitFor(part, "Changed here");
   await page.waitFor(`${node("Step counter")} .head`, "changed");
   await page.click(`${part} button`, "Discard changes");
   await page.waitUntilGone(part, "Changed here");
-  expect(await page.evaluate(`document.querySelector("textarea").value`)).toBe(code(1));
+  await waitForCode(page, code(1));
   expect(await count(`${part} button.primary`)).toBe(0);
-  await page.type("textarea", code(2));
+  await writeCode(page, code(2));
   await page.waitFor(part, "Changed here");
   expect(await nodeOf("hall-light", "n2")).toMatchObject({ type: "flow.script.step-counter@1", settings: {} });
 });
@@ -128,7 +128,7 @@ test("a type can be renamed, and is not removed while a flow has it", async () =
 test("when the type has got a newer version meanwhile, the user chooses what to do", async () => {
   const { page, wall, untilSaved } = flows;
   await page.click(`${node("Pulse counter")} .head`);
-  await page.type("textarea", code(4));
+  await writeCode(page, code(4));
   await page.waitFor(part, "Changed here");
   await untilSaved();
   const { outputs } = (await wall.get("flow/script-types/step-counter"))!;
@@ -148,7 +148,7 @@ test("another version can be chosen, and the script can leave the type", async (
   const { page, untilSaved } = flows;
   await page.choose(`${part} select`, "2");
   await page.waitFor(part, "There is a newer version, 4");
-  expect(await page.evaluate(`document.querySelector("textarea").value`)).toBe(code(2));
+  await waitForCode(page, code(2));
   await page.click(`${part} button`, "Make it a script of its own");
   await page.waitFor(`${part} button`, "Make it a type");
   await untilSaved();
@@ -191,6 +191,7 @@ test("a type that no flow has can be removed, and its window does not come back 
 test("on a phone everything is large enough for a finger, and can be read", async () => {
   const { page } = flows;
   await page.resize(390, 844);
+  await page.waitUntilGone(".toolbar button", "Deploy");
   // The drawing can be enlarged with two fingers, and its ports with it.
   const tooSmall = async () => (await findTooSmall(page)).filter((found) => !found.startsWith("port "));
   expect(await tooSmall()).toEqual([]);

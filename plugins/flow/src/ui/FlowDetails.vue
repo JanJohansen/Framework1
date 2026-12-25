@@ -9,12 +9,13 @@ const isAsking = ref(false);
 
 const problems = computed(() => [
   ...editor.drawing.value.nodes.flatMap((node) => {
-    const text = editor.problemOf(node);
-    return text === undefined ? [] : [{ id: node.id, title: editor.views.value.get(node.id)!.title, text }];
+    const title = editor.views.value.get(node.id)!.title;
+    const [text, mistake] = [editor.problemOf(node), editor.mistakeOf(node)];
+    return [...(text === undefined ? [] : [{ id: node.id, title, text, isMistake: false }]), ...(mistake === undefined ? [] : [{ id: node.id, title, text: `Mistake in the code. ${mistake}`, isMistake: true }])];
   }),
   ...editor.drawing.value.links.flatMap((link) => {
     const { problem } = editor.linkState(link);
-    return problem === undefined ? [] : [{ id: link.id, title: `Link to ${editor.views.value.get(link.to.node)?.title ?? link.to.node}`, text: problem }];
+    return problem === undefined ? [] : [{ id: link.id, title: `Link to ${editor.views.value.get(link.to.node)?.title ?? link.to.node}`, text: problem, isMistake: false }];
   }),
 ]);
 const status = computed(() => (!editor.isConnected.value ? "There is no contact with it" : !editor.isDeployed.value ? "It does not run, since it has not been deployed" : editor.isDisabled.value ? "It is disabled, so it does nothing until it is enabled again" : editor.isRunning.value ? "It runs" : "It has stopped"));
@@ -45,7 +46,7 @@ function rename(event: Event) {
   <p v-for="text in editor.errors.value" :key="text" class="problem">{{ text }}</p>
   <section v-if="problems.length > 0" aria-label="Problems">
     <h2>Problems</h2>
-    <button v-for="{ id, title, text } in problems" :key="id" type="button" class="quiet found" @click="editor.select([id])"><strong>{{ title }}</strong><span class="problem">{{ text }}</span></button>
+    <button v-for="{ id, title, text, isMistake } in problems" :key="`${id} ${isMistake}`" type="button" class="quiet found" @click="editor.select([id])"><strong>{{ title }}</strong><span :class="isMistake ? 'mistake' : 'problem'">{{ text }}</span></button>
   </section>
   <section v-if="editor.mayEdit.value" class="keys" aria-label="Keys and mouse">
     <h2>Keys and mouse</h2>
@@ -89,6 +90,10 @@ p {
 .stopped,
 .problem {
   color: var(--f1-bad);
+}
+
+.mistake {
+  color: var(--f1-warning);
 }
 
 .found {

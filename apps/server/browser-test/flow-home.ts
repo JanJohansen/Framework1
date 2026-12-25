@@ -33,6 +33,26 @@ export interface SavedDrawing {
 }
 
 export const node = (title: string) => `[data-node][aria-label="${title}"]`;
+/** The code of a script as the editor shows it. It draws only the lines that can be seen, in any order, and a space as one that does not break. */
+export const shownCode = `[...document.querySelectorAll(".monaco-editor .view-line")].sort((one, other) => parseFloat(one.style.top) - parseFloat(other.style.top)).map((line) => line.textContent.replaceAll("\\u00a0", " ")).join("\\n")`;
+
+/** Waits until the editor has code that this is a part of. */
+export const waitForCode = (page: Page, part: string) => page.waitUntil(`the code ${part}`, `${shownCode}.includes(${JSON.stringify(part)})`);
+
+/** Selects all that a script has, and pastes something else, since typing would also make the brackets that the editor adds by itself. */
+export async function writeCode(page: Page, code: string): Promise<void> {
+  await page.click(".monaco-editor .overflow-guard");
+  // The keys would otherwise be those of the drawing.
+  await page.waitUntil("the code to have the focus", `!!document.activeElement.closest(".monaco-editor")`);
+  await page.press("a", "Control");
+  await pasteCode(page, code);
+}
+
+/** Pastes where the cursor is. */
+export async function pasteCode(page: Page, code: string): Promise<void> {
+  await page.evaluate(`(() => { const clipboardData = new DataTransfer(); clipboardData.setData("text/plain", ${JSON.stringify(code)}); document.activeElement.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true })); })()`);
+}
+
 export const port = (title: string, address: string) => `${node(title)} [data-port="${address}"]`;
 
 export async function startFlowHome(): Promise<FlowHome> {

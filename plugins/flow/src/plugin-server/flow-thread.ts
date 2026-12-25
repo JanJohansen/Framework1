@@ -115,6 +115,7 @@ self.onmessage = async ({ data }: MessageEvent<ToThread>) => {
   if (data.do === "ping") return send({ is: "alive" });
   if (data.do === "start") {
     running = new Int32Array(data.running);
+    for (const node of data.wantedLogs) wantedLogs.add(node);
     return data.nodes.forEach((node, place) => start(node, place + 1));
   }
   if (data.do === "log") return void (data.isWanted ? wantedLogs.add(data.node) : wantedLogs.delete(data.node));

@@ -31,6 +31,7 @@ const keys = {
   ArrowLeft: { code: 37 },
   ArrowRight: { code: 39 },
   Delete: { code: 46 },
+  a: { code: 65 },
   c: { code: 67 },
   v: { code: 86 },
   y: { code: 89 },
@@ -74,6 +75,10 @@ export interface Page {
   doubleClick(selector: string): Promise<void>;
   /** Chooses in a list, by a part of the text. */
   choose(selector: string, text: string): Promise<void>;
+  /** Types at the cursor, a character at a time as the keyboard does. */
+  insert(text: string): Promise<void>;
+  /** Refuses to load what has an address that fits, with `*` for anything. */
+  block(address: string): Promise<void>;
   /** Presses a key for what has the focus, alone or while Ctrl is held down. */
   press(key: Key, holds?: "Control"): Promise<void>;
   /** In pixels. */
@@ -342,6 +347,13 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
       await clickOn(selector);
       await evaluate("document.activeElement.select()");
       await send("Input.insertText", { text });
+    },
+    async insert(text) {
+      for (const character of text) await send("Input.dispatchKeyEvent", { type: "char", text: character });
+    },
+    async block(address) {
+      await send("Network.enable");
+      await send("Network.setBlockedURLs", { urls: [address] });
     },
     async press(key, holds) {
       const { code, ...text } = keys[key];

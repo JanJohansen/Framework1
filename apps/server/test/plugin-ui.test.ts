@@ -59,6 +59,48 @@ test("Vue is left out of the UI, and is asked for by its name", async () => {
   expect(code.length).toBeLessThan(2000);
 });
 
+/** A plugin with a part that is loaded when it is needed, which has styles and starts a thread. */
+const pluginWithLaterPart = (laterPart = "") =>
+  writePluginIn(folder, "greeting", {
+    "index.ts": 'import View from "./View.vue";\nexport default { view: View, later: () => import("./later.ts") };\n',
+    "later.ts": `import "./later.css";\nimport Counter from "./counter.ts?worker";\n${laterPart}\nexport const start = () => new Counter();\n`,
+    "later.css": ".later { color: salmon; }",
+    "counter.ts": 'postMessage("counted");\n',
+  });
+
+/** The finished files of a plugin, by their paths in its folder. */
+async function finishedFiles(plugin: PluginPackage): Promise<Map<string, string>> {
+  const at = `${folder}/finished${(await addressOf(plugin))!.replace("/plugins", "").replace("/index.js", "")}`;
+  const paths = [...new Bun.Glob("**/*").scanSync(at)].map((path) => path.replaceAll("\\", "/"));
+  return new Map(await Promise.all(paths.map(async (path) => [path, await Bun.file(`${at}/${path}`).text()] as const)));
+}
+
+test("a part of the UI that is loaded later brings its own styles, which count only in the places of the plugin", async () => {
+  const files = await finishedFiles(await pluginWithLaterPart());
+  expect(files.get("index.js")).toContain("teal");
+  expect(files.get("index.js")).not.toContain("salmon");
+  const later = [...files].filter(([, code]) => code.includes("salmon"));
+  expect(later).toHaveLength(1);
+  expect(later[0]![0]).toEndWith(".js");
+  expect(later[0]![1]).toMatch(/@scope\s*\(\[data-plugin=[^)]*greeting/);
+});
+
+test("a thread is looked for next to the file that starts it, and is there", async () => {
+  const files = await finishedFiles(await pluginWithLaterPart());
+  const [path, code] = [...files].find(([, content]) => content.includes("new Worker("))!;
+  const address = code.match(/new URL\(["'`]([^"'`]+)["'`],\s*import\.meta\.url\)/)![1]!;
+  const found = new URL(address, `http://f1/${path}`).pathname.slice(1);
+  expect(files.get(found)).toContain("counted");
+});
+
+test("what a later part needs from Vue is checked too", async () => {
+  const written = spyOn(console, "error").mockImplementation(() => {});
+  endings.push(() => written.mockRestore());
+  const [compiled] = await compile([await pluginWithLaterPart('import { useHologram } from "vue";\nexport const hologram = useHologram;')]);
+  expect(compiled!.ui).toBeUndefined();
+  expect(JSON.stringify(compiled)).toContain("useHologram");
+});
+
 test("the finished UI is the same whatever NODE_ENV is, and compiling does not change it", async () => {
   const plugin = await writePlugin("greeting");
   const before = process.env.NODE_ENV;
@@ -196,10 +238,11 @@ test("the demo is there only when it is asked for", () => {
   expect(pluginsFor(["bun", "main.ts", "--development", "--demo"])).toContain(demoPlugin);
 });
 
+// The editor of the code of scripts is large, so this takes some seconds on a busy computer.
 test("the plugins of this repo can be compiled, and contain no Vue of their own", async () => {
   const compiled = await compile(pluginsFor(["--demo"]));
   const explorer = compiled.find(({ name }) => name === "explorer")!;
   const code = await Bun.file(`${folder}/finished${explorer.ui!.replace("/plugins", "")}`).text();
   expect(new Set(new Bun.Transpiler({ loader: "js" }).scanImports(code).map(({ path }) => path))).toEqual(new Set(["vue"]));
   expect(compiled.find(({ name }) => name === "home-assistant")).not.toHaveProperty("ui");
-});
+}, 20_000);

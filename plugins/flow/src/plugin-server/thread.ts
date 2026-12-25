@@ -35,8 +35,11 @@ export interface FlowThread {
   kill(): void;
 }
 
-/** Starts the nodes in a thread of their own, and looks after it, so that a script that never ends cannot stop anything else. */
-export function startThread(nodes: readonly StartedNode[], events: ThreadEvents, { checkEvery, missedChecks, cleanup }: ThreadTimes): FlowThread {
+/**
+ * Starts the nodes in a thread of their own, and looks after it, so that a script that never ends cannot stop anything else. `wantedLogs` are the nodes whose
+ * log somebody follows already.
+ */
+export function startThread(nodes: readonly StartedNode[], wantedLogs: readonly string[], events: ThreadEvents, { checkEvery, missedChecks, cleanup }: ThreadTimes): FlowThread {
   const worker = new Worker(new URL("./flow-thread.ts", import.meta.url).href);
   const running = new Int32Array(new SharedArrayBuffer(4));
   const calls = new Map<number, PromiseWithResolvers<void>>();
@@ -90,7 +93,7 @@ export function startThread(nodes: readonly StartedNode[], events: ThreadEvents,
   };
   worker.onerror = (error) => console.error(`Flow plugin: a thread has failed: ${error.message}`);
   worker.addEventListener("close", () => endedBecause("ended"));
-  send({ do: "start", nodes, running: running.buffer as SharedArrayBuffer });
+  send({ do: "start", nodes, wantedLogs, running: running.buffer as SharedArrayBuffer });
 
   return {
     input: (node, name, value) => send({ do: "input", node, name, value }),

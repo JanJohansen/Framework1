@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
  * A window over the page, with a title and a button that closes it. Escape and a click beside it do the same. It is open for as long as it is on the page,
- * so whoever shows it takes it away on `close`. The slot `about` is beside the title.
+ * so whoever shows it takes it away on `close`. The slot `about` is beside the title, and `actions` at the other end of the same line. One that is `large`
+ * fills most of the page, and what is in it gets the height that is left.
  */
 import { onBeforeUnmount, onMounted, useId, useTemplateRef } from "vue";
 
-const { title } = defineProps<{ title: string }>();
+const { title, large = false } = defineProps<{ title: string; large?: boolean }>();
 const emit = defineEmits<{ close: [] }>();
 const id = useId();
 const window = useTemplateRef("window");
@@ -15,10 +16,11 @@ onBeforeUnmount(() => window.value?.close());
 
 <template>
   <!-- The keys of the drawing would otherwise work through the window. -->
-  <dialog ref="window" class="card" data-own-keys :aria-labelledby="id" @close="emit('close')" @click.self="window!.close()">
+  <dialog ref="window" class="card" :class="{ large }" data-own-keys :aria-labelledby="id" @close="emit('close')" @click.self="window!.close()">
     <div class="inside">
       <header>
         <h2 :id="id">{{ title }} <small v-if="$slots.about"><slot name="about" /></small></h2>
+        <span v-if="$slots.actions" class="actions"><slot name="actions" /></span>
         <button type="button" class="quiet close" aria-label="Close" title="Close" @click="window!.close()">✕</button>
       </header>
       <slot />
@@ -34,6 +36,26 @@ dialog {
   overflow: auto;
   padding: 0;
   width: min(40rem, 100vw - 2rem);
+}
+
+.large {
+  height: calc(100dvh - 2rem);
+  max-width: none;
+  overflow: hidden;
+  width: calc(100vw - 2rem);
+}
+
+.large .inside {
+  box-sizing: border-box;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+}
+
+.actions {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+  margin-left: auto;
 }
 
 dialog::backdrop {

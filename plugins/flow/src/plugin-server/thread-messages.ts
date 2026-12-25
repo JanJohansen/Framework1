@@ -16,6 +16,8 @@ export type ToThread =
   | {
       do: "start";
       nodes: readonly StartedNode[];
+      /** The nodes whose log somebody follows. */
+      wantedLogs: readonly string[];
       /** Memory that both sides see. The thread writes the number of the node that it is running, counted from 1, so that the engine can read it also when the thread hangs. */
       running: SharedArrayBuffer;
     }

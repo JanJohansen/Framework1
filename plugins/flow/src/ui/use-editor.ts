@@ -3,10 +3,12 @@ import { F1Error, whyNotLinked, type LinkableOutput, type LinkableTarget, type L
 import { completeSettings, type Settings } from "../types/block-types.ts";
 import { changeType } from "../types/change-type.ts";
 import { emptyDrawing, isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing } from "../types/drawing.ts";
+import { contentOf, isScript } from "../types/script-types.ts";
 import { addLink, addNode, changeNode, changeSetting, changeValue, copyParts, moveNodes, pasteParts, removeParts, type NewNode } from "./edit-drawing.ts";
 import { freePlace, showingAll, toDrawing, zoomed, type Camera, type Place } from "./geometry.ts";
 import { portOf, viewOf, type NodeView, type PortView } from "./node-view.ts";
 import { definitionAt, fittingPorts, replaceObject, type Ports, type Replacement } from "./replace-object.ts";
+import { createScriptMistakes, type Mistake } from "./script-mistakes.ts";
 import { createUndo } from "./undo.ts";
 import { useKnownObjects } from "./use-known-objects.ts";
 import { useRights } from "./use-rights.ts";
@@ -244,6 +246,12 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes) {
     return (errors as string[] | undefined)?.[0];
   }
 
+  const mistakes = createScriptMistakes();
+  /** What the editor of the code has found in a script. The node can run anyway. */
+  function mistakeOf(node: DrawnNode): string | undefined {
+    return isBlock(node) && isScript(node.type) ? mistakes.textFor(node.id, contentOf(node, types.find), editor.selectedNode.value?.id === node.id) : undefined;
+  }
+
   /** Lets the server change the flow, after the draft has been saved. What comes back is then not taken for the change of somebody else. */
   async function whileChangedByMe<Result>(what: () => Promise<Result>): Promise<Result | undefined> {
     if (!(await save())) return undefined;
@@ -275,6 +283,12 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes) {
     errors: computed(() => (flow.data?.outputs.error?.value as string[] | undefined) ?? []),
     hasDraft: computed(() => isUnsaved.value || draft.value !== undefined),
     isUnsaved,
+    /** How far what is drawn is from what runs, in a few words. */
+    status: computed(() => {
+      const isDisabled = flow.data?.outputs.disabled?.value === true;
+      const text = isUnsaved.value ? "Saving …" : draft.value !== undefined ? "Not deployed" : deployed.value !== undefined ? "Deployed" : "";
+      return isDisabled ? [text, "disabled"].filter(Boolean).join(", ") : text;
+    }),
     isBusy,
     notice,
     steps,
@@ -294,6 +308,13 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes) {
     linkState,
     valueAt,
     problemOf,
+    mistakeOf,
+    /** Remembers what was found in the code that the node has now. */
+    setMistakes(id: string, found: readonly Mistake[]) {
+      const node = drawing.value.nodes.find((each) => each.id === id);
+      const content = node && isBlock(node) && contentOf(node, types.find);
+      if (content) mistakes.set(id, content, found);
+    },
     madeObject,
     select,
     types,

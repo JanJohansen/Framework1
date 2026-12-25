@@ -27,8 +27,8 @@ export async function frameworkFingerprint(): Promise<string> {
 
 /**
  * Compiles the UI of one plugin on its own, unless that has been done since the plugin, a package that is developed next to it or the framework changed.
- * Returns the path of the finished file, seen from `folder`. It is one JavaScript module, which brings its styles with it and gets Vue from
- * the page. The path contains what the UI was made from, so it changes with it, and a browser can keep the file for
+ * Returns the path of the finished file, seen from `folder`. It is a JavaScript module, which brings its styles with it and gets Vue from
+ * the page. What the plugin loads later with `import()`, and its threads (`?worker`), are files next to it. The path contains what the UI was made from, so it changes with it, and a browser can keep the file for
  * good. Its styles count only in the places that the plugin fills. Nothing is written in the folder of the plugin. If it cannot be done, the error says why in one line, for a person.
  */
 export async function compileUiIfNeeded({ name, uiFile }: UiSource, folder: string, framework: string): Promise<string> {
@@ -62,15 +62,21 @@ async function compile(name: string, pluginFolder: string, uiFile: string): Prom
     envDir: false,
     publicDir: false,
     root: pluginFolder,
+    // Files are then found from the one that asks for them, wherever the server has the folder.
+    base: "./",
     logLevel: "warn",
     plugins: [vue(), limitStyles(() => name)],
     // A library normally leaves this to the program that uses it, but nothing else is built after this.
     define: { "process.env.NODE_ENV": '"production"' },
     build: {
       write: false,
+      // Windows does not move a folder while a program, such as `bun run dev`, watches a folder inside it.
+      assetsDir: "",
       target: "esnext",
-      lib: { entry: uiFile, formats: ["es"], fileName: () => "index.js", cssFileName: "index" },
-      rolldownOptions: { external: ["vue"] },
+      lib: { entry: uiFile, formats: ["es"], fileName: () => "index.js" },
+      // The styles of a part that is loaded later are otherwise put with those of the first file.
+      cssCodeSplit: true,
+      rolldownOptions: { external: ["vue"], output: { chunkFileNames: "[name]-[hash].js" }, checks: { pluginTimings: false } },
     },
   };
   const result = await buildForDailyUse(config).catch((error) => {
@@ -78,10 +84,14 @@ async function compile(name: string, pluginFolder: string, uiFile: string): Prom
   });
   const outputs = (Array.isArray(result) ? result : [result]).flatMap((part) => ("output" in part ? part.output : []));
   const files = new Map(outputs.map((file) => [file.fileName, file.type === "chunk" ? file.code : file.source]));
-  await requireKnownVue(asText(files.get("index.js")!));
-  const styles = files.get("index.css");
-  files.delete("index.css");
-  if (styles !== undefined) files.set("index.js", withStyles(name, asText(styles), asText(files.get("index.js")!)));
+  await requireKnownVue(outputs.flatMap((file) => (file.type === "chunk" ? [file.code] : [])));
+  // Vite leaves the styles of a library to the program that uses it. Each file brings its own here.
+  for (const file of outputs) {
+    if (file.type !== "chunk") continue;
+    const styles = [...(file.viteMetadata?.importedCss ?? [])];
+    if (styles.length > 0) files.set(file.fileName, withStyles(name, styles.map((path) => asText(files.get(path)!)).join("\n"), file.code));
+  }
+  for (const path of [...files.keys()]) if (path.endsWith(".css")) files.delete(path);
   return files;
 }
 
@@ -89,21 +99,22 @@ async function compile(name: string, pluginFolder: string, uiFile: string): Prom
  * A browser refuses the whole file if it asks for something that Vue does not have, with a text that few would understand. What is
  * reached through `import * as Vue` is not noticed here.
  */
-async function requireKnownVue(code: string): Promise<void> {
+async function requireKnownVue(files: readonly string[]): Promise<void> {
   const { parseAst } = await import("vite");
   const known = await namesInPageVue();
-  const wanted = parseAst(code).body.flatMap((statement) => {
+  const wanted = files.flatMap((code) => parseAst(code).body).flatMap((statement) => {
     if (statement.type === "ImportDeclaration" && statement.source.value === "vue") {
       return statement.specifiers.flatMap((specifier) => (specifier.type === "ImportSpecifier" ? [specifier.imported] : []));
     }
     if (statement.type === "ExportNamedDeclaration" && statement.source?.value === "vue") return statement.specifiers.map(({ local }) => local);
     return [];
   });
-  const missing = wanted.map((name) => (name.type === "Identifier" ? name.name : String(name.value))).filter((name) => !known.has(name));
+  const names = new Set(wanted.map((name) => (name.type === "Identifier" ? name.name : String(name.value))));
+  const missing = [...names].filter((name) => !known.has(name));
   if (missing.length > 0) throw new Error(`It needs ${missing.sort().join(" and ")} from Vue, which the version in Framework1 does not have`);
 }
 
-/** The page then has only one thing to load, as when Vite serves the UI while it is being edited. */
+/** Whoever loads the file then has its styles too, as when Vite serves the UI while it is being edited. */
 function withStyles(name: string, styles: string, code: string): string {
   const put = `const style = document.createElement("style"); style.dataset.plugin = ${JSON.stringify(name)}; style.textContent = ${JSON.stringify(styles)}; document.head.append(style);`;
   return `${code}\n{ ${put} }\n`;

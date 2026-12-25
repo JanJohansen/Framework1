@@ -12,6 +12,7 @@ const { node, view, editor } = defineProps<{ node: DrawnNode; view: NodeView; ed
 const emit = defineEmits<{ /** With the keyboard, where there is no pointer to draw with. */ choosePort: [port: PortView] }>();
 
 const problem = computed(() => editor.problemOf(node));
+const mistake = computed(() => (problem.value === undefined ? editor.mistakeOf(node) : undefined));
 const isSelected = computed(() => editor.selection.value.has(node.id));
 /** The type of the link that fills each port. An event wins where there are several, since a state can be there only once. */
 const linkedAs = computed(() => {
@@ -50,6 +51,7 @@ const describe = (port: PortView) => `${port.label}, ${port.portType} ${port.por
         <small v-if="view.subtitle">{{ view.subtitle }}</small>
       </div>
       <span v-if="problem" class="problem" role="img" :aria-label="`Problem: ${problem}`" :title="problem">!</span>
+      <span v-else-if="mistake" class="mistake" role="img" :aria-label="`Mistake in the code: ${mistake}`" :title="`Mistake in the code, which does not stop the flow. ${mistake}`">!</span>
     </div>
     <template v-for="(ports, side) in { input: view.inputs, output: view.outputs }" :key="side">
       <div
@@ -143,7 +145,8 @@ small {
   font-size: 0.72rem;
 }
 
-.problem {
+.problem,
+.mistake {
   background: var(--f1-bad);
   border-radius: 50%;
   color: var(--f1-card);
@@ -154,6 +157,10 @@ small {
   line-height: 1.1rem;
   text-align: center;
   width: 1.1rem;
+}
+
+.mistake {
+  background: var(--f1-warning);
 }
 
 .row {

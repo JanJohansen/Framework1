@@ -14,7 +14,7 @@ afterAll(async () => {
 
 /** The names of the plugins whose UI the browser has asked for. */
 const loadedPlugins = (page: Page) =>
-  page.evaluate(`performance.getEntriesByType("resource").map(({ name }) => new URL(name).pathname).filter((path) => path.startsWith("/plugins/")).map((path) => path.split("/")[2]).sort()`);
+  page.evaluate(`[...new Set(performance.getEntriesByType("resource").map(({ name }) => new URL(name).pathname).filter((path) => path.startsWith("/plugins/")).map((path) => path.split("/")[2]))].sort()`);
 
 test("a new browser waits with its code, and is let in with an administrator code, for good", async () => {
   const page = await home.openPage();

@@ -9,6 +9,8 @@ export interface ListedFlow {
   readonly status: "Runs" | "Stopped" | "Disabled" | "Not deployed";
   readonly isDisabled: boolean;
   readonly hasDraft: boolean;
+  /** It goes up each time the draft is changed. */
+  readonly draftVersion: number;
   readonly problem?: string;
   /** What runs, and what is being edited, where there is one. */
   readonly deployed?: Drawing;
@@ -31,7 +33,7 @@ export function useFlows(f1: Scope) {
           const isDeployed = deployed !== undefined;
           const isDisabled = outputs?.disabled?.value === true;
           const status = isDisabled ? "Disabled" : !isDeployed ? "Not deployed" : outputs?.running?.value === true ? "Runs" : "Stopped";
-          return [id, { id, name, status, isDisabled, hasDraft: isDeployed && draft !== undefined, ...(problem !== undefined && { problem }), ...(deployed && { deployed }), ...(draft && { draft }) }];
+          return [id, { id, name, status, isDisabled, hasDraft: isDeployed && draft !== undefined, draftVersion: (outputs?.draftVersion?.value as number | undefined) ?? 0, ...(problem !== undefined && { problem }), ...(deployed && { deployed }), ...(draft && { draft }) }];
         }),
       ),
   );

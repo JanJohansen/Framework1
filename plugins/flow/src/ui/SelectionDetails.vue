@@ -3,14 +3,18 @@
 import { computed, ref, watch } from "vue";
 import { useOpenView } from "@f1/sdk/vue";
 import { isBlock, objectIdOf } from "../types/drawing.ts";
+import { isChangedFrom, readVersionName } from "../types/script-types.ts";
+import { detailOf, roomsOf } from "./candidates.ts";
 import FlowDetails from "./FlowDetails.vue";
 import LinkDetails from "./LinkDetails.vue";
 import ObjectNodeDetails from "./ObjectNodeDetails.vue";
 import BlockDetails from "./BlockDetails.vue";
 import ReplaceWindow from "./ReplaceWindow.vue";
+import NodeIcon from "./NodeIcon.vue";
 import type { Editor } from "./use-editor.ts";
+import type { Flows } from "./use-flows.ts";
 
-const { editor } = defineProps<{ editor: Editor }>();
+const { editor, flows } = defineProps<{ editor: Editor; flows: Flows }>();
 const emit = defineEmits<{ remove: [] }>();
 const openView = useOpenView();
 
@@ -23,10 +27,28 @@ const isInExplorer = computed(() => node.value !== undefined && (isBlock(node.va
 const isReplacing = ref(false);
 watch(() => node.value?.id, () => (isReplacing.value = false));
 
-/** Without a name of its own, a node has that of its type. */
+/** The name of the type of a block. */
+const typeTitle = computed(() => (node.value && isBlock(node.value) ? (editor.types.find(node.value.type)?.title ?? readVersionName(node.value.type)?.slug ?? node.value.type) : undefined));
+/** What the node is, such as "Toggle", "Room light, version 2" or "Light, Kitchen". */
+const what = computed(() => {
+  const shown = node.value;
+  if (!shown) return "";
+  if (!isBlock(shown)) {
+    const object = editor.known.live(shown.object);
+    const type = object?.type ?? shown.described?.type;
+    return type ? detailOf(type, object ? roomsOf(object) : (shown.described?.room ?? [])) : editor.known.get(shown.object)?.isLoaded ? "Unknown type" : "";
+  }
+  const version = readVersionName(shown.type);
+  return [typeTitle.value, version && `version ${version.number}`, isChangedFrom(shown, editor.types.find) && "changed"].filter(Boolean).join(", ");
+});
+
+/** Without a name of its own, a node is called what it is. */
 function rename(event: Event) {
-  const name = (event.target as HTMLInputElement).value.trim();
-  editor.changeNode(node.value!.id, ({ name: _, ...rest }) => ({ ...rest, ...(name !== "" && { name }) }), "name");
+  const box = event.target as HTMLInputElement;
+  const name = box.value.trim();
+  const { id } = node.value!;
+  editor.changeNode(id, ({ name: _, ...rest }) => ({ ...rest, ...(name !== "" && name !== typeTitle.value && { name }) }), "name");
+  box.value = editor.views.value.get(id)!.title;
 }
 </script>
 
@@ -35,8 +57,8 @@ function rename(event: Event) {
     <FlowDetails v-if="editor.selection.value.size === 0" :editor="editor" @remove="emit('remove')" />
     <template v-else>
       <div v-if="node" class="title">
-        <input type="text" aria-label="Name of the node" :disabled="!editor.canEdit.value" :value="node.name ?? ''" :placeholder="view!.title" @change="rename" />
-        <small v-if="view!.subtitle">{{ view!.subtitle }}</small>
+        <input type="text" aria-label="Name of the node" :disabled="!editor.canEdit.value" :value="view!.title" @change="rename" />
+        <p v-if="what" class="type"><NodeIcon :type="isBlock(node) ? node.type : undefined" /> {{ what }}</p>
       </div>
       <h2 v-else-if="link">Link</h2>
       <h2 v-else>{{ editor.selection.value.size }} selected</h2>
@@ -51,7 +73,7 @@ function rename(event: Event) {
         <button v-if="node && !isBlock(node) && editor.mayEdit.value" type="button" :disabled="!editor.canEdit.value" title="Shows another object here, and moves the links to it" @click="isReplacing = true">Replace …</button>
         <button v-if="editor.mayEdit.value" type="button" :disabled="!editor.canEdit.value" @click="editor.removeSelected()">Remove</button>
       </div>
-      <ReplaceWindow v-if="isReplacing && node && !isBlock(node)" :node="node" :editor="editor" @close="isReplacing = false" />
+      <ReplaceWindow v-if="isReplacing && node && !isBlock(node)" :node="node" :editor="editor" :flows="flows" @close="isReplacing = false" />
     </template>
   </div>
 </template>
@@ -76,8 +98,21 @@ h2 {
   width: 100%;
 }
 
-small {
+.title {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.type {
+  align-items: center;
   color: var(--f1-quiet);
+  display: flex;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.type svg {
+  flex: none;
 }
 
 .problem {

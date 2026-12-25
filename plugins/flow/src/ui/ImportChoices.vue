@@ -13,10 +13,10 @@ import { countText } from "./texts.ts";
 import { useImport } from "./use-import.ts";
 import type { ScriptTypes } from "./use-script-types.ts";
 
-const { file, f1, types } = defineProps<{ file: ExportFile; f1: Scope; types: ScriptTypes }>();
+const { file, startInside, f1, types } = defineProps<{ file: ExportFile; /** The folder that is chosen at first. */ startInside: string | undefined; f1: Scope; types: ScriptTypes }>();
 const emit = defineEmits<{ done: [flows: readonly string[]] }>();
 const id = useId();
-const plan = useImport(file, f1, types);
+const plan = useImport(file, f1, types, startInside);
 const { planned, typeChoices, isDecided, missing, missingTypes, replacements, inside, folders } = plan;
 
 const names = new Map(file.flows.map((flow) => [flow.id, flow.name]));

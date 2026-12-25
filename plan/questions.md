@@ -11,12 +11,6 @@ What is not decided yet, and what must be investigated first. A question is remo
 | Can two clients exchange stream data directly? | Nothing | Decide when the server becomes a bottleneck |
 | Which other [shared types](../docs/architecture.md#shared-types) should exist? | Nothing | Decide when there are concrete examples |
 
-### Replacing devices
-
-| # | Question | Suggested answer |
-| --- | --- | --- |
-| 1 | The owner wrote "a replace button for all objects of the same type". It was built as [a button on every device in a flow](../docs/design/export-and-import.md#replacing-a-device), which lists the devices of the same type first. Should it also be possible to replace a device in all flows at once, such as when a lamp breaks? | Yes, as a choice in the same window: "Also in 3 other flows". Those flows get the change in their drafts, and the user deploys them |
-
 ### Custom node UI
 
 Before step 7 is designed:

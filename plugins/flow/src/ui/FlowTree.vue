@@ -10,7 +10,7 @@ import { useFlowTree } from "./use-flow-tree.ts";
 import type { Flows } from "./use-flows.ts";
 
 const { f1, flows, search } = defineProps<{ f1: Scope; flows: Flows; search: string; selected: string | undefined; mayEdit: boolean }>();
-const emit = defineEmits<{ open: [flow: string]; removed: [flow: string]; export: [choice: ExportChoice]; /** What is in the file that the user has chosen. */ import: [text: string] }>();
+const emit = defineEmits<{ open: [flow: string]; removed: [flow: string]; export: [choice: ExportChoice]; /** What is in the file that the user has chosen, and the folder that it is for. */ import: [text: string, inside?: string] }>();
 const tree = useFlowTree(f1, flows, () => search);
 const { shown, isEmpty, state } = tree;
 
@@ -20,13 +20,20 @@ async function add(what: "flow" | "folder", name: string, inside?: string) {
 }
 
 const files = useTemplateRef("files");
+let importInside: string | undefined;
+/** Lets the user choose a file. The folder is opened, so that what comes in it is seen. */
+function chooseFile(inside?: string) {
+  importInside = inside;
+  if (inside !== undefined) tree.setOpen(inside, true);
+  files.value!.click();
+}
 async function read() {
   const file = files.value!.files?.[0];
   if (!file) return;
   const text = await file.text();
   // The same file can then be chosen again.
   files.value!.value = "";
-  emit("import", text);
+  emit("import", text, importInside);
 }
 </script>
 
@@ -37,7 +44,7 @@ async function read() {
       <button type="button" class="quiet" @click="tree.begin({ do: 'add', what: 'flow' })">+ Flow</button>
       <button type="button" class="quiet" @click="tree.begin({ do: 'add', what: 'folder' })">+ Folder</button>
       <SmallMenu label="More for all flows">
-        <button type="button" class="quiet" @click="files!.click()">Import …</button>
+        <button type="button" class="quiet" @click="chooseFile()">Import …</button>
         <button type="button" class="quiet" @click="emit('export', { what: 'everything' })">Export everything …</button>
       </SmallMenu>
       <input ref="files" type="file" accept=".json,application/json" hidden aria-label="File to import" @change="read" />
@@ -47,7 +54,7 @@ async function read() {
     <p v-if="!flows.isLoaded.value">Loading …</p>
     <p v-else-if="isEmpty">There are no flows yet. A flow links the things in your home, such as a switch to a lamp, and decides what happens in between.</p>
     <p v-else-if="shown.length === 0">None found</p>
-    <FlowTreeItems v-else :items="shown" :tree="tree" :selected="selected" :may-edit="mayEdit" :depth="0" @open="(flow) => emit('open', flow)" @removed="(flow) => emit('removed', flow)" @add="add" @export="(choice) => emit('export', choice)" />
+    <FlowTreeItems v-else :items="shown" :tree="tree" :selected="selected" :may-edit="mayEdit" :depth="0" @open="(flow) => emit('open', flow)" @removed="(flow) => emit('removed', flow)" @add="add" @export="(choice) => emit('export', choice)" @import="chooseFile" />
   </div>
 </template>
 

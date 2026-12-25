@@ -6,7 +6,7 @@ import FlowWindow from "./FlowWindow.vue";
 import ImportChoices from "./ImportChoices.vue";
 import type { ScriptTypes } from "./use-script-types.ts";
 
-const { text, f1, types } = defineProps<{ /** What is in the file. */ text: string; f1: Scope; types: ScriptTypes }>();
+const { text, inside, f1, types } = defineProps<{ /** What is in the file. */ text: string; /** The folder that it comes in, unless the user chooses another one. */ inside: string | undefined; f1: Scope; types: ScriptTypes }>();
 const emit = defineEmits<{ close: []; done: [flows: readonly string[]] }>();
 
 function read(): { file?: ExportFile; problem?: string } {
@@ -27,7 +27,7 @@ const { file, problem } = read();
 
 <template>
   <FlowWindow title="Import" @close="emit('close')">
-    <ImportChoices v-if="file" :file="file" :f1="f1" :types="types" @done="(flows) => emit('done', flows)" />
+    <ImportChoices v-if="file" :file="file" :start-inside="inside" :f1="f1" :types="types" @done="(flows) => emit('done', flows)" />
     <p v-else class="problem" role="alert">{{ problem }}</p>
   </FlowWindow>
 </template>

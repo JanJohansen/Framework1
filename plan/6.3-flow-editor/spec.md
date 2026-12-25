@@ -21,3 +21,4 @@ A code editor with colours, and nodes whose look a plugin decides. Both are step
 | [07 True and false](tickets/07-true-and-false.md) | Done |
 | [08 Folders and developer terms](tickets/08-folders-and-developer-terms.md) | Done |
 | [09 The ports of a node](tickets/09-the-ports-of-a-node.md) | Done |
+| [10 Name and type first](tickets/10-name-and-type-first.md) | Done |

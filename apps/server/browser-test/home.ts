@@ -128,7 +128,7 @@ export async function startTestHome({ plugins = [], isDevelopment = false }: Tes
       await browser.close();
       await server.stop();
       await homeAssistant.stop();
-      if (givenFolder === undefined) await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+      if (givenFolder === undefined) await removeFolder(folder);
       const problems = pages.flatMap((page) => page.problems);
       if (problems.length > 0) throw new Error(`The console of a page is not empty:\n${problems.join("\n")}`);
     },
@@ -158,4 +158,15 @@ export async function openPanelPart(page: Page, summary: string): Promise<void> 
 /** Until all plugins have come, the entries in the navigation can still move, and a click can hit the one next to it. */
 export function waitForEntries(page: Page, count: number): Promise<void> {
   return page.waitUntil(`${count} entries in the navigation`, `document.querySelectorAll("nav a").length === ${count}`);
+}
+
+/** Windows can hold on to the files of a program for a moment after it has ended, and Bun does not try again by itself. */
+async function removeFolder(folder: string, triesLeft = 20): Promise<void> {
+  try {
+    await rm(folder, { recursive: true, force: true });
+  } catch (error) {
+    if (triesLeft === 0) throw error;
+    await Bun.sleep(50);
+    await removeFolder(folder, triesLeft - 1);
+  }
 }

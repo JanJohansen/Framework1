@@ -55,8 +55,8 @@ function open(id: string) {
   changePath(id.slice(id.indexOf("/") + 1));
 }
 const exporting = shallowRef<ExportChoice>();
-/** What is in the file that the user has chosen. */
-const importing = ref<string>();
+/** What is in the file that the user has chosen, and the folder that it was chosen for. */
+const importing = shallowRef<{ text: string; inside?: string }>();
 function exportType() {
   exporting.value = { what: "type", slug: types.shown.value! };
   types.shown.value = undefined;
@@ -99,7 +99,7 @@ const status = computed(() => {
       <button type="button" title="Go back to what was deployed" :disabled="!editor.canEdit.value || !editor.hasDraft.value || !editor.isDeployed.value || editor.isBusy.value" @click="editor.discard()">Discard</button>
       <button type="button" class="primary" :title="editor.isDisabled.value ? 'Let what is drawn run as soon as the flow is enabled' : 'Let what is drawn run'" :disabled="!editor.canEdit.value || !editor.hasDraft.value || editor.isBusy.value" @click="editor.deploy()">Deploy</button>
     </template>
-    <template #left><LeftPanel v-model:tab="tab" :f1="f1" :flows="flows" :types="types" :editor="exists ? editor : undefined" :selected="flowId" :may-edit="mayEdit" @open="open" @removed="removed" @export="(choice) => (exporting = choice)" @import="(text) => (importing = text)" /></template>
+    <template #left><LeftPanel v-model:tab="tab" :f1="f1" :flows="flows" :types="types" :editor="exists ? editor : undefined" :selected="flowId" :may-edit="mayEdit" @open="open" @removed="removed" @export="(choice) => (exporting = choice)" @import="(text, inside) => (importing = { text, inside })" /></template>
     <template v-if="!editor">
       <!-- On a phone, the panel on the left is closed at first. -->
       <div v-if="isNarrow" class="message"><FlowTree :f1="f1" :flows="flows" search="" :selected="undefined" :may-edit="mayEdit" @open="open" /></div>
@@ -112,10 +112,10 @@ const status = computed(() => {
       <ZoomButtons :editor="editor" />
       <p v-if="editor.notice.value" class="notice" role="alert">{{ editor.notice.value }} <button type="button" class="quiet" aria-label="Close the message" @click="editor.notice.value = ''">✕</button></p>
     </div>
-    <template v-if="editor && exists" #right><SelectionDetails :key="editor.flowId" :editor="editor" @remove="remove" /></template>
+    <template v-if="editor && exists" #right><SelectionDetails :key="editor.flowId" :editor="editor" :flows="flows" @remove="remove" /></template>
     <ScriptTypeWindow v-if="shownType" :key="shownType.id" :slug="types.shown.value!" :type="shownType" :types="types" :editor="exists ? editor : undefined" :may-edit="mayEdit" @close="types.shown.value = undefined" @open="open" @export="exportType" />
     <ExportWindow v-if="exporting" :choice="exporting" :f1="f1" :flows="flows" :types="types" :editor="exists ? editor : undefined" @close="exporting = undefined" />
-    <ImportWindow v-if="importing !== undefined" :text="importing" :f1="f1" :types="types" @close="importing = undefined" @done="imported" />
+    <ImportWindow v-if="importing" :text="importing.text" :inside="importing.inside" :f1="f1" :types="types" @close="importing = undefined" @done="imported" />
   </ViewTemplate>
 </template>
 

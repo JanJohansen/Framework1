@@ -70,3 +70,54 @@ test("a link that finds no port is marked, and another port can be chosen for it
   await page.click(".toolbar button[aria-label=Undo]");
   await page.waitUntil("both to be spots again", `document.querySelectorAll('${node("Spot")}').length === 2`);
 });
+
+/** What the panel on the right begins with. */
+const heading = () => flows.page.evaluate(`(() => { const [first] = document.querySelector(".details").children; return [first.querySelector("input").value, first.querySelector(".type").textContent.trim()]; })()`);
+
+test("the panel begins with the name of the node and what it is", async () => {
+  const { page, add } = flows;
+  await page.click('[data-node="n2"] .head');
+  await page.waitFor(".details .type", "Lamp");
+  expect(await heading()).toEqual(["Spot", "Lamp, Hall"]);
+  await add("Blocks", "Toggle");
+  await page.waitFor(".details .type", "Toggle");
+  expect(await heading()).toEqual(["Toggle", "Toggle"]);
+  await page.type('[aria-label="Name of the node"]', "Party");
+  await page.press("Enter");
+  await page.waitFor(node("Party"));
+  expect(await heading()).toEqual(["Party", "Toggle"]);
+  // Without a name, it is called what it is.
+  await page.evaluate(`(() => { const box = document.querySelector('[aria-label="Name of the node"]'); box.value = ""; box.dispatchEvent(new Event("change")); })()`);
+  await page.waitFor(node("Toggle"));
+  expect(await heading()).toEqual(["Toggle", "Toggle"]);
+});
+
+test("a device is replaced in the other flows too, in their drafts", async () => {
+  const { page, wall, count } = flows;
+  const draftOf = async (flow: string) => ((await wall.get(`flow/${flow}:outputs.draft`)) as { value: any }).value;
+  const nodes = [{ id: "n1", x: 0, y: 0, object: "wall/button", name: "Wall button" }, { id: "n2", x: 330, y: 0, object: "wall/spot", name: "Spot" }];
+  const links = [{ id: "l1", from: { node: "n1", port: "outputs.held" }, to: { node: "n2", port: "inputs.on" } }];
+  for (const name of ["Garden", "Kitchen", "Empty"]) await wall.call("flow/engine:calls.create", { name });
+  for (const flow of ["garden", "kitchen"]) await wall.call(`flow/${flow}:calls.saveDraft` as never, { drawing: { nodes, links } } as never);
+  await wall.call("flow/garden:calls.deploy" as never);
+  await page.click('[data-node="n2"] .head');
+  await page.click(".details button", "Replace …");
+  await page.waitFor(`${dialog} label`, "Also in 2 other flows");
+  await page.waitFor(`${dialog} label`, "Garden, Kitchen");
+  // Nothing happens in another flow unless the user chooses it.
+  expect(await page.evaluate(`document.querySelector('${dialog} .others input').checked`)).toBe(false);
+  await page.waitFor(`${dialog} .entry`, "All 2 links follow");
+  await page.click(`${dialog} .others`);
+  await page.waitFor(`${dialog} .entry`, "All 4 links follow");
+  expect(await findUnreadable(page)).toEqual([]);
+  await page.click(`${dialog} .entry`, "Desk lamp");
+  await page.waitFor(".notice", "Also replaced in the drafts of Garden and Kitchen");
+  expect(await count(node("Desk lamp"))).toBe(2);
+  for (const flow of ["garden", "kitchen"]) {
+    expect((await draftOf(flow)).nodes[1]).toEqual({ id: "n2", x: 330, y: 0, object: "wall/lamp", name: "Desk lamp" });
+    expect((await draftOf(flow)).links).toEqual(links);
+  }
+  // What runs is as it was.
+  expect(((await wall.get("flow/garden:outputs.deployed")) as { value: any }).value.nodes[1].object).toBe("wall/spot");
+  expect(draftOf("empty")).rejects.toThrow("does not exist");
+});

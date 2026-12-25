@@ -28,9 +28,9 @@ export interface MissingObject {
 
 /**
  * What a user decides before a file is imported: what comes in place of the devices that do not exist here, what happens with script types that differ, and
- * which folder it all comes in. Nothing is made until `run`. Call it in `setup`.
+ * which folder it all comes in, which is `startInside` at first. Nothing is made until `run`. Call it in `setup`.
  */
-export function useImport(file: ExportFile, f1: Scope, types: ScriptTypes) {
+export function useImport(file: ExportFile, f1: Scope, types: ScriptTypes, startInside = "") {
   const objects = useObjectList(f1);
   const findValueType = useValueTypes(f1);
   const own = f1.scope();
@@ -80,7 +80,7 @@ export function useImport(file: ExportFile, f1: Scope, types: ScriptTypes) {
     { immediate: true },
   );
 
-  const inside = ref("");
+  const inside = ref(startInside);
   /** The folders that there are, each after the ones that it is in. */
   const folders = computed(() => {
     const listed = (items: FlowTree, path: string): { value: string; name: string }[] => items.flatMap((item) => (isFolder(item) ? [{ value: item.folder, name: path + item.name }, ...listed(item.items, `${path}${item.name} / `)] : []));

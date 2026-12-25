@@ -39,10 +39,10 @@ interface ExportFile {
 
 ## Importing
 
-1. The user chooses a file with "Import" in the menu above the tree, and a window says what is in it. Nothing has been made yet.
+1. The user chooses a file with "Import" in the menu above the tree or in that of a folder, and a window says what is in it. Nothing has been made yet.
 2. A script type that is here already with the same ports and code is used. It is recognised by its ID, or else by its name. If it differs, the user chooses between a new version of it and a type with another name, such as "Room light 2".
 3. The window lists the [devices](#devices-that-do-not-exist-here) that do not exist here.
-4. The flows are made, in the folder that the user chooses. **They are always new flows, and they are not deployed.** The page says that scripts can do whatever the computer that runs F1 lets them, so that the user looks at them first.
+4. The flows are made, in the folder that the user chooses. When the import was started from the menu of a folder, that one is chosen already. **They are always new flows, and they are not deployed.** The page says that scripts can do whatever the computer that runs F1 lets them, so that the user looks at them first.
 
 Nothing that exists is changed, except that a script type can get a new version. No node gets that version by itself.
 
@@ -70,3 +70,5 @@ The IDs of devices differ from home to home. **A device is replaced as a whole, 
 - **A link goes to the port with the same name.** Otherwise it goes to one that is called the same on the page, such as "Brightness", since the names from Home Assistant contain that of the device. Otherwise it goes to the only port that fits, if there is just one. [What fits](flows.md#which-ports-can-be-linked) is decided as when a link is drawn, and two states never end at the same input.
 - **A link that finds no port stays at the node and is marked.** Its panel offers the ports that fit, and it can also be removed.
 - **It is one step to undo,** and takes effect when the flow is deployed.
+- **The other flows can get it too,** such as when a lamp breaks. The window says which ones have the device, and the choice is off from the start. They get the change in their drafts, so nothing runs before the user deploys them. Undo works only in the open flow, and in the others "Discard" goes back to what was deployed.
+- **A flow that somebody else changes at the same moment is left alone,** and the page says so.

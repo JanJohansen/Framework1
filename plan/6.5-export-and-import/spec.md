@@ -19,6 +19,8 @@ By the owner, 2026-12-25:
 - **Everything can be exported as a backup:** all flows, folders and script types. A backup of the rest of F1 is another task.
 - **Only inputs have default values,** and not the outputs of a script.
 - **Imported flows are always new,** and are not deployed.
+- **A file can be imported from the menu of a folder,** and comes in it.
+- **A device can be replaced in all flows at once,** as a choice in the window of "Replace". The other flows get it in their drafts, and the user deploys them.
 
 By the assistant:
 
@@ -28,7 +30,7 @@ By the assistant:
 
 ## Out of scope
 
-Replacing a device in all flows at once, except for what is being imported, and a backup of configuration, clients and history. Both are in [Next](../README.md#next).
+A backup of configuration, clients and history. It is in [Next](../README.md#next).
 
 ## Tickets
 
@@ -39,3 +41,5 @@ Replacing a device in all flows at once, except for what is being imported, and 
 | [03 Importing](tickets/03-importing.md) | Done |
 | [04 Missing devices in the import](tickets/04-missing-devices-in-the-import.md) | Done |
 | [05 Check and clean up](tickets/05-check-and-clean-up.md) | Done |
+| [06 Importing into a folder](tickets/06-importing-into-a-folder.md) | Done |
+| [07 Replacing a device in all flows](tickets/07-replacing-in-all-flows.md) | Done |

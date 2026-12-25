@@ -150,6 +150,26 @@ test("a device can be left as missing, and is then in the flow with its ports", 
   expect(await count(`${node("Desk lamp")} [data-port="inputs.on"]`)).toBe(1);
 });
 
+test("a file is imported from the menu of a folder, and comes in it", async () => {
+  const { page, count } = flows;
+  await page.click(".tree .name", "Home");
+  await page.waitUntilGone(".tree .name", "Kitchen");
+  // The browser would otherwise ask for a file.
+  await page.evaluate("HTMLInputElement.prototype.click = () => {}");
+  await menu("Home", "Import …");
+  await choose(exported);
+  await page.waitUntil("the folder to be chosen", `document.querySelector('${dialog} select[aria-label=Folder]')?.selectedOptions[0]?.textContent.trim() === "Home"`);
+  await page.click(`${dialog} footer button`, "Import");
+  await page.waitUntil("the new flow to be open", `location.hash === "#/flow/hall-light-4"`);
+  await page.waitFor('.tree li li [aria-current="page"]', "Hall light");
+  // From the menu for all flows, it comes at the top again.
+  await menu("all flows", "Import …");
+  await choose(exported);
+  await page.waitUntil("the top to be chosen", `document.querySelector('${dialog} select[aria-label=Folder]')?.selectedOptions[0]?.textContent.trim() === "At the top"`);
+  expect(await count(`${dialog} [data-missing]`)).toBe(0);
+  await close();
+});
+
 test("a file that is something else is refused, and one with only a type leads to the blocks", async () => {
   const { page } = flows;
   await page.click("[role=tab]", "Flows");
@@ -171,6 +191,7 @@ test("the window fits on a phone", async () => {
   await page.click(`${dialog} [data-missing] button`);
   await page.waitFor(`${dialog} .entry`);
   await page.resize(390, 844);
-  expect((await findTooSmall(page)).filter((found) => !found.startsWith("port "))).toEqual([]);
+  // What is in the drawing follows its zoom.
+  expect((await findTooSmall(page)).filter((found) => !/^(port|quiet more) /.test(found))).toEqual([]);
   expect(await page.evaluate(`document.querySelector("dialog").scrollWidth <= document.querySelector("dialog").clientWidth`)).toBe(true);
 });

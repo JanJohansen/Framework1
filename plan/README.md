@@ -17,7 +17,6 @@ In the suggested order. Everything that is put off until later is added here at 
 | 5 | The token of Home Assistant in the configuration of the plugin instead of in `.env`. It would then be saved in the database of F1 as readable text, and be changed from a page, so it first needs a decision about how secrets are kept. [Admin can show it](../docs/architecture.md#configuration-of-a-plugin) already | A discussion of security. The owner keeps it in `.env` for now, 2026-12-25 |
 | 6 | A faulty node: what a thread for each flow does not solve. See the [questions](questions.md#to-investigate) | An investigation, after the first flows work |
 | 7 | A backup of all of F1, with approved clients, configuration, user tags and history. Exporting covers only flows and script types | The owner wants it |
-| 8 | Replacing a device in all flows at once, such as when a lamp breaks. Today it is done in one flow at a time | The answer to the first of the [questions](questions.md#replacing-devices) |
 
 Small things that can be done at any time:
 

@@ -22,6 +22,7 @@ What is agreed is in [the spec of 6.4](6.4-script-types/spec.md). These are left
 | T3 | What if a flow that gets the new version has changes that are not deployed? | The node is updated both in what runs and in the draft, so that the other changes are not deployed with it |
 | T4 | [The version of other types](../docs/architecture.md#types) goes up only when a change breaks something. Is that so here? | No. Each press of the button gives a new number, since the user must be able to see which code runs |
 | T5 | When is an old version removed? | By itself, when no drawing has it and it is not the latest |
+| T6 | Two nodes of version 3 are both changed. "Update type" is pressed in the first, which makes version 4. What happens in the second, whose changes do not include those of the first? | The page says that there is a newer version. The user chooses between making version 5 from this node, without what version 4 changed, making a new type of it, and discarding the changes. Nothing is merged. A changed node is marked as changed, and can also become a script that belongs only to its flow |
 
 ### Export and import
 

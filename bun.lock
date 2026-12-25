@@ -19,6 +19,7 @@
         "@f1/core-db": "workspace:*",
         "@f1/demo": "workspace:*",
         "@f1/explorer": "workspace:*",
+        "@f1/flow": "workspace:*",
         "@f1/home-assistant": "workspace:*",
         "@f1/web": "workspace:*",
       },
@@ -141,6 +142,16 @@
         "vue": "^3.5.0",
       },
     },
+    "plugins/flow": {
+      "name": "@f1/flow",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "@f1/test-hub": "workspace:*",
+      },
+    },
     "plugins/home-assistant": {
       "name": "@f1/home-assistant",
       "version": "0.0.0",
@@ -172,6 +183,8 @@
     "@f1/explorer": ["@f1/explorer@workspace:plugins/explorer"],
 
     "@f1/explorer-sdk": ["@f1/explorer-sdk@workspace:plugins/explorer/sdk"],
+
+    "@f1/flow": ["@f1/flow@workspace:plugins/flow"],
 
     "@f1/home-assistant": ["@f1/home-assistant@workspace:plugins/home-assistant"],
 

@@ -119,6 +119,8 @@ function whyNotMatching(from: Base, to: Base, find: FindValueType): string | und
       return missing.length === 0 ? undefined : `The choice ${listed(missing.slice(0, 3).map(String))} does not exist there`;
     }
   }
+  // It takes anything that can be written as JSON, as it is. What comes out of such a port is not known, so it does not fit anything else.
+  if (to.type === "json@1" && !["audio@1", "video@1", "bytes@1"].includes(from.type)) return undefined;
   if (from.type !== to.type) return `One is ${nameOf(from)}, and the other is ${nameOf(to)}`;
   if (from.type === "number@1" && from.unit !== undefined && to.unit !== undefined && from.unit !== to.unit) return `One is in ${from.unit}, and the other is in ${to.unit}`;
   if (from.type === "list@1" && !matching(from.items, to.items)) return "The lists contain different things";

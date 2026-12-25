@@ -1,0 +1,39 @@
+import type { ObjectDefinition } from "@f1/sdk";
+import type { Settings } from "../types/node-types.ts";
+
+/** A node as its thread gets it: what it is, and the values that it had. */
+export interface StartedNode {
+  readonly id: string;
+  readonly type: string;
+  readonly settings: Settings;
+  readonly ports: ObjectDefinition;
+  readonly inputs: Readonly<Record<string, unknown>>;
+  readonly outputs: Readonly<Record<string, unknown>>;
+}
+
+/** What the engine tells the thread of a flow. */
+export type ToThread =
+  | {
+      do: "start";
+      nodes: readonly StartedNode[];
+      /** Memory that both sides see. The thread writes the number of the node that it is running, counted from 1, so that the engine can read it also when the thread hangs. */
+      running: SharedArrayBuffer;
+    }
+  | { do: "input"; node: string; name: string; value: unknown }
+  | { do: "call"; node: string; name: string; given: Record<string, unknown>; request: number }
+  /** Whether somebody follows the log of the node, which is not sent otherwise. */
+  | { do: "log"; node: string; isWanted: boolean }
+  /** To be answered at once, so that the engine knows that the thread does not hang. */
+  | { do: "ping" };
+
+/** What the thread of a flow tells the engine. */
+export type FromThread =
+  | { is: "ready" }
+  | { is: "alive" }
+  | { is: "outputs"; node: string; values: Record<string, unknown> }
+  | { is: "event"; node: string; name: string; data?: unknown }
+  /** `text` is missing when the node has succeeded again. */
+  | { is: "error"; node: string; text?: string }
+  | { is: "log"; node: string; line: string }
+  /** The answer to a call. */
+  | { is: "called"; request: number; error?: string };

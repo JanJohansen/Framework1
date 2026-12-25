@@ -41,9 +41,9 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | | [5.4 Object UI from plugins](5.4-object-ui-from-plugins/spec.md): a plugin decides how its own objects look | Done |
 | | [5.5 The look of the UI](5.5-the-look-of-the-ui/spec.md). It comes before 5.4 | Done |
 | | [5.6 History](5.6-history/spec.md): what is recorded, and seeing it on each output. It comes before 5.4 | Done |
-| **6. Flows** | [6.1 Links](6.1-links/spec.md): F1 carries data from an output to an input | Being built |
-| | [6.2 The flow engine](6.2-flow-engine/spec.md): flows that run on the server | Not started |
-| | [6.3 The flow editor](6.3-flow-editor/spec.md): drawing them, with the generic node look and property editor | Not started |
+| **6. Flows** | [6.1 Links](6.1-links/spec.md): F1 carries data from an output to an input | Done |
+| | [6.2 The flow engine](6.2-flow-engine/spec.md): flows that run on the server | Done |
+| | [6.3 The flow editor](6.3-flow-editor/spec.md): drawing them, with the generic node look and property editor | Being built |
 | **7. Custom node UI** | A graph node and a script node are the first two examples | Not started |
 
 ## Open questions

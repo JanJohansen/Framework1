@@ -71,3 +71,11 @@ test("a link goes from an output to an input or a call", () => {
     expect(() => readLinkEnds(from, to)).toThrow();
   }
 });
+
+test("an input for plain data takes any value, and an output with plain data fits nothing else", () => {
+  const plain = { portType: "state", valueType: "json@1" } as const;
+  expect(whyNotLinked({ portType: "state", valueType: "number@1" }, plain)).toBeUndefined();
+  expect(whyNotLinked({ portType: "event", valueType: { type: "record@1", fields: { red: "number@1" } } }, plain)).toBeUndefined();
+  expect(whyNotLinked(plain, { portType: "state", valueType: "number@1" })).toBeDefined();
+  expect(whyNotLinked({ portType: "state", valueType: "bytes@1" }, plain)).toBeDefined();
+});

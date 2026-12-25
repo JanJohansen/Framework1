@@ -4,6 +4,6 @@
 
 **Blocked by:** 01
 
-- [ ] Each node does what the design says
-- [ ] The settings are described like the configuration of an object, so that the editor can show them without knowing the nodes
-- [ ] A node keeps its values over a restart, and a delay that was waiting begins again
+- [x] Each node does what the design says
+- [x] The settings are described like the configuration of an object, so that the editor can show them without knowing the nodes
+- [x] A node keeps its values over a restart, and a delay that was waiting begins again

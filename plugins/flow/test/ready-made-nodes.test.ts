@@ -1,0 +1,137 @@
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { isScheduled } from "../src/plugin-server/schedule.ts";
+import { completeSettings, nodeTypeOf, nodeTypes, problemWithSettings } from "../src/types/node-types.ts";
+import { linked, own, startFlows, theLamp, theSwitch, type RunningFlows } from "./running-flows.ts";
+
+// What each of the nodes does that come with F1.
+let flows: RunningFlows;
+beforeEach(async () => {
+  flows = await startFlows();
+});
+afterEach(() => flows.stop());
+
+const turn = (outputs: { on?: boolean; level?: number }) =>
+  flows.home.switch.patch({ outputs: Object.fromEntries(Object.entries(outputs).map(([name, value]) => [name, { value }])) });
+/** The events that an output has sent since now. */
+function eventsOf(address: string): unknown[] {
+  const events: unknown[] = [];
+  flows.browser.subscribe(address).onEvent(({ data }) => events.push(data ?? true));
+  return events;
+}
+
+test("a toggle switches each time, and follows how the lamp really is", async () => {
+  const flow = await flows.runFlow([theSwitch, own("n1", "toggle"), theLamp], linked("source.pressed > n1.toggle()", "n1.on > lamp.on", "lamp.on > n1.on"));
+  await flows.untilIs(`${flow}/n1:outputs.on.value`, false);
+  flows.home.switch.emit("pressed");
+  await flows.untilIs("home/lamp:outputs.on.value", true);
+  await flows.browser.patch("home/lamp", { inputs: { on: { value: false } } });
+  await flows.untilIs(`${flow}/n1:outputs.on.value`, false);
+  flows.home.switch.emit("pressed");
+  await flows.untilIs("home/lamp:outputs.on.value", true);
+  await flows.browser.call(`${flow}/n1:calls.turnOff`);
+  await flows.untilIs("home/lamp:outputs.on.value", false);
+  await flows.browser.call(`${flow}/n1:calls.turnOn`);
+  await flows.untilIs("home/lamp:outputs.on.value", true);
+});
+
+test("set value sends its value each time, and a text also fits a choice that has it", async () => {
+  const nodes = [theSwitch, own("n1", "set-value", { value: 40 }), own("n2", "set-value", { valueType: "string@1", value: "party" }), own("n3", "set-value", { valueType: "string@1", value: "sleep" }), theLamp];
+  const flow = await flows.runFlow(nodes, linked("source.pressed > n1.send()", "n1.sent > lamp.level", "source.pressed > n2.send()", "n2.sent > lamp.effect", "n3.sent > lamp.effect"));
+  flows.home.switch.emit("pressed");
+  flows.home.switch.emit("pressed");
+  await flows.settled();
+  expect(flows.asked).toEqual([{ level: 40 }, { effect: "party" }, { level: 40 }, { effect: "party" }]);
+  expect((await flows.read(`${flow}/l5:outputs.error.value`)) as string[]).toEqual(['The choice "sleep" does not exist there']);
+});
+
+test("compare finds out whether a value is as wanted, and tells when that changes", async () => {
+  const flow = await flows.runFlow([theSwitch, own("n1", "compare", { how: "above", with: 25 })], linked("source.level > n1.value"));
+  const [becameTrue, becameFalse] = [eventsOf(`${flow}/n1:outputs.becameTrue`), eventsOf(`${flow}/n1:outputs.becameFalse`)];
+  await flows.settled();
+  expect(await flows.read(`${flow}/n1:outputs.result.value`)).toBeUndefined();
+  for (const level of [26, 25, 27, 28]) {
+    turn({ level });
+    await flows.untilIs(`${flow}/n1:outputs.result.value`, level > 25);
+    await flows.settled();
+  }
+  // The first result is not a change.
+  expect([becameTrue.length, becameFalse.length]).toEqual([1, 1]);
+});
+
+test("compare checks what comes with an event, also when it is the same twice", async () => {
+  await flows.runFlow([theSwitch, own("n1", "compare", { valueType: "string@1", how: "equal", with: "twice" }), theLamp], linked("source.chosen > n1.check()", "n1.matched > lamp.blink()"));
+  for (const chosen of ["twice", "once", "twice"]) flows.home.switch.emit("chosen", chosen);
+  await flows.settled();
+  expect(flows.asked).toEqual(["blink", "blink"]);
+});
+
+test("all, any and none look at all of their inputs", async () => {
+  const how = ["all", "any", "none"];
+  const nodes = [theSwitch, own("n0", "toggle"), ...how.map((each) => own(each, "combine", { how: each }))];
+  const flow = await flows.runFlow(nodes, linked(...how.flatMap((each) => [`source.on > ${each}.a`, `n0.on > ${each}.b`])));
+  const results = async () => Promise.all(how.map((each) => flows.read(`${flow}/${each}:outputs.result.value`)));
+  await flows.settled();
+  expect(await results()).toEqual([false, false, true]);
+  turn({ on: true });
+  await flows.untilIs(`${flow}/any:outputs.result.value`, true);
+  await flows.settled();
+  expect(await results()).toEqual([false, true, false]);
+  await flows.browser.call(`${flow}/n0:calls.turnOn`);
+  await flows.untilIs(`${flow}/all:outputs.result.value`, true);
+  expect(await results()).toEqual([true, true, false]);
+});
+
+test("a delay goes off a while after its input, and not when that comes back in time", async () => {
+  const flow = await flows.runFlow([theSwitch, own("n1", "delay", { offAfter: 80 })], linked("source.on > n1.on"));
+  const isOn = () => flows.read(`${flow}/n1:outputs.on.value`);
+  turn({ on: true });
+  await flows.untilIs(`${flow}/n1:outputs.on.value`, true);
+  turn({ on: false });
+  await flows.settled();
+  turn({ on: true });
+  await Bun.sleep(120);
+  expect(await isOn()).toBe(true);
+  turn({ on: false });
+  await flows.settled();
+  expect(await isOn()).toBe(true);
+  await flows.untilIs(`${flow}/n1:outputs.on.value`, false);
+  await flows.browser.call(`${flow}/n1:calls.pulse`);
+  await flows.untilIs(`${flow}/n1:outputs.on.value`, true);
+  await flows.untilIs(`${flow}/n1:outputs.on.value`, false);
+});
+
+test("a delay that was waiting begins again when the engine is started again", async () => {
+  const flow = await flows.runFlow([theSwitch, own("n1", "delay", { offAfter: 100 })], linked("source.on > n1.on"));
+  turn({ on: true });
+  await flows.untilIs(`${flow}/n1:outputs.on.value`, true);
+  turn({ on: false });
+  await flows.settled();
+  await flows.restartEngine();
+  await flows.settled();
+  expect(await flows.read(`${flow}/n1:outputs.on.value`)).toBe(true);
+  await flows.untilIs(`${flow}/n1:outputs.on.value`, false);
+});
+
+test("a schedule is on between its two times, on its days, also past midnight", () => {
+  const all = completeSettings(nodeTypeOf("flow.schedule@1")!, {});
+  // 25 December 2026 is a Friday.
+  const at = (day: number, time: string) => new Date(`2026-12-${day}T${time}`);
+  expect([isScheduled(all, at(25, "07:59")), isScheduled(all, at(25, "08:00")), isScheduled(all, at(25, "21:59")), isScheduled(all, at(25, "22:00"))]).toEqual([false, true, true, false]);
+  const night = { from: "22:00", to: "06:30", days: ["friday"] };
+  expect([isScheduled(night, at(25, "21:59")), isScheduled(night, at(25, "23:00")), isScheduled(night, at(26, "06:29")), isScheduled(night, at(26, "06:30"))]).toEqual([false, true, true, false]);
+  expect([isScheduled(night, at(25, "05:00")), isScheduled(night, at(26, "23:00"))]).toEqual([false, false]);
+  expect(isScheduled({ from: "00:00", to: "00:00", days: ["friday"] }, at(25, "12:00"))).toBe(true);
+});
+
+test("a schedule is on as soon as it is deployed", async () => {
+  const flow = await flows.runFlow([own("n1", "schedule", { from: "00:00", to: "00:00" }), own("n2", "schedule", { days: [] })]);
+  await flows.untilIs(`${flow}/n1:outputs.on.value`, true);
+  await flows.untilIs(`${flow}/n2:outputs.on.value`, false);
+});
+
+test("every node can be made without any settings, and one that does not fit any more gets the first value", () => {
+  for (const type of nodeTypes) expect(problemWithSettings(type, {})).toBeUndefined();
+  const compare = nodeTypeOf("flow.compare@1")!;
+  expect(completeSettings(compare, { valueType: "string@1", how: "above", with: 25 })).toEqual({ valueType: "string@1", how: "equal", with: "" });
+  expect(problemWithSettings(compare, { valueType: "string@1", with: 25 })).toStartWith("This:");
+});

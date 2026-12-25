@@ -12,7 +12,7 @@ Nodes from other plugins, and scripts that call other objects and wait for the r
 
 | Ticket | Status |
 | --- | --- |
-| [01 Flows that are saved and deployed](tickets/01-flows-that-are-saved-and-deployed.md) | Not started |
-| [02 The ready-made nodes](tickets/02-the-ready-made-nodes.md) | Not started |
-| [03 Scripts](tickets/03-scripts.md) | Not started |
-| [04 A flow that hangs](tickets/04-a-flow-that-hangs.md) | Not started |
+| [01 Flows that are saved and deployed](tickets/01-flows-that-are-saved-and-deployed.md) | Done |
+| [02 The ready-made nodes](tickets/02-the-ready-made-nodes.md) | Done |
+| [03 Scripts](tickets/03-scripts.md) | Done |
+| [04 A flow that hangs](tickets/04-a-flow-that-hangs.md) | Done |

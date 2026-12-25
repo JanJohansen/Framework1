@@ -1,0 +1,157 @@
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { linked, own, probe, problemOf, startFlows, theLamp, theSwitch, type RunningFlows } from "./running-flows.ts";
+
+// How flows are made, saved, deployed and removed.
+let flows: RunningFlows;
+beforeEach(async () => {
+  flows = await startFlows();
+});
+afterEach(() => flows.stop());
+
+const create = (name: string) => flows.browser.call("flow/engine:calls.create", { name }) as Promise<string>;
+const save = (flow: string, drawing: unknown, basedOn?: number) => flows.browser.call(`${flow}:calls.saveDraft`, { drawing, ...(basedOn !== undefined && { basedOn }) });
+const deploy = (flow: string) => flows.browser.call(`${flow}:calls.deploy`);
+const flowObjects = async () => Object.keys(await flows.browser.get({ owner: "flow" })).filter((id) => !id.endsWith(`/${probe}`)).sort();
+
+test("a new flow has an ID from its name, and does nothing", async () => {
+  expect(await create("Evening lights!")).toBe("flow/evening-lights");
+  expect(await create("Evening Lights")).toBe("flow/evening-lights-2");
+  expect(await create("Natlys på gården")).toBe("flow/natlys-paa-gaarden");
+  expect(await create("夜")).toBe("flow/flow");
+  expect(await flows.object("flow/evening-lights")).toMatchObject({ name: "Evening lights!", type: ["flow.flow@1"], persist: true, outputs: { running: { value: false } } });
+  expect(await problemOf(create("  "))).toContain("must have a name");
+});
+
+test("a draft changes nothing until it is deployed, and is then gone", async () => {
+  const flow = await create("Test");
+  expect(await save(flow, { nodes: [theSwitch, theLamp], links: linked("source.on > lamp.on") })).toBe(1);
+  flows.home.switch.patch({ outputs: { on: { value: true } } });
+  await flows.settled();
+  expect(flows.asked).toEqual([]);
+  expect(await flowObjects()).toEqual(["flow/engine", "flow/test"]);
+  await deploy(flow);
+  await flows.untilIs(`${flow}:outputs.running.value`, true);
+  await flows.settled();
+  expect(flows.asked).toEqual([{ on: true }]);
+  const { outputs } = await flows.object(flow);
+  expect(outputs.draft).toBeUndefined();
+  expect(outputs.deployed!.value).toMatchObject({ links: [{ id: "l1" }] });
+  expect(await flows.object(`${flow}/l1`)).toMatchObject({ name: "Switch → Lamp", from: "home/switch:outputs.on", tags: { flow: [flow] } });
+});
+
+test("a draft can be discarded, and one that is based on an old version is refused", async () => {
+  const flow = await create("Test");
+  expect(await save(flow, { nodes: [theSwitch], links: [] }, 0)).toBe(1);
+  expect(await save(flow, { nodes: [theLamp], links: [] }, 1)).toBe(2);
+  expect(await problemOf(save(flow, { nodes: [], links: [] }, 1))).toContain("another window");
+  await flows.browser.call(`${flow}:calls.discardDraft`);
+  expect((await flows.object(flow)).outputs).toMatchObject({ draftVersion: { value: 3 } });
+  expect((await flows.object(flow)).outputs.draft).toBeUndefined();
+  expect(await problemOf(save(flow, { nodes: [], links: [] }, 2))).toContain("another window");
+});
+
+test("a drawing that cannot run is refused in words, and what runs goes on", async () => {
+  const flow = await flows.runFlow([theSwitch, theLamp], linked("source.on > lamp.on"));
+  const tryDrawing = async (nodes: unknown[], links: unknown[] = []) => {
+    await save(flow, { nodes, links });
+    return deploy(flow).then(
+      () => "deployed",
+      (error: Error) => error.message,
+    );
+  };
+  expect(await tryDrawing([own("n1", "teapot")])).toContain('no type of node with the name "flow.teapot@1"');
+  expect(await tryDrawing([own("n1", "combine", { count: 99 })])).toContain("“All or any”: Number of inputs: 99 is above");
+  expect(await tryDrawing([theSwitch], linked("source.on > lamp.on"))).toContain("a node that is not there");
+  expect(await tryDrawing([own("n1", "script", { outputs: [{ name: "a b", valueType: "number@1" }] })])).toContain('"a b" cannot be the name of a port');
+  expect(await problemOf(save(flow, { nodes: [{ id: "n1" }], links: [] }))).toContain("no place");
+  expect(await problemOf(save(flow, { nodes: [theLamp, theLamp], links: [] }))).toContain('two nodes or links with the ID "lamp"');
+  flows.home.switch.patch({ outputs: { on: { value: true } } });
+  await flows.settled();
+  expect(flows.asked).toEqual([{ on: true }]);
+});
+
+test("deploying removes and makes what differs, and leaves the rest alone", async () => {
+  const flow = await flows.runFlow([theSwitch, own("n1", "toggle"), own("n2", "toggle"), theLamp], linked("source.pressed > n1.toggle()", "n1.on > lamp.on"));
+  await flows.untilIs("home/lamp:outputs.on.value", false);
+  flows.home.switch.emit("pressed");
+  await flows.untilIs("home/lamp:outputs.on.value", true);
+  await flows.browser.patch("home/lamp", { inputs: { on: { value: false } } });
+  flows.asked.length = 0;
+  await flows.redraw(flow, [theSwitch, own("n1", "toggle"), own("n3", "delay"), theLamp], linked("source.pressed > n1.toggle()", "n1.on > lamp.on", "n1.on > n3.on"));
+  expect(await flowObjects()).toEqual(["flow/engine", flow, `${flow}/l1`, `${flow}/l2`, `${flow}/l3`, `${flow}/n1`, `${flow}/n3`]);
+  // The toggle is still on, and the lamp that was turned off by hand is not turned on again.
+  expect(await flows.read(`${flow}/n1:outputs.on.value`)).toBe(true);
+  expect(flows.asked).toEqual([]);
+  await flows.untilIs(`${flow}/n3:outputs.on.value`, true);
+});
+
+test("moving a node on the drawing starts nothing again", async () => {
+  const flow = await flows.runFlow([own("n1", "script", { outputs: [{ name: "started", valueType: "number@1" }], code: "outputs.started = Math.random();" })]);
+  const readStarted = () => flows.read(`${flow}/n1:outputs.started.value`);
+  while ((await readStarted()) === undefined) await Bun.sleep(1);
+  const started = await readStarted();
+  await flows.redraw(flow, [{ ...own("n1", "script", { code: "outputs.started = Math.random();", outputs: [{ name: "started", valueType: "number@1" }] }), x: 500 }]);
+  expect(await readStarted()).toBe(started);
+  expect(((await flows.read(`${flow}:outputs.deployed.value.nodes`)) as { x: number }[])[0]).toMatchObject({ x: 500 });
+  await flows.browser.call(`${flow}:calls.restart`);
+  while ((await readStarted()) === started) await Bun.sleep(1);
+});
+
+test("a flow can be renamed and removed, with all that it has made", async () => {
+  const flow = await flows.runFlow([theSwitch, own("n1", "toggle")], linked("source.on > n1.on"));
+  await flows.browser.call(`${flow}:calls.rename`, { name: "Another" });
+  expect((await flows.object(flow)).name).toBe("Another");
+  await flows.browser.call(`${flow}:calls.remove`);
+  await flows.settled();
+  expect(await flowObjects()).toEqual(["flow/engine"]);
+});
+
+test("only an administrator can do anything to a flow", async () => {
+  const flow = await flows.runFlow([theSwitch]);
+  const guest = await flows.hub.connect("guest", { secret: "third", onWaiting: () => void flows.browser.call("client/guest:calls.approve") });
+  expect(await problemOf(guest.call("flow/engine:calls.create", { name: "Mine" }))).toContain("Only an administrator");
+  for (const call of ["deploy", "discardDraft", "restart", "remove"]) expect(await problemOf(guest.call(`${flow}:calls.${call}`))).toContain("Only an administrator");
+  expect(await problemOf(guest.call(`${flow}:calls.saveDraft`, { drawing: { nodes: [], links: [] } }))).toContain("Only an administrator");
+  expect(await guest.get(flow)).toMatchObject({ name: "Test" });
+});
+
+test("after the engine has been started again, everything runs as before", async () => {
+  const flow = await flows.runFlow([theSwitch, own("n1", "toggle"), theLamp], linked("source.pressed > n1.toggle()", "n1.on > lamp.on"));
+  await save(flow, { nodes: [theSwitch], links: [] });
+  flows.home.switch.emit("pressed");
+  await flows.untilIs("home/lamp:outputs.on.value", true);
+  flows.asked.length = 0;
+  await flows.restartEngine();
+  await flows.settled();
+  expect(await flows.object(flow)).toMatchObject({ online: true, outputs: { running: { value: true }, draft: { value: { links: [] } }, draftVersion: { value: 2 } } });
+  expect(flows.asked).toEqual([]);
+  flows.home.switch.emit("pressed");
+  await flows.untilIs("home/lamp:outputs.on.value", false);
+  expect(flows.asked).toEqual([{ on: false }]);
+});
+
+test("after F1 has been started again, everything runs as before, and only what has changed is given", async () => {
+  const folder = await mkdtemp(`${tmpdir()}/f1-flows-`);
+  try {
+    await flows.stop();
+    flows = await startFlows({ file: `${folder}/framework1.sqlite` });
+    const nodes = [theSwitch, own("n1", "toggle"), own("n2", "compare", { with: 10 }), theLamp];
+    const flow = await flows.runFlow(nodes, linked("source.pressed > n1.toggle()", "n1.on > lamp.on", "source.level > n2.value", "n2.becameTrue > lamp.blink()"));
+    flows.home.switch.emit("pressed");
+    flows.home.switch.patch({ outputs: { level: { value: 5 } } });
+    await flows.untilIs(`${flow}/n2:outputs.result.value`, false);
+    await flows.untilIs("home/lamp:outputs.on.value", true);
+    flows.asked.length = 0;
+    await flows.restartAll({ level: { value: 20 } });
+    await flows.untilIs(`${flow}/n2:outputs.result.value`, true);
+    await flows.settled();
+    expect(await flows.read(`${flow}/n1:outputs.on.value`)).toBe(true);
+    expect(flows.asked).toEqual(["blink"]);
+  } finally {
+    await flows.stop();
+    await rm(folder, { recursive: true, force: true, maxRetries: 5 });
+    flows = await startFlows();
+  }
+});

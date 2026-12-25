@@ -1,0 +1,289 @@
+import { F1Error, linkType, problemWithValue, defineType, type Announcement, type LiveObject, type ObjectDefinition, type OwnedObject, type Scope } from "@f1/sdk";
+import { emptyDrawing, endsOfLink, isOwnNode, isSameFlow, problemWithLinks, readDrawing, type Drawing, type OwnNode } from "../types/drawing.ts";
+import { completeSettings, nodeTypeOf, problemWithSettings, type NodeType, type Settings } from "../types/node-types.ts";
+import type { StartedNode } from "./thread-messages.ts";
+import { startThread, type FlowThread, type ThreadTimes } from "./thread.ts";
+
+/** Everybody can see a flow, but a script can do whatever the computer lets it, so only an administrator can change one. */
+export const flowType = defineType({
+  name: "flow.flow@1",
+  description: "A flow that a user has drawn, which runs on the server",
+  outputs: {
+    deployed: { portType: "state", valueType: "json@1", description: "The drawing that runs" },
+    draft: { portType: "state", valueType: "json@1", description: "The drawing that is being edited. It is missing when it is the one that runs" },
+    draftVersion: { portType: "state", valueType: "number@1", name: "Version of the draft", description: "It goes up each time the draft is changed" },
+    running: { portType: "state", valueType: "boolean@1", description: "Whether the flow runs" },
+  },
+  calls: {
+    saveDraft: {
+      name: "Save the draft",
+      description: "Saves a drawing without running it, and returns its version",
+      arguments: { drawing: { valueType: "json@1" }, basedOn: { valueType: "number@1", description: "The version that was changed. A newer one is not overwritten", optional: true } },
+      result: "number@1",
+      forAdministrators: true,
+    },
+    deploy: { description: "Lets the draft run", forAdministrators: true },
+    discardDraft: { name: "Discard the draft", description: "Goes back to the drawing that runs", forAdministrators: true },
+    restart: { description: "Starts the flow again, such as after a script has stopped it", forAdministrators: true },
+    rename: { arguments: { name: { valueType: "string@1" } }, forAdministrators: true },
+    remove: { description: "Removes the flow with everything that it has made", forAdministrators: true },
+  },
+});
+
+/** The objects of a flow that were saved, by their IDs: the flow itself, its nodes and its links. */
+export type SavedObjects = ReadonlyMap<string, LiveObject>;
+
+export interface FlowOptions {
+  f1: Scope;
+  /** The object name of the flow, such as `evening-lights`. */
+  slug: string;
+  name: string;
+  saved: SavedObjects;
+  times: ThreadTimes;
+  /** The flow has been removed. */
+  removed(): void;
+}
+
+/** One flow. It announces its own object and those of its nodes and links, and has a thread for the nodes. */
+export interface Flow {
+  /** Ends the thread, and leaves the objects as they are. */
+  stop(): void;
+}
+
+/** What is remembered of a node that the flow has made, also while it is deployed again. */
+interface MadeNode {
+  readonly type: string;
+  readonly object?: OwnedObject;
+  readonly ports: ObjectDefinition;
+  /** The latest values of its inputs. */
+  readonly inputs: Record<string, unknown>;
+  readonly outputs: Record<string, { value: unknown; ts: number }>;
+}
+
+interface MadeLink {
+  readonly object?: OwnedObject;
+  readonly from: string;
+  readonly to: string;
+}
+
+/** Announces the flow and runs what was deployed. */
+export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions): Flow {
+  const flowId = `${f1.name}/${slug}`;
+  const nodes = new Map<string, MadeNode>();
+  const links = new Map<string, MadeLink>();
+  /** The scripts whose log somebody follows. */
+  const wantedLogs = new Set<string>();
+  let thread: FlowThread | undefined;
+
+  const { outputs: savedOutputs } = saved.get(flowId) ?? { outputs: {} as LiveObject["outputs"] };
+  let deployed = savedOutputs.deployed?.value as Drawing | undefined;
+  let draft = savedOutputs.draft?.value as Drawing | undefined;
+  let draftVersion = (savedOutputs.draftVersion?.value as number | undefined) ?? 0;
+  for (const [id, object] of saved) {
+    if (!id.startsWith(`${flowId}/`)) continue;
+    const part = id.slice(flowId.length + 1);
+    if (object.type.includes(linkType)) links.set(part, { from: object.from!, to: object.to! });
+    else nodes.set(part, readSavedNode(object));
+  }
+
+  const flow = f1.announce(slug, {
+    type: [flowType],
+    name,
+    persist: true,
+    outputs: {
+      ...(deployed && { deployed: { value: deployed } }),
+      ...(draft && { draft: { value: draft } }),
+      draftVersion: { value: draftVersion },
+      running: { value: false },
+    },
+    onCall: {
+      saveDraft({ drawing, basedOn }) {
+        if (basedOn !== undefined && basedOn !== draftVersion) throw new F1Error("conflict", "The flow has been changed in another window meanwhile");
+        draft = readDrawing(drawing);
+        flow.patch({ outputs: { draft: { value: draft }, draftVersion: { value: ++draftVersion } } });
+        return draftVersion;
+      },
+      deploy() {
+        const wanted = draft ?? deployed ?? emptyDrawing;
+        const problem = problemWith(wanted);
+        if (problem !== undefined) throw new F1Error("invalid", problem);
+        const isSame = deployed !== undefined && thread !== undefined && isSameFlow(deployed, wanted);
+        deployed = wanted;
+        draft = undefined;
+        flow.patch({ outputs: { deployed: { value: deployed }, draft: null } });
+        if (!isSame) run(wanted);
+      },
+      discardDraft() {
+        draft = undefined;
+        flow.patch({ outputs: { draft: null, draftVersion: { value: ++draftVersion } } });
+      },
+      restart() {
+        if (deployed) run(deployed);
+      },
+      rename({ name: given }) {
+        const wanted = given.trim();
+        if (wanted === "") throw new F1Error("invalid", "A flow must have a name");
+        flow.patch({ name: wanted });
+      },
+      remove() {
+        thread?.stop();
+        removeUnwanted(emptyDrawing);
+        flow.remove();
+        removed();
+      },
+    },
+  });
+
+  /** What keeps the drawing from running, in words. */
+  function problemWith(drawing: Drawing): string | undefined {
+    for (const node of drawing.nodes) {
+      if (!isOwnNode(node)) continue;
+      const type = nodeTypeOf(node.type);
+      if (!type) return `There is no type of node with the name "${node.type}"`;
+      const problem = problemWithSettings(type, node.settings);
+      if (problem !== undefined) return `“${node.name ?? type.title}”: ${problem}`;
+    }
+    return problemWithLinks(flowId, drawing);
+  }
+
+  /** Makes the objects of the drawing, and starts its nodes. */
+  function run(drawing: Drawing) {
+    thread?.stop();
+    removeUnwanted(drawing);
+    const own = drawing.nodes.filter(isOwnNode).map(announceNode);
+    thread = startThread(own, { outputs: showOutputs, event: sendEvent, error: showError, log: (node, line) => sendEvent(node, "log", line), ended }, times);
+    for (const id of wantedLogs) thread.setLogWanted(id, true);
+    // Last, since the values that they carry are for the new nodes. One that is as it was does not repeat what it has carried, but tries again if it was stopped.
+    for (const link of drawing.links) {
+      const ends = endsOfLink(flowId, drawing, link)!;
+      const object = f1.announce(`${slug}/${link.id}`, { type: [linkType], ...ends, persist: true, tags: { flow: [flowId] }, name: `${nameOf(drawing, link.from.node)} → ${nameOf(drawing, link.to.node)}` });
+      links.set(link.id, { object, ...ends });
+    }
+    flow.patch({ outputs: { running: { value: true }, error: { value: [] } } });
+  }
+
+  function removeUnwanted(drawing: Drawing) {
+    const remove = (id: string, object: OwnedObject | undefined) => {
+      if (object) object.remove();
+      // It is left from before the restart, and has not been announced again.
+      else f1.patch(`${flowId}/${id}`, null).catch((error) => console.error(`Flow plugin: ${flowId}/${id}: ${error.message}`));
+    };
+    for (const [id, made] of links) {
+      const link = drawing.links.find((each) => each.id === id);
+      const ends = link && endsOfLink(flowId, drawing, link);
+      // The ends of a link cannot be changed.
+      if (ends && ends.from === made.from && ends.to === made.to) continue;
+      links.delete(id);
+      remove(id, made.object);
+    }
+    for (const [id, made] of nodes) {
+      const node = drawing.nodes.find((each) => each.id === id);
+      if (node && isOwnNode(node) && node.type === made.type) continue;
+      nodes.delete(id);
+      wantedLogs.delete(id);
+      remove(id, made.object);
+    }
+  }
+
+  /** The node gets the values that it had, as far as they still fit. */
+  function announceNode({ id, type: typeName, name, settings: given }: OwnNode): StartedNode {
+    const type = nodeTypeOf(typeName)!;
+    const settings = completeSettings(type, given);
+    const ports = type.ports(settings);
+    const before = nodes.get(id);
+    const { inputs, outputs } = keepFitting(before, ports);
+    const object = f1.announce(`${slug}/${id}`, announcementOf(type, name, ports, inputs, outputs, id) as unknown as Announcement);
+    nodes.set(id, { type: typeName, object, ports, inputs, outputs });
+    return { id, type: typeName, settings, ports, inputs, outputs: Object.fromEntries(Object.entries(outputs).map(([output, { value }]) => [output, value])) };
+  }
+
+  function announcementOf({ name: typeName, title, description }: NodeType, name: string | undefined, ports: ObjectDefinition, inputs: MadeNode["inputs"], outputs: MadeNode["outputs"], id: string) {
+    return {
+      type: [{ name: typeName, description }],
+      name: name ?? title,
+      persist: true,
+      tags: { flow: [flowId] },
+      definition: ports,
+      inputs: Object.fromEntries(Object.entries(inputs).map(([input, value]) => [input, { value }])),
+      outputs: { ...outputs },
+      onInput: Object.fromEntries(
+        Object.keys(ports.inputs ?? {}).map((input) => [
+          input,
+          (value: unknown) => {
+            inputs[input] = value;
+            thread!.input(id, input, value);
+          },
+        ]),
+      ),
+      onCall: Object.fromEntries(Object.keys(ports.calls ?? {}).map((call) => [call, (values: Record<string, unknown>) => thread!.call(id, call, values)])),
+      ...(ports.outputs?.log && {
+        whileNeeded: {
+          log() {
+            wantedLogs.add(id);
+            thread?.setLogWanted(id, true);
+            return () => {
+              wantedLogs.delete(id);
+              thread?.setLogWanted(id, false);
+            };
+          },
+        },
+      }),
+    };
+  }
+
+  function showOutputs(id: string, values: Record<string, unknown>) {
+    const node = nodes.get(id)!;
+    const ts = Date.now();
+    for (const [output, value] of Object.entries(values)) node.outputs[output] = { value, ts };
+    node.object!.patch({ outputs: Object.fromEntries(Object.entries(values).map(([output, value]) => [output, { value }])) });
+  }
+
+  function sendEvent(id: string, event: string, data: unknown) {
+    nodes.get(id)!.object!.emit(event, data);
+  }
+
+  function showError(id: string, text: string | undefined) {
+    nodes.get(id)!.object!.patch({ outputs: { error: { value: text === undefined ? [] : [text] } } });
+  }
+
+  /** The thread is gone, so that nothing can be asked of the nodes until the flow is started again. */
+  function ended(reason: "hangs" | "ended", hanging: string | undefined) {
+    thread = undefined;
+    const noPorts = (ports: object | undefined) => Object.fromEntries(Object.keys(ports ?? {}).map((port) => [port, null]));
+    for (const { object, ports } of nodes.values()) object!.patch({ inputs: noPorts(ports.inputs), calls: noPorts(ports.calls) });
+    const who = hanging === undefined ? "a script" : `“${nameOf(deployed!, hanging)}”`;
+    const seconds = Math.round((times.checkEvery * times.missedChecks) / 1000);
+    const text = reason === "hangs" ? `Stopped, because ${who} was busy for more than ${seconds} seconds, perhaps in a loop that never ends` : `Stopped, because ${who} ended the flow`;
+    flow.patch({ outputs: { running: { value: false }, error: { value: [text] } } });
+    if (hanging !== undefined) showError(hanging, reason === "hangs" ? "This stopped the flow, because it did not finish" : "This ended the flow");
+  }
+
+  if (deployed) run(deployed);
+  else removeUnwanted(emptyDrawing);
+  return { stop: () => thread?.stop() };
+}
+
+/** What the user calls the node, or else what it is. */
+function nameOf({ nodes }: Drawing, id: string): string {
+  const node = nodes.find((each) => each.id === id)!;
+  return node.name ?? (isOwnNode(node) ? (nodeTypeOf(node.type)?.title ?? node.type) : node.object);
+}
+
+function readSavedNode({ type, definition, inputs = {}, outputs }: LiveObject): MadeNode {
+  const values = Object.entries(outputs).filter(([name, { value }]) => name !== "error" && value !== undefined);
+  return {
+    type: type[0]!,
+    ports: (definition ?? {}) as ObjectDefinition,
+    inputs: Object.fromEntries(Object.entries(inputs).flatMap(([name, input]) => (input?.value === undefined ? [] : [[name, input.value]]))),
+    outputs: Object.fromEntries(values.map(([name, { value, ts }]) => [name, { value, ts: ts ?? Date.now() }])),
+  };
+}
+
+function keepFitting(before: MadeNode | undefined, ports: ObjectDefinition): Pick<MadeNode, "inputs" | "outputs"> {
+  const fits = (port: { portType: string; valueType?: Settings[string] } | undefined, value: unknown) =>
+    port?.portType === "state" && problemWithValue(port.valueType as Parameters<typeof problemWithValue>[0], value) === undefined;
+  return {
+    inputs: Object.fromEntries(Object.entries(before?.inputs ?? {}).filter(([name, value]) => fits(ports.inputs?.[name], value))),
+    outputs: Object.fromEntries(Object.entries(before?.outputs ?? {}).filter(([name, { value }]) => fits(ports.outputs?.[name], value))),
+  };
+}

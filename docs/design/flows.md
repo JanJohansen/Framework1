@@ -77,13 +77,16 @@ The plugin server of `flow` is the **flow engine**. It has the connection to F1 
 | --- | --- | --- | --- |
 | Toggle | `toggle`, `turnOn`, `turnOff`, and `on`, which tells it how things really are | `on` | |
 | Set value | `send` | `sent`, an event with the value | The type of the value, and the value |
-| Compare | `value` | `result`, and the events `becameTrue` and `becameFalse` | What is compared, how, and with what |
+| Compare | `value`, and `check` for a value that comes with an event | `result`, the events `becameTrue` and `becameFalse`, and `matched` and `notMatched` for what was checked | What is compared, how, and with what |
 | All or any | `a`, `b`, … | `result`, `becameTrue`, `becameFalse` | All, any or none, and how many inputs |
 | Delay | `on`, and `pulse`, which turns it on for a while | `on` | How long to wait before it goes on, and before it goes off |
 | Schedule | | `on`, and the events `started` and `ended` | From, to, and which days |
 | Script | Those that the user makes | Those that the user makes, and `log` | The ports and the code |
 
 - **A state cannot be linked to a call,** so the events `becameTrue` and `becameFalse` are what a node uses to start something.
+- **The result when a flow starts is not an event,** so nothing is started just because F1 has been.
+- **A text from "set value" also fits a choice** that has it, such as the mode of a heat pump, since the text is known when the flow is drawn.
+- **An event that says which button was pressed** goes to `check` of a compare node. The same value twice then counts twice, which it would not at an input.
 - **A toggle that is linked back from the lamp** follows it when somebody uses the switch on the wall.
 - **The time of a delay is not saved.** After a restart, a delay that was waiting begins again.
 - **A schedule that ends before it begins** goes past midnight, and belongs to the day on which it began.
@@ -116,7 +119,9 @@ on("reset", () => {
 
 - **The function can be `async`,** and timers such as `setTimeout` can be used. They end when the flow is deployed again.
 - **What the script remembers in its variables is gone** when the flow starts again. What must last is an output.
-- **A value that does not fit its port is refused,** and the error says which.
+- **A value that does not fit its port is refused,** and the error says which. So is a name that no port has.
+- **When the flow starts, `inputs` has the latest values,** but the functions run only when something new comes. What shall be right from the start is set outside of them.
+- **An error says on which line it was.**
 - **It reaches the rest of F1 only through its ports,** so the drawing shows what affects what. This is not a protection: the code can use everything in Bun, such as files and the network.
 
 ## The flow editor
@@ -163,5 +168,6 @@ Two value types match when they are of the same standard type, and:
 - **A choice** can go to another choice that has all its values, and to a text.
 - **Lists and records** match in what they contain.
 - **A value type of a plugin** counts as what it is based on.
+- **Plain data** (`json@1`) as an input takes everything but sound, video and bytes. As an output, it fits only another one of the same type, since nobody knows what comes.
 
 Nothing is converted on the way. A node in between does that where it can be seen.

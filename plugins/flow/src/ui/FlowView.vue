@@ -8,17 +8,21 @@ import { useF1, useViewPath, ViewTemplate } from "@f1/sdk/vue";
 import FlowCanvas from "./FlowCanvas.vue";
 import FlowTree from "./FlowTree.vue";
 import LeftPanel from "./LeftPanel.vue";
+import ScriptTypeWindow from "./ScriptTypeWindow.vue";
 import { useRemembered } from "./remembered.ts";
 import SelectionDetails from "./SelectionDetails.vue";
 import { useEditor, type Editor } from "./use-editor.ts";
 import { useFlows } from "./use-flows.ts";
 import { useRights } from "./use-rights.ts";
+import { useScriptTypes } from "./use-script-types.ts";
 import ZoomButtons from "./ZoomButtons.vue";
 
 const { path } = defineProps<{ path?: string }>();
 const changePath = useViewPath();
 const f1 = useF1();
 const flows = useFlows(f1);
+const types = useScriptTypes(f1, flows);
+const shownType = computed(() => (types.shown.value === undefined ? undefined : types.bySlug.value.get(types.shown.value)));
 const { mayEdit, isNarrow } = useRights(f1);
 const tab = ref<"flows" | "blocks" | "objects">("flows");
 
@@ -34,7 +38,7 @@ watch(
   (id) => {
     opened?.stop();
     opened = effectScope(true);
-    editor.value = id === undefined ? undefined : opened.run(() => useEditor(id, f1));
+    editor.value = id === undefined ? undefined : opened.run(() => useEditor(id, f1, types));
   },
   { immediate: true },
 );
@@ -43,6 +47,7 @@ onScopeDispose(() => opened?.stop());
 /** On a phone, the panel covers the flow, so it is closed when one is chosen. Elsewhere, the page remembers whether it is open. */
 const isLeftOpen = ref(false);
 function open(id: string) {
+  types.shown.value = undefined;
   isLeftOpen.value = false;
   changePath(id.slice(id.indexOf("/") + 1));
 }
@@ -78,7 +83,7 @@ const status = computed(() => {
       <button type="button" title="Go back to what was deployed" :disabled="!editor.canEdit.value || !editor.hasDraft.value || !editor.isDeployed.value || editor.isBusy.value" @click="editor.discard()">Discard</button>
       <button type="button" class="primary" :title="editor.isDisabled.value ? 'Let what is drawn run as soon as the flow is enabled' : 'Let what is drawn run'" :disabled="!editor.canEdit.value || !editor.hasDraft.value || editor.isBusy.value" @click="editor.deploy()">Deploy</button>
     </template>
-    <template #left><LeftPanel v-model:tab="tab" :f1="f1" :flows="flows" :editor="exists ? editor : undefined" :selected="flowId" :may-edit="mayEdit" @open="open" @removed="removed" /></template>
+    <template #left><LeftPanel v-model:tab="tab" :f1="f1" :flows="flows" :types="types" :editor="exists ? editor : undefined" :selected="flowId" :may-edit="mayEdit" @open="open" @removed="removed" /></template>
     <template v-if="!editor">
       <!-- On a phone, the panel on the left is closed at first. -->
       <div v-if="isNarrow" class="message"><FlowTree :f1="f1" :flows="flows" search="" :selected="undefined" :may-edit="mayEdit" @open="open" /></div>
@@ -92,6 +97,7 @@ const status = computed(() => {
       <p v-if="editor.notice.value" class="notice" role="alert">{{ editor.notice.value }} <button type="button" class="quiet" aria-label="Close the message" @click="editor.notice.value = ''">✕</button></p>
     </div>
     <template v-if="editor && exists" #right><SelectionDetails :key="editor.flowId" :editor="editor" @remove="remove" /></template>
+    <ScriptTypeWindow v-if="shownType" :key="shownType.id" :slug="types.shown.value!" :type="shownType" :types="types" :editor="exists ? editor : undefined" :may-edit="mayEdit" @close="types.shown.value = undefined" @open="open" />
   </ViewTemplate>
 </template>
 

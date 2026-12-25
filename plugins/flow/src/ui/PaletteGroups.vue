@@ -17,6 +17,7 @@ const { groups, name, startsOpen, isSearching, hasToggleAll, editor } = definePr
   /** Missing while no flow is open. */
   editor: Editor | undefined;
 }>();
+const emit = defineEmits<{ /** The user wants to see a script type itself. */ showType: [slug: string] }>();
 /** How many entries are drawn in a group, since thousands would be slow. */
 const most = 200;
 
@@ -44,11 +45,14 @@ function drag(event: DragEvent, { node }: PaletteEntry) {
       <span class="chevron" aria-hidden="true">▸</span><span class="title">{{ title }}</span><small>{{ entries.length }}</small>
     </button>
     <template v-if="isOpen(title)">
-      <button v-for="entry in entries.slice(0, most)" :key="entry.key" type="button" class="quiet entry" :class="{ inside: title }" draggable="true" :disabled="!editor?.canEdit.value" :title="entry.description" @dragstart="(event) => drag(event, entry)" @click="editor?.add(entry.node)">
+      <div v-for="entry in entries.slice(0, most)" :key="entry.key" class="line">
+      <button type="button" class="quiet entry" :class="{ inside: title }" draggable="true" :disabled="!editor?.canEdit.value" :title="entry.description" @dragstart="(event) => drag(event, entry)" @click="editor?.add(entry.node)">
         <NodeIcon :type="entry.type" />
         <span class="title">{{ entry.title }}</span>
         <small v-if="entry.detail">{{ entry.detail }}</small>
       </button>
+      <button v-if="entry.scriptType" type="button" class="quiet type" :aria-label="`About the type ${entry.title}`" title="Its name and category, and where it is used" @click="emit('showType', entry.scriptType)"><span aria-hidden="true">⋯</span></button>
+      </div>
       <p v-if="entries.length > most">And {{ entries.length - most }} more. Search to find them</p>
     </template>
   </section>
@@ -84,6 +88,19 @@ section {
 
 .entry {
   cursor: grab;
+  flex: 1;
+  min-width: 0;
+}
+
+.line {
+  display: flex;
+}
+
+.type {
+  color: var(--f1-quiet);
+  flex: none;
+  min-width: var(--f1-control);
+  padding: 0;
 }
 
 .inside {

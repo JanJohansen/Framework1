@@ -9,8 +9,9 @@ import { blockGroups } from "./palette.ts";
 import PaletteGroups from "./PaletteGroups.vue";
 import type { Editor } from "./use-editor.ts";
 import type { Flows } from "./use-flows.ts";
+import type { ScriptTypes } from "./use-script-types.ts";
 
-const { flows, mayEdit } = defineProps<{ f1: Scope; flows: Flows; editor: Editor | undefined; selected: string | undefined; mayEdit: boolean }>();
+const { flows, types, mayEdit } = defineProps<{ f1: Scope; flows: Flows; types: ScriptTypes; editor: Editor | undefined; selected: string | undefined; mayEdit: boolean }>();
 const emit = defineEmits<{ open: [flow: string]; removed: [flow: string] }>();
 const tabs = { flows: "Flows", blocks: "Blocks", objects: "Objects" } as const;
 type Tab = keyof typeof tabs;
@@ -42,7 +43,7 @@ async function step(event: KeyboardEvent) {
     </div>
     <div class="list" role="tabpanel" :aria-label="tabs[tab]">
       <FlowTree v-if="tab === 'flows'" :f1="f1" :flows="flows" :search="searches.flows" :selected="selected" :may-edit="mayEdit" @open="(flow) => emit('open', flow)" @removed="(flow) => emit('removed', flow)" />
-      <PaletteGroups v-else-if="tab === 'blocks'" :groups="blockGroups(blockTypes, searches.blocks)" name="blocks" :starts-open="true" has-toggle-all :is-searching="searches.blocks.trim() !== ''" :editor="editor" />
+      <PaletteGroups v-else-if="tab === 'blocks'" :groups="blockGroups([...blockTypes, ...types.blocks.value], searches.blocks)" name="blocks" :starts-open="true" has-toggle-all :is-searching="searches.blocks.trim() !== ''" :editor="editor" @show-type="(slug) => (types.shown.value = slug)" />
       <ObjectPalette v-else :f1="f1" :search="searches.objects" :editor="editor" />
       <p v-if="tab !== 'flows' && !editor" class="hint">Open a flow to put them in it</p>
     </div>

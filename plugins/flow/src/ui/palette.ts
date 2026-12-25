@@ -1,4 +1,6 @@
+import { readVersionName } from "../types/script-types.ts";
 import { categoryOrder, type BlockType } from "../types/block-types.ts";
+import { withValues } from "../types/fixed-values.ts";
 import type { NewNode } from "./edit-drawing.ts";
 
 /** Something that can be put in the drawing: a block, or an existing object. */
@@ -11,6 +13,8 @@ export interface PaletteEntry {
   readonly description: string;
   /** The type of a block, for its picture. */
   readonly type?: string;
+  /** The slug of the script type, for one that a user has made. */
+  readonly scriptType?: string;
   readonly node: NewNode;
 }
 
@@ -40,9 +44,11 @@ const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "
 export function blockGroups(types: readonly BlockType[], search: string): PaletteGroup[] {
   const isFound = finder(search);
   const groups = new Map<string, PaletteEntry[]>();
-  for (const { name, title, description, category, startsWith = {} } of types) {
+  for (const { name, title, description, category, startsWith = {}, startsWithValues = {} } of types) {
     if (!isFound(title, description, category)) continue;
-    groups.set(category, [...(groups.get(category) ?? []), { key: name, title, description, type: name, node: { x: 0, y: 0, type: name, settings: startsWith } }]);
+    const scriptType = readVersionName(name)?.slug;
+    const entry: PaletteEntry = { key: name, title, description, type: name, ...(scriptType !== undefined && { scriptType }), node: withValues({ x: 0, y: 0, type: name, settings: startsWith }, startsWithValues) };
+    groups.set(category, [...(groups.get(category) ?? []), entry]);
   }
   const placeOf = (category: string) => ((categoryOrder as readonly string[]).indexOf(category) + 1 || categoryOrder.length + 1);
   return [...groups].map(([title, entries]) => ({ title, entries })).sort((first, second) => placeOf(first.title) - placeOf(second.title) || compare(first.title, second.title));

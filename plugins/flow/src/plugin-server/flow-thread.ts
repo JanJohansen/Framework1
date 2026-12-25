@@ -3,6 +3,7 @@
  * back in the same way. It is started by `thread.ts`, and ended from there too, also in the middle of something.
  */
 import { behaviours, type Behaviour, type NodeContext } from "./behaviours.ts";
+import { isScript } from "../types/script-types.ts";
 import { describeError, startScript } from "./script.ts";
 import type { FromThread, StartedNode, ToThread } from "./thread-messages.ts";
 
@@ -88,7 +89,7 @@ function start({ id, type, settings, ports, inputs, outputs }: StartedNode, numb
     },
     setTimeout: (what, milliseconds) => setTimeout(() => void run(node, what), milliseconds),
   };
-  if (type !== "flow.script@1") return void run(node, () => (node.behaviour = behaviours[type]!(context)));
+  if (!isScript(type)) return void run(node, () => (node.behaviour = behaviours[type]!(context)));
   const { promise, resolve } = Promise.withResolvers<void>();
   node.isStarted = promise;
   void run(node, () => {

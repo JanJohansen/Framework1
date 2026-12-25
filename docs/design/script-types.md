@@ -54,7 +54,7 @@ An input of a block can have a fixed value, written in the panel on the right. I
 
 1. If the type has a newer version than the one that the node was made from, the page says so. The user can make a new version of this node anyway, without what the newer one changed, make a new type of it, or discard the changes. Nothing is merged.
 2. The new version is saved, and the node has it.
-3. A list shows all other nodes with an earlier version, in all flows. Each line says the flow, the node, its version, and which links would be lost.
+3. If other nodes have an earlier version, a list shows them, in all flows. Each line says the flow, the node, its version, and which links would be lost. The node that the version was made from is there too while its flow has not been deployed, since what runs still has the earlier one.
 4. The user chooses which of them get the new version. All are chosen from the start, except those that would lose a link and those that are changed. A changed node that is chosen loses its changes, and the list says so.
 
 The list can be opened again from the type.

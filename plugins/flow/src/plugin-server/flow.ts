@@ -1,9 +1,13 @@
 import { F1Error, linkType, problemWithValue, defineType, type Announcement, type LiveObject, type ObjectDefinition, type OwnedObject, type Scope } from "@f1/sdk";
-import { emptyDrawing, endsOfLink, isBlock, isSameFlow, problemWithLinks, readDrawing, type Drawing, type BlockNode } from "../types/drawing.ts";
+import { emptyDrawing, endsOfLink, isBlock, isSameData, isSameFlow, problemWithLinks, readDrawing, type Drawing, type BlockNode } from "../types/drawing.ts";
+import { changeType } from "../types/change-type.ts";
 import { flowTypes } from "../types/flow-types.ts";
 import { fixedValuesOf, problemWithValues } from "../types/fixed-values.ts";
-import { completeSettings, blockTypeOf, problemWithSettings, type BlockType, type Settings } from "../types/block-types.ts";
+import { completeSettings, problemWithSettings, type BlockType, type FindBlockType, type Settings } from "../types/block-types.ts";
+import { isScript, missingTypeText, readVersionName } from "../types/script-types.ts";
+import type { DrawnFlow } from "../types/type-uses.ts";
 import type { StartedNode } from "./thread-messages.ts";
+import { nameFrom } from "./names.ts";
 import { startThread, type FlowThread, type ThreadTimes } from "./thread.ts";
 
 /** Everybody can see a flow, but a script can do whatever the computer lets it, so only an administrator can change one. */
@@ -49,12 +53,22 @@ export interface FlowOptions {
   name: string;
   saved: SavedObjects;
   times: ThreadTimes;
+  /** Finds the type of each block, also those that users have made. */
+  findType: FindBlockType;
+  /** What runs or the draft is another one now. */
+  drawingChanged(): void;
   /** The flow has been removed. */
   removed(): void;
 }
 
 /** One flow. It announces its own object and those of its nodes and links, and has a thread for the nodes. */
 export interface Flow {
+  drawn(): DrawnFlow;
+  /**
+   * Gives nodes of a script type this version of it, in what runs and in the draft. Other changes in the draft stay undeployed. If what runs would not work
+   * with it, nothing is changed, and it fails with the reason.
+   */
+  updateNodes(ids: readonly string[], typeName: string): Promise<void>;
   /** Ends the thread at once, and leaves the objects as they are. */
   stop(): void;
 }
@@ -76,7 +90,7 @@ interface MadeLink {
 }
 
 /** Announces the flow and runs what was deployed. */
-export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions): Flow {
+export function startFlow({ f1, slug, name, saved, times, findType, drawingChanged, removed }: FlowOptions): Flow {
   const flowId = `${f1.name}/${slug}`;
   const nodes = new Map<string, MadeNode>();
   const links = new Map<string, MadeLink>();
@@ -125,6 +139,7 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
         if (basedOn !== undefined && basedOn !== draftVersion) throw new F1Error("conflict", "The flow has been changed in another window meanwhile");
         draft = readDrawing(drawing);
         flow.patch({ outputs: { draft: { value: draft }, draftVersion: { value: ++draftVersion } } });
+        drawingChanged();
         return draftVersion;
       },
       deploy: () =>
@@ -137,11 +152,13 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
           deployed = wanted;
           draft = undefined;
           flow.patch({ outputs: { deployed: { value: deployed }, draft: null } });
+          drawingChanged();
           if (!isSame && !isDisabled) await run(wanted);
         }),
       discardDraft() {
         draft = undefined;
         flow.patch({ outputs: { draft: null, draftVersion: { value: ++draftVersion } } });
+        drawingChanged();
       },
       restart: () =>
         inTurn(async () => {
@@ -157,9 +174,8 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
           if (!value && deployed) await run(deployed);
         }),
       rename({ name: given }) {
-        const wanted = given.trim();
-        if (wanted === "") throw new F1Error("invalid", "A flow must have a name");
-        flow.patch({ name: wanted });
+        name = nameFrom(given, "A flow");
+        flow.patch({ name });
       },
       remove: () =>
         inTurn(async () => {
@@ -176,8 +192,8 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
   function problemWith(drawing: Drawing): string | undefined {
     for (const node of drawing.nodes) {
       if (!isBlock(node)) continue;
-      const type = blockTypeOf(node.type);
-      if (!type) return `There is no type of block with the name "${node.type}"`;
+      const type = findType(node.type);
+      if (!type) return missingTypeText(node.type);
       const problem = problemWithSettings(type, node.settings);
       const wrong = problem ?? problemWithValues(node.values ?? {}, type.ports(completeSettings(type, node.settings)));
       if (wrong !== undefined) return `“${node.name ?? type.title}”: ${wrong}`;
@@ -196,7 +212,7 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
     // Last, since the values that they carry are for the new nodes. One that is as it was does not repeat what it has carried, but tries again if it was stopped.
     for (const link of drawing.links) {
       const ends = endsOfLink(flowId, drawing, link)!;
-      const object = f1.announce(`${slug}/${link.id}`, { type: [linkType], ...ends, persist: true, tags: { flow: [flowId] }, name: `${nameOf(drawing, link.from.node)} → ${nameOf(drawing, link.to.node)}` });
+      const object = f1.announce(`${slug}/${link.id}`, { type: [linkType], ...ends, persist: true, tags: { flow: [flowId] }, name: `${nameOf(drawing, link.from.node, findType)} → ${nameOf(drawing, link.to.node, findType)}` });
       links.set(link.id, { object, ...ends });
     }
     flow.patch({ outputs: { running: { value: true }, error: { value: [] } } });
@@ -218,7 +234,7 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
     }
     for (const [id, made] of nodes) {
       const node = drawing.nodes.find((each) => each.id === id);
-      if (node && isBlock(node) && node.type === made.type) continue;
+      if (node && isBlock(node) && isSameKind(node.type, made.type)) continue;
       nodes.delete(id);
       wantedLogs.delete(id);
       remove(id, made.object);
@@ -243,7 +259,7 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
   /** The node gets the values that it had, as far as they still fit. Fixed values are the same each time the flow starts. */
   function announceNode(node: BlockNode, drawing: Drawing): StartedNode {
     const { id, type: typeName, name, settings: given } = node;
-    const type = blockTypeOf(typeName)!;
+    const type = findType(typeName)!;
     const settings = completeSettings(type, given);
     const ports = type.ports(settings);
     const before = nodes.get(id);
@@ -322,7 +338,7 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
   /** The thread has ended, although nobody has asked for it. */
   function ended(reason: "hangs" | "ended", hanging: string | undefined) {
     closePorts();
-    const who = hanging === undefined ? "a script" : `“${nameOf(deployed!, hanging)}”`;
+    const who = hanging === undefined ? "a script" : `“${nameOf(deployed!, hanging, findType)}”`;
     const seconds = Math.round((times.checkEvery * times.missedChecks) / 1000);
     const text = reason === "hangs" ? `Stopped, because ${who} was busy for more than ${seconds} seconds, perhaps in a loop that never ends` : `Stopped, because ${who} ended the flow`;
     flow.patch({ outputs: { running: { value: false }, error: { value: [text] } } });
@@ -332,6 +348,30 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
   if (!deployed) removeUnwanted(emptyDrawing);
   else if (!isDisabled) void run(deployed);
   return {
+    drawn: () => ({ id: flowId, name, ...(deployed && { deployed }), ...(draft && { draft }) }),
+    updateNodes: (ids, typeName) =>
+      inTurn(async () => {
+        const { slug: wanted } = readVersionName(typeName)!;
+        const updated = (drawing: Drawing) =>
+          ids.reduce((before, id) => {
+            const node = before.nodes.find((each) => each.id === id);
+            return node && isBlock(node) && readVersionName(node.type)?.slug === wanted ? changeType(before, id, typeName, {}, findType).drawing : before;
+          }, drawing);
+        const [before, running] = [deployed, deployed && updated(deployed)];
+        const isChanged = before !== undefined && running !== undefined && !isSameData(before, running);
+        const problem = isChanged ? problemWith(running) : undefined;
+        if (problem !== undefined) throw new F1Error("invalid", problem);
+        if (isChanged) {
+          forgetFixedValues(before, running);
+          deployed = running;
+        }
+        draft &&= updated(draft);
+        // What was tried in the draft can be what runs now.
+        if (draft && deployed && isSameData(draft, deployed)) draft = undefined;
+        flow.patch({ outputs: { ...(deployed && { deployed: { value: deployed } }), draft: draft ? { value: draft } : null, draftVersion: { value: ++draftVersion } } });
+        drawingChanged();
+        if (isChanged && !isDisabled) await run(running);
+      }),
     stop() {
       isOver = true;
       thread?.kill();
@@ -340,10 +380,13 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
 }
 
 /** What the user calls the node, or else what it is. */
-function nameOf({ nodes }: Drawing, id: string): string {
+function nameOf({ nodes }: Drawing, id: string, findType: FindBlockType): string {
   const node = nodes.find((each) => each.id === id)!;
-  return node.name ?? (isBlock(node) ? (blockTypeOf(node.type)?.title ?? node.type) : node.object);
+  return node.name ?? (isBlock(node) ? (findType(node.type)?.title ?? node.type) : node.object);
 }
+
+/** Whether an object of the one type can go on as the other. A script can become a type, get another version, and leave the type, without losing its values. */
+const isSameKind = (first: string, second: string) => first === second || (isScript(first) && isScript(second));
 
 function readSavedNode({ type, definition, inputs = {}, outputs }: LiveObject): MadeNode {
   const values = Object.entries(outputs).filter(([name, { value }]) => name !== "error" && value !== undefined);

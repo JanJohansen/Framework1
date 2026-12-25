@@ -58,6 +58,11 @@ function add() {
   grid-template-columns: minmax(0, 1fr) 9rem auto;
 }
 
+.row button {
+  min-width: var(--f1-control);
+  padding: 0;
+}
+
 .problem {
   color: var(--f1-bad);
   font-size: 0.8rem;

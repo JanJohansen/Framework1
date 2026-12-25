@@ -1,5 +1,6 @@
 import { computed, ref } from "vue";
 import type { Scope } from "@f1/sdk";
+import type { Drawing } from "../types/drawing.ts";
 import { flowTypes } from "../types/flow-types.ts";
 
 export interface ListedFlow {
@@ -9,6 +10,9 @@ export interface ListedFlow {
   readonly isDisabled: boolean;
   readonly hasDraft: boolean;
   readonly problem?: string;
+  /** What runs, and what is being edited, where there is one. */
+  readonly deployed?: Drawing;
+  readonly draft?: Drawing;
 }
 
 export type Flows = ReturnType<typeof useFlows>;
@@ -23,10 +27,11 @@ export function useFlows(f1: Scope) {
       new Map(
         Object.values(flows.data).map(({ id, name = id, outputs }): [string, ListedFlow] => {
           const problem = (outputs?.error?.value as string[] | undefined)?.[0];
-          const isDeployed = outputs?.deployed?.value !== undefined;
+          const [deployed, draft] = [outputs?.deployed?.value as Drawing | undefined, outputs?.draft?.value as Drawing | undefined];
+          const isDeployed = deployed !== undefined;
           const isDisabled = outputs?.disabled?.value === true;
           const status = isDisabled ? "Disabled" : !isDeployed ? "Not deployed" : outputs?.running?.value === true ? "Runs" : "Stopped";
-          return [id, { id, name, status, isDisabled, hasDraft: isDeployed && outputs?.draft?.value !== undefined, ...(problem !== undefined && { problem }) }];
+          return [id, { id, name, status, isDisabled, hasDraft: isDeployed && draft !== undefined, ...(problem !== undefined && { problem }), ...(deployed && { deployed }), ...(draft && { draft }) }];
         }),
       ),
   );

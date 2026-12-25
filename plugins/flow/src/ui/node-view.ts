@@ -1,6 +1,7 @@
 import type { Described, LinkableOutput, LinkableTarget, LiveObject } from "@f1/sdk";
 import { isBlock, type DrawnNode, type Drawing } from "../types/drawing.ts";
-import { completeSettings, blockTypeOf, problemWithSettings } from "../types/block-types.ts";
+import { completeSettings, blockTypeOf, problemWithSettings, type FindBlockType } from "../types/block-types.ts";
+import { isChangedFrom, missingTypeText, readVersionName } from "../types/script-types.ts";
 import { fixedValuesOf, problemWithValues } from "../types/fixed-values.ts";
 import type { Box, Place } from "./geometry.ts";
 
@@ -25,7 +26,7 @@ export interface PortView {
 export interface NodeView extends Box {
   readonly id: string;
   readonly title: string;
-  /** What it is, such as "Toggle" or the room of a lamp. */
+  /** What it is, such as "Toggle", the version of a script type or the room of a lamp. */
   readonly subtitle: string;
   /** Calls come after the inputs, on the same side. */
   readonly inputs: readonly PortView[];
@@ -88,18 +89,20 @@ export function linkedPorts({ links }: Drawing, id: string): Set<string> {
 }
 
 /** What a node looks like. `known` is about its object, for a node that the flow does not make, and `isOpen` says that the user wants to see all ports. */
-export function viewOf(node: DrawnNode, drawing: Drawing, known: KnownObject | undefined, isOpen: boolean): NodeView {
+export function viewOf(node: DrawnNode, drawing: Drawing, known: KnownObject | undefined, isOpen: boolean, find: FindBlockType = blockTypeOf): NodeView {
   const linked = linkedPorts(drawing, node.id);
   if (isBlock(node)) {
-    const type = blockTypeOf(node.type);
+    const type = find(node.type);
     const described = type?.ports(completeSettings(type, node.settings)) ?? {};
     const fixed = fixedValuesOf(drawing, node);
     const ports = portsOf(described as Partial<Described>).map((port): PortView => {
       const input = port.address.replace(/^inputs\./, "");
       return port.side === "input" && port.portType === "state" && Object.hasOwn(fixed, input) ? { ...port, fixed: fixed[input] } : port;
     });
-    const problem = type ? (problemWithSettings(type, node.settings) ?? problemWithValues(node.values ?? {}, described)) : `There is no type of block with the name "${node.type}"`;
-    return sized(node, node.name ?? type?.title ?? node.type, node.name ? (type?.title ?? "") : "", withMissing(ports, linked), 0, problem);
+    const problem = type ? (problemWithSettings(type, node.settings) ?? problemWithValues(node.values ?? {}, described)) : missingTypeText(node.type);
+    const version = readVersionName(node.type);
+    const what = [node.name && type?.title, version && `version ${version.number}${isChangedFrom(node, find) ? ", changed" : ""}`].filter(Boolean).join(", ");
+    return sized(node, node.name ?? type?.title ?? version?.slug ?? node.type, what.charAt(0).toUpperCase() + what.slice(1), withMissing(ports, linked), 0, problem);
   }
   const all = portsOf(known?.described ?? {});
   const isMain = mainPortsAmong(all, known?.mainPorts ?? new Set());

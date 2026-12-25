@@ -17,6 +17,8 @@ export interface BlockType {
   readonly category: (typeof categoryOrder)[number] | (string & {});
   /** What a new block has, when that is more than the default values. */
   readonly startsWith?: Settings;
+  /** The fixed values that a new one has, by the names of its inputs. */
+  readonly startsWithValues?: Settings;
   /** The fields can depend on what has been set, since what a value is compared with has the type of that value. */
   settings(given: Settings): SettingFields;
   /** Gets settings that are complete. */
@@ -158,6 +160,8 @@ const schedule: BlockType = {
 
 /** The ports of a script, as the user makes them. Their names are shown just as they are written, since the code uses them. */
 export interface ScriptPort {
+  /** What a port of a script type is recognised by when it gets another name. */
+  readonly key?: string;
   readonly name: string;
   readonly valueType: string;
 }
@@ -193,7 +197,8 @@ function cleanup() {
 }
 `;
 
-const script: BlockType = {
+/** A script that belongs to its flow. Those of the script types are made from it, in `script-types.ts`. */
+export const scriptBlock: BlockType = {
   name: "flow.script@1",
   title: "Script",
   category: "Script",
@@ -239,9 +244,13 @@ export function problemWithPortName(name: string, others: readonly string[]): st
 }
 
 /** In the order that the editor shows them. */
-export const blockTypes: readonly BlockType[] = [toggle, setValue, compare, combine, delay, schedule, script];
+export const blockTypes: readonly BlockType[] = [toggle, setValue, compare, combine, delay, schedule, scriptBlock];
 
-export const blockTypeOf = (name: string): BlockType | undefined => blockTypes.find((type) => type.name === name);
+/** Finds a type of block by its name. */
+export type FindBlockType = (name: string) => BlockType | undefined;
+
+/** Finds only those that come with F1. */
+export const blockTypeOf: FindBlockType = (name) => blockTypes.find((type) => type.name === name);
 
 /** The settings of a block with the defaults filled in, also in place of a value that does not fit, such as one from before the type was changed. */
 export function completeSettings(type: BlockType, given: Settings): Settings {

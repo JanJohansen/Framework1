@@ -48,7 +48,7 @@ Exporting and importing types, which is the [next part](../questions.md#export-a
 | [01 A name for what flows make](tickets/01-a-name-for-what-flows-make.md) | Done |
 | [02 Fixed values](tickets/02-fixed-values.md) | Done |
 | [03 Renaming ports in the code](tickets/03-renaming-ports-in-the-code.md) | Done |
-| [04 Making and using a type](tickets/04-making-and-using-a-type.md) | Not started |
-| [05 New versions](tickets/05-new-versions.md) | Not started |
-| [06 Choosing who gets it](tickets/06-choosing-who-gets-it.md) | Not started |
+| [04 Making and using a type](tickets/04-making-and-using-a-type.md) | Done |
+| [05 New versions](tickets/05-new-versions.md) | Done |
+| [06 Choosing who gets it](tickets/06-choosing-who-gets-it.md) | Done |
 | [07 Check and clean up](tickets/07-check-and-clean-up.md) | Not started |

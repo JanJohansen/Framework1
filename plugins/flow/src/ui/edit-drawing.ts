@@ -1,7 +1,8 @@
 import { problemWithValue } from "@f1/sdk";
 import { isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing, type BlockNode } from "../types/drawing.ts";
+import { readVersionName } from "../types/script-types.ts";
 import { fittingValues, withValues } from "../types/fixed-values.ts";
-import { completeSettings, blockTypeOf, type ScriptPort } from "../types/block-types.ts";
+import { completeSettings, blockTypeOf, type BlockType, type FindBlockType, type ScriptPort } from "../types/block-types.ts";
 
 /** What a user does to a drawing. Each function returns a new drawing and leaves the old one as it is, which is what makes undo simple. */
 
@@ -32,26 +33,30 @@ export function changeNode(drawing: Drawing, id: string, change: (node: DrawnNod
 /**
  * Sets one thing of a block. What no longer fits after it is left out, such as the number to compare with when a text is compared
  * instead. The links and the fixed values stay at their ports: they follow a port of a script that is given another name, and those of a port that is
- * gone are removed. The code of the script follows the name too.
+ * gone are removed. The code of the script follows the name too. `find` knows the types of blocks, also those that users have made.
  */
-export function changeSetting(drawing: Drawing, id: string, name: string, value: unknown): Drawing {
+export function changeSetting(drawing: Drawing, id: string, name: string, value: unknown, find: FindBlockType = blockTypeOf): Drawing {
   const node = drawing.nodes.find((each) => each.id === id);
-  const type = node && isBlock(node) ? blockTypeOf(node.type) : undefined;
+  const type = node && isBlock(node) ? find(node.type) : undefined;
   if (!node || !isBlock(node) || !type) return drawing;
-  const newNames = renamedPorts(name, node.settings[name] ?? completeSettings(type, node.settings)[name], value);
-  const { code } = node.settings;
+  const complete = completeSettings(type, node.settings);
+  const newNames = renamedPorts(name, complete[name], value);
+  const { code } = complete;
   const given = { ...node.settings, [name]: value, ...(typeof code === "string" && newNames.size > 0 && { code: renameInCode(code, newNames) }) };
+  const isVersion = readVersionName(node.type) !== undefined;
   const [before, after] = [type.settings(node.settings), type.settings(given)];
   const settings = Object.fromEntries(
     Object.entries(given).filter(([each, set]) => {
       const [was, is] = [before[each], after[each]];
+      // A node of a script type has settings only where it differs from its version.
+      if (isVersion && isSameData(set, is?.default)) return false;
       return each === name || (is !== undefined && (problemWithValue(is.valueType, set) === undefined || isSameData(was, is)));
     }),
   );
   const values = Object.entries(node.values ?? {}).map(([input, fixed]) => [newNames.get(`inputs.${input}`)?.slice("inputs.".length) ?? input, fixed]);
   const changed = withValues({ ...node, settings }, fittingValues(Object.fromEntries(values), type.ports(completeSettings(type, settings))));
-  const portsBefore = portsOfNode(node);
-  const portsAfter = portsOfNode(changed);
+  const portsBefore = portsOfNode(type, node);
+  const portsAfter = portsOfNode(type, changed);
   const links = drawing.links.flatMap((link) => {
     const [from, to] = [link.from, link.to].map((end) => (end.node === id && newNames.has(end.port) ? { ...end, port: newNames.get(end.port)! } : end)) as [DrawnEnd, DrawnEnd];
     const isGone = [link.from, link.to].some((end, place) => end.node === id && portsBefore.has(end.port) && !portsAfter.has([from, to][place]!.port));
@@ -70,8 +75,7 @@ export function changeValue(drawing: Drawing, id: string, input: string, value: 
 }
 
 /** The addresses of the ports that the settings of the node give it. */
-function portsOfNode({ type: typeName, settings }: BlockNode): Set<string> {
-  const type = blockTypeOf(typeName)!;
+function portsOfNode(type: BlockType, { settings }: BlockNode): Set<string> {
   return new Set(Object.entries(type.ports(completeSettings(type, settings))).flatMap(([part, ports]) => Object.keys(ports as object).map((name) => `${part}.${name}`)));
 }
 

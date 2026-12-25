@@ -8,6 +8,7 @@ import { headerHeight, placeOfPort, rowHeight, viewOf, type KnownObject } from "
 import { createUndo } from "../src/ui/undo.ts";
 import { blockGroups, objectGroups, titleOfType } from "../src/ui/palette.ts";
 import { examplesFor, insertExample } from "../src/ui/script-help.ts";
+import { findBlockTypeIn } from "../src/types/script-types.ts";
 import { durationText, fixedValueFrom, fixedValueText, splitDuration, valueText } from "../src/ui/value-text.ts";
 
 // What the editor works out without a page.
@@ -182,6 +183,22 @@ test("nodes are in the categories of their plugins, the usual ones first, and a 
   expect(titles("")).toEqual(["Logic Compare", "Time Wait", "Audio Speak", "Bees Ant", "Zoo Zebra"]);
   expect(titles("does zeb")).toEqual(["Zoo Zebra"]);
   expect(titles("audio")).toEqual(["Audio Speak"]);
+});
+
+test("a node of a script type has settings only where it differs from its version", () => {
+  const port = (name: string) => ({ key: "a", name, valueType: "boolean@1" });
+  const version = { number: 3, madeAt: 0, inputs: [port("a")], calls: [], outputs: [], events: [], code: "inputs.a;" };
+  const find = findBlockTypeIn(new Map([["light", { id: "flow/script-types/light", name: "Light", description: "For a room", category: "Rooms", versions: [version] }]]));
+  const drawn = { ...oneNode("script.light", {}, ["home.outputs.on", "inputs.a"]) };
+  drawn.nodes = [{ ...drawn.nodes[0]!, type: "flow.script.light@3" } as DrawnNode, drawn.nodes[1]!];
+  const viewed = (drawing: Drawing) => viewOf(drawing.nodes[0]!, drawing, undefined, false, find);
+  expect(viewed(drawn)).toMatchObject({ title: "Light", subtitle: "Version 3", inputs: [{ label: "a" }] });
+  const renamed = changeSetting(drawn, "n1", "inputs", [port("motion")], find);
+  // The code of the type is not in the node, so it is copied when it changes.
+  expect(settingsOf(renamed)).toEqual({ inputs: [port("motion")], code: "inputs.motion;" });
+  expect([endsOf(renamed), viewed(renamed).subtitle]).toEqual([["outputs.on > inputs.motion"], "Version 3, changed"]);
+  expect(settingsOf(changeSetting(renamed, "n1", "inputs", [port("a")], find))).toEqual({});
+  expect(viewOf({ ...drawn.nodes[0]!, type: "flow.script.light@2" } as DrawnNode, drawn, undefined, false, find)).toMatchObject({ title: "light", problem: expect.stringContaining("does not exist any more") });
 });
 
 test("objects are divided by room, type, plugin or nothing, and found by any of them", () => {

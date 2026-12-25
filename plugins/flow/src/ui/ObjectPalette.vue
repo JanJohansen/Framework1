@@ -11,7 +11,7 @@ import type { Editor } from "./use-editor.ts";
 
 const { f1, search, editor } = defineProps<{ f1: Scope; search: string; editor: Editor | undefined }>();
 /** What F1 needs for itself, and what flows are made of. */
-const notListed = ["type@1", "value-type@1", "client@1", "plugin@1", "recording-policy@1", "history@1", "link@1", flowTypes.flow, flowTypes.engine];
+const notListed = ["type@1", "value-type@1", "client@1", "plugin@1", "recording-policy@1", "history@1", "link@1", flowTypes.flow, flowTypes.engine, flowTypes.scriptType];
 
 const objects = f1.subscribe({ online: [true, false] });
 /** The objects can come one by one at first, and are sorted once they are all there. */

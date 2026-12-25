@@ -1,5 +1,7 @@
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from "vue";
 import { F1Error, whyNotLinked, type LinkableOutput, type LinkableTarget, type LiveObject, type Scope, type Subscription } from "@f1/sdk";
+import type { Settings } from "../types/block-types.ts";
+import { changeType } from "../types/change-type.ts";
 import { emptyDrawing, isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing } from "../types/drawing.ts";
 import { addLink, addNode, changeNode, changeSetting, changeValue, copyParts, moveNodes, pasteParts, removeParts, type NewNode } from "./edit-drawing.ts";
 import { freePlace, showingAll, toDrawing, zoomed, type Camera, type Place } from "./geometry.ts";
@@ -7,6 +9,7 @@ import { portOf, viewOf, type NodeView, type PortView } from "./node-view.ts";
 import { createUndo } from "./undo.ts";
 import { useKnownObjects } from "./use-known-objects.ts";
 import { useRights } from "./use-rights.ts";
+import type { ScriptTypes } from "./use-script-types.ts";
 
 /** A link that is being drawn, from a port to wherever the pointer is. */
 export interface Linking {
@@ -29,9 +32,9 @@ export type Editor = ReturnType<typeof useEditor>;
 /**
  * One flow that is open in the editor: its drawing with all that a user can do to it, what is selected, what is seen, and what the objects in it say
  * right now. What the user changes is saved as the draft of the flow by itself, and nothing runs until `deploy`. Call it in an effect
- * scope of its own for each flow, which ends it. `page` is what the view got from `useF1`.
+ * scope of its own for each flow, which ends it. `page` is what the view got from `useF1`, and `types` the script types, which all flows share.
  */
-export function useEditor(flowId: string, page: Scope) {
+export function useEditor(flowId: string, page: Scope, types: ScriptTypes) {
   const f1 = page.scope();
   onScopeDispose(f1.close);
   const flow = f1.subscribe(flowId) as Subscription<LiveObject | undefined>;
@@ -62,7 +65,8 @@ export function useEditor(flowId: string, page: Scope) {
 
   /** The version of the draft that this is based on. */
   let version = 0;
-  let isDiscarding = false;
+  /** Whether the server is changing the flow because this user has asked it to. */
+  let isMyChange = false;
   /** While the draft is being saved: whether all of it was. */
   let running: Promise<boolean> | undefined;
   const isUnsaved = ref(false);
@@ -121,7 +125,7 @@ export function useEditor(flowId: string, page: Scope) {
   }
 
   const isAnswered = ref(false);
-  Promise.all([flow.ready, rights.ready]).then(() => (isAnswered.value = true));
+  Promise.all([flow.ready, rights.ready, types.ready]).then(() => (isAnswered.value = true));
   watch(
     [onServer, () => Number(flow.data?.outputs.draftVersion?.value ?? 0), isAnswered],
     ([latest, latestVersion]) => {
@@ -130,7 +134,7 @@ export function useEditor(flowId: string, page: Scope) {
       isLoaded.value = true;
       // What is changed here is compared when it is saved, and what is on its way can be older than what has been saved.
       if (!isFirst && (isUnsaved.value || running || latestVersion < version)) return;
-      const isFromOthers = !isFirst && !isDiscarding && mayEdit.value && latestVersion > version;
+      const isFromOthers = !isFirst && !isMyChange && mayEdit.value && latestVersion > version;
       if (isFirst || !isSameData(latest, drawing.value)) takeOver(isFromOthers ? "The flow has been changed in another window" : "");
       version = latestVersion;
     },
@@ -164,7 +168,7 @@ export function useEditor(flowId: string, page: Scope) {
   const known = useKnownObjects(f1, () => drawing.value.nodes.flatMap((node) => (isBlock(node) ? [] : [node.object])));
   /** The nodes whose ports are all shown, until the flow is opened again. */
   const open = reactive(new Set<string>());
-  const views = computed(() => new Map(shown.value.nodes.map((node): [string, NodeView] => [node.id, viewOf(node, shown.value, isBlock(node) ? undefined : known.get(node.object), open.has(node.id))])));
+  const views = computed(() => new Map(shown.value.nodes.map((node): [string, NodeView] => [node.id, viewOf(node, shown.value, isBlock(node) ? undefined : known.get(node.object), open.has(node.id), types.find)])));
   const findValueType = (name: string) => (valueTypes.data[`value-type/${name}`]?.definition as { valueType?: unknown } | undefined)?.valueType;
 
   /** Why the two ports cannot be linked, in words, whichever of them is the output. */
@@ -224,6 +228,17 @@ export function useEditor(flowId: string, page: Scope) {
     return (errors as string[] | undefined)?.[0];
   }
 
+  /** Lets the server change the flow, after the draft has been saved. What comes back is then not taken for the change of somebody else. */
+  async function whileChangedByMe<Result>(what: () => Promise<Result>): Promise<Result | undefined> {
+    if (!(await save())) return undefined;
+    isMyChange = true;
+    try {
+      return await what();
+    } finally {
+      isMyChange = false;
+    }
+  }
+
   let copied: { drawing: Drawing; times: number } | undefined;
   const select = (ids: Iterable<string>) => (selection.value = new Set(ids));
 
@@ -265,6 +280,9 @@ export function useEditor(flowId: string, page: Scope) {
     problemOf,
     madeObject,
     select,
+    types,
+    save,
+    whileChangedByMe,
 
     deploy: () => ask("deploy"),
     restart: () => ask("restart"),
@@ -274,9 +292,7 @@ export function useEditor(flowId: string, page: Scope) {
     async discard() {
       clearTimeout(saving);
       isUnsaved.value = false;
-      isDiscarding = true;
-      await ask("discardDraft");
-      isDiscarding = false;
+      await whileChangedByMe(() => ask("discardDraft"));
     },
 
     undo() {
@@ -292,7 +308,7 @@ export function useEditor(flowId: string, page: Scope) {
 
     /** Puts a new node in the drawing and selects it. Without a place, which is the middle of it in the drawing, it comes where there is room in what is seen. */
     add(node: NewNode, place?: Place) {
-      const { width, height } = viewOf({ ...node, id: "new" } as DrawnNode, emptyDrawing, undefined, false);
+      const { width, height } = viewOf({ ...node, id: "new" } as DrawnNode, emptyDrawing, undefined, false, types.find);
       const wanted = place ?? toDrawing(camera.value, middle());
       const corner = { x: wanted.x - width / 2, y: wanted.y - height / 2 };
       const added = addNode(drawing.value, { ...node, ...(place ? corner : freePlace(corner, { width, height }, [...views.value.values()])) });
@@ -300,7 +316,9 @@ export function useEditor(flowId: string, page: Scope) {
       if (canEdit.value) select([added.id]);
     },
     changeNode: (id: string, how: (node: DrawnNode) => DrawnNode, group?: string) => change(changeNode(drawing.value, id, how), group),
-    set: (id: string, name: string, value: unknown) => change(changeSetting(drawing.value, id, name, value), `${id}.${name}`),
+    set: (id: string, name: string, value: unknown) => change(changeSetting(drawing.value, id, name, value, types.find), `${id}.${name}`),
+    /** Gives a script another type or version, or discards its changes. `settings` are what it differs in afterwards. */
+    changeType: (id: string, typeName: string, settings: Settings = {}) => change(changeType(drawing.value, id, typeName, settings, types.find).drawing),
     /** Sets the fixed value of an input, or takes it away with `undefined`. */
     fix: (id: string, input: string, value: unknown) => change(changeValue(drawing.value, id, input, value), `${id}.values.${input}`),
     link(first: DrawnEnd, second: DrawnEnd) {

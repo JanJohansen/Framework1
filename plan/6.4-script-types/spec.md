@@ -51,4 +51,4 @@ Exporting and importing types, which is the [next part](../questions.md#export-a
 | [04 Making and using a type](tickets/04-making-and-using-a-type.md) | Done |
 | [05 New versions](tickets/05-new-versions.md) | Done |
 | [06 Choosing who gets it](tickets/06-choosing-who-gets-it.md) | Done |
-| [07 Check and clean up](tickets/07-check-and-clean-up.md) | Not started |
+| [07 Check and clean up](tickets/07-check-and-clean-up.md) | Done |

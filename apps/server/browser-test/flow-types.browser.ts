@@ -172,6 +172,22 @@ test("a node whose version is gone says so, and another can be chosen", async ()
   await page.waitFor("[data-node] .head", "Version 4");
 });
 
+test("a type that no flow has can be removed, and its window does not come back with another of the same name", async () => {
+  const { page, wall, count } = flows;
+  const make = () => wall.call("flow/engine:calls.createScriptType", { name: "Spare", category: "Audio", version: { code: code(1) } });
+  await make();
+  await page.click("[role=tab]", "Blocks");
+  await page.click('[aria-label="About the type Spare"]');
+  await page.waitFor(dialog, "No flow has it");
+  await page.click(`${dialog} footer button`, "Remove the type");
+  await page.click(`${dialog} footer button`, "Remove it");
+  await page.waitUntilGone(".left-panel .entry", "Spare");
+  await page.waitUntilGone("dialog");
+  await make();
+  await page.waitFor(".left-panel .entry", "Spare");
+  expect(await count("dialog")).toBe(0);
+});
+
 test("on a phone everything is large enough for a finger, and can be read", async () => {
   const { page } = flows;
   await page.resize(390, 844);

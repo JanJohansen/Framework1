@@ -22,6 +22,10 @@ export function useScriptTypes(f1: Scope, flows: Flows) {
       ),
   );
   const find = computed(() => findBlockTypeIn(bySlug.value));
+  /** The slug of the type whose window is open. */
+  const shown = ref<string>();
+  // A type that comes later with the same slug does not open a window by itself.
+  watch(bySlug, (now) => shown.value !== undefined && !now.has(shown.value) && (shown.value = undefined));
   const callOn = (slug: string, call: string, given: Record<string, unknown> = {}) => f1.call(`${bySlug.value.get(slug)!.id}:calls.${call}`, given);
 
   /** Finished when this browser has got the version, so that a node can be drawn with it. */
@@ -48,8 +52,7 @@ export function useScriptTypes(f1: Scope, flows: Flows) {
     blocks: computed(() => [...bySlug.value.values()].map((type) => blockTypeOfVersion(type, latestOf(type)))),
     /** The categories that there are, and those that F1 suggests. */
     categories: computed(() => [...new Set([...categoryOrder, ...[...bySlug.value.values()].map(({ category }) => category)])]),
-    /** The slug of the type whose window is open. */
-    shown: ref<string>(),
+    shown,
     usesOf: (slug: string): TypeUse[] => {
       const type = bySlug.value.get(slug);
       return type ? usesOf(type, [...flows.byId.value.values()], find.value) : [];

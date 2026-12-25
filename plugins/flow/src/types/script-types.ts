@@ -90,7 +90,7 @@ export function blockTypeOfVersion({ id, name, description, category }: ScriptTy
 /** What to say about a type of block that is not found. */
 export function missingTypeText(name: string): string {
   const version = readVersionName(name);
-  return version ? `Version ${version.number} of the script type "${version.slug}" does not exist any more. Choose another one` : `There is no type of block with the name "${name}"`;
+  return version ? `Version ${version.number} of the script type "${version.slug}" does not exist any more. Choose another version, or another block` : `There is no type of block with the name "${name}"`;
 }
 
 /** The ports and the code that a script has now, or `undefined` when its type does not exist. */

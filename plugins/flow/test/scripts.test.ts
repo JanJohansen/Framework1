@@ -218,12 +218,16 @@ test("the example with adjacent rooms: motion lights a room up, and dims up the 
   // It is only a draft, so that nothing runs before the user has looked at it.
   expect(await flows.read(`${flow}:outputs.deployed.value`)).toBeUndefined();
   await flows.browser.call(`${flow}:calls.deploy`);
+  // One type is used three times, and the hallway has another value for when somebody is beside it.
+  const deployed = (await flows.read(`${flow}:outputs.deployed.value`)) as { nodes: { type: string }[] };
+  const types = deployed.nodes.map(({ type }) => type).filter((type) => type !== "flow.toggle@1");
+  expect(types).toEqual(Array(3).fill("flow.script.room-with-neighbours@1"));
   const untilBrightness = async (...wanted: number[]) => {
     for (const [place, name] of ["kitchen", "hallway", "office"].entries()) await flows.untilIs(`${flow}/${name}:outputs.brightness.value`, wanted[place]);
   };
   await untilBrightness(0, 0, 0);
   await flows.browser.call(`${flow}/kitchenMotion:calls.turnOn`);
-  await untilBrightness(100, 15, 0);
+  await untilBrightness(100, 30, 0);
   await flows.browser.call(`${flow}/hallwayMotion:calls.turnOn`);
   await untilBrightness(100, 100, 15);
   await flows.browser.call(`${flow}/kitchenMotion:calls.turnOff`);

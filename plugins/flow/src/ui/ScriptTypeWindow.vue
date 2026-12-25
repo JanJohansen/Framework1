@@ -49,7 +49,8 @@ const update = () =>
     const give = () => types.updateNodes(slug, nodes);
     // The flow that is open can be among them, and what it has not saved yet must not get in the way.
     const results = editor ? await editor.whileChangedByMe(give) : await give();
-    refused.value = Object.fromEntries((results ?? []).map(({ flow, problem: reason }) => [flow, reason]));
+    if (!results) throw new Error("No node was changed, since the draft of the flow that is open could not be saved");
+    refused.value = Object.fromEntries(results.map(({ flow, problem: reason }) => [flow, reason]));
   });
 function change(what: "name" | "category" | "description", event: Event) {
   const box = event.target as HTMLInputElement;

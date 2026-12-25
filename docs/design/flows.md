@@ -154,7 +154,8 @@ Every port is an object that is found by its name:
 `log(...)` writes a line in the output `log`, which the editor shows. `console.log` does the same.
 
 - **A new script has a template** with one input, one output and both hooks, which works as it is. Below the code are instructions, and a snippet for each port that is inserted with a click. **These texts use the terms of developers,** since only they write scripts.
-- **There is an example** with several scripts in [adjacent-rooms.ts](../../plugins/flow/examples/adjacent-rooms.ts), which can be added to F1 as a flow.
+- **A script can be made a type,** which can then be used in every flow. See [script types](script-types.md).
+- **There is an example** in [adjacent-rooms.ts](../../plugins/flow/examples/adjacent-rooms.ts), which adds a script type and a flow with three nodes of it to F1.
 - **`onSet` is for an event that is linked to an input,** such as a button that is pressed twice and gives the same text both times.
 - **The functions can be `async`,** and timers such as `setTimeout` can be used. They end when the flow stops.
 - **Script-local values,** which are variables outside of the hooks, are reinitialized each time the flow starts. What must last is an output.
@@ -183,7 +184,7 @@ The editor is the view of the plugin. Each flow has a web address of its own, su
 The panel on the left has three tabs, as the owner decided 2026-12-25, each with a search of its own:
 
 - **Flows** has [the tree](#the-tree-of-flows). Flows and folders are moved by dragging them, or step by step from their menus, which also have rename and remove. A button on each flow disables and enables it. What is wrong with a flow, or that it is disabled, is shown beside it.
-- **Blocks** has them in **categories** such as Logic and Time. A button collapses and expands them all. The provider of a block decides its category. F1 suggests names, so that two plugins do not write "Audio" and "Sound", but a plugin can have its own.
+- **Blocks** has them in **categories** such as Logic and Time. A button collapses and expands them all. The provider of a block decides its category. F1 suggests names, so that two plugins do not write "Audio" and "Sound", but a plugin can have its own. The [script types](script-types.md) are here too, in the categories that the user has given them, with a button that shows where each is used.
 - **Objects** has all the objects that exist, divided by room, type, plugin or nothing. Those without a room come last.
 
 The browser remembers how the objects are divided, and which folders and groups are open. A search opens all that have something in them.

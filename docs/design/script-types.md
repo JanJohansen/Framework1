@@ -37,6 +37,14 @@ A node of a type has the type and version instead of the code:
 
 See [ADR 0015](../decisions/0015-a-node-refers-to-a-version-of-a-script-type.md).
 
+## On the page
+
+- **The panel on the right** has a part about the type while a script is selected. It has the button that makes a script a type, or the name of the type, the version, and what can be done with a node that has been changed.
+- **The tab Blocks** lists the types in their categories. A new node gets the latest version.
+- **A window** shows one type: its name, category and description, which can be changed there, and where it is used. It is opened from the panel or from the list, and by itself after a new version when other nodes have an earlier one.
+- **A node without a name of its own** is called what its type is called.
+- **A node whose version is gone** says so, and another version can be chosen in the panel.
+
 ## Fixed values
 
 An input of a block can have a fixed value, written in the panel on the right. It is used while nothing is linked to the input.
@@ -81,7 +89,7 @@ When a port of a script gets another name, the code follows: `inputs.old` become
   | `atOnce` | As soon as no drawing has them. Undo can then lead to a version that is gone, and the page says so |
   | `onDemand` | Only with the call `removeOldVersions` |
 
-  The call can be used whatever is chosen. The Explorer shows it as a button, with the choice beside it.
+  The call can be used whatever is chosen. In the Explorer, the page of the flow engine has it as a button under Calls, and the choice under Configuration, which is further down.
 - **A type** can be removed when no node has it. Otherwise the page says where it is used.
 
 ## Calls

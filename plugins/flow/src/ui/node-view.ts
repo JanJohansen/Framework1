@@ -1,6 +1,7 @@
 import type { Described, LinkableOutput, LinkableTarget, LiveObject } from "@f1/sdk";
 import { isBlock, type DrawnNode, type Drawing } from "../types/drawing.ts";
 import { completeSettings, blockTypeOf, problemWithSettings } from "../types/block-types.ts";
+import { fixedValuesOf, problemWithValues } from "../types/fixed-values.ts";
 import type { Box, Place } from "./geometry.ts";
 
 export type PortType = "state" | "event" | "call" | "stream";
@@ -16,6 +17,8 @@ export interface PortView {
   /** What `whyNotLinked` needs. Missing for a port that is linked but not there any more. */
   readonly definition?: LinkableOutput | LinkableTarget;
   readonly valueType?: unknown;
+  /** The fixed value of an input that nothing is linked to. */
+  readonly fixed?: unknown;
 }
 
 /** A node as it is drawn. The size and the place of each port follow from the number of rows, so that links can be drawn without measuring the page. */
@@ -89,8 +92,13 @@ export function viewOf(node: DrawnNode, drawing: Drawing, known: KnownObject | u
   const linked = linkedPorts(drawing, node.id);
   if (isBlock(node)) {
     const type = blockTypeOf(node.type);
-    const ports = type ? portsOf(type.ports(completeSettings(type, node.settings)) as Partial<Described>) : [];
-    const problem = type ? problemWithSettings(type, node.settings) : `There is no type of block with the name "${node.type}"`;
+    const described = type?.ports(completeSettings(type, node.settings)) ?? {};
+    const fixed = fixedValuesOf(drawing, node);
+    const ports = portsOf(described as Partial<Described>).map((port): PortView => {
+      const input = port.address.replace(/^inputs\./, "");
+      return port.side === "input" && port.portType === "state" && Object.hasOwn(fixed, input) ? { ...port, fixed: fixed[input] } : port;
+    });
+    const problem = type ? (problemWithSettings(type, node.settings) ?? problemWithValues(node.values ?? {}, described)) : `There is no type of block with the name "${node.type}"`;
     return sized(node, node.name ?? type?.title ?? node.type, node.name ? (type?.title ?? "") : "", withMissing(ports, linked), 0, problem);
   }
   const all = portsOf(known?.described ?? {});

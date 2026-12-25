@@ -42,7 +42,8 @@ See [ADR 0015](../decisions/0015-a-node-refers-to-a-version-of-a-script-type.md)
 An input of a block can have a fixed value, written in the panel on the right. It is used while nothing is linked to the input.
 
 - **It is in the drawing,** in `values`, so it takes effect when the flow is deployed.
-- **When the flow starts, the input has the fixed value,** and not one that a removed link left behind.
+- **When the flow starts, the input has the fixed value,** and not one that a removed link left behind. A fixed value that is taken away leaves nothing behind either.
+- **The node in the drawing shows it** with a sign in front, such as `= 10`.
 - **A link takes over.** The fixed value is kept in the drawing, and is used again when the link is removed.
 - **A new node gets those of its type.** Changing them in the type later does not change nodes that exist, but an input that is new in a version comes with its value.
 - **Existing objects have none,** such as a lamp. A deploy would otherwise change things in the home by itself. "Set value" does it when something happens.

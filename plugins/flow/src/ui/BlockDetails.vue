@@ -1,8 +1,9 @@
 <script setup lang="ts">
-/** The settings of a block, and its ports. The ports of a script are settings, and it also has instructions and its log. */
+/** The settings of a block, the fixed values of its inputs, and its ports. The ports of a script are settings, and it also has instructions and its log. */
 import { computed, nextTick, ref } from "vue";
 import type { BlockNode } from "../types/drawing.ts";
-import { completeSettings, blockTypeOf } from "../types/block-types.ts";
+import { completeSettings, blockTypeOf, type ScriptPort } from "../types/block-types.ts";
+import FixedValues from "./FixedValues.vue";
 import NodePorts from "./NodePorts.vue";
 import { insertExample } from "./script-help.ts";
 import ScriptGuide from "./ScriptGuide.vue";
@@ -15,6 +16,11 @@ const type = computed(() => blockTypeOf(node.type));
 const complete = computed(() => (type.value ? completeSettings(type.value, node.settings) : {}));
 const fields = computed(() => Object.entries(type.value?.settings(complete.value) ?? {}));
 const isScript = computed(() => node.type === "flow.script@1");
+/** An output and an event of a script cannot have the same name, since the code finds both under `outputs`. */
+function takenFor(list: string): string[] {
+  const other = { outputs: "events", events: "outputs" }[list];
+  return other === undefined || !isScript.value ? [] : ((complete.value[other] ?? []) as readonly ScriptPort[]).map(({ name }) => name);
+}
 const ports = computed(() => {
   const view = editor.views.value.get(node.id);
   return [...(view?.inputs ?? []), ...(view?.outputs ?? [])];
@@ -34,12 +40,15 @@ async function insert(example: string) {
 
 <template>
   <p v-if="type" class="hint">{{ type.description }}</p>
+  <!-- What differs between scripts with the same code comes before the code. -->
+  <FixedValues v-if="isScript" :node="node" :ports="ports" :editor="editor" />
   <div v-for="[name, field] in fields" :key="name" class="field" @focusin="name === 'code' && (hasBeenInCode = true)">
     <label :for="`setting-${node.id}-${name}`">{{ field.name ?? name }}</label>
     <small v-if="field.description">{{ field.description }}</small>
     <!-- What the user has written is shown also when it is wrong. -->
-    <SettingControl :id="`setting-${node.id}-${name}`" :field="field" :label="field.name ?? name" :model-value="node.settings[name] ?? complete[name]" :disabled="!editor.canEdit.value" @update:model-value="(value) => editor.set(node.id, name, value)" />
+    <SettingControl :taken="takenFor(name)" :id="`setting-${node.id}-${name}`" :field="field" :label="field.name ?? name" :model-value="node.settings[name] ?? complete[name]" :disabled="!editor.canEdit.value" @update:model-value="(value) => editor.set(node.id, name, value)" />
   </div>
+  <FixedValues v-if="!isScript" :node="node" :ports="ports" :editor="editor" />
   <NodePorts v-if="!isScript" :node="node" :ports="ports" :editor="editor" is-described />
   <ScriptGuide v-if="isScript" :settings="complete" :disabled="!editor.canEdit.value" @insert="insert" />
   <ScriptLog v-if="isScript && editor.madeObject(node.id)" :key="node.id" :address="`${editor.flowId}/${node.id}:outputs.log`" />

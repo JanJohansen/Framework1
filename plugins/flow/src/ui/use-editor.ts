@@ -1,7 +1,7 @@
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from "vue";
 import { F1Error, whyNotLinked, type LinkableOutput, type LinkableTarget, type LiveObject, type Scope, type Subscription } from "@f1/sdk";
 import { emptyDrawing, isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing } from "../types/drawing.ts";
-import { addLink, addNode, changeNode, changeSetting, copyParts, moveNodes, pasteParts, removeParts, type NewNode } from "./edit-drawing.ts";
+import { addLink, addNode, changeNode, changeSetting, changeValue, copyParts, moveNodes, pasteParts, removeParts, type NewNode } from "./edit-drawing.ts";
 import { freePlace, showingAll, toDrawing, zoomed, type Camera, type Place } from "./geometry.ts";
 import { portOf, viewOf, type NodeView, type PortView } from "./node-view.ts";
 import { createUndo } from "./undo.ts";
@@ -301,6 +301,8 @@ export function useEditor(flowId: string, page: Scope) {
     },
     changeNode: (id: string, how: (node: DrawnNode) => DrawnNode, group?: string) => change(changeNode(drawing.value, id, how), group),
     set: (id: string, name: string, value: unknown) => change(changeSetting(drawing.value, id, name, value), `${id}.${name}`),
+    /** Sets the fixed value of an input, or takes it away with `undefined`. */
+    fix: (id: string, input: string, value: unknown) => change(changeValue(drawing.value, id, input, value), `${id}.values.${input}`),
     link(first: DrawnEnd, second: DrawnEnd) {
       if (whyNot(first, second) !== undefined) return;
       const [from, to] = portOf(views.value.get(first.node), first.port)?.side === "output" ? [first, second] : [second, first];

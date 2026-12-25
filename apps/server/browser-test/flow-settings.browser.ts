@@ -42,6 +42,23 @@ test("the ports of a toggle are listed on the right, and their values when it ru
   asked.length = 0;
 });
 
+test("an input has a fixed value while nothing is linked to it, and the node shows it", async () => {
+  const { page, drawing, untilSaved, untilDeployed, add } = flows;
+  await add("Blocks", "Compare");
+  await page.type('[aria-label="Fixed value of Value"]', "7");
+  await page.press("Enter");
+  await page.waitFor(`${node("Compare")} .input .value`, "= 7");
+  await untilSaved();
+  expect((await drawing("draft")).nodes.at(-1)).toMatchObject({ values: { value: 7 } });
+  await page.type('[aria-label="Fixed value of Value"]', " ");
+  await page.press("Enter");
+  await page.waitUntil("the fixed value to be gone", `document.querySelector(${JSON.stringify(`${node("Compare")} .input .value`)}).textContent === ""`);
+  await page.click(`${node("Toggle")} .head`);
+  await page.waitFor('.details section[aria-label="Fixed values"] select[aria-label="Fixed value of Is on"]');
+  await page.click(".toolbar button", "Discard");
+  await untilDeployed();
+});
+
 test("settings are changed on the right, and what is wrong is said in words", async () => {
   const { page, drawing, untilSaved, add } = flows;
   await add("Blocks", "Compare");
@@ -69,9 +86,13 @@ test("settings are changed on the right, and what is wrong is said in words", as
   await page.type('[aria-label="Name of output1"]', "not good");
   await page.press("Enter");
   await page.waitFor(".details .problem", '"not good" cannot be the name of a port');
-  await page.waitFor(`${node("Script")}.wrong`);
+  await add("Blocks", "Delay");
+  await page.type('[aria-label="Wait before it becomes true"]', "-5");
+  await page.press("Enter");
+  await page.waitFor(".details .problem", "below the lowest value");
+  await page.waitFor(`${node("Delay")}.wrong`);
   await page.click(".toolbar button", "Deploy");
-  await page.waitFor(".notice", "cannot be the name of a port");
+  await page.waitFor(".notice", "below the lowest value");
   // The one before still runs.
   expect((await drawing("deployed")).nodes).toHaveLength(3);
 });
@@ -81,9 +102,12 @@ const script = (call: string) => `function setup() {\n  calls.${call}.onCall(() 
 
 test("a script has ports and code, writes in its log, and says on which line it failed", async () => {
   const { page, button, count, untilDeployed, untilLinks, link } = flows;
-  await page.type('[aria-label="Name of not good"]', "total");
+  await page.click(".details button", "Remove");
+  await page.waitUntilGone(node("Delay"));
+  await page.click(`${node("Script")} .head`);
+  await page.type('[aria-label="Name of output1"]', "total");
   await page.press("Enter");
-  await page.waitUntilGone(".details .problem");
+  await page.waitFor(port("Script", "outputs.total"));
   await page.click("button", "Add to Calls");
   await page.waitFor(port("Script", "calls.call1"));
   await page.choose('select[aria-label="Type of call1"]', "Nothing");
@@ -91,13 +115,13 @@ test("a script has ports and code, writes in its log, and says on which line it 
   await page.click("button", "Show all");
   await link(port("Wall button", "outputs.pressed"), port("Script", "calls.call1"));
   await untilLinks(3);
-  // A link follows the port to its new name.
+  // A link follows the port to its new name, and so does the code.
   await page.click(`${node("Script")} .head`);
   await page.type('[aria-label="Name of call1"]', "ring");
   await page.press("Enter");
   await page.waitFor(port("Script", "calls.ring"));
   expect(await count("[data-link]")).toBe(3);
-  await page.type("textarea", script("ring"));
+  expect(await page.evaluate(`document.querySelector("textarea").value`)).toBe(script("ring"));
   await page.click(".toolbar button", "Deploy");
   await untilDeployed();
   await page.waitFor('[aria-label="Log"]');

@@ -223,14 +223,20 @@ const script: BlockType = {
     const namesIn = (...lists: string[]) => lists.flatMap((list) => (settings[list] as readonly ScriptPort[]).map(({ name }) => name));
     // An event is an output too.
     for (const names of [namesIn("inputs"), namesIn("calls"), namesIn("outputs", "events")]) {
-      const wrong = names.find((name) => !/^[a-zA-Z][a-zA-Z0-9]*$/.test(name) || name === "log" || name === "error");
-      if (wrong !== undefined) return `"${wrong}" cannot be the name of a port. Use letters and digits, and begin with a letter${wrong === "log" || wrong === "error" ? `. "${wrong}" is there already` : ""}`;
-      const twice = names.find((name, place) => names.indexOf(name) !== place);
-      if (twice !== undefined) return `There are two ports with the name "${twice}"`;
+      const problems = names.map((name, place) => problemWithPortName(name, names.slice(0, place)));
+      const problem = problems.find((each) => each !== undefined);
+      if (problem !== undefined) return problem;
     }
     return undefined;
   },
 };
+
+/** What is wrong with a name for a port of a script, in words. `others` are the names of the other ports that the code finds in the same place. */
+export function problemWithPortName(name: string, others: readonly string[]): string | undefined {
+  const isOwn = name === "log" || name === "error";
+  if (isOwn || !/^[a-zA-Z][a-zA-Z0-9]*$/.test(name)) return `"${name}" cannot be the name of a port. ${isOwn ? "It is there already" : "Use letters and digits, and begin with a letter"}`;
+  return others.includes(name) ? `There is already a port with the name "${name}"` : undefined;
+}
 
 /** In the order that the editor shows them. */
 export const blockTypes: readonly BlockType[] = [toggle, setValue, compare, combine, delay, schedule, script];

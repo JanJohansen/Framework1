@@ -1,6 +1,7 @@
 import { F1Error, linkType, problemWithValue, defineType, type Announcement, type LiveObject, type ObjectDefinition, type OwnedObject, type Scope } from "@f1/sdk";
 import { emptyDrawing, endsOfLink, isBlock, isSameFlow, problemWithLinks, readDrawing, type Drawing, type BlockNode } from "../types/drawing.ts";
 import { flowTypes } from "../types/flow-types.ts";
+import { fixedValuesOf, problemWithValues } from "../types/fixed-values.ts";
 import { completeSettings, blockTypeOf, problemWithSettings, type BlockType, type Settings } from "../types/block-types.ts";
 import type { StartedNode } from "./thread-messages.ts";
 import { startThread, type FlowThread, type ThreadTimes } from "./thread.ts";
@@ -132,6 +133,7 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
           const problem = problemWith(wanted);
           if (problem !== undefined) throw new F1Error("invalid", problem);
           const isSame = deployed !== undefined && thread !== undefined && isSameFlow(deployed, wanted);
+          forgetFixedValues(deployed ?? emptyDrawing, wanted);
           deployed = wanted;
           draft = undefined;
           flow.patch({ outputs: { deployed: { value: deployed }, draft: null } });
@@ -177,7 +179,8 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
       const type = blockTypeOf(node.type);
       if (!type) return `There is no type of block with the name "${node.type}"`;
       const problem = problemWithSettings(type, node.settings);
-      if (problem !== undefined) return `“${node.name ?? type.title}”: ${problem}`;
+      const wrong = problem ?? problemWithValues(node.values ?? {}, type.ports(completeSettings(type, node.settings)));
+      if (wrong !== undefined) return `“${node.name ?? type.title}”: ${wrong}`;
     }
     return problemWithLinks(flowId, drawing);
   }
@@ -187,7 +190,7 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
     if (thread) await thread.stop();
     if (isOver) return;
     removeUnwanted(drawing);
-    const own = drawing.nodes.filter(isBlock).map(announceNode);
+    const own = drawing.nodes.filter(isBlock).map((node) => announceNode(node, drawing));
     thread = startThread(own, { outputs: showOutputs, event: sendEvent, error: showError, log: (node, line) => sendEvent(node, "log", line), ended }, times);
     for (const id of wantedLogs) thread.setLogWanted(id, true);
     // Last, since the values that they carry are for the new nodes. One that is as it was does not repeat what it has carried, but tries again if it was stopped.
@@ -222,13 +225,30 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
     }
   }
 
-  /** The node gets the values that it had, as far as they still fit. */
-  function announceNode({ id, type: typeName, name, settings: given }: BlockNode): StartedNode {
+  /** An input that had a fixed value and has it no longer does not keep it. What it gets from now on comes from a link, or from nobody. */
+  function forgetFixedValues(before: Drawing, wanted: Drawing) {
+    for (const node of before.nodes.filter(isBlock)) {
+      const now = wanted.nodes.find(({ id }) => id === node.id);
+      const kept = now && isBlock(now) ? fixedValuesOf(wanted, now) : {};
+      const made = nodes.get(node.id);
+      for (const name of Object.keys(fixedValuesOf(before, node))) {
+        if (!made || Object.hasOwn(kept, name)) continue;
+        delete made.inputs[name];
+        // F1 would otherwise remember it, as it does for an input that is announced without a value.
+        made.object?.patch({ inputs: { [name]: null } });
+      }
+    }
+  }
+
+  /** The node gets the values that it had, as far as they still fit. Fixed values are the same each time the flow starts. */
+  function announceNode(node: BlockNode, drawing: Drawing): StartedNode {
+    const { id, type: typeName, name, settings: given } = node;
     const type = blockTypeOf(typeName)!;
     const settings = completeSettings(type, given);
     const ports = type.ports(settings);
     const before = nodes.get(id);
-    const { inputs, outputs } = keepFitting(before, ports);
+    const { inputs: kept, outputs } = keepFitting(before, ports);
+    const inputs = { ...kept, ...fixedValuesOf(drawing, node) };
     const object = f1.announce(`${slug}/${id}`, announcementOf(type, name, ports, inputs, outputs, id) as unknown as Announcement);
     nodes.set(id, { type: typeName, object, ports, inputs, outputs });
     return { id, type: typeName, settings, ports, inputs, outputs: Object.fromEntries(Object.entries(outputs).map(([output, { value }]) => [output, value])) };

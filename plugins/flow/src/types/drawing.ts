@@ -30,6 +30,8 @@ export interface BlockNode extends Placed {
   /** The name of its type, such as `flow.toggle@1`. */
   readonly type: string;
   readonly settings: Readonly<Record<string, unknown>>;
+  /** The fixed values of its inputs, by their names. See `fixed-values.ts`. */
+  readonly values?: Readonly<Record<string, unknown>>;
 }
 
 export type DrawnNode = ObjectNode | BlockNode;
@@ -73,7 +75,7 @@ export function readDrawing(value: unknown): Drawing {
   };
   const nodes = value.nodes.map((node: Record<string, unknown>): DrawnNode => {
     const id = idOf(node);
-    const { x, y, name, object, shown, type, settings } = node;
+    const { x, y, name, object, shown, type, settings, values } = node;
     if (!Number.isFinite(x) || !Number.isFinite(y)) throw invalid(`The node "${id}" has no place`);
     if (name !== undefined && typeof name !== "string") throw invalid(`The name of the node "${id}" is not a text`);
     const placed = { id, x: x as number, y: y as number, ...(name !== undefined && { name }) };
@@ -83,7 +85,8 @@ export function readDrawing(value: unknown): Drawing {
     }
     if (typeof type !== "string") throw invalid(`The node "${id}" has neither an object nor a type`);
     if (!isRecord(settings)) throw invalid(`The node "${id}" has no settings`);
-    return { ...placed, type, settings };
+    if (values !== undefined && !isRecord(values)) throw invalid(`The fixed values of the node "${id}" are not a record`);
+    return { ...placed, type, settings, ...(values !== undefined && { values }) };
   });
   const links = value.links.map((link: Record<string, unknown>): DrawnLink => {
     const id = idOf(link);
@@ -113,7 +116,7 @@ export function problemWithLinks(flowId: string, drawing: Drawing): string | und
 /** Whether the two do the same, so that only places, names of existing objects and what is shown differ. */
 export function isSameFlow(first: Drawing, second: Drawing): boolean {
   const work = ({ nodes, links }: Drawing) => {
-    const working = nodes.map((node) => (isBlock(node) ? { id: node.id, name: node.name, type: node.type, settings: inOrder(node.settings) } : { id: node.id, object: node.object }));
+    const working = nodes.map((node) => (isBlock(node) ? { id: node.id, name: node.name, type: node.type, settings: inOrder(node.settings), values: inOrder(node.values ?? {}) } : { id: node.id, object: node.object }));
     return JSON.stringify([byId(working), byId(links.map(({ id, from, to }) => ({ id, from: [from.node, from.port], to: [to.node, to.port] })))]);
   };
   return work(first) === work(second);

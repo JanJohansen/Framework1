@@ -7,7 +7,7 @@ import type { ScriptPort } from "../types/block-types.ts";
 import ScriptPorts from "./ScriptPorts.vue";
 import { durationUnits, splitDuration } from "./value-text.ts";
 
-const { id, field, label, modelValue, disabled } = defineProps<{ id: string; field: ConfigFieldDefinition; label: string; modelValue: unknown; disabled: boolean }>();
+const { id, field, label, modelValue, disabled, taken = [] } = defineProps<{ id: string; field: ConfigFieldDefinition; label: string; modelValue: unknown; disabled: boolean; /** Names that the ports of a script cannot have, since others have them. */ taken?: readonly string[] }>();
 const emit = defineEmits<{ "update:modelValue": [value: unknown] }>();
 
 const valueType = computed(() => standardTypeOf(field.valueType as AnyValueType));
@@ -49,7 +49,7 @@ function choose(value: string, isChosen: boolean) {
       {{ choice.name }}
     </label>
   </span>
-  <ScriptPorts v-else-if="portTypes" :id="id" :label="label" :types="portTypes" :model-value="(modelValue as ScriptPort[])" :disabled="disabled" @update:model-value="(ports) => emit('update:modelValue', ports)" />
+  <ScriptPorts v-else-if="portTypes" :taken="taken" :id="id" :label="label" :types="portTypes" :model-value="(modelValue as ScriptPort[])" :disabled="disabled" @update:model-value="(ports) => emit('update:modelValue', ports)" />
   <textarea
     v-else-if="valueType.multiline"
     :id="id"

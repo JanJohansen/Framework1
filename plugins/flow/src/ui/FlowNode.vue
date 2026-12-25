@@ -29,7 +29,8 @@ const matches = (port: PortView) => reasons.value !== undefined && reasons.value
 const isDimmed = (port: PortView) => reasons.value !== undefined && !matches(port) && !isBeginning(port);
 /** While a link is drawn, a node that it cannot go to steps back as a whole. */
 const isAside = computed(() => reasons.value !== undefined && [...view.inputs, ...view.outputs].every(isDimmed));
-const textOf = (port: PortView) => valueText(editor.valueAt(node, port.address), port.valueType);
+/** A fixed value has a sign in front, so that it is not taken for something that comes from somewhere. */
+const textOf = (port: PortView) => (port.fixed !== undefined ? `= ${valueText(port.fixed, port.valueType)}` : valueText(editor.valueAt(node, port.address), port.valueType));
 const describe = (port: PortView) => `${port.label}, ${port.portType} ${port.portType === "call" ? "" : port.side}`.trim();
 </script>
 

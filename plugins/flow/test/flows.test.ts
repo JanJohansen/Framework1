@@ -189,3 +189,48 @@ test("after F1 has been started again, everything runs as before, and only what 
     flows = await startFlows();
   }
 });
+
+test("an input has its fixed value when the flow starts, and a link decides while there is one", async () => {
+  const delayed = { ...block("n1", "delay", { offAfter: 0 }), values: { on: true } };
+  const flow = await flows.runFlow([theSwitch, delayed]);
+  await flows.untilIs(`${flow}/n1:outputs.on.value`, true);
+  // What somebody sets meanwhile is gone when it starts again.
+  await flows.browser.patch(`${flow}/n1`, { inputs: { on: { value: false } } });
+  await flows.untilIs(`${flow}/n1:outputs.on.value`, false);
+  await flows.restartEngine();
+  await flows.untilIs(`${flow}/n1:outputs.on.value`, true);
+  flows.home.switch.patch({ outputs: { level: { value: 7 } } });
+  const compared = (more: object = {}) => ({ ...block("n2", "compare", { with: 5 }), ...more });
+  await flows.redraw(flow, [theSwitch, compared({ values: { value: 3 } })]);
+  await flows.untilIs(`${flow}/n2:outputs.result.value`, false);
+  await flows.redraw(flow, [theSwitch, compared({ values: { value: 3 } })], linked("source.level > n2.value"));
+  await flows.untilIs(`${flow}/n2:outputs.result.value`, true);
+  await flows.redraw(flow, [theSwitch, compared({ values: { value: 3 } })]);
+  await flows.untilIs(`${flow}/n2:outputs.result.value`, false);
+  expect(await flows.read(`${flow}/n2:inputs.value.value`)).toBe(3);
+});
+
+test("a fixed value that is taken away leaves nothing behind, also when the flow is disabled meanwhile", async () => {
+  const compared = (values?: object) => ({ ...block("n1", "compare"), ...(values && { values }) }) as never;
+  const flow = await flows.runFlow([compared({ value: 3 })]);
+  expect(await flows.read(`${flow}/n1:inputs.value.value`)).toBe(3);
+  await flows.redraw(flow, [compared()]);
+  expect(await flows.read(`${flow}/n1:inputs.value.value`)).toBeUndefined();
+  await flows.redraw(flow, [compared({ value: 4 })]);
+  await flows.browser.call(`${flow}:calls.setDisabled`, { value: true });
+  await flows.browser.call(`${flow}:calls.saveDraft`, { drawing: { nodes: [compared()], links: [] } });
+  await flows.browser.call(`${flow}:calls.deploy`);
+  await flows.browser.call(`${flow}:calls.setDisabled`, { value: false });
+  expect(await flows.read(`${flow}/n1:inputs.value.value`)).toBeUndefined();
+});
+
+test("a fixed value that does not fit its input is refused in words", async () => {
+  const flow = (await flows.browser.call("flow/engine:calls.create", { name: "Test" })) as string;
+  const tryValues = async (values: unknown) => {
+    const drawing = { nodes: [{ ...block("n1", "compare"), values }], links: [] };
+    return problemOf(flows.browser.call(`${flow}:calls.saveDraft`, { drawing }).then(() => flows.browser.call(`${flow}:calls.deploy`)));
+  };
+  expect(await tryValues({ value: "warm" })).toBe('“Compare”: the fixed value of Value: "warm" is not a number');
+  expect(await tryValues({ other: 1 })).toBe('“Compare”: there is a fixed value for "other", which is not an input');
+  expect(await tryValues("warm")).toContain("fixed values");
+});

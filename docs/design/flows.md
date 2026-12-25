@@ -23,12 +23,13 @@ interface Drawing {
 /** A node that shows an object which exists without the flow, or a block. */
 type DrawnNode =
   | { id: string; x: number; y: number; object: string; name?: string; shown?: string[] }
-  | { id: string; x: number; y: number; type: string; name?: string; settings: Record<string, unknown> };
+  | { id: string; x: number; y: number; type: string; name?: string; settings: Record<string, unknown>; values?: Record<string, unknown> };
 ```
 
 - A port is written as in an address: `outputs.on`, `inputs.on` or `calls.blink`.
 - **`name` of an existing object is what it was called last,** so that a node can be drawn also when the object is gone.
 - **`shown` has the ports that the user wants to see on the node,** besides those that are always there.
+- **`values` has the [fixed values](script-types.md#fixed-values) of the inputs,** which are used while nothing is linked to them.
 
 **The drawing is what is saved, and everything else is made from it.** See [ADR 0013](../decisions/0013-a-flow-is-a-drawing-that-is-deployed.md).
 

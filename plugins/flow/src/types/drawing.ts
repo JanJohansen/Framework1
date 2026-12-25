@@ -18,6 +18,11 @@ interface Placed {
   readonly id: string;
   readonly x: number;
   readonly y: number;
+  /** The size that the user has given it. Without one, it has the size that it needs. */
+  readonly width?: number;
+  readonly height?: number;
+  /** The look that the user has chosen, by its key, or `generic`. Without one, it is the one that fits best. */
+  readonly look?: string;
   /** What the user calls it. For an existing object, it is what that was called last, so that it can be drawn when it is gone. */
   readonly name?: string;
 }
@@ -81,10 +86,20 @@ export function readDrawing(value: unknown): Drawing {
   };
   const nodes = value.nodes.map((node: Record<string, unknown>): DrawnNode => {
     const id = idOf(node);
-    const { x, y, name, object, shown, described, type, settings, values } = node;
+    const { x, y, width, height, look, name, object, shown, described, type, settings, values } = node;
     if (!Number.isFinite(x) || !Number.isFinite(y)) throw invalid(`The node "${id}" has no place`);
     if (name !== undefined && typeof name !== "string") throw invalid(`The name of the node "${id}" is not a text`);
-    const placed = { id, x: x as number, y: y as number, ...(name !== undefined && { name }) };
+    if (![width, height].every((length) => length === undefined || (Number.isFinite(length) && (length as number) > 0))) throw invalid(`The size of the node "${id}" is not in numbers above 0`);
+    if (look !== undefined && typeof look !== "string") throw invalid(`The look of the node "${id}" is not a text`);
+    const placed = {
+      id,
+      x: x as number,
+      y: y as number,
+      ...(width !== undefined && { width: width as number }),
+      ...(height !== undefined && { height: height as number }),
+      ...(look !== undefined && { look }),
+      ...(name !== undefined && { name }),
+    };
     if (typeof object === "string") {
       if (shown !== undefined && !(Array.isArray(shown) && shown.every((port) => typeof port === "string"))) throw invalid(`"shown" of the node "${id}" is not a list of ports`);
       return { ...placed, object, ...(shown !== undefined && { shown: shown as string[] }), ...(described !== undefined && { described: readDescription(described, `The object of the node "${id}"`) }) };
@@ -119,10 +134,14 @@ export function problemWithLinks(flowId: string, drawing: Drawing): string | und
   return undefined;
 }
 
-/** Whether the two do the same, so that only places, names of existing objects and what is shown differ. */
-export function isSameFlow(first: Drawing, second: Drawing): boolean {
+/**
+ * Whether the two do the same, so that only places, sizes, names of existing objects and what is shown differ. `isOnlySeen` tells which settings of a type
+ * of block make no difference to what it does.
+ */
+export function isSameFlow(first: Drawing, second: Drawing, isOnlySeen: (type: string, setting: string) => boolean = () => false): boolean {
+  const settingsOf = ({ type, settings }: BlockNode) => inOrder(settings).filter(([name]) => !isOnlySeen(type, name));
   const work = ({ nodes, links }: Drawing) => {
-    const working = nodes.map((node) => (isBlock(node) ? { id: node.id, name: node.name, type: node.type, settings: inOrder(node.settings), values: inOrder(node.values ?? {}) } : { id: node.id, object: node.object }));
+    const working = nodes.map((node) => (isBlock(node) ? { id: node.id, name: node.name, type: node.type, settings: settingsOf(node), values: inOrder(node.values ?? {}) } : { id: node.id, object: node.object }));
     return JSON.stringify([byId(working), byId(links.map(({ id, from, to }) => ({ id, from: [from.node, from.port], to: [to.node, to.port] })))]);
   };
   return work(first) === work(second);

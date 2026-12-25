@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import type { LiveObject } from "@f1/sdk";
 import { problemWithPortName } from "../src/types/block-types.ts";
-import type { DrawnNode, Drawing } from "../src/types/drawing.ts";
-import { addLink, addNode, changeSetting, changeValue, copyParts, freeId, moveNodes, pasteParts, removeParts } from "../src/ui/edit-drawing.ts";
+import { isSameFlow, readDrawing, type DrawnNode, type Drawing } from "../src/types/drawing.ts";
+import { addLink, addNode, grid, changeSetting, changeValue, copyParts, freeId, moveNodes, pasteParts, removeParts, resizeNode } from "../src/ui/edit-drawing.ts";
 import { boxBetween, freePlace, overlaps, showingAll, toDrawing, zoomed } from "../src/ui/geometry.ts";
 import { headerHeight, placeOfPort, rowHeight, viewOf, type KnownObject } from "../src/ui/node-view.ts";
 import { createUndo } from "../src/ui/undo.ts";
@@ -21,7 +21,7 @@ const drawing: Drawing = { nodes: [node("n1"), node("n2", 50), lamp()], links: [
 test("a new node gets a free ID and a place on the grid", () => {
   const { drawing: changed, id } = addNode(drawing, { x: 13, y: 26, type: "flow.delay@1", settings: {} });
   expect(id).toBe("n3");
-  expect(changed.nodes.at(-1)).toEqual({ id: "n3", x: 10, y: 30, type: "flow.delay@1", settings: {} });
+  expect(changed.nodes.at(-1)).toEqual({ id: "n3", x: 20, y: 20, type: "flow.delay@1", settings: {} });
   expect(freeId({ nodes: [], links: [] }, "l")).toBe("l1");
 });
 
@@ -35,17 +35,60 @@ test("an input that follows a state follows the new one instead, but takes any n
 });
 
 test("nodes are moved together, and the links of a node are removed with it", () => {
-  expect(moveNodes(drawing, new Set(["n1", "n2"]), 14, 6).nodes.map(({ x, y }) => [x, y])).toEqual([[10, 10], [60, 10], [100, 0]]);
+  expect(moveNodes(drawing, new Set(["n1", "n2"]), 14, 6).nodes.map(({ x, y }) => [x, y])).toEqual([[20, 0], [60, 0], [100, 0]]);
   expect(removeParts(drawing, new Set(["n1"]))).toMatchObject({ nodes: [{ id: "n2" }, { id: "lamp" }], links: [] });
   expect(removeParts(drawing, new Set(["l1"])).nodes).toHaveLength(3);
 });
 
+test("a node is resized in steps of the grid, only as far as it was dragged, and gets the size that it has by itself back", () => {
+  const sizeOf = (changed: Drawing) => { const { width, height } = changed.nodes[0]!; return { width, height }; };
+  const wider = resizeNode(drawing, "n1", { width: 329 });
+  expect(sizeOf(wider)).toEqual({ width: 320, height: undefined });
+  expect(sizeOf(resizeNode(wider, "n1", { height: 171 }))).toEqual({ width: 320, height: 180 });
+  expect(resizeNode(wider, "n1", undefined).nodes[0]).toEqual(drawing.nodes[0]!);
+  expect(resizeNode(drawing, "n1", { width: 0 }).nodes[0]!.width).toBe(20);
+});
+
+test("a node has the size that it was given, but is never smaller than what is in it", () => {
+  const sizeOf = (more: object) => { const { width, height, least } = viewOf({ ...node("n1"), ...more }, drawing, undefined, false); return { width, height, least }; };
+  const own = sizeOf({});
+  expect([own.width % grid, own.height % grid]).toEqual([0, 0]);
+  expect(sizeOf({ width: 400, height: 300 })).toEqual({ width: 400, height: 300, least: own.least });
+  expect(sizeOf({ width: 20, height: 20 })).toEqual(own);
+});
+
+test("a drawing with sizes that are no numbers is refused, and the size makes no other flow", () => {
+  const sized = { nodes: [{ ...node("n1"), width: 300, height: 200, look: "generic" }], links: [] };
+  expect(readDrawing(sized)).toEqual(sized as Drawing);
+  expect(isSameFlow(sized as Drawing, { nodes: [node("n1")], links: [] })).toBe(true);
+  expect(() => readDrawing({ nodes: [{ ...node("n1"), width: "wide" }], links: [] })).toThrow("size");
+});
+
 test("what is copied is put in with new IDs and the links between it", () => {
-  const { drawing: pasted, ids } = pasteParts(drawing, copyParts(drawing, new Set(["n1", "lamp"])), 30);
+  const { drawing: pasted, ids } = pasteParts(drawing, copyParts(drawing, new Set(["n1", "lamp"])), 40);
   expect(ids).toEqual(["n3", "n4"]);
-  expect(pasted.nodes.slice(3)).toMatchObject([{ id: "n3", x: 30, y: 30 }, { id: "n4", x: 130, object: "home/lamp" }]);
+  expect(pasted.nodes.slice(3)).toMatchObject([{ id: "n3", x: 40, y: 40 }, { id: "n4", x: 140, object: "home/lamp" }]);
   expect(pasted.links[1]).toEqual(link("l2", "n3.outputs.on", "n4.inputs.on"));
   expect(copyParts(drawing, new Set(["n1"])).links).toEqual([]);
+});
+
+const layout = (more: object) => ({ hasHeading: true, marksOnly: false, removed: [], minWidth: 0, minHeight: 0, ...more });
+
+test("a look can remove the heading and the ports, but not one that has a link", () => {
+  const button = { id: "n1", x: 0, y: 0, type: "flow.button@1", settings: {} };
+  const alone = viewOf(button, { nodes: [], links: [] }, undefined, false, undefined, layout({ hasHeading: false, marksOnly: true, removed: ["calls"], minWidth: 120, minHeight: 60 }));
+  expect(alone).toMatchObject({ inputs: [], width: 120, height: 60, bodyTop: 0, bodyHeight: 60 });
+  expect(placeOfPort(alone, "outputs.pressed")).toEqual({ x: 120, y: 30 });
+  const pressed = viewOf(button, { nodes: [], links: [link("l1", "n2.outputs.sent", "n1.calls.press")] }, undefined, false, undefined, layout({ removed: ["calls"] }));
+  expect(pressed.inputs.map(({ address }) => address)).toEqual(["calls.press"]);
+});
+
+test("a body is below the ports and has the space that is left", () => {
+  const compare = { id: "n1", x: 0, y: 0, height: 400, type: "flow.compare@1", settings: {} };
+  const view = viewOf(compare, { nodes: [], links: [] }, undefined, false, undefined, layout({ minHeight: 100, removed: ["outputs.matched", "outputs.notMatched"] }));
+  expect(view.outputs).toHaveLength(3);
+  expect([view.bodyTop, view.bodyHeight]).toEqual([headerHeight + 3 * rowHeight, 400 - headerHeight - 3 * rowHeight]);
+  expect(view.least.height).toBeLessThan(400);
 });
 
 test("undo goes back a step at a time, and quick changes of the same thing are one step", () => {

@@ -19,16 +19,22 @@ export interface BlockType {
   readonly startsWith?: Settings;
   /** The default values that a new one has, by the names of its inputs. */
   readonly startsWithValues?: Settings;
+  /** The size of a new one, when that is more than it needs. */
+  readonly size?: { readonly width: number; readonly height: number };
+  /** Settings that make no difference to what the block does, so that the flow is not started again when one is changed. */
+  readonly onlySeen?: readonly string[];
   /** The fields can depend on what has been set, since what a value is compared with has the type of that value. */
   settings(given: Settings): SettingFields;
   /** Gets settings that are complete. */
   ports(settings: Settings): ObjectDefinition;
+  /** Why an output with this standard value type cannot be linked to the block, for one whose inputs are plain data but cannot use all of it. */
+  refuses?(valueType: string): string | undefined;
   /** What is wrong with the settings, besides values that do not fit their field. */
   problem?(settings: Settings): string | undefined;
 }
 
 /** The usual categories of blocks, in the order in which they are listed. Others come after them. */
-export const categoryOrder = ["Logic", "Time", "Values", "Script", "Display", "Audio", "AI"] as const;
+export const categoryOrder = ["Logic", "Time", "Values", "Controls", "Script", "Display", "Audio", "AI"] as const;
 
 const choicesOf = (names: Readonly<Record<string, string>>): Choice[] => Object.entries(names).map(([value, name]) => ({ value, name }));
 const choice = (names: Readonly<Record<string, string>>) => ({ type: "enum@1", choices: choicesOf(names) }) as const;
@@ -161,6 +167,64 @@ const schedule: BlockType = {
   ports: () => ({ outputs: { on: { ...on, description: "Whether it is between the two times" }, started: event("Started", "Carries true"), ended: event("Ended", "Carries false") } }),
 };
 
+const button: BlockType = {
+  name: "flow.button@1",
+  title: "Button",
+  category: "Controls",
+  description: "A button in the flow, which sends an event when it is pressed. It has the name of the node",
+  size: { width: 140, height: 80 },
+  settings: () => ({}),
+  ports: () => ({
+    calls: { press: { name: "Press", description: "Does the same as pressing it" } },
+    outputs: { pressed: event("Pressed", "Carries true") },
+  }),
+};
+
+const slider: BlockType = {
+  name: "flow.slider@1",
+  title: "Slider",
+  category: "Controls",
+  description: "A slider in the flow, whose value is the output",
+  settings: () => ({
+    min: { name: "Lowest value", valueType: "number@1", default: 0 },
+    max: { name: "Highest value", valueType: "number@1", default: 100 },
+    step: { name: "Step", valueType: "number@1", default: 1 },
+    unit: { name: "Unit", description: "Such as % or °C. An input with another unit cannot be linked", valueType: "string@1", default: "" },
+  }),
+  ports({ min, max, step, unit }) {
+    const valueType = { type: "number@1", min: min as number, max: max as number, step: step as number, ...(unit !== "" && { unit: unit as string }) } as const;
+    return {
+      inputs: { value: { portType: "state", valueType, name: "Value", description: "Moves the slider" } },
+      outputs: { value: { portType: "state", valueType, name: "Value", description: "Where the slider is" } },
+    };
+  },
+  problem({ min, max, step }) {
+    if ((min as number) >= (max as number)) return "Highest value: it must be above the lowest one";
+    return (step as number) > 0 ? undefined : "Step: it must be above 0";
+  },
+};
+
+const graphTimes = { "600": "10 minutes", "3600": "An hour", "21600": "6 hours", "86400": "A day", "604800": "A week" };
+
+const graph: BlockType = {
+  name: "flow.graph@1",
+  title: "Graph",
+  category: "Display",
+  description: "Shows up to four numbers or booleans over time, from what F1 has recorded of them and what happens now",
+  size: { width: 360, height: 240 },
+  onlySeen: ["seconds"],
+  settings: () => ({
+    count: { name: "Number of values", valueType: { type: "number@1", min: 1, max: 4, step: 1 }, default: 1 },
+    seconds: { name: "Time", description: "How much of it is shown, up to now", valueType: choice(graphTimes), default: "3600" },
+  }),
+  ports: ({ count }) => ({ inputs: Object.fromEntries(graphInputs(count as number).map((input, place) => [input, { portType: "state", valueType: "json@1", name: `Value ${place + 1}`, description: "A number or a boolean" }])) }),
+  refuses: (valueType) => (["number@1", "boolean@1"].includes(valueType) ? undefined : "A graph can show only numbers and booleans"),
+  problem: ({ count }) => (Number.isInteger(count) ? undefined : "Number of values: it must be a whole number"),
+};
+
+/** The inputs of a graph: `value1`, `value2` and so on. */
+export const graphInputs = (count: number): string[] => Array.from({ length: count }, (_, place) => `value${place + 1}`);
+
 /** The ports of a script, as the user makes them. Their names are shown just as they are written, since the code uses them. */
 export interface ScriptPort {
   /** What a port of a script type is recognised by when it gets another name. */
@@ -247,7 +311,7 @@ export function problemWithPortName(name: string, others: readonly string[]): st
 }
 
 /** In the order that the editor shows them. */
-export const blockTypes: readonly BlockType[] = [toggle, setValue, compare, and, or, delay, schedule, scriptBlock];
+export const blockTypes: readonly BlockType[] = [toggle, setValue, compare, and, or, delay, schedule, button, slider, graph, scriptBlock];
 
 /** Finds a type of block by its name. */
 export type FindBlockType = (name: string) => BlockType | undefined;

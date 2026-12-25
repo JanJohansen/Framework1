@@ -71,6 +71,16 @@ export const behaviours: Readonly<Record<string, (context: NodeContext) => Behav
     };
   },
 
+  "flow.button@1": ({ emit }) => ({ call: () => emit("pressed", true) }),
+
+  "flow.slider@1"({ settings, inputs, outputs, set }) {
+    if (outputs.value === undefined) set("value", inputs.value ?? settings.min);
+    return { input: (_, value) => set("value", value) };
+  },
+
+  // Whoever looks at it reads what is linked to it.
+  "flow.graph@1": () => ({}),
+
   "flow.schedule@1"({ settings, outputs, set, emit, setTimeout }) {
     // It looks at the clock each minute instead of waiting for the whole time, since the clock can be changed and the computer can sleep.
     const look = (isStart: boolean) => {

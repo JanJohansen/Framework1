@@ -36,6 +36,35 @@ export interface AvailableFill extends Fill {
   readonly component: Component;
 }
 
+/** One look that a plugin has made for something with types, such as an object in the Explorer or a node in a flow. */
+export interface Look extends AvailableFill {
+  /** Tells it from the others. */
+  readonly key: string;
+  /** What the choice between them calls it: its title, and the plugin when two have the same. */
+  readonly label: string;
+}
+
+/** What the user can choose instead of the look of a plugin. */
+export const genericLook = "generic";
+
+/**
+ * The looks that fit something with these types, with the one to show first. The types are in the order of the object, with the most specific first. Of several
+ * for the same type, that of the owner comes first, and then the plugin that was installed first, which is the order of `fills`.
+ */
+export function looksFor(types: readonly string[], owner: string, fills: readonly AvailableFill[]): Look[] {
+  const found = types.flatMap((type) => {
+    const fitting = fills.filter((fill) => fill.type === type);
+    return [...fitting.filter(({ plugin }) => plugin === owner), ...fitting.filter(({ plugin }) => plugin !== owner)];
+  });
+  const isAlone = (title: string) => found.filter((other) => other.title === title).length === 1;
+  return found.map((fill) => ({ ...fill, key: `${fill.plugin} ${fill.type} ${fill.title}`, label: isAlone(fill.title) ? fill.title : `${fill.title} (${fill.plugin})` }));
+}
+
+/** The look to show when the user has chosen this key. `undefined` is the generic one. A plugin whose look was chosen can be gone, and then it is as if nothing was chosen. */
+export function chosenLook(looks: readonly Look[], chosen: string | undefined): Look | undefined {
+  return chosen === genericLook ? undefined : (looks.find(({ key }) => key === chosen) ?? looks[0]);
+}
+
 /** Where the page puts them. The name stays the same, since each plugin has its own copy of this code. */
 const fillsPlace = "f1:fills@1";
 

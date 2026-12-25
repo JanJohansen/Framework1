@@ -1,13 +1,15 @@
 # Node UI design
 
-How a plugin decides what a node looks like in the [flow editor](flows.md#the-flow-editor), how nodes are resized, and the first block that uses it: a graph. The owner has decided the main lines, 2026-12-25, and the details here were suggested by the assistant. How far it is built is in the [plan](../../plan/README.md). Terms are defined in the [glossary](../../GLOSSARY.md).
+How a plugin decides what a node looks like in the [flow editor](flows.md#the-flow-editor), how nodes are resized, and the first block that uses it: a graph. The owner has decided the main lines and approved the design, 2026-12-25. The details were chosen by the assistant. How far it is built is in the [plan](../../plan/README.md). Terms are defined in the [glossary](../../GLOSSARY.md).
 
 **The owner decided:**
 
-- A plugin fills the slots of a template with ordinary Vue code, as it does in [the main frame](main-frame.md#four-templates) and in [the Explorer](object-ui.md). The flow editor keeps the frame, the name, the ports and the links.
+- The flow editor has a generic template, which is what a node looks like by default. A plugin owns what its nodes look like, and fills the slots of the template with ordinary Vue code, as it does in [the main frame](main-frame.md#four-templates) and in [the Explorer](object-ui.md).
+- **A plugin can also remove what it does not want,** such as the heading or the inputs. A node can be just one big button with one output that sends an event, or a slider with a heading and one output.
 - A graph is a block of its own, "Graph", which up to four numbers or booleans are linked to.
 - The history gives the earlier values, if they are recorded, and the linked sources give the next ones.
 - Every node can be resized, and follows the grid. The time that a graph shows is a setting.
+- Numbers with different units have a plot each in a graph.
 - Graphs are drawn with D3.js.
 
 ## A look for a type
@@ -38,14 +40,31 @@ export default definePluginUi({ fills: [fillTemplate(NodeTemplate, { type: lamp,
 
 | Slot | Is | Left out |
 | --- | --- | --- |
-| `icon` | The icon in the heading | Generic |
-| `title` | The name, and what the node is | Generic |
-| `input:<name>`, `output:<name>`, `call:<name>` | What is beside the mark of one port: its label and its value | Generic |
+| `node` | Everything inside the frame | Generic |
+| `heading` | The heading | Generic |
+| `icon`, `title` | The two parts of the heading | Generic |
+| `inputs`, `calls`, `outputs` | The rows of all ports of that kind | Generic |
+| `input:<name>`, `call:<name>`, `output:<name>` | What is beside the mark of one port: its label and its value | Generic |
 | `body` | Below the ports, with all the space that is left | Nothing |
 
-- **A slot that is filled with nothing removes what is there,** as in the Explorer. The heading keeps its height, and a port keeps its mark, so that a link always has somewhere to end.
-- **`body` gets its `width` and `height`** in the pixels of the drawing. They do not change when the user zooms.
-- **`min-width` and `min-height`** say how small the body can be. Without `min-height`, there is no space for one.
+- **A slot that is filled with nothing removes what is there,** as in the Explorer. So `<template #heading />` gives a node without a heading, and `<template #inputs />` one without inputs.
+- **A port that has a link is always there,** also when the look has removed it, so that the link has somewhere to end.
+- **`node` and `body` get their `width` and `height`** in the pixels of the drawing. They do not change when the user zooms.
+- **The slot of a port gets `port`,** with its name, label, description and value.
+
+| Property | Is |
+| --- | --- |
+| `min-width`, `min-height` | How small the body can be, or the whole node when `node` is filled. Without `min-height`, there is no space for a body, unless the user makes the node higher |
+| `marks-only` | The ports have no rows. Their marks are at the edges, evenly spread beside the body. It is always so when `node` is filled |
+
+A node that is only a button is therefore:
+
+```vue
+<NodeTemplate :min-width="120" :min-height="60">
+  <template #node><button type="button" @click="press">{{ node.name }}</button></template>
+  <template #calls />
+</NodeTemplate>
+```
 
 ### What the component gets
 
@@ -56,7 +75,7 @@ The property `node` is plain data that changes with the node:
 | `objectId`, `object` | The live object that the node shows. `object` is missing for a block that has not been deployed |
 | `name`, `settings` | As they are in the drawing now, also before they are deployed |
 | `sources` | For each input that has links, the outputs that they come from: the address, a name that a user can read, and the value type |
-| `isSelected`, `canEdit` | What they say |
+| `isSelected`, `canEdit` | Whether the node is selected, and whether the user can change the drawing. Somebody who cannot may still use a button in it |
 
 ### Which look is shown
 
@@ -67,7 +86,10 @@ The property `node` is plain data that changes with the node:
 
 ### Clicks and dragging
 
-The body belongs to the node, so dragging it moves the node, and the wheel zooms. Buttons, fields, sliders and what has the attribute `data-own-pointer` keep the pointer for themselves.
+- **What a plugin shows belongs to the node,** so dragging it moves the node, and the wheel zooms.
+- **A button is pressed with a click, and moves the node when it is dragged.** A node that is only a button can therefore be moved too.
+- **Fields, sliders and what has the attribute `data-own-pointer`** keep the pointer for themselves.
+- **Clicking anything in a node also selects it,** so that its settings are at the right.
 
 ## The size of a node
 
@@ -77,6 +99,18 @@ The body belongs to the node, so dragging it moves the node, and the wheel zooms
 - **What the space is used for:** the body gets all of it. A node without a body shows more of its labels and values when it is wider. When it is higher, there is only more room below the ports.
 - **A double click on the corner** gives the node the size that it has by itself.
 - **`width` and `height` are saved in the drawing,** and are missing for a node that nobody has resized. They come along when it is copied and exported. Resizing is one step to undo, and deploying it does not start the flow again.
+
+## The blocks Button and Slider
+
+They are in the category Controls, and are the two examples of the owner. Both work as soon as the flow is deployed, for everybody who can see the flow.
+
+| Block | Looks like | Output | Hidden |
+| --- | --- | --- | --- |
+| Button | One big button with the name of the node | `pressed`, an event that carries `true` | The call `press`, which does the same |
+| Slider | A heading, and a slider that is as wide as the node | `value`, a number | The input `value`, which moves the slider |
+
+- **The settings of a slider** are the lowest and the highest value, the step and the unit. It begins at the lowest value, and keeps its value when F1 is started again.
+- **What is hidden is there all the same.** With the generic look, it can be linked, and it then stays visible.
 
 ## The block Graph
 
@@ -107,7 +141,7 @@ It is in the category Display, and is 360 × 240 pixels when it is new.
 - **A boolean is a band** at the bottom, filled while it is true.
 - **Numbers with the same unit share a plot. Those with another unit have a plot of their own,** below the first, with the same axis of time. Two scales in one plot would show crossings that mean nothing.
 - **Where nothing is known, there is a gap,** as in the Explorer.
-- **Pointing at the graph** shows a line, and what every value was at that moment.
+- **Pointing at the graph** shows a line, and the rows then have what every value was at that moment. An average has the sign ø.
 - **When the node is small,** it leaves out the axes before the lines.
 
 ### Where the values come from
@@ -128,10 +162,9 @@ It is in the category Display, and is 360 × 240 pixels when it is new.
 
 ## The demo plugin
 
-The made-up heat pump gets a node with a body of its own, so that it is seen to work for a plugin that knows nothing about the flow editor but its SDK.
+The made-up heat pump has a node with a body of its own: how warm it is, and buttons for the wanted temperature. It is made by a plugin that knows nothing about the flow editor but its SDK.
 
 ## Not in this part
 
-- **Replacing the whole node,** or removing its heading. The [architecture](../architecture.md#when-one-plugin-builds-on-another) describes a slot `node` for it. It can be added without changing the others.
 - **Blocks from other plugins.** They can change how nodes look, and only the flow plugin and scripts can make new ones.
 - **Several values with zoom and events beside them,** which is the history browser.

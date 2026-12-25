@@ -79,8 +79,8 @@ export interface Page {
   insert(text: string): Promise<void>;
   /** Refuses to load what has an address that fits, with `*` for anything. */
   block(address: string): Promise<void>;
-  /** Presses a key for what has the focus, alone or while Ctrl is held down. */
-  press(key: Key, holds?: "Control"): Promise<void>;
+  /** Presses a key for what has the focus, alone or while another is held down. */
+  press(key: Key, holds?: "Control" | "Alt"): Promise<void>;
   /** In pixels. */
   resize(width: number, height: number): Promise<void>;
   /** Pretends that the user has chosen these colours for the whole device. */
@@ -357,7 +357,7 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
     },
     async press(key, holds) {
       const { code, ...text } = keys[key];
-      const pressed = { key: key === "Space" ? " " : key, code: key, windowsVirtualKeyCode: code, modifiers: holds === "Control" ? 2 : 0 };
+      const pressed = { key: key === "Space" ? " " : key, code: key, windowsVirtualKeyCode: code, modifiers: { Control: 2, Alt: 1, none: 0 }[holds ?? "none"] };
       await send("Input.dispatchKeyEvent", { ...pressed, ...text, type: "keyDown" });
       await send("Input.dispatchKeyEvent", { ...pressed, type: "keyUp" });
     },

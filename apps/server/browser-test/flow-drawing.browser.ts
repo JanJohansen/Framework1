@@ -47,7 +47,7 @@ test("an object can also be dragged to where it shall be", async () => {
   })()`);
   await page.waitFor(node("Delay"));
   const { x, y } = await page.evaluate(`(() => { const [node, canvas] = [${JSON.stringify(node("Delay"))}, ".canvas"].map((each) => document.querySelector(each).getBoundingClientRect()); return { x: node.x + node.width / 2 - canvas.x, y: node.y + node.height / 2 - canvas.y }; })()`);
-  expect([Math.abs(x - 200) < 10, Math.abs(y - 600) < 10]).toEqual([true, true]);
+  expect([Math.abs(x - 200) <= 10, Math.abs(y - 600) <= 10]).toEqual([true, true]);
   await page.press("Delete");
   await page.waitUntilGone(node("Delay"));
 });

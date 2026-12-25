@@ -82,7 +82,7 @@ This shows one output differently, adds a graph below the outputs, and removes t
 
 ## How it is connected
 
-- **The page only connects names,** as it does for [the frame](main-frame.md#four-templates). `fills` in the UI of a plugin says: for this template and this type, use this component. `useFills(ObjectTemplate)` gives the Explorer all of them, and the flow editor will do the same for nodes.
+- **The page only connects names,** as it does for [the frame](main-frame.md#four-templates). `fills` in the UI of a plugin says: for this template and this type, use this component. `useFills(ObjectTemplate)` gives the Explorer all of them, and the flow editor does the same [for nodes](node-ui.md). `looksFor` in the SDK decides the order for both.
 - **Styles stay where they belong.** Those of the plugin count only in what it fills, and those of the Explorer only in the rest, although the two are inside each other. The SDK marks the borders each time a plugin provides a template, so neither has to think of it.
 - **The UI of a plugin is compiled again when a plugin SDK that it uses has changed,** or any other package that it depends on, directly or through another, and that is developed next to it.
 

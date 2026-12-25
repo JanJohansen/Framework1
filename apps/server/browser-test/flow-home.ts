@@ -1,6 +1,6 @@
 import type { Client } from "@f1/sdk";
 import type { Page } from "./browser.ts";
-import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
+import { startTestHome, waitForEntries, type TestHome, type TestHomeOptions } from "./home.ts";
 
 /** What the tests of the flow editor share: a home with a wall button and a desk lamp, and the page with the flows open. */
 export interface FlowHome {
@@ -55,8 +55,8 @@ export async function pasteCode(page: Page, code: string): Promise<void> {
 
 export const port = (title: string, address: string) => `${node(title)} [data-port="${address}"]`;
 
-export async function startFlowHome(): Promise<FlowHome> {
-  const home = await startTestHome();
+export async function startFlowHome(options?: TestHomeOptions): Promise<FlowHome> {
+  const home = await startTestHome(options);
   const asked: unknown[] = [];
   const wall = await home.connectAdministrator("wall");
   const on = { portType: "state", valueType: "boolean@1" };

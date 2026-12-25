@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** What is selected, described and changed in the panel on the right. While nothing is, it is the flow itself. */
 import { computed, ref, watch } from "vue";
-import { useOpenView } from "@f1/sdk/vue";
+import { ChoiceControl, genericLook, useOpenView } from "@f1/sdk/vue";
 import { isBlock, objectIdOf } from "../types/drawing.ts";
 import { isChangedFrom, readVersionName } from "../types/script-types.ts";
 import { detailOf, roomsOf } from "./candidates.ts";
@@ -23,6 +23,11 @@ const link = computed(() => editor.selectedLink.value);
 const view = computed(() => node.value && editor.views.value.get(node.value.id));
 const problem = computed(() => (node.value ? editor.problemOf(node.value) : link.value ? editor.linkState(link.value).problem : undefined));
 const isInExplorer = computed(() => node.value !== undefined && (isBlock(node.value) ? editor.madeObject(node.value.id) : editor.known.get(node.value.object)?.object) !== undefined);
+
+/** What the node can look like, when a plugin has made something for it. */
+const looks = computed(() => (node.value ? editor.looksOf(node.value) : []));
+const lookChoices = computed(() => [...looks.value.map(({ key, label }) => ({ value: key, name: label })), { value: genericLook, name: "Generic" }]);
+const chosenKey = computed(() => (node.value?.look === genericLook ? genericLook : (looks.value.find(({ key }) => key === node.value?.look) ?? looks.value[0])?.key));
 
 const isReplacing = ref(false);
 watch(() => node.value?.id, () => (isReplacing.value = false));
@@ -66,6 +71,11 @@ function rename(event: Event) {
       <template v-if="node">
         <BlockDetails v-if="isBlock(node)" :key="node.id" :node="node" :editor="editor" />
         <ObjectNodeDetails v-else :key="`object ${node.id}`" :node="node" :editor="editor" />
+        <div v-if="looks.length > 0" class="look">
+          <label for="node-look">Look</label>
+          <ChoiceControl id="node-look" label="Look" :choices="lookChoices" :model-value="chosenKey" :disabled="!editor.canEdit.value" @update:model-value="(key) => editor.chooseLook(node!.id, key)" />
+          <small v-if="editor.lookProblemOf(node)" class="problem" role="alert">{{ editor.lookProblemOf(node) }}</small>
+        </div>
       </template>
       <LinkDetails v-else-if="link" :link="link" :editor="editor" />
       <div class="choices">
@@ -101,6 +111,12 @@ h2 {
 .title {
   display: grid;
   gap: 0.3rem;
+}
+
+.look {
+  display: grid;
+  font-size: 0.85rem;
+  gap: 0.2rem;
 }
 
 .type {

@@ -80,7 +80,8 @@ function changed(event: Event) {
   align-items: center;
   display: grid;
   gap: 0.7rem;
-  grid-template-columns: minmax(3rem, 11rem) minmax(3.6rem, auto);
+  /* What is around it can let it be wider. */
+  grid-template-columns: minmax(3rem, var(--f1-slider-width, 11rem)) minmax(3.6rem, auto);
   min-width: 0;
 }
 

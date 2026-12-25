@@ -66,3 +66,19 @@ test("the doorbell rings, and its visitors are listed", async () => {
   await page.waitUntil("the new visitor is in the list", `document.querySelectorAll('[aria-label^="Visitors"] tbody tr').length === 5`);
   expect(await isThere("[aria-label=Calls]")).toBe(false);
 });
+
+test("in a flow, the heat pump has a node of its own, and the wanted temperature is changed in it", async () => {
+  await page.resize(1440, 860);
+  await page.click("nav a", "Flows");
+  await page.click(".tree .new button", "+ Flow");
+  await page.type('[aria-label="Name of the new flow"]', "Warmth");
+  await page.click(".tree form button", "Create");
+  await page.click("[role=tab]", "Objects");
+  await page.type(".left-panel input[type=search]", "heat pump");
+  await page.click(".left-panel .entry", "Made-up heat pump");
+  await page.waitFor(".node .climate", "°C inside");
+  await page.waitFor(".node .climate", "21°");
+  await page.click(".node [aria-label=Warmer]");
+  await page.waitFor(".node .climate", "22°");
+  await page.waitFor(".details .port .value", "22 °C");
+});

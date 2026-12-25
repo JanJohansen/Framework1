@@ -3,6 +3,7 @@ import { isBlock, type DrawnNode, type Drawing } from "../types/drawing.ts";
 import { completeSettings, blockTypeOf, problemWithSettings, type FindBlockType } from "../types/block-types.ts";
 import { isChangedFrom, missingTypeText, readVersionName } from "../types/script-types.ts";
 import { defaultValuesOf, problemWithValues } from "../types/default-values.ts";
+import { grid } from "./edit-drawing.ts";
 import type { Box, Place } from "./geometry.ts";
 
 export type PortType = "state" | "event" | "call" | "stream";
@@ -31,11 +32,33 @@ export interface NodeView extends Box {
   /** Calls come after the inputs, on the same side. */
   readonly inputs: readonly PortView[];
   readonly outputs: readonly PortView[];
+  /** The ports have no rows, and their marks are spread along the edges from `portsTop` down. */
+  readonly marksOnly: boolean;
+  /** Where the ports begin, from the top of the node. */
+  readonly portsTop: number;
+  /** Where the body is, from the top of the node. */
+  readonly bodyTop: number;
+  readonly bodyHeight: number;
+  /** The smallest size that has room for what is in it. */
+  readonly least: Pick<Box, "width" | "height">;
   /** How many ports the object has that are not drawn. */
   readonly hidden: number;
   /** What keeps it from running, in words. */
   readonly problem?: string;
 }
+
+/** What the look of a plugin does to the frame of a node. It is found out when the look is drawn, since it is in its slots. */
+export interface NodeLayout {
+  readonly hasHeading: boolean;
+  readonly marksOnly: boolean;
+  /** What has been removed: the addresses of ports, or `inputs`, `calls` and `outputs` for all of them. */
+  readonly removed: readonly string[];
+  /** Of the body, or of the whole node if the look has replaced it. */
+  readonly minWidth: number;
+  readonly minHeight: number;
+}
+
+export const genericLayout: NodeLayout = { hasHeading: true, marksOnly: false, removed: [], minWidth: 0, minHeight: 0 };
 
 /** What is known about an object that exists without the flow. */
 export interface KnownObject {
@@ -52,8 +75,12 @@ export const rowHeight = 26;
 const bottomSpace = 8;
 const moreHeight = 28;
 /** With ports on both sides, each side has half of it. */
-const width = 250;
-const narrowWidth = 190;
+const width = 260;
+const narrowWidth = 200;
+/** When the ports are only marks. */
+const leastWidth = 60;
+/** Above the ports of a node without a heading. */
+const topSpace = 8;
 /** How many of its ports a device without shared types shows on each side, and the most that any device shows by itself. */
 const fewPorts = 3;
 const mostPorts = 6;
@@ -89,8 +116,10 @@ export function linkedPorts({ links }: Drawing, id: string): Set<string> {
 }
 
 /** What a node looks like. `known` is about its object, for a node that the flow does not make, and `isOpen` says that the user wants to see all ports. */
-export function viewOf(node: DrawnNode, drawing: Drawing, known: KnownObject | undefined, isOpen: boolean, find: FindBlockType = blockTypeOf): NodeView {
+export function viewOf(node: DrawnNode, drawing: Drawing, known: KnownObject | undefined, isOpen: boolean, find: FindBlockType = blockTypeOf, layout: NodeLayout = genericLayout): NodeView {
   const linked = linkedPorts(drawing, node.id);
+  /** What the look has removed is there while it has a link. */
+  const kept = (ports: readonly PortView[]) => ports.filter(({ address }) => linked.has(address) || !(layout.removed.includes(address) || layout.removed.includes(address.slice(0, address.indexOf(".")))));
   if (isBlock(node)) {
     const type = find(node.type);
     const described = type?.ports(completeSettings(type, node.settings)) ?? {};
@@ -102,7 +131,7 @@ export function viewOf(node: DrawnNode, drawing: Drawing, known: KnownObject | u
     const problem = type ? (problemWithSettings(type, node.settings) ?? problemWithValues(node.values ?? {}, described)) : missingTypeText(node.type);
     const version = readVersionName(node.type);
     const what = [node.name && type?.title, version && `version ${version.number}${isChangedFrom(node, find) ? ", changed" : ""}`].filter(Boolean).join(", ");
-    return sized(node, node.name ?? type?.title ?? version?.slug ?? node.type, what.charAt(0).toUpperCase() + what.slice(1), withMissing(ports, linked), 0, problem);
+    return sized(node, node.name ?? type?.title ?? version?.slug ?? node.type, what.charAt(0).toUpperCase() + what.slice(1), kept(withMissing(ports, linked)), 0, problem, layout);
   }
   const isGone = known?.isLoaded === true && !known.object;
   const all = portsOf(known?.described ?? (isGone ? node.described?.definition : undefined) ?? {});
@@ -110,7 +139,7 @@ export function viewOf(node: DrawnNode, drawing: Drawing, known: KnownObject | u
   const shown = withMissing(all.filter(({ address }) => isOpen || linked.has(address) || node.shown?.includes(address) || isMain.has(address)), linked);
   const room = known?.object?.userTags?.room ?? known?.object?.tags?.room ?? (isGone ? node.described?.room : undefined);
   const problem = isGone ? "It does not exist right now. “Replace” moves its links to another one" : undefined;
-  return sized(node, node.name ?? known?.object?.name ?? node.object, room?.join(", ") ?? "", shown, all.filter((port) => !shown.includes(port)).length, problem);
+  return sized(node, node.name ?? known?.object?.name ?? node.object, room?.join(", ") ?? "", kept(shown), all.filter((port) => !shown.includes(port)).length, problem, layout);
 }
 
 /** Those that a user most likely needs. A device that says nothing about it shows the first ones of each side, since it lists what matters most first. */
@@ -135,19 +164,49 @@ function withMissing(ports: readonly PortView[], linked: ReadonlySet<string>): P
   ];
 }
 
-function sized({ id, x, y }: DrawnNode, title: string, subtitle: string, ports: readonly PortView[], hidden: number, problem: string | undefined): NodeView {
+/** The next line of the grid, so that the edges of a node that nobody has resized are at the dots too. */
+const upToGrid = (length: number) => Math.ceil(length / grid) * grid;
+
+function sized(node: DrawnNode, title: string, subtitle: string, ports: readonly PortView[], hidden: number, problem: string | undefined, layout: NodeLayout): NodeView {
+  const { marksOnly, minWidth, minHeight } = layout;
   const inputs = ports.filter(({ side }) => side === "input");
   const outputs = ports.filter(({ side }) => side === "output");
-  const height = headerHeight + Math.max(inputs.length, outputs.length) * rowHeight + bottomSpace + (hidden > 0 ? moreHeight : 0);
-  return { id, x, y, width: inputs.length > 0 && outputs.length > 0 ? width : narrowWidth, height, title, subtitle, inputs, outputs, hidden, ...(problem !== undefined && { problem }) };
+  const rows = Math.max(inputs.length, outputs.length) * rowHeight;
+  const portsTop = layout.hasHeading ? headerHeight : marksOnly ? 0 : topSpace;
+  const bodyTop = marksOnly ? portsTop : portsTop + rows;
+  // A look without rows has no place for the button that shows the others.
+  const below = (marksOnly || minHeight > 0 ? 0 : bottomSpace) + (hidden > 0 && !marksOnly ? moreHeight : 0);
+  const ownWidth = marksOnly ? leastWidth : inputs.length > 0 && outputs.length > 0 ? width : narrowWidth;
+  const least = { width: upToGrid(Math.max(ownWidth, minWidth)), height: upToGrid(marksOnly ? portsTop + Math.max(rows, minHeight) : bodyTop + minHeight + below) };
+  const size = { width: Math.max(least.width, node.width ?? 0), height: Math.max(least.height, node.height ?? 0) };
+  return {
+    id: node.id,
+    x: node.x,
+    y: node.y,
+    ...size,
+    least,
+    title,
+    subtitle,
+    inputs,
+    outputs,
+    marksOnly,
+    portsTop,
+    bodyTop,
+    bodyHeight: size.height - bodyTop - below,
+    hidden: marksOnly ? 0 : hidden,
+    ...(problem !== undefined && { problem }),
+  };
 }
 
 /** Where the middle of a port is in the drawing. */
 export function placeOfPort(view: NodeView, address: string): Place | undefined {
-  const input = view.inputs.findIndex((port) => port.address === address);
-  const row = input >= 0 ? input : view.outputs.findIndex((port) => port.address === address);
+  const isAt = (port: PortView) => port.address === address;
+  const isInput = view.inputs.some(isAt);
+  const ports = isInput ? view.inputs : view.outputs;
+  const row = ports.findIndex(isAt);
   if (row < 0) return undefined;
-  return { x: input >= 0 ? view.x : view.x + view.width, y: view.y + headerHeight + (row + 0.5) * rowHeight };
+  const distance = view.marksOnly ? (view.height - view.portsTop) / ports.length : rowHeight;
+  return { x: isInput ? view.x : view.x + view.width, y: view.y + view.portsTop + (row + 0.5) * distance };
 }
 
 export const portOf = (view: NodeView | undefined, address: string): PortView | undefined => [...(view?.inputs ?? []), ...(view?.outputs ?? [])].find((port) => port.address === address);

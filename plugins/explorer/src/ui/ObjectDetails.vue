@@ -8,13 +8,13 @@
 import { computed, ref } from "vue";
 import { ObjectTemplate } from "@f1/explorer-sdk";
 import { labelOf } from "@f1/sdk";
-import { useFills } from "@f1/sdk/vue";
+import { looksFor, useFills } from "@f1/sdk/vue";
 import { provideBuildingBlocks } from "./building-blocks/index.ts";
 import type { HistoryPlace } from "./history.ts";
 import HistoryWindow from "./HistoryWindow.vue";
 import type { LinkGroup } from "./links.ts";
 import LookChoice from "./LookChoice.vue";
-import { chooseLook, chosenUi, uisFor } from "./object-uis.ts";
+import { chooseLook, lookFor } from "./chosen-looks.ts";
 import type { ObjectRow } from "./objects.ts";
 import ObjectLayout from "./ObjectLayout.vue";
 import { provideShownObject } from "./use-shown-object.ts";
@@ -36,8 +36,8 @@ const shown = provideShownObject(id, () => rows, {
 provideBuildingBlocks();
 const fills = useFills(ObjectTemplate);
 const types = computed(() => shown.object?.type ?? []);
-const uis = computed(() => uisFor(types.value, id.slice(0, id.indexOf("/")), fills.value));
-const chosen = computed(() => chosenUi(types.value, uis.value));
+const uis = computed(() => looksFor(types.value, id.slice(0, id.indexOf("/")), fills.value));
+const chosen = computed(() => lookFor(types.value, uis.value));
 /** Why a look could not be shown, by its key. Choosing it again is another attempt. */
 const problems = ref<Record<string, string>>({});
 const problem = computed(() => chosen.value && problems.value[chosen.value.key]);

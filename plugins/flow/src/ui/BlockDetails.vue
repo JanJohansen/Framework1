@@ -10,6 +10,7 @@ import { isScript } from "../types/script-types.ts";
 import DefaultValues from "./DefaultValues.vue";
 import DeployButton from "./DeployButton.vue";
 import DeployStatus from "./DeployStatus.vue";
+import GraphSources from "./GraphSources.vue";
 import FlowWindow from "./FlowWindow.vue";
 import NodePorts from "./NodePorts.vue";
 import ScriptCode from "./ScriptCode.vue";
@@ -24,6 +25,7 @@ const type = computed(() => editor.types.find(node.type));
 const complete = computed(() => (type.value ? completeSettings(type.value, node.settings) : {}));
 const fields = computed(() => Object.entries(type.value?.settings(complete.value) ?? {}).filter(([name]) => !hasCode.value || name !== "code"));
 const hasCode = computed(() => isScript(node.type));
+const isGraph = computed(() => node.type === "flow.graph@1");
 /** An output and an event of a script cannot have the same name, since the code finds both under `outputs`. */
 function takenFor(list: string): string[] {
   const other = { outputs: "events", events: "outputs" }[list];
@@ -91,8 +93,9 @@ async function closeLarge() {
       <div class="box"><ScriptCode :id="`setting-${node.id}-code`" ref="code" label="Code" :settings="complete" :disabled="!editor.canEdit.value" :may-edit="editor.mayEdit.value" :when-checked="(mistakes) => editor.setMistakes(node.id, mistakes)" @change="(changed) => editor.set(node.id, 'code', changed)" /></div>
     </div>
   </Teleport>
-  <DefaultValues v-if="!hasCode" :node="node" :ports="ports" :editor="editor" />
-  <NodePorts v-if="!hasCode" :node="node" :ports="ports" :editor="editor" is-described />
+  <GraphSources v-if="isGraph" :node="node" :editor="editor" />
+  <DefaultValues v-if="!hasCode && !isGraph" :node="node" :ports="ports" :editor="editor" />
+  <NodePorts v-if="!hasCode && !isGraph" :node="node" :ports="ports" :editor="editor" is-described />
   <Teleport :to="left" :disabled="!left"><ScriptGuide v-if="hasCode && type" :settings="complete" :disabled="!editor.canEdit.value" @insert="(example) => code!.insert(example)" /></Teleport>
   <Teleport :to="log" :disabled="!log">
     <ScriptLog v-if="hasCode && editor.madeObject(node.id)" :key="node.id" :address="`${editor.flowId}/${node.id}:outputs.log`" />

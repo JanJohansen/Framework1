@@ -6,9 +6,10 @@ import { completeSettings, blockTypeOf, type BlockType, type FindBlockType, type
 
 /** What a user does to a drawing. Each function returns a new drawing and leaves the old one as it is, which is what makes undo simple. */
 
-/** Places are rounded to this many pixels, so that nodes are easy to line up. */
-export const grid = 10;
-const onGrid = (place: number) => Math.round(place / grid) * grid;
+/** Places and sizes are rounded to this many pixels, so that nodes are easy to line up. The dots in the drawing are as far apart. */
+export const grid = 20;
+// Adding 0 makes 0 of -0, which JSON does not have.
+const onGrid = (place: number) => Math.round(place / grid) * grid + 0;
 
 /** The first free ID, such as `n4`. Nodes and links share them, since both become objects. */
 export function freeId({ nodes, links }: Drawing, letter: "n" | "l"): string {
@@ -101,6 +102,16 @@ function renameInCode(code: string, newNames: ReadonlyMap<string, string>): stri
 /** Moves the nodes by the same distance, from where they were when the user began. */
 export function moveNodes(drawing: Drawing, ids: ReadonlySet<string>, x: number, y: number): Drawing {
   return { ...drawing, nodes: drawing.nodes.map((node) => (ids.has(node.id) ? { ...node, x: onGrid(node.x + x), y: onGrid(node.y + y) } : node)) };
+}
+
+/** Gives a node another width, height or both, and leaves out what was not dragged. Without a size, it gets the one that it has by itself. */
+export function resizeNode(drawing: Drawing, id: string, size: { readonly width?: number; readonly height?: number } | undefined): Drawing {
+  return changeNode(drawing, id, (node) => {
+    const { width: _, height: __, ...rest } = node;
+    if (!size) return rest as DrawnNode;
+    const lengths = Object.entries(size).filter(([, length]) => length !== undefined);
+    return { ...node, ...Object.fromEntries(lengths.map(([name, length]) => [name, Math.max(grid, onGrid(length))])) };
+  });
 }
 
 const isSameEnd = (first: DrawnEnd, second: DrawnEnd) => first.node === second.node && first.port === second.port;

@@ -153,6 +153,39 @@ test("a schedule is on as soon as it is deployed", async () => {
   await flows.untilIs(`${flow}/n2:outputs.on.value`, false);
 });
 
+test("a button sends an event that turns something on each time it is pressed", async () => {
+  const flow = await flows.runFlow([block("n1", "button"), block("n2", "toggle"), theLamp], linked("n1.pressed > n2.toggle()", "n1.pressed > lamp.on"));
+  await flows.browser.call(`${flow}/n1:calls.press`);
+  await flows.untilIs(`${flow}/n2:outputs.on.value`, true);
+  await flows.browser.call(`${flow}/n1:calls.press`);
+  await flows.untilIs(`${flow}/n2:outputs.on.value`, false);
+  await flows.settled();
+  expect(flows.asked).toEqual([{ on: true }, { on: true }]);
+});
+
+test("a slider begins at its lowest value, sends what it is moved to, and keeps it when the flow starts again", async () => {
+  const nodes = [block("n1", "slider", { min: 10, max: 50 }), theLamp];
+  const flow = await flows.runFlow(nodes, linked("n1.value > lamp.level"));
+  await flows.untilIs(`${flow}/n1:outputs.value.value`, 10);
+  await flows.browser.patch(`${flow}/n1`, { inputs: { value: { value: 35 } } });
+  await flows.untilIs(`${flow}/n1:outputs.value.value`, 35);
+  await flows.browser.call(`${flow}:calls.restart`);
+  await flows.settled();
+  expect(await flows.read(`${flow}/n1:outputs.value.value`)).toBe(35);
+  expect(problemWithSettings(blockTypeOf("flow.slider@1")!, { min: 5, max: 5 })).toStartWith("Highest value");
+});
+
+test("the time that a graph shows can be changed without starting the flow again", async () => {
+  const [counter, graph] = [block("n1", "script", { outputs: [{ name: "starts", valueType: "number@1" }], code: "function setup() { outputs.starts.value = Date.now() }" }), block("n2", "graph")];
+  const flow = await flows.runFlow([counter, graph]);
+  const startedAt = await flows.read(`${flow}/n1:outputs.starts.value`);
+  await flows.redraw(flow, [counter, { ...graph, settings: { seconds: "86400" } }]);
+  expect(await flows.read(`${flow}/n1:outputs.starts.value`)).toBe(startedAt);
+  expect(JSON.stringify(await flows.read(`${flow}:outputs.deployed.value`))).toContain("86400");
+  await flows.redraw(flow, [counter, { ...graph, settings: { count: 2 } }]);
+  expect(await flows.read(`${flow}/n1:outputs.starts.value`)).not.toBe(startedAt);
+});
+
 test("every node can be made without any settings, and one that does not fit any more gets the first value", () => {
   for (const type of blockTypes) expect(problemWithSettings(type, {})).toBeUndefined();
   const compare = blockTypeOf("flow.compare@1")!;

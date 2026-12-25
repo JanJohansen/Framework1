@@ -20,6 +20,7 @@ export {
   type ValueTypeReference,
 } from "./define.ts";
 export type { HistoryRequest } from "./history.ts";
+export { decimalsOf, durationText, linesOf, numbersOf, numberText, spansOf, statisticsOf, tickText, timesOf, unknownIn, valuesOf, type Period, type Span, type Statistics, type ValueTime } from "./history-spans.ts";
 export type { WhileNeeded } from "./owned-objects.ts";
 export type { PluginObject } from "./own-plugin.ts";
 export type { Match, ObjectQuery, QuerySubscription } from "./queries.ts";

@@ -10,7 +10,7 @@ In the suggested order. Everything that is put off until later is added here at 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | A graph in a node (7.2), as the first example of a node whose look a plugin decides. After it comes the property editor of the Explorer in the flow editor (7.3) | The owner to confirm the [design](../docs/design/node-ui.md), with three [questions](questions.md#custom-node-ui) |
+| 1 | The property editor of the Explorer in the flow editor (7.3) | The answers to its [questions](questions.md#the-property-editor-in-the-flow-editor) |
 | 2 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | Other people than the owner use F1. Until then the owner accepts the risk, 2026-12-25 |
 | 3 | History from Home Assistant, which has recorded for longer than F1. It could fill the time before F1 recorded, and the gaps when F1 was not running. The owner would like it. Its states are kept for some days, and its averages for each hour for much longer | A design, after step 6 |
 | 4 | A history browser: a page of its own that shows history in much more detail, such as several values in one graph, events beside them, and zoom | A design, after step 6 |
@@ -24,7 +24,6 @@ Small things that can be done at any time:
 - What the two values of a boolean mean, such as "true (open)" for a door
 - The ports of a script can be on or off, a number, a text or anything. A choice, such as the mode of a heat pump, would let its output go to such an input
 - The log of a script from before it was selected
-- A plugin that replaces a whole node in a flow, or removes its heading. The [architecture](../docs/architecture.md#when-one-plugin-builds-on-another) describes it, and the first version of the template keeps both
 - Compressing the files of the page on their way to the browser. The code editor is 12 MB, and would be 2.8 MB. It matters only on a slow network, since the browser keeps them
 - A way for a type to say that a text cannot be empty, such as an address in the configuration. The Explorer then refuses it
 - Recording policies that users add themselves, such as one that keeps everything for ever. Until then, the ages of the three can be changed. It needs a call that makes the object, and a place in the Explorer
@@ -54,7 +53,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | | [6.4 Script types](6.4-script-types/spec.md): a script that is made once and used in many flows, in versions, and default values for inputs | Done |
 | | [6.5 Export and import](6.5-export-and-import/spec.md): flows and script types as files, and replacing a device with all its links | Done |
 | **7. Custom node UI** | [7.1 The code editor](7.1-code-editor/spec.md): suggestions and mistakes in scripts, and a large window | Done |
-| | 7.2 A graph in a node, as the first example of a node whose look a plugin decides | Not started |
+| | [7.2 The look of nodes](7.2-the-look-of-nodes/spec.md): a plugin decides what its nodes look like, all nodes can be resized, and there is a graph, a button and a slider | Done |
 | | 7.3 The property editor of the Explorer in the flow editor | Not started |
 
 ## Open questions

@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /**
- * Where the flow is drawn. The background is dragged to move the view, and the wheel or two fingers zoom. Nodes are dragged to move them, and with
- * Shift the background selects what it is dragged over. A link is drawn from a port to another one, by dragging or with a click on each.
+ * Where the flow is drawn. The background is dragged to move the view, and the wheel or two fingers zoom. Nodes are dragged to move them, by their edges to
+ * change their size, and with Shift the background selects what it is dragged over. A link is drawn from a port to another one, by dragging or with a click on each.
  */
 import { computed, onMounted, onScopeDispose, ref, useTemplateRef, watch } from "vue";
 import type { DrawnEnd } from "../types/drawing.ts";
 import FlowLink from "./FlowLink.vue";
 import FlowNode from "./FlowNode.vue";
-import { boxBetween, curveBetween, overlaps, toDrawing, zoomed, zoomStep, type Camera, type Place } from "./geometry.ts";
-import type { NewNode } from "./edit-drawing.ts";
+import { boxBetween, curveBetween, overlaps, toDrawing, zoomed, zoomStep, type Box, type Camera, type Place } from "./geometry.ts";
+import { grid, type NewNode } from "./edit-drawing.ts";
 import { placeOfPort, type PortView } from "./node-view.ts";
 import { keyOf, type Editor } from "./use-editor.ts";
 
@@ -18,8 +18,9 @@ const canvas = useTemplateRef("canvas");
 
 /** What the pointer does until it is let go. Places without a word about it are in the window. */
 type Action =
-  | { do: "pan"; start: Place; camera: Camera; hasMoved: boolean; clears: boolean }
-  | { do: "move"; start: Place }
+  | { do: "pan"; start: Place; camera: Camera; hasMoved: boolean; clears: boolean; /** What was pressed can also be clicked, so the pointer is not taken before it moves. */ isOnButton: boolean }
+  | { do: "move"; start: Place; hasMoved: boolean }
+  | { do: "resize"; start: Place; hasMoved: boolean; node: string; edge: string; size: Pick<Box, "width" | "height"> }
   | { do: "select"; start: Place; end: Place; before: ReadonlySet<string> }
   | { do: "link"; start: Place; hasMoved: boolean };
 const action = ref<Action>();
@@ -27,6 +28,8 @@ const action = ref<Action>();
 const pointers = new Map<number, Place>();
 /** In pixels. Less than this is a click with an unsteady hand. */
 const steady = 4;
+/** What keeps the pointer for itself in the look of a node, since it is used by dragging or by writing in it. */
+const ownPointer = "input, textarea, select, [data-own-pointer]";
 /** In pixels. How near a port the pointer has to be, for the port to be meant. */
 const near = 24;
 
@@ -79,18 +82,31 @@ function begin(event: PointerEvent) {
   // A click near a port that lights up means that port.
   if (linking.value?.target) editor.link(linking.value.end, linking.value.target);
   linking.value = undefined;
-  if ((event.target as Element).closest("button")) return;
+  const edge = closest(event, "resize");
+  const pressed = event.target as Element;
+  /** Something that a look shows, which can be a button of its own. Those of the frame, such as "10 more", only do what they say. */
+  const isOnButton = pressed.closest("button") !== null;
+  if (isOnButton && !pressed.closest("[data-look]")) return;
+  if (edge && event.button === 0) {
+    const id = closest(event, "node")!.dataset.node!;
+    const { width, height } = views.value.get(id)!;
+    editor.select([id]);
+    action.value = { do: "resize", start: place, hasMoved: false, node: id, edge: edge.dataset.resize!, size: { width, height } };
+    return;
+  }
   const part = closest(event, "node")?.dataset.node ?? closest(event, "link")?.dataset.link;
   if (part !== undefined && event.button === 0) {
     const adds = event.shiftKey || event.ctrlKey || event.metaKey;
     if (adds) editor.select(selection.value.has(part) ? [...selection.value].filter((id) => id !== part) : [...selection.value, part]);
     else if (!selection.value.has(part)) editor.select([part]);
+    if (pressed.closest(ownPointer)) return;
     // Someone who can only look moves the view instead, wherever the finger is.
-    if (editor.canEdit.value) action.value = { do: "move", start: place };
-    else action.value = { do: "pan", start: place, camera: camera.value, hasMoved: false, clears: false };
+    if (editor.canEdit.value) action.value = { do: "move", start: place, hasMoved: false };
+    else action.value = { do: "pan", start: place, camera: camera.value, hasMoved: false, clears: false, isOnButton };
   } else if (event.shiftKey && event.button === 0) action.value = { do: "select", start: place, end: place, before: selection.value };
-  else action.value = { do: "pan", start: place, camera: camera.value, hasMoved: false, clears: true };
-  canvas.value!.setPointerCapture(event.pointerId);
+  else action.value = { do: "pan", start: place, camera: camera.value, hasMoved: false, clears: true, isOnButton };
+  // The click would otherwise be one on the drawing, and not on the button.
+  if (!isOnButton) canvas.value!.setPointerCapture(event.pointerId);
 }
 
 /** Begins a link at the port, or ends the one that was begun with a click. */
@@ -126,16 +142,32 @@ function move(event: PointerEvent) {
   }
   if (now?.do === "pan") {
     if (!now.hasMoved && !hasLeft(now.start, place)) return;
+    if (!now.hasMoved) canvas.value!.setPointerCapture(event.pointerId);
     now.hasMoved = true;
     camera.value = { ...now.camera, x: now.camera.x + place.x - now.start.x, y: now.camera.y + place.y - now.start.y };
   } else if (now?.do === "move") {
     const { zoom } = camera.value;
-    if (hasLeft(now.start, place)) editor.drag({ x: (place.x - now.start.x) / zoom, y: (place.y - now.start.y) / zoom });
+    if (!now.hasMoved && !hasLeft(now.start, place)) return;
+    if (!now.hasMoved) canvas.value!.setPointerCapture(event.pointerId);
+    now.hasMoved = true;
+    editor.drag({ x: (place.x - now.start.x) / zoom, y: (place.y - now.start.y) / zoom });
+  } else if (now?.do === "resize") {
+    if (!now.hasMoved && !hasLeft(now.start, place)) return;
+    // Not before, since a double click would then be one on the drawing.
+    if (!now.hasMoved) canvas.value!.setPointerCapture(event.pointerId);
+    now.hasMoved = true;
+    editor.resize(now.node, sizeAt(now, place), true);
   } else if (now?.do === "select") {
     now.end = place;
     const box = boxBetween(toDrawing(camera.value, now.start), toDrawing(camera.value, place));
     editor.select([...now.before, ...[...views.value.values()].filter((view) => overlaps(view, box)).map(({ id }) => id)]);
   }
+}
+
+/** The size that a node gets when its edge has been dragged to the place. Only what belongs to the edge changes. */
+function sizeAt({ start, edge, size }: Extract<Action, { do: "resize" }>, place: Place) {
+  const { zoom } = camera.value;
+  return { ...(edge !== "height" && { width: size.width + (place.x - start.x) / zoom }), ...(edge !== "width" && { height: size.height + (place.y - start.y) / zoom }) };
 }
 
 /** Two fingers move the view and zoom at the same time: what is between them stays between them. */
@@ -181,7 +213,8 @@ function finish(event: PointerEvent) {
   pointers.delete(event.pointerId);
   const now = action.value;
   action.value = undefined;
-  if (now?.do === "move") editor.drag();
+  // Without a movement, a resize was a click, and changes nothing.
+  if (now?.do === "move" || now?.do === "resize") editor.drag();
   if (now?.do === "pan" && now.clears && !now.hasMoved) editor.select([]);
   // Without a movement, it was a click, and the other end is chosen with the next one.
   if (now?.do === "link" && now.hasMoved && linking.value) {
@@ -197,7 +230,7 @@ function wheel(event: WheelEvent) {
   editor.zoomBy(Math.exp(-Math.max(-300, Math.min(300, distance)) * (event.ctrlKey ? 0.006 : 0.0015)), placeOf(event));
 }
 
-const steps: Record<string, [number, number]> = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] };
+const steps: Record<string, [number, number]> = { ArrowLeft: [-grid, 0], ArrowRight: [grid, 0], ArrowUp: [0, -grid], ArrowDown: [0, grid] };
 /**
  * The keys work wherever the user has just been in the editor, such as at a button that is gone after it was clicked. A field where something is written
  * keeps its keys, and so do the tree of flows and everything outside of the editor.
@@ -225,7 +258,7 @@ function key(event: KeyboardEvent) {
     "0": () => editor.zoomTo(1),
     f: editor.showAll,
   };
-  const run = step && !isCommand ? () => editor.nudge(step[0], step[1]) : isCommand ? commands[pressed.toLowerCase()] : keys[pressed];
+  const run = step && !isCommand ? () => (event.altKey ? editor.stretch : editor.nudge)(step[0], step[1]) : isCommand ? commands[pressed.toLowerCase()] : keys[pressed];
   if (!run) return;
   event.preventDefault();
   run();
@@ -258,7 +291,7 @@ const inWindow = ({ x, y }: Place) => ({ left: `${x * camera.value.zoom + camera
 const selecting = computed(() => (action.value?.do === "select" ? boxBetween(action.value.start, action.value.end) : undefined));
 const dots = computed(() => {
   const { x, y, zoom } = camera.value;
-  const size = 20 * zoom * (zoom < 0.6 ? 4 : 1);
+  const size = grid * zoom * (zoom < 0.6 ? 4 : 1);
   return { backgroundPosition: `${x}px ${y}px`, backgroundSize: `${size}px ${size}px` };
 });
 const choosePort = (node: string, port: PortView) => beginLink({ node, port: port.address }, { x: 0, y: 0 });

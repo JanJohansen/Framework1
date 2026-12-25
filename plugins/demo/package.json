@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@f1/explorer-sdk": "workspace:*",
+    "@f1/flow-sdk": "workspace:*",
     "@f1/sdk": "workspace:*"
   },
   "peerDependencies": {

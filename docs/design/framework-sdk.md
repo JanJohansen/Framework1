@@ -179,6 +179,7 @@ log.onChange(({ entries }) => ...);
 - What an entry is, and what can be asked for, is in the [Core DB design](core-db.md#asking-for-history).
 - **`data.entries` has the earlier entries and then each new one,** also what happened while the connection was lost. Entries that have become too old for what was asked for are left out again.
 - An output that is not recorded has only what happens from now on.
+- `spansOf`, `linesOf`, `unknownIn` and `statisticsOf` turn the entries into what a graph draws: how long each value lasted, and when nothing is known.
 - An author suggests how an output is recorded with `recording` in its definition.
 
 ### What an object has
@@ -283,7 +284,7 @@ provideTemplate(app, NodeTemplate, FlowNode);
 - **`isFilled($slots.right)`** tells whether a slot has any content, for something that exists only while it has, such as a panel with a button.
 - **A template that nobody provides** shows a short text, and does not fail.
 - **`provideTemplateInside(NodeTemplate, FlowNode)`** is for a plugin that owns a template. Call it in `setup` of the component that has the others inside it. It also keeps the styles of the two plugins apart.
-- **What is about a type is registered, and not placed.** `fillTemplate(NodeTemplate, { type: lamp, title: "Lamp", component: LampNode })` says that a component shows everything with this type. The plugin gives it to the page with [`fills`](#the-ui-of-a-plugin), and the owner of the template finds all of them with `useFills(NodeTemplate)`, in the order in which the plugins were installed. The [object UI](object-ui.md) in the Explorer is made with this.
+- **What is about a type is registered, and not placed.** `fillTemplate(NodeTemplate, { type: lamp, title: "Lamp", component: LampNode })` says that a component shows everything with this type. The plugin gives it to the page with [`fills`](#the-ui-of-a-plugin), and the owner of the template finds all of them with `useFills(NodeTemplate)`, in the order in which the plugins were installed. The [object UI](object-ui.md) in the Explorer and the [node UI](node-ui.md) in the flow editor are made with this. `looksFor(types, owner, fills)` gives those that fit, with the one to show first.
 - **The controls of the common look are templates without slots,** such as `SwitchControl`. The [main frame](main-frame.md) lists them.
 - **Helpers for a plugin that makes controls or menus of its own:** `controlFor(valueType)` tells which control fits a value type, and `standardTypeOf` what it is based on, with its limits. `colorText` and `colorValue` change between a colour as F1 has it and as a browser does. `useClosingMenu` from `@f1/sdk/vue` closes a menu when the user clicks outside it or presses Escape.
 - **The plugin and the page meet through the name**, since each has its own copy of the SDK. A name without a version is refused.

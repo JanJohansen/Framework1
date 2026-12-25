@@ -11,17 +11,17 @@ What is not decided yet, and what must be investigated first. A question is remo
 | Can two clients exchange stream data directly? | Nothing | Decide when the server becomes a bottleneck |
 | Which other [shared types](../docs/architecture.md#shared-types) should exist? | Nothing | Decide when there are concrete examples |
 
-### Custom node UI
+### The property editor in the flow editor
 
 Step 7 has three parts. The owner decided the order, 2026-12-25: [the code editor](7.1-code-editor/spec.md), then a graph in a node, as the first example of a node whose look a plugin decides, and then the property editor of the Explorer in the flow editor.
 
-The code editor is built. The [design of node UI](../docs/design/node-ui.md) has the graph, the look of nodes and their size, with what the owner answered 2026-12-25. Before it is built:
+The first two are built, and what they became is in their specs. These are the questions for the third, 7.3. Today, the panel at the right of a flow has the name of a selected device, which of its ports are shown, its look, and a button that leads to the Explorer. The Explorer has the whole device: its values with history, its inputs and calls to try, its configuration and its tags, or the look that a plugin has made for it. That the flow editor gets it through the Explorer SDK is [decided](../docs/architecture.md#when-one-plugin-builds-on-another).
 
-| # | Question | Suggested answer |
-| --- | --- | --- |
-| 1 | Is the design right? | Yes |
-| 2 | Shall moving a node follow the same grid as resizing it? The dots in the drawing are 20 pixels apart, but nodes move in steps of 10 today | Yes, both in steps of 20, so that edges end at the dots. Nodes that are between the dots stay there until they are moved |
-| 3 | What does a graph do with values in different units, such as °C and W? They can share one plot with a scale at each side, or have a plot each | A plot for each unit, below one another, with the same time. With two scales in one plot, lines cross in places that mean nothing |
+| Question | Suggested answer |
+| --- | --- |
+| What does the panel show when a device is selected? | What is about the node first, as today: its name, ports and look. Below it is the device itself, just as the Explorer shows it, also with the look of its plugin. It is folded together until it is opened, and F1 remembers that |
+| May a device be controlled from there while a flow is being drawn, such as turning on a lamp? | Yes, for those who can do it in the Explorer. It is a good way to try a flow. It happens at once, and is not a part of the drawing, which the panel must say clearly |
+| What does it show for a block, such as Compare? | Its settings, as today, and not the object behind it. The button that leads to the Explorer stays, for its history |
 
 ## To investigate
 

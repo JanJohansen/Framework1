@@ -22,12 +22,15 @@ interface Drawing {
 
 /** A node that shows an object which exists without the flow, or a block. */
 type DrawnNode =
-  | { id: string; x: number; y: number; object: string; name?: string; shown?: string[]; described?: ObjectDescription }
-  | { id: string; x: number; y: number; type: string; name?: string; settings: Record<string, unknown>; values?: Record<string, unknown> };
+  | (Placed & { object: string; shown?: string[]; described?: ObjectDescription })
+  | (Placed & { type: string; settings: Record<string, unknown>; values?: Record<string, unknown> });
+
+interface Placed { id: string; x: number; y: number; width?: number; height?: number; look?: string; name?: string }
 ```
 
 - A port is written as in an address: `outputs.on`, `inputs.on` or `calls.blink`.
 - **`name` of an existing object is what it was called last,** so that a node can be drawn also when the object is gone.
+- **`width`, `height` and `look`** are there only when the user has [resized the node](node-ui.md#the-size-of-a-node) or chosen [another look](node-ui.md#which-look-is-shown).
 - **`shown` has the ports that the user wants to see on the node,** besides those that are always there.
 - **`described` is what an object was where the flow was [exported](export-and-import.md#devices-that-do-not-exist-here).** It is used while the object does not exist here.
 - **`values` has the [default values](script-types.md#default-values) of the inputs,** which are used while nothing is linked to them.
@@ -59,7 +62,7 @@ All of them are only [for administrators](protocol.md#calls-that-are-for-adminis
 4. The thread of the flow starts again with the new drawing.
 5. New links are made. One that was there with the same two ends stays as it is, and so does not repeat what it has carried.
 
-When only places on the drawing have changed, nothing is started again.
+When only something that is seen has changed, such as the place or the size of a node, or the time that a graph shows, nothing is started again.
 
 ### Disabling
 
@@ -109,8 +112,12 @@ The plugin server of `flow` is the **flow engine**. It has the connection to F1 
 | And, Or | `a`, `b`, … | `result`, `becameTrue`, `becameFalse` | How many inputs, and whether the result is the opposite |
 | Delay | `on`, and `pulse`, which makes it true for a while | `on` | How long to wait before it becomes true, and before it becomes false |
 | Schedule | | `on`, and the events `started` and `ended` | From, to, and which days |
+| Button | `press` | `pressed`, an event | |
+| Slider | `value` | `value` | The lowest and the highest value, the step and the unit |
+| Graph | `value1` to `value4` | | How many values, and how much time |
 | Script | Those that the user makes | Those that the user makes, and `log` | The ports and the code |
 
+- **Button, Slider and Graph** have [looks of their own](node-ui.md).
 - **A state cannot be linked to a call,** so the events `becameTrue` and `becameFalse` are what a block uses to start something.
 - **These events carry whether it is true.** "Became true" carries `true` and "Became false" carries `false`, so they can turn a lamp on and off as well as start something. The same goes for `matched`, `notMatched`, and the events of a schedule.
 - **The result when a flow starts is not an event,** so nothing is started just because F1 has been.
@@ -199,7 +206,8 @@ The browser remembers how the objects are divided, and which folders and groups 
 - **A link of a state to an input that already follows a state replaces it.**
 - **A device can be [replaced](export-and-import.md#replacing-a-device) by another one,** and its links follow.
 - **Flows and folders are [exported and imported](export-and-import.md)** from the menus in the tree.
-- **What is selected can be removed** with Delete. Ctrl+Z and Ctrl+Y undo and redo. Ctrl+C and Ctrl+V copy. Shift selects several, and so does dragging over them on the background with Shift held down. The arrow keys move what is selected. The keys work wherever one was last in the editor, except in a field where something is written.
+- **What is selected can be removed** with Delete. Ctrl+Z and Ctrl+Y undo and redo. Ctrl+C and Ctrl+V copy. Shift selects several, and so does dragging over them on the background with Shift held down. The arrow keys move what is selected, and with Alt they change its size. The keys work wherever one was last in the editor, except in a field where something is written.
+- **Nodes are resized** by dragging an edge or the corner. Places and sizes are in steps of 20 pixels, as the dots. See [the size of a node](node-ui.md#the-size-of-a-node).
 - **The view is moved** by dragging the background, and is zoomed with the wheel or with two fingers. There are buttons to zoom in and out, to show all, and to go back to 100 %.
 - **Everything is saved as a draft** half a second after the last change, and when the user leaves. The bar says that there are changes that are not deployed, and has buttons to deploy and to discard them.
 - **A draft that is changed in another window** is shown at once, with a message. When both change it at the same moment, the one that was saved first stays.
@@ -211,7 +219,7 @@ The browser remembers how the objects are divided, and which folders and groups 
 - **On a phone, or without being an administrator,** one can look and move around, but not change anything. The left panel then has only the flows.
 - **The editor is made without a graph library.** Links are drawn with SVG, below nodes that are ordinary HTML.
 
-What a plugin can decide about its own nodes comes in step 7.
+What a plugin can decide about its own nodes is in the [node UI design](node-ui.md).
 
 ## Which ports can be linked
 

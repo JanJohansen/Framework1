@@ -154,7 +154,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
           const wanted = draft ?? deployed ?? emptyDrawing;
           const problem = problemWith(wanted);
           if (problem !== undefined) throw new F1Error("invalid", problem);
-          const isSame = deployed !== undefined && thread !== undefined && isSameFlow(deployed, wanted);
+          const isSame = deployed !== undefined && thread !== undefined && isSameFlow(deployed, wanted, (type, setting) => findType(type)?.onlySeen?.includes(setting) === true);
           forgetDefaultValues(deployed ?? emptyDrawing, wanted);
           deployed = wanted;
           draft = undefined;

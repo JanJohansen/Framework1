@@ -44,10 +44,10 @@ const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "
 export function blockGroups(types: readonly BlockType[], search: string): PaletteGroup[] {
   const isFound = finder(search);
   const groups = new Map<string, PaletteEntry[]>();
-  for (const { name, title, description, category, startsWith = {}, startsWithValues = {} } of types) {
+  for (const { name, title, description, category, startsWith = {}, startsWithValues = {}, size } of types) {
     if (!isFound(title, description, category)) continue;
     const scriptType = readVersionName(name)?.slug;
-    const entry: PaletteEntry = { key: name, title, description, type: name, ...(scriptType !== undefined && { scriptType }), node: withValues({ x: 0, y: 0, type: name, settings: startsWith }, startsWithValues) };
+    const entry: PaletteEntry = { key: name, title, description, type: name, ...(scriptType !== undefined && { scriptType }), node: withValues({ x: 0, y: 0, ...size, type: name, settings: startsWith }, startsWithValues) };
     groups.set(category, [...(groups.get(category) ?? []), entry]);
   }
   const placeOf = (category: string) => ((categoryOrder as readonly string[]).indexOf(category) + 1 || categoryOrder.length + 1);

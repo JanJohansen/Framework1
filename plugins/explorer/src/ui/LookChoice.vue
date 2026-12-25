@@ -3,12 +3,12 @@
  * Lets the user choose how the object looks, when a plugin has made a look for it. With one, there is a small button that shows the generic look and
  * the other one in turn. With several, there is a list with all of them. A look that could not be shown is replaced by the generic one, and the reason is here.
  */
-import { genericLook, type ObjectUi } from "./object-uis.ts";
+import { genericLook, type Look } from "@f1/sdk/vue";
 
 defineProps<{
-  uis: readonly ObjectUi[];
+  uis: readonly Look[];
   /** The one that is chosen. `undefined` is the generic look. */
-  chosen: ObjectUi | undefined;
+  chosen: Look | undefined;
   /** Why the chosen one is not shown. */
   problem?: string;
 }>();

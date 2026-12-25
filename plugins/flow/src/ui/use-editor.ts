@@ -1,12 +1,13 @@
-import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from "vue";
-import { F1Error, whyNotLinked, type LinkableOutput, type LinkableTarget, type LiveObject, type Scope, type Subscription } from "@f1/sdk";
+import { computed, onScopeDispose, reactive, ref, shallowReactive, shallowRef, watch } from "vue";
+import { F1Error, standardTypeOf, whyNotLinked, type LinkableOutput, type LinkableTarget, type LiveObject, type Scope, type Subscription } from "@f1/sdk";
+import { chosenLook, looksFor, type AvailableFill, type Look } from "@f1/sdk/vue";
 import { completeSettings, type Settings } from "../types/block-types.ts";
 import { changeType } from "../types/change-type.ts";
 import { emptyDrawing, isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing } from "../types/drawing.ts";
 import { contentOf, isScript } from "../types/script-types.ts";
-import { addLink, addNode, changeNode, changeSetting, changeValue, copyParts, moveNodes, pasteParts, removeParts, type NewNode } from "./edit-drawing.ts";
+import { addLink, addNode, changeNode, changeSetting, changeValue, copyParts, grid, moveNodes, pasteParts, removeParts, resizeNode, type NewNode } from "./edit-drawing.ts";
 import { freePlace, showingAll, toDrawing, zoomed, type Camera, type Place } from "./geometry.ts";
-import { portOf, viewOf, type NodeView, type PortView } from "./node-view.ts";
+import { portOf, viewOf, type NodeLayout, type NodeView, type PortView } from "./node-view.ts";
 import { definitionAt, fittingPorts, replaceObject, type Ports, type Replacement } from "./replace-object.ts";
 import { createScriptMistakes, type Mistake } from "./script-mistakes.ts";
 import { createUndo } from "./undo.ts";
@@ -36,9 +37,10 @@ export type Editor = ReturnType<typeof useEditor>;
 /**
  * One flow that is open in the editor: its drawing with all that a user can do to it, what is selected, what is seen, and what the objects in it say
  * right now. What the user changes is saved as the draft of the flow by itself, and nothing runs until `deploy`. Call it in an effect
- * scope of its own for each flow, which ends it. `page` is what the view got from `useF1`, and `types` the script types, which all flows share.
+ * scope of its own for each flow, which ends it. `page` is what the view got from `useF1`, `types` the script types, which all flows share, and `fills` what
+ * the plugins have made for nodes.
  */
-export function useEditor(flowId: string, page: Scope, types: ScriptTypes) {
+export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills: () => readonly AvailableFill[]) {
   const f1 = page.scope();
   onScopeDispose(f1.close);
   const flow = f1.subscribe(flowId) as Subscription<LiveObject | undefined>;
@@ -172,17 +174,30 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes) {
   const known = useKnownObjects(f1, () => drawing.value.nodes.flatMap((node) => (isBlock(node) ? [] : [node.object])));
   /** The nodes whose ports are all shown, until the flow is opened again. */
   const open = reactive(new Set<string>());
-  const views = computed(() => new Map(shown.value.nodes.map((node): [string, NodeView] => [node.id, viewOf(node, shown.value, isBlock(node) ? undefined : known.get(node.object), open.has(node.id), types.find)])));
+  /** What the looks have done to their nodes, by the IDs of those. */
+  const layouts = shallowReactive(new Map<string, NodeLayout>());
+  const views = computed(() => new Map(shown.value.nodes.map((node): [string, NodeView] => [node.id, viewOf(node, shown.value, isBlock(node) ? undefined : known.get(node.object), open.has(node.id), types.find, layouts.get(node.id))])));
 
   /** Why the two ports cannot be linked, in words, whichever of them is the output. */
   function whyNot(first: DrawnEnd, second: DrawnEnd): string | undefined {
     const [one, other] = [first, second].map(({ node, port }) => portOf(views.value.get(node), port));
     if (!one?.definition || !other?.definition) return "The port is not there right now";
     if (one.side === other.side) return one.side === "output" ? "Both are outputs" : "Both are inputs";
-    const [output, target] = one.side === "output" ? [one, other] : [other, one];
-    const reason = whyNotLinked(output.definition as LinkableOutput, target.definition as LinkableTarget, findValueType);
+    const [output, target, targetEnd] = one.side === "output" ? [one, other, second] : [other, one, first];
+    const reason = whyNotLinked(output.definition as LinkableOutput, target.definition as LinkableTarget, findValueType) ?? refusalOf(targetEnd, output);
     const isOnlyValueMissing = reason !== undefined && output.portType === "event" && output.valueType === undefined && target.portType === "state";
     return isOnlyValueMissing ? `${reason}. A “Set value” block between them can send one` : reason;
+  }
+
+  /** What the block itself has against the output, although the types match. */
+  function refusalOf(end: DrawnEnd, { valueType }: PortView): string | undefined {
+    const node = nodeAt(end);
+    const type = node && isBlock(node) ? types.find(node.type) : undefined;
+    if (!type?.refuses || !end.port.startsWith("inputs.")) return undefined;
+    let base: unknown = valueType;
+    // A value type of a plugin counts as what it is based on.
+    for (let depth = 0; depth < 10 && typeof base === "string" && findValueType(base) !== undefined; depth++) base = findValueType(base);
+    return type.refuses(standardTypeOf(base).type);
   }
 
   /** The ports of a node, as far as they are known. Those of a device that is gone are in the drawing when it came from a file. */
@@ -252,6 +267,16 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes) {
     return isBlock(node) && isScript(node.type) ? mistakes.textFor(node.id, contentOf(node, types.find), editor.selectedNode.value?.id === node.id) : undefined;
   }
 
+  /** The looks that plugins have made for the node, with the one that fits best first. */
+  function looksOf(node: DrawnNode): Look[] {
+    const [types, owner] = isBlock(node) ? [[node.type], "flow"] : [known.live(node.object)?.type ?? node.described?.type ?? [], node.object.slice(0, node.object.indexOf("/"))];
+    return looksFor(types, owner, fills());
+  }
+  /** Why a look could not be shown, by the ID of the node. It counts only for that look, so choosing another one is another attempt. */
+  const failedLooks = shallowReactive(new Map<string, { key: string; reason: string }>());
+  const wantedLook = (node: DrawnNode) => chosenLook(looksOf(node), node.look);
+  const failureOf = (node: DrawnNode, look: Look | undefined) => (look && failedLooks.get(node.id)?.key === look.key ? failedLooks.get(node.id) : undefined);
+
   /** Lets the server change the flow, after the draft has been saved. What comes back is then not taken for the change of somebody else. */
   async function whileChangedByMe<Result>(what: () => Promise<Result>): Promise<Result | undefined> {
     if (!(await save())) return undefined;
@@ -309,6 +334,31 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes) {
     valueAt,
     problemOf,
     mistakeOf,
+    looksOf,
+    /** The look to show now, or `undefined` for the generic one. */
+    lookOf(node: DrawnNode): Look | undefined {
+      const look = wantedLook(node);
+      return failureOf(node, look) ? undefined : look;
+    },
+    lookFailed: (node: DrawnNode, { key }: Look, reason: string) => void failedLooks.set(node.id, { key, reason }),
+    lookProblemOf(node: DrawnNode): string | undefined {
+      const look = wantedLook(node);
+      const failure = failureOf(node, look);
+      return failure && `The look “${look!.label}” cannot be shown. ${failure.reason}`;
+    },
+    /** The look is saved in the drawing, since it is about this node. The one that fits best needs no saying. */
+    chooseLook(id: string, key: string) {
+      failedLooks.delete(id);
+      change(changeNode(drawing.value, id, (node) => {
+        const { look: _, ...rest } = node;
+        return (key === looksOf(node)[0]?.key ? rest : { ...rest, look: key }) as DrawnNode;
+      }));
+    },
+    /** What the look of a node has done to it, or `undefined` when it is gone. */
+    setLayout(id: string, layout: NodeLayout | undefined) {
+      if (!layout) layouts.delete(id);
+      else if (!isSameData(layouts.get(id), layout)) layouts.set(id, layout);
+    },
     /** Remembers what was found in the code that the node has now. */
     setMistakes(id: string, found: readonly Mistake[]) {
       const node = drawing.value.nodes.find((each) => each.id === id);
@@ -373,6 +423,23 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes) {
         if (!isSameData(moved, drawing.value)) change(moved);
       }
     },
+    /** Gives a node another size, or with `undefined` the one that it has by itself. While `isHeld`, it is only shown, as with `drag`. */
+    resize(id: string, size: { width?: number; height?: number } | undefined, isHeld = false) {
+      const least = views.value.get(id)?.least;
+      const wanted = size && least && { ...(size.width !== undefined && { width: Math.max(size.width, least.width) }), ...(size.height !== undefined && { height: Math.max(size.height, least.height) }) };
+      const resized = resizeNode(drawing.value, id, wanted);
+      if (isHeld) dragged.value = resized;
+      else change(resized);
+    },
+    /** With the keys: makes all selected nodes larger or smaller. */
+    stretch(x: number, y: number) {
+      let result = drawing.value;
+      for (const id of selection.value) {
+        const view = views.value.get(id);
+        if (view) result = resizeNode(result, id, { ...(x !== 0 && { width: Math.max(view.least.width, view.width + x) }), ...(y !== 0 && { height: Math.max(view.least.height, view.height + y) }) });
+      }
+      change(result, "stretch");
+    },
     nudge: (x: number, y: number) => change(moveNodes(drawing.value, selection.value, x, y), "nudge"),
     /** The ports that an end of the link can be moved to. */
     portsFor(link: DrawnLink, which: "from" | "to"): PortView[] {
@@ -398,7 +465,7 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes) {
     },
     paste() {
       if (!copied || !canEdit.value) return;
-      const pasted = pasteParts(drawing.value, copied.drawing, ++copied.times * 30);
+      const pasted = pasteParts(drawing.value, copied.drawing, ++copied.times * 2 * grid);
       change(pasted.drawing);
       select(pasted.ids);
     },

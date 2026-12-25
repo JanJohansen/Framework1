@@ -388,15 +388,15 @@ A plugin that others can build on therefore publishes a small **plugin SDK** nex
 
 **How the UI meets.** A [prototype](research/slots-across-plugins.md) shows that this works, even when each plugin is built separately with its own version of Vue:
 
-1. The flow SDK defines a **template with slots**: a component with a name and a version, `flow.node@1`, and named slots such as `title`, `body` and `footer`. The template in the SDK is almost empty.
+1. The flow SDK defines a **template with slots**: a component with a name and a version, `flow.node@1`, and named slots such as `title` and `body`. The [node UI design](design/node-ui.md) has all of them. The template in the SDK is almost empty.
 2. The Home Assistant plugin writes one normal Vue component for its lamp. It uses the template and fills the slots it wants. It registers the component with F1: "for `flow.node@1` and the type `light@1`, use this".
 3. The flow editor provides the real template, with borders, ports and default content.
 4. F1 only connects the names. It does not know what a node is.
 
 ```vue
 <NodeTemplate>
-  <template #title="{ selected }">{{ object.name }}</template>
-  <template #body><LampSwitch :object="object" /></template>
+  <template #title>{{ node.name }}</template>
+  <template #body><LampSwitch :lamp="node.objectId" /></template>
 </NodeTemplate>
 ```
 
@@ -406,10 +406,10 @@ A plugin that others can build on therefore publishes a small **plugin SDK** nex
 | --- | --- | --- |
 | Leaves the slot out | The default of the flow editor is shown | Only `body` is filled, with a button. Heading, inputs and outputs stay, and the button is below them |
 | Fills the slot | The content of the plugin is shown | A heading with an icon |
-| Fills the slot with nothing | The part is removed | An empty `title` gives a node without a heading |
+| Fills the slot with nothing | The part is removed | An empty `heading` gives a node without a heading |
 | Fills the slot `node`, which is around all the others | Everything is replaced | Only one big button, or one large text |
 
-A node that removes or replaces its inputs and outputs decides itself where to place the ports that should still be visible, since a link needs a port to attach to.
+The flow editor always places the marks of the ports at the edges, since a link needs a port to attach to. A port that has a link is there also when the node has removed it.
 
 All of this has been tried and works. The third row needs help from the SDK: a plain Vue slot that is filled with nothing shows its default again. The framework SDK therefore contains a small component for the parts of a template, which every template must use.
 
@@ -430,7 +430,7 @@ What follows from this ([ADR 0003](decisions/0003-plugins-extend-ui-with-vue-slo
 | Controls, such as a switch and a slider | Framework SDK, and the page provides them |
 | The slots of an object, and its rows, cards and history graphs | Explorer SDK, see the [object UI design](design/object-ui.md) |
 
-**Today** the flow editor shows the settings of its own nodes, and a button leads to an object in the Explorer. The rest of this is a part of step 7.
+**Today** a plugin decides what its nodes look like. The property editor in the flow editor has the settings of blocks, and a button leads to an object in the Explorer. That the two show the same is the next part of step 7.
 
 **The property editor is a part of the Explorer**, not a plugin of its own. The flow editor shows the same property editor for the selected node, through the Explorer SDK. If the Explorer is not installed, the flow editor still works, but its nodes cannot be configured there. The two are therefore installed together by default.
 

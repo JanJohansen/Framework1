@@ -11,6 +11,9 @@ const pictures: Record<string, string> = {
   "flow.or@1": "M4 5c6 0 10.500 2 14 7-3.500 5-8 7-14 7 3.500-4.500 3.500-9.500 0-14zM18 12h4M1.500 9h4.500M1.500 15h4.500",
   "flow.delay@1": "M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 9v4l3 2M9 2h6",
   "flow.schedule@1": "M5 6h14v14H5zM5 10h14M9 3v4M15 3v4M9 14h2M13 14h2",
+  "flow.button@1": "M5 8h14v9H5zM9 12.500h6",
+  "flow.slider@1": "M3 12h8M17 12h4M14 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
+  "flow.graph@1": "M4 4v16h16M7 15l4-5 3 3 5-7",
   "flow.script@1": "M8 7l-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14",
 };
 const device = "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4";

@@ -1,0 +1,90 @@
+/**
+ * What a plugin uses to decide what its nodes look like in a flow. There are only names and types here, and the flow editor provides what they show, so
+ * that a change of its look reaches every plugin at once.
+ */
+import type { LiveObject } from "@f1/sdk";
+import { defineTemplate } from "@f1/sdk/vue";
+
+/** An output that is linked to an input of the node. */
+export interface NodeSource {
+  /** Such as `hue/lamp-3:outputs.on`. It can be that of a block that has not been deployed, and then there is nothing there yet. */
+  readonly address: string;
+  /** What the user calls the node that it is on. */
+  readonly nodeName: string;
+  /** What the user calls the output. */
+  readonly label: string;
+  /** Missing while nobody knows. */
+  readonly valueType?: unknown;
+}
+
+/** What the component of a look gets as its property `node`. All of it is as it is now, and changes with the node. */
+export interface NodeInfo {
+  /** The object that the node shows, which is also there when it does not exist yet. */
+  readonly objectId: string;
+  /** Missing while the object does not exist, such as a block that has not been deployed. Of a block, it has only the inputs and outputs. */
+  readonly object?: LiveObject;
+  /** What the user calls the node. */
+  readonly name: string;
+  /** Those of a block, as they are in the drawing, also before it is deployed. Those that nobody has changed are there too. */
+  readonly settings: Readonly<Record<string, unknown>>;
+  /** The outputs that are linked to each input, by the name of the input. Only for inputs that have a link. */
+  readonly sources: Readonly<Record<string, readonly NodeSource[]>>;
+  readonly isSelected: boolean;
+  /** Whether the user can change the drawing. Somebody who cannot may still use what is in it. */
+  readonly canEdit: boolean;
+}
+
+/** What the slot of a port is told about it. */
+export interface NodePort {
+  /** An event is an output. */
+  readonly role: "input" | "output" | "call";
+  readonly name: string;
+  /** What the user calls it. */
+  readonly label: string;
+  readonly description?: string;
+  /** What it is right now. Missing for an event, a call, and before there is one. */
+  readonly value?: unknown;
+}
+
+/** In the pixels of the drawing, which do not change when the user zooms. */
+export type NodeSpace = { width: number; height: number };
+
+/**
+ * A node in a flow. Put it in the component that you give to `fillTemplate`, and fill the slots that are to be different:
+ *
+ *     <NodeTemplate :min-height="80">
+ *       <template #body="{ width, height }"><Gauge :width="width" :height="height" /></template>
+ *       <template #inputs />
+ *     </NodeTemplate>
+ *
+ * Left out, a slot has the generic look, and one that is filled with nothing is removed. A port that has a link is always there. Dragging what is in a slot
+ * moves the node, also when it is a button, while fields, sliders and what has the attribute `data-own-pointer` keep the pointer for themselves.
+ * The component itself gets the property `node`, which is a `NodeInfo`.
+ */
+export const NodeTemplate = defineTemplate<
+  {
+    /** How small the body can be, or the whole node when the slot `node` is filled. Without `minHeight`, there is no space for a body. */
+    minWidth?: number;
+    minHeight?: number;
+    /** The ports have no rows, and only their marks are at the edges, beside the body. It is always so when the slot `node` is filled. */
+    marksOnly?: boolean;
+  },
+  {
+    /** Everything inside the frame. */
+    node: NodeSpace;
+    /** The heading, and its two parts. */
+    heading: {};
+    icon: {};
+    title: {};
+    /** The rows of all ports of a kind. */
+    inputs: {};
+    calls: {};
+    outputs: {};
+    /** Below the ports, with all the space that is left. */
+    body: NodeSpace;
+    /** What is beside the mark of one port, such as `output:temperature`. An event is an output. */
+    [port: `input:${string}`]: { port: NodePort };
+    [port: `call:${string}`]: { port: NodePort };
+    [port: `output:${string}`]: { port: NodePort };
+  }
+>("flow.node@1");

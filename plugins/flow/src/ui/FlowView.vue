@@ -4,7 +4,8 @@
  * web address says which flow is open. Without one, it is the one that was open last.
  */
 import { computed, effectScope, onScopeDispose, ref, shallowRef, watch, type EffectScope } from "vue";
-import { useF1, useViewPath, ViewTemplate } from "@f1/sdk/vue";
+import { NodeTemplate } from "@f1/flow-sdk";
+import { useF1, useFills, useViewPath, ViewTemplate } from "@f1/sdk/vue";
 import type { ExportChoice } from "../types/export-file.ts";
 import DeployButton from "./DeployButton.vue";
 import DeployStatus from "./DeployStatus.vue";
@@ -35,6 +36,7 @@ const last = useRemembered<string>("last", "");
 const flowId = computed(() => (path ? `flow/${path}` : flows.byId.value.has(last.value) ? last.value : undefined));
 watch(flowId, (id) => id !== undefined && (last.value = id), { immediate: true });
 
+const fills = useFills(NodeTemplate);
 // What is on the left stays as it is when another flow is opened, so the editor of a flow is not a component of its own.
 const editor = shallowRef<Editor>();
 let opened: EffectScope | undefined;
@@ -43,7 +45,7 @@ watch(
   (id) => {
     opened?.stop();
     opened = effectScope(true);
-    editor.value = id === undefined ? undefined : opened.run(() => useEditor(id, f1, types));
+    editor.value = id === undefined ? undefined : opened.run(() => useEditor(id, f1, types, () => fills.value));
   },
   { immediate: true },
 );

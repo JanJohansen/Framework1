@@ -44,6 +44,8 @@ export interface NodeView extends Box {
   readonly least: Pick<Box, "width" | "height">;
   /** How many ports the object has that are not drawn, besides those that the user has hidden. */
   readonly hidden: number;
+  /** Where the button that shows the others, or fewer again, is from the top of the node: right below the ports and the body. */
+  readonly moreTop: number;
   /** What keeps it from running, in words. */
   readonly problem?: string;
 }
@@ -52,6 +54,8 @@ export interface NodeView extends Box {
 export interface NodeLayout {
   readonly hasHeading: boolean;
   readonly marksOnly: boolean;
+  /** Something is below the ports, which gets the room that is left. */
+  readonly hasBody: boolean;
   /** What has been removed: the addresses of ports, or `inputs`, `calls` and `outputs` for all of them. */
   readonly removed: readonly string[];
   /** Of the body, or of the whole node if the look has replaced it. */
@@ -59,7 +63,7 @@ export interface NodeLayout {
   readonly minHeight: number;
 }
 
-export const genericLayout: NodeLayout = { hasHeading: true, marksOnly: false, removed: [], minWidth: 0, minHeight: 0 };
+export const genericLayout: NodeLayout = { hasHeading: true, marksOnly: false, hasBody: false, removed: [], minWidth: 0, minHeight: 0 };
 
 /** What is known about an object that exists without the flow. */
 export interface KnownObject {
@@ -74,7 +78,7 @@ export interface KnownObject {
 export const headerHeight = 44;
 export const rowHeight = 26;
 const bottomSpace = 8;
-const moreHeight = 28;
+export const moreHeight = 22;
 /** With ports on both sides, each side has half of it. */
 const width = 260;
 const narrowWidth = 200;
@@ -133,7 +137,7 @@ export function viewOf(node: DrawnNode, drawing: Drawing, known: KnownObject | u
     const problem = type ? (problemWithSettings(type, node.settings) ?? problemWithValues(node.values ?? {}, described)) : missingTypeText(node.type);
     const version = readVersionName(node.type);
     const what = [node.name && type?.title, version && `version ${version.number}${isChangedFrom(node, find) ? ", changed" : ""}`].filter(Boolean).join(", ");
-    return sized(node, node.name ?? type?.title ?? version?.slug ?? node.type, what.charAt(0).toUpperCase() + what.slice(1), kept(withMissing(ports.filter(({ address }) => linked.has(address) || !isHidden(address)), linked)), 0, problem, layout);
+    return sized(node, node.name ?? type?.title ?? version?.slug ?? node.type, what.charAt(0).toUpperCase() + what.slice(1), kept(withMissing(ports.filter(({ address }) => linked.has(address) || !isHidden(address)), linked)), 0, isOpen, problem, layout);
   }
   const isGone = known?.isLoaded === true && !known.object;
   const all = portsOf(known?.described ?? (isGone ? node.described?.definition : undefined) ?? {});
@@ -141,7 +145,7 @@ export function viewOf(node: DrawnNode, drawing: Drawing, known: KnownObject | u
   const shown = withMissing(all.filter(({ address }) => isOpen || linked.has(address) || (!isHidden(address) && (node.shown?.includes(address) || isMain.has(address)))), linked);
   const room = known?.object?.userTags?.room ?? known?.object?.tags?.room ?? (isGone ? node.described?.room : undefined);
   const problem = isGone ? "It does not exist right now. “Replace” moves its links to another one" : undefined;
-  return sized(node, node.name ?? known?.object?.name ?? node.object, room?.join(", ") ?? "", kept(shown), all.filter((port) => !shown.includes(port) && !isHidden(port.address)).length, problem, layout);
+  return sized(node, node.name ?? known?.object?.name ?? node.object, room?.join(", ") ?? "", kept(shown), all.filter((port) => !shown.includes(port) && !isHidden(port.address)).length, isOpen, problem, layout);
 }
 
 /** Those that a user most likely needs. A device that says nothing about it shows the first ones of each side, since it lists what matters most first. */
@@ -169,18 +173,19 @@ function withMissing(ports: readonly PortView[], linked: ReadonlySet<string>): P
 /** The next line of the grid, so that the edges of a node that nobody has resized are at the dots too. */
 const upToGrid = (length: number) => Math.ceil(length / grid) * grid;
 
-function sized(node: DrawnNode, title: string, subtitle: string, ports: readonly PortView[], hidden: number, problem: string | undefined, layout: NodeLayout): NodeView {
-  const { marksOnly, minWidth, minHeight } = layout;
+function sized(node: DrawnNode, title: string, subtitle: string, ports: readonly PortView[], hidden: number, isOpen: boolean, problem: string | undefined, layout: NodeLayout): NodeView {
+  const { marksOnly, hasBody, minWidth, minHeight } = layout;
   const inputs = ports.filter(({ side }) => side === "input");
   const outputs = ports.filter(({ side }) => side === "output");
   const rows = Math.max(inputs.length, outputs.length) * rowHeight;
   const portsTop = layout.hasHeading ? headerHeight : marksOnly ? 0 : topSpace;
   const bodyTop = marksOnly ? portsTop : portsTop + rows;
   // A look without rows has no place for the button that shows the others.
-  const below = (marksOnly || minHeight > 0 ? 0 : bottomSpace) + (hidden > 0 && !marksOnly ? moreHeight : 0);
+  const below = marksOnly ? 0 : hidden > 0 || isOpen ? moreHeight : minHeight > 0 ? 0 : bottomSpace;
   const ownWidth = marksOnly ? leastWidth : inputs.length > 0 && outputs.length > 0 ? width : narrowWidth;
   const least = { width: upToGrid(Math.max(ownWidth, minWidth)), height: upToGrid(marksOnly ? portsTop + Math.max(rows, minHeight) : bodyTop + minHeight + below) };
   const size = { width: Math.max(least.width, node.width ?? 0), height: Math.max(least.height, node.height ?? 0) };
+  const bodyHeight = size.height - bodyTop - below;
   return {
     id: node.id,
     x: node.x,
@@ -194,7 +199,8 @@ function sized(node: DrawnNode, title: string, subtitle: string, ports: readonly
     marksOnly,
     portsTop,
     bodyTop,
-    bodyHeight: size.height - bodyTop - below,
+    bodyHeight,
+    moreTop: bodyTop + (hasBody ? bodyHeight : 0),
     hidden: marksOnly ? 0 : hidden,
     ...(problem !== undefined && { problem }),
   };

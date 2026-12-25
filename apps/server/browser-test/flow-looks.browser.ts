@@ -55,8 +55,8 @@ test("a look removes, replaces and adds parts, and its styles count only in thos
   const { page, count } = flows;
   await page.waitFor(".own-row", "input On");
   await page.waitFor(".all-outputs", "All outputs");
-  // 8 above the ports, two rows of them, 90 for the body and 28 for the button with "1 more" are 178, and the next line of the grid is at 180.
-  await page.waitFor(".own-body", "300 × 92");
+  // 8 above the ports, two rows of them, 90 for the body and 22 for the button with "1 more" are 172, and the next line of the grid is at 180.
+  await page.waitFor(".own-body", "300 × 98");
   expect(await count(`${node("Desk lamp")} .head`)).toBe(0);
   expect(await count(port("Desk lamp", "inputs.text"))).toBe(0);
   // Its styles say that no port is shown, but the ports are not in its slots.

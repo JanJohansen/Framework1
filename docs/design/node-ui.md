@@ -97,7 +97,7 @@ The property `node` is plain data that changes with the node:
 - **Every node can be resized,** by dragging its right edge, its lower edge or the corner between them. With the keyboard, Alt and the arrow keys do it for what is selected.
 - **The size follows the grid,** and so does the place. Both use the dots that are seen, which are 20 pixels apart. Places are in steps of 10 today. A node that is between the dots stays there until it is moved.
 - **A node never becomes smaller than what is in it.** If it gets more ports, it grows, and it returns to the size that the user chose when they are gone.
-- **What the space is used for:** the body gets all of it. A node without a body shows more of its labels and values when it is wider. When it is higher, there is only more room below the ports.
+- **What the space is used for:** the body gets all of it. A node without a body shows more of its labels and values when it is wider. When it is higher, there is only more room below the ports and "10 more".
 - **A double click on the corner** gives the node the size that it has by itself.
 - **`width` and `height` are saved in the drawing,** and are missing for a node that nobody has resized. They come along when it is copied and exported. Resizing is one step to undo, and deploying it does not start the flow again.
 

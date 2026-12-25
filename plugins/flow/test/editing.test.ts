@@ -2,9 +2,9 @@ import { expect, test } from "bun:test";
 import type { LiveObject } from "@f1/sdk";
 import { problemWithPortName } from "../src/types/block-types.ts";
 import { isSameFlow, readDrawing, type DrawnNode, type Drawing } from "../src/types/drawing.ts";
-import { addLink, addNode, grid, changeSetting, changeValue, copyParts, freeId, moveNodes, pasteParts, removeParts, resizeNode, showPort } from "../src/ui/edit-drawing.ts";
+import { addLink, addNode, grid, changeSetting, changeValue, copyParts, freeId, moveNodes, pasteParts, removeParts, resizeNode, showPort, hideUnlinked } from "../src/ui/edit-drawing.ts";
 import { boxBetween, freePlace, overlaps, showingAll, toDrawing, zoomed } from "../src/ui/geometry.ts";
-import { headerHeight, placeOfPort, rowHeight, viewOf, type KnownObject } from "../src/ui/node-view.ts";
+import { genericLayout, headerHeight, placeOfPort, rowHeight, viewOf, type KnownObject } from "../src/ui/node-view.ts";
 import { createUndo } from "../src/ui/undo.ts";
 import { blockGroups, objectGroups, titleOfType } from "../src/ui/palette.ts";
 import { examplesFor, insertExample } from "../src/ui/script-help.ts";
@@ -72,7 +72,7 @@ test("what is copied is put in with new IDs and the links between it", () => {
   expect(copyParts(drawing, new Set(["n1"])).links).toEqual([]);
 });
 
-const layout = (more: object) => ({ hasHeading: true, marksOnly: false, removed: [], minWidth: 0, minHeight: 0, ...more });
+const layout = (more: object) => ({ hasHeading: true, marksOnly: false, hasBody: false, removed: [], minWidth: 0, minHeight: 0, ...more });
 
 test("a look can remove the heading and the ports, but not one that has a link", () => {
   const button = { id: "n1", x: 0, y: 0, type: "flow.button@1", settings: {} };
@@ -172,6 +172,29 @@ test("choosing which ports are shown says only what differs from what the node s
   const [without, withMore] = [showPort(lamp(), "outputs.on", false, usual), showPort(lamp(), "outputs.power", true, usual)];
   expect([without, withMore]).toEqual([lamp({ hidden: ["outputs.on"] }), lamp({ shown: ["outputs.power"] })]);
   expect([showPort(without, "outputs.on", true, usual), showPort(withMore, "outputs.power", false, usual)]).toEqual([lamp(), lamp()]);
+});
+
+test("all ports without a link can be hidden at once, and then the node does not say that there are more", () => {
+  const device = known(["on", "power", "energy"], ["inputs.on", "outputs.on"]);
+  const links = [link("l1", "lamp.outputs.power", "n1.inputs.on")];
+  const drawn: Drawing = { nodes: [lamp({ shown: ["outputs.energy"] })], links };
+  const all = ["inputs.on", "outputs.on", "outputs.power", "outputs.energy"];
+  const simple = hideUnlinked(drawn.nodes[0]!, all, new Set(["outputs.power"]));
+  expect(simple).toEqual(lamp({ hidden: ["inputs.on", "outputs.on", "outputs.energy"] }));
+  const view = viewOf(simple, drawn, device, false);
+  expect([...view.inputs, ...view.outputs].map(({ address }) => address)).toEqual(["outputs.power"]);
+  expect(view.hidden).toBe(0);
+});
+
+test("what says that there are more ports is right below the last one, also in a node that is taller than it needs to be", () => {
+  const viewed = (more: object, isOpen = false) => viewOf(lamp(more), { nodes: [], links: [] }, known(["on", "power"], ["inputs.on", "outputs.on"]), isOpen);
+  expect(viewed({})).toMatchObject({ hidden: 1, height: 100, moreTop: headerHeight + rowHeight });
+  expect(viewed({ height: 300 })).toMatchObject({ height: 300, moreTop: headerHeight + rowHeight });
+  // The button that shows fewer again has the same place below the ports.
+  expect(viewed({}, true)).toMatchObject({ hidden: 0, moreTop: headerHeight + 2 * rowHeight });
+  // A body uses the room that is left, and the text is then below it.
+  const withBody = viewOf(lamp({ height: 300 }), { nodes: [], links: [] }, known(["on", "power"], ["outputs.on"]), false, undefined, { ...genericLayout, hasBody: true, minHeight: 60 });
+  expect(withBody.moreTop).toBe(withBody.bodyTop + withBody.bodyHeight);
 });
 
 test("what is hidden follows a port of a script that gets another name, and does not start the flow again", () => {

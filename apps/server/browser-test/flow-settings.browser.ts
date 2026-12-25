@@ -165,6 +165,18 @@ test("any port can be hidden, also of a block, but not one with a link", async (
   await page.waitFor(port("Toggle", "calls.turnOff"));
 });
 
+test("one button hides all ports without a link, and another brings back the usual ones", async () => {
+  const { page, count } = flows;
+  await page.click(`${node("Toggle")} .head`);
+  await page.click(".details button", "Hide all without a link");
+  await page.waitUntilGone(port("Toggle", "calls.turnOff"));
+  expect(await count(`${node("Toggle")} [data-port]`)).toBeGreaterThan(0);
+  expect(await count(`${node("Toggle")} .more`)).toBe(0);
+  await page.click(".details button", "Show the usual ones");
+  await page.waitFor(port("Toggle", "calls.turnOff"));
+  await page.click(`${node("Desk lamp")} .head`);
+});
+
 test("discarding goes back to what runs, and a change from another browser is noticed", async () => {
   const { page, wall, count, drawing, untilDeployed } = flows;
   await page.click(".toolbar button", "Discard");

@@ -71,6 +71,7 @@ function tellLayout() {
   editor.setLayout(node.value.id, {
     hasHeading: !isWhole && !isRemoved("heading"),
     marksOnly: marksOnly || isWhole,
+    hasBody: slots.body !== undefined,
     removed: [
       ...["inputs", "calls", "outputs"].filter((name) => isRemoved(name)),
       ...ofPorts.filter((name) => isRemoved(name, { port: portNamed(name) })).map((name) => name.replace(":", "s.")),

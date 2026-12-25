@@ -45,6 +45,11 @@ export function showPort(node: DrawnNode, address: string, isShown: boolean, usu
   return withChosenPorts(node, { shown, hidden });
 }
 
+/** Leaves only the ports of a node that have a link. `all` are the addresses of every port that it has, so that none is counted as one more. */
+export function hideUnlinked(node: DrawnNode, all: readonly string[], linked: ReadonlySet<string>): DrawnNode {
+  return withChosenPorts(node, { hidden: all.filter((address) => !linked.has(address)) });
+}
+
 /**
  * Sets one thing of a block. What no longer fits after it is left out, such as the number to compare with when a text is compared
  * instead. The links and the default values stay at their ports: they follow a port of a script that is given another name, and those of a port that is

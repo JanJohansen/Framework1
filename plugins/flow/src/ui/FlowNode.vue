@@ -11,7 +11,7 @@ import { completeSettings } from "../types/block-types.ts";
 import { isBlock, objectIdOf, type DrawnNode } from "../types/drawing.ts";
 import NodeContent from "./NodeContent.vue";
 import { provideNodeFrame } from "./node-frame.ts";
-import { portOf, type NodeView, type PortView } from "./node-view.ts";
+import { moreHeight, portOf, type NodeView, type PortView } from "./node-view.ts";
 import { keyOf, type Editor } from "./use-editor.ts";
 
 const { node, view, editor } = defineProps<{ node: DrawnNode; view: NodeView; editor: Editor }>();
@@ -42,6 +42,8 @@ const isAside = computed(() => {
   const reasons = editor.linkingReasons.value;
   return reasons !== undefined && [...view.inputs, ...view.outputs].every(({ address }) => reasons.get(keyOf({ node: node.id, port: address })) !== undefined && (editor.linking.value!.end.node !== node.id || editor.linking.value!.end.port !== address));
 });
+
+const moreStyle = computed(() => ({ top: `${view.moreTop}px`, height: `${moreHeight}px` }));
 
 const look = computed(() => editor.lookOf(node));
 const info = computed((): NodeInfo => {
@@ -89,9 +91,9 @@ const sources = computed(() => {
     <NodeContent v-else />
     <span v-if="problem" class="problem" role="img" :aria-label="`Problem: ${problem}`" :title="problem">!</span>
     <span v-else-if="warning" class="mistake" role="img" :aria-label="warning" :title="warning">!</span>
-    <button v-if="view.hidden > 0 && !editor.isNarrow.value" type="button" class="quiet more" @click="editor.open.add(node.id)">{{ view.hidden }} more</button>
-    <span v-else-if="view.hidden > 0" class="more">{{ view.hidden }} more</span>
-    <button v-else-if="editor.open.has(node.id) && !view.marksOnly && !editor.isNarrow.value" type="button" class="quiet fewer" aria-label="Show fewer ports" title="Show fewer ports" @click="editor.open.delete(node.id)">−</button>
+    <button v-if="view.hidden > 0 && !editor.isNarrow.value" type="button" class="quiet more" :style="moreStyle" @click="editor.open.add(node.id)">{{ view.hidden }} more</button>
+    <span v-else-if="view.hidden > 0" class="more" :style="moreStyle">{{ view.hidden }} more</span>
+    <button v-else-if="editor.open.has(node.id) && !view.marksOnly && !editor.isNarrow.value" type="button" class="quiet more" :style="moreStyle" aria-label="Show fewer ports" title="Show fewer ports" @click="editor.open.delete(node.id)">−</button>
     <template v-if="editor.canEdit.value">
       <span class="edge corner" data-resize="both" title="Drag to change the size. A double click gives the node its own size" @dblclick="editor.resize(node.id, undefined)"></span>
     </template>
@@ -153,30 +155,16 @@ const sources = computed(() => {
 }
 
 .more {
-  bottom: 4px;
   color: var(--f1-quiet);
   font-size: 0.75rem;
   left: 0;
   line-height: 1;
-  margin: auto;
+  margin: 0 auto;
   min-height: 0;
-  padding: 0.3rem 0.6rem;
+  padding: 5px 0.6rem;
   position: absolute;
   right: 0;
   text-align: center;
-  width: fit-content;
-}
-
-.fewer {
-  bottom: 0;
-  color: var(--f1-quiet);
-  left: 0;
-  line-height: 1;
-  margin: auto;
-  min-height: 0;
-  padding: 0 0.6rem;
-  position: absolute;
-  right: 0;
   width: fit-content;
 }
 

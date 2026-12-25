@@ -10,18 +10,15 @@ In the suggested order. Everything that is put off until later is added here at 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | What comes after step 7, which is the last one that is planned | The owner's [choice](questions.md#what-comes-after-step-7) |
+| 1 | Step 8, in the order of its parts [below](#steps-and-parts) | The owner's [answers](questions.md#step-8-f1-every-day) |
 | 2 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | Other people than the owner use F1. Until then the owner accepts the risk, 2026-12-25 |
-| 3 | History from Home Assistant, which has recorded for longer than F1. It could fill the time before F1 recorded, and the gaps when F1 was not running. The owner would like it. Its states are kept for some days, and its averages for each hour for much longer | A design |
-| 4 | A history browser: a page of its own that shows history in much more detail, such as several values in one graph, events beside them, and zoom | A design |
-| 5 | The token of Home Assistant in the configuration of the plugin instead of in `.env`. It would then be saved in the database of F1 as readable text, and be changed from a page, so it first needs a decision about how secrets are kept. [Admin can show it](../docs/architecture.md#configuration-of-a-plugin) already | A discussion of security. The owner keeps it in `.env` for now, 2026-12-25 |
-| 6 | A faulty node: what a thread for each flow does not solve. See the [questions](questions.md#to-investigate) | An investigation |
-| 7 | A backup of all of F1, with approved clients, configuration, user tags and history. Exporting covers only flows and script types | The owner wants it |
+| 3 | The token of Home Assistant in the configuration of the plugin instead of in `.env`. It would then be saved in the database of F1 as readable text, and be changed from a page, so it first needs a decision about how secrets are kept. [Admin can show it](../docs/architecture.md#configuration-of-a-plugin) already | A discussion of security. The owner keeps it in `.env` for now, 2026-12-25 |
+| 4 | A faulty node: what a thread for each flow does not solve. See the [questions](questions.md#to-investigate) | An investigation |
+| 5 | A first small device, such as an ESP32, and streams | The owner wants it later than step 8, 2026-12-25 |
 
 Small things that can be done at any time:
 
 - Filters below the search in the flow editor, such as the flows that have stopped, or the objects of one room. The owner suggested it as something to consider. The objects are already divided by room or type, so it can be seen first whether more is needed
-- Showing only the ports with a link, with one click, for a device that has many. Each can be hidden by itself already, and "14 more" stays below the ports
 - What the two values of a boolean mean, such as "true (open)" for a door
 - The ports of a script can be on or off, a number, a text or anything. A choice, such as the mode of a heat pump, would let its output go to such an input
 - The log of a script from before it was selected
@@ -56,6 +53,12 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | **7. Custom node UI** | [7.1 The code editor](7.1-code-editor/spec.md): suggestions and mistakes in scripts, and a large window | Done |
 | | [7.2 The look of nodes](7.2-the-look-of-nodes/spec.md): a plugin decides what its nodes look like, all nodes can be resized, and there is a graph, a button and a slider | Done |
 | | [7.3 The object in the flow editor](7.3-the-object-in-the-flow-editor/spec.md): the property editor of the Explorer beside the flow, for the selected device | Done |
+| **8. F1 every day** | 8.1 The property panels: a better layout of the panel in the flow editor and of the object in the Explorer. The [questions](questions.md#81-the-property-panels) come first | Designing |
+| | 8.2 Backup: the complete configuration of F1 in a file, and back again | Not started |
+| | 8.3 Docker: F1 in a container on the home server of the owner, where it starts by itself | Not started |
+| | 8.4 History from Home Assistant, for the ports that the owner has marked. It fills the time before F1 recorded, and the gaps when F1 was not running | Not started |
+| | 8.5 A history browser: a page of its own that shows history in much more detail, such as several values in one graph, events beside them, and zoom | Not started |
+| | 8.6 TeamSpeak 3: a plugin that reads a server, with its channels, who is in them, and above all how many | Not started |
 
 ## Open questions
 

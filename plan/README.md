@@ -10,7 +10,7 @@ In the suggested order. Everything that is put off until later is added here at 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | [Script types](6.4-script-types/spec.md): a script that is made once and used in many flows, in versions, and fixed values for inputs. Suggested before the code editor of step 7 | The owner confirms the [design](../docs/design/script-types.md) and chooses a [name](questions.md#script-types) |
+| 1 | [Script types](6.4-script-types/spec.md): a script that is made once and used in many flows, in versions, and fixed values for inputs. Suggested before the code editor of step 7 | Nothing. It is being built |
 | 2 | [Export and import](questions.md#export-and-import) of flows and script types as JSON files. The example with the adjacent rooms can then be such a file, in place of a command. Suggested as 6.5 | The answers of the owner to the questions there |
 | 3 | Step 7, custom node UI: a code editor for scripts with IntelliSense, a graph in a node, and the property editor of the Explorer in the flow editor | A design, after the script types |
 | 4 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | Other people than the owner use F1. Until then the owner accepts the risk, 2026-12-25 |
@@ -50,7 +50,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | **6. Flows** | [6.1 Links](6.1-links/spec.md): F1 carries data from an output to an input | Done |
 | | [6.2 The flow engine](6.2-flow-engine/spec.md): flows that run on the server | Done |
 | | [6.3 The flow editor](6.3-flow-editor/spec.md): drawing them, with the generic node look and property editor | Done |
-| | [6.4 Script types](6.4-script-types/spec.md): a script that is used in many places | Being designed |
+| | [6.4 Script types](6.4-script-types/spec.md): a script that is used in many places | In progress |
 | **7. Custom node UI** | A graph node and a script node are the first two examples | Not started |
 
 ## Open questions

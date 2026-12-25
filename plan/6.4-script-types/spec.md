@@ -24,15 +24,17 @@ By the owner, 2026-12-25:
 - **Each node is an instance of its own,** with its own script-local values and outputs.
 - **What differs from place to place is written on the node,** as a fixed value of an input that nothing is linked to. The type gives the value that a new node begins with.
 - **A node is updated both in what runs and in the draft,** so that other changes in the flow are not deployed with it.
-- **An old version is removed by itself** when no drawing has it and it is not the latest.
+- **An old version is removed by itself** when no drawing has it and it is not the latest. A setting of the flow plugin says when: at once, when F1 starts, or on demand with a button.
 - **When two nodes are changed at the same time,** nothing is merged. The page says that there is a newer version, and the user chooses between a version of this node, a new type and discarding the changes.
 
-By the assistant, to be confirmed with the design:
+- **What a flow makes itself is called a block** for now. The owner does not love the name, but has found none that is better.
+
+By the assistant, and confirmed by the owner with the design, 2026-12-25:
 
 - **Devices have no fixed values,** since a deploy would then change things in the home by itself.
 - **A flow starts again when one of its nodes gets a new version.**
 - **The version of a node can be chosen in its panel,** so that one can go back to an earlier one while it exists.
-- **Old versions are removed when the flow engine starts,** so that undo works until then.
+- **From the start, old versions are removed when the flow engine starts,** so that undo works until then.
 - **A type can only be removed when no node has it.**
 
 ## Out of scope

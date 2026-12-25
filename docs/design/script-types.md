@@ -72,7 +72,15 @@ When a port of a script gets another name, the code follows: `inputs.old` become
 
 ## Removing
 
-- **An old version** is removed when no drawing has it, neither one that runs nor a draft, and it is not the latest. That happens when the flow engine starts, so that undo and copies in an open page still find it until then.
+- **An old version** is removed when no drawing has it, neither one that runs nor a draft, and it is not the latest. The user chooses when, in the configuration of `flow/engine`:
+
+  | `removeOldVersions` | Old versions are removed |
+  | --- | --- |
+  | `onStart` (from the start) | When the flow engine starts. Undo, and what has been copied in an open page, still find them until then |
+  | `atOnce` | As soon as no drawing has them. Undo can then lead to a version that is gone, and the page says so |
+  | `onDemand` | Only with the call `removeOldVersions` |
+
+  The call can be used whatever is chosen. The Explorer shows it as a button, with the choice beside it.
 - **A type** can be removed when no node has it. Otherwise the page says where it is used.
 
 ## Calls
@@ -80,6 +88,7 @@ When a port of a script gets another name, the code follows: `inputs.old` become
 | On | Call | Does |
 | --- | --- | --- |
 | `flow/engine` | `createScriptType` | Makes a type with its version 1, and returns its ID |
+| | `removeOldVersions` | Removes the versions that no drawing has, and returns how many |
 | A script type | `addVersion` | Saves a new version. It is refused with a `basedOn` that is not the latest, unless the user has said that it is meant |
 | | `updateNodes` | Gives the nodes in a list the latest version, and returns what went wrong for each flow |
 | | `change`, `remove` | Changes the name, description or category, and removes the type |

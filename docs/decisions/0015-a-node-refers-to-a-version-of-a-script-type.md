@@ -1,6 +1,6 @@
 # 0015: A node refers to a version of a script type, and a version never changes
 
-**Status:** proposed, 2026-12-25. It follows from what the owner has decided, and is accepted with the [design](../design/script-types.md).
+**Status:** accepted, 2026-12-25, with the [design](../design/script-types.md).
 
 ## Context
 

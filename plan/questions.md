@@ -11,20 +11,6 @@ What is not decided yet, and what must be investigated first. A question is remo
 | Can two clients exchange stream data directly? | Nothing | Decide when the server becomes a bottleneck |
 | Which other [shared types](../docs/architecture.md#shared-types) should exist? | Nothing | Decide when there are concrete examples |
 
-### Script types
-
-The design is in [script types](../docs/design/script-types.md), and is to be confirmed by the owner. One question is left:
-
-**What is everything under the tab Nodes called?** The owner has said, 2026-12-25, that a node is everything that goes into a flow: also an object such as a lamp, a script, and later a flow inside another one. The things that a flow makes itself, for logic, time, values, scripts and whatever comes, therefore need a name of their own. "Operator" is perhaps too narrow.
-
-| Name | For | Against |
-| --- | --- | --- |
-| **Block** (suggested) | A building block can do anything: decide, wait, show a graph, play a sound, ask an AI, or hold a whole flow. The tabs become Flows, Blocks and Objects. Known from other visual tools | None found |
-| Operator | Suits logic and values | Too narrow for a display, an AI or a flow in a flow |
-| Function | Known to developers | Suggests something that takes values and gives a result, and scripts contain functions |
-| Component | Broad | Already means a part of the UI in the code |
-| Module | Broad, and known from synthesizers | Already means a part of the code |
-
 ### Export and import
 
 From the owner, 2026-12-25: a flow can be exported and imported somewhere else, and so can the scripts that users have made. A flow can be exported with the types that it uses, as an option. The files are JSON. The rest is not decided:

@@ -35,7 +35,7 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
 - **An input or call that the object does not have right now** cannot be used, such as those of a lamp without contact.
 - **A boolean is shown as `true` or `false`** everywhere.
 - **A type and a choice are shown with the name that they have,** such as "Colour light" and "Pressed twice". The name in the protocol, such as `color-light@1`, is shown on hover.
-- **Descriptions are shown on hover:** of a port on its name, and of an object on its name in the list.
+- **Descriptions are shown on hover:** of a port on its name, and of an object on its name in the list. The configuration has room for them, so there they are below the names.
 - **"Subscribers"** lists the clients that subscribe to the object. It was called "Used by", and also listed who had set an input or made a call. Programs and Architecture still show those.
 - **Events and on-demand values are followed while the object is open,** and end when something else is selected. Until 2026-12-24 each had a "Follow" button. An event shows the latest one, and those before it can be opened. Those from before the object was opened are in its [history](#the-history-of-an-output). Debug ports are followed only while their part is open.
 - **A colour is chosen without its brightness,** which is an input of its own. A lamp that has a colour and no brightness cannot be made darker.

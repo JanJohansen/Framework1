@@ -38,16 +38,15 @@ afterAll(async () => {
 /** Types a value into a field of the configuration, the way a user does: the field gets the value, and the events of typing it and leaving the field. */
 function typeInto(field: string, value: string) {
   return page.evaluate(
-    `(() => { const element = document.querySelector('#config-${field}'); element.value = ${JSON.stringify(value)}; for (const type of ['input', 'change']) element.dispatchEvent(new Event(type, { bubbles: true })); })()`,
+    `(() => { const element = document.querySelector('[data-field=${field}] input'); element.value = ${JSON.stringify(value)}; for (const type of ['input', 'change']) element.dispatchEvent(new Event(type, { bubbles: true })); })()`,
   );
 }
 
 test("the administrator sees a control for each field, with its default, and a secret that says nothing is set", async () => {
-  expect(await page.evaluate(`document.querySelector('#config-transition').value`)).toBe("1");
-  expect(await page.evaluate(`document.querySelector('#config-enabled').role`)).toBe("switch");
-  expect(await page.evaluate(`document.querySelector('#config-token').placeholder`)).toBe("not set");
-  // The description is there for whoever points at the name.
-  await page.waitFor(".object [role=tooltip]", "Seconds to fade");
+  expect(await page.evaluate(`document.querySelector('[data-field=transition] input').value`)).toBe("1");
+  expect(await page.evaluate(`document.querySelector('[data-field=enabled] button').role`)).toBe("switch");
+  expect(await page.evaluate(`document.querySelector('[data-field=token] input').placeholder`)).toBe("not set");
+  await page.waitFor("[data-field=transition] small", "Seconds to fade");
 });
 
 test("a value that does not fit its type is refused next to its field, and is not sent", async () => {
@@ -56,30 +55,30 @@ test("a value that does not fit its type is refused next to its field, and is no
   await page.waitFor(".object", "above the highest value");
   expect(await owner.get("test-administrator/desk:config")).toMatchObject({ transition: 1 });
   // The value stays where the user put it, so that it can be corrected.
-  expect(await page.evaluate(`document.querySelector('#config-transition').value`)).toBe("99");
+  expect(await page.evaluate(`document.querySelector('[data-field=transition] input').value`)).toBe("99");
 });
 
 test("a valid value is saved as one change, and the control then shows what the owner has", async () => {
   await typeInto("transition", "3");
   await page.click("button", "Save configuration");
   while (((await owner.get("test-administrator/desk:config")) as { transition: number }).transition !== 3) await Bun.sleep(5);
-  expect(await page.evaluate(`document.querySelector('#config-transition').value`)).toBe("3");
+  expect(await page.evaluate(`document.querySelector('[data-field=transition] input').value`)).toBe("3");
 });
 
 test("a secret is saved, shows that it is set, and its value is never shown", async () => {
   await typeInto("token", "a-secret-value");
   await page.click("button", "Save configuration");
-  await page.waitUntil("the secret is shown as set", `document.querySelector('#config-token').placeholder === 'set, type to change'`);
+  await page.waitUntil("the secret is shown as set", `document.querySelector('[data-field=token] input').placeholder === 'set, type to change'`);
   expect(await page.evaluate(`document.body.innerText.includes("a-secret-value")`)).toBe(false);
   expect(await owner.get("test-administrator/desk:config")).toMatchObject({ token: { set: true } });
 });
 
 test("what is set can be taken away, so that the default is used again, and also a secret", async () => {
   await page.evaluate(`document.querySelector('[aria-label="Clear Transition"]').click()`);
-  await page.waitUntil("the default", `document.querySelector("#config-transition").value === "1"`);
+  await page.waitUntil("the default", `document.querySelector("[data-field=transition] input").value === "1"`);
   await page.waitUntil("no button for what is not set", `document.querySelector('[aria-label="Clear Transition"]') === null`);
   await page.evaluate(`document.querySelector('[aria-label="Clear Token"]').click()`);
-  await page.waitUntil("no secret is set", `document.querySelector("#config-token").placeholder === "not set"`);
+  await page.waitUntil("no secret is set", `document.querySelector("[data-field=token] input").placeholder === "not set"`);
   expect(await owner.get("test-administrator/desk:config")).toEqual({ transition: 1 });
   await administrator.patch("test-administrator/desk", { config: { transition: 3 } });
 });

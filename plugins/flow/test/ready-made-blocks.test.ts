@@ -86,20 +86,21 @@ test("compare checks what comes with an event, also when it is the same twice", 
   expect(flows.asked).toEqual(["blink", "blink"]);
 });
 
-test("all, any and none look at all of their inputs", async () => {
-  const how = ["all", "any", "none"];
-  const nodes = [theSwitch, block("n0", "toggle"), ...how.map((each) => block(each, "combine", { how: each }))];
-  const flow = await flows.runFlow(nodes, linked(...how.flatMap((each) => [`source.on > ${each}.a`, `n0.on > ${each}.b`])));
-  const results = async () => Promise.all(how.map((each) => flows.read(`${flow}/${each}:outputs.result.value`)));
+test("and and or look at all of their inputs, and their results can be the opposite", async () => {
+  const names = ["and", "or", "notAnd", "notOr"];
+  const nodes = [theSwitch, block("n0", "toggle"), block("and", "and"), block("or", "or"), block("notAnd", "and", { isOpposite: true }), block("notOr", "or", { isOpposite: true })];
+  const flow = await flows.runFlow(nodes, linked(...names.flatMap((each) => [`source.on > ${each}.a`, `n0.on > ${each}.b`])));
+  const results = async () => Promise.all(names.map((each) => flows.read(`${flow}/${each}:outputs.result.value`)));
   await flows.settled();
-  expect(await results()).toEqual([false, false, true]);
+  expect(await results()).toEqual([false, false, true, true]);
   turn({ on: true });
-  await flows.untilIs(`${flow}/any:outputs.result.value`, true);
+  await flows.untilIs(`${flow}/or:outputs.result.value`, true);
   await flows.settled();
-  expect(await results()).toEqual([false, true, false]);
+  expect(await results()).toEqual([false, true, true, false]);
   await flows.browser.call(`${flow}/n0:calls.turnOn`);
-  await flows.untilIs(`${flow}/all:outputs.result.value`, true);
-  expect(await results()).toEqual([true, true, false]);
+  await flows.untilIs(`${flow}/and:outputs.result.value`, true);
+  await flows.settled();
+  expect(await results()).toEqual([true, true, false, false]);
 });
 
 test("a delay goes off a while after its input, and not when that comes back in time", async () => {
@@ -123,15 +124,16 @@ test("a delay goes off a while after its input, and not when that comes back in 
 });
 
 test("a delay that was waiting begins again when the engine is started again", async () => {
-  const flow = await flows.runFlow([theSwitch, block("n1", "delay", { offAfter: 100 })], linked("source.on > n1.on"));
+  const flow = await flows.runFlow([theSwitch, block("n1", "delay", { offAfter: 600 })], linked("source.on > n1.on"));
   turn({ on: true });
   await flows.untilIs(`${flow}/n1:outputs.on.value`, true);
   turn({ on: false });
   await flows.settled();
+  // Long enough that it still waits when the engine stops, also on a busy computer.
   const restarted = performance.now();
   await flows.restartEngine();
   await flows.untilIs(`${flow}/n1:outputs.on.value`, false);
-  expect(performance.now() - restarted).toBeGreaterThan(95);
+  expect(performance.now() - restarted).toBeGreaterThan(590);
 });
 
 test("a schedule is on between its two times, on its days, also past midnight", () => {

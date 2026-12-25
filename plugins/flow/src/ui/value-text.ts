@@ -48,14 +48,14 @@ export const durationUnits = [
   { value: 3_600_000, name: "hours" },
 ] as const;
 
-/** How a fixed value is written in its field: a number or a text as it is, and anything else as JSON. */
-export function fixedValueText(type: string, value: unknown): string {
+/** How a default value is written in its field: a number or a text as it is, and anything else as JSON. */
+export function defaultValueText(type: string, value: unknown): string {
   if (value === undefined) return "";
   return type === "number@1" || type === "string@1" ? String(value) : JSON.stringify(value);
 }
 
 /** The opposite: what the user has written for a value of this type. An empty field means no value. */
-export function fixedValueFrom(type: string, text: string): { value: unknown } | { problem: string } {
+export function defaultValueFrom(type: string, text: string): { value: unknown } | { problem: string } {
   if (text.trim() === "") return { value: undefined };
   if (type === "string@1") return { value: text };
   if (type === "number@1") return { value: Number(text) };

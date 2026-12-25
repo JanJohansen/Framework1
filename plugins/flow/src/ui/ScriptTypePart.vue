@@ -88,7 +88,7 @@ const leave = () => editor.changeType(node.id, scriptName, settingsOfOwnScript(c
         <button type="button" class="quiet" @click="asking = undefined">Cancel</button>
       </div>
       <template v-else-if="type">
-        <label v-if="hasOwnValues" class="takes"><input v-model="takesValues" type="checkbox" :disabled="!canEdit" /> With “Update type”, let new nodes begin with the fixed values of this one</label>
+        <label v-if="hasOwnValues" class="takes"><input v-model="takesValues" type="checkbox" :disabled="!canEdit" /> With “Update type”, let new nodes begin with the default values of this one</label>
         <div class="choices">
           <button v-if="isChanged || takesValues" type="button" class="primary" :disabled="!canEdit" title="Makes a new version of the type from this node. You then choose which other nodes get it" @click="update()">Update type</button>
           <button v-if="isChanged" type="button" :disabled="!canEdit" title="Goes back to the version of this node" @click="discard">Discard changes</button>

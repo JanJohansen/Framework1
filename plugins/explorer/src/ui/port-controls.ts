@@ -3,8 +3,7 @@
  * for each argument. Nothing is sent for a control that has not been used, and a value that does not fit its type holds back the
  * whole call, with the problem named by its field. The rules are plain functions, tested without the page.
  */
-import { problemWithValue, type ConfigDefinition, type InputState, type OutputState } from "@f1/sdk";
-import { checkConfigValue, configRowsOf, rowOf, type ConfigRow } from "./configuration.ts";
+import { configRowOf, configRowsOf, problemWithValue, type ConfigDefinition, type ConfigRow, type InputState, type OutputState } from "@f1/sdk";
 
 /** What a call takes: a row for each argument, and the names of those that can be left out. */
 export interface CallControls {
@@ -44,7 +43,7 @@ export function inputControlsOf(
   outputs: Readonly<Record<string, OutputState>> = {},
 ): InputRow[] {
   return Object.entries(inputs).map(([name, input]) => ({
-    ...rowOf(name, asField(input), latestOf(input, current[name], outputs[name])),
+    ...configRowOf(name, asField(input), latestOf(input, current[name], outputs[name])),
     isPresent: Object.hasOwn(current, name),
   }));
 }
@@ -84,7 +83,7 @@ export function givenOf(
       if (!optional.includes(row.name)) problems[row.name] = "is required";
       continue;
     }
-    const problem = checkConfigValue(row, drafts[row.name]);
+    const problem = problemWithValue(row.valueType, drafts[row.name]);
     if (problem) problems[row.name] = problem;
     else given[row.name] = drafts[row.name];
   }

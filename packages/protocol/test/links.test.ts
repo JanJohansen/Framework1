@@ -10,7 +10,7 @@ const call = (args: Record<string, { valueType: string; optional?: boolean }> = 
 test("states with the same value type can be linked, whatever their limits", () => {
   expect(whyNotLinked(state("boolean@1"), input("boolean@1"))).toBeUndefined();
   expect(whyNotLinked(state({ type: "number@1", min: 0 }), input({ type: "number@1", max: 100, unit: "%" }))).toBeUndefined();
-  expect(whyNotLinked(state("boolean@1"), input("number@1"))).toBe("One is true or false, and the other is a number");
+  expect(whyNotLinked(state("boolean@1"), input("number@1"))).toBe("One is a boolean, and the other is a number");
   expect(whyNotLinked(state({ type: "number@1", unit: "°C" }), input({ type: "number@1", unit: "%" }))).toBe("One is in °C, and the other is in %");
 });
 

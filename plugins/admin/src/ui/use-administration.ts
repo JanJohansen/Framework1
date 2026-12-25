@@ -1,4 +1,5 @@
 import { computed, ref } from "vue";
+import { pluginConfiguration } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import { clientParts, pluginParts, readClients, readPlugins } from "./clients.ts";
 
@@ -7,6 +8,7 @@ export function useAdministration() {
   const f1 = useF1();
   const clientMatches = f1.subscribe({ type: "client@1" }, clientParts);
   const pluginMatches = f1.subscribe({ type: "plugin@1" }, pluginParts);
+  const configured = f1.subscribe({ type: pluginConfiguration });
   /** Until then, an installed plugin could look like another client. */
   const isLoaded = ref(false);
   Promise.all([clientMatches.ready, pluginMatches.ready]).then(() => (isLoaded.value = true));
@@ -20,7 +22,7 @@ export function useAdministration() {
     isLoaded,
     waiting: computed(() => clients.value.waiting),
     approved: computed(() => clients.value.approved),
-    plugins: computed(() => readPlugins(pluginMatches.data)),
+    plugins: computed(() => readPlugins(pluginMatches.data, configured.data)),
     isAdministrator,
     /** F1 decides, but what it would refuse is not offered. */
     canChange: computed(() => isAdministrator.value && f1.connection === "connected"),

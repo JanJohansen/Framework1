@@ -1,4 +1,4 @@
-import { colorText, type Described, type LiveObject, type OutputState, type Subscription } from "@f1/sdk";
+import { colorText, labelOf, type Described, type LiveObject, type OutputState, type Subscription } from "@f1/sdk";
 
 /** Which part of the object a line is from. */
 export type PortRole = "output" | "input" | "call";
@@ -133,16 +133,6 @@ export function choiceNamesOf(valueType: unknown): ReadonlyMap<unknown, string> 
   const { choices } = (typeof valueType === "object" && valueType !== null ? valueType : {}) as { choices?: unknown };
   if (!Array.isArray(choices)) return new Map();
   return new Map(choices.flatMap(({ value, name }: { value: unknown; name?: unknown }) => (typeof name === "string" ? [[value, name]] : [])));
-}
-
-/**
- * The name that the page makes for a port whose description has none: the last part of its ID, in words, such as
- * "Brightness" for `light-reading_lamp-brightness`.
- */
-export function labelOf(name: string): string {
-  const part = name.slice(name.lastIndexOf("-") + 1);
-  const words = part.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase();
-  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 /** The part of a text that is shown at first, and whether there is more to open. */

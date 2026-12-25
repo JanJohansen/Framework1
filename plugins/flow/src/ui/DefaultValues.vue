@@ -1,12 +1,12 @@
 <script setup lang="ts">
-/** The inputs of a block, each with a field for its fixed value, which is used while nothing is linked to the input. An empty field means that there is none. */
+/** The inputs of a block, each with a field for its default value, which is used while nothing is linked to the input. An empty field means that there is none. */
 import { computed, ref } from "vue";
 import { standardTypeOf, type AnyValueType } from "@f1/sdk";
 import { ChoiceControl } from "@f1/sdk/vue";
 import type { BlockNode } from "../types/drawing.ts";
 import { linkedPorts, type PortView } from "./node-view.ts";
 import type { Editor } from "./use-editor.ts";
-import { fixedValueFrom, fixedValueText } from "./value-text.ts";
+import { defaultValueFrom, defaultValueText } from "./value-text.ts";
 
 const { node, ports, editor } = defineProps<{ node: BlockNode; ports: readonly PortView[]; editor: Editor }>();
 
@@ -22,29 +22,29 @@ const yesOrNo = [{ value: undefined, name: "None" }, { value: true, name: "true"
 const wrong = ref<Record<string, { text: string; problem: string }>>({});
 function write(name: string, type: string, text: string) {
   const { [name]: _, ...others } = wrong.value;
-  const read = fixedValueFrom(type, text);
+  const read = defaultValueFrom(type, text);
   wrong.value = "problem" in read ? { ...others, [name]: { text, problem: read.problem } } : others;
-  if (!("problem" in read)) editor.fix(node.id, name, read.value);
+  if (!("problem" in read)) editor.setDefault(node.id, name, read.value);
 }
 </script>
 
 <template>
-  <section v-if="inputs.length > 0" aria-label="Fixed values">
-    <h2>Fixed values</h2>
+  <section v-if="inputs.length > 0" aria-label="Default values">
+    <h2>Default values</h2>
     <p>Used while nothing is linked to the input. Leave a field empty for none</p>
     <div v-for="{ name, label, type, isLinked } in inputs" :key="name" class="input">
-      <label :for="`fixed-${node.id}-${name}`">{{ label }}</label>
-      <ChoiceControl v-if="type === 'boolean@1'" :id="`fixed-${node.id}-${name}`" :label="`Fixed value of ${label}`" :choices="(yesOrNo as never)" :model-value="(node.values?.[name] as never)" :disabled="!editor.canEdit.value" @update:model-value="(value: unknown) => editor.fix(node.id, name, value)" />
+      <label :for="`default-${node.id}-${name}`">{{ label }}</label>
+      <ChoiceControl v-if="type === 'boolean@1'" :id="`default-${node.id}-${name}`" :label="`Default value of ${label}`" :choices="(yesOrNo as never)" :model-value="(node.values?.[name] as never)" :disabled="!editor.canEdit.value" @update:model-value="(value: unknown) => editor.setDefault(node.id, name, value)" />
       <input
         v-else
-        :id="`fixed-${node.id}-${name}`"
+        :id="`default-${node.id}-${name}`"
         :type="type === 'number@1' ? 'number' : 'text'"
         step="any"
         spellcheck="false"
-        :aria-label="`Fixed value of ${label}`"
+        :aria-label="`Default value of ${label}`"
         :placeholder="type === 'number@1' || type === 'string@1' ? 'None' : 'None. Written as JSON'"
         :disabled="!editor.canEdit.value"
-        :value="wrong[name]?.text ?? fixedValueText(type, node.values?.[name])"
+        :value="wrong[name]?.text ?? defaultValueText(type, node.values?.[name])"
         @change="(event) => write(name, type, (event.target as HTMLInputElement).value)"
       />
       <small v-if="wrong[name]" class="problem" role="alert">{{ wrong[name].problem }}</small>
@@ -76,7 +76,7 @@ small {
   display: grid;
   font-size: 0.85rem;
   gap: 0 0.5rem;
-  /* The list of a true or false has a lowest width of its own. */
+  /* The list of a boolean has a lowest width of its own. */
   grid-template-columns: minmax(0, 1fr) 9rem;
 }
 

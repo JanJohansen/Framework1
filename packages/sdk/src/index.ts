@@ -1,5 +1,6 @@
 export { connect, type Client, type ConnectOptions } from "./client.ts";
 export type { ClientSettings } from "./client-settings.ts";
+export { configChangesOf, configRowOf, configRowsOf, labelOf, shownConfigValue, type ConfigRow } from "./configuration.ts";
 export type { Described } from "./describe.ts";
 export type { ConnectionState, EnterAdministratorCode, ErrorSource, OutputEvent } from "./connection.ts";
 export {
@@ -35,6 +36,7 @@ export {
   light,
   lock,
   mediaPlayer,
+  pluginConfiguration,
   pushButton,
   rgbColor,
   sensor,

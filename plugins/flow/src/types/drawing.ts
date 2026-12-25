@@ -30,7 +30,7 @@ export interface BlockNode extends Placed {
   /** The name of its type, such as `flow.toggle@1`. */
   readonly type: string;
   readonly settings: Readonly<Record<string, unknown>>;
-  /** The fixed values of its inputs, by their names. See `fixed-values.ts`. */
+  /** The default values of its inputs, by their names. See `default-values.ts`. */
   readonly values?: Readonly<Record<string, unknown>>;
 }
 
@@ -85,7 +85,7 @@ export function readDrawing(value: unknown): Drawing {
     }
     if (typeof type !== "string") throw invalid(`The node "${id}" has neither an object nor a type`);
     if (!isRecord(settings)) throw invalid(`The node "${id}" has no settings`);
-    if (values !== undefined && !isRecord(values)) throw invalid(`The fixed values of the node "${id}" are not a record`);
+    if (values !== undefined && !isRecord(values)) throw invalid(`The default values of the node "${id}" are not a record`);
     return { ...placed, type, settings, ...(values !== undefined && { values }) };
   });
   const links = value.links.map((link: Record<string, unknown>): DrawnLink => {

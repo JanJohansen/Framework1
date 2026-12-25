@@ -11,7 +11,7 @@ export interface ScriptContent {
   readonly code: string;
 }
 
-/** A port of a script type. `key` stays when the port gets another name. `startsWith` is the fixed value that a new node begins with. */
+/** A port of a script type. `key` stays when the port gets another name. `startsWith` is the default value that a new node begins with. */
 export interface TypePort extends ScriptPort {
   readonly key: string;
   readonly startsWith?: unknown;

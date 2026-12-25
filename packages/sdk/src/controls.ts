@@ -33,3 +33,9 @@ export const ColorControl = defineTemplate<Control<RgbColor>>("f1.color@1");
  * and `controlFor` tells whether it is one. What is typed can be something that does not fit the type, which `problemWithValue` finds.
  */
 export const ValueControl = defineTemplate<Control<unknown> & { valueType: AnyValueType }>("f1.value@1");
+
+/**
+ * The configuration of an object, with a control for each field, the checks of the value types, and a button that saves. It follows the object by itself, and
+ * shows only the values to somebody who is not an administrator. An object without configuration shows nothing.
+ */
+export const ConfigurationEditor = defineTemplate<{ object: string }>("f1.configuration@1");

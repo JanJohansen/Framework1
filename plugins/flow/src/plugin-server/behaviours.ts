@@ -46,13 +46,8 @@ export const behaviours: Readonly<Record<string, (context: NodeContext) => Behav
     return { input: update, call: (_, { value }) => (matches(value) ? emit("matched", true) : emit("notMatched", false)) };
   },
 
-  "flow.combine@1"(context) {
-    const { settings, inputs } = context;
-    const names = combinedInputs(settings.count as number);
-    // One that has no value yet counts as false.
-    const isOn = (name: string) => inputs[name] === true;
-    return { input: followResult(context, () => (settings.how === "all" ? names.every(isOn) : settings.how === "any" ? names.some(isOn) : !names.some(isOn))) };
-  },
+  "flow.and@1": (context) => combined(context, (inputs) => inputs.every(Boolean)),
+  "flow.or@1": (context) => combined(context, (inputs) => inputs.some(Boolean)),
 
   "flow.delay@1"({ settings, inputs, outputs, set, setTimeout }) {
     let waiting: ReturnType<typeof setTimeout> | undefined;
@@ -100,6 +95,13 @@ const comparisons: Readonly<Record<string, (value: unknown, other: unknown) => b
   atLeast: (value, other) => (value as number) >= (other as number),
   atMost: (value, other) => (value as number) <= (other as number),
 };
+
+/** And and Or. An input that has no value yet counts as false. */
+function combined(context: NodeContext, isTrue: (inputs: readonly boolean[]) => boolean): Behaviour {
+  const { settings, inputs } = context;
+  const names = combinedInputs(settings.count as number);
+  return { input: followResult(context, () => isTrue(names.map((name) => inputs[name] === true)) !== settings.isOpposite) };
+}
 
 /**
  * Keeps the output `result` up to date, and returns what does it again. The events tell only about a change that is seen, and not about what the

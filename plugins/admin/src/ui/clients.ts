@@ -21,6 +21,8 @@ export interface ShownClient {
 export interface ShownPlugin {
   readonly id: string;
   readonly title: string;
+  /** Its objects that have configuration of the plugin as a whole, sorted by name. */
+  readonly configured: readonly { readonly id: string; readonly name: string }[];
   readonly isDisabled: boolean;
   /** Whether that can be chosen at all. */
   readonly canBeDisabled: boolean;
@@ -59,12 +61,16 @@ export function isLastAdministrator(client: ShownClient, approved: readonly Show
   return canApprove(client) && approved.filter(canApprove).length === 1;
 }
 
-/** Sorted by title. */
-export function readPlugins(matches: Readonly<Record<string, PluginMatch>>): ShownPlugin[] {
+/** Sorted by title. `configured` are the objects that have configuration of a plugin, whichever plugin it is. */
+export function readPlugins(matches: Readonly<Record<string, PluginMatch>>, configured: Readonly<Record<string, Pick<PluginMatch, "id" | "name" | "owner">>>): ShownPlugin[] {
   return Object.values(matches)
     .map(({ id, name, calls, outputs }) => ({
       id,
       title: name ?? id,
+      configured: Object.values(configured)
+        .filter(({ owner }) => `plugin/${owner}` === id)
+        .map((object) => ({ id: object.id, name: object.name ?? object.id }))
+        .sort((first, second) => compare(first.name, second.name)),
       isDisabled: outputs.disabled?.value === true,
       canBeDisabled: calls?.setDisabled !== undefined,
       problems: outputs.error?.value ?? [],

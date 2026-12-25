@@ -1,6 +1,6 @@
 /**
  * Lights that dim up in the rooms beside the one where somebody moves, from an idea of the owner. Each room is a node of the same script type, and
- * the links between the rooms follow the layout of the home. How much light a room gets is written on its node, as fixed values. Here the kitchen and the office are both beside the hallway.
+ * the links between the rooms follow the layout of the home. How much light a room gets is written on its node, as default values. Here the kitchen and the office are both beside the hallway.
  *
  * `bun plugins/flow/examples/adjacent-rooms.ts` adds the type and the flow to the F1 that runs on this computer. The flow is not deployed. It must first be approved
  * as an administrator in Admin. The motion sensors are toggles, and no lamps are linked, so that it can be tried without affecting the home. To use it,

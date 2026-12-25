@@ -1,8 +1,9 @@
 import { F1Error, linkType, problemWithValue, defineType, type Announcement, type LiveObject, type ObjectDefinition, type OwnedObject, type Scope } from "@f1/sdk";
 import { emptyDrawing, endsOfLink, isBlock, isSameData, isSameFlow, problemWithLinks, readDrawing, type Drawing, type BlockNode } from "../types/drawing.ts";
+import { presentTypeOf, withPresentBlocks } from "../types/earlier-blocks.ts";
 import { changeType } from "../types/change-type.ts";
 import { flowTypes } from "../types/flow-types.ts";
-import { fixedValuesOf, problemWithValues } from "../types/fixed-values.ts";
+import { defaultValuesOf, problemWithValues } from "../types/default-values.ts";
 import { completeSettings, problemWithSettings, type BlockType, type FindBlockType, type Settings } from "../types/block-types.ts";
 import { isScript, missingTypeText, readVersionName } from "../types/script-types.ts";
 import type { DrawnFlow } from "../types/type-uses.ts";
@@ -101,15 +102,19 @@ export function startFlow({ f1, slug, name, saved, times, findType, drawingChang
   let isOver = false;
 
   const { outputs: savedOutputs } = saved.get(flowId) ?? { outputs: {} as LiveObject["outputs"] };
-  let deployed = savedOutputs.deployed?.value as Drawing | undefined;
-  let draft = savedOutputs.draft?.value as Drawing | undefined;
+  const savedDrawing = (value: unknown) => (value === undefined ? undefined : withPresentBlocks(value as Drawing));
+  let deployed = savedDrawing(savedOutputs.deployed?.value);
+  let draft = savedDrawing(savedOutputs.draft?.value);
   let draftVersion = (savedOutputs.draftVersion?.value as number | undefined) ?? 0;
   let isDisabled = savedOutputs.disabled?.value === true;
   for (const [id, object] of saved) {
     if (!id.startsWith(`${flowId}/`)) continue;
     const part = id.slice(flowId.length + 1);
     if (object.type.includes(linkType)) links.set(part, { from: object.from!, to: object.to! });
-    else nodes.set(part, readSavedNode(object));
+    else {
+      const node = readSavedNode(object);
+      nodes.set(part, { ...node, type: presentTypeOf(node.type, part, deployed) });
+    }
   }
 
   /** Stopping takes a while, since the scripts clean up. What is asked for meanwhile waits for it. */
@@ -148,7 +153,7 @@ export function startFlow({ f1, slug, name, saved, times, findType, drawingChang
           const problem = problemWith(wanted);
           if (problem !== undefined) throw new F1Error("invalid", problem);
           const isSame = deployed !== undefined && thread !== undefined && isSameFlow(deployed, wanted);
-          forgetFixedValues(deployed ?? emptyDrawing, wanted);
+          forgetDefaultValues(deployed ?? emptyDrawing, wanted);
           deployed = wanted;
           draft = undefined;
           flow.patch({ outputs: { deployed: { value: deployed }, draft: null } });
@@ -241,13 +246,13 @@ export function startFlow({ f1, slug, name, saved, times, findType, drawingChang
     }
   }
 
-  /** An input that had a fixed value and has it no longer does not keep it. What it gets from now on comes from a link, or from nobody. */
-  function forgetFixedValues(before: Drawing, wanted: Drawing) {
+  /** An input that had a default value and has it no longer does not keep it. What it gets from now on comes from a link, or from nobody. */
+  function forgetDefaultValues(before: Drawing, wanted: Drawing) {
     for (const node of before.nodes.filter(isBlock)) {
       const now = wanted.nodes.find(({ id }) => id === node.id);
-      const kept = now && isBlock(now) ? fixedValuesOf(wanted, now) : {};
+      const kept = now && isBlock(now) ? defaultValuesOf(wanted, now) : {};
       const made = nodes.get(node.id);
-      for (const name of Object.keys(fixedValuesOf(before, node))) {
+      for (const name of Object.keys(defaultValuesOf(before, node))) {
         if (!made || Object.hasOwn(kept, name)) continue;
         delete made.inputs[name];
         // F1 would otherwise remember it, as it does for an input that is announced without a value.
@@ -256,7 +261,7 @@ export function startFlow({ f1, slug, name, saved, times, findType, drawingChang
     }
   }
 
-  /** The node gets the values that it had, as far as they still fit. Fixed values are the same each time the flow starts. */
+  /** The node gets the values that it had, as far as they still fit. Default values are the same each time the flow starts. */
   function announceNode(node: BlockNode, drawing: Drawing): StartedNode {
     const { id, type: typeName, name, settings: given } = node;
     const type = findType(typeName)!;
@@ -264,7 +269,7 @@ export function startFlow({ f1, slug, name, saved, times, findType, drawingChang
     const ports = type.ports(settings);
     const before = nodes.get(id);
     const { inputs: kept, outputs } = keepFitting(before, ports);
-    const inputs = { ...kept, ...fixedValuesOf(drawing, node) };
+    const inputs = { ...kept, ...defaultValuesOf(drawing, node) };
     const object = f1.announce(`${slug}/${id}`, announcementOf(type, name, ports, inputs, outputs, id) as unknown as Announcement);
     nodes.set(id, { type: typeName, object, ports, inputs, outputs });
     return { id, type: typeName, settings, ports, inputs, outputs: Object.fromEntries(Object.entries(outputs).map(([output, { value }]) => [output, value])) };
@@ -362,7 +367,7 @@ export function startFlow({ f1, slug, name, saved, times, findType, drawingChang
         const problem = isChanged ? problemWith(running) : undefined;
         if (problem !== undefined) throw new F1Error("invalid", problem);
         if (isChanged) {
-          forgetFixedValues(before, running);
+          forgetDefaultValues(before, running);
           deployed = running;
         }
         draft &&= updated(draft);

@@ -76,7 +76,7 @@ test("while a link is drawn, the ports that match light up, the others are dimme
   await page.moveMouse(port("Desk lamp", "inputs.text"));
   await page.waitFor(".reason");
   const reason = await page.evaluate(`document.querySelector(".reason").textContent`);
-  expect(reason).toBe("One is true or false, and the other is a text");
+  expect(reason).toBe("One is a boolean, and the other is a text");
   await page.letGoOfMouse();
   await page.waitUntilGone(".reason");
   expect(await count("[data-link]")).toBe(0);

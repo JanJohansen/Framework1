@@ -9,7 +9,7 @@ import { createUndo } from "../src/ui/undo.ts";
 import { blockGroups, objectGroups, titleOfType } from "../src/ui/palette.ts";
 import { examplesFor, insertExample } from "../src/ui/script-help.ts";
 import { findBlockTypeIn } from "../src/types/script-types.ts";
-import { durationText, fixedValueFrom, fixedValueText, splitDuration, valueText } from "../src/ui/value-text.ts";
+import { durationText, defaultValueFrom, defaultValueText, splitDuration, valueText } from "../src/ui/value-text.ts";
 
 // What the editor works out without a page.
 const node = (id: string, x = 0, y = 0): DrawnNode => ({ id, x, y, type: "flow.toggle@1", settings: {} });
@@ -87,12 +87,12 @@ test("a new node does not cover another one", () => {
 });
 
 test("a node of the flow has the ports that its settings give, and its links end at them", () => {
-  const view = viewOf({ id: "n1", x: 10, y: 20, type: "flow.combine@1", settings: { count: 3 } }, drawing, undefined, false);
-  expect(view).toMatchObject({ title: "All or any", subtitle: "", hidden: 0 });
+  const view = viewOf({ id: "n1", x: 10, y: 20, type: "flow.and@1", settings: { count: 3 } }, drawing, undefined, false);
+  expect(view).toMatchObject({ title: "And", subtitle: "", hidden: 0 });
   expect(view.inputs.map(({ label }) => label)).toEqual(["A", "B", "C"]);
   expect(placeOfPort(view, "inputs.b")).toEqual({ x: 10, y: 20 + headerHeight + 1.5 * rowHeight });
   expect(placeOfPort(view, "outputs.result")).toEqual({ x: 10 + view.width, y: 20 + headerHeight + 0.5 * rowHeight });
-  expect(viewOf({ id: "n1", x: 0, y: 0, type: "flow.combine@1", settings: { count: 99 } }, drawing, undefined, false).problem).toContain("Number of inputs");
+  expect(viewOf({ id: "n1", x: 0, y: 0, type: "flow.and@1", settings: { count: 99 } }, drawing, undefined, false).problem).toContain("Number of inputs");
 });
 
 const state = { portType: "state", valueType: "boolean@1" } as const;
@@ -151,8 +151,8 @@ test("a link follows a port of a script that gets another name, and goes away wi
   expect(endsOf(changeSetting(drawn, "n1", "inputs", ports("b")))).toEqual(["outputs.on > inputs.b", "outputs.done > calls.blink"]);
 });
 
-test("fewer inputs of all or any take the links of the others away", () => {
-  const drawn = oneNode("combine", { count: 3 }, ["home.outputs.on", "inputs.a"], ["home.outputs.on", "inputs.c"]);
+test('fewer inputs of an "or" take the links of the others away', () => {
+  const drawn = oneNode("or", { count: 3 }, ["home.outputs.on", "inputs.a"], ["home.outputs.on", "inputs.c"]);
   expect(endsOf(changeSetting(drawn, "n1", "count", 2))).toEqual(["outputs.on > inputs.a"]);
 });
 
@@ -212,7 +212,7 @@ test("objects are divided by room, type, plugin or nothing, and found by any of 
   expect(titleOfType("color-light@1")).toBe("Colour light");
 });
 
-test("a fixed value is set and taken away, follows its port, and goes away when it no longer fits", () => {
+test("a default value is set and taken away, follows its port, and goes away when it no longer fits", () => {
   const ports = (...given: [name: string, valueType: string][]) => given.map(([name, valueType]) => ({ name, valueType }));
   const valuesOf = ({ nodes }: Drawing) => (nodes[0] as { values?: unknown }).values;
   const drawn = changeValue(changeValue(oneNode("script", { inputs: ports(["a", "number@1"], ["b", "boolean@1"]) }), "n1", "a", 5), "n1", "b", true);
@@ -226,18 +226,18 @@ test("a fixed value is set and taken away, follows its port, and goes away when 
   expect(valuesOf(copyParts(drawn, new Set(["n1"])))).toEqual({ a: 5, b: true });
 });
 
-test("a fixed value is written as it is, and anything but a number or a text as JSON", () => {
-  const written = (type: string, text: string) => fixedValueFrom(type, text);
+test("a default value is written as it is, and anything but a number or a text as JSON", () => {
+  const written = (type: string, text: string) => defaultValueFrom(type, text);
   expect([written("number@1", "2.5"), written("string@1", "5"), written("json@1", '{"a":1}'), written("json@1", " ")]).toEqual([{ value: 2.5 }, { value: "5" }, { value: { a: 1 } }, { value: undefined }]);
   expect(written("json@1", "warm")).toEqual({ problem: expect.stringContaining("not JSON") });
-  expect([fixedValueText("string@1", "5"), fixedValueText("json@1", "5"), fixedValueText("json@1", undefined)]).toEqual(["5", '"5"', ""]);
+  expect([defaultValueText("string@1", "5"), defaultValueText("json@1", "5"), defaultValueText("json@1", undefined)]).toEqual(["5", '"5"', ""]);
 });
 
-test("a fixed value is seen on the node, but not while a link decides", () => {
+test("a default value is seen on the node, but not while a link decides", () => {
   const compared = { ...oneNode("compare", {}).nodes[0]!, values: { value: 3 } } as DrawnNode;
   const inputOf = (links: Drawing["links"]) => viewOf(compared, { nodes: [compared], links }, undefined, false).inputs[0]!;
-  expect(inputOf([]).fixed).toBe(3);
-  expect(inputOf([link("l1", "x.outputs.on", "n1.inputs.value")]).fixed).toBeUndefined();
+  expect(inputOf([]).defaultValue).toBe(3);
+  expect(inputOf([link("l1", "x.outputs.on", "n1.inputs.value")]).defaultValue).toBeUndefined();
 });
 
 test("the code follows a port that gets another name, in one step with its links", () => {

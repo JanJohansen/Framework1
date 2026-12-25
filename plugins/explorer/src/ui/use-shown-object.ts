@@ -6,11 +6,10 @@
  * with the page of the object, and the owner then stops sending what nobody else needs.
  */
 import { computed, inject, markRaw, onScopeDispose, provide, proxyRefs, reactive, ref, shallowRef, watch, type InjectionKey, type ShallowUnwrapRef } from "vue";
-import type { Described, LiveObject, OutputState, Subscription } from "@f1/sdk";
+import { labelOf, type Described, type LiveObject, type OutputState, type Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
-import { configRowsOf } from "./configuration.ts";
 import { endsOf, factsOf, linksTo, type LinkGroup } from "./links.ts";
-import { errorsAbout, errorsOf, isDebugName, labelOf, latestEventCount, messageOf, outputsByPortType, portsOf, presentFirst, type FollowedPort } from "./object-details.ts";
+import { errorsOf, isDebugName, latestEventCount, outputsByPortType, portsOf, presentFirst, type FollowedPort } from "./object-details.ts";
 import type { ObjectRow } from "./objects.ts";
 import { callControlsOf, inputControlsOf, type CallPanel } from "./port-controls.ts";
 
@@ -65,7 +64,7 @@ function makeShownObject(id: string, rows: () => readonly ObjectRow[], ways: Way
   );
   const ports = computed(() => portsOf(described.value, object.value));
   const outputs = computed(() => outputsByPortType(ports.value.outputs));
-  /** This browser's own client, which says whether it is an administrator. The hub checks the same thing before it changes the configuration. */
+  /** This browser's own client, which says whether it is an administrator. The hub checks the same thing before it changes what only an administrator may. */
   const me = markRaw(f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefined>);
   onScopeDispose(() => me.cancel());
   /** The inputs that anybody can set, and the calls that anybody can run. Debug ports are read only, so they are left out. */
@@ -92,17 +91,6 @@ function makeShownObject(id: string, rows: () => readonly ObjectRow[], ways: Way
         })),
     ),
   );
-
-  const configurationFailure = ref("");
-  /** Saves the changed values as one change of the configuration. A refusal is shown next to the editor. */
-  async function saveConfiguration(changes: Record<string, unknown>) {
-    configurationFailure.value = "";
-    try {
-      await f1.patch(id, { config: changes });
-    } catch (error) {
-      configurationFailure.value = messageOf(error);
-    }
-  }
 
   /** The rows by ID, which is what the links check for objects that exist. */
   const rowsById = computed(() => new Map(rows().map((row) => [row.id, row])));
@@ -170,11 +158,7 @@ function makeShownObject(id: string, rows: () => readonly ObjectRow[], ways: Way
     errors,
     /** Whether this browser can change the configuration, the user tags and the recording. */
     canChange: computed(() => me.data?.outputs?.administrator?.value === true),
-    /** The configuration fields that the types and the object describe, as rows for the editor. */
-    configRows: computed(() => configRowsOf(described.value?.config ?? {}, object.value?.config)),
-    /** Why it was not saved, or else what the owner says about it. */
-    configurationProblems: computed(() => (configurationFailure.value ? [configurationFailure.value] : errorsAbout(errors.value, "Configuration"))),
-    saveConfiguration,
+    hasConfiguration: computed(() => Object.keys(described.value?.config ?? {}).length > 0),
     /** They are kept apart from the owner's tags, and are changed only by an administrator. */
     userTags: computed(() => object.value?.userTags ?? {}),
     /** Sends the user tags that have changed, as one patch. `null` removes a tag. */

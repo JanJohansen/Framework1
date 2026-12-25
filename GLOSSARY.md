@@ -189,9 +189,9 @@ _Avoid_: Function, function node, code node
 A script that a user has made available to all flows. It has versions, and a version never changes.
 _Avoid_: Custom node, script template, shared script
 
-**Fixed value**:
-What the user has written for an input of a block, which is used while nothing is linked to the input.
-_Avoid_: Default value, constant, parameter
+**Default value**:
+What an input has while nobody has set it. For an input of a block, the user writes it, and it is used while nothing is linked to the input. A field of the configuration has one too, which its author gives.
+_Avoid_: Fixed value, constant, parameter
 
 **Lifecycle hook**:
 A function in a script that F1 runs at a certain moment: `setup` when the flow starts, and `cleanup` when it stops.
@@ -313,7 +313,7 @@ What a user reads, where it differs from the code or could be said in several wa
 
 | On the page | Is | Not |
 | --- | --- | --- |
-| **true**, **false** | The two values of `boolean@1`, as in the code. The type is called "True or false" | On, off, yes, no |
+| **true**, **false** | The two values of `boolean@1`, as in the code. The type is called "Boolean" | On, off, yes, no |
 | **On** | The name of a port that says whether something is on, such as that of a lamp. Its value is true or false | |
 | **Turn on**, **Turn off** | Names of calls | Switch on, activate |
 | **Disable**, **Enable** | What is done to a client, a plugin or a flow. See [disabled](#clients-and-plugins) | Turn off, pause, deactivate |

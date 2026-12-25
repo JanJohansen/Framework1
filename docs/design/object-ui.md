@@ -69,6 +69,7 @@ This shows one output differently, adds a graph below the outputs, and removes t
 | | `ChoiceControl` | One of several values |
 | | `ColorControl` | A colour |
 | | `ValueControl` | The control that fits a value type, also for a number or a text |
+| | `ConfigurationEditor` | The configuration of an object, with all that is needed to change it |
 | `@f1/explorer-sdk` | `ObjectPort` | The generic row of one port of the object, with its control or value |
 | | `Card` | The box around the ports, with a title. `count` tells how many things are in it, and `spaced` puts space around what is not a row |
 | | `Row` | A row with a name, a description and anything at its right edge. The slot `below` has the whole width, and `dimmed` is for what cannot be used |

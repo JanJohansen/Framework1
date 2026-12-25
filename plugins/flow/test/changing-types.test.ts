@@ -35,7 +35,7 @@ test("the name of a type says which version it is", () => {
   expect(find("flow.toggle@1")).toMatchObject({ title: "Toggle" });
 });
 
-test("another version keeps the links and fixed values of ports with other names, and those of ports that are gone are lost", () => {
+test("another version keeps the links and default values of ports with other names, and those of ports that are gone are lost", () => {
   const { drawing, lost } = changeType(drawn({ values: { motion: 1, minutes: 30, old: 2 } }), "n1", "flow.script.light@2", {}, find);
   expect(endsOf(drawing)).toEqual(["outputs.on > inputs.movement", "outputs.brightness > inputs.level", "outputs.log > inputs.text"]);
   expect(lost.map(({ id }) => id)).toEqual(["l2"]);

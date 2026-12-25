@@ -1,6 +1,6 @@
 import { readVersionName } from "../types/script-types.ts";
 import { categoryOrder, type BlockType } from "../types/block-types.ts";
-import { withValues } from "../types/fixed-values.ts";
+import { withValues } from "../types/default-values.ts";
 import type { NewNode } from "./edit-drawing.ts";
 
 /** Something that can be put in the drawing: a block, or an existing object. */

@@ -4,7 +4,7 @@ import type { Scope } from "./scope.ts";
 import type { Subscription } from "./subscriptions.ts";
 
 export { useClosingMenu } from "./closing-menu.ts";
-export { ChoiceControl, ColorControl, SliderControl, SwitchControl, ValueControl } from "./controls.ts";
+export { ChoiceControl, ColorControl, ConfigurationEditor, SliderControl, SwitchControl, ValueControl } from "./controls.ts";
 export { fillTemplate, provideFills, useFills, type AvailableFill, type Fill } from "./fills.ts";
 export { definePluginUi, NavigationTemplate, provideOpenView, provideViewPath, StatusTemplate, ToolTemplate, useOpenView, useViewPath, ViewTemplate, type ChangeViewPath, type OpenView, type PluginUi } from "./frame-templates.ts";
 export { providePluginName, provideTemplateInside, usePluginName } from "./plugin-places.ts";

@@ -13,17 +13,18 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 ### Export and import
 
-From the owner, 2026-12-25: a flow can be exported and imported somewhere else, and so can the scripts that users have made. A flow can be exported with the types that it uses, as an option. The files are JSON. The rest is not decided:
+The owner has agreed on most of it, and it is in the [design](../docs/design/export-and-import.md). Open before part 6.5 is built:
 
 | # | Question | Suggested answer |
 | --- | --- | --- |
-| 1 | What can be exported? | A flow, a folder with everything in it, or a script type, each as one file |
-| 2 | Are the script types that a flow uses included? | It is a choice that is on from the start. Without them, the import says which ones are missing |
-| 3 | The devices have other IDs in another home. What happens to their nodes? | The import lists the devices in the file, and the user chooses one of their own for each. F1 suggests one with the same ID, or else with the same name. One without an answer is shown as missing, and can be replaced later |
-| 4 | What if there is a type with the same name already? | If it is the same, it is used. If not, the user chooses between a new version of it and a type with another name |
-| 5 | Can an import change or start something? | No. It makes a new flow that is not deployed. The page says that scripts can do whatever the computer lets them, so the user looks at them first |
-| 6 | Are current values and history included? | No, only what the user has made |
-| 7 | When is it built? | As 6.5, right after the script types, since the files contain types and versions |
+| 1 | The owner asked for ideas for devices that do not exist where a flow is imported. Drawing all links again would be too much work. Is it right that [a missing device is replaced as a whole](../docs/design/export-and-import.md#devices-that-do-not-exist-here), and its links follow? | Yes. The flow is imported whole, with the missing devices as marked nodes that keep their ports and links. "Replace" on such a node moves all its links to another device. The import offers the same for all of them at once, with suggestions. "Replace" can then also be used when a lamp breaks |
+| 2 | The owner would like to export everything as a kind of backup. Is that all flows, folders and script types? | Yes, as one file of the same kind. The rest of F1, such as approved clients, configuration, user tags and history, is in its database. A backup of that is another task, which is in [Next](README.md#next) |
+
+### Default values
+
+| # | Question | Before | Suggested answer |
+| --- | --- | --- | --- |
+| 3 | The owner wrote "default values for inputs and outputs". Inputs have them. Should the outputs of a script have them too? | Nothing | No. An output with a default [looks like a real value](../docs/architecture.md#value-types) that nobody has set. A script can set its outputs in `setup` |
 
 ## To investigate
 

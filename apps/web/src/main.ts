@@ -5,6 +5,7 @@ import MainPage from "./App.vue";
 import { followColours } from "./colours.ts";
 import ChoiceControl from "./controls/ChoiceControl.vue";
 import ColorControl from "./controls/ColorControl.vue";
+import ConfigurationEditor from "./controls/ConfigurationEditor.vue";
 import SliderControl from "./controls/SliderControl.vue";
 import SwitchControl from "./controls/SwitchControl.vue";
 import ValueControl from "./controls/ValueControl.vue";
@@ -46,6 +47,7 @@ function showPlugins(f1: Client) {
   sdk.provideTemplate(app, sdk.ChoiceControl, ChoiceControl);
   sdk.provideTemplate(app, sdk.ColorControl, ColorControl);
   sdk.provideTemplate(app, sdk.ValueControl, ValueControl);
+  sdk.provideTemplate(app, sdk.ConfigurationEditor, ConfigurationEditor);
   show(app);
 }
 

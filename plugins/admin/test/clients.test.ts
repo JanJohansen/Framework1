@@ -37,16 +37,24 @@ test("the last administrator is the only one that is not disabled, whether it is
   expect(isLast("second", first, match("second", { administrator: true, disabled: true }))).toBe(false);
 });
 
+const plugin = (name: string, title: string, others: Pick<PluginMatch, "calls" | "outputs"> = { outputs: {} }): [string, PluginMatch] => [`plugin/${name}`, { id: `plugin/${name}`, type: ["plugin@1"], name: title, owner: "f1", online: true, ...others }];
+
 test("a plugin that has no call for it cannot be disabled", () => {
-  const plugin = (name: string, title: string, others: Pick<PluginMatch, "calls" | "outputs">): [string, PluginMatch] => [`plugin/${name}`, { id: `plugin/${name}`, type: ["plugin@1"], name: title, owner: "f1", online: true, ...others }];
   const plugins = readPlugins(
     Object.fromEntries([
       plugin("lamps", "Lamps", { calls: { setDisabled: {} }, outputs: { disabled: { value: true } } }),
       plugin("admin", "Admin", { calls: {}, outputs: { disabled: { value: false }, error: { value: ["It fell"] } } }),
     ]),
+    {},
   );
   expect(plugins).toEqual([
-    { id: "plugin/admin", title: "Admin", isDisabled: false, canBeDisabled: false, problems: ["It fell"] },
-    { id: "plugin/lamps", title: "Lamps", isDisabled: true, canBeDisabled: true, problems: [] },
+    { id: "plugin/admin", title: "Admin", configured: [], isDisabled: false, canBeDisabled: false, problems: ["It fell"] },
+    { id: "plugin/lamps", title: "Lamps", configured: [], isDisabled: true, canBeDisabled: true, problems: [] },
   ]);
+});
+
+test("a plugin has the configuration of its own objects, also while it is not running", () => {
+  const object = (id: string, name?: string) => [id, { id, name, type: ["plugin-configuration@1"], owner: id.split("/")[0]!, online: false, outputs: {} }] as const;
+  const plugins = readPlugins(Object.fromEntries([plugin("flow", "Flows"), plugin("hue", "Hue")]), Object.fromEntries([object("hue/bridge-10", "Bridge 10"), object("hue/bridge-9", "Bridge 9"), object("flow/engine")]));
+  expect(plugins.map(({ configured }) => configured)).toEqual([[{ id: "flow/engine", name: "flow/engine" }], [{ id: "hue/bridge-9", name: "Bridge 9" }, { id: "hue/bridge-10", name: "Bridge 10" }]]);
 });

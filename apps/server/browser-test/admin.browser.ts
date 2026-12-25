@@ -73,7 +73,8 @@ test("a browser that is not an administrator can read the lists, but not change 
   await other.waitFor("main", "This browser is not an administrator");
   await other.waitFor(clientRows, ownName);
   await other.waitFor(pluginRows, "Explorer");
-  const enabled = () => other.evaluate(`[...document.querySelectorAll("main :is(button, input)")].filter(({ disabled }) => !disabled).length`);
+  // The configuration can be opened and read.
+  const enabled = () => other.evaluate(`[...document.querySelectorAll("main :is(button, input)")].filter(({ disabled, textContent }) => !disabled && textContent !== "Configuration").length`);
   expect(await enabled()).toBe(0);
   // One that waits can be seen, but not approved.
   const third = await home.openPage();
@@ -145,6 +146,24 @@ test("a plugin is disabled and enabled, except for the admin plugin itself", asy
   await page.click("main [role=switch]", "Explorer is disabled");
   await page.waitFor("nav a", "Explorer");
   expect(await switchCalled(page, "Admin is disabled")).toEqual({ checked: false, disabled: true });
+});
+
+test("the configuration of a plugin is shown and changed in a window, and only a plugin that has some has a button for it", async () => {
+  const buttons: string[] = await page.evaluate(`[...document.querySelectorAll("${pluginRows} button")].map(({ ariaLabel }) => ariaLabel).filter((label) => label?.startsWith("Configuration"))`);
+  expect(buttons).toEqual(["Configuration of Flows"]);
+  await page.click(`${pluginRows} button`, "Configuration");
+  await page.waitFor("dialog[open]", "When the versions that no flow has are removed");
+  expect(await findUnreadable(page)).toEqual([]);
+  await page.choose('dialog select[aria-label="Remove old versions of script types"]', "At once");
+  await page.click("dialog button", "Save configuration");
+  const administrator = await home.connectAdministrator();
+  const configured = async () => ((await administrator.get("flow/engine:config")) as { removeOldVersions: string }).removeOldVersions;
+  while ((await configured()) !== "atOnce") await Bun.sleep(5);
+  // It is taken away again, so that the default is used.
+  await page.click('dialog button[aria-label^="Clear"]');
+  while ((await configured()) !== "onStart") await Bun.sleep(5);
+  await page.press("Escape");
+  await page.waitUntilGone("dialog");
 });
 
 test("the list of plugins says what is wrong with each", async () => {

@@ -7,7 +7,7 @@
  * refuses. Debug ports are not here, since they are read only.
  */
 import { computed, ref, watch } from "vue";
-import { checkConfigValue } from "./configuration.ts";
+import { problemWithValue } from "@f1/sdk";
 import FieldControl from "./FieldControl.vue";
 import { errorsAbout, messageOf } from "./object-details.ts";
 import { portInfoOf } from "./object-slots.ts";
@@ -37,7 +37,7 @@ async function changed(value: unknown) {
 
 /** Sends the value that was set. One that does not fit is shown and not sent. */
 async function send() {
-  failure.value = checkConfigValue(input, draft.value) ?? "";
+  failure.value = problemWithValue(input.valueType, draft.value) ?? "";
   if (failure.value !== "") return;
   isSending.value = true;
   try {

@@ -220,9 +220,9 @@ test("the window leads to the policy, whose ages are changed as any other config
   await page.waitFor(".object h2", "Measurement");
   await page.waitUntilGone("dialog");
   await openPanelPart(page, "Configuration");
-  await page.click("#config-everyEntry");
-  await page.evaluate(`document.querySelector("#config-everyEntry").select()`);
-  await page.type("#config-everyEntry", "10");
+  await page.click("[data-field=everyEntry] input");
+  await page.evaluate(`document.querySelector("[data-field=everyEntry] input").select()`);
+  await page.type("[data-field=everyEntry] input", "10");
   await page.click("button", "Save configuration");
   await page.goTo(`${home.address}${objectAddress}`);
   await open("Temperature");

@@ -136,7 +136,7 @@ test("ports that do not match carry nothing, and the link says why", async () =>
   pressed.emit("pressed");
   await arrived();
   expect(asked).toEqual([]);
-  expect(await errorOf("types")).toBe("One is a number, and the other is true or false");
+  expect(await errorOf("types")).toBe("One is a number, and the other is a boolean");
   expect(await errorOf("state")).toBe("A state cannot start a call. Only an event can");
   expect(await errorOf("empty")).toContain('needs "count"');
   expect(await errorOf("nowhere")).toContain('no input "colour"');

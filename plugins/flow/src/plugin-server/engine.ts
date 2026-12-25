@@ -1,4 +1,4 @@
-import { defineType, F1Error, type Client, type LiveObject } from "@f1/sdk";
+import { defineType, F1Error, pluginConfiguration, type Client, type LiveObject } from "@f1/sdk";
 import { flowTypes } from "../types/flow-types.ts";
 import { findItem, freeFolder, insertItem, isFolder, moveItem, removeFolder, renameFolder, treeFromSaved, withFlows, type FlowTree } from "../types/flow-tree.ts";
 import { typeFolder } from "../types/script-types.ts";
@@ -16,8 +16,8 @@ export const engineType = defineType({
   config: {
     removeOldVersions: {
       name: "Remove old versions of script types",
-      description: "When the versions that no flow has are removed. The latest one always stays. At once, an undo can lead to a version that is gone",
-      valueType: { type: "enum@1", choices: [{ value: "onStart", name: "When F1 starts" }, { value: "atOnce", name: "At once" }, { value: "onDemand", name: "On demand, with the call" }] },
+      description: "When the versions that no flow has are removed. The latest one always stays. At once, an undo can lead to a version that is gone. On demand, it is done with a button on the flow engine in the Explorer",
+      valueType: { type: "enum@1", choices: [{ value: "onStart", name: "When F1 starts" }, { value: "atOnce", name: "At once" }, { value: "onDemand", name: "On demand" }] },
       default: "onStart",
     },
   },
@@ -117,7 +117,7 @@ export async function startFlowEngine(f1: Client, times: Partial<ThreadTimes> = 
   /** F1 tells the configuration for the first time when the engine starts. */
   let hasStarted = false;
   const engine = f1.announce("engine", {
-    type: [engineType],
+    type: [engineType, pluginConfiguration],
     name: "Flow engine",
     // The tree is here, and nobody else has it.
     persist: true,

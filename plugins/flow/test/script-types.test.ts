@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import { pluginConfiguration } from "@f1/sdk";
 import type { BlockNode, DrawnLink } from "../src/types/drawing.ts";
 import type { ScriptVersion } from "../src/types/script-types.ts";
 import { block, linked, problemOf, startFlows, theLamp, theSwitch, type RunningFlows } from "./running-flows.ts";
@@ -174,6 +175,8 @@ test("a setting says when old versions are removed: at once, when F1 starts, or 
   const type = await make();
   const choose = (removeOldVersions: string) => flows.browser.patch("flow/engine", { config: { removeOldVersions } });
   const remove = () => flows.browser.call("flow/engine:calls.removeOldVersions");
+  // Admin finds it by this type.
+  expect(Object.keys(await flows.browser.get({ type: pluginConfiguration }))).toEqual(["flow/engine"]);
   await addVersion(type, 1);
   expect(await versionsOf(type)).toEqual([1, 2]);
   await choose("onDemand");

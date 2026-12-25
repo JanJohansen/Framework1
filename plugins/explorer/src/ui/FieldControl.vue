@@ -3,8 +3,8 @@
  * The control for a field of the configuration, an input or an argument, which fits its value type. A secret text is typed in and never shown. A text
  * gives its value as it is typed, and everything else when the user is done, so that an untouched control sends nothing.
  */
+import type { ConfigRow } from "@f1/sdk";
 import { ValueControl } from "@f1/sdk/vue";
-import type { ConfigRow } from "./configuration.ts";
 
 const { row, id, modelValue, disabled = false } = defineProps<{ row: ConfigRow; id: string; modelValue: unknown; disabled?: boolean }>();
 const emit = defineEmits<{ "update:modelValue": [value: unknown] }>();

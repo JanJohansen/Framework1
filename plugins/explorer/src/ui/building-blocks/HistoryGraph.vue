@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /** The history of an output up to now, without a window around it. It is `HistoryGraph` for the plugins. */
 import { computed, shallowRef, watch } from "vue";
-import { addressOfOutput } from "@f1/sdk";
+import { addressOfOutput, labelOf } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import { pictureOf, type HistoryRange } from "../history.ts";
 import HistoryPicture from "../HistoryPicture.vue";
-import { labelOf, portsOf, type PortLine } from "../object-details.ts";
+import { portsOf, type PortLine } from "../object-details.ts";
 import { useHistory } from "../use-history.ts";
 import { useShownObject } from "../use-shown-object.ts";
 

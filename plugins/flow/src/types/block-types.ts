@@ -17,7 +17,7 @@ export interface BlockType {
   readonly category: (typeof categoryOrder)[number] | (string & {});
   /** What a new block has, when that is more than the default values. */
   readonly startsWith?: Settings;
-  /** The fixed values that a new one has, by the names of its inputs. */
+  /** The default values that a new one has, by the names of its inputs. */
   readonly startsWithValues?: Settings;
   /** The fields can depend on what has been set, since what a value is compared with has the type of that value. */
   settings(given: Settings): SettingFields;
@@ -34,7 +34,7 @@ const choicesOf = (names: Readonly<Record<string, string>>): Choice[] => Object.
 const choice = (names: Readonly<Record<string, string>>) => ({ type: "enum@1", choices: choicesOf(names) }) as const;
 
 /** The types of value that a user can choose for a port. */
-export const simpleValueTypes = { "boolean@1": "True or false", "number@1": "Number", "string@1": "Text" } as const;
+export const simpleValueTypes = { "boolean@1": "Boolean", "number@1": "Number", "string@1": "Text" } as const;
 export type SimpleValueType = keyof typeof simpleValueTypes;
 const valueTypeField = { name: "Type of value", valueType: choice(simpleValueTypes), default: "number@1" } as const;
 const firstValues: Readonly<Record<string, unknown>> = { "boolean@1": true, "number@1": 0, "string@1": "" };
@@ -108,20 +108,23 @@ const compare: BlockType = {
   }),
 };
 
-const combine: BlockType = {
-  name: "flow.combine@1",
-  title: "All or any",
+/** And and Or, which differ only in what they need to be true. */
+const combining = (name: BlockType["name"], title: string, description: string): BlockType => ({
+  name,
+  title,
   category: "Logic",
-  description: "Finds out whether all of several things are true, or any of them",
+  description,
   settings: () => ({
-    how: { name: "True when", valueType: choice({ all: "all are true", any: "any is true", none: "none is true" }), default: "all" },
     count: { name: "Number of inputs", valueType: { type: "number@1", min: 2, max: 8, step: 1 }, default: 2 },
+    isOpposite: { name: "Opposite result", description: "The result is false when it would be true, and true when it would be false", valueType: "boolean@1", default: false },
   }),
-  ports: ({ count }) => ({ inputs: Object.fromEntries(combinedInputs(count as number).map((name) => [name, { ...on, name: name.toUpperCase() }])), outputs: resultOutputs }),
+  ports: ({ count }) => ({ inputs: Object.fromEntries(combinedInputs(count as number).map((input) => [input, { ...on, name: input.toUpperCase() }])), outputs: resultOutputs }),
   problem: ({ count }) => (Number.isInteger(count) ? undefined : "Number of inputs: it must be a whole number"),
-};
+});
+const and = combining("flow.and@1", "And", "Finds out whether all of its inputs are true");
+const or = combining("flow.or@1", "Or", "Finds out whether any of its inputs is true");
 
-/** The inputs of "all or any": `a`, `b` and so on. */
+/** The inputs of And and Or: `a`, `b` and so on. */
 export const combinedInputs = (count: number): string[] => [..."abcdefgh"].slice(0, count);
 
 const delay: BlockType = {
@@ -244,7 +247,7 @@ export function problemWithPortName(name: string, others: readonly string[]): st
 }
 
 /** In the order that the editor shows them. */
-export const blockTypes: readonly BlockType[] = [toggle, setValue, compare, combine, delay, schedule, scriptBlock];
+export const blockTypes: readonly BlockType[] = [toggle, setValue, compare, and, or, delay, schedule, scriptBlock];
 
 /** Finds a type of block by its name. */
 export type FindBlockType = (name: string) => BlockType | undefined;

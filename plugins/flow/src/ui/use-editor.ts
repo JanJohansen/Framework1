@@ -319,8 +319,8 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes) {
     set: (id: string, name: string, value: unknown) => change(changeSetting(drawing.value, id, name, value, types.find), `${id}.${name}`),
     /** Gives a script another type or version, or discards its changes. `settings` are what it differs in afterwards. */
     changeType: (id: string, typeName: string, settings: Settings = {}) => change(changeType(drawing.value, id, typeName, settings, types.find).drawing),
-    /** Sets the fixed value of an input, or takes it away with `undefined`. */
-    fix: (id: string, input: string, value: unknown) => change(changeValue(drawing.value, id, input, value), `${id}.values.${input}`),
+    /** Sets the default value of an input, or takes it away with `undefined`. */
+    setDefault: (id: string, input: string, value: unknown) => change(changeValue(drawing.value, id, input, value), `${id}.values.${input}`),
     link(first: DrawnEnd, second: DrawnEnd) {
       if (whyNot(first, second) !== undefined) return;
       const [from, to] = portOf(views.value.get(first.node), first.port)?.side === "output" ? [first, second] : [second, first];

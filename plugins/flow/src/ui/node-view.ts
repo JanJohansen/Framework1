@@ -2,7 +2,7 @@ import type { Described, LinkableOutput, LinkableTarget, LiveObject } from "@f1/
 import { isBlock, type DrawnNode, type Drawing } from "../types/drawing.ts";
 import { completeSettings, blockTypeOf, problemWithSettings, type FindBlockType } from "../types/block-types.ts";
 import { isChangedFrom, missingTypeText, readVersionName } from "../types/script-types.ts";
-import { fixedValuesOf, problemWithValues } from "../types/fixed-values.ts";
+import { defaultValuesOf, problemWithValues } from "../types/default-values.ts";
 import type { Box, Place } from "./geometry.ts";
 
 export type PortType = "state" | "event" | "call" | "stream";
@@ -18,8 +18,8 @@ export interface PortView {
   /** What `whyNotLinked` needs. Missing for a port that is linked but not there any more. */
   readonly definition?: LinkableOutput | LinkableTarget;
   readonly valueType?: unknown;
-  /** The fixed value of an input that nothing is linked to. */
-  readonly fixed?: unknown;
+  /** The default value of an input that nothing is linked to. */
+  readonly defaultValue?: unknown;
 }
 
 /** A node as it is drawn. The size and the place of each port follow from the number of rows, so that links can be drawn without measuring the page. */
@@ -94,10 +94,10 @@ export function viewOf(node: DrawnNode, drawing: Drawing, known: KnownObject | u
   if (isBlock(node)) {
     const type = find(node.type);
     const described = type?.ports(completeSettings(type, node.settings)) ?? {};
-    const fixed = fixedValuesOf(drawing, node);
+    const defaults = defaultValuesOf(drawing, node);
     const ports = portsOf(described as Partial<Described>).map((port): PortView => {
       const input = port.address.replace(/^inputs\./, "");
-      return port.side === "input" && port.portType === "state" && Object.hasOwn(fixed, input) ? { ...port, fixed: fixed[input] } : port;
+      return port.side === "input" && port.portType === "state" && Object.hasOwn(defaults, input) ? { ...port, defaultValue: defaults[input] } : port;
     });
     const problem = type ? (problemWithSettings(type, node.settings) ?? problemWithValues(node.values ?? {}, described)) : missingTypeText(node.type);
     const version = readVersionName(node.type);

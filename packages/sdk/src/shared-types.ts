@@ -69,3 +69,9 @@ export const fan = defineType({ name: "fan@1", description: "Something that move
 export const vacuum = defineType({ name: "vacuum@1", description: "A robot that cleans the floor" });
 export const siren = defineType({ name: "siren@1", description: "Something that sounds an alarm" });
 export const weather = defineType({ name: "weather@1", description: "What the weather is and will be" });
+
+/**
+ * For the object of a plugin whose configuration is about the plugin as a whole, such as the flow engine. Admin shows it beside the plugin. Leave it out
+ * for the configuration of a single thing, such as a lamp.
+ */
+export const pluginConfiguration = defineType({ name: "plugin-configuration@1", description: "Has configuration of its plugin as a whole, which Admin shows beside the plugin" });

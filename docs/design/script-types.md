@@ -14,7 +14,7 @@ interface ScriptVersion {
   code: string;
 }
 
-/** `key` stays when the port gets another name. `startsWith` is the fixed value that a new node begins with. */
+/** `key` stays when the port gets another name. `startsWith` is the default value that a new node begins with. */
 interface TypePort { key: string; name: string; valueType: string; startsWith?: unknown }
 ```
 
@@ -45,14 +45,14 @@ See [ADR 0015](../decisions/0015-a-node-refers-to-a-version-of-a-script-type.md)
 - **A node without a name of its own** is called what its type is called.
 - **A node whose version is gone** says so, and another version can be chosen in the panel.
 
-## Fixed values
+## Default values
 
-An input of a block can have a fixed value, written in the panel on the right. It is used while nothing is linked to the input.
+An input of a block can have a default value, written in the panel on the right. It is used while nothing is linked to the input.
 
 - **It is in the drawing,** in `values`, so it takes effect when the flow is deployed.
-- **When the flow starts, the input has the fixed value,** and not one that a removed link left behind. A fixed value that is taken away leaves nothing behind either.
+- **When the flow starts, the input has the default value,** and not one that a removed link left behind. A default value that is taken away leaves nothing behind either.
 - **The node in the drawing shows it** with a sign in front, such as `= 10`.
-- **A link takes over.** The fixed value is kept in the drawing, and is used again when the link is removed.
+- **A link takes over.** The default value is kept in the drawing, and is used again when the link is removed.
 - **A new node gets those of its type.** Changing them in the type later does not change nodes that exist, but an input that is new in a version comes with its value.
 - **Existing objects have none,** such as a lamp. A deploy would otherwise change things in the home by itself. "Set value" does it when something happens.
 
@@ -89,7 +89,7 @@ When a port of a script gets another name, the code follows: `inputs.old` become
   | `atOnce` | As soon as no drawing has them. Undo can then lead to a version that is gone, and the page says so |
   | `onDemand` | Only with the call `removeOldVersions` |
 
-  The call can be used whatever is chosen. In the Explorer, the page of the flow engine has it as a button under Calls, and the choice under Configuration, which is further down.
+  The call can be used whatever is chosen. In the Explorer, the page of the flow engine has it as a button under Calls. The choice is under Configuration there, and also in Admin, with the [configuration of the plugin](../architecture.md#configuration-of-a-plugin).
 - **A type** can be removed when no node has it. Otherwise the page says where it is used.
 
 ## Calls

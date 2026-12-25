@@ -29,7 +29,7 @@ type DrawnNode =
 - A port is written as in an address: `outputs.on`, `inputs.on` or `calls.blink`.
 - **`name` of an existing object is what it was called last,** so that a node can be drawn also when the object is gone.
 - **`shown` has the ports that the user wants to see on the node,** besides those that are always there.
-- **`values` has the [fixed values](script-types.md#fixed-values) of the inputs,** which are used while nothing is linked to them.
+- **`values` has the [default values](script-types.md#default-values) of the inputs,** which are used while nothing is linked to them.
 
 **The drawing is what is saved, and everything else is made from it.** See [ADR 0013](../decisions/0013-a-flow-is-a-drawing-that-is-deployed.md).
 
@@ -104,7 +104,7 @@ The plugin server of `flow` is the **flow engine**. It has the connection to F1 
 | Toggle | `toggle`, `turnOn`, `turnOff`, and `on`, which tells it how things really are | `on` | |
 | Set value | `send` | `sent`, an event with the value | The type of the value, and the value |
 | Compare | `value`, and `check` for a value that comes with an event | `result`, the events `becameTrue` and `becameFalse`, and `matched` and `notMatched` for what was checked | What is compared, how, and with what |
-| All or any | `a`, `b`, … | `result`, `becameTrue`, `becameFalse` | All, any or none, and how many inputs |
+| And, Or | `a`, `b`, … | `result`, `becameTrue`, `becameFalse` | How many inputs, and whether the result is the opposite |
 | Delay | `on`, and `pulse`, which makes it true for a while | `on` | How long to wait before it becomes true, and before it becomes false |
 | Schedule | | `on`, and the events `started` and `ended` | From, to, and which days |
 | Script | Those that the user makes | Those that the user makes, and `log` | The ports and the code |
@@ -112,6 +112,7 @@ The plugin server of `flow` is the **flow engine**. It has the connection to F1 
 - **A state cannot be linked to a call,** so the events `becameTrue` and `becameFalse` are what a block uses to start something.
 - **These events carry whether it is true.** "Became true" carries `true` and "Became false" carries `false`, so they can turn a lamp on and off as well as start something. The same goes for `matched`, `notMatched`, and the events of a schedule.
 - **The result when a flow starts is not an event,** so nothing is started just because F1 has been.
+- **And and Or were one block until 2026-12-25,** "All or any". A saved flow that has it gets the new ones when the flow engine starts. "None is true" is an Or with the opposite result.
 - **A text from "set value" also fits a choice** that has it, such as the mode of a heat pump, since the text is known when the flow is drawn.
 - **An event that says which button was pressed** goes to `check` of a compare block. The same value twice then counts twice, which it would not at an input.
 - **A toggle that is linked back from the lamp** follows it when somebody uses the switch on the wall.

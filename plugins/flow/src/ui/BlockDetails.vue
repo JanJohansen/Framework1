@@ -1,10 +1,10 @@
 <script setup lang="ts">
-/** The settings of a block, the fixed values of its inputs, and its ports. The ports of a script are settings, and it also has instructions and its log. */
+/** The settings of a block, the default values of its inputs, and its ports. The ports of a script are settings, and it also has instructions and its log. */
 import { computed, nextTick, ref } from "vue";
 import type { BlockNode } from "../types/drawing.ts";
 import { completeSettings, type ScriptPort } from "../types/block-types.ts";
 import { isScript } from "../types/script-types.ts";
-import FixedValues from "./FixedValues.vue";
+import DefaultValues from "./DefaultValues.vue";
 import NodePorts from "./NodePorts.vue";
 import { insertExample } from "./script-help.ts";
 import ScriptGuide from "./ScriptGuide.vue";
@@ -44,14 +44,14 @@ async function insert(example: string) {
   <p v-if="type?.description" class="hint">{{ type.description }}</p>
   <ScriptTypePart v-if="hasCode" :node="node" :editor="editor" />
   <!-- What differs between scripts with the same code comes before the code. -->
-  <FixedValues v-if="hasCode" :node="node" :ports="ports" :editor="editor" />
+  <DefaultValues v-if="hasCode" :node="node" :ports="ports" :editor="editor" />
   <div v-for="[name, field] in fields" :key="name" class="field" @focusin="name === 'code' && (hasBeenInCode = true)">
     <label :for="`setting-${node.id}-${name}`">{{ field.name ?? name }}</label>
     <small v-if="field.description">{{ field.description }}</small>
     <!-- What the user has written is shown also when it is wrong. -->
     <SettingControl :taken="takenFor(name)" :id="`setting-${node.id}-${name}`" :field="field" :label="field.name ?? name" :model-value="node.settings[name] ?? complete[name]" :disabled="!editor.canEdit.value" @update:model-value="(value) => editor.set(node.id, name, value)" />
   </div>
-  <FixedValues v-if="!hasCode" :node="node" :ports="ports" :editor="editor" />
+  <DefaultValues v-if="!hasCode" :node="node" :ports="ports" :editor="editor" />
   <NodePorts v-if="!hasCode" :node="node" :ports="ports" :editor="editor" is-described />
   <ScriptGuide v-if="hasCode && type" :settings="complete" :disabled="!editor.canEdit.value" @insert="insert" />
   <ScriptLog v-if="hasCode && editor.madeObject(node.id)" :key="node.id" :address="`${editor.flowId}/${node.id}:outputs.log`" />

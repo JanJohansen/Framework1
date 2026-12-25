@@ -4,8 +4,7 @@
  * its slots. Without slots, it is the generic look.
  */
 import { useSlots } from "vue";
-import { TemplateSlot } from "@f1/sdk/vue";
-import ConfigurationEditor from "./ConfigurationEditor.vue";
+import { ConfigurationEditor, TemplateSlot } from "@f1/sdk/vue";
 import ObjectHeader from "./ObjectHeader.vue";
 import ObjectLinks from "./ObjectLinks.vue";
 import ObjectPart from "./ObjectPart.vue";
@@ -45,8 +44,8 @@ provideObjectSlots(slots);
       </ObjectPart>
     </TemplateSlot>
     <TemplateSlot :content="slots.configuration" :data="{ object: shown.object }">
-      <ObjectPart v-if="shown.configRows.length > 0" title="Configuration">
-        <ConfigurationEditor :rows="shown.configRows" :can-change="shown.canChange" :failures="shown.configurationProblems" @save="shown.saveConfiguration" />
+      <ObjectPart v-if="shown.hasConfiguration" title="Configuration">
+        <ConfigurationEditor :object="shown.id" />
       </ObjectPart>
     </TemplateSlot>
     <TemplateSlot :content="slots.recording" :data="{ object: shown.object }">

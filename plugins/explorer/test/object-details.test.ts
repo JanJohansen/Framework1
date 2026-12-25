@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Described, LiveObject } from "@f1/sdk";
-import { errorsAbout, errorsOf, isDebugName, labelOf, outputsByPortType, portsOf, shortened, textOf } from "../src/ui/object-details.ts";
+import { errorsAbout, errorsOf, isDebugName, outputsByPortType, portsOf, shortened, textOf } from "../src/ui/object-details.ts";
 
 const described: Described = {
   outputs: {
@@ -137,14 +137,6 @@ test("a port that the object does not declare comes after the declared ones, sor
   const described = { outputs: { on: { portType: "state", valueType: "boolean@1" }, available: { portType: "state", valueType: "boolean@1" } } };
   const lines = portsOf(described as never, { outputs: { zeta: { value: 1, ts: 1 }, error: { value: [] }, on: { value: true, ts: 1 }, alpha: { value: 2, ts: 1 } } } as never);
   expect(lines.outputs.map(({ name }) => name)).toEqual(["on", "available", "alpha", "error", "zeta"]);
-});
-
-test("a port is labelled with the last part of its name, in words, and the whole name stays the ID", () => {
-  expect(labelOf("light-reading_lamp-brightness")).toBe("Brightness");
-  expect(labelOf("sensor-hall_plug_power")).toBe("Hall plug power");
-  expect(labelOf("light-reading_lamp-colorTemperature")).toBe("Color temperature");
-  expect(labelOf("switch-hall_plug-on")).toBe("On");
-  expect(labelOf("temperature")).toBe("Temperature");
 });
 
 test("a port is shown with the name that its description gives it, and otherwise with one made from its ID", () => {

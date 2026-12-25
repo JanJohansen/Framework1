@@ -42,19 +42,19 @@ test("the ports of a toggle are listed on the right, and their values when it ru
   asked.length = 0;
 });
 
-test("an input has a fixed value while nothing is linked to it, and the node shows it", async () => {
+test("an input has a default value while nothing is linked to it, and the node shows it", async () => {
   const { page, drawing, untilSaved, untilDeployed, add } = flows;
   await add("Blocks", "Compare");
-  await page.type('[aria-label="Fixed value of Value"]', "7");
+  await page.type('[aria-label="Default value of Value"]', "7");
   await page.press("Enter");
   await page.waitFor(`${node("Compare")} .input .value`, "= 7");
   await untilSaved();
   expect((await drawing("draft")).nodes.at(-1)).toMatchObject({ values: { value: 7 } });
-  await page.type('[aria-label="Fixed value of Value"]', " ");
+  await page.type('[aria-label="Default value of Value"]', " ");
   await page.press("Enter");
-  await page.waitUntil("the fixed value to be gone", `document.querySelector(${JSON.stringify(`${node("Compare")} .input .value`)}).textContent === ""`);
+  await page.waitUntil("the default value to be gone", `document.querySelector(${JSON.stringify(`${node("Compare")} .input .value`)}).textContent === ""`);
   await page.click(`${node("Toggle")} .head`);
-  await page.waitFor('.details section[aria-label="Fixed values"] select[aria-label="Fixed value of Is on"]');
+  await page.waitFor('.details section[aria-label="Default values"] select[aria-label="Default value of Is on"]');
   await page.click(".toolbar button", "Discard");
   await untilDeployed();
 });

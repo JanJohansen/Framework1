@@ -1,14 +1,14 @@
 import type { FindBlockType, ScriptPort, Settings } from "./block-types.ts";
 import { completeSettings } from "./block-types.ts";
 import { isBlock, type BlockNode, type DrawnEnd, type DrawnLink, type Drawing } from "./drawing.ts";
-import { fittingValues, withValues } from "./fixed-values.ts";
+import { fittingValues, withValues } from "./default-values.ts";
 import { contentOf, type ScriptContent } from "./script-types.ts";
 
 /**
  * Gives a script another type, and returns the drawing with the links that it has lost. It is used when a node gets another version, when a script
  * becomes a type, when it leaves the type again, and when its changes are discarded. `settings` are those that it has afterwards.
  *
- * Links and fixed values follow each port to the name that it has in the new type. A port is recognised by its key, or else by its name. An input that
+ * Links and default values follow each port to the name that it has in the new type. A port is recognised by its key, or else by its name. An input that
  * is new comes with the value of the type, and everything else that the user has chosen for this node stays.
  */
 export function changeType(drawing: Drawing, id: string, typeName: string, settings: Settings, find: FindBlockType): { drawing: Drawing; lost: readonly DrawnLink[] } {

@@ -250,7 +250,7 @@ F1 itself defines these types, because it needs them to work:
 | `index@1` | An index object |
 | `link@1` | A [link](design/protocol.md#links) from an output to an input |
 | `client@1` | A connected program or device, with its version and computer. F1 itself is one of them. An administrator [approves, disables and withdraws it](design/protocol.md#who-may-connect) with calls |
-| `plugin@1` | An installed plugin: its configuration, what is wrong with it, where its UI is, and whether it is [disabled](#disabling-a-plugin) |
+| `plugin@1` | An installed plugin: what is wrong with it, where its UI is, and whether it is [disabled](#disabling-a-plugin) |
 | `recording-policy@1` | How recorded history is compacted and deleted as it ages |
 
 ### Shared types
@@ -266,6 +266,7 @@ F1 itself defines these types, because it needs them to work:
 | `color-light@1` | `color`: `rgb-color@1`, also as an input | A lamp with colours |
 | `device@1` | None | Something physical in the home, or a service that it uses |
 | `sensor@1`, `push-button@1`, `media-player@1`, `camera@1`, `cover@1`, `lock@1`, `climate@1`, `fan@1`, `vacuum@1`, `siren@1`, `weather@1` | None | What the object is |
+| `plugin-configuration@1` | None | Has the [configuration of its plugin](#configuration-of-a-plugin) as a whole |
 
 `rgb-color@1` is a value type based on `record@1`, with `red`, `green` and `blue` from 0 to 255.
 
@@ -332,6 +333,15 @@ Every plugin runs in a process of its own. A crash affects only that plugin, whi
 **From the project owner.** The Core DB is not a plugin but a part of F1, and normally runs inside the server process. Every query goes through it, so a separate process would add a hop to all of them. It must still be possible to move it to its own process if it causes trouble. Its interface is therefore asynchronous, exchanges only plain data and hides how the two are connected.
 
 F1 starts the Core DB first and then loads the plugins. The plugins to start, and their configuration, are persistent objects owned by F1, so that a stopped plugin is still visible.
+
+### Configuration of a plugin
+
+What is configured for a plugin as a whole, such as when the flow engine removes old versions, is the configuration of an object that the plugin announces. It is described in the same form as the inputs and the configuration of any object.
+
+- **The object has the type `plugin-configuration@1`** besides its own, `pluginConfiguration` in the SDK. Admin finds it by that, and the plugin then has a button for its configuration in the list. A plugin can have several such objects.
+- **The configuration of a single thing,** such as a lamp, does not have the type, and is only in the Explorer.
+- **It is the same in Admin and in the Explorer.** Both show `ConfigurationEditor`, which the [page provides](design/main-frame.md#common-look).
+- **It can be changed while the plugin is not running,** since the Core DB keeps it.
 
 ### Disabling a plugin
 
@@ -535,7 +545,7 @@ What the drawings show:
 
 **Proposed.**
 
-- Clients, plugins and flows are announced as objects with their own types. The settings of a plugin are the configuration of its object, and are changed in the property editor like any other. The architecture view is then an ordinary client with no special access.
+- Clients, plugins and flows are announced as objects with their own types. The [configuration of a plugin](#configuration-of-a-plugin) is that of one of its objects, and is changed like any other. The architecture view is then an ordinary client with no special access.
 - Subscriptions are **not** objects. Watching them would create more subscriptions, which would themselves have to be shown. Agreed: each client object instead has three on-demand outputs for debugging, [`_subscriptions`, `_traffic` and `_requests`](design/explorer.md#subscriptions-and-traffic).
 
 ## Monorepo

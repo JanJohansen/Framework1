@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import type { Drawing } from "../src/types/drawing.ts";
 import { linked, block, probe, problemOf, startFlows, theLamp, theSwitch, type RunningFlows } from "./running-flows.ts";
 
 // How flows are made, saved, deployed and removed.
@@ -62,7 +63,7 @@ test("a drawing that cannot run is refused in words, and what runs goes on", asy
     );
   };
   expect(await tryDrawing([block("n1", "teapot")])).toContain('no type of block with the name "flow.teapot@1"');
-  expect(await tryDrawing([block("n1", "combine", { count: 99 })])).toContain("“All or any”: Number of inputs: 99 is above");
+  expect(await tryDrawing([block("n1", "and", { count: 99 })])).toContain("“And”: Number of inputs: 99 is above");
   expect(await tryDrawing([theSwitch], linked("source.on > lamp.on"))).toContain("a node that is not there");
   expect(await tryDrawing([block("n1", "script", { outputs: [{ name: "a b", valueType: "number@1" }] })])).toContain('"a b" cannot be the name of a port');
   expect(await problemOf(save(flow, { nodes: [{ id: "n1" }], links: [] }))).toContain("no place");
@@ -190,7 +191,39 @@ test("after F1 has been started again, everything runs as before, and only what 
   }
 });
 
-test("an input has its fixed value when the flow starts, and a link decides while there is one", async () => {
+test("a flow with the earlier block for all, any or none has And and Or instead, and does the same as before", async () => {
+  const nodes = [theSwitch, block("all", "and", { count: 3 }), block("any", "or"), block("none", "or", { isOpposite: true })];
+  const names = ["all", "any", "none"];
+  const flow = await flows.runFlow(nodes, linked(...names.map((each) => `source.on > ${each}.b`), "all.result > any.a"));
+  flows.home.switch.patch({ outputs: { on: { value: true } } });
+  const results = () => Promise.all(names.map((each) => flows.read(`${flow}/${each}:outputs.result.value`)));
+  await flows.untilIs(`${flow}/none:outputs.result.value`, false);
+  await flows.settled();
+  expect(await results()).toEqual([false, true, false]);
+  const drawing = (await flows.read(`${flow}:outputs.deployed.value`)) as Drawing;
+  // What an earlier version of the plugin has saved. All was what a new one had, so it was not always written.
+  const earlier = {
+    ...drawing,
+    nodes: drawing.nodes.map((node) => (names.includes(node.id) ? { ...node, type: "flow.combine@1", settings: { all: { count: 3 }, any: { how: "any" }, none: { how: "none" } }[node.id] } : node)),
+  };
+  await flows.restartEngine(async () => {
+    const before = await flows.hub.connect("flow", { secret: "made-up" });
+    await before.patch(flow, { outputs: { deployed: { value: earlier }, draft: { value: earlier } } });
+    for (const each of names) await before.patch(`${flow}/${each}`, { type: ["flow.combine@1"] });
+    before.close();
+  });
+  await flows.untilIs(`${flow}:outputs.running.value`, true);
+  await flows.settled();
+  for (const which of ["deployed", "draft"]) expect(await flows.read(`${flow}:outputs.${which}.value`)).toEqual(drawing);
+  expect((await flows.object(`${flow}/any`)).type).toEqual(["flow.or@1"]);
+  // The links have nothing new to carry, so the inputs must have been kept.
+  expect(await results()).toEqual([false, true, false]);
+  flows.home.switch.patch({ outputs: { on: { value: false } } });
+  await flows.untilIs(`${flow}/none:outputs.result.value`, true);
+  expect(await flows.read(`${flow}/any:outputs.result.value`)).toBe(false);
+});
+
+test("an input has its default value when the flow starts, and a link decides while there is one", async () => {
   const delayed = { ...block("n1", "delay", { offAfter: 0 }), values: { on: true } };
   const flow = await flows.runFlow([theSwitch, delayed]);
   await flows.untilIs(`${flow}/n1:outputs.on.value`, true);
@@ -210,7 +243,7 @@ test("an input has its fixed value when the flow starts, and a link decides whil
   expect(await flows.read(`${flow}/n2:inputs.value.value`)).toBe(3);
 });
 
-test("a fixed value that is taken away leaves nothing behind, also when the flow is disabled meanwhile", async () => {
+test("a default value that is taken away leaves nothing behind, also when the flow is disabled meanwhile", async () => {
   const compared = (values?: object) => ({ ...block("n1", "compare"), ...(values && { values }) }) as never;
   const flow = await flows.runFlow([compared({ value: 3 })]);
   expect(await flows.read(`${flow}/n1:inputs.value.value`)).toBe(3);
@@ -224,13 +257,13 @@ test("a fixed value that is taken away leaves nothing behind, also when the flow
   expect(await flows.read(`${flow}/n1:inputs.value.value`)).toBeUndefined();
 });
 
-test("a fixed value that does not fit its input is refused in words", async () => {
+test("a default value that does not fit its input is refused in words", async () => {
   const flow = (await flows.browser.call("flow/engine:calls.create", { name: "Test" })) as string;
   const tryValues = async (values: unknown) => {
     const drawing = { nodes: [{ ...block("n1", "compare"), values }], links: [] };
     return problemOf(flows.browser.call(`${flow}:calls.saveDraft`, { drawing }).then(() => flows.browser.call(`${flow}:calls.deploy`)));
   };
-  expect(await tryValues({ value: "warm" })).toBe('“Compare”: the fixed value of Value: "warm" is not a number');
-  expect(await tryValues({ other: 1 })).toBe('“Compare”: there is a fixed value for "other", which is not an input');
-  expect(await tryValues("warm")).toContain("fixed values");
+  expect(await tryValues({ value: "warm" })).toBe('“Compare”: the default value of Value: "warm" is not a number');
+  expect(await tryValues({ other: 1 })).toBe('“Compare”: there is a default value for "other", which is not an input');
+  expect(await tryValues("warm")).toContain("default values");
 });

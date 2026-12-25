@@ -58,7 +58,7 @@ export function useScriptTypes(f1: Scope, flows: Flows) {
       return type ? usesOf(type, [...flows.byId.value.values()], find.value) : [];
     },
 
-    /** Makes a type from a node, and returns the name of its first version. New nodes begin with the fixed values of this one. */
+    /** Makes a type from a node, and returns the name of its first version. New nodes begin with the default values of this one. */
     async create(node: BlockNode, name: string, category: string): Promise<string> {
       const id = (await f1.call(`${engineId}:calls.createScriptType`, { name, category, version: contentFrom(node, find.value, true) })) as string;
       return untilKnown(nameOfVersion(slugOf(id), 1));

@@ -9,7 +9,7 @@ A script is made once and used in many places, in different flows. When it is ch
 - A script gets a button that makes it a type, which is then listed with everything else that can be put in a flow.
 - A node of a type can be changed and tried in one place, and "Update type" then makes a new version.
 - A list shows all nodes with an earlier version, and the user chooses which of them get the new one.
-- An input that nothing is linked to can have a fixed value, such as the number of minutes a light stays on.
+- An input that nothing is linked to can have a default value, such as the number of minutes a light stays on.
 
 ## Decisions
 
@@ -22,7 +22,7 @@ By the owner, 2026-12-25:
 - **When a port is gone in the new version,** the list says which links would be lost, and those nodes are not chosen from the start.
 - **When a port has got another name,** it gets it everywhere, and the links follow it. The code is changed too, and undo takes it back.
 - **Each node is an instance of its own,** with its own script-local values and outputs.
-- **What differs from place to place is written on the node,** as a fixed value of an input that nothing is linked to. The type gives the value that a new node begins with.
+- **What differs from place to place is written on the node,** as a default value of an input that nothing is linked to. The type gives the value that a new node begins with.
 - **A node is updated both in what runs and in the draft,** so that other changes in the flow are not deployed with it.
 - **An old version is removed by itself** when no drawing has it and it is not the latest. A setting of the flow plugin says when: at once, when F1 starts, or on demand with a button.
 - **When two nodes are changed at the same time,** nothing is merged. The page says that there is a newer version, and the user chooses between a version of this node, a new type and discarding the changes.
@@ -31,11 +31,20 @@ By the owner, 2026-12-25:
 
 By the assistant, and confirmed by the owner with the design, 2026-12-25:
 
-- **Devices have no fixed values,** since a deploy would then change things in the home by itself.
+- **Devices have no default values,** since a deploy would then change things in the home by itself.
 - **A flow starts again when one of its nodes gets a new version.**
 - **The version of a node can be chosen in its panel,** so that one can go back to an earlier one while it exists.
 - **From the start, old versions are removed when the flow engine starts,** so that undo works until then.
 - **A type can only be removed when no node has it.**
+
+By the owner after trying it, 2026-12-25:
+
+- **The type is called "Boolean",** a fixed value is called a default value, and "All or any" is two blocks, And and Or.
+- **The configuration of a plugin is shown in Admin too,** with a button in the list of plugins, in the same form as everywhere else.
+
+By the assistant:
+
+- **And and Or have the setting "Opposite result",** since "none is true" could otherwise not be said any more.
 
 ## Out of scope
 
@@ -52,3 +61,5 @@ Exporting and importing types, which is the [next part](../questions.md#export-a
 | [05 New versions](tickets/05-new-versions.md) | Done |
 | [06 Choosing who gets it](tickets/06-choosing-who-gets-it.md) | Done |
 | [07 Check and clean up](tickets/07-check-and-clean-up.md) | Done |
+| [08 Boolean, And, Or and default values](tickets/08-boolean-and-or-default-values.md) | Done |
+| [09 The configuration of a plugin in Admin](tickets/09-configuration-of-a-plugin-in-admin.md) | Done |

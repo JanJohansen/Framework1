@@ -48,7 +48,7 @@ By the assistant:
 
 ## Out of scope
 
-Exporting and importing types, which is the [next part](../questions.md#export-and-import), a code editor with colours, which is step 7, and showing what differs between two versions.
+Exporting and importing types, which is the [next part](../6.5-export-and-import/spec.md), a code editor with colours, which is step 7, and showing what differs between two versions.
 
 ## Tickets
 

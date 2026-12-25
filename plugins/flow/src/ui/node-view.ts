@@ -104,11 +104,12 @@ export function viewOf(node: DrawnNode, drawing: Drawing, known: KnownObject | u
     const what = [node.name && type?.title, version && `version ${version.number}${isChangedFrom(node, find) ? ", changed" : ""}`].filter(Boolean).join(", ");
     return sized(node, node.name ?? type?.title ?? version?.slug ?? node.type, what.charAt(0).toUpperCase() + what.slice(1), withMissing(ports, linked), 0, problem);
   }
-  const all = portsOf(known?.described ?? {});
+  const isGone = known?.isLoaded === true && !known.object;
+  const all = portsOf(known?.described ?? (isGone ? node.described?.definition : undefined) ?? {});
   const isMain = mainPortsAmong(all, known?.mainPorts ?? new Set());
   const shown = withMissing(all.filter(({ address }) => isOpen || linked.has(address) || node.shown?.includes(address) || isMain.has(address)), linked);
-  const room = known?.object?.userTags?.room ?? known?.object?.tags?.room;
-  const problem = known?.isLoaded && !known.object ? "It does not exist right now" : undefined;
+  const room = known?.object?.userTags?.room ?? known?.object?.tags?.room ?? (isGone ? node.described?.room : undefined);
+  const problem = isGone ? "It does not exist right now. “Replace” moves its links to another one" : undefined;
   return sized(node, node.name ?? known?.object?.name ?? node.object, room?.join(", ") ?? "", shown, all.filter((port) => !shown.includes(port)).length, problem);
 }
 

@@ -1,11 +1,12 @@
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from "vue";
 import { F1Error, whyNotLinked, type LinkableOutput, type LinkableTarget, type LiveObject, type Scope, type Subscription } from "@f1/sdk";
-import type { Settings } from "../types/block-types.ts";
+import { completeSettings, type Settings } from "../types/block-types.ts";
 import { changeType } from "../types/change-type.ts";
 import { emptyDrawing, isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing } from "../types/drawing.ts";
 import { addLink, addNode, changeNode, changeSetting, changeValue, copyParts, moveNodes, pasteParts, removeParts, type NewNode } from "./edit-drawing.ts";
 import { freePlace, showingAll, toDrawing, zoomed, type Camera, type Place } from "./geometry.ts";
 import { portOf, viewOf, type NodeView, type PortView } from "./node-view.ts";
+import { definitionAt, fittingPorts, replaceObject, type Ports, type Replacement } from "./replace-object.ts";
 import { createUndo } from "./undo.ts";
 import { useKnownObjects } from "./use-known-objects.ts";
 import { useRights } from "./use-rights.ts";
@@ -182,6 +183,20 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes) {
     return isOnlyValueMissing ? `${reason}. A “Set value” block between them can send one` : reason;
   }
 
+  /** The ports of a node, as far as they are known. Those of a device that is gone are in the drawing when it came from a file. */
+  function portsOfNode(node: DrawnNode): Ports | undefined {
+    if (!isBlock(node)) return known.get(node.object)?.described ?? node.described?.definition;
+    const type = types.find(node.type);
+    return type && (type.ports(completeSettings(type, node.settings)) as Ports);
+  }
+  const nodeAt = ({ node }: DrawnEnd) => shown.value.nodes.find(({ id }) => id === node);
+  /** Whether the node has no such port, such as after its device was replaced by one without it. Every object has an output for errors. */
+  function isPortGone(end: DrawnEnd): boolean {
+    const node = nodeAt(end);
+    const ports = node && portsOfNode(node);
+    return ports !== undefined && end.port !== "outputs.error" && definitionAt(ports, end) === undefined;
+  }
+
   const portTypeOf = ({ from }: DrawnLink) => portOf(views.value.get(from.node), from.port)?.portType ?? "state";
 
   // What is seen.
@@ -204,7 +219,8 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes) {
   /** What the link carries and what is wrong with it. One that is not deployed yet has only what can be seen from its ports. */
   function linkState(link: DrawnLink): { carried?: { value: unknown; ts: number }; problem?: string } {
     const [from, to] = [portOf(views.value.get(link.from.node), link.from.port), portOf(views.value.get(link.to.node), link.to.port)];
-    const mismatch = from?.definition && to?.definition ? whyNot(link.from, link.to) : undefined;
+    const gone = [link.from, link.to].find(isPortGone);
+    const mismatch = gone ? `“${views.value.get(gone.node)?.title}” has no such port` : from?.definition && to?.definition ? whyNot(link.from, link.to) : undefined;
     if (!isSameData(deployedLinks.value.get(link.id), link)) return { ...(mismatch !== undefined && { problem: mismatch }) };
     const { value, error } = madeObject(link.id)?.outputs ?? {};
     const problem = (error?.value as string[] | undefined)?.[0] ?? mismatch;
@@ -337,6 +353,23 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes) {
       }
     },
     nudge: (x: number, y: number) => change(moveNodes(drawing.value, selection.value, x, y), "nudge"),
+    /** The ports that an end of the link can be moved to. */
+    portsFor(link: DrawnLink, which: "from" | "to"): PortView[] {
+      const [node, otherEnd] = [nodeAt(link[which]), link[which === "from" ? "to" : "from"]];
+      const [ports, otherNode] = [node && portsOfNode(node), nodeAt(otherEnd)];
+      const other = otherNode && definitionAt(portsOfNode(otherNode), otherEnd);
+      const isTaken = (address: string) => shown.value.links.some((each) => each !== link && each.to.node === link.to.node && each.to.port === address && portTypeOf(each) === "state");
+      return ports && other ? fittingPorts(ports, which === "from" ? "output" : "input", other, findValueType, isTaken) : [];
+    },
+    moveLinkEnd: (id: string, which: "from" | "to", port: string) => change({ ...drawing.value, links: drawing.value.links.map((link) => (link.id === id ? { ...link, [which]: { ...link[which], port } } : link)) }),
+    /** How many links would find no port if the nodes showed an object with these ports. */
+    linksLeftBy: (ids: ReadonlySet<string>, definition: Ports) => replaceObject(drawing.value, ids, { object: "", definition }, portsOfNode, findValueType).left.length,
+    /** Shows another object in the nodes, and moves their links to it. */
+    replace(ids: ReadonlySet<string>, by: Replacement) {
+      const { drawing: replaced, left } = replaceObject(drawing.value, ids, by, portsOfNode, findValueType);
+      change(replaced);
+      if (left.length > 0) notice.value = `${left.length === 1 ? "One link" : `${left.length} links`} found no port on “${by.name ?? by.object}”. Choose ports for what is marked, or remove it`;
+    },
     removeSelected: () => change(removeParts(drawing.value, selection.value)),
     copy() {
       const parts = copyParts(drawing.value, selection.value);

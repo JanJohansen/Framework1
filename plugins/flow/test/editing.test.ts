@@ -113,7 +113,7 @@ test("a device shows its main ports, those that are linked, and those that the u
 
 test("a device that is gone keeps the ports that are linked, and says that it is gone", () => {
   const view = viewOf(lamp({ name: "Lamp" }), drawing, { isLoaded: true, mainPorts: new Set() }, false);
-  expect(view).toMatchObject({ title: "Lamp", problem: "It does not exist right now", inputs: [{ address: "inputs.on", label: "On" }], outputs: [] });
+  expect(view).toMatchObject({ title: "Lamp", problem: expect.stringContaining("It does not exist right now"), inputs: [{ address: "inputs.on", label: "On" }], outputs: [] });
   expect(viewOf(lamp(), drawing, undefined, false).problem).toBeUndefined();
 });
 

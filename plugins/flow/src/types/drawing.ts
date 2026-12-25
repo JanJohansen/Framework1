@@ -1,4 +1,8 @@
 import { F1Error, readLinkEnds } from "@f1/sdk";
+import { readDescription, type ObjectDescription } from "./object-description.ts";
+import { isRecord } from "./plain-data.ts";
+
+export { isRecord, isSameData } from "./plain-data.ts";
 
 /**
  * What a user has drawn: which nodes a flow has, where they are, and how they are linked. It is the only thing that is saved of a flow besides the
@@ -23,6 +27,8 @@ export interface ObjectNode extends Placed {
   readonly object: string;
   /** The ports that the user wants to see, such as `outputs.power`, besides those that are always there. */
   readonly shown?: readonly string[];
+  /** What the object was where the flow was exported. It is used while the object does not exist here. */
+  readonly described?: ObjectDescription;
 }
 
 /** A block in the drawing: a node that the flow makes itself, such as a toggle. */
@@ -75,13 +81,13 @@ export function readDrawing(value: unknown): Drawing {
   };
   const nodes = value.nodes.map((node: Record<string, unknown>): DrawnNode => {
     const id = idOf(node);
-    const { x, y, name, object, shown, type, settings, values } = node;
+    const { x, y, name, object, shown, described, type, settings, values } = node;
     if (!Number.isFinite(x) || !Number.isFinite(y)) throw invalid(`The node "${id}" has no place`);
     if (name !== undefined && typeof name !== "string") throw invalid(`The name of the node "${id}" is not a text`);
     const placed = { id, x: x as number, y: y as number, ...(name !== undefined && { name }) };
     if (typeof object === "string") {
       if (shown !== undefined && !(Array.isArray(shown) && shown.every((port) => typeof port === "string"))) throw invalid(`"shown" of the node "${id}" is not a list of ports`);
-      return { ...placed, object, ...(shown !== undefined && { shown: shown as string[] }) };
+      return { ...placed, object, ...(shown !== undefined && { shown: shown as string[] }), ...(described !== undefined && { described: readDescription(described, `The object of the node "${id}"`) }) };
     }
     if (typeof type !== "string") throw invalid(`The node "${id}" has neither an object nor a type`);
     if (!isRecord(settings)) throw invalid(`The node "${id}" has no settings`);
@@ -125,17 +131,4 @@ export function isSameFlow(first: Drawing, second: Drawing): boolean {
 const byId = <Part extends { readonly id: string }>(parts: readonly Part[]) => [...parts].sort((first, second) => (first.id < second.id ? -1 : 1));
 const inOrder = (record: Readonly<Record<string, unknown>>) => Object.entries(record).sort(([first], [second]) => (first < second ? -1 : 1));
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 const invalid = (text: string) => new F1Error("invalid", text);
-
-/** Whether the two hold the same, in whatever order their parts were written. */
-export function isSameData(first: unknown, second: unknown): boolean {
-  if (first === second) return true;
-  if (Array.isArray(first) && Array.isArray(second)) return first.length === second.length && first.every((item, place) => isSameData(item, second[place]));
-  if (!isRecord(first) || !isRecord(second)) return false;
-  const names = Object.keys(first).filter((name) => first[name] !== undefined);
-  return names.length === Object.keys(second).filter((name) => second[name] !== undefined).length && names.every((name) => isSameData(first[name], second[name]));
-}

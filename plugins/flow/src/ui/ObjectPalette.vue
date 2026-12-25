@@ -1,29 +1,23 @@
 <script setup lang="ts">
 /** Every object that can be a node, divided by room or by what else the user chooses. */
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import type { Choice, Scope } from "@f1/sdk";
 import { ChoiceControl } from "@f1/sdk/vue";
-import { flowTypes } from "../types/flow-types.ts";
-import { groupings, objectGroups, type Grouping, type ListedObject } from "./palette.ts";
+import { groupings, objectGroups, type Grouping } from "./palette.ts";
 import PaletteGroups from "./PaletteGroups.vue";
 import { useRemembered } from "./remembered.ts";
 import type { Editor } from "./use-editor.ts";
+import { useObjectList } from "./use-object-list.ts";
 
 const { f1, search, editor } = defineProps<{ f1: Scope; search: string; editor: Editor | undefined }>();
-/** What F1 needs for itself, and what flows are made of. */
-const notListed = ["type@1", "value-type@1", "client@1", "plugin@1", "recording-policy@1", "history@1", "link@1", flowTypes.flow, flowTypes.engine, flowTypes.scriptType];
-
-const objects = f1.subscribe({ online: [true, false] });
-/** The objects can come one by one at first, and are sorted once they are all there. */
-const isLoaded = ref(false);
-objects.ready.then(() => (isLoaded.value = true));
+const { all, listed, isLoaded } = useObjectList(f1);
 
 const by = useRemembered<Grouping>("group-by", "room");
 const choices: Choice[] = Object.entries(groupings).map(([value, name]) => ({ value, name }));
-const titleOfPlugin = (name: string) => objects.data[`plugin/${name}`]?.name ?? name;
+const titleOfPlugin = (name: string) => all.data[`plugin/${name}`]?.name ?? name;
 /** The nodes of the open flow are in its drawing already. */
-const isListed = ({ type, id }: { type: readonly string[]; id: string }) => !type.some((name) => notListed.includes(name)) && !(editor && id.startsWith(`${editor.flowId}/`));
-const groups = computed(() => (isLoaded.value ? objectGroups((Object.values(objects.data) as ListedObject[]).filter(isListed), by.value, search, titleOfPlugin) : []));
+const isOfOthers = ({ id }: { id: string }) => !(editor && id.startsWith(`${editor.flowId}/`));
+const groups = computed(() => (isLoaded.value ? objectGroups(listed.value.filter(isOfOthers), by.value, search, titleOfPlugin) : []));
 </script>
 
 <template>

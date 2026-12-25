@@ -1,0 +1,86 @@
+import { expect, test } from "bun:test";
+import type { Drawing, DrawnNode } from "../src/types/drawing.ts";
+import { viewOf } from "../src/ui/node-view.ts";
+import { fittingPorts, replaceObject, type Ports } from "../src/ui/replace-object.ts";
+import { sortedCandidates } from "../src/ui/candidates.ts";
+
+// A device in a drawing is replaced by another one, and its links follow.
+const state = (valueType = "boolean@1", more: object = {}) => ({ portType: "state", valueType, ...more }) as const;
+const event = (valueType?: string) => ({ portType: "event", ...(valueType && { valueType }) }) as const;
+const end = (text: string) => ({ node: text.slice(0, text.indexOf(".")), port: text.slice(text.indexOf(".") + 1) });
+const linked = (...links: string[]) => links.map((text, place) => ({ id: `l${place + 1}`, from: end(text.split(" > ")[0]!), to: end(text.split(" > ")[1]!) }));
+const written = ({ links }: Drawing) => links.map(({ from, to }) => `${from.node}.${from.port} > ${to.node}.${to.port}`);
+
+const definitions: Record<string, Ports> = {
+  "home/switch": { outputs: { on: state(), level: state("number@1"), pressed: event(), said: event("string@1") } },
+  "home/old": { inputs: { on: state(), "old_lamp-brightness": state("number@1") }, outputs: { on: state() }, calls: { blink: {} } },
+};
+const switched: DrawnNode = { id: "s", x: 0, y: 0, object: "home/switch" };
+const old = (id = "o", more: object = {}): DrawnNode => ({ id, x: 40, y: 80, object: "home/old", name: "Old lamp", ...more });
+const definitionOf = (node: DrawnNode) => ("object" in node ? definitions[node.object] : undefined);
+const replaced = (definition: Ports, links: string[], nodes: DrawnNode[] = [switched, old()], ids = ["o"]) =>
+  replaceObject({ nodes, links: linked(...links) }, new Set(ids), { object: "home/new", name: "New lamp", definition }, definitionOf);
+
+test("links go to the ports with the same names, and the node stays where it is", () => {
+  const { drawing, left } = replaced(definitions["home/old"]!, ["s.outputs.on > o.inputs.on", "s.outputs.pressed > o.calls.blink", "o.outputs.on > s.inputs.x"]);
+  expect(drawing.nodes[1]).toEqual({ id: "o", x: 40, y: 80, object: "home/new", name: "New lamp" });
+  expect(written(drawing)).toEqual(["s.outputs.on > o.inputs.on", "s.outputs.pressed > o.calls.blink", "o.outputs.on > s.inputs.x"]);
+  expect(left).toEqual([]);
+});
+
+test("a link goes to a port that is called the same, or else to the only one that fits", () => {
+  const { drawing, left } = replaced({ inputs: { power: state(), "new_lamp-brightness": state("number@1"), "new_lamp-warmth": state("number@1") } }, ["s.outputs.on > o.inputs.on", "s.outputs.level > o.inputs.old_lamp-brightness"]);
+  expect(written(drawing)).toEqual(["s.outputs.on > o.inputs.power", "s.outputs.level > o.inputs.new_lamp-brightness"]);
+  expect(left).toEqual([]);
+});
+
+test("a link that finds no port, or several, stays as it is", () => {
+  const { drawing, left } = replaced({ inputs: { a: state(), b: state(), on: state("string@1") } }, ["s.outputs.on > o.inputs.on", "s.outputs.level > o.inputs.old_lamp-brightness"]);
+  expect(written(drawing)).toEqual(["s.outputs.on > o.inputs.on", "s.outputs.level > o.inputs.old_lamp-brightness"]);
+  expect(left.map(({ id }) => id)).toEqual(["l1", "l2"]);
+});
+
+test("two states never end at the same input, but events do", () => {
+  const only = { inputs: { on: state() } };
+  const states = replaced(only, ["s.outputs.on > o.inputs.other", "s.outputs.on > o.inputs.on"]);
+  expect([written(states.drawing), states.left.map(({ id }) => id)]).toEqual([["s.outputs.on > o.inputs.other", "s.outputs.on > o.inputs.on"], ["l1"]]);
+  const words = replaced({ inputs: { text: state("string@1") } }, ["s.outputs.said > o.inputs.first", "s.outputs.said > o.inputs.second"]);
+  expect(written(words.drawing)).toEqual(["s.outputs.said > o.inputs.text", "s.outputs.said > o.inputs.text"]);
+});
+
+test("without knowing the other end, a port of the same kind is found from what the old device had", () => {
+  const { drawing } = replaced({ inputs: { power: state(), level: state("number@1") } }, ["gone.outputs.x > o.inputs.on"], [old(), { id: "gone", x: 0, y: 0, object: "home/gone" }]);
+  expect(written(drawing)).toEqual(["gone.outputs.x > o.inputs.power"]);
+});
+
+test("several nodes are replaced together, others are left alone, and what the user wants to see stays where the new one has it", () => {
+  const { drawing } = replaced(definitions["home/old"]!, ["o.outputs.on > p.inputs.on"], [old("o", { shown: ["outputs.on", "outputs.power"], described: { type: [], definition: {} } }), old("p"), old("q")], ["o", "p"]);
+  expect(drawing.nodes.map((node) => "object" in node && node.object)).toEqual(["home/new", "home/new", "home/old"]);
+  expect(drawing.nodes[0]).toEqual({ id: "o", x: 40, y: 80, object: "home/new", name: "New lamp", shown: ["outputs.on"] });
+});
+
+test("the ports that an end of a link can be moved to are those that fit the other end", () => {
+  const definition: Ports = { inputs: { on: state(), dimmed: state(), level: state("number@1") }, outputs: { on: state() }, calls: { blink: {} } };
+  const fitting = (from: string, isTaken?: (address: string) => boolean) => fittingPorts(definition, "input", definitions["home/switch"]!.outputs![from]!, undefined, isTaken).map(({ address }) => address);
+  expect(fitting("on")).toEqual(["inputs.on", "inputs.dimmed"]);
+  expect(fitting("on", (address) => address === "inputs.on")).toEqual(["inputs.dimmed"]);
+  expect(fitting("pressed")).toEqual(["calls.blink"]);
+});
+
+test("a device that is gone is drawn from what the drawing says about it", () => {
+  const described = { type: ["light@1"], room: ["Hall"], definition: { inputs: { "x-warmth": state("number@1", { name: "Warmth of the light" }) } } };
+  const node = old("o", { described });
+  const view = viewOf(node, { nodes: [node], links: linked("s.outputs.level > o.inputs.x-warmth") }, { isLoaded: true, mainPorts: new Set() }, false);
+  expect(view).toMatchObject({ title: "Old lamp", subtitle: "Hall", inputs: [{ label: "Warmth of the light", valueType: "number@1" }], problem: expect.stringContaining("does not exist right now") });
+});
+
+test("those of the same type come first, and among them those with the same name and room", () => {
+  const object = (name: string, type: string[], room?: string) => ({ id: `home/${name}`, name, type, owner: "home", ...(room && { tags: { room: [room] } }) });
+  const objects = [object("Oven", ["oven@1", "device@1"]), object("Ceiling", ["light@1", "device@1"], "Hall"), object("Desk", ["light@1", "device@1"], "Office"), object("Floor", ["light@1", "dimmable@1", "device@1"], "Hall")];
+  const wanted = { type: ["light@1", "dimmable@1", "device@1"], name: "desk", room: ["Hall"] };
+  const names = (search = "", type = wanted.type) => sortedCandidates(objects, { ...wanted, type }, search).map(({ name, isSameType }) => `${name}${isSameType ? "" : " (other)"}`);
+  expect(names()).toEqual(["Desk", "Floor", "Ceiling", "Oven (other)"]);
+  expect(names("hall")).toEqual(["Floor", "Ceiling"]);
+  // Nothing is known about the type of one that was gone already.
+  expect(names("", [])).toEqual(["Desk (other)", "Ceiling (other)", "Floor (other)", "Oven (other)"]);
+});

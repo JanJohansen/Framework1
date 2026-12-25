@@ -1,0 +1,102 @@
+import { whyNotLinked, type LinkableOutput, type LinkableTarget } from "@f1/sdk";
+import { isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing } from "../types/drawing.ts";
+import type { Ports } from "../types/object-description.ts";
+import { labelOf, portsOf, type PortView } from "./node-view.ts";
+
+export type { Ports };
+
+/** The object that comes in place of another one. */
+export interface Replacement {
+  readonly object: string;
+  readonly name?: string;
+  readonly definition: Ports;
+}
+
+/** Gives what a value type of a plugin is based on. */
+export type FindValueType = (name: string) => unknown;
+
+/** A port as it is described. */
+type Definition = LinkableOutput | LinkableTarget;
+export const definitionAt = (ports: Ports | undefined, { port }: DrawnEnd): Definition | undefined => {
+  const [part, name] = port.split(".") as [keyof Ports, string];
+  return ports?.[part]?.[name] as Definition | undefined;
+};
+const isState = (definition: Definition | undefined) => definition !== undefined && "portType" in definition && definition.portType === "state";
+
+/**
+ * The ports on this side of an object that can be linked to `other`, which is the port at the other end. An input that follows a state already, as `isTaken`
+ * says, cannot follow another one.
+ */
+export function fittingPorts(ports: Ports, side: PortView["side"], other: Definition, findValueType?: FindValueType, isTaken: (address: string) => boolean = () => false): PortView[] {
+  return portsOf(ports).filter(({ side: own, definition, address, portType }) => {
+    if (own !== side) return false;
+    const [output, target] = side === "output" ? [definition, other] : [other, definition];
+    if (side === "input" && portType === "state" && isState(other) && isTaken(address)) return false;
+    return whyNotLinked(output as LinkableOutput, target as LinkableTarget, findValueType) === undefined;
+  });
+}
+
+/**
+ * Puts another object in place of the one that these nodes show, and moves their links to it. A link goes to the port with the same name, or else to one
+ * that is called the same, or else to the only one that fits. `left` has the links that found none. They stay at the port that they had, so that the user
+ * sees them and can choose one. `definitionOf` gives the ports of a node, as far as they are known.
+ */
+export function replaceObject(drawing: Drawing, ids: ReadonlySet<string>, { object, name, definition }: Replacement, definitionOf: (node: DrawnNode) => Ports | undefined, findValueType?: FindValueType): { drawing: Drawing; left: readonly DrawnLink[] } {
+  const nodes = new Map(drawing.nodes.map((node) => [node.id, node]));
+  const definitionAtEnd = (end: DrawnEnd) => {
+    const node = nodes.get(end.node);
+    return node && definitionAt(definitionOf(node), end);
+  };
+  const ports = portsOf(definition);
+
+  /** The ends that have to move, each with what is known about the port that it had and about the port at the other end. */
+  const ends = drawing.links.flatMap((link) =>
+    (["from", "to"] as const).filter((which) => ids.has(link[which].node)).map((which) => {
+      const [before, other] = [definitionAtEnd(link[which]), definitionAtEnd(link[which === "from" ? "to" : "from"])];
+      const label = (before as { name?: string } | undefined)?.name ?? labelOf(link[which].port.split(".")[1]!);
+      return { link, which, node: link[which].node, address: link[which].port, before, other, label, side: which === "from" ? "output" : "input" } as const;
+    }),
+  );
+  type MovingEnd = (typeof ends)[number];
+
+  const found = new Map<MovingEnd, string>();
+  /** The inputs that follow a state now, by node and port. */
+  const taken = new Set<string>();
+  const carriesState = ({ other, before }: MovingEnd) => (other ? isState(other) : isState(before));
+  function fits(end: MovingEnd): PortView[] {
+    const isTaken = (address: string) => taken.has(`${end.node} ${address}`);
+    if (end.other) return fittingPorts(definition, end.side, end.other, findValueType, isTaken);
+    const kindOf = (each: Definition | undefined) => each && ["portType", "valueType", "arguments"].map((part) => (each as Record<string, unknown>)[part]);
+    return ports.filter((port) => port.side === end.side && !(port.portType === "state" && isTaken(port.address)) && (end.before ? isSameData(kindOf(port.definition as Definition), kindOf(end.before)) : port.address === end.address));
+  }
+  // One way after the other for all links, so that a link never takes the port that has the name of another one.
+  const ways: ((end: MovingEnd, fitting: readonly PortView[]) => readonly PortView[])[] = [
+    ({ address }, fitting) => fitting.filter((port) => port.address === address),
+    ({ label }, fitting) => fitting.filter((port) => port.label === label),
+    (_, fitting) => fitting,
+  ];
+  for (const way of ways) {
+    for (const end of ends) {
+      if (found.has(end)) continue;
+      const [port, ...others] = way(end, fits(end));
+      if (!port || others.length > 0) continue;
+      found.set(end, port.address);
+      if (end.side === "input" && port.portType === "state" && carriesState(end)) taken.add(`${end.node} ${port.address}`);
+    }
+  }
+
+  const moved = new Map<DrawnLink, DrawnLink>();
+  for (const [{ link, which, address }, port] of found) if (port !== address) moved.set(link, { ...(moved.get(link) ?? link), [which]: { ...link[which], port } });
+  const addresses = new Set(ports.map(({ address }) => address));
+  return {
+    drawing: {
+      nodes: drawing.nodes.map((node) => {
+        if (!ids.has(node.id) || isBlock(node)) return node;
+        const shown = node.shown?.filter((address) => addresses.has(address)) ?? [];
+        return { id: node.id, x: node.x, y: node.y, object, ...(name !== undefined && { name }), ...(shown.length > 0 && { shown }) };
+      }),
+      links: drawing.links.map((link) => moved.get(link) ?? link),
+    },
+    left: [...new Set(ends.filter((end) => !found.has(end)).map(({ link }) => link))],
+  };
+}

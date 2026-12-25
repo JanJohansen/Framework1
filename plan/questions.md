@@ -11,21 +11,6 @@ What is not decided yet, and what must be investigated first. A question is remo
 | Can two clients exchange stream data directly? | Nothing | Decide when the server becomes a bottleneck |
 | Which other [shared types](../docs/architecture.md#shared-types) should exist? | Nothing | Decide when there are concrete examples |
 
-### Export and import
-
-The owner has agreed on most of it, and it is in the [design](../docs/design/export-and-import.md). Open before part 6.5 is built:
-
-| # | Question | Suggested answer |
-| --- | --- | --- |
-| 1 | The owner asked for ideas for devices that do not exist where a flow is imported. Drawing all links again would be too much work. Is it right that [a missing device is replaced as a whole](../docs/design/export-and-import.md#devices-that-do-not-exist-here), and its links follow? | Yes. The flow is imported whole, with the missing devices as marked nodes that keep their ports and links. "Replace" on such a node moves all its links to another device. The import offers the same for all of them at once, with suggestions. "Replace" can then also be used when a lamp breaks |
-| 2 | The owner would like to export everything as a kind of backup. Is that all flows, folders and script types? | Yes, as one file of the same kind. The rest of F1, such as approved clients, configuration, user tags and history, is in its database. A backup of that is another task, which is in [Next](README.md#next) |
-
-### Default values
-
-| # | Question | Before | Suggested answer |
-| --- | --- | --- | --- |
-| 3 | The owner wrote "default values for inputs and outputs". Inputs have them. Should the outputs of a script have them too? | Nothing | No. An output with a default [looks like a real value](../docs/architecture.md#value-types) that nobody has set. A script can set its outputs in `setup` |
-
 ## To investigate
 
 | Question | Before | How |

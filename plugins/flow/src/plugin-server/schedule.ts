@@ -1,4 +1,4 @@
-import type { Settings } from "../types/node-types.ts";
+import type { Settings } from "../types/block-types.ts";
 
 const dayNames = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const minutesInDay = 24 * 60;

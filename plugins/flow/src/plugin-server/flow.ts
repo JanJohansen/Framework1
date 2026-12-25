@@ -1,7 +1,7 @@
 import { F1Error, linkType, problemWithValue, defineType, type Announcement, type LiveObject, type ObjectDefinition, type OwnedObject, type Scope } from "@f1/sdk";
-import { emptyDrawing, endsOfLink, isOwnNode, isSameFlow, problemWithLinks, readDrawing, type Drawing, type OwnNode } from "../types/drawing.ts";
+import { emptyDrawing, endsOfLink, isBlock, isSameFlow, problemWithLinks, readDrawing, type Drawing, type BlockNode } from "../types/drawing.ts";
 import { flowTypes } from "../types/flow-types.ts";
-import { completeSettings, nodeTypeOf, problemWithSettings, type NodeType, type Settings } from "../types/node-types.ts";
+import { completeSettings, blockTypeOf, problemWithSettings, type BlockType, type Settings } from "../types/block-types.ts";
 import type { StartedNode } from "./thread-messages.ts";
 import { startThread, type FlowThread, type ThreadTimes } from "./thread.ts";
 
@@ -173,9 +173,9 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
   /** What keeps the drawing from running, in words. */
   function problemWith(drawing: Drawing): string | undefined {
     for (const node of drawing.nodes) {
-      if (!isOwnNode(node)) continue;
-      const type = nodeTypeOf(node.type);
-      if (!type) return `There is no type of node with the name "${node.type}"`;
+      if (!isBlock(node)) continue;
+      const type = blockTypeOf(node.type);
+      if (!type) return `There is no type of block with the name "${node.type}"`;
       const problem = problemWithSettings(type, node.settings);
       if (problem !== undefined) return `“${node.name ?? type.title}”: ${problem}`;
     }
@@ -187,7 +187,7 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
     if (thread) await thread.stop();
     if (isOver) return;
     removeUnwanted(drawing);
-    const own = drawing.nodes.filter(isOwnNode).map(announceNode);
+    const own = drawing.nodes.filter(isBlock).map(announceNode);
     thread = startThread(own, { outputs: showOutputs, event: sendEvent, error: showError, log: (node, line) => sendEvent(node, "log", line), ended }, times);
     for (const id of wantedLogs) thread.setLogWanted(id, true);
     // Last, since the values that they carry are for the new nodes. One that is as it was does not repeat what it has carried, but tries again if it was stopped.
@@ -215,7 +215,7 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
     }
     for (const [id, made] of nodes) {
       const node = drawing.nodes.find((each) => each.id === id);
-      if (node && isOwnNode(node) && node.type === made.type) continue;
+      if (node && isBlock(node) && node.type === made.type) continue;
       nodes.delete(id);
       wantedLogs.delete(id);
       remove(id, made.object);
@@ -223,8 +223,8 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
   }
 
   /** The node gets the values that it had, as far as they still fit. */
-  function announceNode({ id, type: typeName, name, settings: given }: OwnNode): StartedNode {
-    const type = nodeTypeOf(typeName)!;
+  function announceNode({ id, type: typeName, name, settings: given }: BlockNode): StartedNode {
+    const type = blockTypeOf(typeName)!;
     const settings = completeSettings(type, given);
     const ports = type.ports(settings);
     const before = nodes.get(id);
@@ -234,7 +234,7 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
     return { id, type: typeName, settings, ports, inputs, outputs: Object.fromEntries(Object.entries(outputs).map(([output, { value }]) => [output, value])) };
   }
 
-  function announcementOf({ name: typeName, title, description }: NodeType, name: string | undefined, ports: ObjectDefinition, inputs: MadeNode["inputs"], outputs: MadeNode["outputs"], id: string) {
+  function announcementOf({ name: typeName, title, description }: BlockType, name: string | undefined, ports: ObjectDefinition, inputs: MadeNode["inputs"], outputs: MadeNode["outputs"], id: string) {
     return {
       type: [{ name: typeName, description }],
       name: name ?? title,
@@ -322,7 +322,7 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
 /** What the user calls the node, or else what it is. */
 function nameOf({ nodes }: Drawing, id: string): string {
   const node = nodes.find((each) => each.id === id)!;
-  return node.name ?? (isOwnNode(node) ? (nodeTypeOf(node.type)?.title ?? node.type) : node.object);
+  return node.name ?? (isBlock(node) ? (blockTypeOf(node.type)?.title ?? node.type) : node.object);
 }
 
 function readSavedNode({ type, definition, inputs = {}, outputs }: LiveObject): MadeNode {

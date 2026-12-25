@@ -45,7 +45,7 @@ Exporting and importing types, which is the [next part](../questions.md#export-a
 
 | Ticket | Status |
 | --- | --- |
-| [01 A name for what flows make](tickets/01-a-name-for-what-flows-make.md) | Not started |
+| [01 A name for what flows make](tickets/01-a-name-for-what-flows-make.md) | Done |
 | [02 Fixed values](tickets/02-fixed-values.md) | Not started |
 | [03 Renaming ports in the code](tickets/03-renaming-ports-in-the-code.md) | Not started |
 | [04 Making and using a type](tickets/04-making-and-using-a-type.md) | Not started |

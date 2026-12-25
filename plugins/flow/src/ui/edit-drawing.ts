@@ -1,6 +1,6 @@
 import { problemWithValue } from "@f1/sdk";
-import { isOwnNode, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing, type OwnNode } from "../types/drawing.ts";
-import { completeSettings, nodeTypeOf, type ScriptPort } from "../types/node-types.ts";
+import { isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing, type BlockNode } from "../types/drawing.ts";
+import { completeSettings, blockTypeOf, type ScriptPort } from "../types/block-types.ts";
 
 /** What a user does to a drawing. Each function returns a new drawing and leaves the old one as it is, which is what makes undo simple. */
 
@@ -29,13 +29,13 @@ export function changeNode(drawing: Drawing, id: string, change: (node: DrawnNod
 }
 
 /**
- * Sets one thing of a node that the flow makes. What no longer fits after it is left out, such as the number to compare with when a text is compared
+ * Sets one thing of a block. What no longer fits after it is left out, such as the number to compare with when a text is compared
  * instead. The links stay at their ports: they follow a port of a script that is given another name, and those of a port that is gone are removed.
  */
 export function changeSetting(drawing: Drawing, id: string, name: string, value: unknown): Drawing {
   const node = drawing.nodes.find((each) => each.id === id);
-  const type = node && isOwnNode(node) ? nodeTypeOf(node.type) : undefined;
-  if (!node || !isOwnNode(node) || !type) return drawing;
+  const type = node && isBlock(node) ? blockTypeOf(node.type) : undefined;
+  if (!node || !isBlock(node) || !type) return drawing;
   const given = { ...node.settings, [name]: value };
   const [before, after] = [type.settings(node.settings), type.settings(given)];
   const settings = Object.fromEntries(
@@ -44,7 +44,7 @@ export function changeSetting(drawing: Drawing, id: string, name: string, value:
       return each === name || (is !== undefined && (problemWithValue(is.valueType, set) === undefined || isSameData(was, is)));
     }),
   );
-  const changed: OwnNode = { ...node, settings };
+  const changed: BlockNode = { ...node, settings };
   const portsBefore = portsOfNode(node);
   const portsAfter = portsOfNode(changed);
   const newNames = renamedPorts(name, node.settings[name], value);
@@ -57,8 +57,8 @@ export function changeSetting(drawing: Drawing, id: string, name: string, value:
 }
 
 /** The addresses of the ports that the settings of the node give it. */
-function portsOfNode({ type: typeName, settings }: OwnNode): Set<string> {
-  const type = nodeTypeOf(typeName)!;
+function portsOfNode({ type: typeName, settings }: BlockNode): Set<string> {
+  const type = blockTypeOf(typeName)!;
   return new Set(Object.entries(type.ports(completeSettings(type, settings))).flatMap(([part, ports]) => Object.keys(ports as object).map((name) => `${part}.${name}`)));
 }
 

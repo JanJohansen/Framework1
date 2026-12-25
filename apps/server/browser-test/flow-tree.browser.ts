@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { startFlowHome, type FlowHome } from "./flow-home.ts";
 import { findTooSmall, findUnreadable } from "./usable.ts";
 
-// The panel on the left of the flow editor: a tree of flows that the user organises, and the nodes and objects that can be put in one.
+// The panel on the left of the flow editor: a tree of flows that the user organises, and the blocks and objects that can be put in one.
 let flows: FlowHome;
 
 beforeAll(async () => {
@@ -99,7 +99,7 @@ test("a flow is disabled and enabled with a button in the tree, and both the tre
   await page.waitFor("header", "Lights");
   // There is nothing to disable yet.
   expect(await count(".tree .icon")).toBe(0);
-  await add("Nodes", "Toggle");
+  await add("Blocks", "Toggle");
   await page.click(".toolbar button", "Deploy");
   await untilDeployed();
   await page.click("[role=tab]", "Flows");
@@ -137,10 +137,10 @@ test("a flow and a folder are renamed, and removing a folder leaves what is in i
   expect(await names()).toHaveLength(3);
 });
 
-test("nodes are listed by category, and objects by room, type, plugin or nothing", async () => {
+test("blocks are listed by category, and objects by room, type, plugin or nothing", async () => {
   const { page } = flows;
   const groups = () => page.evaluate(`[...document.querySelectorAll(".group .title")].map((title) => title.textContent)`);
-  await page.click("[role=tab]", "Nodes");
+  await page.click("[role=tab]", "Blocks");
   await page.waitFor(".entry", "Schedule");
   expect(await groups()).toEqual(["Logic", "Time", "Values", "Script"]);
   await page.click(".group", "Time");
@@ -171,7 +171,7 @@ test("nodes are listed by category, and objects by room, type, plugin or nothing
 
 test("everything can be read and touched, and a phone shows the tree without a way to change it", async () => {
   const { page, count } = flows;
-  for (const tab of ["Flows", "Nodes", "Objects"]) {
+  for (const tab of ["Flows", "Blocks", "Objects"]) {
     await page.click("[role=tab]", tab);
     expect(await findUnreadable(page)).toEqual([]);
   }

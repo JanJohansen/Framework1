@@ -20,7 +20,7 @@ interface Drawing {
   links: { id: string; from: { node: string; port: string }; to: { node: string; port: string } }[];
 }
 
-/** A node that shows an object which exists without the flow, or one that the flow makes. */
+/** A node that shows an object which exists without the flow, or a block. */
 type DrawnNode =
   | { id: string; x: number; y: number; object: string; name?: string; shown?: string[] }
   | { id: string; x: number; y: number; type: string; name?: string; settings: Record<string, unknown> };
@@ -50,7 +50,7 @@ All of them are only [for administrators](protocol.md#calls-that-are-for-adminis
 
 ### Deploying
 
-1. The drawing is checked: every node type is known, every setting fits, and every link leads to a node that is there. If something is wrong, nothing is changed, and the caller is told.
+1. The drawing is checked: every type of block is known, every setting fits, and every link leads to a node that is there. If something is wrong, nothing is changed, and the caller is told.
 2. Links and nodes that are not in it any more are removed.
 3. New nodes are made, and those that were there keep their values.
 4. The thread of the flow starts again with the new drawing.
@@ -78,14 +78,16 @@ type TreeItem =
 
 ## The objects that a flow makes
 
-- **A node that the flow makes is an object,** such as `flow/evening-lights/n3`, with a type such as `flow.toggle@1`. A node for a lamp is not: it only refers to the lamp.
+What a flow makes itself is called a **block**, such as a toggle or a script. Everything in a flow is a node, whether it is a block or an object that exists without the flow.
+
+- **A block is an object,** such as `flow/evening-lights/n3`, with a type such as `flow.toggle@1`. A node for a lamp makes none: it only refers to the lamp.
 - **A link is an object,** such as `flow/evening-lights/l5`, with the type `link@1`. The hub carries the data, also between two nodes of the same flow.
 - **They are [persistent](core-db.md#what-is-held-and-saved),** with their values, so a toggle knows after a restart whether it was on. A link between two devices works also while the flow plugin is starting.
 - **They have the tag `flow`** with the ID of the flow.
 
 ## What runs a flow
 
-The plugin server of `flow` is the **flow engine**. It has the connection to F1 and owns all the objects. Each flow that has nodes of its own runs in **a thread of its own** ([ADR 0014](../decisions/0014-each-flow-has-a-thread.md)): the engine passes on what the inputs get and which calls are made, and the thread answers with new values, events, errors and lines of log.
+The plugin server of `flow` is the **flow engine**. It has the connection to F1 and owns all the objects. Each flow that has blocks runs in **a thread of its own** ([ADR 0014](../decisions/0014-each-flow-has-a-thread.md)): the engine passes on what the inputs get and which calls are made, and the thread answers with new values, events, errors and lines of log.
 
 - **A flow that is stopped cleans up first.** That happens when it is deployed again, restarted, disabled or removed. The scripts have one second for it, and what they set still arrives. When F1 itself stops, or when a script has made the flow stop, nothing is cleaned up.
 - **The thread notes which node it is about to run.** When it has not answered for 5 seconds, the engine stops it. The flow says which node it was, `running` is false, and its nodes have no inputs or calls until it is deployed or restarted. Other flows notice nothing.
@@ -94,9 +96,9 @@ The plugin server of `flow` is the **flow engine**. It has the connection to F1 
 - **What a stopped flow still does:** links directly between two devices are carried by the hub, and go on.
 - **After a restart of F1,** all flows start. Each node begins with the values that it had.
 
-### The nodes that come with it
+### The blocks that come with it
 
-| Node | Inputs and calls | Outputs | Settings |
+| Block | Inputs and calls | Outputs | Settings |
 | --- | --- | --- | --- |
 | Toggle | `toggle`, `turnOn`, `turnOff`, and `on`, which tells it how things really are | `on` | |
 | Set value | `send` | `sent`, an event with the value | The type of the value, and the value |
@@ -106,11 +108,11 @@ The plugin server of `flow` is the **flow engine**. It has the connection to F1 
 | Schedule | | `on`, and the events `started` and `ended` | From, to, and which days |
 | Script | Those that the user makes | Those that the user makes, and `log` | The ports and the code |
 
-- **A state cannot be linked to a call,** so the events `becameTrue` and `becameFalse` are what a node uses to start something.
+- **A state cannot be linked to a call,** so the events `becameTrue` and `becameFalse` are what a block uses to start something.
 - **These events carry whether it is true.** "Became true" carries `true` and "Became false" carries `false`, so they can turn a lamp on and off as well as start something. The same goes for `matched`, `notMatched`, and the events of a schedule.
 - **The result when a flow starts is not an event,** so nothing is started just because F1 has been.
 - **A text from "set value" also fits a choice** that has it, such as the mode of a heat pump, since the text is known when the flow is drawn.
-- **An event that says which button was pressed** goes to `check` of a compare node. The same value twice then counts twice, which it would not at an input.
+- **An event that says which button was pressed** goes to `check` of a compare block. The same value twice then counts twice, which it would not at an input.
 - **A toggle that is linked back from the lamp** follows it when somebody uses the switch on the wall.
 - **The time of a delay is not saved.** After a restart, a delay that was waiting begins again.
 - **A schedule that ends before it begins** goes past midnight, and belongs to the day on which it began.
@@ -167,7 +169,7 @@ The editor is the view of the plugin. Each flow has a web address of its own, su
 
 ```
 +----------------------+--------------------------------------+-----------+
-| Flows Nodes Objects  |  Evening lights   Undo Redo  Deploy  | Settings  |
+| Flows Blocks Objects |  Evening lights   Undo Redo  Deploy  | Settings  |
 | Search flows         |                                      | of what   |
 | + Flow  + Folder     |  [Switch]◆- - -■[Toggle]●-----●[Lamp]| is        |
 | ▾ Home               |                                      | selected  |
@@ -180,13 +182,13 @@ The editor is the view of the plugin. Each flow has a web address of its own, su
 The panel on the left has three tabs, as the owner decided 2026-12-25, each with a search of its own:
 
 - **Flows** has [the tree](#the-tree-of-flows). Flows and folders are moved by dragging them, or step by step from their menus, which also have rename and remove. A button on each flow disables and enables it. What is wrong with a flow, or that it is disabled, is shown beside it.
-- **Nodes** has those that a flow makes, in **categories** such as Logic and Time. A button collapses and expands them all. The provider of a node decides its category. F1 suggests names, so that two plugins do not write "Audio" and "Sound", but a plugin can have its own.
+- **Blocks** has them in **categories** such as Logic and Time. A button collapses and expands them all. The provider of a block decides its category. F1 suggests names, so that two plugins do not write "Audio" and "Sound", but a plugin can have its own.
 - **Objects** has all the objects that exist, divided by room, type, plugin or nothing. Those without a room come last.
 
 The browser remembers how the objects are divided, and which folders and groups are open. A search opens all that have something in them.
 
 
-- **Nodes and objects are added** by dragging them from the left, or by clicking them, which puts them in the middle.
+- **Blocks and objects are added** by dragging them from the left, or by clicking them, which puts them in the middle.
 - **A link is made** by dragging from a port to another, in either direction, or with a click on each. A port can also be chosen with the keyboard. While that goes on, **the ports that match light up** and grow, and all others are dimmed, as in the [drawings of the owner](../architecture.md#look-of-the-flow-editor). The reason why a port does not match is shown when the pointer is over it. Near a port that matches, the link jumps to it. Over "10 more", the node shows its other ports.
 - **A link of a state to an input that already follows a state replaces it.**
 - **What is selected can be removed** with Delete. Ctrl+Z and Ctrl+Y undo and redo. Ctrl+C and Ctrl+V copy. Shift selects several, and so does dragging over them on the background with Shift held down. The arrow keys move what is selected. The keys work wherever one was last in the editor, except in a field where something is written.
@@ -196,7 +198,7 @@ The browser remembers how the objects are divided, and which folders and groups 
 - **A setting that no longer fits is left out,** such as the number to compare with when the node is to compare a text. A link follows a port of a script that gets another name, and is removed with a port that is.
 - **Live values are shown** beside the ports, for what runs. A link lights up when it carries something, and is red when it cannot, with the reason.
 - **A node of an existing object** shows its main ports, those that are linked, and those that the user has chosen. The main ports are those that its shared types describe, or the first three of each side when there are none. A button shows the rest.
-- **On the right is what is selected:** the settings of a node that the flow makes and its ports with their values, the ports of an object with the choice of which are shown, or what a link carried last. While nothing is selected, it is the flow: its name, whether it runs, and a list of all that is wrong in it.
+- **On the right is what is selected:** the settings of a block and its ports with their values, the ports of an object with the choice of which are shown, or what a link carried last. While nothing is selected, it is the flow: its name, whether it runs, and a list of all that is wrong in it.
 - **The log of a script** is shown while the script is selected, from then on.
 - **On a phone, or without being an administrator,** one can look and move around, but not change anything. The left panel then has only the flows.
 - **The editor is made without a graph library.** Links are drawn with SVG, below nodes that are ordinary HTML.

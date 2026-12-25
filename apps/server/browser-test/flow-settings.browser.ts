@@ -44,7 +44,7 @@ test("the ports of a toggle are listed on the right, and their values when it ru
 
 test("settings are changed on the right, and what is wrong is said in words", async () => {
   const { page, drawing, untilSaved, add } = flows;
-  await add("Nodes", "Compare");
+  await add("Blocks", "Compare");
   await page.waitFor('[aria-label="This"]');
   // It has not been deployed yet.
   await page.waitFor('.details section[aria-label="Outputs"]', "Became true");
@@ -58,7 +58,7 @@ test("settings are changed on the right, and what is wrong is said in words", as
   await page.type('[aria-label="Name of the node"]', "Is it a party?");
   await page.press("Enter");
   await page.waitFor(node("Is it a party?"));
-  await add("Nodes", "Script");
+  await add("Blocks", "Script");
   // It begins with a template that can be edited, and an example comes where it belongs.
   const code = () => page.evaluate(`document.querySelector("textarea").value`) as Promise<string>;
   expect(await code()).toContain("inputs.input1.onChange((value) => {");

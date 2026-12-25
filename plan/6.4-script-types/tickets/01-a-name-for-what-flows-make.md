@@ -4,7 +4,7 @@
 
 **Blocked by:** None
 
-- [ ] The tab, the search and the texts in the editor use the name
-- [ ] "Node" means everything that is in a flow, whatever it is
-- [ ] The glossary and the design documents say the same, and so does the code
-- [ ] Flows that exist work as before
+- [x] The tab, the search and the texts in the editor use the name
+- [x] "Node" means everything that is in a flow, whatever it is
+- [x] The glossary and the design documents say the same, and so does the code
+- [x] Flows that exist work as before

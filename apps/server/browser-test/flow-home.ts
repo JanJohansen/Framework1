@@ -22,7 +22,7 @@ export interface FlowHome {
   /** Makes a flow at the top of the tree, which is then open. */
   create(name: string): Promise<void>;
   /** Puts something in the drawing from its tab on the left, with a click. */
-  add(tab: "Nodes" | "Objects", title: string): Promise<void>;
+  add(tab: "Blocks" | "Objects", title: string): Promise<void>;
   /** Draws a link with the mouse. */
   link(from: string, to: string): Promise<void>;
 }

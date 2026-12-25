@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** How a script is written, in the terms of developers, with snippets for its own ports that can be inserted in the code. */
 import { computed } from "vue";
-import type { Settings } from "../types/node-types.ts";
+import type { Settings } from "../types/block-types.ts";
 import { examplesFor } from "./script-help.ts";
 
 const { settings } = defineProps<{ settings: Settings; disabled: boolean }>();

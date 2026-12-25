@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** A small picture of what a node is. An object that exists without the flow has the picture of a device. */
+/** A small picture of what a block does. An object that exists without the flow has the picture of a device. */
 const { type } = defineProps<{ type?: string }>();
 const pictures: Record<string, string> = {
   "flow.toggle@1": "M8 7h8a5 5 0 0 1 0 10H8A5 5 0 0 1 8 7zM16 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4",

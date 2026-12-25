@@ -1,7 +1,7 @@
-import { categoryOrder, type NodeType } from "../types/node-types.ts";
+import { categoryOrder, type BlockType } from "../types/block-types.ts";
 import type { NewNode } from "./edit-drawing.ts";
 
-/** Something that can be put in the drawing: a node that the flow makes, or an existing object. */
+/** Something that can be put in the drawing: a block, or an existing object. */
 export interface PaletteEntry {
   readonly key: string;
   readonly title: string;
@@ -9,7 +9,7 @@ export interface PaletteEntry {
   readonly detail?: string;
   /** What is shown when it is pointed at. */
   readonly description: string;
-  /** The type of a node, for its picture. */
+  /** The type of a block, for its picture. */
   readonly type?: string;
   readonly node: NewNode;
 }
@@ -36,8 +36,8 @@ export type Grouping = keyof typeof groupings;
 
 const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
-/** The nodes in the categories that their plugins have given them. The usual ones come first, in their order. */
-export function nodeGroups(types: readonly NodeType[], search: string): PaletteGroup[] {
+/** The blocks in the categories that their plugins have given them. The usual ones come first, in their order. */
+export function blockGroups(types: readonly BlockType[], search: string): PaletteGroup[] {
   const isFound = finder(search);
   const groups = new Map<string, PaletteEntry[]>();
   for (const { name, title, description, category, startsWith = {} } of types) {

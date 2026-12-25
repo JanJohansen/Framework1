@@ -1,23 +1,23 @@
 <script setup lang="ts">
-/** The panel on the left, with a tab for the flows and one each for the nodes and the objects that can be put in the open flow. Each has its own search. */
+/** The panel on the left, with a tab for the flows and one each for the blocks and the objects that can be put in the open flow. Each has its own search. */
 import { computed, nextTick, reactive } from "vue";
 import type { Scope } from "@f1/sdk";
-import { nodeTypes } from "../types/node-types.ts";
+import { blockTypes } from "../types/block-types.ts";
 import FlowTree from "./FlowTree.vue";
 import ObjectPalette from "./ObjectPalette.vue";
-import { nodeGroups } from "./palette.ts";
+import { blockGroups } from "./palette.ts";
 import PaletteGroups from "./PaletteGroups.vue";
 import type { Editor } from "./use-editor.ts";
 import type { Flows } from "./use-flows.ts";
 
 const { flows, mayEdit } = defineProps<{ f1: Scope; flows: Flows; editor: Editor | undefined; selected: string | undefined; mayEdit: boolean }>();
 const emit = defineEmits<{ open: [flow: string]; removed: [flow: string] }>();
-const tabs = { flows: "Flows", nodes: "Nodes", objects: "Objects" } as const;
+const tabs = { flows: "Flows", blocks: "Blocks", objects: "Objects" } as const;
 type Tab = keyof typeof tabs;
 const chosen = defineModel<Tab>("tab", { required: true });
 /** Whoever can only look has nothing to put in the drawing. */
 const tab = computed<Tab>(() => (mayEdit ? chosen.value : "flows"));
-const searches = reactive<Record<Tab, string>>({ flows: "", nodes: "", objects: "" });
+const searches = reactive<Record<Tab, string>>({ flows: "", blocks: "", objects: "" });
 
 /** The arrow keys go from tab to tab, as everywhere. */
 async function step(event: KeyboardEvent) {
@@ -42,7 +42,7 @@ async function step(event: KeyboardEvent) {
     </div>
     <div class="list" role="tabpanel" :aria-label="tabs[tab]">
       <FlowTree v-if="tab === 'flows'" :f1="f1" :flows="flows" :search="searches.flows" :selected="selected" :may-edit="mayEdit" @open="(flow) => emit('open', flow)" @removed="(flow) => emit('removed', flow)" />
-      <PaletteGroups v-else-if="tab === 'nodes'" :groups="nodeGroups(nodeTypes, searches.nodes)" name="nodes" :starts-open="true" has-toggle-all :is-searching="searches.nodes.trim() !== ''" :editor="editor" />
+      <PaletteGroups v-else-if="tab === 'blocks'" :groups="blockGroups(blockTypes, searches.blocks)" name="blocks" :starts-open="true" has-toggle-all :is-searching="searches.blocks.trim() !== ''" :editor="editor" />
       <ObjectPalette v-else :f1="f1" :search="searches.objects" :editor="editor" />
       <p v-if="tab !== 'flows' && !editor" class="hint">Open a flow to put them in it</p>
     </div>

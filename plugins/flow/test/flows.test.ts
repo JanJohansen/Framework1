@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { linked, own, probe, problemOf, startFlows, theLamp, theSwitch, type RunningFlows } from "./running-flows.ts";
+import { linked, block, probe, problemOf, startFlows, theLamp, theSwitch, type RunningFlows } from "./running-flows.ts";
 
 // How flows are made, saved, deployed and removed.
 let flows: RunningFlows;
@@ -61,10 +61,10 @@ test("a drawing that cannot run is refused in words, and what runs goes on", asy
       (error: Error) => error.message,
     );
   };
-  expect(await tryDrawing([own("n1", "teapot")])).toContain('no type of node with the name "flow.teapot@1"');
-  expect(await tryDrawing([own("n1", "combine", { count: 99 })])).toContain("“All or any”: Number of inputs: 99 is above");
+  expect(await tryDrawing([block("n1", "teapot")])).toContain('no type of block with the name "flow.teapot@1"');
+  expect(await tryDrawing([block("n1", "combine", { count: 99 })])).toContain("“All or any”: Number of inputs: 99 is above");
   expect(await tryDrawing([theSwitch], linked("source.on > lamp.on"))).toContain("a node that is not there");
-  expect(await tryDrawing([own("n1", "script", { outputs: [{ name: "a b", valueType: "number@1" }] })])).toContain('"a b" cannot be the name of a port');
+  expect(await tryDrawing([block("n1", "script", { outputs: [{ name: "a b", valueType: "number@1" }] })])).toContain('"a b" cannot be the name of a port');
   expect(await problemOf(save(flow, { nodes: [{ id: "n1" }], links: [] }))).toContain("no place");
   expect(await problemOf(save(flow, { nodes: [theLamp, theLamp], links: [] }))).toContain('two nodes or links with the ID "lamp"');
   flows.home.switch.patch({ outputs: { on: { value: true } } });
@@ -73,13 +73,13 @@ test("a drawing that cannot run is refused in words, and what runs goes on", asy
 });
 
 test("deploying removes and makes what differs, and leaves the rest alone", async () => {
-  const flow = await flows.runFlow([theSwitch, own("n1", "toggle"), own("n2", "toggle"), theLamp], linked("source.pressed > n1.toggle()", "n1.on > lamp.on"));
+  const flow = await flows.runFlow([theSwitch, block("n1", "toggle"), block("n2", "toggle"), theLamp], linked("source.pressed > n1.toggle()", "n1.on > lamp.on"));
   await flows.untilIs("home/lamp:outputs.on.value", false);
   flows.home.switch.emit("pressed");
   await flows.untilIs("home/lamp:outputs.on.value", true);
   await flows.browser.patch("home/lamp", { inputs: { on: { value: false } } });
   flows.asked.length = 0;
-  await flows.redraw(flow, [theSwitch, own("n1", "toggle"), own("n3", "delay"), theLamp], linked("source.pressed > n1.toggle()", "n1.on > lamp.on", "n1.on > n3.on"));
+  await flows.redraw(flow, [theSwitch, block("n1", "toggle"), block("n3", "delay"), theLamp], linked("source.pressed > n1.toggle()", "n1.on > lamp.on", "n1.on > n3.on"));
   expect(await flowObjects()).toEqual(["flow/engine", flow, `${flow}/l1`, `${flow}/l2`, `${flow}/l3`, `${flow}/n1`, `${flow}/n3`]);
   // The toggle is still on, and the lamp that was turned off by hand is not turned on again.
   expect(await flows.read(`${flow}/n1:outputs.on.value`)).toBe(true);
@@ -89,11 +89,11 @@ test("deploying removes and makes what differs, and leaves the rest alone", asyn
 
 test("moving a node on the drawing starts nothing again", async () => {
   const startedCode = "function setup() { outputs.started.value = Math.random(); }";
-  const flow = await flows.runFlow([own("n1", "script", { outputs: [{ name: "started", valueType: "number@1" }], code: startedCode })]);
+  const flow = await flows.runFlow([block("n1", "script", { outputs: [{ name: "started", valueType: "number@1" }], code: startedCode })]);
   const readStarted = () => flows.read(`${flow}/n1:outputs.started.value`);
   while ((await readStarted()) === undefined) await Bun.sleep(1);
   const started = await readStarted();
-  await flows.redraw(flow, [{ ...own("n1", "script", { code: startedCode, outputs: [{ name: "started", valueType: "number@1" }] }), x: 500 }]);
+  await flows.redraw(flow, [{ ...block("n1", "script", { code: startedCode, outputs: [{ name: "started", valueType: "number@1" }] }), x: 500 }]);
   expect(await readStarted()).toBe(started);
   expect(((await flows.read(`${flow}:outputs.deployed.value.nodes`)) as { x: number }[])[0]).toMatchObject({ x: 500 });
   await flows.browser.call(`${flow}:calls.restart`);
@@ -101,7 +101,7 @@ test("moving a node on the drawing starts nothing again", async () => {
 });
 
 test("a flow can be renamed and removed, with all that it has made", async () => {
-  const flow = await flows.runFlow([theSwitch, own("n1", "toggle")], linked("source.on > n1.on"));
+  const flow = await flows.runFlow([theSwitch, block("n1", "toggle")], linked("source.on > n1.on"));
   await flows.browser.call(`${flow}:calls.rename`, { name: "Another" });
   expect((await flows.object(flow)).name).toBe("Another");
   await flows.browser.call(`${flow}:calls.remove`);
@@ -119,7 +119,7 @@ test("only an administrator can do anything to a flow", async () => {
 });
 
 test("a disabled flow does nothing, also not between two devices, and goes on where it was when it is enabled", async () => {
-  const nodes = [theSwitch, own("n1", "toggle"), theLamp];
+  const nodes = [theSwitch, block("n1", "toggle"), theLamp];
   const flow = await flows.runFlow(nodes, linked("source.on > lamp.on", "source.pressed > n1.toggle()", "source.chosen > lamp.effect", "source.pressed > lamp.blink()"));
   await flows.browser.call(`${flow}/n1:calls.turnOn`);
   await flows.untilIs(`${flow}/n1:outputs.on.value`, true);
@@ -138,7 +138,7 @@ test("a disabled flow does nothing, also not between two devices, and goes on wh
   // It stays disabled, also when it is changed.
   await flows.restartEngine();
   expect((await flows.object(flow)).outputs).toMatchObject({ disabled: { value: true }, running: { value: false } });
-  await save(flow, { nodes: [...nodes, own("n2", "toggle")], links: linked("source.on > lamp.on", "source.pressed > n2.toggle()") });
+  await save(flow, { nodes: [...nodes, block("n2", "toggle")], links: linked("source.on > lamp.on", "source.pressed > n2.toggle()") });
   await deploy(flow);
   expect((await flows.object(flow)).outputs.draft).toBeUndefined();
   await nothingHappens();
@@ -152,7 +152,7 @@ test("a disabled flow does nothing, also not between two devices, and goes on wh
 });
 
 test("after the engine has been started again, everything runs as before", async () => {
-  const flow = await flows.runFlow([theSwitch, own("n1", "toggle"), theLamp], linked("source.pressed > n1.toggle()", "n1.on > lamp.on"));
+  const flow = await flows.runFlow([theSwitch, block("n1", "toggle"), theLamp], linked("source.pressed > n1.toggle()", "n1.on > lamp.on"));
   await save(flow, { nodes: [theSwitch], links: [] });
   flows.home.switch.emit("pressed");
   await flows.untilIs("home/lamp:outputs.on.value", true);
@@ -171,7 +171,7 @@ test("after F1 has been started again, everything runs as before, and only what 
   try {
     await flows.stop();
     flows = await startFlows({ file: `${folder}/framework1.sqlite` });
-    const nodes = [theSwitch, own("n1", "toggle"), own("n2", "compare", { with: 10 }), theLamp];
+    const nodes = [theSwitch, block("n1", "toggle"), block("n2", "compare", { with: 10 }), theLamp];
     const flow = await flows.runFlow(nodes, linked("source.pressed > n1.toggle()", "n1.on > lamp.on", "source.level > n2.value", "n2.becameTrue > lamp.blink()"));
     flows.home.switch.emit("pressed");
     flows.home.switch.patch({ outputs: { level: { value: 5 } } });

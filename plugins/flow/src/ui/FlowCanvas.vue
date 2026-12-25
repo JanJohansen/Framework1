@@ -231,7 +231,7 @@ function key(event: KeyboardEvent) {
   run();
 }
 
-/** A node that is dragged here from the list. Only the list of this plugin uses this type of data. */
+/** A block or an object that is dragged here from the list. Only the list of this plugin uses this type of data. */
 function drop(event: DragEvent) {
   const text = event.dataTransfer?.getData("application/x-f1-node");
   if (text) editor.add(JSON.parse(text) as NewNode, toDrawing(camera.value, placeOf(event)));
@@ -290,7 +290,7 @@ const choosePort = (node: string, port: PortView) => beginLink({ node, port: por
     </div>
     <div v-if="selecting" class="selecting" :style="{ left: `${selecting.x}px`, top: `${selecting.y}px`, width: `${selecting.width}px`, height: `${selecting.height}px` }"></div>
     <p v-if="linking?.reason" class="reason" role="status" :style="inWindow(linking.pointer)">{{ linking.reason }}</p>
-    <p v-if="editor.isLoaded.value && drawing.nodes.length === 0" class="empty">{{ editor.canEdit.value ? "Choose something under Nodes or Objects on the left, or drag it here" : "There is nothing in this flow yet" }}</p>
+    <p v-if="editor.isLoaded.value && drawing.nodes.length === 0" class="empty">{{ editor.canEdit.value ? "Choose something under Blocks or Objects on the left, or drag it here" : "There is nothing in this flow yet" }}</p>
   </div>
 </template>
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** One node in the drawing: what it is, its ports with their values, and what is wrong with it. Moving, selecting and linking is done by the canvas around it. */
 import { computed } from "vue";
-import { isOwnNode, type DrawnNode } from "../types/drawing.ts";
+import { isBlock, type DrawnNode } from "../types/drawing.ts";
 import NodeIcon from "./NodeIcon.vue";
 import { headerHeight, rowHeight, type NodeView, type PortType, type PortView } from "./node-view.ts";
 import PortMark from "./PortMark.vue";
@@ -43,7 +43,7 @@ const describe = (port: PortView) => `${port.label}, ${port.portType} ${port.por
     :aria-label="view.title"
   >
     <div class="head" :style="{ height: `${headerHeight}px` }">
-      <NodeIcon class="icon" :type="isOwnNode(node) ? node.type : undefined" />
+      <NodeIcon class="icon" :type="isBlock(node) ? node.type : undefined" />
       <div class="names">
         <strong>{{ view.title }}</strong>
         <small v-if="view.subtitle">{{ view.subtitle }}</small>

@@ -1,5 +1,5 @@
 /**
- * The thread of one flow. It runs the nodes that the flow has made, and knows nothing about F1: everything comes from the engine as a message, and goes
+ * The thread of one flow. It runs the blocks of the flow, and knows nothing about F1: everything comes from the engine as a message, and goes
  * back in the same way. It is started by `thread.ts`, and ended from there too, also in the middle of something.
  */
 import { behaviours, type Behaviour, type NodeContext } from "./behaviours.ts";

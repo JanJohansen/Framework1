@@ -16,13 +16,13 @@ test("a new flow is made with a name, and is empty", async () => {
   const { page, create } = flows;
   await page.waitFor("p", "There are no flows yet");
   await create("Hall light");
-  await page.waitFor("p", "Choose something under Nodes or Objects");
+  await page.waitFor("p", "Choose something under Blocks or Objects");
   expect(await page.evaluate("location.hash")).toBe("#/flow/hall-light");
 });
 
-test("nodes and objects are found by searching, and come into the drawing with a click", async () => {
+test("blocks and objects are found by searching, and come into the drawing with a click", async () => {
   const { page, placeOf, add } = flows;
-  await page.click("[role=tab]", "Nodes");
+  await page.click("[role=tab]", "Blocks");
   await page.waitFor(".group", "Logic");
   await page.click(".entry", "Toggle");
   await page.waitFor(node("Toggle"));
@@ -30,7 +30,7 @@ test("nodes and objects are found by searching, and come into the drawing with a
   await add("Objects", "Desk lamp");
   await page.waitFor(port("Desk lamp", "inputs.on"));
   await page.waitUntilGone(".entry");
-  await page.click("[role=tab]", "Nodes");
+  await page.click("[role=tab]", "Blocks");
   // They are not on top of each other.
   const places = await Promise.all(["Toggle", "Wall button", "Desk lamp"].map((title) => placeOf(node(title))));
   expect(new Set(places.map(({ x, y }) => `${x} ${y}`)).size).toBe(3);

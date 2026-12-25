@@ -2,7 +2,7 @@ import { defineType, type Client, type LiveObject } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { startFlowEngine, type FlowEngine } from "../src/plugin-server/engine.ts";
 import type { ThreadTimes } from "../src/plugin-server/thread.ts";
-import type { DrawnLink, DrawnNode, OwnNode } from "../src/types/drawing.ts";
+import type { DrawnLink, DrawnNode, BlockNode } from "../src/types/drawing.ts";
 
 const switchType = defineType({
   name: "home.switch@1",
@@ -96,7 +96,7 @@ export async function startFlows({ file, times }: { file?: string; times?: Parti
       return id;
     },
     async redraw(flow, nodes, links = []) {
-      await flows.browser.call(`${flow}:calls.saveDraft`, { drawing: { nodes: [...nodes, own(probe, "set-value")], links } });
+      await flows.browser.call(`${flow}:calls.saveDraft`, { drawing: { nodes: [...nodes, block(probe, "set-value")], links } });
       await flows.browser.call(`${flow}:calls.deploy`);
       await flows.settled();
     },
@@ -125,8 +125,8 @@ export async function startFlows({ file, times }: { file?: string; times?: Parti
 export const probe = "probe";
 
 let nextPlace = 0;
-/** A node that the flow makes. */
-export const own = (id: string, type: string, settings: Record<string, unknown> = {}): OwnNode => ({ id, x: nextPlace++, y: 0, type: `flow.${type}@1`, settings });
+/** A block, as it is drawn. */
+export const block = (id: string, type: string, settings: Record<string, unknown> = {}): BlockNode => ({ id, x: nextPlace++, y: 0, type: `flow.${type}@1`, settings });
 /** The two nodes of the made-up home. */
 export const theSwitch: DrawnNode = { id: "source", x: 0, y: 0, object: "home/switch", name: "Switch" };
 export const theLamp: DrawnNode = { id: "lamp", x: 0, y: 0, object: "home/lamp", name: "Lamp" };

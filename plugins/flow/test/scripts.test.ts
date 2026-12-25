@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { addAdjacentRooms } from "../examples/adjacent-rooms.ts";
-import { nodeTypeOf } from "../src/types/node-types.ts";
-import { linked, own, problemOf, startFlows, theLamp, theSwitch, type RunningFlows } from "./running-flows.ts";
+import { blockTypeOf } from "../src/types/block-types.ts";
+import { linked, block, problemOf, startFlows, theLamp, theSwitch, type RunningFlows } from "./running-flows.ts";
 
 // What a script can do, and what happens when it goes wrong or never ends.
 let flows: RunningFlows;
@@ -16,7 +16,7 @@ const ports = {
   outputs: [{ name: "double", valueType: "number@1" }, { name: "text", valueType: "string@1" }],
   events: [{ name: "done", valueType: "none" }, { name: "said", valueType: "string@1" }],
 };
-const script = (id: string, code: string) => own(id, "script", { ...ports, code });
+const script = (id: string, code: string) => block(id, "script", { ...ports, code });
 /** One whose whole code is in `setup`, on its first line. */
 const inSetup = (id: string, code: string) => script(id, `async function setup() { ${code}\n}`);
 const errorsOf = async (id: string) => (await flows.read(`${id}:outputs.error.value`)) as string[];
@@ -105,7 +105,7 @@ test("a cleanup that never finishes does not keep the flow from being deployed",
 
 test("a mistake is an error of the script, with the line, until it succeeds again, and the rest runs", async () => {
   const code = `// A comment\nfunction setup() {\n  calls.choose.onCall((value) => {\n    if (value === "bad") throw new Error("Not that");\n    outputs.text.value = value;\n  });\n}`;
-  const flow = await flows.runFlow([theSwitch, script("n1", code), script("n2", "let a = 1;\n\nlet b = = 2;"), script("n3", "\nnothing.at.all;"), own("n4", "toggle"), theLamp], linked("source.pressed > n4.toggle()", "n4.on > lamp.on"));
+  const flow = await flows.runFlow([theSwitch, script("n1", code), script("n2", "let a = 1;\n\nlet b = = 2;"), script("n3", "\nnothing.at.all;"), block("n4", "toggle"), theLamp], linked("source.pressed > n4.toggle()", "n4.on > lamp.on"));
   expect(await untilError(`${flow}/n2`)).toStartWith("Line 3: ");
   expect(await untilError(`${flow}/n3`)).toMatch(/^Line 2: .*nothing/);
   expect(await problemOf(flows.browser.call(`${flow}/n1:calls.choose`, { value: "bad" }))).toContain("Not that");
@@ -158,8 +158,8 @@ test("the log is sent to those who follow it", async () => {
 });
 
 test("a new script begins with a template that works", async () => {
-  const { startsWith } = nodeTypeOf("flow.script@1")!;
-  const flow = await flows.runFlow([theSwitch, own("n1", "script", startsWith)], linked("source.level > n1.input1"));
+  const { startsWith } = blockTypeOf("flow.script@1")!;
+  const flow = await flows.runFlow([theSwitch, block("n1", "script", startsWith)], linked("source.level > n1.input1"));
   const lines: unknown[] = [];
   flows.browser.subscribe(`${flow}/n1:outputs.log`).onEvent(({ data }) => lines.push(data));
   await flows.settled();
@@ -200,7 +200,7 @@ function cleanup() {
 }`;
   const settings = { inputs: [{ name: "motion", valueType: "boolean@1" }, { name: "seconds", valueType: "number@1" }], calls: [{ name: "toggle", valueType: "none" }], outputs: [{ name: "light", valueType: "boolean@1" }], code };
   flows.home.switch.patch({ outputs: { level: { value: 0.05 } } });
-  const flow = await flows.runFlow([theSwitch, own("n1", "script", settings), theLamp], linked("source.on > n1.motion", "source.level > n1.seconds", "source.pressed > n1.toggle()", "n1.light > lamp.on"));
+  const flow = await flows.runFlow([theSwitch, block("n1", "script", settings), theLamp], linked("source.on > n1.motion", "source.level > n1.seconds", "source.pressed > n1.toggle()", "n1.light > lamp.on"));
   for (const start of [() => flows.home.switch.patch({ outputs: { on: { value: true } } }), () => flows.home.switch.emit("pressed")]) {
     start();
     await flows.untilIs("home/lamp:outputs.on.value", true);
@@ -233,8 +233,8 @@ test("the example with adjacent rooms: motion lights a room up, and dims up the 
 });
 
 test("a script with an endless loop stops its own flow, which says so, and no other", async () => {
-  const other = await flows.runFlow([theSwitch, own("n1", "toggle"), theLamp], linked("source.pressed > n1.toggle()", "n1.on > lamp.on"), "Other");
-  const nodes = [own("n1", "toggle"), { ...script("n2", `function setup() { calls.press.onCall(() => { while (true); }); }`), name: "Busy" }];
+  const other = await flows.runFlow([theSwitch, block("n1", "toggle"), theLamp], linked("source.pressed > n1.toggle()", "n1.on > lamp.on"), "Other");
+  const nodes = [block("n1", "toggle"), { ...script("n2", `function setup() { calls.press.onCall(() => { while (true); }); }`), name: "Busy" }];
   const flow = await flows.runFlow(nodes, linked("n1.on > n2.level").slice(1), "Hanging");
   const pressing = problemOf(flows.browser.call(`${flow}/n2:calls.press`));
   flows.home.switch.emit("pressed");

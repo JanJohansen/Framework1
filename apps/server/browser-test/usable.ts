@@ -11,7 +11,7 @@ export function findUnreadable(page: Page): Promise<string[]> {
       const { parts, alpha } = parse(getComputedStyle(element).backgroundColor);
       return alpha === 1 ? parts : mix(parts, behind(element.parentElement), alpha);
     };
-    const seen = [...document.body.querySelectorAll("*")].filter((element) => element.checkVisibility() && !element.disabled && [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.data.trim()));
+    const seen = [...document.body.querySelectorAll("*")].filter((element) => element.checkVisibility() && !element.disabled && [...element.childNodes].some((node) => node.blockType === Node.TEXT_NODE && node.data.trim()));
     return seen.flatMap((element) => {
       const back = behind(element);
       let alpha = parse(getComputedStyle(element).color).alpha;

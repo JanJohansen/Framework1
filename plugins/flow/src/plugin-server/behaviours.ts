@@ -1,8 +1,8 @@
-import type { Settings } from "../types/node-types.ts";
-import { combinedInputs } from "../types/node-types.ts";
+import type { Settings } from "../types/block-types.ts";
+import { combinedInputs } from "../types/block-types.ts";
 import { isScheduled, untilNextMinute } from "./schedule.ts";
 
-/** What a node can use while it runs. */
+/** What a block can use while it runs. */
 export interface NodeContext {
   readonly settings: Settings;
   /** The latest value of each input, which the thread keeps. */
@@ -11,11 +11,11 @@ export interface NodeContext {
   readonly outputs: Readonly<Record<string, unknown>>;
   set(output: string, value: unknown): void;
   emit(event: string, data?: unknown): void;
-  /** As the normal one, but an error in the function is an error of the node. */
+  /** As the normal one, but an error in the function is an error of the block. */
   setTimeout(run: () => unknown, milliseconds: number): ReturnType<typeof setTimeout>;
 }
 
-/** What a node does when something arrives. Most have nothing to clean up, since the whole thread ends when the flow does. */
+/** What a block does when something arrives. Most have nothing to clean up, since the whole thread ends when the flow does. */
 export interface Behaviour {
   /** The value is in `inputs` already. `before` is what the input had before it. */
   input?(name: string, value: unknown, before: unknown): unknown;
@@ -25,7 +25,7 @@ export interface Behaviour {
 }
 
 /**
- * What the ready-made nodes do, by the names of their types in `node-types.ts`. Each function starts a node, with the values that it had before, and
+ * What the ready-made blocks do, by the names of their types in `block-types.ts`. Each function starts a block, with the values that it had before, and
  * returns what happens later. Only a script is made elsewhere, in `script.ts`.
  */
 export const behaviours: Readonly<Record<string, (context: NodeContext) => Behaviour>> = {

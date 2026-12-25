@@ -59,7 +59,7 @@ _Avoid_: Result set, list
 
 **Node**:
 The appearance of a live object in a flow, whatever it is, such as a lamp, a toggle or a script. One object can be a node in several flows, or in none.
-_Avoid_: Using "node" for the object itself
+_Avoid_: Using "node" for the object itself, or only for a [block](#flows)
 
 **Recording**:
 Saving the earlier values of a state, or the earlier occurrences of an event, so that they can be read later.
@@ -170,15 +170,19 @@ A place in the tree of flows with flows and other folders in it. It only organis
 _Avoid_: Heading, group, category
 
 **Category**:
-What a type of node is listed under in the flow editor, such as Logic or Time. Its provider decides it.
+What a type of block is listed under in the flow editor, such as Logic or Time. Its provider decides it.
 _Avoid_: Folder, group, kind
 
-**Ready-made node**:
-A type of node that comes with F1, such as a toggle or a delay. The flow makes its object.
-_Avoid_: Built-in node, block, function
+**Block**:
+What a flow makes itself, such as a toggle, a delay or a script. It is a node in the flow like everything else there, but its object exists only because the flow has it. A lamp is not a block.
+_Avoid_: Own node, operator, function, component, module
+
+**Ready-made block**:
+A block that comes with F1, such as a toggle or a delay.
+_Avoid_: Built-in block
 
 **Script**:
-A node whose ports and code the user writes.
+A block whose ports and code the user writes.
 _Avoid_: Function, function node, code node
 
 **Script type**:
@@ -186,7 +190,7 @@ A script that a user has made available to all flows. It has versions, and a ver
 _Avoid_: Custom node, script template, shared script
 
 **Fixed value**:
-What the user has written for an input of a node, which is used while nothing is linked to the input.
+What the user has written for an input of a block, which is used while nothing is linked to the input.
 _Avoid_: Default value, constant, parameter
 
 **Lifecycle hook**:
@@ -197,8 +201,8 @@ _Avoid_: Callback, handler
 A variable at the top level of a script, which its functions share. It is reinitialized each time the flow starts.
 _Avoid_: Global, shared value
 
-**Node setting**:
-What the user has decided about a node that the flow makes. It is a part of the drawing, so it takes effect when the flow is deployed, unlike configuration.
+**Block setting**:
+What the user has decided about a block. It is a part of the drawing, so it takes effect when the flow is deployed, unlike configuration.
 _Avoid_: Configuration, option, parameter
 
 **Flow engine**:

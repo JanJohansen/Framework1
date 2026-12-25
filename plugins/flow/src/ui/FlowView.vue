@@ -20,7 +20,7 @@ const changePath = useViewPath();
 const f1 = useF1();
 const flows = useFlows(f1);
 const { mayEdit, isNarrow } = useRights(f1);
-const tab = ref<"flows" | "nodes" | "objects">("flows");
+const tab = ref<"flows" | "blocks" | "objects">("flows");
 
 const last = useRemembered<string>("last", "");
 const flowId = computed(() => (path ? `flow/${path}` : flows.byId.value.has(last.value) ? last.value : undefined));

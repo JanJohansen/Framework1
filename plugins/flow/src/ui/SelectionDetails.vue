@@ -2,11 +2,11 @@
 /** What is selected, described and changed in the panel on the right. While nothing is, it is the flow itself. */
 import { computed } from "vue";
 import { useOpenView } from "@f1/sdk/vue";
-import { isOwnNode, objectIdOf } from "../types/drawing.ts";
+import { isBlock, objectIdOf } from "../types/drawing.ts";
 import FlowDetails from "./FlowDetails.vue";
 import LinkDetails from "./LinkDetails.vue";
 import ObjectNodeDetails from "./ObjectNodeDetails.vue";
-import OwnNodeDetails from "./OwnNodeDetails.vue";
+import BlockDetails from "./BlockDetails.vue";
 import type { Editor } from "./use-editor.ts";
 
 const { editor } = defineProps<{ editor: Editor }>();
@@ -17,7 +17,7 @@ const node = computed(() => editor.selectedNode.value);
 const link = computed(() => editor.selectedLink.value);
 const view = computed(() => node.value && editor.views.value.get(node.value.id));
 const problem = computed(() => (node.value ? editor.problemOf(node.value) : link.value ? editor.linkState(link.value).problem : undefined));
-const isInExplorer = computed(() => node.value !== undefined && (!isOwnNode(node.value) || editor.madeObject(node.value.id) !== undefined));
+const isInExplorer = computed(() => node.value !== undefined && (!isBlock(node.value) || editor.madeObject(node.value.id) !== undefined));
 
 /** Without a name of its own, a node has that of its type. */
 function rename(event: Event) {
@@ -38,7 +38,7 @@ function rename(event: Event) {
       <h2 v-else>{{ editor.selection.value.size }} selected</h2>
       <p v-if="problem" class="problem" role="status">{{ problem }}</p>
       <template v-if="node">
-        <OwnNodeDetails v-if="isOwnNode(node)" :key="node.id" :node="node" :editor="editor" />
+        <BlockDetails v-if="isBlock(node)" :key="node.id" :node="node" :editor="editor" />
         <ObjectNodeDetails v-else :key="`object ${node.id}`" :node="node" :editor="editor" />
       </template>
       <LinkDetails v-else-if="link" :link="link" :editor="editor" />

@@ -3,7 +3,7 @@
 import { computed, ref, watch } from "vue";
 import { standardTypeOf, type AnyValueType, type Choice, type ConfigFieldDefinition } from "@f1/sdk";
 import { ChoiceControl, ValueControl } from "@f1/sdk/vue";
-import type { ScriptPort } from "../types/node-types.ts";
+import type { ScriptPort } from "../types/block-types.ts";
 import ScriptPorts from "./ScriptPorts.vue";
 import { durationUnits, splitDuration } from "./value-text.ts";
 

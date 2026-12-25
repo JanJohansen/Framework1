@@ -25,14 +25,14 @@ export interface ObjectNode extends Placed {
   readonly shown?: readonly string[];
 }
 
-/** A node that the flow makes, such as a toggle. */
-export interface OwnNode extends Placed {
+/** A block in the drawing: a node that the flow makes itself, such as a toggle. */
+export interface BlockNode extends Placed {
   /** The name of its type, such as `flow.toggle@1`. */
   readonly type: string;
   readonly settings: Readonly<Record<string, unknown>>;
 }
 
-export type DrawnNode = ObjectNode | OwnNode;
+export type DrawnNode = ObjectNode | BlockNode;
 
 /** One end of a link. The port is written as in an address, such as `outputs.on`. */
 export interface DrawnEnd {
@@ -48,10 +48,10 @@ export interface DrawnLink {
 
 export const emptyDrawing: Drawing = { nodes: [], links: [] };
 
-export const isOwnNode = (node: DrawnNode): node is OwnNode => "type" in node;
+export const isBlock = (node: DrawnNode): node is BlockNode => "type" in node;
 
 /** The ID of the object that a node of this flow stands for. */
-export const objectIdOf = (flowId: string, node: DrawnNode): string => (isOwnNode(node) ? `${flowId}/${node.id}` : node.object);
+export const objectIdOf = (flowId: string, node: DrawnNode): string => (isBlock(node) ? `${flowId}/${node.id}` : node.object);
 
 /** The two addresses of a link of this flow, or `undefined` when a node is missing. */
 export function endsOfLink(flowId: string, { nodes }: Drawing, { from, to }: DrawnLink): { from: string; to: string } | undefined {
@@ -113,7 +113,7 @@ export function problemWithLinks(flowId: string, drawing: Drawing): string | und
 /** Whether the two do the same, so that only places, names of existing objects and what is shown differ. */
 export function isSameFlow(first: Drawing, second: Drawing): boolean {
   const work = ({ nodes, links }: Drawing) => {
-    const working = nodes.map((node) => (isOwnNode(node) ? { id: node.id, name: node.name, type: node.type, settings: inOrder(node.settings) } : { id: node.id, object: node.object }));
+    const working = nodes.map((node) => (isBlock(node) ? { id: node.id, name: node.name, type: node.type, settings: inOrder(node.settings) } : { id: node.id, object: node.object }));
     return JSON.stringify([byId(working), byId(links.map(({ id, from, to }) => ({ id, from: [from.node, from.port], to: [to.node, to.port] })))]);
   };
   return work(first) === work(second);

@@ -1,5 +1,5 @@
 import type { ObjectDefinition } from "@f1/sdk";
-import type { Settings } from "../types/node-types.ts";
+import type { Settings } from "../types/block-types.ts";
 
 /** A node as its thread gets it: what it is, and the values that it had. */
 export interface StartedNode {

@@ -2,7 +2,7 @@
 /** The ports of one kind that a user gives a script, such as its inputs. A name counts when the user is done with it, since a link follows it. */
 import type { Choice } from "@f1/sdk";
 import { ChoiceControl } from "@f1/sdk/vue";
-import type { ScriptPort } from "../types/node-types.ts";
+import type { ScriptPort } from "../types/block-types.ts";
 
 const { label, types, modelValue } = defineProps<{ id: string; label: string; types: readonly Choice[]; modelValue: readonly ScriptPort[]; disabled: boolean }>();
 const emit = defineEmits<{ "update:modelValue": [ports: readonly ScriptPort[]] }>();

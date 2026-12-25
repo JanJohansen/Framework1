@@ -1,6 +1,6 @@
 import type { Described, LinkableOutput, LinkableTarget, LiveObject } from "@f1/sdk";
-import { isOwnNode, type DrawnNode, type Drawing } from "../types/drawing.ts";
-import { completeSettings, nodeTypeOf, problemWithSettings } from "../types/node-types.ts";
+import { isBlock, type DrawnNode, type Drawing } from "../types/drawing.ts";
+import { completeSettings, blockTypeOf, problemWithSettings } from "../types/block-types.ts";
 import type { Box, Place } from "./geometry.ts";
 
 export type PortType = "state" | "event" | "call" | "stream";
@@ -87,10 +87,10 @@ export function linkedPorts({ links }: Drawing, id: string): Set<string> {
 /** What a node looks like. `known` is about its object, for a node that the flow does not make, and `isOpen` says that the user wants to see all ports. */
 export function viewOf(node: DrawnNode, drawing: Drawing, known: KnownObject | undefined, isOpen: boolean): NodeView {
   const linked = linkedPorts(drawing, node.id);
-  if (isOwnNode(node)) {
-    const type = nodeTypeOf(node.type);
+  if (isBlock(node)) {
+    const type = blockTypeOf(node.type);
     const ports = type ? portsOf(type.ports(completeSettings(type, node.settings)) as Partial<Described>) : [];
-    const problem = type ? problemWithSettings(type, node.settings) : `There is no type of node with the name "${node.type}"`;
+    const problem = type ? problemWithSettings(type, node.settings) : `There is no type of block with the name "${node.type}"`;
     return sized(node, node.name ?? type?.title ?? node.type, node.name ? (type?.title ?? "") : "", withMissing(ports, linked), 0, problem);
   }
   const all = portsOf(known?.described ?? {});

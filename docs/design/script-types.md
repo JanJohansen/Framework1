@@ -39,7 +39,7 @@ See [ADR 0015](../decisions/0015-a-node-refers-to-a-version-of-a-script-type.md)
 
 ## Fixed values
 
-An input of a node that the flow makes can have a fixed value, written in the panel on the right. It is used while nothing is linked to the input.
+An input of a block can have a fixed value, written in the panel on the right. It is used while nothing is linked to the input.
 
 - **It is in the drawing,** in `values`, so it takes effect when the flow is deployed.
 - **When the flow starts, the input has the fixed value,** and not one that a removed link left behind.

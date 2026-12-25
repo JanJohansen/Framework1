@@ -1,8 +1,8 @@
 <script setup lang="ts">
-/** The settings of a node that the flow makes, and its ports. The ports of a script are settings, and it also has instructions and its log. */
+/** The settings of a block, and its ports. The ports of a script are settings, and it also has instructions and its log. */
 import { computed, nextTick, ref } from "vue";
-import type { OwnNode } from "../types/drawing.ts";
-import { completeSettings, nodeTypeOf } from "../types/node-types.ts";
+import type { BlockNode } from "../types/drawing.ts";
+import { completeSettings, blockTypeOf } from "../types/block-types.ts";
 import NodePorts from "./NodePorts.vue";
 import { insertExample } from "./script-help.ts";
 import ScriptGuide from "./ScriptGuide.vue";
@@ -10,8 +10,8 @@ import ScriptLog from "./ScriptLog.vue";
 import SettingControl from "./SettingControl.vue";
 import type { Editor } from "./use-editor.ts";
 
-const { node, editor } = defineProps<{ node: OwnNode; editor: Editor }>();
-const type = computed(() => nodeTypeOf(node.type));
+const { node, editor } = defineProps<{ node: BlockNode; editor: Editor }>();
+const type = computed(() => blockTypeOf(node.type));
 const complete = computed(() => (type.value ? completeSettings(type.value, node.settings) : {}));
 const fields = computed(() => Object.entries(type.value?.settings(complete.value) ?? {}));
 const isScript = computed(() => node.type === "flow.script@1");

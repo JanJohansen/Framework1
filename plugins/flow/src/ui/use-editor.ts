@@ -1,6 +1,6 @@
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from "vue";
 import { F1Error, whyNotLinked, type LinkableOutput, type LinkableTarget, type LiveObject, type Scope, type Subscription } from "@f1/sdk";
-import { emptyDrawing, isOwnNode, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing } from "../types/drawing.ts";
+import { emptyDrawing, isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing } from "../types/drawing.ts";
 import { addLink, addNode, changeNode, changeSetting, copyParts, moveNodes, pasteParts, removeParts, type NewNode } from "./edit-drawing.ts";
 import { freePlace, showingAll, toDrawing, zoomed, type Camera, type Place } from "./geometry.ts";
 import { portOf, viewOf, type NodeView, type PortView } from "./node-view.ts";
@@ -161,10 +161,10 @@ export function useEditor(flowId: string, page: Scope) {
     }
   }
 
-  const known = useKnownObjects(f1, () => drawing.value.nodes.flatMap((node) => (isOwnNode(node) ? [] : [node.object])));
+  const known = useKnownObjects(f1, () => drawing.value.nodes.flatMap((node) => (isBlock(node) ? [] : [node.object])));
   /** The nodes whose ports are all shown, until the flow is opened again. */
   const open = reactive(new Set<string>());
-  const views = computed(() => new Map(shown.value.nodes.map((node): [string, NodeView] => [node.id, viewOf(node, shown.value, isOwnNode(node) ? undefined : known.get(node.object), open.has(node.id))])));
+  const views = computed(() => new Map(shown.value.nodes.map((node): [string, NodeView] => [node.id, viewOf(node, shown.value, isBlock(node) ? undefined : known.get(node.object), open.has(node.id))])));
   const findValueType = (name: string) => (valueTypes.data[`value-type/${name}`]?.definition as { valueType?: unknown } | undefined)?.valueType;
 
   /** Why the two ports cannot be linked, in words, whichever of them is the output. */
@@ -175,7 +175,7 @@ export function useEditor(flowId: string, page: Scope) {
     const [output, target] = one.side === "output" ? [one, other] : [other, one];
     const reason = whyNotLinked(output.definition as LinkableOutput, target.definition as LinkableTarget, findValueType);
     const isOnlyValueMissing = reason !== undefined && output.portType === "event" && output.valueType === undefined && target.portType === "state";
-    return isOnlyValueMissing ? `${reason}. A “Set value” node between them can send one` : reason;
+    return isOnlyValueMissing ? `${reason}. A “Set value” block between them can send one` : reason;
   }
 
   const portTypeOf = ({ from }: DrawnLink) => portOf(views.value.get(from.node), from.port)?.portType ?? "state";
@@ -212,7 +212,7 @@ export function useEditor(flowId: string, page: Scope) {
     const [part, name] = address.split(".") as ["inputs" | "outputs" | "calls", string];
     if (part === "calls") return undefined;
     // What a device is asked for is not shown, since its outputs tell how it really is.
-    if (!isOwnNode(node)) return part === "outputs" ? known.live(node.object)?.outputs[name]?.value : undefined;
+    if (!isBlock(node)) return part === "outputs" ? known.live(node.object)?.outputs[name]?.value : undefined;
     return (madeObject(node.id) as { [part: string]: Record<string, { value?: unknown }> } | undefined)?.[part]?.[name]?.value;
   }
 
@@ -220,7 +220,7 @@ export function useEditor(flowId: string, page: Scope) {
   function problemOf(node: DrawnNode): string | undefined {
     const { problem } = views.value.get(node.id) ?? {};
     if (problem !== undefined) return problem;
-    const errors = isOwnNode(node) ? madeObject(node.id)?.outputs?.error?.value : known.live(node.object)?.outputs.error?.value;
+    const errors = isBlock(node) ? madeObject(node.id)?.outputs?.error?.value : known.live(node.object)?.outputs.error?.value;
     return (errors as string[] | undefined)?.[0];
   }
 

@@ -5,17 +5,17 @@ export type Settings = Readonly<Record<string, unknown>>;
 export type SettingFields = Readonly<Record<string, ConfigFieldDefinition>>;
 
 /**
- * A type of node that comes with F1, such as a toggle. It says what can be set and which ports that gives, so that the editor can draw the node before
- * it is deployed. What the node does is in `behaviours.ts`, which only the engine uses. Find one with `nodeTypeOf`.
+ * A type of block, such as a toggle. It says what can be set and which ports that gives, so that the editor can draw the node before
+ * it is deployed. What the block does is in `behaviours.ts`, which only the engine uses. Find one with `blockTypeOf`.
  */
-export interface NodeType {
+export interface BlockType {
   /** Such as `flow.toggle@1`. */
   readonly name: `${string}@${number}`;
   readonly title: string;
   readonly description: string;
   /** What it is listed under. One of `categoryOrder` if it fits, so that two plugins do not write "Audio" and "Sound", or else one of its own. */
   readonly category: (typeof categoryOrder)[number] | (string & {});
-  /** What a new node has, when that is more than the default values. */
+  /** What a new block has, when that is more than the default values. */
   readonly startsWith?: Settings;
   /** The fields can depend on what has been set, since what a value is compared with has the type of that value. */
   settings(given: Settings): SettingFields;
@@ -25,7 +25,7 @@ export interface NodeType {
   problem?(settings: Settings): string | undefined;
 }
 
-/** The usual categories of nodes, in the order in which they are listed. Others come after them. */
+/** The usual categories of blocks, in the order in which they are listed. Others come after them. */
 export const categoryOrder = ["Logic", "Time", "Values", "Script", "Display", "Audio", "AI"] as const;
 
 const choicesOf = (names: Readonly<Record<string, string>>): Choice[] => Object.entries(names).map(([value, name]) => ({ value, name }));
@@ -40,14 +40,14 @@ const firstValues: Readonly<Record<string, unknown>> = { "boolean@1": true, "num
 const on = { portType: "state", valueType: "boolean@1", name: "On" } as const;
 /** An event that also says whether something is true, so that it can turn a lamp on or off as well as start something. */
 const event = (name: string, description?: string) => ({ portType: "event", valueType: "boolean@1", name, ...(description !== undefined && { description }) }) as const;
-/** The outputs of a node that finds out whether something is true. A state cannot start a call, so there is an event for each change. */
+/** The outputs of a block that finds out whether something is true. A state cannot start a call, so there is an event for each change. */
 const resultOutputs = {
   result: { portType: "state", valueType: "boolean@1", name: "Result", description: "Whether it is true right now" },
   becameTrue: event("Became true", "Carries true"),
   becameFalse: event("Became false", "Carries false"),
 } as const;
 
-const toggle: NodeType = {
+const toggle: BlockType = {
   name: "flow.toggle@1",
   title: "Toggle",
   category: "Logic",
@@ -64,7 +64,7 @@ const toggle: NodeType = {
   }),
 };
 
-const setValue: NodeType = {
+const setValue: BlockType = {
   name: "flow.set-value@1",
   title: "Set value",
   category: "Values",
@@ -89,7 +89,7 @@ const setValue: NodeType = {
 const equality = { equal: "is equal to", different: "is different from" };
 const comparisons = { above: "is above", below: "is below", atLeast: "is at least", atMost: "is at most", ...equality };
 
-const compare: NodeType = {
+const compare: BlockType = {
   name: "flow.compare@1",
   title: "Compare",
   category: "Logic",
@@ -106,7 +106,7 @@ const compare: NodeType = {
   }),
 };
 
-const combine: NodeType = {
+const combine: BlockType = {
   name: "flow.combine@1",
   title: "All or any",
   category: "Logic",
@@ -122,7 +122,7 @@ const combine: NodeType = {
 /** The inputs of "all or any": `a`, `b` and so on. */
 export const combinedInputs = (count: number): string[] => [..."abcdefgh"].slice(0, count);
 
-const delay: NodeType = {
+const delay: BlockType = {
   name: "flow.delay@1",
   title: "Delay",
   category: "Time",
@@ -143,7 +143,7 @@ const longestDelay = 7 * 24 * 60 * 60 * 1000;
 
 const days = { monday: "Monday", tuesday: "Tuesday", wednesday: "Wednesday", thursday: "Thursday", friday: "Friday", saturday: "Saturday", sunday: "Sunday" };
 
-const schedule: NodeType = {
+const schedule: BlockType = {
   name: "flow.schedule@1",
   title: "Schedule",
   category: "Time",
@@ -193,7 +193,7 @@ function cleanup() {
 }
 `;
 
-const script: NodeType = {
+const script: BlockType = {
   name: "flow.script@1",
   title: "Script",
   category: "Script",
@@ -233,12 +233,12 @@ const script: NodeType = {
 };
 
 /** In the order that the editor shows them. */
-export const nodeTypes: readonly NodeType[] = [toggle, setValue, compare, combine, delay, schedule, script];
+export const blockTypes: readonly BlockType[] = [toggle, setValue, compare, combine, delay, schedule, script];
 
-export const nodeTypeOf = (name: string): NodeType | undefined => nodeTypes.find((type) => type.name === name);
+export const blockTypeOf = (name: string): BlockType | undefined => blockTypes.find((type) => type.name === name);
 
-/** The settings of a node with the defaults filled in, also in place of a value that does not fit, such as one from before the type was changed. */
-export function completeSettings(type: NodeType, given: Settings): Settings {
+/** The settings of a block with the defaults filled in, also in place of a value that does not fit, such as one from before the type was changed. */
+export function completeSettings(type: BlockType, given: Settings): Settings {
   const complete: Record<string, unknown> = {};
   // The first fields decide what the later ones are.
   for (const name of Object.keys(type.settings(given))) {
@@ -249,8 +249,8 @@ export function completeSettings(type: NodeType, given: Settings): Settings {
   return complete;
 }
 
-/** What is wrong with the settings of a node, or `undefined` if it can run. */
-export function problemWithSettings(type: NodeType, given: Settings): string | undefined {
+/** What is wrong with the settings of a block, or `undefined` if it can run. */
+export function problemWithSettings(type: BlockType, given: Settings): string | undefined {
   const complete = completeSettings(type, given);
   for (const [name, field] of Object.entries(type.settings(complete))) {
     const problem = given[name] === undefined ? undefined : problemWithValue(field.valueType, given[name]);

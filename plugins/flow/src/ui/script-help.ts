@@ -1,4 +1,4 @@
-import type { ScriptPort, Settings } from "../types/node-types.ts";
+import type { ScriptPort, Settings } from "../types/block-types.ts";
 
 /** A small piece of code that shows how something is written, with the ports of the script that the user is working on. */
 export interface ScriptExample {

@@ -7,7 +7,7 @@
  * link real sensors to `motion`, and `brightness` to the brightness of the lamps.
  */
 import { connect, type Client } from "@f1/sdk";
-import type { DrawnLink, Drawing, OwnNode } from "../src/types/drawing.ts";
+import type { DrawnLink, Drawing, BlockNode } from "../src/types/drawing.ts";
 
 const code = `// Percent
 const whenOccupied = 100;
@@ -36,8 +36,8 @@ function cleanup() {
 }
 `;
 
-const motionSensor = (id: string, name: string, y: number): OwnNode => ({ id, name, x: 0, y, type: "flow.toggle@1", settings: {} });
-const room = (id: string, name: string, y: number): OwnNode => ({
+const motionSensor = (id: string, name: string, y: number): BlockNode => ({ id, name, x: 0, y, type: "flow.toggle@1", settings: {} });
+const room = (id: string, name: string, y: number): BlockNode => ({
   id,
   name,
   x: 400,

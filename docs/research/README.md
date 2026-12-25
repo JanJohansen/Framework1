@@ -12,6 +12,7 @@ Technical questions that have been investigated, with the answers. What is still
 | 6 | Plugin processes: how much memory and start-up time does each one cost, and how is a crashed one restarted? | Protocol design is agreed | Prototype with measurements | Done, [processes are affordable, but a plugin that hangs is not noticed by itself](plugin-processes-and-messages.md). Remaining: Linux, and a slower computer |
 | 7 | Small devices: can an ESP32 handle the protocol as planned, with JSON over WebSocket? | Protocol design is agreed | Research | Done, [yes, with small messages](small-devices.md). Remaining: a trial on a real device |
 | 9 | Home Assistant: how do its entities, devices and areas map to objects, types, ports and tags, and how are changes received? | First working slice | Research, then a trial against the real server, reading only | Done, [the rules fit a real installation](home-assistant.md#trial) |
+| 10 | Code editor: which library should show and check the code of a script, Monaco or CodeMirror? | Step 7 | Research and a trial | Done, [both work, and Monaco is recommended](code-editor.md) |
 
 ## 1. Vue versions across plugins
 

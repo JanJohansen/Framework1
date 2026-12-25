@@ -13,13 +13,19 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 ### Custom node UI
 
-Before step 7 is designed:
+Step 7 begins with the code editor. The owner agreed, 2026-12-25:
+
+- **The code editor comes first,** then a graph in a node, as the first example of a node whose look a plugin decides, and then the property editor of the Explorer in the flow editor.
+- **It may use a library,** which is loaded only when a script is opened.
+- **The code is edited in the panel on the right, as today, and in a large window** that a button opens.
+
+Before the code editor is designed:
 
 | # | Question | Suggested answer |
 | --- | --- | --- |
-| 2 | Which of the three comes first: a code editor for scripts, a graph in a node, or the property editor of the Explorer in the flow editor? | The code editor, since scripts are written in a plain text box today. The graph is then the first example of a node whose look a plugin decides |
-| 3 | May the code editor use a library, which is a new dependency? One that knows TypeScript and suggests the ports while one writes is far too large to make ourselves | Yes, after a short investigation that compares Monaco, which is the editor in VS Code, with CodeMirror, which is much smaller. It is loaded only when a script is opened |
-| 4 | Should the code be edited in the panel on the right, or in a large window? | Both: the panel as today, with a button that opens a large window |
+| 1 | Which library: Monaco, which is the editor in VS Code, or CodeMirror? Both were [tried in F1](../docs/research/code-editor.md), and both suggest the ports and underline mistakes. Monaco has 12 MB of files against 4.5 MB, and in return it feels like VS Code and needs less code of our own | Monaco. The browser loads it only when a script is opened |
+| 2 | May a flow be deployed when the editor has underlined a mistake in a script? The check is stricter than what is needed to run | Yes. The mistake is shown at the node and in the list of problems of the flow, but does not stop anybody |
+| 3 | What is in the large window besides the code? | The ports on the left, where they can be changed too, and the log below the code, so that a script can be written and followed in one place |
 
 ## To investigate
 

@@ -35,10 +35,10 @@ Never commit passwords or access tokens, such as the one for Home Assistant. Kee
 
 The user makes the decisions, and you run the process. [docs/how-we-work.md](docs/how-we-work.md) describes it in full, and says what is written where.
 
-- Start a session by reading `plan/README.md` and `plan/questions.md`. Say which step the project is at and what you suggest doing next.
+- Start a session by reading `plan/README.md` and `plan/questions.md`. Say which step the project is at and what you suggest doing next. The owner starts each one with "Continue with F1". Then also say what was built last and is to be tried, and ask the open questions for what comes next, explained so that they can be answered without the earlier session, each with a suggested answer. Build nothing before the owner has answered.
 - Commit each finished piece of work and push it to the private GitHub repo without asking, directly on `main`, so that the user sees it right away. Only commit when the tests and the type check pass.
 - Ask before moving to the next step, publishing anything where others can see it, adding a dependency or choosing a tool.
-- Say when it is a good time to start a new session, and make sure first that the repo holds everything the next one needs.
+- Say when it is a good time to start a new session, and make sure first that the repo holds everything the next one needs, also the open questions in `plan/questions.md`.
 - Record decisions as they are made. What is only said in the chat is lost.
 - Turn the user's feedback into a ticket before changing anything, one line for each point. Add what is put off to "Next" in `plan/README.md` in the same turn.
 - Write a status in one place only: that of a part in `plan/README.md`, and that of a ticket in the table of its spec.

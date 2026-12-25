@@ -42,7 +42,7 @@ const on = { portType: "state", valueType: "boolean@1", name: "On" } as const;
 const event = (name: string, description?: string) => ({ portType: "event", valueType: "boolean@1", name, ...(description !== undefined && { description }) }) as const;
 /** The outputs of a node that finds out whether something is true. A state cannot start a call, so there is an event for each change. */
 const resultOutputs = {
-  result: { portType: "state", valueType: "boolean@1", name: "Result" },
+  result: { portType: "state", valueType: "boolean@1", name: "Result", description: "Whether it is true right now" },
   becameTrue: event("Became true", "Carries true"),
   becameFalse: event("Became false", "Carries false"),
 } as const;
@@ -55,8 +55,12 @@ const toggle: NodeType = {
   settings: () => ({}),
   ports: () => ({
     inputs: { on: { ...on, name: "Is on", description: "Tells the toggle how it really is, such as when a lamp has been switched by hand" } },
-    outputs: { on },
-    calls: { toggle: { name: "Toggle" }, turnOn: { name: "Turn on" }, turnOff: { name: "Turn off" } },
+    outputs: { on: { ...on, description: "The value that it has now" } },
+    calls: {
+      toggle: { name: "Toggle", description: "Switches to the other value" },
+      turnOn: { name: "Turn on", description: "Sets it to true" },
+      turnOff: { name: "Turn off", description: "Sets it to false" },
+    },
   }),
 };
 
@@ -70,7 +74,7 @@ const setValue: NodeType = {
     value: { name: "Value", valueType: typeName(valueType), default: firstValues[typeName(valueType)] },
   }),
   ports: ({ valueType, value }) => ({
-    calls: { send: { name: "Send" } },
+    calls: { send: { name: "Send", description: "Sends the value" } },
     outputs: {
       sent: {
         portType: "event",
@@ -96,7 +100,7 @@ const compare: NodeType = {
     with: { name: "This", valueType: typeName(valueType), default: firstValues[typeName(valueType)] },
   }),
   ports: ({ valueType }) => ({
-    inputs: { value: { portType: "state", valueType: typeName(valueType), name: "Value" } },
+    inputs: { value: { portType: "state", valueType: typeName(valueType), name: "Value", description: "What is compared" } },
     calls: { check: { name: "Check", description: "Checks a value that comes with an event, such as which button was pressed", arguments: { value: { valueType: typeName(valueType) } } } },
     outputs: { ...resultOutputs, matched: event("Matched", "What was checked is as you say. Carries true"), notMatched: event("Not matched", "Carries false") },
   }),
@@ -128,9 +132,9 @@ const delay: NodeType = {
     offAfter: { name: "Wait before it becomes false", valueType: { type: "duration@1", min: 0, max: longestDelay }, default: 300_000 },
   }),
   ports: () => ({
-    inputs: { on },
+    inputs: { on: { ...on, description: "Is passed on after the wait" } },
     calls: { pulse: { name: "Pulse", description: "Becomes true at once, and false again after the wait. Another pulse meanwhile begins the wait again" } },
-    outputs: { on },
+    outputs: { on: { ...on, description: "The input, after the wait" } },
   }),
 };
 
@@ -149,7 +153,7 @@ const schedule: NodeType = {
     to: { name: "To", description: "When it is earlier than the start, it is the day after", valueType: "time@1", default: "22:00" },
     days: { name: "Days on which it begins", valueType: { type: "list@1", items: choice(days) }, default: Object.keys(days) },
   }),
-  ports: () => ({ outputs: { on, started: event("Started", "Carries true"), ended: event("Ended", "Carries false") } }),
+  ports: () => ({ outputs: { on: { ...on, description: "Whether it is between the two times" }, started: event("Started", "Carries true"), ended: event("Ended", "Carries false") } }),
 };
 
 /** The ports of a script, as the user makes them. Their names are shown just as they are written, since the code uses them. */

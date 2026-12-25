@@ -13,21 +13,30 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 ### Script types
 
-From the owner, 2026-12-25: a script should be a type that can be used in many places in different flows. Editing the type makes a new version of it, and the user can then update all nodes that have an earlier version. The owner wants to discuss it. Nothing here is decided.
-
-**How it could work.** A script type is an object that is saved in F1, with a name, a category, ports and code. It is listed under Nodes like the ready-made ones. A node in a drawing only says which type and version it is, such as `script.room-light@3`, and has its own values for the inputs. A version never changes, so a flow goes on exactly as it is until somebody updates it.
+What is agreed is in [the spec of 6.4](6.4-script-types/spec.md). These are left:
 
 | # | Question | Suggested answer |
 | --- | --- | --- |
-| 1 | Is every script a type from the start? | No. A new script belongs to its flow, as today, and a button makes it a type. Otherwise the list fills up with scripts that are used once |
-| 2 | When does editing make a new version? | When the user publishes. Until then it is a draft, as for a flow. A version for each change that is saved would be too many |
-| 3 | How is a draft tried before it is published? | It runs in the node where the editing was started, once that flow is deployed. All others keep their version |
-| 4 | What happens to the nodes with an earlier version? | After publishing, a list shows them all, by flow, each with a checkbox that is on. "Update" changes the chosen ones and restarts their flows. The others show that there is a newer version, and can be updated later |
-| 5 | What if a port is gone or has another value type in the new version? | The list says which links would be lost, and those nodes are not chosen from the start |
-| 6 | What if a flow has changes that are not deployed? | The node is updated both in what runs and in the draft, so that the other changes of the draft are not deployed with it |
-| 7 | How do two nodes of one type differ, such as 5 minutes in one room and 10 in another? | An input that nothing is linked to can be given a value on the node, and the type has the default. This is already wished for in [the plan](README.md#next), and would be a part of this |
-| 8 | Does the number mean the same as for other types? [Their version](../docs/architecture.md#types) goes up only when a change breaks something | No. Every published script gets a new number, since the user must be able to see and choose which code runs. This difference must be written down |
-| 9 | When is a version removed? | By itself, when no drawing has it and it is not the latest |
+| T1 | A type "Timed light" is used in the hallway and in the bathroom. The light shall stay on for 5 minutes in one and 10 in the other. Where does the user write that? | On the node: an input that nothing is linked to has a field in the panel, where a fixed value is written. The type gives the value that a new node begins with. Then no second type and no extra node is needed for a number. It would work for the inputs of all nodes |
+| T2 | When a port gets another name, is the code changed too, from `inputs.old` to `inputs.new`? | Yes, and undo takes it back |
+| T3 | What if a flow that gets the new version has changes that are not deployed? | The node is updated both in what runs and in the draft, so that the other changes are not deployed with it |
+| T4 | [The version of other types](../docs/architecture.md#types) goes up only when a change breaks something. Is that so here? | No. Each press of the button gives a new number, since the user must be able to see which code runs |
+| T5 | When is an old version removed? | By itself, when no drawing has it and it is not the latest |
+
+### Export and import
+
+From the owner, 2026-12-25: a flow can be exported and imported somewhere else, and so can the scripts that users have made. A flow can be exported with the types that it uses, as an option. The files are JSON. The rest is not decided:
+
+| # | Question | Suggested answer |
+| --- | --- | --- |
+| E1 | What can be exported? | A flow, a folder with everything in it, or a script type, each as one file |
+| E2 | Are the script types that a flow uses included? | It is a choice that is on from the start. Without them, the import says which ones are missing |
+| E3 | The devices have other IDs in another home. What happens to their nodes? | The import lists the devices in the file, and the user chooses one of their own for each. F1 suggests one with the same ID, or else with the same name. One without an answer is shown as missing, and can be replaced later |
+| E4 | What if there is a type with the same name already? | If it is the same, it is used. If not, the user chooses between a new version of it and a type with another name |
+| E5 | Can an import change or start something? | No. It makes a new flow that is not deployed. The page says that scripts can do whatever the computer lets them, so the user looks at them first |
+| E6 | Are current values and history included? | No, only what the user has made |
+| E7 | What are they called? The owner is not sure about "custom" | "Script type" for what a user makes, and "node type" for everything under Nodes, wherever it comes from |
+| E8 | When is it built? | As 6.5, right after the script types, since the files contain types and versions |
 
 ## To investigate
 

@@ -27,10 +27,27 @@ afterAll(async () => {
   await flows.home.stop();
 });
 
+test("the ports of a toggle are listed on the right, and their values when it runs", async () => {
+  const { page, wall, asked } = flows;
+  await page.click(`${node("Toggle")} .head`);
+  await page.waitFor('.details section[aria-label="Inputs"]', "Is on");
+  await page.waitFor('.details section[aria-label="Inputs"]', "Tells the toggle how it really is");
+  await page.waitFor('.details section[aria-label="Calls"]', "Turn off");
+  await page.waitFor('.details section[aria-label="Outputs"]', "On");
+  await wall.call("flow/hall-light/n2:calls.turnOn");
+  await page.waitFor('.details section[aria-label="Outputs"] .value', "true");
+  await wall.call("flow/hall-light/n2:calls.turnOff");
+  await page.waitFor('.details section[aria-label="Outputs"] .value', "false");
+  // The tests after this one count from the beginning.
+  asked.length = 0;
+});
+
 test("settings are changed on the right, and what is wrong is said in words", async () => {
   const { page, drawing, untilSaved, add } = flows;
   await add("Nodes", "Compare");
   await page.waitFor('[aria-label="This"]');
+  // It has not been deployed yet.
+  await page.waitFor('.details section[aria-label="Outputs"]', "Became true");
   await page.type('[aria-label="This"]', "25");
   await page.press("Enter");
   await page.choose('select[aria-label="Type of value"]', "Text");

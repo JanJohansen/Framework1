@@ -52,7 +52,7 @@ idea  →  design  →  spec and tickets  →  build one ticket at a time  →  
 
 What the owner says while trying something becomes a ticket in the part that it is about, **before** anything is changed: one line for each point, in the owner's meaning. Nothing is then lost when there are ten points in one message, and each is ticked when it is done. A point that is put off goes to "Next" in the plan.
 
-**Feedback is the first message of a new session.** When the assistant has finished something, all of it is in the repo, so the owner can try it, start a new session and write what they found there. The new session reads the tickets and the design, and begins with the feedback. Only what is about something still being built belongs in the old session.
+**Feedback is given in a new session.** When the assistant has finished something, all of it is in the repo, so the owner can try it and [start a new session](#sessions). Only what is about something still being built belongs in the old one.
 
 ### A change to what is seen
 
@@ -94,6 +94,14 @@ The assistant picks them. They are in `.claude/skills`, and are few on purpose.
 
 Everything said in a session is sent along with each new message. A long session therefore becomes slower and costs more, and the assistant overlooks more. A new session starts empty and reads only what it needs, so it must be able to continue from the repo alone.
 
-The assistant says when it is a good time for a new one: when a ticket or a part is finished, or when the next topic does not need the details of this one. It first writes down what was decided and what is open, commits, and gives the owner one line to start with, such as "Continue with 4.4".
+The assistant says when it is a good time for a new one: when a ticket or a part is finished, or when the next topic does not need the details of this one. It first writes down what was decided and what is open, and commits.
+
+**A new session always starts with the same line: "Continue with F1".** The assistant then reads the plan and the open questions, and answers with:
+
+1. Where the project is, and what comes next.
+2. What was built last and is to be tried, so that the owner can give feedback.
+3. The open questions for what comes next, each with enough explanation to be answered without the earlier session, and with a suggested answer.
+
+The owner answers in one message, such as "T1 yes, T2 no because …", with feedback in the same message. Questions are therefore always written in [questions](../plan/questions.md) before a session ends, and never only in the chat.
 
 **The model matters.** Designs, decisions and reviews need the most capable one. A ticket that is well described can be built by a smaller one, and is then reviewed by the larger.

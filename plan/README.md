@@ -10,18 +10,19 @@ In the suggested order. Everything that is put off until later is added here at 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | [Script types](questions.md#script-types): a script that is made once and used in many flows, in versions. Suggested as part 6.4, before the code editor of step 7 | The answers of the owner to the questions there |
-| 2 | Step 7, custom node UI: a code editor for scripts with IntelliSense, a graph in a node, and the property editor of the Explorer in the flow editor | A design, after the script types |
-| 3 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | Other people than the owner use F1. Until then the owner accepts the risk, 2026-12-25 |
-| 4 | History from Home Assistant, which has recorded for longer than F1. It could fill the time before F1 recorded, and the gaps when F1 was not running. The owner would like it. Its states are kept for some days, and its averages for each hour for much longer | A design, after step 6 |
-| 5 | A history browser: a page of its own that shows history in much more detail, such as several values in one graph, events beside them, and zoom | A design, after step 6 |
-| 6 | The token of Home Assistant in the configuration of the plugin instead of in `.env`. It would then be saved in the database of F1 as readable text, and be changed from a page, so it first needs a decision about how secrets are kept. The object of a plugin, such as `plugin/home-assistant`, also needs to get configuration, which only the objects that a plugin announces have now | A discussion of security. The owner keeps it in `.env` for now, 2026-12-25 |
-| 7 | A faulty node: what a thread for each flow does not solve. See the [questions](questions.md#to-investigate) | An investigation, after the first flows work |
+| 1 | [Script types](6.4-script-types/spec.md): a script that is made once and used in many flows, in versions. Suggested before the code editor of step 7 | The answers of the owner to the [questions](questions.md#script-types) |
+| 2 | [Export and import](questions.md#export-and-import) of flows and script types as JSON files. The example with the adjacent rooms can then be such a file, in place of a command. Suggested as 6.5 | The answers of the owner to the questions there |
+| 3 | Step 7, custom node UI: a code editor for scripts with IntelliSense, a graph in a node, and the property editor of the Explorer in the flow editor | A design, after the script types |
+| 4 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | Other people than the owner use F1. Until then the owner accepts the risk, 2026-12-25 |
+| 5 | History from Home Assistant, which has recorded for longer than F1. It could fill the time before F1 recorded, and the gaps when F1 was not running. The owner would like it. Its states are kept for some days, and its averages for each hour for much longer | A design, after step 6 |
+| 6 | A history browser: a page of its own that shows history in much more detail, such as several values in one graph, events beside them, and zoom | A design, after step 6 |
+| 7 | The token of Home Assistant in the configuration of the plugin instead of in `.env`. It would then be saved in the database of F1 as readable text, and be changed from a page, so it first needs a decision about how secrets are kept. The object of a plugin, such as `plugin/home-assistant`, also needs to get configuration, which only the objects that a plugin announces have now | A discussion of security. The owner keeps it in `.env` for now, 2026-12-25 |
+| 8 | A faulty node: what a thread for each flow does not solve. See the [questions](questions.md#to-investigate) | An investigation, after the first flows work |
 
 Small things that can be done at any time:
 
 - Filters below the search in the flow editor, such as the flows that have stopped, or the objects of one room. The owner suggested it as something to consider. The objects are already divided by room or type, so it can be seen first whether more is needed
-- A value for an input that nothing is linked to, such as the number of minutes of a light with a timer. Until then, the script has the number itself, or something is linked that gives it
+- A value for an input that nothing is linked to ([question T1](questions.md#script-types)), such as the number of minutes of a light with a timer. Until then, the script has the number itself, or something is linked that gives it
 - What the two values of a true or false mean, such as "true (open)" for a door
 - The ports of a script can be on or off, a number, a text or anything. A choice, such as the mode of a heat pump, would let its output go to such an input
 - The log of a script from before it was selected
@@ -50,6 +51,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | **6. Flows** | [6.1 Links](6.1-links/spec.md): F1 carries data from an output to an input | Done |
 | | [6.2 The flow engine](6.2-flow-engine/spec.md): flows that run on the server | Done |
 | | [6.3 The flow editor](6.3-flow-editor/spec.md): drawing them, with the generic node look and property editor | Done |
+| | [6.4 Script types](6.4-script-types/spec.md): a script that is used in many places | Being designed |
 | **7. Custom node UI** | A graph node and a script node are the first two examples | Not started |
 
 ## Open questions

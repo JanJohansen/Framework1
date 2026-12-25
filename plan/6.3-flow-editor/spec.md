@@ -18,4 +18,4 @@ A code editor with colours, and nodes whose look a plugin decides. Both are step
 | [04 Check and clean up](tickets/04-check-and-clean-up.md) | Done |
 | [05 A tree of flows](tickets/05-a-tree-of-flows.md) | Not started |
 | [06 Nodes in categories](tickets/06-nodes-in-categories.md) | Not started |
-| [07 True and false](tickets/07-true-and-false.md) | Not started |
+| [07 True and false](tickets/07-true-and-false.md) | Done |

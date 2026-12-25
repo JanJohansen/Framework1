@@ -12,6 +12,7 @@ A flow is a live object of the plugin `flow`, such as `flow/evening-lights`, wit
 | `draft` | The drawing that is being edited. It is missing when nothing has been changed since the last deploy |
 | `draftVersion` | A number that goes up each time the draft is saved |
 | `running` | Whether the flow runs |
+| `disabled` | Whether a user has disabled the flow |
 
 ```ts
 interface Drawing {
@@ -40,6 +41,7 @@ type DrawnNode =
 | | `deploy` | Lets the draft run |
 | | `discardDraft` | Goes back to what runs |
 | | `restart` | Starts it again, such as after a script has stopped it |
+| | `setDisabled` | Stops the flow until it is enabled again |
 | | `rename`, `remove` | What they say. Removing ends everything that the flow has made |
 
 All of them are only [for administrators](protocol.md#calls-that-are-for-administrators), since a script can do whatever the computer lets it.
@@ -54,6 +56,10 @@ All of them are only [for administrators](protocol.md#calls-that-are-for-adminis
 
 When only places on the drawing have changed, nothing is started again.
 
+### Disabling
+
+A disabled flow does nothing, and stays so when F1 is started again. Its nodes have no inputs or calls, and [its links are disabled](protocol.md#links), also those directly between two devices. It can be edited and deployed meanwhile, which starts nothing. When it is enabled, it runs what was deployed last. The nodes have the values that they had, and a link carries the value of a state only if it is another one than it carried last.
+
 ## The objects that a flow makes
 
 - **A node that the flow makes is an object,** such as `flow/evening-lights/n3`, with a type such as `flow.toggle@1`. A node for a lamp is not: it only refers to the lamp.
@@ -65,6 +71,7 @@ When only places on the drawing have changed, nothing is started again.
 
 The plugin server of `flow` is the **flow engine**. It has the connection to F1 and owns all the objects. Each flow that has nodes of its own runs in **a thread of its own** ([ADR 0014](../decisions/0014-each-flow-has-a-thread.md)): the engine passes on what the inputs get and which calls are made, and the thread answers with new values, events, errors and lines of log.
 
+- **A flow that is stopped cleans up first.** That happens when it is deployed again, restarted, disabled or removed. The scripts have one second for it, and what they set still arrives. When F1 itself stops, or when a script has made the flow stop, nothing is cleaned up.
 - **The thread notes which node it is about to run.** When it has not answered for 5 seconds, the engine stops it. The flow says which node it was, `running` is false, and its nodes have no inputs or calls until it is deployed or restarted. Other flows notice nothing.
 - **A thread that ends by itself** is treated in the same way.
 - **An error in a node** is shown in the output `error` of the node, until the node succeeds the next time.
@@ -79,11 +86,12 @@ The plugin server of `flow` is the **flow engine**. It has the connection to F1 
 | Set value | `send` | `sent`, an event with the value | The type of the value, and the value |
 | Compare | `value`, and `check` for a value that comes with an event | `result`, the events `becameTrue` and `becameFalse`, and `matched` and `notMatched` for what was checked | What is compared, how, and with what |
 | All or any | `a`, `b`, … | `result`, `becameTrue`, `becameFalse` | All, any or none, and how many inputs |
-| Delay | `on`, and `pulse`, which turns it on for a while | `on` | How long to wait before it goes on, and before it goes off |
+| Delay | `on`, and `pulse`, which makes it true for a while | `on` | How long to wait before it becomes true, and before it becomes false |
 | Schedule | | `on`, and the events `started` and `ended` | From, to, and which days |
 | Script | Those that the user makes | Those that the user makes, and `log` | The ports and the code |
 
 - **A state cannot be linked to a call,** so the events `becameTrue` and `becameFalse` are what a node uses to start something.
+- **These events carry whether it is true.** "Became true" carries `true` and "Became false" carries `false`, so they can turn a lamp on and off as well as start something. The same goes for `matched`, `notMatched`, and the events of a schedule.
 - **The result when a flow starts is not an event,** so nothing is started just because F1 has been.
 - **A text from "set value" also fits a choice** that has it, such as the mode of a heat pump, since the text is known when the flow is drawn.
 - **An event that says which button was pressed** goes to `check` of a compare node. The same value twice then counts twice, which it would not at an input.
@@ -93,34 +101,46 @@ The plugin server of `flow` is the **flow engine**. It has the connection to F1 
 
 ### Scripts
 
-The code is TypeScript. It runs once when the flow starts, and says what is to happen later:
+The code is TypeScript. What it does is in two functions, as the owner decided 2026-12-25: `setup` runs when the flow starts, and says what is to happen later. `cleanup` runs when the flow stops, and can be left out.
 
 ```ts
 let count = 0;
 
-on("temperature", (value) => {
-  outputs.tooWarm = value > inputs.limit;
-});
+function setup() {
+  inputs.temperature.onChange((value) => {
+    outputs.tooWarm.value = value > inputs.limit.value;
+  });
 
-on("reset", () => {
-  count = 0;
-  emit("wasReset", "by hand");
-  log("Reset");
-});
+  calls.reset.onCall(() => {
+    count = 0;
+    outputs.wasReset.emit("by hand");
+    log("Reset");
+  });
+}
+
+function cleanup() {
+  outputs.tooWarm.value = false;
+}
 ```
 
-| Name | Is |
-| --- | --- |
-| `inputs` | The latest value of each input. `undefined` until there is one |
-| `outputs` | Setting one sends it. Reading gives what was set last |
-| `on(name, function)` | Runs the function when the input gets a value, or when the call is made |
-| `emit(name, data)` | Sends an event |
-| `log(...)` | Writes a line in the output `log`, which the editor shows. `console.log` does the same |
+Every port is an object that is found by its name:
 
-- **The function can be `async`,** and timers such as `setTimeout` can be used. They end when the flow is deployed again.
+| Port | Read | Write | Follow |
+| --- | --- | --- | --- |
+| Input | `inputs.limit.value`, which is `undefined` until there is one | | `.onChange(…)` when it gets another value, `.onSet(…)` each time it is set |
+| Output that is a state | `outputs.tooWarm.value` | `outputs.tooWarm.value = true` | |
+| Output that is an event | | `outputs.wasReset.emit("by hand")` | |
+| Call | | | `calls.reset.onCall(…)` |
+
+`log(...)` writes a line in the output `log`, which the editor shows. `console.log` does the same.
+
+- **A new script has a template** with one input, one output and both functions, which works as it is. Below the code are instructions, and an example for each port that is put in the code with a click.
+- **`onSet` is for an event that is linked to an input,** such as a button that is pressed twice and gives the same text both times.
+- **The functions can be `async`,** and timers such as `setTimeout` can be used. They end when the flow stops.
 - **What the script remembers in its variables is gone** when the flow starts again. What must last is an output.
-- **A value that does not fit its port is refused,** and the error says which. So is a name that no port has.
-- **When the flow starts, `inputs` has the latest values,** but the functions run only when something new comes. What shall be right from the start is set outside of them.
+- **A value that does not fit its port is refused,** and the error says which. So is a name that no port has, and a port that is used in the wrong way, with what to write instead.
+- **When the flow starts, the inputs have their latest values,** but the functions run only when something new comes. What shall be right from the start is set in `setup`.
+- **Values are shared by functions outside of them.** The code outside of the functions runs before `setup`.
 - **An error says on which line it was.**
 - **It reaches the rest of F1 only through its ports,** so the drawing shows what affects what. This is not a protection: the code can use everything in Bun, such as files and the network.
 
@@ -162,7 +182,7 @@ The rule is one function in the framework SDK, `whyNotLinked`, which both the hu
 | Output | Input | Can be linked when |
 | --- | --- | --- |
 | State | State | The value types match |
-| Event | State | The event carries a value, and the value types match |
+| Event | State | The event carries a value, and the value types match. Each time counts, also with the same value |
 | Event | Call | The call needs no arguments, or its only required argument matches the value, or the value is a record with all that are required |
 | State | Call | Never |
 

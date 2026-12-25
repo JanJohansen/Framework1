@@ -22,8 +22,8 @@ import {
 
 /** In milliseconds. An event that is older than this starts nothing, so that an old press of a doorbell does not ring now. */
 const oldestEvent = 10_000;
-/** A link in a ring that carries more often than this in a second is stopped. */
-const mostInRing = 100;
+/** A link in a loop that carries more often than this in a second is stopped. */
+const mostInLoop = 100;
 const second = 1000;
 
 /** What the links need from the hub. */
@@ -83,8 +83,10 @@ interface Link {
   carried?: { value: unknown };
   /** What `error` of the link says now. */
   problem: string | undefined;
-  /** Whether it was a part of a ring that never came to rest. */
+  /** Whether it was a part of a loop that never came to rest. */
   isStopped: boolean;
+  /** Whether its owner lets it carry nothing for now. */
+  isDisabled: boolean;
   /** When it began to count, and how often it has carried since. */
   counting: { since: number; times: number };
 }
@@ -96,7 +98,10 @@ const typeObject = {
   type: ["type@1"],
   description: "A link from an output of one object to an input or a call of another. F1 carries the data",
   definition: {
-    outputs: { value: { portType: "state", valueType: "json@1", description: "What the link carried last. For an event without a value, it is true" } },
+    outputs: {
+      value: { portType: "state", valueType: "json@1", description: "What the link carried last. For an event without a value, it is true" },
+      disabled: { portType: "state", valueType: "boolean@1", description: "Whether the owner has disabled the link, so that it carries nothing for now" },
+    },
   },
 };
 
@@ -119,6 +124,7 @@ export function createLinks(options: LinksOptions): Links {
       carried: object.outputs.value?.value === undefined ? undefined : { value: object.outputs.value.value },
       problem: (object.outputs.error?.value as string[] | undefined)?.[0],
       isStopped: false,
+      isDisabled: object.outputs.disabled?.value === true,
       counting: { since: 0, times: 0 },
     };
     links.set(link.id, link);
@@ -188,6 +194,10 @@ export function createLinks(options: LinksOptions): Links {
   /** The route of a link that can carry now. Says why when it cannot. */
   async function usableRoute(link: Link): Promise<Route | undefined> {
     if (link.isStopped) return undefined;
+    if (link.isDisabled) {
+      await say(link, undefined);
+      return undefined;
+    }
     link.route ??= await findRoute(link);
     if ("problem" in link.route) {
       await say(link, link.route.problem);
@@ -206,7 +216,7 @@ export function createLinks(options: LinksOptions): Links {
   }
 
   /** Whether what the link gives can come back to where it begins, through other links. */
-  function isInRing({ ends }: Link): boolean {
+  function isInLoop({ ends }: Link): boolean {
     const seen = new Set<string>();
     const next = [ends.to.id];
     for (let id = next.pop(); id !== undefined; id = next.pop()) {
@@ -218,15 +228,15 @@ export function createLinks(options: LinksOptions): Links {
     return false;
   }
 
-  /** Counts one more, and returns `false` when that is too often for a link in a ring. */
+  /** Counts one more, and returns `false` when that is too often for a link in a loop. */
   async function mayCarry(link: Link): Promise<boolean> {
     const now = Date.now();
     if (now - link.counting.since >= second) link.counting = { since: now, times: 0 };
-    if (++link.counting.times <= mostInRing) return true;
+    if (++link.counting.times <= mostInLoop) return true;
     link.counting = { since: now, times: 0 };
-    if (!isInRing(link)) return true;
+    if (!isInLoop(link)) return true;
     link.isStopped = true;
-    await say(link, `Stopped, because it is a part of a ring that did not come to rest: it carried more than ${mostInRing} times in a second`);
+    await say(link, `Stopped, because it is a part of a loop that did not come to rest: it carried more than ${mostInLoop} times in a second`);
     await reviewNeeds(link.ends.from.id);
     return false;
   }
@@ -265,6 +275,12 @@ export function createLinks(options: LinksOptions): Links {
         const { ends } = add((await read(id)) as LiveObject);
         await reviewNeeds(ends.from.id);
       }
+      const disabled = link && readPath(data, ["outputs", "disabled"]);
+      if (link && disabled !== undefined) {
+        link.isDisabled = isRecord(disabled) && disabled.value === true;
+        waiting.add(link);
+        await reviewNeeds(link.ends.from.id);
+      }
       // What a type says can matter to any link, but it seldom changes.
       if (id.startsWith("type/") || id.startsWith("value-type/")) for (const each of links.values()) lookAgain(each);
       if (readPath(data, ["outputs", "disabled"]) !== undefined || (data === null && /^(plugin|client)\//.test(id))) {
@@ -291,7 +307,7 @@ export function createLinks(options: LinksOptions): Links {
       await reviewNeeds(link.ends.from.id);
     },
 
-    neededOutputs: (id) => [...(fromObject.get(id) ?? [])].filter(({ isStopped }) => !isStopped).map(({ ends }) => ends.from.output),
+    neededOutputs: (id) => [...(fromObject.get(id) ?? [])].filter(({ isStopped, isDisabled }) => !isStopped && !isDisabled).map(({ ends }) => ends.from.output),
 
     async happened(id, output, ts, data) {
       if (Date.now() - ts > oldestEvent) return;

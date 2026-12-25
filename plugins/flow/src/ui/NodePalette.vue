@@ -31,7 +31,7 @@ interface Entry {
 const words = computed(() => search.value.toLowerCase().split(/\s+/).filter(Boolean));
 const isFound = ({ key, title, detail }: Entry) => words.value.every((word) => `${key} ${title} ${detail}`.toLowerCase().includes(word));
 const ready = computed(() =>
-  nodeTypes.map(({ name, title, description }): Entry => ({ key: name, title, detail: description, type: name, node: { x: 0, y: 0, type: name, settings: {} } })).filter(isFound),
+  nodeTypes.map(({ name, title, description, startsWith = {} }): Entry => ({ key: name, title, detail: description, type: name, node: { x: 0, y: 0, type: name, settings: startsWith } })).filter(isFound),
 );
 const found = computed(() =>
   Object.values(isLoaded.value ? objects.data : {})

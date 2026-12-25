@@ -14,7 +14,7 @@ By the owner, 2026-12-25, for all of step 6:
 - **The first nodes** are existing objects, a script, toggle, set value, compare, all or any, delay and schedule. Streams, call-outs, a code editor and the graph node come later.
 - **A script reaches only its own inputs and outputs.** Only administrators can edit and deploy flows.
 - **Each flow has a thread of its own,** so that a script with an endless loop stops only its own flow.
-- **F1 stops nodes that are linked in a ring** and never come to rest, and shows an error. Anything smarter waits.
+- **F1 stops nodes that are linked in a loop** and never come to rest, and shows an error. Anything smarter waits.
 - **A device with many ports shows the main ones** and those that are linked, with a button for the rest.
 - **The editor** has the nodes on the left, the drawing in the middle and the property editor on the right, live values, and buttons to zoom in and out and to show all. It shall be technical, but nice to use. On a phone, one can look but not edit.
 - The assistant builds all of step 6 without approval in between, adds no dependencies, and tests only with a made-up home.
@@ -23,7 +23,7 @@ By the owner, 2026-12-25, for all of step 6:
 
 By the assistant, to be looked at by the owner:
 
-- **A ring is stopped by how fast it goes, not by counting steps.** The hub cannot see that an output changed because of an input, since that happens inside another program. It does see that links form a ring, and stops one that carries more than 100 times in a second. A ring that comes to rest, such as a lamp and a toggle that follow each other, is allowed.
+- **A loop is stopped by how fast it goes, not by counting steps.** The hub cannot see that an output changed because of an input, since that happens inside another program. It does see that links form a loop, and stops one that carries more than 100 times in a second. A loop that comes to rest, such as a lamp and a toggle that follow each other, is allowed.
 - **A link shows what it carried last** in its output `value`. That is how it knows after a restart that nothing has changed.
 - **A call can be marked as being for administrators.** It is the smallest thing that makes it possible to protect flows, and does not decide the larger question of who may do what.
 - **Links of a plugin that is disabled carry nothing.** Those of one that is only starting do.
@@ -39,6 +39,6 @@ Streams and call-outs, and links that are drawn in the architecture view.
 | [01 Objects that a plugin saves](tickets/01-objects-that-a-plugin-saves.md) | Done |
 | [02 A link carries data](tickets/02-a-link-carries-data.md) | Done |
 | [03 Calls for administrators](tickets/03-calls-for-administrators.md) | Done |
-| [04 Rings](tickets/04-rings.md) | Done |
-| [05 Values from events](tickets/05-values-from-events.md) | Not started |
-| [06 Loops](tickets/06-loops.md) | Not started |
+| [04 Loops](tickets/04-loops.md) | Done |
+| [05 Values from events](tickets/05-values-from-events.md) | Done |
+| [06 Loops](tickets/06-loops.md) | Done |

@@ -15,11 +15,13 @@ export interface NodeContext {
   setTimeout(run: () => unknown, milliseconds: number): ReturnType<typeof setTimeout>;
 }
 
-/** What a node does when something arrives. Nothing has to be cleaned up, since the whole thread ends when the flow does. */
+/** What a node does when something arrives. Most have nothing to clean up, since the whole thread ends when the flow does. */
 export interface Behaviour {
-  /** The value is in `inputs` already. */
-  input?(name: string, value: unknown): unknown;
+  /** The value is in `inputs` already. `before` is what the input had before it. */
+  input?(name: string, value: unknown, before: unknown): unknown;
   call?(name: string, given: Readonly<Record<string, unknown>>): unknown;
+  /** The flow is about to stop. */
+  cleanup?(): unknown;
 }
 
 /**
@@ -41,13 +43,13 @@ export const behaviours: Readonly<Record<string, (context: NodeContext) => Behav
     const { settings, inputs, emit } = context;
     const matches = (value: unknown) => comparisons[settings.how as string]!(value as number, settings.with as number);
     const update = followResult(context, () => (inputs.value === undefined ? undefined : matches(inputs.value)));
-    return { input: update, call: (_, { value }) => emit(matches(value) ? "matched" : "notMatched") };
+    return { input: update, call: (_, { value }) => (matches(value) ? emit("matched", true) : emit("notMatched", false)) };
   },
 
   "flow.combine@1"(context) {
     const { settings, inputs } = context;
     const names = combinedInputs(settings.count as number);
-    // One that has no value yet counts as off.
+    // One that has no value yet counts as false.
     const isOn = (name: string) => inputs[name] === true;
     return { input: followResult(context, () => (settings.how === "all" ? names.every(isOn) : settings.how === "any" ? names.some(isOn) : !names.some(isOn))) };
   },
@@ -81,7 +83,7 @@ export const behaviours: Readonly<Record<string, (context: NodeContext) => Behav
       const isOn = isScheduled(settings, now);
       if (isOn !== outputs.on) {
         set("on", isOn);
-        if (!isStart) emit(isOn ? "started" : "ended");
+        if (!isStart) emit(isOn ? "started" : "ended", isOn);
       }
       setTimeout(() => look(false), untilNextMinute(now));
     };
@@ -109,7 +111,7 @@ function followResult({ outputs, set, emit }: NodeContext, compute: () => boolea
     const result = compute();
     if (result === undefined || result === before) return;
     set("result", result);
-    if (!isStart && before !== undefined) emit(result ? "becameTrue" : "becameFalse");
+    if (!isStart && before !== undefined) emit(result ? "becameTrue" : "becameFalse", result);
   };
   update(true);
   return () => update(false);

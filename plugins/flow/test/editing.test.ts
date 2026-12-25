@@ -5,6 +5,7 @@ import { addLink, addNode, changeSetting, copyParts, freeId, moveNodes, pastePar
 import { boxBetween, freePlace, overlaps, showingAll, toDrawing, zoomed } from "../src/ui/geometry.ts";
 import { headerHeight, placeOfPort, rowHeight, viewOf, type KnownObject } from "../src/ui/node-view.ts";
 import { createUndo } from "../src/ui/undo.ts";
+import { examplesFor, insertExample } from "../src/ui/script-help.ts";
 import { durationText, splitDuration, valueText } from "../src/ui/value-text.ts";
 
 // What the editor works out without a page.
@@ -114,7 +115,7 @@ test("a device that is gone keeps the ports that are linked, and says that it is
 });
 
 test("values are short texts", () => {
-  expect([valueText(true, "boolean@1"), valueText(21.456, { type: "number@1", unit: "°C" }), valueText(undefined, "number@1")]).toEqual(["on", "21.46 °C", ""]);
+  expect([valueText(true, "boolean@1"), valueText(21.456, { type: "number@1", unit: "°C" }), valueText(undefined, "number@1")]).toEqual(["true", "21.46 °C", ""]);
   expect(valueText("a", { type: "enum@1", choices: [{ value: "a", name: "Away" }] })).toBe("Away");
   expect(valueText({ red: 255, green: 0, blue: 0 }, "rgb-color@1")).toBe("#ff0000");
   // How it is written depends on the language of the browser. The number itself says nothing to anybody.
@@ -150,4 +151,24 @@ test("a link follows a port of a script that gets another name, and goes away wi
 test("fewer inputs of all or any take the links of the others away", () => {
   const drawn = oneNode("combine", { count: 3 }, ["home.outputs.on", "inputs.a"], ["home.outputs.on", "inputs.c"]);
   expect(endsOf(changeSetting(drawn, "n1", "count", 2))).toEqual(["outputs.on > inputs.a"]);
+});
+
+test("an example is put after the line where the user was, with its indentation, or else at the beginning of setup", () => {
+  const code = "let a;\n\nfunction setup() {\n  one();\n}\n";
+  expect(insertExample(code, "two(\n  2);").code).toBe("let a;\n\nfunction setup() {\n  two(\n    2);\n  one();\n}\n");
+  const after = insertExample(code, "two();", code.indexOf("one"));
+  expect(after.code).toBe("let a;\n\nfunction setup() {\n  one();\n  two();\n}\n");
+  expect(after.code.slice(0, after.place)).toEndWith("two();");
+  // A line that is empty is used, and one that opens something is indented one step more.
+  expect(insertExample("a(() => {\n  \n});", "b();", 11).code).toBe("a(() => {\n  b();\n});");
+  expect(insertExample("a(() => {\n});", "b();", 3).code).toBe("a(() => {\n  b();\n});");
+  expect(insertExample("", "b();").code).toBe("function setup() {\n  b();\n}\n");
+  expect(insertExample("let a;", "b();").code).toBe("let a;\n\nfunction setup() {\n  b();\n}\n");
+});
+
+test("there is an example for each port of a script, with its name and a value that fits", () => {
+  const port = (name: string, valueType: string) => [{ name, valueType }];
+  const examples = examplesFor({ inputs: port("warmth", "number@1"), calls: port("ring", "none"), outputs: port("said", "string@1"), events: port("done", "none") });
+  const codes = examples.map(({ code }) => code).join("\n");
+  for (const wanted of ["inputs.warmth.onChange((value)", "inputs.warmth.onSet((value)", "calls.ring.onCall(()", 'outputs.said.value = "text"', "outputs.done.emit()", "log("]) expect(codes).toContain(wanted);
 });

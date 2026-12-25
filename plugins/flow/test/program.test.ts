@@ -23,9 +23,9 @@ async function run() {
 }
 
 test("the program runs the flows that were saved, and an error that a script does not wait for is an error of the script", async () => {
-  const lost = own("n1", "script", { code: `\nPromise.reject(new Error("Lost"));` });
-  const loud = own("n2", "script", { code: `queueMicrotask(() => { throw new Error("Loud"); });` });
-  const fine = own("n3", "script", { outputs: [{ name: "works", valueType: "boolean@1" }], code: `await new Promise((resolve) => setTimeout(resolve, 20)); outputs.works = true;` });
+  const lost = own("n1", "script", { code: `function setup() {\nPromise.reject(new Error("Lost")); }` });
+  const loud = own("n2", "script", { code: `function setup() { queueMicrotask(() => { throw new Error("Loud"); }); }` });
+  const fine = own("n3", "script", { outputs: [{ name: "works", valueType: "boolean@1" }], code: `async function setup() { await new Promise((resolve) => setTimeout(resolve, 20)); outputs.works.value = true; }` });
   const flow = await flows.browser.call("flow/engine:calls.create", { name: "Test" });
   await flows.browser.call(`${flow}:calls.saveDraft`, { drawing: { nodes: [lost, loud, fine], links: [] } });
   await run();

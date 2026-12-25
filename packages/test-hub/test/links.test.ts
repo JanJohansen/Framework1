@@ -136,7 +136,7 @@ test("ports that do not match carry nothing, and the link says why", async () =>
   pressed.emit("pressed");
   await arrived();
   expect(asked).toEqual([]);
-  expect(await errorOf("types")).toBe("One is a number, and the other is on or off");
+  expect(await errorOf("types")).toBe("One is a number, and the other is true or false");
   expect(await errorOf("state")).toBe("A state cannot start a call. Only an event can");
   expect(await errorOf("empty")).toContain('needs "count"');
   expect(await errorOf("nowhere")).toContain('no input "colour"');
@@ -325,7 +325,35 @@ test("a link that is removed carries nothing more, and lets go of an output on d
   expect(asked).toEqual([{ on: true }]);
 });
 
-/** An object that answers what it is given with one more, until it reaches `last`. Two that are linked both ways make a ring. */
+test("a link that its owner has disabled carries nothing, and afterwards only what has changed", async () => {
+  const switched = announceButton({ on: { value: true } });
+  announceLamp();
+  const made = [link("state", "on", "inputs.on"), link("event", "pressed", "calls.blink")];
+  await arrived();
+  const setDisabled = (value: boolean) => made.forEach((each) => each.patch({ outputs: { disabled: { value } } }));
+  setDisabled(true);
+  await arrived();
+  expect(hub.subscriptions("source/button:outputs.pressed").ownerAsked).toBe(false);
+  switched.emit("pressed");
+  switched.patch({ outputs: { on: { value: false } } });
+  await arrived();
+  switched.patch({ outputs: { on: { value: true } } });
+  setDisabled(false);
+  await arrived();
+  // It is as it was when the link carried something last.
+  expect(asked).toEqual([{ on: true }]);
+  setDisabled(true);
+  switched.patch({ outputs: { on: { value: false } } });
+  await arrived();
+  setDisabled(false);
+  await arrived();
+  switched.emit("pressed");
+  await arrived();
+  expect(asked).toEqual([{ on: true }, { on: false }, "blink"]);
+  expect([await errorOf("state"), await errorOf("event")]).toEqual([undefined, undefined]);
+});
+
+/** An object that answers what it is given with one more, until it reaches `last`. Two that are linked both ways make a loop. */
 function announceCounter(client: Client, name: string, last = Infinity) {
   const counter = client.announce(name, {
     type: ["acme.counter@1"],
@@ -342,12 +370,12 @@ function announceCounter(client: Client, name: string, last = Infinity) {
 const linkCounters = (name: string, from: string, to: string) => linker.announce(name, { type: ["link@1"], from: `${from}:outputs.count`, to: `${to}:inputs.count` });
 const countOf = async (id: string) => (await linker.get(`${id}:outputs.count.value`)) as number;
 
-test("a ring that never comes to rest is stopped, and says why, until its link is announced again", async () => {
+test("a loop that never comes to rest is stopped, and says why, until its link is announced again", async () => {
   announceCounter(source, "one");
   announceCounter(target, "two");
   linkCounters("there", "source/one", "target/two");
   linkCounters("back", "target/two", "source/one");
-  const stopped = async () => [await errorOf("there"), await errorOf("back")].find((error) => error?.includes("ring"));
+  const stopped = async () => [await errorOf("there"), await errorOf("back")].find((error) => error?.includes("loop"));
   await until(stopped);
   expect(await stopped()).toContain("more than 100 times in a second");
   await arrived();
@@ -360,7 +388,7 @@ test("a ring that never comes to rest is stopped, and says why, until its link i
   await until(stopped);
 });
 
-test("a ring that comes to rest works", async () => {
+test("a loop that comes to rest works", async () => {
   announceCounter(source, "one", 20);
   announceCounter(target, "two", 20);
   linkCounters("there", "source/one", "target/two");
@@ -370,7 +398,7 @@ test("a ring that comes to rest works", async () => {
   expect([await errorOf("there"), await errorOf("back")]).toEqual([undefined, undefined]);
 });
 
-test("a link that is not in a ring carries as often as it needs to", async () => {
+test("a link that is not in a loop carries as often as it needs to", async () => {
   const clicked = announceButton();
   announceLamp();
   link("link", "pressed", "calls.blink");

@@ -78,7 +78,7 @@ test("while a link is drawn, the ports that match light up, the others are dimme
   await page.moveMouse(port("Desk lamp", "inputs.text"));
   await page.waitFor(".reason");
   const reason = await page.evaluate(`document.querySelector(".reason").textContent`);
-  expect(reason).toBe("One is on or off, and the other is a text");
+  expect(reason).toBe("One is true or false, and the other is a text");
   await page.letGoOfMouse();
   await page.waitUntilGone(".reason");
   expect(await count("[data-link]")).toBe(0);
@@ -109,11 +109,11 @@ test("nothing runs until it is deployed, and then the values are seen and a link
   expect(asked).toEqual([]);
   await page.click(".toolbar button", "Deploy");
   await untilDeployed();
-  await page.waitFor(`${node("Toggle")} .output .value`, "off");
+  await page.waitFor(`${node("Toggle")} .output .value`, "false");
   button.emit("pressed");
   await page.waitFor("[data-link].lit");
-  await page.waitFor(`${node("Toggle")} .output .value`, "on");
-  await page.waitFor(`${node("Desk lamp")} .output .value`, "on");
+  await page.waitFor(`${node("Toggle")} .output .value`, "true");
+  await page.waitFor(`${node("Desk lamp")} .output .value`, "true");
   expect(asked.at(-1)).toBe(true);
   await page.waitUntilGone("[data-link].lit");
 });

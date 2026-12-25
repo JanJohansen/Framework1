@@ -44,7 +44,13 @@ test("settings are changed on the right, and what is wrong is said in words", as
   await page.waitFor(node("Is it a party?"));
   await page.type(".palette input", "script");
   await page.click(".palette button", "Script");
-  await page.click("button", "Add to Outputs");
+  // It begins with a template that can be edited, and an example comes where it belongs.
+  const code = () => page.evaluate(`document.querySelector("textarea").value`) as Promise<string>;
+  expect(await code()).toContain("inputs.input1.onChange((value) => {");
+  await page.click(".guide summary");
+  await page.click(".guide button", "Insert: Set output1");
+  expect(await code()).toContain("function setup() {\n  outputs.output1.value = 1;\n");
+  await page.press("z", "Control");
   await page.type('[aria-label="Name of output1"]', "not good");
   await page.press("Enter");
   await page.waitFor(".details .problem", '"not good" cannot be the name of a port');
@@ -55,6 +61,9 @@ test("settings are changed on the right, and what is wrong is said in words", as
   expect((await drawing("deployed")).nodes).toHaveLength(3);
 });
 
+/** Its fifth line fails when it is called. */
+const script = (call: string) => `function setup() {\n  calls.${call}.onCall(() => {\n    outputs.total.value = 1; log("Called");\n\n    missing();\n  });\n}`;
+
 test("a script has ports and code, writes in its log, and says on which line it failed", async () => {
   const { page, button, count, untilDeployed, untilLinks, link } = flows;
   await page.type('[aria-label="Name of not good"]', "total");
@@ -63,7 +72,7 @@ test("a script has ports and code, writes in its log, and says on which line it 
   await page.click("button", "Add to Calls");
   await page.waitFor(port("Script", "calls.call1"));
   await page.choose('select[aria-label="Type of call1"]', "Nothing");
-  await page.type("textarea", 'outputs.total = false;\non("call1", () => {\n  outputs.total = true;\n  log("Called");\n  missing();\n});');
+  await page.type("textarea", script("call1"));
   await page.click("button", "Show all");
   await link(port("Wall button", "outputs.pressed"), port("Script", "calls.call1"));
   await untilLinks(3);
@@ -73,7 +82,7 @@ test("a script has ports and code, writes in its log, and says on which line it 
   await page.press("Enter");
   await page.waitFor(port("Script", "calls.ring"));
   expect(await count("[data-link]")).toBe(3);
-  await page.type("textarea", 'outputs.total = false;\non("ring", () => {\n  outputs.total = true;\n  log("Called");\n  missing();\n});');
+  await page.type("textarea", script("ring"));
   await page.click(".toolbar button", "Deploy");
   await untilDeployed();
   await page.waitFor('[aria-label="Log"]');
@@ -131,7 +140,7 @@ test("on a phone, a flow can be looked at and moved around, but not changed", as
   await page.resize(390, 800);
   await page.waitUntilGone(".toolbar button", "Deploy");
   await page.click("button", "Show all");
-  await page.waitFor(`${node("Toggle")} .value`, "on");
+  await page.waitFor(`${node("Toggle")} .value`, "true");
   expect(await count("button[data-port]")).toBe(0);
   const before = await placeOf(node("Toggle"));
   await page.holdMouse(`${node("Toggle")} .head`);

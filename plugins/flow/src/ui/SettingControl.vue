@@ -56,7 +56,6 @@ function choose(value: string, isChosen: boolean) {
     class="code"
     spellcheck="false"
     wrap="off"
-    :placeholder="'on(&quot;input&quot;, (value) => {\n  outputs.output = value > 25;\n});'"
     :disabled="disabled"
     :aria-label="label"
     :value="(modelValue as string)"

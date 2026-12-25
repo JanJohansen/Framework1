@@ -329,6 +329,7 @@ A link is an object, and the hub carries the data across every link, also betwee
 - **A link gives its input the value of a state when that is another one than it carried last.** A new link therefore gives it at once. After a restart of F1, of an owner or of a connection, nothing is repeated, and what was missed is given when the input is there again.
 - **Of several values that arrive together, only the last is given,** and an event that is older than 10 seconds starts nothing.
 - **What can be linked** is decided by [one function](flows.md#which-ports-can-be-linked). A link that cannot carry stays, and its `error` says why.
+- **The owner can disable a link** with the output `disabled`, the only one that it sets itself. The link then carries nothing. Afterwards it gives its input the value of a state if that is another one than it carried last.
 - **A link works also while its owner is away,** but not when the owner is disabled or no longer installed.
 - **A link stays when one of its objects disappears.** The hub sets the `error` output of the link. This is an exception to the rule that only the owner sets outputs, because only the hub knows whether a link works.
 - **A link counts as a subscriber**, so the source sends events and on-demand values as long as the link exists.
@@ -341,7 +342,7 @@ A link is an object, and the hub carries the data across every link, also betwee
 
 A call-out has exactly one link. A second one is refused with `conflict`. Of two links from states to the same input, the first counts, and the other has an `error`.
 
-**Rings.** Objects can be linked in a ring, such as a lamp and a node that follow each other. One that comes to rest is fine. A link in a ring that carries more than 100 times in a second is stopped, and its `error` says so. It starts again when it is announced again.
+**Loops.** Objects can be linked in a loop, such as a lamp and a node that follow each other. One that comes to rest is fine. A link in a loop that carries more than 100 times in a second is stopped, and its `error` says so. It starts again when it is announced again.
 
 - If the source of a state goes offline, the input keeps its last value.
 - A linked input can also be set by hand. That value applies until the link delivers a new one.

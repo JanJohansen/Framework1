@@ -172,7 +172,9 @@ export function useEditor(flowId: string) {
     if (!one?.definition || !other?.definition) return "The port is not there right now";
     if (one.side === other.side) return one.side === "output" ? "Both are outputs" : "Both are inputs";
     const [output, target] = one.side === "output" ? [one, other] : [other, one];
-    return whyNotLinked(output.definition as LinkableOutput, target.definition as LinkableTarget, findValueType);
+    const reason = whyNotLinked(output.definition as LinkableOutput, target.definition as LinkableTarget, findValueType);
+    const isOnlyValueMissing = reason !== undefined && output.portType === "event" && output.valueType === undefined && target.portType === "state";
+    return isOnlyValueMissing ? `${reason}. A “Set value” node between them can send one` : reason;
   }
 
   const portTypeOf = ({ from }: DrawnLink) => portOf(views.value.get(from.node), from.port)?.portType ?? "state";

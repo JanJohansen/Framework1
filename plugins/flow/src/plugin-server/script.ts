@@ -10,61 +10,33 @@ export interface ScriptContext extends NodeContext {
 /** A script that is running. Its address is in the stack of its errors, so that it is known whose they are. */
 export interface Script extends Behaviour {
   readonly address: string;
-  /** Finished when the code has run to its end once. */
+  /** Finished when `setup` is. */
   readonly started: Promise<void>;
 }
 
+type Listener = (value: unknown) => unknown;
+/** What the code of a user gives back: the two functions that it can have. */
+interface Functions {
+  readonly setup?: () => unknown;
+  readonly cleanup?: () => unknown;
+}
+
 /**
- * Runs the code of a script once, and after that the functions that it has given to `on`. The code is TypeScript. It is loaded as a file of its own,
- * which exists only in memory, since the lines in its errors are then those that the user sees.
+ * Runs the code of a script and then its function `setup`, in which the user says what happens later: when an input changes or a call is made. The
+ * code is TypeScript. It is loaded as a file of its own, which exists only in memory, since the lines in its errors are then those that the user sees.
  */
-export function startScript({ settings, inputs, outputs, ports, set, emit, log, setTimeout }: ScriptContext): Script {
-  const listeners = new Map<string, ((value: unknown) => unknown)[]>();
-  const has = (part: "inputs" | "calls" | "outputs", name: string, portType?: string) => {
-    const port = ports[part] && Object.hasOwn(ports[part], name) ? (ports[part] as Record<string, { portType?: string }>)[name] : undefined;
-    return port !== undefined && (portType === undefined || port.portType === portType);
-  };
-  const requireFit = (name: string, value: unknown) => {
-    const { valueType } = ports.outputs![name] as { valueType?: Parameters<typeof problemWithValue>[0] };
-    if (valueType === undefined && value !== undefined) throw new Error(`The event "${name}" carries nothing, so it cannot be given a value`);
-    const problem = problemWithValue(valueType, value);
-    if (problem !== undefined) throw new Error(`"${name}": ${problem}`);
-  };
+export function startScript(context: ScriptContext): Script {
+  const { settings, log, setTimeout } = context;
+  const changeListeners = new Map<string, Listener[]>();
+  const setListeners = new Map<string, Listener[]>();
+  const callListeners = new Map<string, Listener[]>();
   const write = (...parts: unknown[]) => log(parts.map((part) => (typeof part === "string" ? part : Bun.inspect(part))).join(" "));
 
   // What the code can use, by the names that it has there.
   const given = {
-    inputs: new Proxy(inputs, {
-      get(_, name) {
-        if (typeof name === "string" && !has("inputs", name)) throw new Error(`There is no input "${name}"`);
-        return inputs[name as string];
-      },
-      set(_, name) {
-        throw new Error(`The input "${String(name)}" cannot be set by the script`);
-      },
-    }),
-    outputs: new Proxy(outputs, {
-      get(_, name) {
-        if (typeof name === "string" && !has("outputs", name, "state")) throw new Error(`There is no output "${name}"`);
-        return outputs[name as string];
-      },
-      set(_, name, value) {
-        if (!has("outputs", String(name), "state")) throw new Error(`There is no output "${String(name)}"`);
-        requireFit(String(name), value);
-        set(String(name), value);
-        return true;
-      },
-    }),
-    on(name: string, run: (value: unknown) => unknown) {
-      if (!has("inputs", name) && !has("calls", name)) throw new Error(`There is no input and no call "${name}"`);
-      if (typeof run !== "function") throw new Error(`on("${name}") needs a function`);
-      listeners.set(name, [...(listeners.get(name) ?? []), run]);
-    },
-    emit(name: string, data?: unknown) {
-      if (name === "log" || !has("outputs", name, "event")) throw new Error(`There is no event "${name}"`);
-      requireFit(name, data);
-      emit(name, data);
-    },
+    inputs: portsByName("input", context.ports.inputs, (name) => inputPort(context, name, changeListeners, setListeners)),
+    outputs: portsByName("output", context.ports.outputs, (name) => outputPort(context, name)),
+    calls: portsByName("call", context.ports.calls, (name) => ({ onCall: listenerFor(callListeners, name, `calls.${name}.onCall`) })),
     log: write,
     console: { ...console, log: write, info: write, warn: write, error: write, debug: write },
     setTimeout: (run: (...given: unknown[]) => unknown, milliseconds = 0, ...arguments_: unknown[]) => setTimeout(() => run(...arguments_), milliseconds),
@@ -73,14 +45,104 @@ export function startScript({ settings, inputs, outputs, ports, set, emit, log, 
       const timer = globalThis.setInterval(() => setTimeout(() => run(...arguments_), 0), milliseconds);
       return timer;
     },
+    // How scripts were written in the first version.
+    on: () => refuse('Write inputs.name.onChange(…) or calls.name.onCall(…) instead of on("name", …)'),
+    emit: () => refuse('Write outputs.name.emit(…) instead of emit("name", …)'),
   };
 
   // The code begins on the first line, so that the numbers of the lines are right.
-  const code = `export default async function script({ ${Object.keys(given).join(", ")} }) { ${settings.code as string}\n}`;
+  const functions = ["setup", "cleanup"].map((name) => `${name}: typeof ${name} === "function" ? ${name} : undefined`).join(", ");
+  const code = `export default async function script({ ${Object.keys(given).join(", ")} }) { ${settings.code as string}\nreturn { ${functions} };\n}`;
   const address = URL.createObjectURL(new File([code], "script.ts", { type: "text/typescript" }));
-  const started = import(address).then((module: { default: (names: typeof given) => Promise<void> }) => module.default(given));
-  const runAll = (name: string, value: unknown) => Promise.all((listeners.get(name) ?? []).map((run) => run(value)));
-  return { address, started, input: runAll, call: (name, { value }) => runAll(name, value) };
+  let functionsOfUser: Functions = {};
+  async function start() {
+    const module = (await import(address)) as { default: (names: typeof given) => Promise<Functions | undefined> };
+    functionsOfUser = (await module.default(given)) ?? {};
+    if (!functionsOfUser.setup && (settings.code as string).trim() !== "") throw new Error("There must be a function setup(), which runs when the flow starts");
+    await functionsOfUser.setup?.();
+  }
+  const runAll = (listeners: readonly Listener[] | undefined, value: unknown) => (listeners ?? []).map((run) => run(value));
+  return {
+    address,
+    started: start(),
+    input: (name, value, before) => Promise.all([...runAll(setListeners.get(name), value), ...(Bun.deepEquals(value, before) ? [] : runAll(changeListeners.get(name), value))]),
+    call: (name, { value }) => Promise.all(runAll(callListeners.get(name), value)),
+    cleanup: () => functionsOfUser.cleanup?.(),
+  };
+}
+
+function refuse(text: string): never {
+  throw new Error(text);
+}
+
+/** All ports of one part, such as `inputs`. One that is not there is an error with its name, and so is setting a port instead of its value. */
+function portsByName(word: "input" | "output" | "call", described: object | undefined, portWith: (name: string) => object): object {
+  const ports = new Map(Object.keys(described ?? {}).map((name) => [name, portWith(name)]));
+  return new Proxy({} as Record<string, unknown>, {
+    get: (_, name) => (typeof name !== "string" ? undefined : (ports.get(name) ?? refuse(`There is no ${word} "${name}"`))),
+    set(_, name) {
+      if (typeof name === "string" && !ports.has(name)) refuse(`There is no ${word} "${name}"`);
+      return refuse(word === "output" ? `Write outputs.${String(name)}.value = … to set the output` : `The ${word} "${String(name)}" cannot be set by the script`);
+    },
+    has: (_, name) => ports.has(name as string),
+    ownKeys: () => [...ports.keys()],
+    getOwnPropertyDescriptor: (_, name) => (ports.has(name as string) ? { configurable: true, enumerable: true, value: ports.get(name as string) } : undefined),
+  });
+}
+
+function listenerFor(listeners: Map<string, Listener[]>, name: string, written: string): (run: Listener) => void {
+  return (run) => {
+    if (typeof run !== "function") refuse(`${written} needs a function`);
+    listeners.set(name, [...(listeners.get(name) ?? []), run]);
+  };
+}
+
+function inputPort({ inputs }: ScriptContext, name: string, changeListeners: Map<string, Listener[]>, setListeners: Map<string, Listener[]>): object {
+  return {
+    get value() {
+      return inputs[name];
+    },
+    set value(_) {
+      refuse(`The input "${name}" cannot be set by the script`);
+    },
+    onChange: listenerFor(changeListeners, name, `inputs.${name}.onChange`),
+    onSet: listenerFor(setListeners, name, `inputs.${name}.onSet`),
+  };
+}
+
+function outputPort({ ports, outputs, set, emit }: ScriptContext, name: string): object {
+  const { portType, valueType } = ports.outputs![name] as { portType: "state" | "event"; valueType?: Parameters<typeof problemWithValue>[0] };
+  const requireFit = (value: unknown) => {
+    if (valueType === undefined && value !== undefined) refuse(`The event "${name}" carries nothing, so it cannot be given a value`);
+    const problem = problemWithValue(valueType, value);
+    if (problem !== undefined) refuse(`"${name}": ${problem}`);
+  };
+  if (portType === "state") {
+    return {
+      get value() {
+        return outputs[name];
+      },
+      set value(value) {
+        requireFit(value);
+        set(name, value);
+      },
+      emit: () => refuse(`"${name}" is a state. Write outputs.${name}.value = …`),
+    };
+  }
+  const isEvent = () => refuse(name === "log" ? "Write log(…) to write in the log" : `"${name}" is an event. Write outputs.${name}.emit(…)`);
+  return {
+    get value() {
+      return isEvent();
+    },
+    set value(_) {
+      isEvent();
+    },
+    emit(data?: unknown) {
+      if (name === "log") isEvent();
+      requireFit(data);
+      emit(name, data);
+    },
+  };
 }
 
 /** What a user is told about an error: its text, and the line of the script that it came from, if it is known. */

@@ -23,6 +23,8 @@ export type ToThread =
   | { do: "call"; node: string; name: string; given: Record<string, unknown>; request: number }
   /** Whether somebody follows the log of the node, which is not sent otherwise. */
   | { do: "log"; node: string; isWanted: boolean }
+  /** The flow is about to stop, so the nodes clean up. To be answered with `finished`. */
+  | { do: "end" }
   /** To be answered at once, so that the engine knows that the thread does not hang. */
   | { do: "ping" };
 
@@ -30,6 +32,8 @@ export type ToThread =
 export type FromThread =
   | { is: "ready" }
   | { is: "alive" }
+  /** Everything has been cleaned up, and what that gave has been sent. */
+  | { is: "finished" }
   | { is: "outputs"; node: string; values: Record<string, unknown> }
   | { is: "event"; node: string; name: string; data?: unknown }
   /** `text` is missing when the node has succeeded again. */

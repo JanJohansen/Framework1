@@ -17,4 +17,4 @@ Nodes from other plugins, and scripts that call other objects and wait for the r
 | [03 Scripts](tickets/03-scripts.md) | Done |
 | [04 A flow that hangs](tickets/04-a-flow-that-hangs.md) | Done |
 | [05 Turning a flow off](tickets/05-turning-a-flow-off.md) | Not started |
-| [06 Writing scripts](tickets/06-writing-scripts.md) | Not started |
+| [06 Writing scripts](tickets/06-writing-scripts.md) | Done |

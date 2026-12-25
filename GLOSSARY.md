@@ -2,6 +2,8 @@
 
 Framework1, or F1 for short, is a plugin-based framework in which everything that runs is represented by live, typed objects that find each other through a central registry.
 
+The words here are used in the code, on the page and in the documents alike. How [some of them](#words-on-the-page) are written on the page, and the [abbreviations](#abbreviations), are at the end.
+
 ## Objects
 
 **Live object**:
@@ -137,9 +139,9 @@ _Avoid_: Source, feed, channel
 A connection from an output of one live object to an input of another. It is a live object itself.
 _Avoid_: Connection, wire, edge
 
-**Ring**:
-Objects that are linked so that data can come back to where it began.
-_Avoid_: Loop, cycle, circle
+**Loop**:
+Objects that are linked so that data can come back to where it began. An "endless loop" is something else: code in a script that never finishes.
+_Avoid_: Ring, cycle, circle
 
 ## Flows
 
@@ -164,7 +166,7 @@ A type of node that comes with F1, such as a toggle or a delay. The flow makes i
 _Avoid_: Built-in node, block, function
 
 **Script**:
-A node whose ports and code the user writes.
+A node whose ports and code the user writes. Its function `setup` runs when the flow starts, and `cleanup` when it stops.
 _Avoid_: Function, function node, code node
 
 **Node setting**:
@@ -194,7 +196,7 @@ A user's permission for a client to use Framework1 under a certain name. Without
 _Avoid_: Registration, pairing, login
 
 **Disabled**:
-Shut out by an administrator until it is enabled again. A disabled client keeps its approval, and a disabled plugin stays installed.
+Kept from doing anything by an administrator until it is enabled again. A disabled client keeps its approval, a disabled plugin stays installed, and a disabled flow keeps its drawing.
 _Avoid_: Blocked, banned, paused, inactive
 
 **Withdraw**:
@@ -272,3 +274,34 @@ _Avoid_: Extension, registration
 **Owner**:
 The client that announced a live object. It is recognised by name, so it is still the owner after a restart.
 _Avoid_: Provider, host
+
+## Words on the page
+
+What a user reads, where it differs from the code or could be said in several ways.
+
+| On the page | Is | Not |
+| --- | --- | --- |
+| **true**, **false** | The two values of `boolean@1`, as in the code. The type is called "True or false" | On, off, yes, no |
+| **On** | The name of a port that says whether something is on, such as that of a lamp. Its value is true or false | |
+| **Turn on**, **Turn off** | Names of calls | Switch on, activate |
+| **Disable**, **Enable** | What is done to a client, a plugin or a flow. See [disabled](#clients-and-plugins) | Turn off, pause, deactivate |
+| **Remove** | To take something away for good | Delete, except for recorded history |
+| **Runs**, **Stopped**, **Disabled**, **Not deployed** | How a flow is. It has stopped when something went wrong, and is disabled when a user wanted it | Active, inactive |
+| **Online**, **Offline** | Whether the owner of an object is connected | Available, alive |
+| **Colour** | British spelling in texts. The code says `color`, as CSS does | |
+
+## Abbreviations
+
+Only these are used. Everything else is written in full, also in code.
+
+| Short | Long |
+| --- | --- |
+| **F1** | Framework1 |
+| **ADR** | Architecture decision record: a document in `docs/decisions` |
+| **AI** | Artificial intelligence |
+| **Core DB** | The core database: the part of F1 that keeps all live objects |
+| **ID** | Identifier: the text that a live object is found by. `id` in code |
+| **JSON** | JavaScript Object Notation. "Plain data" on the page |
+| **SDK** | Software development kit: what a plugin is built with |
+| **`ts`** | [Timestamp](#objects), only in code and in the protocol |
+| **UI** | User interface |

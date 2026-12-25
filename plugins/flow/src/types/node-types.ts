@@ -13,6 +13,8 @@ export interface NodeType {
   readonly name: `${string}@${number}`;
   readonly title: string;
   readonly description: string;
+  /** What a new node has, when that is more than the default values. */
+  readonly startsWith?: Settings;
   /** The fields can depend on what has been set, since what a value is compared with has the type of that value. */
   settings(given: Settings): SettingFields;
   /** Gets settings that are complete. */
@@ -25,23 +27,25 @@ const choicesOf = (names: Readonly<Record<string, string>>): Choice[] => Object.
 const choice = (names: Readonly<Record<string, string>>) => ({ type: "enum@1", choices: choicesOf(names) }) as const;
 
 /** The types of value that a user can choose for a port. */
-export const simpleValueTypes = { "boolean@1": "On or off", "number@1": "Number", "string@1": "Text" } as const;
+export const simpleValueTypes = { "boolean@1": "True or false", "number@1": "Number", "string@1": "Text" } as const;
 export type SimpleValueType = keyof typeof simpleValueTypes;
 const valueTypeField = { name: "Type of value", valueType: choice(simpleValueTypes), default: "number@1" } as const;
 const firstValues: Readonly<Record<string, unknown>> = { "boolean@1": true, "number@1": 0, "string@1": "" };
 
 const on = { portType: "state", valueType: "boolean@1", name: "On" } as const;
+/** An event that also says whether something is true, so that it can turn a lamp on or off as well as start something. */
+const event = (name: string, description?: string) => ({ portType: "event", valueType: "boolean@1", name, ...(description !== undefined && { description }) }) as const;
 /** The outputs of a node that finds out whether something is true. A state cannot start a call, so there is an event for each change. */
 const resultOutputs = {
   result: { portType: "state", valueType: "boolean@1", name: "Result" },
-  becameTrue: { portType: "event", name: "Became true" },
-  becameFalse: { portType: "event", name: "Became false" },
+  becameTrue: event("Became true", "Carries true"),
+  becameFalse: event("Became false", "Carries false"),
 } as const;
 
 const toggle: NodeType = {
   name: "flow.toggle@1",
   title: "Toggle",
-  description: "Switches between on and off each time something happens",
+  description: "Switches between true and false each time something happens, such as to turn a lamp on and off with one button",
   settings: () => ({}),
   ports: () => ({
     inputs: { on: { ...on, name: "Is on", description: "Tells the toggle how it really is, such as when a lamp has been switched by hand" } },
@@ -86,16 +90,16 @@ const compare: NodeType = {
   ports: ({ valueType }) => ({
     inputs: { value: { portType: "state", valueType: typeName(valueType), name: "Value" } },
     calls: { check: { name: "Check", description: "Checks a value that comes with an event, such as which button was pressed", arguments: { value: { valueType: typeName(valueType) } } } },
-    outputs: { ...resultOutputs, matched: { portType: "event", name: "Matched", description: "What was checked is as you say" }, notMatched: { portType: "event", name: "Not matched" } },
+    outputs: { ...resultOutputs, matched: event("Matched", "What was checked is as you say. Carries true"), notMatched: event("Not matched", "Carries false") },
   }),
 };
 
 const combine: NodeType = {
   name: "flow.combine@1",
   title: "All or any",
-  description: "Finds out whether all of several things are on, or any of them",
+  description: "Finds out whether all of several things are true, or any of them",
   settings: () => ({
-    how: { name: "On when", valueType: choice({ all: "all are on", any: "any is on", none: "none is on" }), default: "all" },
+    how: { name: "True when", valueType: choice({ all: "all are true", any: "any is true", none: "none is true" }), default: "all" },
     count: { name: "Number of inputs", valueType: { type: "number@1", min: 2, max: 8, step: 1 }, default: 2 },
   }),
   ports: ({ count }) => ({ inputs: Object.fromEntries(combinedInputs(count as number).map((name) => [name, { ...on, name: name.toUpperCase() }])), outputs: resultOutputs }),
@@ -108,14 +112,14 @@ export const combinedInputs = (count: number): string[] => [..."abcdefgh"].slice
 const delay: NodeType = {
   name: "flow.delay@1",
   title: "Delay",
-  description: "Goes on or off a while later, such as a lamp that stays on for five minutes after somebody has moved",
+  description: "Becomes true or false a while later, such as for a lamp that stays on for five minutes after somebody has moved",
   settings: () => ({
-    onAfter: { name: "Wait before it goes on", valueType: { type: "duration@1", min: 0, max: longestDelay }, default: 0 },
-    offAfter: { name: "Wait before it goes off", valueType: { type: "duration@1", min: 0, max: longestDelay }, default: 300_000 },
+    onAfter: { name: "Wait before it becomes true", valueType: { type: "duration@1", min: 0, max: longestDelay }, default: 0 },
+    offAfter: { name: "Wait before it becomes false", valueType: { type: "duration@1", min: 0, max: longestDelay }, default: 300_000 },
   }),
   ports: () => ({
     inputs: { on },
-    calls: { pulse: { name: "Pulse", description: "Goes on at once, and off again after the wait. Another pulse meanwhile begins the wait again" } },
+    calls: { pulse: { name: "Pulse", description: "Becomes true at once, and false again after the wait. Another pulse meanwhile begins the wait again" } },
     outputs: { on },
   }),
 };
@@ -128,16 +132,16 @@ const days = { monday: "Monday", tuesday: "Tuesday", wednesday: "Wednesday", thu
 const schedule: NodeType = {
   name: "flow.schedule@1",
   title: "Schedule",
-  description: "Is on between two times of day, on the days that you choose. The time is that of the computer that runs F1",
+  description: "Is true between two times of day, on the days that you choose. The time is that of the computer that runs F1",
   settings: () => ({
     from: { name: "From", valueType: "time@1", default: "08:00" },
     to: { name: "To", description: "When it is earlier than the start, it is the day after", valueType: "time@1", default: "22:00" },
     days: { name: "Days on which it begins", valueType: { type: "list@1", items: choice(days) }, default: Object.keys(days) },
   }),
-  ports: () => ({ outputs: { on, started: { portType: "event", name: "Started" }, ended: { portType: "event", name: "Ended" } } }),
+  ports: () => ({ outputs: { on, started: event("Started", "Carries true"), ended: event("Ended", "Carries false") } }),
 };
 
-/** The ports of a script, as the user makes them. */
+/** The ports of a script, as the user makes them. Their names are shown just as they are written, since the code uses them. */
 export interface ScriptPort {
   readonly name: string;
   readonly valueType: string;
@@ -152,34 +156,57 @@ const portList = (name: string, description: string, withoutValue?: string): Con
 /** The type of an event or a call that carries nothing. */
 const noValue = "none";
 
+/** What a new script has, for its two first ports. It can be run as it is, and shows how each thing is written. */
+const scriptTemplate = `// Values that the functions share.
+// They begin again when the flow does.
+let count = 0;
+
+// Runs when the flow starts.
+// Say here what happens later.
+function setup() {
+  inputs.input1.onChange((value) => {
+    count++;
+    outputs.output1.value = value;
+    log("input1 is now", value);
+    log("Changes so far:", count);
+  });
+}
+
+// Runs when the flow stops, such as
+// to turn something off.
+function cleanup() {
+}
+`;
+
 const script: NodeType = {
   name: "flow.script@1",
   title: "Script",
   description: "Does what you write in TypeScript",
+  startsWith: { inputs: [{ name: "input1", valueType: "number@1" }], outputs: [{ name: "output1", valueType: "number@1" }], code: scriptTemplate },
   settings: () => ({
-    inputs: portList("Inputs", "Read one as inputs.name, and use on(\"name\", …) to do something when it changes"),
-    calls: portList("Calls", "Something that an event can start. Use on(\"name\", …)", "Nothing"),
-    outputs: portList("Outputs", "Set one with outputs.name = …"),
-    events: portList("Events", "Send one with emit(\"name\", …)", "Nothing"),
+    inputs: portList("Inputs", "Read one with inputs.name.value, and follow it with inputs.name.onChange(…)"),
+    calls: portList("Calls", "Something that an event can start. Follow one with calls.name.onCall(…)", "Nothing"),
+    outputs: portList("Outputs", "Set one with outputs.name.value = …"),
+    events: portList("Events", "Send one with outputs.name.emit(…)", "Nothing"),
     code: { name: "Code", valueType: { type: "string@1", multiline: true }, default: "" },
   }),
   ports(settings) {
     const portsIn = (list: string) => settings[list] as readonly ScriptPort[];
     const carried = (valueType: string) => (valueType === noValue ? {} : { valueType: valueType as ValueTypeReference });
     return {
-      inputs: Object.fromEntries(portsIn("inputs").map(({ name, valueType }) => [name, { portType: "state", valueType: valueType as ValueTypeReference }])),
-      calls: Object.fromEntries(portsIn("calls").map(({ name, valueType }) => [name, valueType === noValue ? {} : { arguments: { value: { valueType: valueType as ValueTypeReference } } }])),
+      inputs: Object.fromEntries(portsIn("inputs").map(({ name, valueType }) => [name, { portType: "state", name, valueType: valueType as ValueTypeReference }])),
+      calls: Object.fromEntries(portsIn("calls").map(({ name, valueType }) => [name, valueType === noValue ? { name } : { name, arguments: { value: { valueType: valueType as ValueTypeReference } } }])),
       outputs: {
-        ...Object.fromEntries(portsIn("outputs").map(({ name, valueType }) => [name, { portType: "state" as const, valueType: valueType as ValueTypeReference }])),
-        ...Object.fromEntries(portsIn("events").map(({ name, valueType }) => [name, { portType: "event" as const, ...carried(valueType) }])),
+        ...Object.fromEntries(portsIn("outputs").map(({ name, valueType }) => [name, { portType: "state" as const, name, valueType: valueType as ValueTypeReference }])),
+        ...Object.fromEntries(portsIn("events").map(({ name, valueType }) => [name, { portType: "event" as const, name, ...carried(valueType) }])),
         log: { portType: "event", valueType: "string@1", description: "What the script writes with log" },
       },
     };
   },
   problem(settings) {
     const namesIn = (...lists: string[]) => lists.flatMap((list) => (settings[list] as readonly ScriptPort[]).map(({ name }) => name));
-    // The function for an input and for a call is found by the name, and so is what an output and an event are.
-    for (const names of [namesIn("inputs", "calls"), namesIn("outputs", "events")]) {
+    // An event is an output too.
+    for (const names of [namesIn("inputs"), namesIn("calls"), namesIn("outputs", "events")]) {
       const wrong = names.find((name) => !/^[a-zA-Z][a-zA-Z0-9]*$/.test(name) || name === "log" || name === "error");
       if (wrong !== undefined) return `"${wrong}" cannot be the name of a port. Use letters and digits, and begin with a letter${wrong === "log" || wrong === "error" ? `. "${wrong}" is there already` : ""}`;
       const twice = names.find((name, place) => names.indexOf(name) !== place);

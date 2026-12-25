@@ -94,7 +94,7 @@ function baseOf(valueType: unknown, find: FindValueType): Base {
 
 /** What people call the standard value types. */
 const names: Record<string, string> = {
-  "boolean@1": "on or off",
+  "boolean@1": "true or false",
   "number@1": "a number",
   "string@1": "a text",
   "enum@1": "a choice",

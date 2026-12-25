@@ -6,11 +6,13 @@ export interface ThreadTimes {
   checkEvery: number;
   /** How many checks in a row can be without an answer. They are counted instead of the time, since the computer can have been asleep. */
   missedChecks: number;
+  /** In milliseconds. How long the scripts have to clean up when the flow stops. */
+  cleanup: number;
 }
 
-export const usualThreadTimes: ThreadTimes = { checkEvery: 1000, missedChecks: 5 };
+export const usualThreadTimes: ThreadTimes = { checkEvery: 1000, missedChecks: 5, cleanup: 1000 };
 
-/** What is told about a thread. Nothing is told after `stop`. */
+/** What is told about a thread. Nothing is told after `stop` has finished, or after `kill`. */
 export interface ThreadEvents {
   outputs(node: string, values: Record<string, unknown>): void;
   event(node: string, name: string, data: unknown): void;
@@ -27,21 +29,26 @@ export interface FlowThread {
   /** Finished when the node has done it. Fails with the error of the node, or when the thread ends meanwhile. */
   call(node: string, name: string, given: Record<string, unknown>): Promise<void>;
   setLogWanted(node: string, isWanted: boolean): void;
-  stop(): void;
+  /** Lets the scripts clean up, and ends the thread. What they set meanwhile is still told. */
+  stop(): Promise<void>;
+  /** Ends the thread at once. */
+  kill(): void;
 }
 
 /** Starts the nodes in a thread of their own, and looks after it, so that a script that never ends cannot stop anything else. */
-export function startThread(nodes: readonly StartedNode[], events: ThreadEvents, { checkEvery, missedChecks }: ThreadTimes): FlowThread {
+export function startThread(nodes: readonly StartedNode[], events: ThreadEvents, { checkEvery, missedChecks, cleanup }: ThreadTimes): FlowThread {
   const worker = new Worker(new URL("./flow-thread.ts", import.meta.url).href);
   const running = new Int32Array(new SharedArrayBuffer(4));
   const calls = new Map<number, PromiseWithResolvers<void>>();
   let lastRequest = 0;
   let isReady = false;
   let isOver = false;
+  /** Finished when the scripts have cleaned up, or the thread has ended before that. Only while it is being stopped. */
+  let ending: PromiseWithResolvers<void> | undefined;
   /** Checks since the last answer. */
   let missed = 0;
 
-  const send = (message: ToThread) => worker.postMessage(message);
+  const send = (message: ToThread) => void (isOver || worker.postMessage(message));
 
   function end() {
     if (isOver) return false;
@@ -50,11 +57,12 @@ export function startThread(nodes: readonly StartedNode[], events: ThreadEvents,
     worker.terminate();
     for (const { reject } of calls.values()) reject(new Error("The flow has been stopped"));
     calls.clear();
+    ending?.resolve();
     return true;
   }
 
   function endedBecause(reason: "hangs" | "ended") {
-    if (end()) events.ended(reason, nodes[Atomics.load(running, 0) - 1]?.id);
+    if (end() && !ending) events.ended(reason, nodes[Atomics.load(running, 0) - 1]?.id);
   }
 
   const checking = setInterval(() => {
@@ -68,6 +76,7 @@ export function startThread(nodes: readonly StartedNode[], events: ThreadEvents,
     if (isOver) return;
     missed = 0;
     if (data.is === "ready") isReady = true;
+    else if (data.is === "finished") ending?.resolve();
     else if (data.is === "outputs") events.outputs(data.node, data.values);
     else if (data.is === "event") events.event(data.node, data.name, data.data);
     else if (data.is === "error") events.error(data.node, data.text);
@@ -86,6 +95,7 @@ export function startThread(nodes: readonly StartedNode[], events: ThreadEvents,
   return {
     input: (node, name, value) => send({ do: "input", node, name, value }),
     call(node, name, given) {
+      if (isOver) return Promise.reject(new Error("The flow has been stopped"));
       const request = ++lastRequest;
       const waiting = Promise.withResolvers<void>();
       calls.set(request, waiting);
@@ -93,6 +103,18 @@ export function startThread(nodes: readonly StartedNode[], events: ThreadEvents,
       return waiting.promise;
     },
     setLogWanted: (node, isWanted) => send({ do: "log", node, isWanted }),
-    stop: () => void end(),
+    async stop() {
+      if (isOver) return;
+      // One that has not been loaded yet has nothing to clean up.
+      if (isReady) {
+        ending ??= Promise.withResolvers<void>();
+        send({ do: "end" });
+        const limit = setTimeout(ending.resolve, cleanup);
+        await ending.promise;
+        clearTimeout(limit);
+      }
+      end();
+    },
+    kill: () => void end(),
   };
 }

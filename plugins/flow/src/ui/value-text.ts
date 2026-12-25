@@ -1,10 +1,10 @@
 import { colorText, standardTypeOf, type AnyValueType } from "@f1/sdk";
 
-/** What a value is called beside its port, where there is little room: "on", "21.5 °C" or the name of a choice. */
+/** What a value is called beside its port, where there is little room: "true", "21.5 °C" or the name of a choice. */
 export function valueText(value: unknown, valueType: unknown): string {
   if (value === undefined || value === null) return "";
   const { type, unit, choices } = valueType === undefined ? ({} as ReturnType<typeof standardTypeOf>) : standardTypeOf(valueType as AnyValueType);
-  if (typeof value === "boolean") return value ? "on" : "off";
+  if (typeof value === "boolean") return String(value);
   if (typeof value === "number" && type === "date-time@1") return moment.format(value);
   if (typeof value === "number") return type === "duration@1" ? durationText(value) : `${Math.round(value * 100) / 100}${typeof unit === "string" ? ` ${unit}` : ""}`;
   if (typeof value === "string") {

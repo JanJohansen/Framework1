@@ -14,6 +14,7 @@ export const flowType = defineType({
     draft: { portType: "state", valueType: "json@1", description: "The drawing that is being edited. It is missing when it is the one that runs" },
     draftVersion: { portType: "state", valueType: "number@1", name: "Version of the draft", description: "It goes up each time the draft is changed" },
     running: { portType: "state", valueType: "boolean@1", description: "Whether the flow runs" },
+    disabled: { portType: "state", valueType: "boolean@1", description: "Whether a user has disabled the flow, so that it does nothing until it is enabled again" },
   },
   calls: {
     saveDraft: {
@@ -26,6 +27,12 @@ export const flowType = defineType({
     deploy: { description: "Lets the draft run", forAdministrators: true },
     discardDraft: { name: "Discard the draft", description: "Goes back to the drawing that runs", forAdministrators: true },
     restart: { description: "Starts the flow again, such as after a script has stopped it", forAdministrators: true },
+    setDisabled: {
+      name: "Disable or enable",
+      description: "Stops the flow until it is enabled again, also when F1 is started again meanwhile",
+      arguments: { value: { valueType: "boolean@1" } },
+      forAdministrators: true,
+    },
     rename: { arguments: { name: { valueType: "string@1" } }, forAdministrators: true },
     remove: { description: "Removes the flow with everything that it has made", forAdministrators: true },
   },
@@ -47,7 +54,7 @@ export interface FlowOptions {
 
 /** One flow. It announces its own object and those of its nodes and links, and has a thread for the nodes. */
 export interface Flow {
-  /** Ends the thread, and leaves the objects as they are. */
+  /** Ends the thread at once, and leaves the objects as they are. */
   stop(): void;
 }
 
@@ -75,16 +82,30 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
   /** The scripts whose log somebody follows. */
   const wantedLogs = new Set<string>();
   let thread: FlowThread | undefined;
+  /** Whether the flow has been removed, or the engine is stopping. */
+  let isOver = false;
 
   const { outputs: savedOutputs } = saved.get(flowId) ?? { outputs: {} as LiveObject["outputs"] };
   let deployed = savedOutputs.deployed?.value as Drawing | undefined;
   let draft = savedOutputs.draft?.value as Drawing | undefined;
   let draftVersion = (savedOutputs.draftVersion?.value as number | undefined) ?? 0;
+  let isDisabled = savedOutputs.disabled?.value === true;
   for (const [id, object] of saved) {
     if (!id.startsWith(`${flowId}/`)) continue;
     const part = id.slice(flowId.length + 1);
     if (object.type.includes(linkType)) links.set(part, { from: object.from!, to: object.to! });
     else nodes.set(part, readSavedNode(object));
+  }
+
+  /** Stopping takes a while, since the scripts clean up. What is asked for meanwhile waits for it. */
+  let work: Promise<unknown> = Promise.resolve();
+  function inTurn(what: () => unknown): Promise<void> {
+    const done = work.then(async () => {
+      if (isOver) throw new F1Error("offline", "The flow is not there any more");
+      await what();
+    });
+    work = done.catch(() => {});
+    return done;
   }
 
   const flow = f1.announce(slug, {
@@ -96,6 +117,7 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
       ...(draft && { draft: { value: draft } }),
       draftVersion: { value: draftVersion },
       running: { value: false },
+      disabled: { value: isDisabled },
     },
     onCall: {
       saveDraft({ drawing, basedOn }) {
@@ -104,34 +126,47 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
         flow.patch({ outputs: { draft: { value: draft }, draftVersion: { value: ++draftVersion } } });
         return draftVersion;
       },
-      deploy() {
-        const wanted = draft ?? deployed ?? emptyDrawing;
-        const problem = problemWith(wanted);
-        if (problem !== undefined) throw new F1Error("invalid", problem);
-        const isSame = deployed !== undefined && thread !== undefined && isSameFlow(deployed, wanted);
-        deployed = wanted;
-        draft = undefined;
-        flow.patch({ outputs: { deployed: { value: deployed }, draft: null } });
-        if (!isSame) run(wanted);
-      },
+      deploy: () =>
+        inTurn(async () => {
+          const wanted = draft ?? deployed ?? emptyDrawing;
+          const problem = problemWith(wanted);
+          if (problem !== undefined) throw new F1Error("invalid", problem);
+          const isSame = deployed !== undefined && thread !== undefined && isSameFlow(deployed, wanted);
+          deployed = wanted;
+          draft = undefined;
+          flow.patch({ outputs: { deployed: { value: deployed }, draft: null } });
+          if (!isSame && !isDisabled) await run(wanted);
+        }),
       discardDraft() {
         draft = undefined;
         flow.patch({ outputs: { draft: null, draftVersion: { value: ++draftVersion } } });
       },
-      restart() {
-        if (deployed) run(deployed);
-      },
+      restart: () =>
+        inTurn(async () => {
+          if (isDisabled) throw new F1Error("conflict", "The flow is disabled. Enable it to start it");
+          if (deployed) await run(deployed);
+        }),
+      setDisabled: ({ value }) =>
+        inTurn(async () => {
+          if (value === isDisabled) return;
+          isDisabled = value;
+          if (value) await disable();
+          flow.patch({ outputs: { disabled: { value } } });
+          if (!value && deployed) await run(deployed);
+        }),
       rename({ name: given }) {
         const wanted = given.trim();
         if (wanted === "") throw new F1Error("invalid", "A flow must have a name");
         flow.patch({ name: wanted });
       },
-      remove() {
-        thread?.stop();
-        removeUnwanted(emptyDrawing);
-        flow.remove();
-        removed();
-      },
+      remove: () =>
+        inTurn(async () => {
+          await thread?.stop();
+          isOver = true;
+          removeUnwanted(emptyDrawing);
+          flow.remove();
+          removed();
+        }),
     },
   });
 
@@ -148,8 +183,9 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
   }
 
   /** Makes the objects of the drawing, and starts its nodes. */
-  function run(drawing: Drawing) {
-    thread?.stop();
+  async function run(drawing: Drawing): Promise<void> {
+    if (thread) await thread.stop();
+    if (isOver) return;
     removeUnwanted(drawing);
     const own = drawing.nodes.filter(isOwnNode).map(announceNode);
     thread = startThread(own, { outputs: showOutputs, event: sendEvent, error: showError, log: (node, line) => sendEvent(node, "log", line), ended }, times);
@@ -212,11 +248,11 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
           input,
           (value: unknown) => {
             inputs[input] = value;
-            thread!.input(id, input, value);
+            thread?.input(id, input, value);
           },
         ]),
       ),
-      onCall: Object.fromEntries(Object.keys(ports.calls ?? {}).map((call) => [call, (values: Record<string, unknown>) => thread!.call(id, call, values)])),
+      onCall: Object.fromEntries(Object.keys(ports.calls ?? {}).map((call) => [call, (values: Record<string, unknown>) => thread?.call(id, call, values)])),
       ...(ports.outputs?.log && {
         whileNeeded: {
           log() {
@@ -247,11 +283,25 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
     nodes.get(id)!.object!.patch({ outputs: { error: { value: text === undefined ? [] : [text] } } });
   }
 
+  /** Stops the nodes, and the links too, since those directly between two devices would go on without them. */
+  async function disable() {
+    await thread?.stop();
+    if (isOver) return;
+    closePorts();
+    for (const { object } of links.values()) object?.patch({ outputs: { disabled: { value: true } } });
+    flow.patch({ outputs: { running: { value: false }, error: { value: [] } } });
+  }
+
   /** The thread is gone, so that nothing can be asked of the nodes until the flow is started again. */
-  function ended(reason: "hangs" | "ended", hanging: string | undefined) {
+  function closePorts() {
     thread = undefined;
     const noPorts = (ports: object | undefined) => Object.fromEntries(Object.keys(ports ?? {}).map((port) => [port, null]));
-    for (const { object, ports } of nodes.values()) object!.patch({ inputs: noPorts(ports.inputs), calls: noPorts(ports.calls) });
+    for (const { object, ports } of nodes.values()) object?.patch({ inputs: noPorts(ports.inputs), calls: noPorts(ports.calls) });
+  }
+
+  /** The thread has ended, although nobody has asked for it. */
+  function ended(reason: "hangs" | "ended", hanging: string | undefined) {
+    closePorts();
     const who = hanging === undefined ? "a script" : `“${nameOf(deployed!, hanging)}”`;
     const seconds = Math.round((times.checkEvery * times.missedChecks) / 1000);
     const text = reason === "hangs" ? `Stopped, because ${who} was busy for more than ${seconds} seconds, perhaps in a loop that never ends` : `Stopped, because ${who} ended the flow`;
@@ -259,9 +309,14 @@ export function startFlow({ f1, slug, name, saved, times, removed }: FlowOptions
     if (hanging !== undefined) showError(hanging, reason === "hangs" ? "This stopped the flow, because it did not finish" : "This ended the flow");
   }
 
-  if (deployed) run(deployed);
-  else removeUnwanted(emptyDrawing);
-  return { stop: () => thread?.stop() };
+  if (!deployed) removeUnwanted(emptyDrawing);
+  else if (!isDisabled) void run(deployed);
+  return {
+    stop() {
+      isOver = true;
+      thread?.kill();
+    },
+  };
 }
 
 /** What the user calls the node, or else what it is. */

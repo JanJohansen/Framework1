@@ -88,11 +88,12 @@ test("deploying removes and makes what differs, and leaves the rest alone", asyn
 });
 
 test("moving a node on the drawing starts nothing again", async () => {
-  const flow = await flows.runFlow([own("n1", "script", { outputs: [{ name: "started", valueType: "number@1" }], code: "outputs.started = Math.random();" })]);
+  const startedCode = "function setup() { outputs.started.value = Math.random(); }";
+  const flow = await flows.runFlow([own("n1", "script", { outputs: [{ name: "started", valueType: "number@1" }], code: startedCode })]);
   const readStarted = () => flows.read(`${flow}/n1:outputs.started.value`);
   while ((await readStarted()) === undefined) await Bun.sleep(1);
   const started = await readStarted();
-  await flows.redraw(flow, [{ ...own("n1", "script", { code: "outputs.started = Math.random();", outputs: [{ name: "started", valueType: "number@1" }] }), x: 500 }]);
+  await flows.redraw(flow, [{ ...own("n1", "script", { code: startedCode, outputs: [{ name: "started", valueType: "number@1" }] }), x: 500 }]);
   expect(await readStarted()).toBe(started);
   expect(((await flows.read(`${flow}:outputs.deployed.value.nodes`)) as { x: number }[])[0]).toMatchObject({ x: 500 });
   await flows.browser.call(`${flow}:calls.restart`);
@@ -112,9 +113,42 @@ test("only an administrator can do anything to a flow", async () => {
   const flow = await flows.runFlow([theSwitch]);
   const guest = await flows.hub.connect("guest", { secret: "third", onWaiting: () => void flows.browser.call("client/guest:calls.approve") });
   expect(await problemOf(guest.call("flow/engine:calls.create", { name: "Mine" }))).toContain("Only an administrator");
-  for (const call of ["deploy", "discardDraft", "restart", "remove"]) expect(await problemOf(guest.call(`${flow}:calls.${call}`))).toContain("Only an administrator");
+  for (const call of ["deploy", "discardDraft", "restart", "remove", "setDisabled"]) expect(await problemOf(guest.call(`${flow}:calls.${call}`, call === "setDisabled" ? { value: true } : undefined))).toContain("Only an administrator");
   expect(await problemOf(guest.call(`${flow}:calls.saveDraft`, { drawing: { nodes: [], links: [] } }))).toContain("Only an administrator");
   expect(await guest.get(flow)).toMatchObject({ name: "Test" });
+});
+
+test("a disabled flow does nothing, also not between two devices, and goes on where it was when it is enabled", async () => {
+  const nodes = [theSwitch, own("n1", "toggle"), theLamp];
+  const flow = await flows.runFlow(nodes, linked("source.on > lamp.on", "source.pressed > n1.toggle()", "source.chosen > lamp.effect", "source.pressed > lamp.blink()"));
+  await flows.browser.call(`${flow}/n1:calls.turnOn`);
+  await flows.untilIs(`${flow}/n1:outputs.on.value`, true);
+  const setDisabled = (value: boolean) => flows.browser.call(`${flow}:calls.setDisabled`, { value });
+  await setDisabled(true);
+  expect((await flows.object(flow)).outputs).toMatchObject({ disabled: { value: true }, running: { value: false }, error: { value: [] } });
+  expect(await problemOf(flows.browser.call(`${flow}/n1:calls.toggle`))).toContain('has no call "toggle" right now');
+  expect(await problemOf(flows.browser.call(`${flow}:calls.restart`))).toContain("disabled");
+  const nothingHappens = async () => {
+    flows.home.switch.emit("pressed");
+    flows.home.switch.patch({ outputs: { on: { value: true } } });
+    await flows.settled();
+    expect(flows.asked).toEqual([]);
+  };
+  await nothingHappens();
+  // It stays disabled, also when it is changed.
+  await flows.restartEngine();
+  expect((await flows.object(flow)).outputs).toMatchObject({ disabled: { value: true }, running: { value: false } });
+  await save(flow, { nodes: [...nodes, own("n2", "toggle")], links: linked("source.on > lamp.on", "source.pressed > n2.toggle()") });
+  await deploy(flow);
+  expect((await flows.object(flow)).outputs.draft).toBeUndefined();
+  await nothingHappens();
+  await setDisabled(false);
+  await flows.untilIs(`${flow}:outputs.running.value`, true);
+  await flows.untilIs(`${flow}/n1:outputs.on.value`, true);
+  await flows.settled();
+  expect(flows.asked).toEqual([{ on: true }]);
+  flows.home.switch.emit("pressed");
+  await flows.untilIs(`${flow}/n2:outputs.on.value`, true);
 });
 
 test("after the engine has been started again, everything runs as before", async () => {

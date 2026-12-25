@@ -27,6 +27,8 @@ const nodes = new Map<string, RunningNode>();
 /** Outputs that have been set but not sent. Of several values in the same moment, only the last matters. */
 const unsent = new Map<string, Record<string, unknown>>();
 const wantedLogs = new Set<string>();
+/** Whether the nodes have been asked to clean up. What arrives after that is for the next thread. */
+let isEnding = false;
 let running = new Int32Array(new SharedArrayBuffer(4));
 
 const send = (message: FromThread) => self.postMessage(message);
@@ -115,10 +117,18 @@ self.onmessage = async ({ data }: MessageEvent<ToThread>) => {
     return data.nodes.forEach((node, place) => start(node, place + 1));
   }
   if (data.do === "log") return void (data.isWanted ? wantedLogs.add(data.node) : wantedLogs.delete(data.node));
+  if (data.do === "end") {
+    isEnding = true;
+    await Promise.all([...nodes.values()].map((node) => node.behaviour.cleanup && run(node, () => node.behaviour.cleanup!())));
+    sendOutputs();
+    return send({ is: "finished" });
+  }
+  if (isEnding) return;
   const node = nodes.get(data.node)!;
+  const before = data.do === "input" ? node.inputs[data.name] : undefined;
   if (data.do === "input") node.inputs[data.name] = data.value;
   if (node.address !== undefined) await node.isStarted;
-  if (data.do === "input") return void run(node, () => node.behaviour.input?.(data.name, data.value));
+  if (data.do === "input") return void run(node, () => node.behaviour.input?.(data.name, data.value, before));
   const error = await run(node, () => node.behaviour.call?.(data.name, data.given));
   send({ is: "called", request: data.request, ...(error !== undefined && { error: describeError(error, node.address) }) });
 };

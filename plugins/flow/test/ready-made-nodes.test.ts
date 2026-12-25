@@ -55,7 +55,28 @@ test("compare finds out whether a value is as wanted, and tells when that change
     await flows.settled();
   }
   // The first result is not a change.
-  expect([becameTrue.length, becameFalse.length]).toEqual([1, 1]);
+  expect([becameTrue, becameFalse]).toEqual([[true], [false]]);
+});
+
+test("the events of a compare node turn a lamp on and off, whether they set its input or make its calls", async () => {
+  const nodes = [theSwitch, own("n1", "compare", { how: "above", with: 25 }), own("n2", "compare", { valueType: "string@1", how: "equal", with: "on" }), theLamp];
+  const flow = await flows.runFlow(nodes, linked("source.level > n1.value", "source.chosen > n2.check()", "n1.becameTrue > lamp.on", "n1.becameFalse > lamp.on", "n1.becameTrue > lamp.blink()", "n2.matched > lamp.on", "n2.notMatched > lamp.on"));
+  turn({ level: 20 });
+  await flows.untilIs(`${flow}/n1:outputs.result.value`, false);
+  turn({ level: 30 });
+  await flows.untilIs("home/lamp:outputs.on.value", true);
+  turn({ level: 20 });
+  await flows.untilIs("home/lamp:outputs.on.value", false);
+  flows.home.switch.emit("chosen", "on");
+  await flows.untilIs("home/lamp:outputs.on.value", true);
+  flows.home.switch.emit("chosen", "off");
+  await flows.untilIs("home/lamp:outputs.on.value", false);
+  expect(flows.asked.filter((each) => each === "blink")).toHaveLength(1);
+});
+
+test("the events of a schedule carry whether it is on", () => {
+  const { started, ended } = nodeTypeOf("flow.schedule@1")!.ports({}).outputs!;
+  expect([started!.valueType, ended!.valueType]).toEqual(["boolean@1", "boolean@1"]);
 });
 
 test("compare checks what comes with an event, also when it is the same twice", async () => {

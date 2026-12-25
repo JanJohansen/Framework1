@@ -1,20 +1,23 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { nodeTypeOf } from "../src/types/node-types.ts";
 import { linked, own, problemOf, startFlows, theLamp, theSwitch, type RunningFlows } from "./running-flows.ts";
 
 // What a script can do, and what happens when it goes wrong or never ends.
 let flows: RunningFlows;
 beforeEach(async () => {
-  flows = await startFlows({ times: { checkEvery: 160, missedChecks: 5 } });
+  flows = await startFlows({ times: { checkEvery: 160, missedChecks: 5, cleanup: 300 } });
 });
 afterEach(() => flows.stop());
 
 const ports = {
-  inputs: [{ name: "level", valueType: "number@1" }],
+  inputs: [{ name: "level", valueType: "number@1" }, { name: "word", valueType: "string@1" }],
   calls: [{ name: "press", valueType: "none" }, { name: "choose", valueType: "string@1" }],
   outputs: [{ name: "double", valueType: "number@1" }, { name: "text", valueType: "string@1" }],
   events: [{ name: "done", valueType: "none" }, { name: "said", valueType: "string@1" }],
 };
 const script = (id: string, code: string) => own(id, "script", { ...ports, code });
+/** One whose whole code is in `setup`, on its first line. */
+const inSetup = (id: string, code: string) => script(id, `async function setup() { ${code}\n}`);
 const errorsOf = async (id: string) => (await flows.read(`${id}:outputs.error.value`)) as string[];
 async function untilError(id: string): Promise<string> {
   while ((await errorsOf(id)).length === 0) await Bun.sleep(1);
@@ -24,13 +27,21 @@ async function untilError(id: string): Promise<string> {
 test("a script reads its inputs, sets its outputs and sends events", async () => {
   const code = `
 let presses: number = 0;
-on("level", (value) => { outputs.double = value * 2; });
-on("press", () => { presses++; emit("done"); });
-on("choose", async (value) => {
-  await Promise.resolve();
-  emit("said", value + "!");
-  outputs.text = value + " " + inputs.level + " " + presses;
-});`;
+
+function setup() {
+  inputs.level.onChange((value) => {
+    outputs.double.value = value * 2;
+  });
+  calls.press.onCall(() => {
+    presses++;
+    outputs.done.emit();
+  });
+  calls.choose.onCall(async (value) => {
+    await Promise.resolve();
+    outputs.said.emit(value + "!");
+    outputs.text.value = value + " " + inputs.level.value + " " + presses + " " + outputs.double.value;
+  });
+}`;
   const nodes = [theSwitch, script("n1", code), theLamp];
   const flow = await flows.runFlow(nodes, linked("source.level > n1.level", "source.pressed > n1.press()", "source.chosen > n1.choose()", "n1.done > lamp.blink()", "n1.double > lamp.level"));
   flows.home.switch.patch({ outputs: { level: { value: 21 } } });
@@ -38,22 +49,64 @@ on("choose", async (value) => {
   flows.home.switch.emit("pressed");
   await flows.settled();
   flows.home.switch.emit("chosen", "hello");
-  await flows.untilIs(`${flow}/n1:outputs.text.value`, "hello 21 1");
+  await flows.untilIs(`${flow}/n1:outputs.text.value`, "hello 21 1 42");
   expect(flows.asked).toEqual([{ level: 42 }, "blink"]);
 });
 
-test("what arrives while the code runs for the first time waits until it is ready", async () => {
-  const code = `await new Promise((resolve) => setTimeout(resolve, 30));\non("choose", (value) => { outputs.text = value; });`;
-  const flow = await flows.runFlow([script("n1", code)]);
+test("onSet runs each time an input is set, and onChange only when it is another value", async () => {
+  const code = `let set = 0, changed = 0;
+const show = () => (outputs.text.value = set + " " + changed);
+function setup() {
+  inputs.word.onSet(() => { set++; show(); });
+  inputs.word.onChange(() => { changed++; show(); });
+}`;
+  const flow = await flows.runFlow([theSwitch, script("n1", code)], linked("source.chosen > n1.word"));
+  for (const [place, word] of ["a", "a", "b"].entries()) {
+    flows.home.switch.emit("chosen", word);
+    await flows.untilIs(`${flow}/n1:outputs.text.value`, ["1 1", "2 1", "3 2"][place]);
+  }
+});
+
+test("what arrives while setup is still busy waits until it is ready", async () => {
+  const flow = await flows.runFlow([inSetup("n1", `await new Promise((resolve) => setTimeout(resolve, 30));\ncalls.choose.onCall((value) => { outputs.text.value = value; });`)]);
   await flows.browser.call(`${flow}/n1:calls.choose`, { value: "early" });
   await flows.untilIs(`${flow}/n1:outputs.text.value`, "early");
 });
 
+test("cleanup runs when the flow is deployed again, disabled and removed, and what it sets still arrives", async () => {
+  const code = (word: string) => `function setup() { outputs.text.value = "${word}"; }
+async function cleanup() {
+  await Promise.resolve();
+  outputs.double.value = (outputs.double.value ?? 0) + 1;
+  outputs.done.emit();
+}`;
+  const links = linked("n1.double > lamp.level", "n1.done > lamp.blink()");
+  const flow = await flows.runFlow([script("n1", code("first")), theLamp], links);
+  await flows.redraw(flow, [script("n1", code("second")), theLamp], links);
+  await flows.untilIs(`${flow}/n1:outputs.text.value`, "second");
+  await flows.settled();
+  expect(flows.asked).toEqual([{ level: 1 }, "blink"]);
+  await flows.browser.call(`${flow}:calls.setDisabled`, { value: true });
+  expect(await flows.read(`${flow}/n1:outputs.double.value`)).toBe(2);
+  await flows.browser.call(`${flow}:calls.setDisabled`, { value: false });
+  await flows.settled();
+  await flows.browser.call(`${flow}:calls.remove`);
+  await flows.browser.get("home/lamp");
+  expect(flows.asked.filter((each) => each !== "blink")).toEqual([{ level: 1 }, { level: 2 }, { level: 3 }]);
+});
+
+test("a cleanup that never finishes does not keep the flow from being deployed", async () => {
+  const flow = await flows.runFlow([script("n1", `function setup() {}\nfunction cleanup() { while (true); }`), script("n2", `function setup() {}\nconst cleanup = () => new Promise(() => {});`)]);
+  await flows.redraw(flow, [inSetup("n1", `outputs.text.value = "new";`)]);
+  await flows.untilIs(`${flow}/n1:outputs.text.value`, "new");
+  expect(await flows.read(`${flow}:outputs.running.value`)).toBe(true);
+});
+
 test("a mistake is an error of the script, with the line, until it succeeds again, and the rest runs", async () => {
-  const code = `// A comment\n\non("choose", (value) => {\n  if (value === "bad") throw new Error("Not that");\n  outputs.text = value;\n});`;
-  const flow = await flows.runFlow([theSwitch, script("n1", code), script("n2", "let a = 1;\n\nlet b = = 2;"), script("n3", "nothing.at.all;"), own("n4", "toggle"), theLamp], linked("source.pressed > n4.toggle()", "n4.on > lamp.on"));
+  const code = `// A comment\nfunction setup() {\n  calls.choose.onCall((value) => {\n    if (value === "bad") throw new Error("Not that");\n    outputs.text.value = value;\n  });\n}`;
+  const flow = await flows.runFlow([theSwitch, script("n1", code), script("n2", "let a = 1;\n\nlet b = = 2;"), script("n3", "\nnothing.at.all;"), own("n4", "toggle"), theLamp], linked("source.pressed > n4.toggle()", "n4.on > lamp.on"));
   expect(await untilError(`${flow}/n2`)).toStartWith("Line 3: ");
-  expect(await untilError(`${flow}/n3`)).toMatch(/^Line 1: .*nothing/);
+  expect(await untilError(`${flow}/n3`)).toMatch(/^Line 2: .*nothing/);
   expect(await problemOf(flows.browser.call(`${flow}/n1:calls.choose`, { value: "bad" }))).toContain("Not that");
   expect(await untilError(`${flow}/n1`)).toBe("Line 4: Not that");
   await flows.browser.call(`${flow}/n1:calls.choose`, { value: "good" });
@@ -63,28 +116,37 @@ test("a mistake is an error of the script, with the line, until it succeeds agai
 });
 
 test("an error in a timer is an error of the script too", async () => {
-  const flow = await flows.runFlow([script("n1", `setTimeout(() => {\n  throw new Error("Late");\n}, 1);`), script("n2", `let count = 0; const timer = setInterval(() => { outputs.double = ++count; if (count === 3) clearInterval(timer); }, 1);`)]);
+  const flow = await flows.runFlow([inSetup("n1", `setTimeout(() => {\n  throw new Error("Late");\n}, 1);`), inSetup("n2", `let count = 0; const timer = setInterval(() => { outputs.double.value = ++count; if (count === 3) clearInterval(timer); }, 1);`)]);
   expect(await untilError(`${flow}/n1`)).toBe("Line 2: Late");
   await flows.untilIs(`${flow}/n2:outputs.double.value`, 3);
   expect(await flows.read(`${flow}:outputs.running.value`)).toBe(true);
 });
 
-test("what does not fit a port, or a port that is not there, is refused with its name", async () => {
+test("what cannot be done with a port says what to write instead", async () => {
   const tried = {
-    n1: [`outputs.double = "two";`, `"double": "two" is not a number`],
-    n2: [`outputs.duoble = 2;`, `There is no output "duoble"`],
-    n3: [`inputs.levle;`, `There is no input "levle"`],
-    n4: [`on("pres", () => {});`, `There is no input and no call "pres"`],
-    n5: [`emit("said", 5);`, `"said": 5 is not a text`],
-    n6: [`emit("done", 5);`, `carries nothing`],
-    n7: [`inputs.level = 5;`, `cannot be set by the script`],
+    n1: [`outputs.double.value = "two";`, `"double": "two" is not a number`],
+    n2: [`outputs.duoble.value = 2;`, `There is no output "duoble"`],
+    n3: [`inputs.levle.value;`, `There is no input "levle"`],
+    n4: [`calls.pres.onCall(() => {});`, `There is no call "pres"`],
+    n5: [`outputs.said.emit(5);`, `"said": 5 is not a text`],
+    n6: [`outputs.done.emit(5);`, `carries nothing`],
+    n7: [`inputs.level.value = 5;`, `The input "level" cannot be set by the script`],
+    n8: [`outputs.double = 5;`, `outputs.double.value = …`],
+    n9: [`outputs.said.value = "x";`, `outputs.said.emit(…)`],
+    n10: [`outputs.double.emit(5);`, `outputs.double.value = …`],
+    n11: [`inputs.level.onChange("x");`, `needs a function`],
+    // How it was written before.
+    n12: [`on("level", () => {});`, `inputs.name.onChange(…)`],
+    n13: [`emit("done");`, `outputs.name.emit(…)`],
   } as const;
-  const flow = await flows.runFlow(Object.entries(tried).map(([id, [code]]) => script(id, code)));
+  const flow = await flows.runFlow([...Object.entries(tried).map(([id, [code]]) => inSetup(id, code)), script("n14", `outputs.double.value = 1;`), script("n15", "  ")]);
   for (const [id, [, text]] of Object.entries(tried)) expect(await untilError(`${flow}/${id}`)).toContain(text);
+  expect(await untilError(`${flow}/n14`)).toBe("There must be a function setup(), which runs when the flow starts");
+  expect(await errorsOf(`${flow}/n15`)).toEqual([]);
 });
 
 test("the log is sent to those who follow it", async () => {
-  const flow = await flows.runFlow([script("n1", `on("choose", (value) => { log("chosen", { value }); console.log(value); });`)]);
+  const flow = await flows.runFlow([inSetup("n1", `calls.choose.onCall((value) => { log("chosen", { value }); console.log(value); });`)]);
   const lines: unknown[] = [];
   const log = flows.browser.subscribe(`${flow}/n1:outputs.log`);
   log.onEvent(({ data }) => lines.push(data));
@@ -94,9 +156,94 @@ test("the log is sent to those who follow it", async () => {
   expect(lines).toEqual(['chosen {\n  value: "red",\n}', "red"]);
 });
 
+test("a new script begins with a template that works", async () => {
+  const { startsWith } = nodeTypeOf("flow.script@1")!;
+  const flow = await flows.runFlow([theSwitch, own("n1", "script", startsWith)], linked("source.level > n1.input1"));
+  const lines: unknown[] = [];
+  flows.browser.subscribe(`${flow}/n1:outputs.log`).onEvent(({ data }) => lines.push(data));
+  await flows.settled();
+  flows.home.switch.patch({ outputs: { level: { value: 21 } } });
+  await flows.untilIs(`${flow}/n1:outputs.output1.value`, 21);
+  await flows.settled();
+  expect(lines).toEqual(["input1 is now 21", "Changes so far: 1"]);
+  expect(await errorsOf(`${flow}/n1`)).toEqual([]);
+});
+
+// The two scripts that the owner wanted to be able to write.
+
+test("a light with a timer turns off by itself after the time that comes from an input", async () => {
+  const code = `let timer;
+
+function turnOff() {
+  clearTimeout(timer);
+  outputs.light.value = false;
+}
+
+function setup() {
+  // Such as from a motion sensor. The time begins when nobody moves any longer.
+  inputs.motion.onChange((isMoving) => {
+    clearTimeout(timer);
+    if (isMoving) outputs.light.value = true;
+    else timer = setTimeout(turnOff, (inputs.seconds.value ?? 60) * 1000);
+  });
+  // Such as from a button on the wall.
+  calls.toggle.onCall(() => {
+    if (outputs.light.value) return turnOff();
+    outputs.light.value = true;
+    timer = setTimeout(turnOff, (inputs.seconds.value ?? 60) * 1000);
+  });
+}
+
+function cleanup() {
+  turnOff();
+}`;
+  const settings = { inputs: [{ name: "motion", valueType: "boolean@1" }, { name: "seconds", valueType: "number@1" }], calls: [{ name: "toggle", valueType: "none" }], outputs: [{ name: "light", valueType: "boolean@1" }], code };
+  flows.home.switch.patch({ outputs: { level: { value: 0.05 } } });
+  const flow = await flows.runFlow([theSwitch, own("n1", "script", settings), theLamp], linked("source.on > n1.motion", "source.level > n1.seconds", "source.pressed > n1.toggle()", "n1.light > lamp.on"));
+  for (const start of [() => flows.home.switch.patch({ outputs: { on: { value: true } } }), () => flows.home.switch.emit("pressed")]) {
+    start();
+    await flows.untilIs("home/lamp:outputs.on.value", true);
+    flows.home.switch.patch({ outputs: { on: { value: false } } });
+    await flows.untilIs("home/lamp:outputs.on.value", false);
+  }
+  flows.home.switch.patch({ outputs: { on: { value: true } } });
+  await flows.untilIs("home/lamp:outputs.on.value", true);
+  await flows.browser.call(`${flow}:calls.setDisabled`, { value: true });
+  await flows.untilIs("home/lamp:outputs.on.value", false);
+});
+
+test("motion in one room lights it up, and dims up the lights in the rooms beside it", async () => {
+  const code = `function update() {
+  const isNear = inputs.neighbourA.value || inputs.neighbourB.value;
+  outputs.brightness.value = inputs.motion.value ? 100 : isNear ? 15 : 0;
+}
+
+function setup() {
+  inputs.motion.onChange(update);
+  inputs.neighbourA.onChange(update);
+  inputs.neighbourB.onChange(update);
+  update();
+}`;
+  const inputs = ["motion", "neighbourA", "neighbourB"].map((name) => ({ name, valueType: "boolean@1" }));
+  const room = (id: string) => own(id, "script", { inputs, outputs: [{ name: "brightness", valueType: "number@1" }], code });
+  // The kitchen is beside the hall, which is beside the office.
+  const links = linked("source.on > kitchen.motion", "sensor.on > office.motion", "source.on > hall.neighbourA", "sensor.on > hall.neighbourB", "hallway.on > kitchen.neighbourA", "hallway.on > office.neighbourA");
+  const flow = await flows.runFlow([theSwitch, own("sensor", "toggle"), own("hallway", "toggle"), room("kitchen"), room("hall"), room("office")], links);
+  const untilBrightness = async (...wanted: number[]) => {
+    for (const [place, name] of ["kitchen", "hall", "office"].entries()) await flows.untilIs(`${flow}/${name}:outputs.brightness.value`, wanted[place]);
+  };
+  await untilBrightness(0, 0, 0);
+  flows.home.switch.patch({ outputs: { on: { value: true } } });
+  await untilBrightness(100, 15, 0);
+  await flows.browser.call(`${flow}/hallway:calls.turnOn`);
+  await untilBrightness(100, 15, 15);
+  flows.home.switch.patch({ outputs: { on: { value: false } } });
+  await untilBrightness(15, 0, 15);
+});
+
 test("a script with an endless loop stops its own flow, which says so, and no other", async () => {
   const other = await flows.runFlow([theSwitch, own("n1", "toggle"), theLamp], linked("source.pressed > n1.toggle()", "n1.on > lamp.on"), "Other");
-  const nodes = [own("n1", "toggle"), { ...script("n2", `on("press", () => { while (true); });`), name: "Busy" }];
+  const nodes = [own("n1", "toggle"), { ...script("n2", `function setup() { calls.press.onCall(() => { while (true); }); }`), name: "Busy" }];
   const flow = await flows.runFlow(nodes, linked("n1.on > n2.level").slice(1), "Hanging");
   const pressing = problemOf(flows.browser.call(`${flow}/n2:calls.press`));
   flows.home.switch.emit("pressed");
@@ -116,7 +263,7 @@ test("a script with an endless loop stops its own flow, which says so, and no ot
 });
 
 test("a script that ends its thread stops its flow too, and one that waits for long does not", async () => {
-  const flow = await flows.runFlow([script("n1", `on("press", () => process.exit(0));`), script("n2", `await new Promise((resolve) => setTimeout(resolve, 1000)); outputs.text = "awake";`)]);
+  const flow = await flows.runFlow([script("n1", `function setup() { calls.press.onCall(() => process.exit(0)); }`), script("n2", `async function setup() { await new Promise((resolve) => setTimeout(resolve, 1000)); outputs.text.value = "awake"; }`)]);
   await flows.untilIs(`${flow}/n2:outputs.text.value`, "awake");
   expect(await flows.read(`${flow}:outputs.running.value`)).toBe(true);
   expect(await problemOf(flows.browser.call(`${flow}/n1:calls.press`))).toContain("has been stopped");

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>PROTOTYPE: property panels</title>
+<!-- Throwaway. Three layouts of the object in the Explorer and of the panel in the flow editor, switched with ?variant=A, B or C, the bar at the bottom or the arrow keys. All data is made up. -->
+<style>
+:root { color-scheme: dark light; --frame: light-dark(#dfe3ea,#14171c); --surface: light-dark(#eff1f5,#0e1014); --card: light-dark(#fff,#171a20); --raised: light-dark(#e4e8ef,#242932); --border: light-dark(#848d9c,#6f798a); --line: light-dark(#d9dee7,#262b34); --text: light-dark(#171a21,#eceff4); --quiet: light-dark(#4d5665,#a3acbb); --accent: light-dark(#1747a8,#7aa5ff); --selected: light-dark(#d3dff8,#22304f); --good: light-dark(#0a5f44,#5fd0a5); --state: light-dark(#2563eb,#5890ff); --call: light-dark(#7e22ce,#c08cff); }
+* { box-sizing: border-box; }
+body { background: var(--frame); color: var(--text); font: 0.88rem/1.4 system-ui, sans-serif; margin: 0; padding-bottom: 4rem; }
+.stage { display: grid; gap: 1px; grid-template-columns: minmax(0,1fr) 21rem; min-height: 100vh; }
+.where { background: var(--surface); padding: 0.8rem 1.2rem 2rem; min-width: 0; }
+.flow { padding-inline: 0.8rem; }
+.place { color: var(--quiet); font-size: 0.75rem; margin: 0 0 0.9rem; }
+button, select, input[type=text] { background: var(--card); border: 1px solid var(--border); border-radius: 0.4rem; color: inherit; font: inherit; min-height: 1.8rem; padding: 0 0.6rem; }
+button { cursor: pointer; }
+button:hover { background: var(--raised); }
+.quiet { background: none; border: none; color: var(--quiet); padding: 0 0.35rem; }
+button:focus-visible, summary:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input[type=range] { accent-color: var(--accent); min-width: 0; width: 8rem; }
+input[type=color] { background: none; border: 1px solid var(--border); border-radius: 0.4rem; height: 1.6rem; padding: 2px; width: 3rem; }
+.switch { appearance: none; background: var(--raised); border: 1px solid var(--border); border-radius: 2rem; cursor: pointer; height: 1.25rem; margin: 0; position: relative; width: 2.2rem; }
+.switch::after { background: var(--quiet); border-radius: 50%; content: ""; height: 0.85rem; left: 0.15rem; position: absolute; top: 0.13rem; transition: left 0.12s; width: 0.85rem; }
+.switch:checked { background: var(--accent); border-color: var(--accent); }
+.switch:checked::after { background: var(--surface); left: 1.08rem; }
+h1 { font-size: 1.25rem; font-weight: 650; margin: 0; }
+.flow h1 { font-size: 1rem; }
+h3 { color: var(--quiet); font-size: 0.75rem; font-weight: 600; margin: 1rem 0 0.2rem; }
+.top { align-items: center; display: flex; gap: 0.6rem; }
+.top .grow { flex: 1; min-width: 0; }
+.dot { background: var(--good); border-radius: 50%; flex: none; height: 0.55rem; width: 0.55rem; }
+.sub { color: var(--quiet); font-size: 0.8rem; margin: 0.1rem 0 0; }
+.num { font-variant-numeric: tabular-nums; min-width: 3.6rem; text-align: right; }
+.ago { color: var(--quiet); font-size: 0.72rem; }
+.mark { background: none; border: none; display: grid; min-height: 0; padding: 0.3rem; place-items: center; }
+.mark svg { display: block; opacity: 0.28; }
+.mark.on svg { opacity: 1; }
+.mark.linked svg { fill: var(--state); }
+.menu { position: relative; }
+.menu > div { background: var(--card); border: 1px solid var(--border); border-radius: 0.5rem; box-shadow: 0 6px 20px rgb(0 0 0/.35); display: grid; padding: 0.3rem; position: absolute; right: 0; top: 2rem; width: 12rem; z-index: 5; }
+.menu > div button { background: none; border: none; text-align: left; }
+.menu > div button:hover { background: var(--raised); }
+details { border-top: 1px solid var(--line); }
+summary { cursor: pointer; font-weight: 550; list-style: none; padding: 0.5rem 0; }
+summary::before { color: var(--quiet); content: "▸ "; }
+[open] > summary::before { content: "▾ "; }
+summary span { color: var(--quiet); font-weight: 400; }
+dl { display: grid; gap: 0.2rem 1rem; grid-template-columns: auto minmax(0,1fr); margin: 0 0 0.8rem; }
+dt { color: var(--quiet); } dd { margin: 0; overflow-wrap: anywhere; } dd b { color: var(--accent); font-weight: 400; }
+/* A */
+.rows { display: grid; }
+.row { align-items: center; border-top: 1px solid var(--line); display: grid; gap: 0.5rem; grid-template-columns: minmax(0,1fr) auto auto; min-height: 2.25rem; }
+.flow .row { grid-template-columns: 1.3rem minmax(0,1fr) auto 1.3rem; gap: 0.35rem; }
+.row .set { align-items: center; display: flex; gap: 0.5rem; justify-content: flex-end; }
+.flow .row input[type=range] { width: 5.5rem; }
+.row .ago { min-width: 5.5rem; text-align: right; }
+.withside { display: grid; gap: 2.5rem; grid-template-columns: minmax(0,38rem) minmax(12rem,17rem); }
+.tools { align-items: center; display: flex; gap: 0.4rem; margin: 0.7rem 0 0.3rem; }
+.tools input { flex: 1; min-width: 0; }
+/* B */
+.tabs { border-bottom: 1px solid var(--line); display: flex; gap: 0.2rem; margin: 0.8rem 0; }
+.tabs button { background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; color: var(--quiet); }
+.tabs [aria-selected=true] { border-color: var(--accent); color: var(--text); font-weight: 600; }
+table { border-collapse: collapse; width: 100%; }
+th { color: var(--quiet); font-size: 0.75rem; font-weight: 600; text-align: left; }
+th, td { border-bottom: 1px solid var(--line); height: 2.25rem; padding: 0 0.6rem 0 0; }
+.spark { display: block; }
+.twosides { border: 1px solid var(--line); border-radius: 0.5rem; display: grid; grid-template-columns: 1fr 1fr; padding: 0.4rem; }
+.twosides label { align-items: center; display: flex; gap: 0.4rem; min-height: 1.7rem; font-size: 0.8rem; }
+.twosides div:last-child label { flex-direction: row-reverse; text-align: right; }
+.twosides input { accent-color: var(--accent); margin: 0; }
+/* C */
+.hero { background: var(--card); border: 1px solid var(--line); border-radius: 0.8rem; display: grid; gap: 0.8rem; margin: 0.9rem 0; padding: 0.9rem 1rem; }
+.hero .line { align-items: center; display: flex; gap: 0.8rem; justify-content: space-between; }
+.hero .switch { scale: 1.35; margin-right: 0.4rem; }
+.hero input[type=range] { width: 100%; }
+.hero label { display: grid; gap: 0.2rem; }
+.tiles { display: grid; gap: 0.7rem; grid-template-columns: repeat(auto-fill,minmax(13rem,1fr)); margin-top: 0.9rem; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 0.8rem; display: grid; gap: 0.35rem; padding: 0.7rem 0.9rem; }
+.tile strong { font-size: 1.15rem; font-weight: 600; }
+.tile input[type=range] { width: 100%; }
+.bar { align-items: center; background: #fff; border-radius: 3rem; bottom: 1rem; box-shadow: 0 6px 24px rgb(0 0 0/.5); color: #111; display: flex; gap: 0.6rem; left: 50%; padding: 0.3rem 0.5rem; position: fixed; translate: -50%; white-space: nowrap; z-index: 9; }
+.bar button { background: #e8e8e8; border: none; border-radius: 2rem; color: #111; }
+@media (max-width: 900px) { .stage, .withside { grid-template-columns: minmax(0,1fr); } }
+</style>
+<body>
+<main id="page"></main>
+<script>
+const names = { A: "One list", B: "Tabs", C: "What matters first" };
+// i and o: whether it is an input and an output. n: what the node shows, l: what has a link.
+const ports = [
+  { name: "On", kind: "switch", value: true, i: 1, o: 1, ago: "50 h ago", group: "main", n: "io", l: "i" },
+  { name: "Brightness", kind: "slider", value: 50, min: 0, max: 100, unit: "%", i: 1, o: 1, ago: "50 h ago", group: "main", n: "io" },
+  { name: "Colour temperature", kind: "slider", value: 2700, min: 2202, max: 6500, unit: "K", i: 1, o: 1, ago: "50 h ago", group: "main", n: "o" },
+  { name: "Colour", kind: "color", value: "#ffaa5a", i: 1, o: 1, ago: "50 h ago", group: "main", n: "io" },
+  { name: "On level", kind: "slider", value: 255, min: 0, max: 255, i: 1, o: 1, ago: "20 min ago", group: "settings", n: "" },
+  { name: "Power-on level", kind: "slider", value: 200, min: 0, max: 255, i: 1, o: 1, ago: "45 min ago", group: "settings", n: "" },
+  { name: "Power-on behaviour", kind: "choice", value: "previous", choices: ["on", "off", "previous"], i: 1, o: 1, ago: "20 min ago", group: "settings", n: "" },
+  { name: "Off transition time", kind: "slider", value: 0.5, min: 0, max: 60, unit: "s", i: 1, o: 1, ago: "20 min ago", group: "settings", n: "" },
+  { name: "Signal strength", kind: "value", value: -61, unit: "dBm", o: 1, ago: "1 min ago", group: "measured", n: "" },
+  { name: "Identify", kind: "call", i: 1, group: "actions", n: "" },
+];
+const titles = { main: "", settings: "Settings of the lamp", measured: "Measured", actions: "Actions" };
+let variant = new URLSearchParams(location.search).get("variant") ?? "A", tab = { x: "Control", f: "Control" }, menu = false, find = "", only = false, open = new Set();
+const h = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const control = (p, k) => { const a = `data-port="${k}" aria-label="${h(p.name)}"`; return {
+  switch: () => `<input type="checkbox" class="switch" ${a} ${p.value ? "checked" : ""}>`,
+  slider: () => `<input type="range" ${a} min="${p.min}" max="${p.max}" step="${p.max < 100 ? 0.1 : 1}" value="${p.value}">`,
+  color: () => `<input type="color" ${a} value="${p.value}">`,
+  choice: () => `<select ${a}>${p.choices.map((c) => `<option ${c === p.value ? "selected" : ""}>${c}`).join("")}</select>`,
+  call: () => `<button>Run</button>`, value: () => "" }[p.kind](); };
+const text = (p) => (p.kind === "slider" || p.kind === "value" ? `<span class="num">${p.value}${p.unit ? ` <span class="ago">${p.unit}</span>` : ""}</span>` : p.kind === "switch" ? `<span class="num">${p.value}</span>` : "");
+const spark = (k, w = 110) => { let y = 12, d = "M0 12"; for (let x = 8; x <= w; x += 8) { const to = 12 + 9 * Math.sin(x * (k + 2) / 40 + k); d += `H${x}V${to.toFixed(1)}`; } return `<svg class="spark" width="${w}" height="24" fill="none" stroke="var(--state)" stroke-width="1.5" aria-hidden="true"><path d="${d}"/></svg>`; };
+const mark = (p, k, side) => { if (!p[side]) return "<span></span>"; const linked = p.l === side, on = p.n.includes(side); const what = `${p.name}, ${side === "i" ? "input" : "output"}: ${linked ? "has a link" : on ? "shown on the node, click to hide" : "hidden, click to show"}`; return `<button class="mark ${on ? "on" : ""} ${linked ? "linked" : ""}" ${linked ? "" : `data-mark="${k}${side}"`} title="${h(what)}" aria-label="${h(what)}"><svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="var(--${p.kind === "call" ? "call" : "state"})" stroke-width="2.6">${side === "o" ? '<circle cx="10" cy="10" r="7"/>' : '<path d="M2 10 8 3h9v14H8z"/>'}</svg></button>`; };
+const head = (flow, sub = "Light · Living room") => `<div class="top"><span class="dot" title="Online"></span><div class="grow"><h1>Reading lamp</h1><p class="sub">${sub}</p></div><div class="menu"><button class="quiet" data-menu="${flow ? "f" : "x"}" aria-label="More">⋯</button>${menu === (flow ? "f" : "x") ? `<div>${(flow ? ["Rename", "Show in the Explorer", "Replace …", "Hide all without a link", "Remove from the flow"] : ["Rename", "Show in Architecture", "Copy the ID"]).map((t) => `<button>${t}</button>`).join("")}</div>` : ""}</div></div>`;
+const facts = `<dl><dt>Model</dt><dd>Lumen E27 colour bulb</dd><dt>Software</dt><dd>1.0.21, through Matter</dd><dt>Room</dt><dd>Living room</dd><dt>Owner</dt><dd><b>Home Assistant</b></dd><dt>Types</dt><dd><b>Light, Switchable, Dimmable light, Colour temperature light, Colour light, Device</b></dd><dt>ID</dt><dd><code>home-assistant/device/lamp</code></dd></dl>`;
+const fold = (key, title, inside, count = "") => `<details data-fold="${key}" ${open.has(key) ? "open" : ""}><summary>${title} <span>${count}</span></summary>${inside}</details>`;
+const rest = (k) => fold(k + "tags", "User tags", "<p class=sub>None yet. <b>+ Add</b></p>") + fold(k + "rec", "Recording", "<p class=sub>Everything as the plugin suggests.</p>") + fold(k + "sub", "Links and subscribers", "<p class=sub>The flow Kitchen, 1 browser</p>", "2");
+const wanted = () => ports.map((p, k) => [p, k]).filter(([p]) => p.name.toLowerCase().includes(find.toLowerCase()) && (!only || p.l || p.n));
+const grouped = (row, from = wanted()) => Object.keys(titles).map((g) => { const of = from.filter(([p]) => p.group === g); return of.length ? `${titles[g] && `<h3>${titles[g]}</h3>`}<div class="rows">${of.map(row).join("")}</div>` : ""; }).join("");
+const rowX = ([p, k]) => `<div class="row"><span>${p.name}</span><span class="set">${control(p, k)}${text(p)}</span><span class="ago">${p.ago ? `<button class="quiet ago" title="History">${p.ago} ◷</button>` : ""}</span></div>`;
+const rowF = ([p, k]) => `<div class="row" title="${p.ago ? `Measured ${p.ago}` : ""}">${mark(p, k, "i")}<span>${p.name}</span><span class="set">${control(p, k)}${text(p)}</span>${mark(p, k, "o")}</div>`;
+const tabs = (w, all) => `<div class="tabs" role="tablist">${all.map((t) => `<button role="tab" aria-selected="${tab[w] === t}" data-tab="${w}${t}">${t}</button>`).join("")}</div>`;
+const about = facts + rest("b");
+const views = {
+  A: () => [
+    head(false) + `<div class="withside"><div>${grouped(rowX, ports.map((p, k) => [p, k]))}</div><aside><h3>About</h3>${facts}${rest("a")}</aside></div>`,
+    head(true) + `<div class="tools"><input type="text" id="find" placeholder="Find a property" aria-label="Find a property" value="${h(find)}"><button data-only aria-pressed="${only}">${only ? "Show all" : "Only on the node"}</button></div><p class="sub">The marks at the sides are the ports. Click one to show or hide it on the node.</p>${grouped(rowF)}<div style="margin-top:1rem">${fold("af", "About", facts)}${rest("af")}</div>`,
+  ],
+  B: () => [
+    head(false) + tabs("x", ["Control", "Configuration", "Links", "About"]) + (tab.x === "Control" ? `<table><thead><tr><th>Property<th>Is<th>Set to<th>Last day<th>Measured</tr></thead>${ports.map((p, k) => `<tr><td>${p.name}<td>${p.kind === "color" ? `<span style="background:${p.value};border-radius:.2rem;display:inline-block;height:1em;width:1.6em"></span>` : p.kind === "choice" ? p.value : text(p)}<td>${control(p, k)}<td>${p.o ? spark(k) : ""}<td class="ago">${p.ago ?? ""}</tr>`).join("")}</table>` : tab.x === "About" ? facts : `<p class="sub">${tab.x} of the lamp is here, with the whole page for it.</p>`),
+    head(true) + tabs("f", ["Control", "Node", "About"]) + (tab.f === "Control" ? ports.map((p, k) => `<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>${p.name}</span><span class="set">${control(p, k)}${text(p)}</span></div>`).join("") : tab.f === "Node" ? `<label class="sub">Name <input type="text" value="Reading lamp" style="width:100%"></label><h3>Ports on the node</h3><div class="twosides">${["i", "o"].map((s) => `<div>${ports.map((p, k) => (p[s] ? `<label><input type="checkbox" data-check="${k}${s}" ${p.n.includes(s) ? "checked" : ""} ${p.l === s ? "disabled" : ""}>${p.name}</label>` : "")).join("")}</div>`).join("")}</div><div class="tools"><button data-hide>Hide all without a link</button></div>` : about),
+  ],
+  C: () => { const [on, bright, temp, color] = ports; const others = (row) => ["settings", "measured", "actions"].map((g) => { const of = ports.map((p, k) => [p, k]).filter(([p]) => p.group === g); return fold("c" + g, titles[g], of.map(row).join(""), of.length); }).join("");
+    const hero = `<div class="hero"><div class="line"><strong>${on.value ? "On" : "Off"}</strong>${control(on, 0)}</div><label><span class="line">Brightness ${text(bright)}</span>${control(bright, 1)}</label><label><span class="line">Warm to cold ${text(temp)}</span>${control(temp, 2)}</label><div class="line">Colour ${control(color, 3)}</div></div>`;
+    return [
+      head(false, "Light · Living room · Lumen E27 colour bulb") + `<div class="tiles">${ports.filter((p) => p.group !== "settings").map((p) => { const k = ports.indexOf(p); return `<div class="tile"><span class="sub">${p.name}</span>${p.kind === "color" || p.kind === "call" ? "" : `<strong>${p.value} ${p.unit ?? ""}</strong>`}${control(p, k)}${p.o && p.kind !== "color" ? spark(k, 170) : ""}<span class="ago">${p.ago ?? ""}</span></div>`; }).join("")}</div><div style="margin-top:1rem;max-width:48rem">${fold("cs", titles.settings, ports.map((p, k) => [p, k]).filter(([p]) => p.group === "settings").map(rowX).join(""), 4)}${fold("cx", "About", facts)}${rest("cx")}</div>`,
+      head(true) + hero + others(rowF) + fold("cp", "Ports on the node", `<div class="rows">${ports.map((p, k) => `<div class="row">${mark(p, k, "i")}<span>${p.name}</span><span></span>${mark(p, k, "o")}</div>`).join("")}</div>`, `${ports.reduce((n, p) => n + p.n.length, 0)} shown`) + fold("cfa", "About", facts) + rest("cf"),
+    ]; },
+};
+function draw() {
+  const [x, f] = views[variant]();
+  page.innerHTML = `<div class="stage"><section class="where"><p class="place">The object in the Explorer</p>${x}</section><section class="where flow"><p class="place">The panel in the flow editor</p>${f}</section></div><div class="bar"><button data-step="-1" aria-label="Previous">←</button><span>${variant}: ${names[variant]}</span><button data-step="1" aria-label="Next">→</button></div>`;
+}
+function step(by) { const all = Object.keys(names); variant = all[(all.indexOf(variant) + by + all.length) % all.length]; menu = false; try { history.replaceState(null, "", `?variant=${variant}`); } catch {} draw(); }
+const flip = (key) => { const p = ports[parseInt(key)], s = key.at(-1); p.n = p.n.includes(s) ? p.n.replace(s, "") : p.n + s; };
+page.addEventListener("click", ({ target }) => { const b = target.closest("button"); const was = menu; menu = false;
+  if (!b) { if (was) draw(); return; } const d = b.dataset;
+  if (d.step) return step(+d.step);
+  if (d.menu) menu = was === d.menu ? false : d.menu; else if (d.mark) flip(d.mark); else if (d.tab) tab[d.tab[0]] = d.tab.slice(1); else if ("only" in d) only = !only; else if ("hide" in d || b.textContent === "Hide all without a link") ports.forEach((p) => (p.n = p.l ?? "")); else if (!was) return;
+  draw(); });
+page.addEventListener("change", ({ target: t }) => { if (t.dataset.check) flip(t.dataset.check); else if (t.dataset.port) { const p = ports[t.dataset.port]; p.value = t.type === "checkbox" ? t.checked : t.type === "range" ? +t.value : t.value; p.ago = "just now"; } else return; draw(); });
+page.addEventListener("input", ({ target: t }) => { if (t.id !== "find") return; find = t.value; draw(); const box = document.getElementById("find"); box.focus(); box.setSelectionRange(find.length, find.length); });
+page.addEventListener("toggle", ({ target: t }) => t.dataset?.fold && (t.open ? open.add(t.dataset.fold) : open.delete(t.dataset.fold)), true);
+addEventListener("keydown", (e) => { if (!/INPUT|SELECT/.test(document.activeElement.tagName) && /^Arrow(Left|Right)$/.test(e.key)) step(e.key === "ArrowLeft" ? -1 : 1); });
+if (!names[variant]) variant = "A";
+draw();
+</script>

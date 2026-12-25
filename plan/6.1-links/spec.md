@@ -36,7 +36,7 @@ Streams and call-outs, and links that are drawn in the architecture view.
 
 | Ticket | Status |
 | --- | --- |
-| [01 Objects that a plugin saves](tickets/01-objects-that-a-plugin-saves.md) | Not started |
-| [02 A link carries data](tickets/02-a-link-carries-data.md) | Not started |
-| [03 Calls for administrators](tickets/03-calls-for-administrators.md) | Not started |
-| [04 Rings](tickets/04-rings.md) | Not started |
+| [01 Objects that a plugin saves](tickets/01-objects-that-a-plugin-saves.md) | Done |
+| [02 A link carries data](tickets/02-a-link-carries-data.md) | Done |
+| [03 Calls for administrators](tickets/03-calls-for-administrators.md) | Done |
+| [04 Rings](tickets/04-rings.md) | Done |

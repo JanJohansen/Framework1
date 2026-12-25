@@ -28,6 +28,9 @@ export interface LiveObject {
   persist?: boolean;
   /** Ports that this object has in addition to those of its types. */
   definition?: Definition;
+  /** Only on a link, with the type `link@1`: the addresses of the output that it begins at, and of the input or call that it ends at. */
+  from?: string;
+  to?: string;
   /** Those that can be set right now. The types can describe more. */
   inputs?: Record<string, InputState>;
   /** Those that can be made right now. Nothing is said about each but its name. */

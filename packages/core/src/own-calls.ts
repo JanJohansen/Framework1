@@ -30,9 +30,9 @@ export function callsOn(calls: OwnCalls): Record<string, {}> {
   return Object.fromEntries(Object.keys(calls).map((name) => [name, {}]));
 }
 
-/** What the definition of its type says about them. */
+/** What the definition of its type says about them: also that they are for administrators, as all calls of F1 are. */
 export function definitionOf(calls: OwnCalls): Record<string, CallDefinition> {
-  return Object.fromEntries(Object.entries(calls).map(([name, { definition }]) => [name, definition]));
+  return Object.fromEntries(Object.entries(calls).map(([name, { definition }]) => [name, { ...definition, forAdministrators: true }]));
 }
 
 /**

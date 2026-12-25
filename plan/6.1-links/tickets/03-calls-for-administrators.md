@@ -4,5 +4,5 @@
 
 **Blocked by:** 02
 
-- [ ] `forAdministrators: true` in the description of a call makes the hub refuse others with `not-allowed`
-- [ ] A link cannot be used to get around it
+- [x] `forAdministrators: true` in the description of a call makes the hub refuse others with `not-allowed`
+- [x] A link cannot be used to get around it

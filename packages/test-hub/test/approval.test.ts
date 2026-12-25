@@ -187,14 +187,6 @@ test("neither secrets nor administrator codes can be read by clients", async () 
   }
 });
 
-test("a plugin cannot make an object persistent yet, and is told so", async () => {
-  const plugin = await openRawClient(hub.url);
-  plugin.send([hello("flow", { adminCode: await hub.createAdministratorCode() })]);
-  expect([await plugin.next(), await plugin.next()]).toMatchObject([{ op: "waiting" }, { op: "welcome" }]);
-  plugin.send({ op: "set", request: 1, address: "flow/script-1", data: { type: ["script@1"], persist: true } });
-  expect(await plugin.next()).toMatchObject({ error: { code: "invalid", message: expect.stringContaining("not built yet") } });
-});
-
 test("an approval and the types survive a restart, and only hashes of secrets are saved", async () => {
   const folder = await mkdtemp(`${tmpdir()}/f1-saved-`);
   const start = () => startTestHub({ approveAll: false, file: `${folder}/framework1.sqlite` });

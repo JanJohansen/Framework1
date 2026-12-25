@@ -1,3 +1,5 @@
+import { linkType } from "@f1/sdk";
+import { objectIdIn, partIn } from "./address-texts.ts";
 import { titleOfTag, titleOfType, titleOfUserTag, type ObjectRow } from "./objects.ts";
 
 /**
@@ -41,7 +43,9 @@ export interface Fact {
 export function factsOf(object: ObjectRow, rows: ReadonlyMap<string, Pick<ObjectRow, "name">>): Fact[] {
   const exists = (id: string) => id !== object.id && rows.has(id);
   const factOf = (title: string, values: string[]): Fact => ({ title, values: unique(values).map((text) => (exists(text) ? { text: rows.get(text)!.name, id: text } : { text })) });
-  const facts = Object.entries(object.tags).map(([name, values]) => factOf(titleOfTag(name), values));
+  // A link says more about its two ends than the tag does, see `endsOf`.
+  const shownTags = Object.entries(object.tags).filter(([name]) => name !== "links" || !object.types.includes(linkType));
+  const facts = shownTags.map(([name, values]) => factOf(titleOfTag(name), values));
   for (const [name, values] of Object.entries(object.userTags)) if (values.some(exists)) facts.push(factOf(titleOfUserTag(name), values));
   facts.push({ title: "Type", values: object.types.map((name) => ({ text: titleOfType(name), hint: name, ...(exists(typePrefix + name) && { id: typePrefix + name }) })) });
   const owner = [...ownerPrefixes.map((prefix) => prefix + object.ownerId), object.ownerId].find(exists);
@@ -49,9 +53,20 @@ export function factsOf(object: ObjectRow, rows: ReadonlyMap<string, Pick<Object
   return facts.filter(({ values }) => values.length > 0);
 }
 
+/** Where a link begins and ends, such as "Doorbell, output pressed". Nothing for an object that is not a link. */
+export function endsOf({ from, to }: { from?: string; to?: string }, rows: ReadonlyMap<string, Pick<ObjectRow, "name">>): Fact[] {
+  const factOf = (title: string, address: string | undefined): Fact[] => {
+    if (address === undefined) return [];
+    const id = objectIdIn(address);
+    const row = rows.get(id);
+    return [{ title, values: [{ text: `${row?.name ?? id}, ${partIn(address)}`, hint: address, ...(row && { id }) }] }];
+  };
+  return [...factOf("From", from), ...factOf("To", to)];
+}
+
 /**
  * The objects that lead to the object: for a type, the objects of that type, and for any object, those that it owns and those that
- * have its ID in a tag, also one that a user has given. Given in the order of the rows, which is by name.
+ * have its ID in a tag, also one that a user has given. Links that begin or end at it are a group of their own. Given in the order of the rows, which is by name.
  */
 export function linksTo(object: ObjectRow, rows: readonly ObjectRow[]): LinkGroup[] {
   const others = (match: (row: ObjectRow) => boolean) => rows.filter((row) => row.id !== object.id && match(row)).map(({ id }) => id);
@@ -62,8 +77,11 @@ export function linksTo(object: ObjectRow, rows: readonly ObjectRow[]): LinkGrou
   const ownerName = ownerNameOf(object.id);
   const owned = others((row) => row.ownerId === ownerName);
   if (owned.length > 0) groups.push({ title: "Objects it owns", ids: owned });
-  const tagged = others((row) => [...Object.values(row.tags), ...Object.values(row.userTags)].some((values) => values.includes(object.id)));
+  const isLinked = (row: ObjectRow) => row.types.includes(linkType) && (row.tags.links?.includes(object.id) ?? false);
+  const tagged = others((row) => !isLinked(row) && [...Object.values(row.tags), ...Object.values(row.userTags)].some((values) => values.includes(object.id)));
   if (tagged.length > 0) groups.push({ title: "Objects with it in a tag", ids: tagged });
+  const linked = others(isLinked);
+  if (linked.length > 0) groups.push({ title: "Links", ids: linked });
   return groups;
 }
 

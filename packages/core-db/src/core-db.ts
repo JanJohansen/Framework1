@@ -20,11 +20,13 @@ import {
   type PlainRecord,
 } from "@f1/protocol";
 import { changedParts } from "./changes.ts";
-import { describedPorts, portParts, readDefinition, singular } from "./definitions.ts";
+import { describedPorts, portParts, readDefinition, singular, withStandardTypes, type PortPart } from "./definitions.ts";
 import { splitOnDemand } from "./on-demand.ts";
-import { isTags, readOwnerParts, readRequest, refuseUnbuiltParts } from "./owner-parts.ts";
+import { isLink, readLink, requireLinkChange } from "./links.ts";
+import { isTags, readOwnerParts, readRequest } from "./owner-parts.ts";
 import { concernsQueries, createQueries } from "./queries.ts";
 import { withInputTimestamps, withKnownInputs, withKnownTimestamps, withTimestamps } from "./timestamps.ts";
+import { createLateSaving } from "./late-saving.ts";
 import { openSavedData, type KeptParts } from "./saved-data.ts";
 import { createHistoryKeeper } from "./history/history-keeper.ts";
 import type { HistorySize } from "./history/storage.ts";
@@ -70,6 +72,8 @@ export interface CoreDb {
   get(address: string): Promise<unknown>;
   /** The outputs that the types of the object and its own definition describe. Empty if nothing is known. */
   describedOutputs(id: string): Promise<Record<string, OutputDefinition>>;
+  /** The same for all its ports, also the output `error`, which every object has. Each value type of a plugin is replaced by what it is based on. */
+  describedPorts(id: string): Promise<Required<Pick<Definition, PortPart>>>;
   /**
    * Creates the object, or replaces the owner's parts of it. Returns what changed. Any client can also
    * define a type in this way, and F1 then owns the object.
@@ -136,7 +140,9 @@ export interface CoreDb {
 
 export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb {
   const saved = openSavedData(file);
-  const objects = new Map(saved.objects().map((object) => [object.id, object]));
+  // Those of a client are offline until it has announced them again.
+  const objects = new Map(saved.objects().map((object) => [object.id, { ...object, online: object.owner === frameworkName }]));
+  const lateSaving = createLateSaving((ids) => saved.saveObjects(ids.flatMap((id) => objects.get(id) ?? []).filter((object) => object.persist)));
   // What users have set, with the fields that are secret, so that a secret stays hidden even before its owner has described it again.
   const configs = saved.configs.all();
   // What else administrators have decided. Like the configuration, it is attached to an object when it first appears.
@@ -174,7 +180,7 @@ export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb 
     const data = changedParts(current, patch) as ObjectChange["data"];
     const readsConfig = isRecord(data) && ["config", "type", "definition"].some((part) => Object.hasOwn(data, part));
     const configBefore = readsConfig ? withDefaults(id) : undefined;
-    if (data !== undefined) replace(id, current, data === null ? undefined : (applyPatch(current, data) as LiveObject));
+    if (data !== undefined) replace(id, current, data === null ? undefined : (applyPatch(current, data) as LiveObject), data);
     const othersToAsk = data === undefined ? [] : recorder.changed(id, current, data);
 
     const change: ObjectChange = { id };
@@ -232,9 +238,14 @@ export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb 
     return store(id, { [part]: kept === undefined ? null : replacingPatch(objects.get(id)?.[part], kept) });
   }
 
-  /** Saves first, so that nobody sees a change that could not be saved. */
-  function replace(id: string, current: LiveObject | undefined, next: LiveObject | undefined) {
-    if (next?.persist) saved.saveObject(next);
+  /**
+   * Saves first, so that nobody sees a change that could not be saved. Only the values of what a client owns can wait, since they can change many times a
+   * second. `data` is what has changed.
+   */
+  function replace(id: string, current: LiveObject | undefined, next: LiveObject | undefined, data: PlainRecord | null) {
+    const canWait = current?.persist && next?.persist && next.owner !== frameworkName && Object.keys(data ?? {}).every((part) => valueParts.includes(part));
+    if (canWait) lateSaving.changed(id);
+    else if (next?.persist) saved.saveObject(next);
     else if (current?.persist) saved.removeObject(id);
     if (next) objects.set(id, next);
     else objects.delete(id);
@@ -301,6 +312,7 @@ export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb 
     },
 
     async close() {
+      lateSaving.finish();
       await keeper.close();
       saved.close();
     },
@@ -310,8 +322,14 @@ export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb 
       return object ? describedPorts("outputs", object, findType) : {};
     },
 
+    async describedPorts(id) {
+      const object = objects.get(id);
+      const findValueType = (name: string) => objects.get(`value-type/${name}`)?.definition?.valueType;
+      const portsOf = <Part extends PortPart>(part: Part) => (object ? withStandardTypes(describedPorts(part, object, findType), findValueType) : {}) as NonNullable<Definition[Part]>;
+      return { inputs: portsOf("inputs"), outputs: { ...portsOf("outputs"), ...(object && { error: errorOutput }) }, calls: portsOf("calls") };
+    },
+
     async set({ id, data, from }) {
-      refuseUnbuiltParts(data, from);
       if (isTypeId(id)) {
         const parts = readTypeObject(id, data, from, objects.get(id));
         sentTypes.add(id);
@@ -319,9 +337,10 @@ export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb 
         return withSecretsHidden(id, store(id, replacingPatch(objects.get(id), { ...type, ...heldParts(objects.get(id)) }) as PlainRecord));
       }
       requireOwner(id, from);
-      const parts = readOwnerParts(id, data);
-      if (!parts.type) throw new F1Error("invalid", `"${id}" must have at least one type`);
       const current = objects.get(id);
+      const known = readOwnerParts(id, data);
+      if (!known.type) throw new F1Error("invalid", `"${id}" must have at least one type`);
+      const parts = isLink(known as Pick<LiveObject, "type">) ? readLink(id, data as PlainRecord, known, current) : known;
       const announced = applyPatch(emptyObject(id, from), withCheckedDefinition(id, parts)) as PlainRecord;
       if (isRecord(announced.outputs)) announced.outputs = withKnownTimestamps(current?.outputs ?? {}, announced.outputs);
       if (isRecord(announced.inputs)) announced.inputs = withKnownInputs(current?.inputs ?? {}, announced.inputs, Date.now());
@@ -330,9 +349,11 @@ export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb 
 
     async patch({ id, data, from }) {
       if (!objects.has(id)) throw new F1Error("not-found", `"${id}" does not exist`);
-      refuseUnbuiltParts(data, from);
+      // What a link carries, and why it cannot, is known only by F1.
+      const showsLink = from === frameworkName && isLink(objects.get(id)) && isRecord(data) && Object.keys(data).every((part) => part === "outputs");
       if (id === `plugin/${from}`) requireOnlyOutputs(id, data);
-      else requireOwner(id, from);
+      else if (!showsLink) requireOwner(id, from);
+      if (from !== frameworkName && isLink(objects.get(id)) && isRecord(data)) requireLinkChange(id, data);
       if (data === null) return store(id, null);
       const parts = withCheckedDefinition(id, readOwnerParts(id, data), objects.get(id));
       if (isRecord(parts.inputs)) parts.inputs = withInputTimestamps(parts.inputs, Date.now());
@@ -420,6 +441,11 @@ export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb 
     },
   };
 }
+
+const errorOutput = { portType: "state", valueType: { type: "list@1", items: "string@1" } } as const satisfies OutputDefinition;
+
+/** What changes while an object is used, unlike what it is. */
+const valueParts = ["inputs", "outputs", "online"];
 
 /** What an object has before its owner has said anything about it. */
 function emptyObject(id: string, owner: string): PlainRecord {

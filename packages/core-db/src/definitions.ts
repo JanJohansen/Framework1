@@ -68,10 +68,11 @@ function readPort(part: keyof typeof portTypes, name: string, port: unknown, ref
 function readCall(name: string, call: unknown, refuse: Refuse): CallDefinition {
   const what = `the call "${name}"`;
   if (!isRecord(call)) throw refuse(`${what} must be an object`);
-  const { name: shownName, description, arguments: described, result } = call;
+  const { name: shownName, description, arguments: described, result, forAdministrators } = call;
   requireName(what, shownName, refuse);
   requireDescription(what, description, refuse);
   if (described !== undefined && !isRecord(described)) throw refuse(`the arguments of ${what} must be an object with a definition for each`);
+  if (forAdministrators !== undefined && typeof forAdministrators !== "boolean") throw refuse(`"forAdministrators" of ${what} must be true or false`);
   const problem = result === undefined ? undefined : problemWith(result);
   if (problem) throw refuse(`the result of ${what}: ${problem}`);
   const known = described && Object.fromEntries(Object.entries(described).map(([argument, given]) => [argument, readArgument(what, argument, given, refuse)]));
@@ -80,6 +81,7 @@ function readCall(name: string, call: unknown, refuse: Refuse): CallDefinition {
     ...(description !== undefined && { description: description as string }),
     ...(known && { arguments: known }),
     ...(result !== undefined && { result: result as ValueType }),
+    ...(forAdministrators && { forAdministrators }),
   };
 }
 
@@ -162,6 +164,26 @@ export function describedPorts<Part extends PortPart>(
     }
   }
   return ports as NonNullable<Definition[Part]>;
+}
+
+/** The ports with every value type of a plugin replaced by what it is based on, at any depth. One that is not known is kept as it is. */
+export function withStandardTypes(ports: unknown, findValueType: (name: string) => ValueType | undefined): unknown {
+  const standard = (valueType: unknown): unknown => {
+    if (typeof valueType === "string") {
+      const base = findValueType(valueType);
+      return base === undefined ? valueType : standard(base);
+    }
+    if (!isRecord(valueType)) return valueType;
+    const { items, fields } = valueType;
+    return { ...valueType, ...(items !== undefined && { items: standard(items) }), ...(isRecord(fields) && { fields: Object.fromEntries(Object.entries(fields).map(([name, field]) => [name, standard(field)])) }) };
+  };
+  if (!isRecord(ports)) return ports;
+  const replaced = Object.entries(ports).map(([name, port]) => {
+    if (!isRecord(port)) return [name, port];
+    const { valueType, arguments: described } = port;
+    return [name, { ...port, ...(valueType !== undefined && { valueType: standard(valueType) }), ...(described !== undefined && { arguments: withStandardTypes(described, findValueType) }) }];
+  });
+  return Object.fromEntries(replaced);
 }
 
 /** Whether programs can use them in the same way. The names and descriptions, and what is suggested for recording, can differ. */

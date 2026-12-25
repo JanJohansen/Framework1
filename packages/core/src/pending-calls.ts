@@ -1,9 +1,15 @@
+import type { ErrorData } from "@f1/protocol";
+
+/** What came of a call: its result, or why it failed. */
+export type Answer = { data: unknown } | { error: ErrorData };
+
 /** A call that the hub has passed on, and that the owner has not answered yet. */
 export interface PendingCall<Connection> {
   owner: Connection;
-  caller: Connection;
-  /** The number that the caller chose, for the reply. */
-  request: number;
+  /** `undefined` for a link, which makes calls without a connection of its own. */
+  caller: Connection | undefined;
+  /** Gives the caller the reply of the owner. */
+  answer(reply: Answer): void;
   address: string;
 }
 

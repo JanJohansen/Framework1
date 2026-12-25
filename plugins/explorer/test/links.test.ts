@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { factsOf, linksTo } from "../src/ui/links.ts";
+import { endsOf, factsOf, linksTo } from "../src/ui/links.ts";
 import type { ObjectRow } from "../src/ui/objects.ts";
 
 /** A row of the table, with only what the links need changed from the defaults. */
@@ -65,4 +65,16 @@ test("a tag of the user that names an object is a link too, from both sides", ()
   // The other tags of the user are in a part of their own, where they can be changed.
   expect(factsOf(lamp, byId).some(({ title }) => title === "User mood")).toBe(false);
   expect(linksTo(rows.find(({ id }) => id === "hub/meter")!, [...rows, lamp])).toEqual([{ title: "Objects with it in a tag", ids: ["hub/desk", "hub/lamp-2"] }]);
+});
+
+test("a link between two objects shows its two ends, and is found from both", () => {
+  const link = row("flow/night/l1", { name: "link", types: ["link@1"], tags: { links: ["hub/desk", "hub/gone"], flow: ["night"] } });
+  expect(factsOf(link, byId).map(({ title }) => title)).toEqual(["Flow", "Type", "Owner"]);
+  expect(endsOf({ from: "hub/desk:outputs.on", to: "hub/gone:calls.blink" }, byId)).toEqual([
+    { title: "From", values: [{ text: "Desk lamp, output on", id: "hub/desk", hint: "hub/desk:outputs.on" }] },
+    { title: "To", values: [{ text: "hub/gone, call blink", hint: "hub/gone:calls.blink" }] },
+  ]);
+  expect(endsOf({}, byId)).toEqual([]);
+  const desk = rows.find(({ id }) => id === "hub/desk")!;
+  expect(linksTo(desk, [...rows, link])).toEqual([{ title: "Objects with it in a tag", ids: ["hub/lamp-1"] }, { title: "Links", ids: ["flow/night/l1"] }]);
 });

@@ -9,7 +9,7 @@ import { computed, inject, markRaw, onScopeDispose, provide, proxyRefs, reactive
 import type { Described, LiveObject, OutputState, Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import { configRowsOf } from "./configuration.ts";
-import { factsOf, linksTo, type LinkGroup } from "./links.ts";
+import { endsOf, factsOf, linksTo, type LinkGroup } from "./links.ts";
 import { errorsAbout, errorsOf, isDebugName, labelOf, latestEventCount, messageOf, outputsByPortType, portsOf, presentFirst, type FollowedPort } from "./object-details.ts";
 import type { ObjectRow } from "./objects.ts";
 import { callControlsOf, inputControlsOf, type CallPanel } from "./port-controls.ts";
@@ -184,7 +184,7 @@ function makeShownObject(id: string, rows: () => readonly ObjectRow[], ways: Way
     /** Whether something can be chosen: for its outputs, or for those of every object with this type. */
     canBeRecorded: computed(() => id.startsWith("type/") || outputs.value.values.length + outputs.value.events.length > 0),
     labelOfOutput: (name: string) => ports.value.outputs.find((port) => port.name === name)?.label ?? labelOf(name),
-    facts: computed(() => (self.value === undefined ? [] : factsOf(self.value, rowsById.value))),
+    facts: computed(() => (self.value === undefined ? [] : [...endsOf(object.value ?? {}, rowsById.value), ...factsOf(self.value, rowsById.value)])),
     linkGroups: computed<LinkGroup[]>(() => (self.value === undefined ? [] : linksTo(self.value, rows()))),
     nameOf: (linked: string) => rowsById.value.get(linked)?.name ?? linked,
     /** Sends one input, which the owner receives and may refuse. */

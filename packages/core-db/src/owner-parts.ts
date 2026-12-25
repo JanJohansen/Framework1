@@ -1,4 +1,4 @@
-import { F1Error, frameworkName, isRecord, type PlainRecord } from "@f1/protocol";
+import { F1Error, isRecord, type PlainRecord } from "@f1/protocol";
 
 const outputFields = ["value", "ts", "onDemand"];
 const decidedByFramework = ["owner", "online"];
@@ -15,11 +15,6 @@ const ownerParts: Record<string, { isValid(value: unknown): boolean; form: strin
   calls: { isValid: isCalls, form: "an empty object for each call" },
   outputs: { isValid: isOutputs, form: "an object for each output, with a number as ts" },
 };
-
-/** Only F1 itself has persistent objects until a plugin is given what was saved for it. */
-export function refuseUnbuiltParts(data: unknown, from: string): void {
-  if (from !== frameworkName && isRecord(data) && Object.hasOwn(data, "persist")) throw new F1Error("invalid", '"persist" is not built yet');
-}
 
 /** Checks what an owner has sent, and leaves out the parts that nobody knows. */
 export function readOwnerParts(id: string, data: unknown): PlainRecord {

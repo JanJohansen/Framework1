@@ -24,6 +24,17 @@ export interface Announcement<Types extends readonly TypeReference[] = readonly 
   name?: string;
   description?: string;
   tags?: Record<string, string[]>;
+  /**
+   * Whether F1 saves the object with its values. It is then there after a restart of F1, offline until you announce it again, which replaces all of it. Read
+   * what was saved with `get` before that, if the values matter, and remove what you no longer want, since a persistent object never disappears by itself.
+   */
+  persist?: boolean;
+  /**
+   * Only for a link, which has the type `link@1`: the address of the output that it begins at, such as `hue/switch-1:outputs.on`, and of the input or the
+   * call that it ends at, such as `hue/lamp-3:inputs.on`. F1 carries the data, and says in the output `error` why it cannot.
+   */
+  from?: string;
+  to?: string;
   /** Ports that this object has in addition to those of its types. */
   definition?: Own;
   outputs?: NoInfer<AnnouncedOutputs<Types, Own>>;

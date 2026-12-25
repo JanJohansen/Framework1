@@ -4,7 +4,7 @@
 
 **Blocked by:** None
 
-- [ ] `persist: true` in `announce` saves the object, and one that is removed is gone for good
-- [ ] After a restart of F1 it is there, offline, with its values, and is not removed after five minutes
-- [ ] A plugin can read what was saved for it before it announces it again
-- [ ] New objects and definitions are saved at once. Values are saved within seconds, and when F1 stops, so that a value that changes often does not wear out the disk
+- [x] `persist: true` in `announce` saves the object, and one that is removed is gone for good
+- [x] After a restart of F1 it is there, offline, with its values, and is not removed after five minutes
+- [x] A plugin can read what was saved for it before it announces it again
+- [x] New objects and definitions are saved at once. Values are saved within seconds, and when F1 stops, so that a value that changes often does not wear out the disk

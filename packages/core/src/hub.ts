@@ -25,6 +25,7 @@ import {
 } from "@f1/protocol";
 import { createClients } from "./clients.ts";
 import { createHistoryObject } from "./history-object.ts";
+import { createLinks, linkTypeObject } from "./links.ts";
 import { createOfflineObjects } from "./offline-objects.ts";
 import { isFromOwnPage } from "./origin.ts";
 import { createOutbox, type Outbox } from "./outbox.ts";
@@ -33,7 +34,7 @@ import { answerOwnCall, type OwnCalls } from "./own-calls.ts";
 import { createOwnOnDemand } from "./own-on-demand.ts";
 import { createRequestLog } from "./request-log.ts";
 import { createTrafficCounter } from "./traffic.ts";
-import { createPendingCalls } from "./pending-calls.ts";
+import { createPendingCalls, type PendingCall } from "./pending-calls.ts";
 import { readMessage } from "./read-message.ts";
 import { createSubscriptions } from "./subscriptions.ts";
 
@@ -208,11 +209,35 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
 
   // Messages from all clients are handled one at a time. A subscriber then never misses a change
   // that comes between reading the object and registering the subscription.
-  let work = clients.prepare().then(historyObject.prepare);
+  let work = clients.prepare().then(historyObject.prepare).then(prepareLinks);
   let hasStopped = false;
   function inOrder(step: () => void | Promise<void>) {
     // A failure here must not stop the messages after it.
-    work = work.then(() => (hasStopped ? undefined : step())).catch(console.error);
+    work = work
+      .then(() => (hasStopped ? undefined : step()))
+      .catch(console.error)
+      .then(() => (hasStopped ? undefined : links.carry()))
+      .catch(console.error);
+  }
+
+  const links = createLinks({
+    read,
+    described: (id) => coreDb.describedPorts(id),
+    isReachable: (id) => ownerRequests.ownerOf(id) !== undefined,
+    setInput: (from, id, input, value) => passOn(from, id, { inputs: { [input]: { value } } }),
+    call(from, id, name, given, failed) {
+      const owner = ownerRequests.ownerOf(id);
+      if (!owner) throw new F1Error("offline", `"${ownerOf(id)}" is not connected`);
+      passOnCall(owner, { from, address: `${id}:calls.${name}`, data: given, caller: undefined, answer: (reply) => "error" in reply && failed(reply.error.message) });
+    },
+    show: async (id, outputs) => applied(id, await coreDb.patch({ id, data: { outputs }, from: frameworkName })),
+    reviewNeeds: reviewOwnerRequests,
+    inOrder,
+  });
+
+  async function prepareLinks() {
+    await applied("type/link@1", await coreDb.set({ id: "type/link@1", data: linkTypeObject, from: frameworkName }));
+    await links.prepare();
   }
 
   const server = Bun.serve<Connection>({
@@ -378,6 +403,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
         const changes = await coreDb[message.op]({ id: message.address, data: withPluginProblems(client, message.address, message.data), from: client });
         if (message.op === "set" && ownerOf(message.address) === client) await becomeOwner(socket, client, message.address);
         await applied(message.address, changes);
+        if (message.op === "set") await links.announced(message.address);
         const isDescribedAgain = message.op === "set" || (isRecord(message.data) && (Object.hasOwn(message.data, "type") || Object.hasOwn(message.data, "definition")));
         if (isDescribedAgain && ownerOf(message.address) === client) await tellConfig(message.address, client, hadConfig);
         return null;
@@ -440,15 +466,21 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     const owner = ownerRequests.ownerOf(id);
     if (!owner) throw new F1Error("offline", `"${ownerOf(id)}" is not connected`);
     if (!Object.hasOwn(object.calls ?? {}, name)) throw new F1Error("not-found", `"${id}" has no call "${name}" right now`);
-    const ownRequest = nextRequest();
-    pendingCalls.add(ownRequest, { owner, caller, request, address });
+    if ((await coreDb.describedPorts(id)).calls[name]?.forAdministrators && !(await clients.isAdministrator(client))) throw new F1Error("not-allowed", "Only an administrator can do this");
     requestLog.note(client, address);
-    send(owner, { op: "call", request: ownRequest, address, data, from: client });
+    passOnCall(owner, { from: client, address, data, caller, answer: (reply) => send(caller, { op: "reply", request, ...reply }) });
+  }
+
+  /** Asks the owner to carry out a call. `answer` gets what came of it, whenever that is. */
+  function passOnCall(owner: Socket, { from, address, data, caller, answer }: { from: string; data: PlainRecord } & Omit<PendingCall<Socket>, "owner">) {
+    const request = nextRequest();
+    pendingCalls.add(request, { owner, caller, address, answer });
+    send(owner, { op: "call", request, address, data, from });
   }
 
   async function receiveReply(socket: Socket, reply: Reply) {
     const finished = pendingCalls.finish(socket, reply.request);
-    if (finished) return send(finished.caller, { ...reply, request: finished.request });
+    if (finished) return finished.answer("error" in reply ? { error: reply.error } : { data: reply.data });
     const requested = ownerRequests.requestedOutput(socket, reply.request);
     // The request may have been cancelled while the answer was on its way.
     if (!requested) return;
@@ -540,6 +572,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
         subscriptions.distributeOnDemand(change.id, output, value, sendPatch(change.id));
       }
     }
+    for (const change of changes) await links.changed(change);
   }
 
   /** Tells the Core DB the whole value of an on-demand state, since only the hub has it, and it may be recorded. */
@@ -591,8 +624,8 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
   async function reviewOwnerRequests(id: string) {
     const followed = subscriptions.outputsOf(id);
     ownOnDemand.review(id, followed);
-    // What is recorded is wanted all the time.
-    const wanted = new Set([...followed, ...(await coreDb.recordedOnRequest(id))]);
+    // What is recorded is wanted all the time, and so is what a link carries.
+    const wanted = new Set([...followed, ...(await coreDb.recordedOnRequest(id)), ...links.neededOutputs(id)]);
     const object = wanted.size > 0 ? await coreDb.get(id) : undefined;
     const described = object === undefined ? {} : await coreDb.describedOutputs(id);
     await ownerRequests.review(id, wanted, object as LiveObject | undefined, described);
@@ -617,9 +650,9 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     // The requests of a client are forgotten when its last connection ends, so that a reconnecting client starts again.
     if (name !== undefined && ![...sockets].some((other) => other !== socket && other.data.name === name)) requestLog.forget(name);
     if (name !== undefined && owningConnections.get(name) === socket) owningConnections.delete(name);
-    for (const { caller, request, address } of pendingCalls.connectionGone(socket)) {
+    for (const { address, answer } of pendingCalls.connectionGone(socket)) {
       const message = `The connection to "${name}" was lost during the call to "${address}", so nobody knows whether it had an effect`;
-      send(caller, { op: "reply", request, error: { code: "result-unknown", message } });
+      answer({ error: { code: "result-unknown", message } });
     }
     offlineObjects.lost(await ownerRequests.ownerGone(socket));
     for (const id of subscriptions.removeAll(socket)) await reviewNeeds(id);
@@ -634,6 +667,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     const event = { op: "emit", address, data, ts: Math.min(ts ?? now, now), from: client } satisfies HubMessage;
     await coreDb.happened({ id, output: outputIn(path)!, ts: event.ts, data });
     for (const subscriber of subscriptions.subscribersOf(address)) send(subscriber, event);
+    await links.happened(id, outputIn(path)!, event.ts, data);
   }
 
   /** For F1 itself. It is finished when everybody who should know has been told. */

@@ -165,6 +165,8 @@ export interface CallDefinition {
   readonly arguments?: { readonly [name: string]: ArgumentDefinition } & { readonly [name: `f1${string}`]: never };
   /** The value type of what the caller gets. Left out when there is nothing to get. */
   readonly result?: ValueTypeReference;
+  /** Whether F1 refuses it for everybody but administrators, before you hear of it. */
+  readonly forAdministrators?: boolean;
 }
 
 export type CallDefinitions = { readonly [name: string]: CallDefinition };

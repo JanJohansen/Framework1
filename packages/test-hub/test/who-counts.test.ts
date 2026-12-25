@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { createTrafficCounter, type Traffic } from "@f1/core";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import type { Client, OwnedObject, Subscription } from "@f1/sdk";
-import { expectError, settle } from "./helpers.ts";
+import { expectError, settle, until } from "./helpers.ts";
 
 let hub: TestHub;
 let reader: Client;
@@ -141,8 +141,10 @@ test("the first rate after a client has been away is about the time since it cam
   await settle(owner);
   const before = values.length;
   for (let count = 0; count < 200; count++) await browser.get("hue/lamp-1");
-  await Bun.sleep(1100);
-  const after = values.slice(before).filter((value) => value !== null);
+  // The rate can come a second later than expected, since a timer is not exact.
+  const measured = () => values.slice(before).filter((value) => value !== null && value.from.messages > 0) as Traffic[];
+  await until(() => measured().length > 0);
+  const after = measured();
   // Spread over the four seconds since the last rate, it would be 50 a second at the most.
   expect(Math.max(...after.map(({ from }) => from.messages))).toBeGreaterThan(90);
 });

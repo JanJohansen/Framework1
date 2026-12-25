@@ -44,6 +44,8 @@ export interface CallDefinition {
   readonly arguments?: { readonly [name: string]: ArgumentDefinition };
   /** The value type of what the caller gets. Left out when there is nothing to get. */
   readonly result?: ValueType;
+  /** Whether F1 refuses it for everybody but administrators, before the owner hears of it. */
+  readonly forAdministrators?: boolean;
 }
 
 /** Whether F1 has reserved the name, such as `f1Timeout`, so that it never clashes with an argument of a type. */

@@ -144,7 +144,6 @@ test("an operation that is not built yet gives invalid, with a text that says so
   const unbuilt = [
     { op: "emit", address: "hue/lamp-3:outputs.pressed", age: 5000 },
     { op: "open", address: "hue/lamp-3:outputs.video", formats: [] },
-    { op: "set", address: "hue/lamp-3", data: { type: ["lamp@1"], persist: true } },
     { op: "subscribe", address: "IDX/?" },
     { op: "get", address: "IDX/type=?" },
     { op: "patch", address: "hue/lamp-3", data: { outputs: { on: { value: true, age: 5000 } } } },

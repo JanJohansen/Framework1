@@ -23,6 +23,8 @@ export interface SavedData {
   /** All saved objects, to be read once at the start. */
   objects(): LiveObject[];
   saveObject(object: LiveObject): void;
+  /** All of them or none. Costs the disk about as much as one. */
+  saveObjects(objects: readonly LiveObject[]): void;
   removeObject(id: string): void;
   readonly configs: KeptParts<StoredConfiguration>;
   readonly userTags: KeptParts<Record<string, string[]>>;
@@ -75,6 +77,9 @@ export function openSavedData(file = ":memory:"): SavedData {
     saveObject(object) {
       writeObject.run(object.id, JSON.stringify(object));
     },
+    saveObjects: database.transaction((objects: readonly LiveObject[]) => {
+      for (const object of objects) writeObject.run(object.id, JSON.stringify(object));
+    }),
     removeObject(id) {
       deleteObject.run(id);
     },

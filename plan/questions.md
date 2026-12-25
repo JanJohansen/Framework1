@@ -18,13 +18,14 @@ Step 7 begins with the code editor. The owner agreed, 2026-12-25:
 - **The code editor comes first,** then a graph in a node, as the first example of a node whose look a plugin decides, and then the property editor of the Explorer in the flow editor.
 - **It uses Monaco,** the editor in VS Code, which is loaded only when a script is opened. It was [compared with CodeMirror](../docs/research/code-editor.md).
 - **A flow may be deployed when the editor has underlined a mistake in a script.** The mistake is shown at the node and in the list of problems of the flow, but does not stop anybody.
-- **The code is edited in the panel on the right, as today, and in a large window** that a button opens.
+- **The code is edited in the panel on the right, as today, and in a large window** that a button opens. It has the ports on the left, the code in the middle and the log on the right, so that a wide screen shows both the code and the log.
 
-Before the code editor is designed:
+The [code editor is designed](../docs/design/code-editor.md). Before it is built, the owner confirms the design, and answers:
 
 | # | Question | Suggested answer |
 | --- | --- | --- |
-| 1 | What is in the large window besides the code? | The ports on the left, where they can be changed too, and the log below the code, so that a script can be written and followed in one place |
+| 1 | May mistakes be shown only for scripts that have been opened since the page was loaded? The checker comes with the editor, which is loaded when a script is opened. To know about all scripts, 2.8 MB would be loaded with every flow that has one | Yes. A script is opened when it is written, and errors when it runs are shown in any case |
+| 2 | Is there a "Deploy" button in the large window too? It deploys the whole flow, also what has been changed in other nodes | Yes. Otherwise the window must be closed each time a change is tried |
 
 ## To investigate
 

@@ -11,6 +11,18 @@ What is not decided yet, and what must be investigated first. A question is remo
 | Can two clients exchange stream data directly? | Nothing | Decide when the server becomes a bottleneck |
 | Which other [shared types](../docs/architecture.md#shared-types) should exist? | Nothing | Decide when there are concrete examples |
 
+### The second round of the flows
+
+From what the owner said after trying them, 2026-12-25. Each ticket has the whole proposal.
+
+| Question | Before | Suggested answer |
+| --- | --- | --- |
+| How is a script written? | [6.2 ticket 06](6.2-flow-engine/tickets/06-writing-scripts.md) | `inputs.name.onChange(…)`, `inputs.name.value` and `outputs.name.value = …`. The owner will give more examples |
+| What may an input for a state take? | [6.1 ticket 05](6.1-links/tickets/05-values-from-events.md) | Every state, and every event that carries a value. The ready-made events get one |
+| Are on/off and true/false one type or two? | [6.3 ticket 07](6.3-flow-editor/tickets/07-true-and-false.md) | One, shown as true and false |
+| How does the tree of flows work? | [6.3 ticket 05](6.3-flow-editor/tickets/05-a-tree-of-flows.md) | Headings that only organise, the same in every browser, in the order that the user gives them |
+| How are nodes and objects divided? | [6.3 ticket 06](6.3-flow-editor/tickets/06-nodes-in-categories.md) | Nodes by the category from their plugin. Objects by room at first, or by type, plugin or nothing |
+
 ## To investigate
 
 | Question | Before | How |

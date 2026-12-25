@@ -40,3 +40,5 @@ Streams and call-outs, and links that are drawn in the architecture view.
 | [02 A link carries data](tickets/02-a-link-carries-data.md) | Done |
 | [03 Calls for administrators](tickets/03-calls-for-administrators.md) | Done |
 | [04 Rings](tickets/04-rings.md) | Done |
+| [05 Values from events](tickets/05-values-from-events.md) | Not started |
+| [06 Loops](tickets/06-loops.md) | Not started |

@@ -1,0 +1,20 @@
+# 05: A tree of flows
+
+**What to build:** The user organises the flows in a tree in the left panel, such as Home, then Office, with the flows Lights, Heating and Other in it.
+
+**Blocked by:** The answer of the owner, see the [questions](../../questions.md#the-second-round-of-the-flows)
+
+From the owner, 2026-12-25:
+
+- [ ] The flows are a tree with headings that the user makes, with headings in headings
+- [ ] The tree is in the left panel
+- [ ] The left panel has two tabs at the top: one for the flows and one for the nodes
+- [ ] The button that turns a flow off is in the tree ([6.2 ticket 05](../../6.2-flow-engine/tickets/05-turning-a-flow-off.md))
+
+**Proposed:**
+
+- A heading only organises. It has a name, and is saved in F1, so that every browser shows the same tree.
+- Flows and headings are moved by dragging them, and stay in the order that the user gives them. A menu on each has rename, move and remove.
+- Removing a heading moves what is in it one level up, so that no flow is lost by it.
+- The flow that was open last opens again, in place of the page with the list.
+- On a phone only the tab with the flows is shown.

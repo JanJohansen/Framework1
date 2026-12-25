@@ -137,6 +137,7 @@ A date and time is accepted only with a time zone, since it could otherwise mean
 Attributes are not shown. Home Assistant has many of them, most change often, and most are for its own screens. Only what F1 needs has a port, such as the brightness of a lamp. Since no attribute is an output, nothing in them can reach the Explorer, and that includes a token in the address of a camera's picture.
 
 - **Brightness is converted** from Home Assistant's 0 to 255 into 0 to 100 %, with one decimal.
+- **The brightness that a Matter lamp takes by itself is also in percent,** when it is turned on and when it gets power again. Home Assistant has it from 0 to 254, and 255 when nothing is set. That is a port of its own, "Brightness when turned on is the one it had last", which is on or off, and the percentage is empty while it is on. Turning it off gives full brightness until another is chosen.
 - **Colour is RGB.** Home Assistant gives it for every lamp with a colour that is on, whichever mode the lamp uses.
 
 ## When something is missing

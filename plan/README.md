@@ -15,7 +15,6 @@ In the suggested order. Everything that is put off until later is added here at 
 | 4 | History from Home Assistant, which has recorded for longer than F1. It could fill the time before F1 recorded, and the gaps when F1 was not running. The owner would like it. Its states are kept for some days, and its averages for each hour for much longer | A design, after step 6 |
 | 5 | A history browser: a page of its own that shows history in much more detail, such as several values in one graph, events beside them, and zoom | A design, after step 6 |
 | 6 | The token of Home Assistant in the configuration of the plugin instead of in `.env`. It would then be saved in the database of F1 as readable text, and be changed from a page, so it first needs a decision about how secrets are kept. The object of a plugin, such as `plugin/home-assistant`, also needs to get configuration, which only the objects that a plugin announces have now | A discussion of security. The owner keeps it in `.env` for now, 2026-12-25 |
-| 7 | The settings for the brightness of Matter lamps in percent. Home Assistant has them from 0 to 255, where 255 means that nothing is set, so a percentage also needs a way to say "nothing" | Nothing. The owner wants it before step 6 |
 | 8 | A faulty node that cannot stop other flows: a script with an endless loop, and nodes that are linked in a ring. See the [questions](questions.md#to-investigate) | An investigation, after the first flows work |
 
 Small things that can be done at any time:

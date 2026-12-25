@@ -1,4 +1,5 @@
 import type { Changes, Client, OwnedObject, TypeDefinition } from "@f1/sdk";
+import { asBrightnessSetting, isBrightnessSetting } from "./brightness-settings.ts";
 import { asHeldDown, besideButtons, isHeldDown } from "./buttons.ts";
 import { descriptionOf } from "./device-description.ts";
 import { isDescribed, mainEntityOf, tellsTypeOfDevice, typesOfDevice, withSharedNames } from "./device-types.ts";
@@ -64,6 +65,8 @@ interface EntityOnDevice {
   category: EntityEntry["entity_category"];
   /** Whether it only says that a button is held down, which Home Assistant has as a position. */
   isHeldDown: boolean;
+  /** Whether it is a brightness that the lamp takes by itself, which Home Assistant does not have in percent. */
+  isBrightnessSetting: boolean;
   /** What its most important port is, where more is known than its state tells. */
   texts: Partial<Record<PartOfDefinition, string>>;
 }
@@ -100,7 +103,7 @@ export function createDevices(f1: Client): Devices {
     const previous = device.sent;
     takeOver(device, next);
     if (!device.object || !previous || !Bun.deepEquals(previous.definition, next.definition) || !Bun.deepEquals(previous.types, next.types)) {
-      device.object = announce(deviceId, next);
+      device.object = announce(deviceId, next, () => device.sent ?? next);
     } else {
       const changes = changesBetween(previous, next);
       if (Object.keys(changes).length > 0) device.object.patch(changes);
@@ -171,7 +174,7 @@ export function createDevices(f1: Client): Devices {
           const isMain = main.has(entity.entity_id);
           // The ports of the main entity have names that say what they are, and not which entity they belong to.
           const ownName = isMain ? undefined : ownNameOf(entity, registry.devices.get(deviceId)!);
-          return [entity.entity_id, { deviceId, place, ownName, tellsType: tellsTypeOfDevice(entity), isMain, category: entity.entity_category, isHeldDown: heldDown.has(entity.entity_id), texts: textsOf(entity) }];
+          return [entity.entity_id, { deviceId, place, ownName, tellsType: tellsTypeOfDevice(entity), isMain, category: entity.entity_category, isHeldDown: heldDown.has(entity.entity_id), isBrightnessSetting: isBrightnessSetting(entity), texts: textsOf(entity) }];
         }),
       );
 
@@ -214,8 +217,12 @@ export function createDevices(f1: Client): Devices {
     },
   };
 
-  /** The announcement of the device, with its description, its ports and the value of each output. */
-  function announce(deviceId: string, next: Snapshot): DeviceObject {
+  /**
+   * The announcement of the device, with its description, its ports and the value of each output. What an input does can depend on how the
+   * device is when somebody uses it, which `now` gives.
+   */
+  function announce(deviceId: string, next: Snapshot, now: () => Snapshot): DeviceObject {
+    const onInput = Object.fromEntries(Object.keys(next.onInput).map((port) => [port, (value: never) => now().onInput[port]?.(value)]));
     return f1.announce(`device/${deviceId}`, {
       type: next.types,
       name: next.name,
@@ -223,7 +230,7 @@ export function createDevices(f1: Client): Devices {
       tags: next.tags,
       definition: next.definition,
       inputs: next.inputs,
-      onInput: next.onInput,
+      onInput,
       calls: next.calls,
       onCall: next.onCall,
       outputs: next.outputs,
@@ -286,6 +293,7 @@ function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: st
 /** The ports of an entity as its device shows them, which depends on what else the device has. */
 function asShown(ports: PortsOfEntity, entity: EntityOnDevice | undefined): PortsOfEntity {
   if (entity?.isMain) return withSharedNames(ports);
+  if (entity?.isBrightnessSetting) return asBrightnessSetting(ports);
   return entity?.isHeldDown ? asHeldDown(ports) : ports;
 }
 

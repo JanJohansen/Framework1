@@ -8,7 +8,6 @@ interface KnownText {
   text: string;
 }
 
-const brightnessScale = "From 1 to 254, which is full brightness. 255 means that it has no brightness of its own set";
 const whenPowerReturns: KnownText = {
   name: "On or off when power returns",
   text: "Whether the device is on or off when it gets power again, such as after a power cut. It can also go back to what it was",
@@ -31,11 +30,11 @@ const knownTexts: Record<string, KnownText> = {
   // Lamps and plugs
   "number.matter.on_level": {
     name: "Brightness when turned on",
-    text: `The brightness that the lamp takes each time it is turned on, such as from F1. ${brightnessScale}, so the lamp takes the one it had last`,
+    text: "The brightness that the lamp takes each time it is turned on, such as from F1. It is empty while the lamp takes the one it had last",
   },
   "number.matter.power_on_level": {
     name: "Brightness when power returns",
-    text: `The brightness that the lamp takes when it gets power again, such as after a power cut or from a switch on the wall. It is seen only if the lamp also turns on then. ${brightnessScale}`,
+    text: "The brightness that the lamp takes when it gets power again, such as after a power cut or from a switch on the wall. It is seen only if the lamp also turns on then. It is empty while the lamp takes the one it had last",
   },
   "number.matter.power_on_color_temperature": {
     name: "Colour temperature when power returns",

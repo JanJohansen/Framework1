@@ -1,7 +1,7 @@
 import { computed, reactive } from "vue";
 import type { LiveObject, Scope, Subscription } from "@f1/sdk";
 import { engineId } from "../types/flow-types.ts";
-import { findItem, isHeading, keyOfItem, moveItem, stepOf, withFlows, type FlowTree, type TreePlace } from "../types/flow-tree.ts";
+import { findItem, isFolder, keyOfItem, moveItem, stepOf, withFlows, type FlowTree, type TreePlace } from "../types/flow-tree.ts";
 import { finder } from "./palette.ts";
 import { useRemembered } from "./remembered.ts";
 import type { Flows } from "./use-flows.ts";
@@ -9,10 +9,10 @@ import type { Flows } from "./use-flows.ts";
 /** What the user is in the middle of, in the tree. */
 export type TreeAction =
   | { readonly do: "rename" | "remove"; readonly key: string }
-  /** Something new, in a heading or at the top. */
-  | { readonly do: "add"; readonly what: "flow" | "heading"; readonly inside?: string };
+  /** Something new, in a folder or at the top. */
+  | { readonly do: "add"; readonly what: "flow" | "folder"; readonly inside?: string };
 
-/** Where the item that is dragged would come, as it is shown: on a line above or below another item, or in a heading. */
+/** Where the item that is dragged would come, as it is shown: on a line above or below another item, or in a folder. */
 export interface DropMark {
   readonly key: string;
   readonly side: "above" | "below" | "inside";
@@ -23,15 +23,15 @@ export type FlowTreeState = ReturnType<typeof useFlowTree>;
 /** The tree of flows with all that a user can do to it. The engine has the tree, so that all browsers show the same one. Call it in `setup`. */
 export function useFlowTree(f1: Scope, flows: Flows, search: () => string) {
   const engine = f1.subscribe(engineId) as Subscription<LiveObject | undefined>;
-  const closed = useRemembered<string[]>("closed-headings", []);
+  const closed = useRemembered<string[]>("closed-folders", []);
   const tree = computed(() => withFlows((engine.data?.outputs.tree?.value ?? []) as FlowTree, [...flows.byId.value.keys()]));
 
-  /** Only what is searched for, with the headings that it is in. A heading that is found itself shows everything in it. */
+  /** Only what is searched for, with the folders that it is in. A folder that is found itself shows everything in it. */
   const shown = computed(() => {
     const isFound = finder(search());
     const found = (items: FlowTree): FlowTree =>
       items.flatMap((item): FlowTree => {
-        if (!isHeading(item)) return isFound(flows.byId.value.get(item.flow)!.name) ? [item] : [];
+        if (!isFolder(item)) return isFound(flows.byId.value.get(item.flow)!.name) ? [item] : [];
         if (isFound(item.name)) return [item];
         const inside = found(item.items);
         return inside.length > 0 ? [{ ...item, items: inside }] : [];
@@ -58,9 +58,9 @@ export function useFlowTree(f1: Scope, flows: Flows, search: () => string) {
   }
   const askEngine = (call: string, given: Record<string, unknown>) => ask(`${engineId}:calls.${call}`, given);
 
-  const isOpen = (heading: string) => search().trim() !== "" || !closed.value.includes(heading);
-  function setOpen(heading: string, open: boolean) {
-    closed.value = [...closed.value.filter((key) => key !== heading), ...(open ? [] : [heading])];
+  const isOpen = (folder: string) => search().trim() !== "" || !closed.value.includes(folder);
+  function setOpen(folder: string, open: boolean) {
+    closed.value = [...closed.value.filter((key) => key !== folder), ...(open ? [] : [folder])];
   }
 
   /** Where the marked place is in the tree, or `undefined` when the item cannot go there. */
@@ -79,16 +79,16 @@ export function useFlowTree(f1: Scope, flows: Flows, search: () => string) {
     state,
     isOpen,
     setOpen,
-    /** Opens the heading too, so that the user sees where it comes. */
+    /** Opens the folder too, so that the user sees where it comes. */
     begin(action: TreeAction | undefined) {
       state.problem = "";
       state.action = action;
       if (action?.do === "add" && action.inside !== undefined) setOpen(action.inside, true);
     },
-    /** Returns the ID of the flow, or the key of the heading. */
-    add: (what: "flow" | "heading", name: string, inside?: string) => askEngine(what === "flow" ? "create" : "addHeading", { name, ...(inside !== undefined && { inside }) }) as Promise<string | undefined>,
-    rename: (key: string, name: string) => (key.includes("/") ? ask(`${key}:calls.rename`, { name }) : askEngine("renameHeading", { heading: key, name })),
-    remove: (key: string) => (key.includes("/") ? ask(`${key}:calls.remove`) : askEngine("removeHeading", { heading: key })),
+    /** Returns the ID of the flow, or the key of the folder. */
+    add: (what: "flow" | "folder", name: string, inside?: string) => askEngine(what === "flow" ? "create" : "addFolder", { name, ...(inside !== undefined && { inside }) }) as Promise<string | undefined>,
+    rename: (key: string, name: string) => (key.includes("/") ? ask(`${key}:calls.rename`, { name }) : askEngine("renameFolder", { folder: key, name })),
+    remove: (key: string) => (key.includes("/") ? ask(`${key}:calls.remove`) : askEngine("removeFolder", { folder: key })),
     setDisabled: (flow: string, value: boolean) => ask(`${flow}:calls.setDisabled`, { value }),
     canStep: (key: string, step: "up" | "down") => stepOf(tree.value, key, step) !== undefined,
     async step(key: string, step: "up" | "down") {
@@ -113,9 +113,9 @@ export function useFlowTree(f1: Scope, flows: Flows, search: () => string) {
   };
 }
 
-/** The heading that the item is in, and everything in it. */
+/** The folder that the item is in, and everything in it. */
 function siblingsOf(tree: FlowTree, key: string, inside?: string): [string | undefined, FlowTree] {
   if (tree.some((item) => keyOfItem(item) === key)) return [inside, tree];
-  const around = tree.find((item) => isHeading(item) && findItem(item.items, key));
-  return around && isHeading(around) ? siblingsOf(around.items, key, around.heading) : [inside, []];
+  const around = tree.find((item) => isFolder(item) && findItem(item.items, key));
+  return around && isFolder(around) ? siblingsOf(around.items, key, around.folder) : [inside, []];
 }

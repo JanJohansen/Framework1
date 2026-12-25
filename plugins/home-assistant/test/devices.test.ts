@@ -38,6 +38,12 @@ const home: FakeHome = {
   areas: [{ area_id: "living_room", name: "Living room" }],
 };
 
+test("the spaces around a name are left out, so that it is sorted where it belongs", async () => {
+  running = await runPlugin({ ...home, devices: [{ ...device, name_by_user: " Theater subs " }, { ...device, id: "nameless", name_by_user: " " }], areas: [{ area_id: "living_room", name: " Living room" }] });
+  expect(await running.read("device/4f1c")).toMatchObject({ name: "Theater subs", tags: { room: ["Living room"] } });
+  expect(await running.read("device/nameless")).toMatchObject({ name: "Hue lamp 1" });
+});
+
 test("each device that is not disabled is an object", async () => {
   running = await runPlugin(home);
   expect(await running.read("device/4f1c")).toMatchObject({

@@ -162,24 +162,32 @@ To let the draft of a flow run in place of the drawing that ran before.
 _Avoid_: Save, publish, activate
 
 **Tree of flows**:
-How the user has organised the flows: headings with flows and other headings in them.
+How the user has organised the flows: folders with flows and other folders in them.
 _Avoid_: List of flows, flow library
 
-**Heading**:
-A name in the tree of flows that others are put under. It only organises, and does nothing to the flows in it.
-_Avoid_: Folder, group, category
+**Folder**:
+A place in the tree of flows with flows and other folders in it. It only organises, and does nothing to the flows in it.
+_Avoid_: Heading, group, category
 
 **Category**:
 What a type of node is listed under in the flow editor, such as Logic or Time. Its provider decides it.
-_Avoid_: Heading, group, kind
+_Avoid_: Folder, group, kind
 
 **Ready-made node**:
 A type of node that comes with F1, such as a toggle or a delay. The flow makes its object.
 _Avoid_: Built-in node, block, function
 
 **Script**:
-A node whose ports and code the user writes. Its function `setup` runs when the flow starts, and `cleanup` when it stops.
+A node whose ports and code the user writes.
 _Avoid_: Function, function node, code node
+
+**Lifecycle hook**:
+A function in a script that F1 runs at a certain moment: `setup` when the flow starts, and `cleanup` when it stops.
+_Avoid_: Callback, handler
+
+**Script-local value**:
+A variable at the top level of a script, which its functions share. It is reinitialized each time the flow starts.
+_Avoid_: Global, shared value
 
 **Node setting**:
 What the user has decided about a node that the flow makes. It is a part of the drawing, so it takes effect when the flow is deployed, unlike configuration.

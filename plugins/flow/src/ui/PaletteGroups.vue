@@ -1,16 +1,19 @@
 <script setup lang="ts">
 /** Groups of what can be put in the drawing. Each entry is dragged into the drawing, or clicked. While something is searched for, all groups are open. */
+import { computed } from "vue";
 import NodeIcon from "./NodeIcon.vue";
 import type { PaletteEntry, PaletteGroup } from "./palette.ts";
 import { useRemembered } from "./remembered.ts";
 import type { Editor } from "./use-editor.ts";
 
-const { groups, name, startsOpen, isSearching, editor } = defineProps<{
+const { groups, name, startsOpen, isSearching, hasToggleAll, editor } = defineProps<{
   groups: readonly PaletteGroup[];
   /** What the browser remembers the open groups under. */
   name: string;
   startsOpen: boolean;
   isSearching: boolean;
+  /** Whether there is a button that collapses and expands all groups. */
+  hasToggleAll?: boolean;
   /** Missing while no flow is open. */
   editor: Editor | undefined;
 }>();
@@ -20,6 +23,12 @@ const most = 200;
 /** Those that the user has opened or closed, by their titles. */
 const chosen = useRemembered<Record<string, boolean>>(`groups.${name}`, {});
 const isOpen = (title: string) => title === "" || isSearching || (chosen.value[title] ?? startsOpen);
+/** As long as one is open, the button collapses them. */
+const isAnyOpen = computed(() => groups.some(({ title }) => isOpen(title)));
+function toggleAll() {
+  const open = !isAnyOpen.value;
+  chosen.value = { ...chosen.value, ...Object.fromEntries(groups.map(({ title }) => [title, open])) };
+}
 
 function drag(event: DragEvent, { node }: PaletteEntry) {
   event.dataTransfer!.setData("application/x-f1-node", JSON.stringify(node));
@@ -29,6 +38,7 @@ function drag(event: DragEvent, { node }: PaletteEntry) {
 
 <template>
   <p v-if="groups.length === 0">None found</p>
+  <button v-if="hasToggleAll && groups.length > 0" type="button" class="quiet all" :disabled="isSearching" @click="toggleAll">{{ isAnyOpen ? "Collapse all" : "Expand all" }}</button>
   <section v-for="{ title, entries } in groups" :key="title" :aria-label="title || 'All'">
     <button v-if="title" type="button" class="quiet group" :aria-expanded="isOpen(title)" :disabled="isSearching" @click="chosen = { ...chosen, [title]: !isOpen(title) }">
       <span class="chevron" aria-hidden="true">▸</span><span class="title">{{ title }}</span><small>{{ entries.length }}</small>
@@ -59,6 +69,11 @@ section {
   padding: 0.1rem 0.4rem;
   text-align: left;
   width: 100%;
+}
+
+.all {
+  color: var(--f1-accent);
+  justify-self: start;
 }
 
 .group {

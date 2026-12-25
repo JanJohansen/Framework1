@@ -10,8 +10,8 @@ In the suggested order. Everything that is put off until later is added here at 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | The owner tries the second round of the flows, which came from what was said about the first | Nothing |
-| 2 | Step 7, custom node UI: a code editor for scripts, a graph in a node, and the property editor of the Explorer in the flow editor | A design, after the owner has tried the second round of the flows |
+| 1 | [Script types](questions.md#script-types): a script that is made once and used in many flows, in versions. Suggested as part 6.4, before the code editor of step 7 | The answers of the owner to the questions there |
+| 2 | Step 7, custom node UI: a code editor for scripts with IntelliSense, a graph in a node, and the property editor of the Explorer in the flow editor | A design, after the script types |
 | 3 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | Other people than the owner use F1. Until then the owner accepts the risk, 2026-12-25 |
 | 4 | History from Home Assistant, which has recorded for longer than F1. It could fill the time before F1 recorded, and the gaps when F1 was not running. The owner would like it. Its states are kept for some days, and its averages for each hour for much longer | A design, after step 6 |
 | 5 | A history browser: a page of its own that shows history in much more detail, such as several values in one graph, events beside them, and zoom | A design, after step 6 |

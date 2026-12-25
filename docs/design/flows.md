@@ -36,9 +36,9 @@ type DrawnNode =
 
 | On | Call | Does |
 | --- | --- | --- |
-| `flow/engine` | `create` | Makes an empty flow with a name, in a heading if one is given, and returns its ID |
-| | `addHeading`, `renameHeading`, `removeHeading` | What they say, in [the tree of flows](#the-tree-of-flows) |
-| | `moveInTree` | Moves a flow or a heading into a heading or to the top level, before something else there or last |
+| `flow/engine` | `create` | Makes an empty flow with a name, in a folder if one is given, and returns its ID |
+| | `addFolder`, `renameFolder`, `removeFolder` | What they say, in [the tree of flows](#the-tree-of-flows) |
+| | `moveInTree` | Moves a flow or a folder into a folder or to the top level, before something else there or last |
 | A flow | `saveDraft` | Saves the drawing as the draft. It is refused with a `basedOn` that is not the latest `draftVersion`, so that two browsers cannot overwrite each other |
 | | `deploy` | Lets the draft run |
 | | `discardDraft` | Goes back to what runs |
@@ -64,16 +64,16 @@ A disabled flow does nothing, and stays so when F1 is started again. Its nodes h
 
 ### The tree of flows
 
-The user organises the flows in a tree: headings such as Home, with flows and other headings in them. A heading only organises, and does nothing to the flows in it.
+The user organises the flows in a tree: folders such as Home, with flows and other folders in them. A folder only organises, and does nothing to the flows in it.
 
 - **The tree is the output `tree` of `flow/engine`,** which is persistent. Every browser therefore shows the same one.
-- **Every flow is in it.** One that is made without a heading comes last at the top level.
-- **Removing a heading** leaves what is in it, in the place where the heading was.
+- **Every flow is in it.** One that is made without a folder comes last at the top level.
+- **Removing a folder** leaves what is in it, in the place where the folder was.
 
 ```ts
 type TreeItem =
   | { flow: string }                                     // such as "flow/evening-lights"
-  | { heading: string; name: string; items: TreeItem[] } // such as "h1"
+  | { folder: string; name: string; items: TreeItem[] } // such as "h1"
 ```
 
 ## The objects that a flow makes
@@ -117,7 +117,7 @@ The plugin server of `flow` is the **flow engine**. It has the connection to F1 
 
 ### Scripts
 
-The code is TypeScript. What it does is in two functions, as the owner decided 2026-12-25: `setup` runs when the flow starts, and says what is to happen later. `cleanup` runs when the flow stops, and can be left out.
+The code is TypeScript. It has two lifecycle hooks, as the owner decided 2026-12-25: `setup` runs when the flow starts, and registers handlers and timers. `cleanup` runs when the flow stops, and can be left out. There can be more hooks later.
 
 ```ts
 let count = 0;
@@ -150,13 +150,14 @@ Every port is an object that is found by its name:
 
 `log(...)` writes a line in the output `log`, which the editor shows. `console.log` does the same.
 
-- **A new script has a template** with one input, one output and both functions, which works as it is. Below the code are instructions, and an example for each port that is put in the code with a click.
+- **A new script has a template** with one input, one output and both hooks, which works as it is. Below the code are instructions, and a snippet for each port that is inserted with a click. **These texts use the terms of developers,** since only they write scripts.
+- **There is an example** with several scripts in [adjacent-rooms.ts](../../plugins/flow/examples/adjacent-rooms.ts), which can be added to F1 as a flow.
 - **`onSet` is for an event that is linked to an input,** such as a button that is pressed twice and gives the same text both times.
 - **The functions can be `async`,** and timers such as `setTimeout` can be used. They end when the flow stops.
-- **What the script remembers in its variables is gone** when the flow starts again. What must last is an output.
+- **Script-local values,** which are variables outside of the hooks, are reinitialized each time the flow starts. What must last is an output.
 - **A value that does not fit its port is refused,** and the error says which. So is a name that no port has, and a port that is used in the wrong way, with what to write instead.
 - **When the flow starts, the inputs have their latest values,** but the functions run only when something new comes. What shall be right from the start is set in `setup`.
-- **Values are shared by functions outside of them.** The code outside of the functions runs before `setup`.
+- **The code outside of the hooks** runs before `setup`.
 - **An error says on which line it was.**
 - **It reaches the rest of F1 only through its ports,** so the drawing shows what affects what. This is not a protection: the code can use everything in Bun, such as files and the network.
 
@@ -168,7 +169,7 @@ The editor is the view of the plugin. Each flow has a web address of its own, su
 +----------------------+--------------------------------------+-----------+
 | Flows Nodes Objects  |  Evening lights   Undo Redo  Deploy  | Settings  |
 | Search flows         |                                      | of what   |
-| + Flow  + Heading    |  [Switch]◆- - -■[Toggle]●-----●[Lamp]| is        |
+| + Flow  + Folder     |  [Switch]◆- - -■[Toggle]●-----●[Lamp]| is        |
 | ▾ Home               |                                      | selected  |
 |   ▾ Office           |                                      |           |
 |       Evening lights |                                      |           |
@@ -178,11 +179,11 @@ The editor is the view of the plugin. Each flow has a web address of its own, su
 
 The panel on the left has three tabs, as the owner decided 2026-12-25, each with a search of its own:
 
-- **Flows** has [the tree](#the-tree-of-flows). Flows and headings are moved by dragging them, or step by step from their menus, which also have rename and remove. A button on each flow disables and enables it. What is wrong with a flow, or that it is disabled, is shown beside it.
-- **Nodes** has those that a flow makes, in **categories** such as Logic and Time. The provider of a node decides its category. F1 suggests names, so that two plugins do not write "Audio" and "Sound", but a plugin can have its own.
+- **Flows** has [the tree](#the-tree-of-flows). Flows and folders are moved by dragging them, or step by step from their menus, which also have rename and remove. A button on each flow disables and enables it. What is wrong with a flow, or that it is disabled, is shown beside it.
+- **Nodes** has those that a flow makes, in **categories** such as Logic and Time. A button collapses and expands them all. The provider of a node decides its category. F1 suggests names, so that two plugins do not write "Audio" and "Sound", but a plugin can have its own.
 - **Objects** has all the objects that exist, divided by room, type, plugin or nothing. Those without a room come last.
 
-The browser remembers how the objects are divided, and which headings and groups are open. A search opens all that have something in them.
+The browser remembers how the objects are divided, and which folders and groups are open. A search opens all that have something in them.
 
 
 - **Nodes and objects are added** by dragging them from the left, or by clicking them, which puts them in the middle.

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { addAdjacentRooms } from "../examples/adjacent-rooms.ts";
 import { nodeTypeOf } from "../src/types/node-types.ts";
 import { linked, own, problemOf, startFlows, theLamp, theSwitch, type RunningFlows } from "./running-flows.ts";
 
@@ -212,33 +213,23 @@ function cleanup() {
   await flows.untilIs("home/lamp:outputs.on.value", false);
 });
 
-test("motion in one room lights it up, and dims up the lights in the rooms beside it", async () => {
-  const code = `function update() {
-  const isNear = inputs.neighbourA.value || inputs.neighbourB.value;
-  outputs.brightness.value = inputs.motion.value ? 100 : isNear ? 15 : 0;
-}
-
-function setup() {
-  inputs.motion.onChange(update);
-  inputs.neighbourA.onChange(update);
-  inputs.neighbourB.onChange(update);
-  update();
-}`;
-  const inputs = ["motion", "neighbourA", "neighbourB"].map((name) => ({ name, valueType: "boolean@1" }));
-  const room = (id: string) => own(id, "script", { inputs, outputs: [{ name: "brightness", valueType: "number@1" }], code });
-  // The kitchen is beside the hall, which is beside the office.
-  const links = linked("source.on > kitchen.motion", "sensor.on > office.motion", "source.on > hall.neighbourA", "sensor.on > hall.neighbourB", "hallway.on > kitchen.neighbourA", "hallway.on > office.neighbourA");
-  const flow = await flows.runFlow([theSwitch, own("sensor", "toggle"), own("hallway", "toggle"), room("kitchen"), room("hall"), room("office")], links);
+test("the example with adjacent rooms: motion lights a room up, and dims up the lights in those beside it", async () => {
+  const flow = await addAdjacentRooms(flows.browser);
+  // It is only a draft, so that nothing runs before the user has looked at it.
+  expect(await flows.read(`${flow}:outputs.deployed.value`)).toBeUndefined();
+  await flows.browser.call(`${flow}:calls.deploy`);
   const untilBrightness = async (...wanted: number[]) => {
-    for (const [place, name] of ["kitchen", "hall", "office"].entries()) await flows.untilIs(`${flow}/${name}:outputs.brightness.value`, wanted[place]);
+    for (const [place, name] of ["kitchen", "hallway", "office"].entries()) await flows.untilIs(`${flow}/${name}:outputs.brightness.value`, wanted[place]);
   };
   await untilBrightness(0, 0, 0);
-  flows.home.switch.patch({ outputs: { on: { value: true } } });
+  await flows.browser.call(`${flow}/kitchenMotion:calls.turnOn`);
   await untilBrightness(100, 15, 0);
-  await flows.browser.call(`${flow}/hallway:calls.turnOn`);
-  await untilBrightness(100, 15, 15);
-  flows.home.switch.patch({ outputs: { on: { value: false } } });
-  await untilBrightness(15, 0, 15);
+  await flows.browser.call(`${flow}/hallwayMotion:calls.turnOn`);
+  await untilBrightness(100, 100, 15);
+  await flows.browser.call(`${flow}/kitchenMotion:calls.turnOff`);
+  await untilBrightness(15, 100, 15);
+  await flows.browser.call(`${flow}/hallwayMotion:calls.turnOff`);
+  await untilBrightness(0, 0, 0);
 });
 
 test("a script with an endless loop stops its own flow, which says so, and no other", async () => {

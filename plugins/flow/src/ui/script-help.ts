@@ -11,18 +11,18 @@ export function examplesFor(settings: Settings): ScriptExample[] {
   const portsIn = (list: string) => (settings[list] ?? []) as readonly ScriptPort[];
   return [
     ...portsIn("inputs").flatMap(({ name }) => [
-      { title: `When ${name} changes`, code: `inputs.${name}.onChange((value) => {\n  log("${name} is now", value);\n});` },
-      { title: `Each time ${name} is set, also to the same value`, code: `inputs.${name}.onSet((value) => {\n  log("${name} was set to", value);\n});` },
+      { title: `On change of ${name}`, code: `inputs.${name}.onChange((value) => {\n  log("${name} is now", value);\n});` },
+      { title: `On set of ${name}, also with an unchanged value`, code: `inputs.${name}.onSet((value) => {\n  log("${name} was set to", value);\n});` },
     ]),
     ...portsIn("calls").map(({ name, valueType }) => {
       const value = valueType === "none" ? "" : "value";
-      return { title: `When ${name} is called`, code: `calls.${name}.onCall((${value}) => {\n  log("${name} was called"${value && ", value"});\n});` };
+      return { title: `On call of ${name}`, code: `calls.${name}.onCall((${value}) => {\n  log("${name} was called"${value && ", value"});\n});` };
     }),
     ...portsIn("outputs").map(({ name, valueType }) => ({ title: `Set ${name}`, code: `outputs.${name}.value = ${exampleValues[valueType] ?? "null"};` })),
-    ...portsIn("events").map(({ name, valueType }) => ({ title: `Send ${name}`, code: `outputs.${name}.emit(${valueType === "none" ? "" : exampleValues[valueType]});` })),
-    { title: "Write to the log", code: `log("This is written in the log");` },
-    { title: "Do something later", code: `setTimeout(() => {\n  log("Ten seconds later");\n}, 10 * 1000);` },
-    { title: "Do something again and again", code: `setInterval(() => {\n  log("Another minute has gone");\n}, 60 * 1000);` },
+    ...portsIn("events").map(({ name, valueType }) => ({ title: `Emit ${name}`, code: `outputs.${name}.emit(${valueType === "none" ? "" : exampleValues[valueType]});` })),
+    { title: "Write to the log", code: `log("Current value:", 42);` },
+    { title: "Run once after a delay", code: `setTimeout(() => {\n  log("10 seconds have passed");\n}, 10 * 1000);` },
+    { title: "Run at an interval", code: `setInterval(() => {\n  log("Another minute has passed");\n}, 60 * 1000);` },
   ];
 }
 

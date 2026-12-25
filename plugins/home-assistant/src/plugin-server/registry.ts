@@ -61,12 +61,13 @@ export async function readRegistry(connection: HomeAssistantConnection): Promise
   return {
     entities: new Map(entities.map((entity) => [entity.entity_id, entity])),
     devices: new Map(devices.map((device) => [device.id, device])),
-    areaNames: new Map(areas.map(({ area_id, name }) => [area_id, name])),
+    areaNames: new Map(areas.map(({ area_id, name }) => [area_id, name.trim()])),
   };
 }
 
+/** Home Assistant keeps the spaces that somebody has written around a name. They cannot be seen, and would put it before all others in a list. */
 export function nameOfDevice({ name, name_by_user: nameByUser }: DeviceEntry): string | undefined {
-  return nameByUser ?? name ?? undefined;
+  return nameByUser?.trim() || name?.trim() || undefined;
 }
 
 /** The part of Home Assistant that an entity belongs to, such as `light` in `light.reading_lamp`. */

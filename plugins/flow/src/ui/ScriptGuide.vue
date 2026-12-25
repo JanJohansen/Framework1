@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** How a script is written, with an example for each of its own ports that can be put in the code. */
+/** How a script is written, in the terms of developers, with snippets for its own ports that can be inserted in the code. */
 import { computed } from "vue";
 import type { Settings } from "../types/node-types.ts";
 import { examplesFor } from "./script-help.ts";
@@ -12,14 +12,14 @@ const examples = computed(() => examplesFor(settings));
 <template>
   <details class="guide">
     <summary>How to write a script</summary>
-    <p>The code is TypeScript, with two functions that F1 runs:</p>
+    <p>A script is TypeScript with two lifecycle hooks:</p>
     <ul>
-      <li><code>setup</code> runs when the flow starts. Say in it what happens when an input changes or a call is made.</li>
-      <li><code>cleanup</code> runs when the flow stops, is deployed again or is disabled, but not when F1 itself stops. It has one second. Timers end by themselves.</li>
+      <li><code>setup</code> runs when the flow starts. Register handlers for inputs and calls in it, and initialize timers and outputs. It can be async.</li>
+      <li><code>cleanup</code> is optional. It runs when the flow is stopped, deployed again or disabled, but not when F1 itself shuts down. Timeout: 1 second. Timers are cleared automatically.</li>
     </ul>
-    <p>Read an input with <code>inputs.name.value</code>. It is <code>undefined</code> until something has set it, so <code>inputs.name.value ?? 5</code> gives 5 until then.</p>
-    <p>Values that several functions use go at the top, outside of both. They begin again when the flow does, but outputs keep their values.</p>
-    <p>Insert puts an example where you were last in the code.</p>
+    <p>Script-local values are declared at the top level, outside the hooks. They are reinitialized each time the flow starts, while output values persist.</p>
+    <p><code>inputs.name.value</code> is <code>undefined</code> until the input has been set. Use a default, such as <code>inputs.name.value ?? 5</code>.</p>
+    <p>Insert adds the snippet at the cursor.</p>
     <ul class="examples">
       <li v-for="{ title, code } in examples" :key="title">
         <span>{{ title }}</span>

@@ -1,39 +1,39 @@
 import { defineType, F1Error, type Client, type LiveObject } from "@f1/sdk";
 import { flowTypes } from "../types/flow-types.ts";
-import { findItem, freeHeading, insertItem, isHeading, moveItem, removeHeading, renameHeading, withFlows, type FlowTree } from "../types/flow-tree.ts";
+import { findItem, freeFolder, insertItem, isFolder, moveItem, removeFolder, renameFolder, treeFromSaved, withFlows, type FlowTree } from "../types/flow-tree.ts";
 import { flowType, startFlow, type Flow } from "./flow.ts";
 import { usualThreadTimes, type ThreadTimes } from "./thread.ts";
 
 const nameValue = { type: "string@1", maxLength: 80 } as const;
-const insideHeading = { valueType: "string@1", description: "The key of the heading that it comes in. It comes at the top without one", optional: true } as const;
+const insideFolder = { valueType: "string@1", description: "The key of the folder that it comes in. It comes at the top without one", optional: true } as const;
 
 export const engineType = defineType({
   name: flowTypes.engine,
   description: "Makes flows, runs them, and keeps the tree in which the user has organised them",
-  outputs: { tree: { portType: "state", valueType: "json@1", name: "Tree of flows", description: "The headings with the flows in them" } },
+  outputs: { tree: { portType: "state", valueType: "json@1", name: "Tree of flows", description: "The folders with the flows in them" } },
   calls: {
     create: {
       name: "Create a flow",
       description: "Makes an empty flow, and returns its ID",
-      arguments: { name: { valueType: nameValue }, inside: insideHeading },
+      arguments: { name: { valueType: nameValue }, inside: insideFolder },
       result: "string@1",
       forAdministrators: true,
     },
-    addHeading: {
-      name: "Add a heading",
-      description: "Makes a heading that flows can be put in, and returns its key",
-      arguments: { name: { valueType: nameValue }, inside: insideHeading },
+    addFolder: {
+      name: "Add a folder",
+      description: "Makes a folder that flows can be put in, and returns its key",
+      arguments: { name: { valueType: nameValue }, inside: insideFolder },
       result: "string@1",
       forAdministrators: true,
     },
-    renameHeading: { name: "Rename a heading", arguments: { heading: { valueType: "string@1" }, name: { valueType: nameValue } }, forAdministrators: true },
-    removeHeading: { name: "Remove a heading", description: "What is in it stays, and comes in its place", arguments: { heading: { valueType: "string@1" } }, forAdministrators: true },
+    renameFolder: { name: "Rename a folder", arguments: { folder: { valueType: "string@1" }, name: { valueType: nameValue } }, forAdministrators: true },
+    removeFolder: { name: "Remove a folder", description: "What is in it stays, and comes in its place", arguments: { folder: { valueType: "string@1" } }, forAdministrators: true },
     moveInTree: {
       name: "Move in the tree",
-      description: "Moves a flow or a heading, with everything in it",
+      description: "Moves a flow or a folder, with everything in it",
       arguments: {
-        item: { valueType: "string@1", description: "The ID of a flow, or the key of a heading" },
-        inside: insideHeading,
+        item: { valueType: "string@1", description: "The ID of a flow, or the key of a folder" },
+        inside: insideFolder,
         before: { valueType: "string@1", description: "What it comes before. It comes last without one", optional: true },
       },
       forAdministrators: true,
@@ -71,13 +71,13 @@ export async function startFlowEngine(f1: Client, times: Partial<ThreadTimes> = 
     tree = withFlows(changed, [...flows.keys()].map((slug) => `${f1.name}/${slug}`));
     engine.patch({ outputs: { tree: { value: tree } } });
   }
-  const requireHeading = (key: string | undefined) => {
-    const heading = key === undefined ? undefined : findItem(tree, key);
-    if (key !== undefined && !(heading && isHeading(heading))) throw new F1Error("not-found", `There is no heading "${key}"`);
+  const requireFolder = (key: string | undefined) => {
+    const folder = key === undefined ? undefined : findItem(tree, key);
+    if (key !== undefined && !(folder && isFolder(folder))) throw new F1Error("not-found", `There is no folder "${key}"`);
   };
 
   for (const [id, { type, name }] of saved) if (type.includes(flowType.name)) start(id.slice(f1.name.length + 1), name ?? id);
-  let tree = (saved.get(`${f1.name}/engine`)?.outputs.tree?.value ?? []) as FlowTree;
+  let tree = treeFromSaved(saved.get(`${f1.name}/engine`)?.outputs.tree?.value);
   // A flow that is made later has nothing from before, also when it gets the name of one that has been removed.
   saved.clear();
 
@@ -90,26 +90,26 @@ export async function startFlowEngine(f1: Client, times: Partial<ThreadTimes> = 
       create({ name: given, inside }) {
         if (isStopped) throw new F1Error("offline", "The flow engine is stopping");
         const name = nameFrom(given, "A flow");
-        requireHeading(inside);
+        requireFolder(inside);
         const slug = freeSlug(name, (candidate) => candidate === "engine" || flows.has(candidate));
         const flow = `${f1.name}/${slug}`;
         start(slug, name);
         showTree(insertItem(tree, { flow }, { inside }));
         return flow;
       },
-      addHeading({ name, inside }) {
-        requireHeading(inside);
-        const heading = freeHeading(tree);
-        showTree(insertItem(tree, { heading, name: nameFrom(name, "A heading"), items: [] }, { inside }));
-        return heading;
+      addFolder({ name, inside }) {
+        requireFolder(inside);
+        const folder = freeFolder(tree);
+        showTree(insertItem(tree, { folder, name: nameFrom(name, "A folder"), items: [] }, { inside }));
+        return folder;
       },
-      renameHeading({ heading, name }) {
-        requireHeading(heading);
-        showTree(renameHeading(tree, heading, nameFrom(name, "A heading")));
+      renameFolder({ folder, name }) {
+        requireFolder(folder);
+        showTree(renameFolder(tree, folder, nameFrom(name, "A folder")));
       },
-      removeHeading({ heading }) {
-        requireHeading(heading);
-        showTree(removeHeading(tree, heading));
+      removeFolder({ folder }) {
+        requireFolder(folder);
+        showTree(removeFolder(tree, folder));
       },
       moveInTree: ({ item, inside, before }) => showTree(moveItem(tree, item, { inside, before })),
     },

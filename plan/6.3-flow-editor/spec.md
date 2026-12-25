@@ -19,3 +19,4 @@ A code editor with colours, and nodes whose look a plugin decides. Both are step
 | [05 A tree of flows](tickets/05-a-tree-of-flows.md) | Done |
 | [06 Nodes in categories](tickets/06-nodes-in-categories.md) | Done |
 | [07 True and false](tickets/07-true-and-false.md) | Done |
+| [08 Folders and developer terms](tickets/08-folders-and-developer-terms.md) | Done |

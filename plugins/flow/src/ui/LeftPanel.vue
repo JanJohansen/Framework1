@@ -42,7 +42,7 @@ async function step(event: KeyboardEvent) {
     </div>
     <div class="list" role="tabpanel" :aria-label="tabs[tab]">
       <FlowTree v-if="tab === 'flows'" :f1="f1" :flows="flows" :search="searches.flows" :selected="selected" :may-edit="mayEdit" @open="(flow) => emit('open', flow)" @removed="(flow) => emit('removed', flow)" />
-      <PaletteGroups v-else-if="tab === 'nodes'" :groups="nodeGroups(nodeTypes, searches.nodes)" name="nodes" :starts-open="true" :is-searching="searches.nodes.trim() !== ''" :editor="editor" />
+      <PaletteGroups v-else-if="tab === 'nodes'" :groups="nodeGroups(nodeTypes, searches.nodes)" name="nodes" :starts-open="true" has-toggle-all :is-searching="searches.nodes.trim() !== ''" :editor="editor" />
       <ObjectPalette v-else :f1="f1" :search="searches.objects" :editor="editor" />
       <p v-if="tab !== 'flows' && !editor" class="hint">Open a flow to put them in it</p>
     </div>

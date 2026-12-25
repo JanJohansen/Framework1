@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** All flows, in a tree of headings that the user makes. Something new comes at the top level here, and in a heading from its menu. */
+/** All flows, in a tree of folders that the user makes. Something new comes at the top level here, and in a folder from its menu. */
 import type { Scope } from "@f1/sdk";
 import FlowTreeItems from "./FlowTreeItems.vue";
 import TreeNameField from "./TreeNameField.vue";
@@ -11,7 +11,7 @@ const emit = defineEmits<{ open: [flow: string]; removed: [flow: string] }>();
 const tree = useFlowTree(f1, flows, () => search);
 const { shown, isEmpty, state } = tree;
 
-async function add(what: "flow" | "heading", name: string, inside?: string) {
+async function add(what: "flow" | "folder", name: string, inside?: string) {
   const made = await tree.add(what, name, inside);
   if (what === "flow" && made !== undefined) emit("open", made);
 }
@@ -22,9 +22,9 @@ async function add(what: "flow" | "heading", name: string, inside?: string) {
   <div class="tree" data-own-keys @dragend="state.dragged = state.mark = undefined">
     <div v-if="mayEdit" class="new">
       <button type="button" class="quiet" @click="tree.begin({ do: 'add', what: 'flow' })">+ Flow</button>
-      <button type="button" class="quiet" @click="tree.begin({ do: 'add', what: 'heading' })">+ Heading</button>
+      <button type="button" class="quiet" @click="tree.begin({ do: 'add', what: 'folder' })">+ Folder</button>
     </div>
-    <TreeNameField v-if="state.action?.do === 'add' && state.action.inside === undefined" :key="state.action.what" :label="state.action.what === 'flow' ? 'Name of the new flow' : 'Name of the new heading'" button="Create" :is-busy="state.isBusy" @done="(name) => add((state.action as { what: 'flow' | 'heading' }).what, name)" @cancel="tree.begin(undefined)" />
+    <TreeNameField v-if="state.action?.do === 'add' && state.action.inside === undefined" :key="state.action.what" :label="state.action.what === 'flow' ? 'Name of the new flow' : 'Name of the new folder'" button="Create" :is-busy="state.isBusy" @done="(name) => add((state.action as { what: 'flow' | 'folder' }).what, name)" @cancel="tree.begin(undefined)" />
     <p v-if="state.problem" class="problem" role="alert">{{ state.problem }}</p>
     <p v-if="!flows.isLoaded.value">Loading …</p>
     <p v-else-if="isEmpty">There are no flows yet. A flow links the things in your home, such as a switch to a lamp, and decides what happens in between.</p>

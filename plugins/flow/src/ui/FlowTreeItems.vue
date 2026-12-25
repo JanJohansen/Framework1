@@ -1,16 +1,16 @@
 <script setup lang="ts">
-/** The items of the tree on one level. A heading shows those in it in the same way. An item is moved by dragging it, or from its menu. */
-import { isHeading, keyOfItem, type FlowTree, type TreeItem } from "../types/flow-tree.ts";
+/** The items of the tree on one level. A folder shows those in it in the same way. An item is moved by dragging it, or from its menu. */
+import { isFolder, keyOfItem, type FlowTree, type TreeItem } from "../types/flow-tree.ts";
 import TreeItemMenu from "./TreeItemMenu.vue";
 import TreeNameField from "./TreeNameField.vue";
 import type { FlowTreeState } from "./use-flow-tree.ts";
 
 const { tree } = defineProps<{ items: FlowTree; tree: FlowTreeState; selected: string | undefined; mayEdit: boolean; depth: number }>();
-const emit = defineEmits<{ open: [flow: string]; removed: [flow: string]; add: [what: "flow" | "heading", name: string, inside: string] }>();
+const emit = defineEmits<{ open: [flow: string]; removed: [flow: string]; add: [what: "flow" | "folder", name: string, inside: string] }>();
 const { state } = tree;
 
-const flowOf = (item: TreeItem) => (isHeading(item) ? undefined : tree.flows.byId.value.get(item.flow));
-const nameOf = (item: TreeItem) => (isHeading(item) ? item.name : (flowOf(item)?.name ?? item.flow));
+const flowOf = (item: TreeItem) => (isFolder(item) ? undefined : tree.flows.byId.value.get(item.flow));
+const nameOf = (item: TreeItem) => (isFolder(item) ? item.name : (flowOf(item)?.name ?? item.flow));
 const doing = (item: TreeItem) => (state.action && state.action.do !== "add" && state.action.key === keyOfItem(item) ? state.action.do : undefined);
 const adding = (item: TreeItem) => (state.action?.do === "add" && state.action.inside === keyOfItem(item) ? state.action.what : undefined);
 function hintOf(item: TreeItem): string {
@@ -19,7 +19,7 @@ function hintOf(item: TreeItem): string {
 }
 
 function choose(item: TreeItem) {
-  if (isHeading(item)) tree.setOpen(item.heading, !tree.isOpen(item.heading));
+  if (isFolder(item)) tree.setOpen(item.folder, !tree.isOpen(item.folder));
   else emit("open", item.flow);
 }
 async function remove(key: string) {
@@ -31,12 +31,12 @@ function drag(event: DragEvent, item: TreeItem) {
   event.dataTransfer!.effectAllowed = "move";
   state.dragged = keyOfItem(item);
 }
-/** The middle of a heading means inside it, and the edges of everything mean above and below. */
+/** The middle of a folder means inside it, and the edges of everything mean above and below. */
 function aim(event: DragEvent, item: TreeItem) {
   if (state.dragged === undefined) return;
   const { top, height } = (event.currentTarget as HTMLElement).getBoundingClientRect();
   const part = (event.clientY - top) / height;
-  const side = isHeading(item) ? (part < 0.25 ? "above" : part > 0.75 && !tree.isOpen(item.heading) ? "below" : "inside") : part < 0.5 ? "above" : "below";
+  const side = isFolder(item) ? (part < 0.25 ? "above" : part > 0.75 && !tree.isOpen(item.folder) ? "below" : "inside") : part < 0.5 ? "above" : "below";
   if (tree.aim({ key: keyOfItem(item), side })) event.preventDefault();
 }
 </script>
@@ -56,25 +56,25 @@ function aim(event: DragEvent, item: TreeItem) {
         @dragleave="tree.aim(undefined)"
         @drop.prevent="tree.drop()"
       >
-        <button type="button" class="quiet name" :title="hintOf(item)" :aria-expanded="isHeading(item) ? tree.isOpen(item.heading) : undefined" :aria-current="keyOfItem(item) === selected ? 'page' : undefined" @click="choose(item)">
-          <span v-if="isHeading(item)" class="chevron" :class="{ open: tree.isOpen(item.heading) }" aria-hidden="true">▸</span>
+        <button type="button" class="quiet name" :title="hintOf(item)" :aria-expanded="isFolder(item) ? tree.isOpen(item.folder) : undefined" :aria-current="keyOfItem(item) === selected ? 'page' : undefined" @click="choose(item)">
+          <span v-if="isFolder(item)" class="chevron" :class="{ open: tree.isOpen(item.folder) }" aria-hidden="true">▸</span>
           <span v-else class="dot" :class="flowOf(item)?.status.toLowerCase().replace(' ', '-')" role="img" :aria-label="flowOf(item)?.status"></span>
-          <span class="text" :class="{ heading: isHeading(item) }">{{ nameOf(item) }}</span>
+          <span class="text" :class="{ folder: isFolder(item) }">{{ nameOf(item) }}</span>
           <small v-if="flowOf(item)?.isDisabled">Disabled</small>
           <small v-else-if="flowOf(item)?.hasDraft" class="changed">Changed</small>
         </button>
         <button v-if="mayEdit && flowOf(item) && flowOf(item)!.status !== 'Not deployed'" type="button" class="quiet icon" :disabled="state.isBusy" :aria-label="`${flowOf(item)!.isDisabled ? 'Enable' : 'Disable'} ${nameOf(item)}`" :title="flowOf(item)!.isDisabled ? 'Enable the flow' : 'Disable the flow, so that it does nothing until it is enabled again'" @click="tree.setDisabled(keyOfItem(item), !flowOf(item)!.isDisabled)">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="flowOf(item)!.isDisabled ? 'M7 5l12 7-12 7z' : 'M8 5v14M16 5v14'" /></svg>
         </button>
-        <TreeItemMenu v-if="mayEdit" :name="nameOf(item)" :is-heading="isHeading(item)" :can-go-up="tree.canStep(keyOfItem(item), 'up')" :can-go-down="tree.canStep(keyOfItem(item), 'down')" @step="(step) => tree.step(keyOfItem(item), step)" @begin="(action) => (action === 'remove' && isHeading(item) ? remove(item.heading) : tree.begin(action === 'flow' || action === 'heading' ? { do: 'add', what: action, inside: keyOfItem(item) } : { do: action, key: keyOfItem(item) }))" />
+        <TreeItemMenu v-if="mayEdit" :name="nameOf(item)" :is-folder="isFolder(item)" :can-go-up="tree.canStep(keyOfItem(item), 'up')" :can-go-down="tree.canStep(keyOfItem(item), 'down')" @step="(step) => tree.step(keyOfItem(item), step)" @begin="(action) => (action === 'remove' && isFolder(item) ? remove(item.folder) : tree.begin(action === 'flow' || action === 'folder' ? { do: 'add', what: action, inside: keyOfItem(item) } : { do: action, key: keyOfItem(item) }))" />
       </div>
       <div v-if="doing(item) === 'remove'" class="asking" role="group" :aria-label="`Remove ${nameOf(item)}`">
         <p>Remove the flow and everything that it makes? This cannot be undone.</p>
         <button type="button" class="danger" :disabled="state.isBusy" @click="remove(keyOfItem(item))">Remove it</button>
         <button type="button" @click="tree.begin(undefined)">Keep it</button>
       </div>
-      <TreeNameField v-if="adding(item)" :key="adding(item)" :label="adding(item) === 'flow' ? 'Name of the new flow' : 'Name of the new heading'" button="Create" :is-busy="state.isBusy" @done="(name) => emit('add', adding(item)!, name, keyOfItem(item))" @cancel="tree.begin(undefined)" />
-      <template v-if="isHeading(item) && tree.isOpen(item.heading)">
+      <TreeNameField v-if="adding(item)" :key="adding(item)" :label="adding(item) === 'flow' ? 'Name of the new flow' : 'Name of the new folder'" button="Create" :is-busy="state.isBusy" @done="(name) => emit('add', adding(item)!, name, keyOfItem(item))" @cancel="tree.begin(undefined)" />
+      <template v-if="isFolder(item) && tree.isOpen(item.folder)">
         <FlowTreeItems v-if="item.items.length > 0" :items="item.items" :tree="tree" :selected="selected" :may-edit="mayEdit" :depth="depth + 1" @open="(flow) => emit('open', flow)" @removed="(flow) => emit('removed', flow)" @add="(what, name, inside) => emit('add', what, name, inside)" />
         <p v-else-if="!adding(item)" class="nothing" :style="{ paddingLeft: `${(depth + 1) * 0.9 + 1.4}rem` }">Nothing in it yet</p>
       </template>
@@ -131,7 +131,7 @@ ul {
   white-space: nowrap;
 }
 
-.heading {
+.folder {
   font-weight: 600;
 }
 

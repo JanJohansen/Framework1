@@ -14,7 +14,7 @@ afterAll(async () => {
   await flows.home.stop();
 });
 
-/** The names in the tree in their order, with one dash for each heading around them. */
+/** The names in the tree in their order, with one dash for each folder around them. */
 const names = (): Promise<string[]> =>
   flows.page.evaluate(`[...document.querySelectorAll(".left-panel .tree .text")].map((text) => { let depth = -1; for (let list = text.closest("ul"); list; list = list.parentElement.closest("ul")) depth++; return "-".repeat(depth) + text.textContent; })`);
 const untilNames = (...wanted: string[]) =>
@@ -28,17 +28,17 @@ async function write(label: string, name: string) {
   await flows.page.press("Enter");
 }
 
-test("headings are made in headings, and flows in them", async () => {
+test("folders are made in folders, and flows in them", async () => {
   const { page, create } = flows;
   await create("Other");
-  await page.click(".tree .new button", "+ Heading");
-  await write("Name of the new heading", "Home");
+  await page.click(".tree .new button", "+ Folder");
+  await write("Name of the new folder", "Home");
   await untilNames("Other", "Home");
-  await choose("Home", "New heading in it");
-  await write("Name of the new heading", "Office");
+  await choose("Home", "New folder");
+  await write("Name of the new folder", "Office");
   await untilNames("Other", "Home", "-Office");
   for (const [place, name] of ["Lights", "Heating"].entries()) {
-    await choose("Office", "New flow in it");
+    await choose("Office", "New flow");
     await write("Name of the new flow", name);
     await untilNames("Other", "Home", "-Office", ...["--Lights", "--Heating"].slice(0, place + 1));
     await page.waitFor("header", name);
@@ -47,7 +47,7 @@ test("headings are made in headings, and flows in them", async () => {
   expect(await page.evaluate(`document.querySelector(".tree [aria-current]").textContent.trim()`)).toContain("Heating");
 });
 
-test("flows and headings are moved by dragging them, and step by step from their menus", async () => {
+test("flows and folders are moved by dragging them, and step by step from their menus", async () => {
   const { page } = flows;
   // The browser gives a test no way to drag with the mouse from one element to another, so the page is told that it has happened.
   const drag = (name: string, to: string, part: number) =>
@@ -77,7 +77,7 @@ test("flows and headings are moved by dragging them, and step by step from their
   await untilNames("Home", "-Office", "--Lights", "--Heating", "--Other");
 });
 
-test("a search shows what is found with the headings around it, and a heading is closed and opened, which the browser remembers", async () => {
+test("a search shows what is found with the folders around it, and a folder is closed and opened, which the browser remembers", async () => {
   const { page } = flows;
   await page.type(".left-panel input[type=search]", "heat");
   await untilNames("Home", "-Office", "--Heating");
@@ -116,7 +116,7 @@ test("a flow is disabled and enabled with a button in the tree, and both the tre
   await page.waitFor(".details .status", "It runs");
 });
 
-test("a flow and a heading are renamed, and removing a heading leaves what is in it", async () => {
+test("a flow and a folder are renamed, and removing a folder leaves what is in it", async () => {
   const { page } = flows;
   await choose("Heating", "Rename");
   await write("New name of Heating", "Warmth");
@@ -124,7 +124,7 @@ test("a flow and a heading are renamed, and removing a heading leaves what is in
   await choose("Office", "Rename");
   await write("New name of Office", "Study");
   await untilNames("Home", "-Study", "--Lights", "--Warmth", "--Other");
-  await choose("Study", "Remove the heading");
+  await choose("Study", "Remove the folder");
   await untilNames("Home", "-Lights", "-Warmth", "-Other");
   await choose("Warmth", "Remove");
   await page.click(".tree .asking button", "Keep it");
@@ -143,6 +143,14 @@ test("nodes are listed by category, and objects by room, type, plugin or nothing
   await page.click("[role=tab]", "Nodes");
   await page.waitFor(".entry", "Schedule");
   expect(await groups()).toEqual(["Logic", "Time", "Values", "Script"]);
+  await page.click(".group", "Time");
+  await page.waitUntilGone(".entry", "Schedule");
+  // Some are still expanded, so all are collapsed first.
+  await page.click(".left-panel button", "Collapse all");
+  await page.waitUntilGone(".entry");
+  await page.click(".left-panel button", "Expand all");
+  await page.waitFor(".entry", "Schedule");
+  await page.waitFor(".left-panel button", "Collapse all");
   await page.click(".group", "Time");
   await page.waitUntilGone(".entry", "Schedule");
   await page.click("[role=tab]", "Objects");

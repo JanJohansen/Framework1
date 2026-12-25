@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Where the name of a flow or a heading is written, in the tree. Enter is the same as the button, and Escape leaves everything as it was. */
+/** Where the name of a flow or a folder is written, in the tree. Enter is the same as the button, and Escape leaves everything as it was. */
 import { onMounted, ref, useTemplateRef } from "vue";
 
 const { value = "" } = defineProps<{ label: string; button: string; value?: string; isBusy: boolean }>();

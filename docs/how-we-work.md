@@ -52,6 +52,8 @@ idea  →  design  →  spec and tickets  →  build one ticket at a time  →  
 
 What the owner says while trying something becomes a ticket in the part that it is about, **before** anything is changed: one line for each point, in the owner's meaning. Nothing is then lost when there are ten points in one message, and each is ticked when it is done. A point that is put off goes to "Next" in the plan.
 
+**Feedback is the first message of a new session.** When the assistant has finished something, all of it is in the repo, so the owner can try it, start a new session and write what they found there. The new session reads the tickets and the design, and begins with the feedback. Only what is about something still being built belongs in the old session.
+
 ### A change to what is seen
 
 Tests do not see that something is ugly, crowded or cut off. After a change to the page, the assistant also takes pictures of it and looks at them, at the normal width and at the width of a phone, with data that resembles a real home.

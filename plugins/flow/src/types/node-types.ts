@@ -168,12 +168,12 @@ const portList = (name: string, description: string, withoutValue?: string): Con
 const noValue = "none";
 
 /** What a new script has, for its two first ports. It can be run as it is, and shows how each thing is written. */
-const scriptTemplate = `// Values that the functions share.
-// They begin again when the flow does.
+const scriptTemplate = `// Script-local values, reinitialized
+// each time the flow starts.
 let count = 0;
 
-// Runs when the flow starts.
-// Say here what happens later.
+// Lifecycle hook: the flow starts.
+// Register handlers and timers here.
 function setup() {
   inputs.input1.onChange((value) => {
     count++;
@@ -183,8 +183,8 @@ function setup() {
   });
 }
 
-// Runs when the flow stops, such as
-// to turn something off.
+// Lifecycle hook: the flow stops.
+// Reset outputs and release resources.
 function cleanup() {
 }
 `;
@@ -193,13 +193,13 @@ const script: NodeType = {
   name: "flow.script@1",
   title: "Script",
   category: "Script",
-  description: "Does what you write in TypeScript",
+  description: "Runs your own TypeScript code",
   startsWith: { inputs: [{ name: "input1", valueType: "number@1" }], outputs: [{ name: "output1", valueType: "number@1" }], code: scriptTemplate },
   settings: () => ({
-    inputs: portList("Inputs", "Read one with inputs.name.value, and follow it with inputs.name.onChange(…)"),
-    calls: portList("Calls", "Something that an event can start. Follow one with calls.name.onCall(…)", "Nothing"),
-    outputs: portList("Outputs", "Set one with outputs.name.value = …"),
-    events: portList("Events", "Send one with outputs.name.emit(…)", "Nothing"),
+    inputs: portList("Inputs", "States. Read with inputs.name.value, and subscribe with inputs.name.onChange(…)"),
+    calls: portList("Calls", "Triggered by events. Handle with calls.name.onCall(…)", "Nothing"),
+    outputs: portList("Outputs", "States. Set with outputs.name.value = …"),
+    events: portList("Events", "Emit with outputs.name.emit(…)", "Nothing"),
     code: { name: "Code", valueType: { type: "string@1", multiline: true }, default: "" },
   }),
   ports(settings) {

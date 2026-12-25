@@ -21,6 +21,7 @@ The owner chose what is in it, 2026-12-25: a backup of the complete configuratio
 | --- | --- |
 | Which version of the prototype is best, or what of each? It is on the branch `prototype/property-panels`, and shows both the panel of the flow editor and the object in the Explorer | **A, one list** |
 | Can an input and the output with the same name be one row? Today "Brightness" is there twice in the Explorer, and three times in the panel of a flow. In F1 they stay two ports | Yes. The row has the control, and says when the value was measured. If what was asked for differs from what is, it shows both |
+| May a plugin say that a port is a setting or a measurement, so that these are under headings of their own? Home Assistant already tells which entities are settings and which are for diagnostics | Yes, as an optional word in the description of the port. Without it, a port is among the first ones |
 | What is the most annoying today? | |
 
 #### 8.2 Backup

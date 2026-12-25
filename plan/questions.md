@@ -11,6 +11,22 @@ What is not decided yet, and what must be investigated first. A question is remo
 | Can two clients exchange stream data directly? | Nothing | Decide when the server becomes a bottleneck |
 | Which other [shared types](../docs/architecture.md#shared-types) should exist? | Nothing | Decide when there are concrete examples |
 
+### Replacing devices
+
+| # | Question | Suggested answer |
+| --- | --- | --- |
+| 1 | The owner wrote "a replace button for all objects of the same type". It was built as [a button on every device in a flow](../docs/design/export-and-import.md#replacing-a-device), which lists the devices of the same type first. Should it also be possible to replace a device in all flows at once, such as when a lamp breaks? | Yes, as a choice in the same window: "Also in 3 other flows". Those flows get the change in their drafts, and the user deploys them |
+
+### Custom node UI
+
+Before step 7 is designed:
+
+| # | Question | Suggested answer |
+| --- | --- | --- |
+| 2 | Which of the three comes first: a code editor for scripts, a graph in a node, or the property editor of the Explorer in the flow editor? | The code editor, since scripts are written in a plain text box today. The graph is then the first example of a node whose look a plugin decides |
+| 3 | May the code editor use a library, which is a new dependency? One that knows TypeScript and suggests the ports while one writes is far too large to make ourselves | Yes, after a short investigation that compares Monaco, which is the editor in VS Code, with CodeMirror, which is much smaller. It is loaded only when a script is opened |
+| 4 | Should the code be edited in the panel on the right, or in a large window? | Both: the panel as today, with a button that opens a large window |
+
 ## To investigate
 
 | Question | Before | How |

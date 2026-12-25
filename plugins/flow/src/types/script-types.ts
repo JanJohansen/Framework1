@@ -1,6 +1,6 @@
-import { problemWithValue } from "@f1/sdk";
-import { isSameData, type BlockNode } from "./drawing.ts";
-import { blockTypeOf, completeSettings, scriptBlock, type BlockType, type FindBlockType, type ScriptPort, type Settings } from "./block-types.ts";
+import { F1Error, problemWithValue } from "@f1/sdk";
+import { isRecord, isSameData, type BlockNode } from "./drawing.ts";
+import { blockTypeOf, completeSettings, problemWithSettings, scriptBlock, type BlockType, type FindBlockType, type ScriptPort, type Settings } from "./block-types.ts";
 
 /** What a script consists of: its ports and its code. The parts have the same names as the settings of a script. */
 export interface ScriptContent {
@@ -97,6 +97,14 @@ export function missingTypeText(name: string): string {
 export function contentOf({ type: name, settings }: Pick<BlockNode, "type" | "settings">, find: FindBlockType): ScriptContent | undefined {
   const type = find(name);
   return type && (completeSettings(type, settings) as unknown as ScriptContent);
+}
+
+/** Reads the ports and the code that somebody has sent, and refuses what a script cannot have. */
+export function readContent(given: unknown): ScriptContent {
+  if (!isRecord(given)) throw new F1Error("invalid", "A version has ports and code");
+  const problem = problemWithSettings(scriptBlock, given);
+  if (problem !== undefined) throw new F1Error("invalid", problem);
+  return completeSettings(scriptBlock, given) as unknown as ScriptContent;
 }
 
 /** Whether a node of a script type has ports or code of its own, which its version does not have. */

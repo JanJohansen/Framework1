@@ -10,14 +10,14 @@ In the suggested order. Everything that is put off until later is added here at 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | Step 7, custom node UI: a code editor for scripts with IntelliSense, a graph in a node, and the property editor of the Explorer in the flow editor | A design |
+| 1 | Step 7, custom node UI: a code editor for scripts with IntelliSense, a graph in a node, and the property editor of the Explorer in the flow editor | The answers of the owner to the [questions](questions.md#custom-node-ui), and then a design |
 | 2 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | Other people than the owner use F1. Until then the owner accepts the risk, 2026-12-25 |
 | 3 | History from Home Assistant, which has recorded for longer than F1. It could fill the time before F1 recorded, and the gaps when F1 was not running. The owner would like it. Its states are kept for some days, and its averages for each hour for much longer | A design, after step 6 |
 | 4 | A history browser: a page of its own that shows history in much more detail, such as several values in one graph, events beside them, and zoom | A design, after step 6 |
 | 5 | The token of Home Assistant in the configuration of the plugin instead of in `.env`. It would then be saved in the database of F1 as readable text, and be changed from a page, so it first needs a decision about how secrets are kept. [Admin can show it](../docs/architecture.md#configuration-of-a-plugin) already | A discussion of security. The owner keeps it in `.env` for now, 2026-12-25 |
 | 6 | A faulty node: what a thread for each flow does not solve. See the [questions](questions.md#to-investigate) | An investigation, after the first flows work |
 | 7 | A backup of all of F1, with approved clients, configuration, user tags and history. Exporting covers only flows and script types | The owner wants it |
-| 8 | Replacing a device in all flows at once, such as when a lamp breaks. Today it is done in one flow at a time | The owner wants it |
+| 8 | Replacing a device in all flows at once, such as when a lamp breaks. Today it is done in one flow at a time | The answer to the first of the [questions](questions.md#replacing-devices) |
 
 Small things that can be done at any time:
 
@@ -51,7 +51,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | | [6.2 The flow engine](6.2-flow-engine/spec.md): flows that run on the server | Done |
 | | [6.3 The flow editor](6.3-flow-editor/spec.md): drawing them, with the generic node look and property editor | Done |
 | | [6.4 Script types](6.4-script-types/spec.md): a script that is made once and used in many flows, in versions, and default values for inputs | Done |
-| | [6.5 Export and import](6.5-export-and-import/spec.md): flows and script types as files, and replacing a device with all its links | In progress |
+| | [6.5 Export and import](6.5-export-and-import/spec.md): flows and script types as files, and replacing a device with all its links | Done |
 | **7. Custom node UI** | A graph node and a script node are the first two examples | Not started |
 
 ## Open questions

@@ -1,8 +1,9 @@
 import { defineType, F1Error, type OwnedObject, type Scope } from "@f1/sdk";
-import { completeSettings, problemWithSettings, scriptBlock, type FindBlockType } from "../types/block-types.ts";
-import { isBlock, isRecord } from "../types/drawing.ts";
+import type { FindBlockType } from "../types/block-types.ts";
+import { isBlock } from "../types/drawing.ts";
 import { flowTypes } from "../types/flow-types.ts";
-import { findBlockTypeIn, latestOf, nameOfVersion, nextVersion, readVersionName, slugOf, typeFolder, type ScriptContent, type ScriptType, type ScriptVersion } from "../types/script-types.ts";
+import { freeTypeName, type PlannedType, type TypeChoice } from "../types/import-plan.ts";
+import { findBlockTypeIn, latestOf, nameOfVersion, nextVersion, readContent, readVersionName, slugOf, typeFolder, type ScriptContent, type ScriptType, type ScriptVersion } from "../types/script-types.ts";
 import { usesOf } from "../types/type-uses.ts";
 import type { Flow, SavedObjects } from "./flow.ts";
 import { freeSlug, nameFrom } from "./names.ts";
@@ -59,8 +60,15 @@ export interface NewScriptType {
 /** All script types: their objects, which answer their own calls, and what the flows need to know about them. */
 export interface ScriptTypes {
   readonly find: FindBlockType;
+  /** By their slugs. */
+  all(): ReadonlyMap<string, ScriptType>;
   /** Returns the ID of the new type. */
   create(given: NewScriptType): string;
+  /**
+   * Makes what is missing of a type from a file. `choice` is needed for one that differs from the one here. Returns what each version in the file is called
+   * here, by the name that it has in the flows of the file.
+   */
+  importType(planned: PlannedType, choice: TypeChoice | undefined): ReadonlyMap<string, string>;
   /** Removes the versions that no drawing has, except the latest of each type. Returns how many there were. */
   removeOldVersions(): number;
 }
@@ -77,8 +85,19 @@ export interface ScriptTypesOptions {
 /** Announces the types that were saved. */
 export function startScriptTypes({ f1, saved, flows, versionAdded }: ScriptTypesOptions): ScriptTypes {
   const types = new Map<string, { type: ScriptType; object: OwnedObject }>();
-  const find: FindBlockType = (name) => findBlockTypeIn(new Map([...types].map(([slug, { type }]) => [slug, type])))(name);
+  const all = () => new Map([...types].map(([slug, { type }]) => [slug, type]));
+  const find: FindBlockType = (name) => findBlockTypeIn(all())(name);
   const drawnFlows = () => [...flows().values()].map((flow) => flow.drawn());
+
+  const slugFor = (name: string) => freeSlug(name, "script", (candidate) => types.has(candidate));
+  const idOf = (slug: string) => `${f1.name}/${typeFolder}/${slug}`;
+  function addVersion(slug: string, content: ScriptContent): number {
+    const made = types.get(slug)!;
+    const added = nextVersion(content, made.type.versions, Date.now());
+    made.type = { ...made.type, versions: [...made.type.versions, added] };
+    made.object.patch({ outputs: { versions: { value: made.type.versions } } });
+    return added.number;
+  }
 
   function announce(type: ScriptType) {
     const slug = slugOf(type.id);
@@ -92,13 +111,10 @@ export function startScriptTypes({ f1, saved, flows, versionAdded }: ScriptTypes
       outputs: { versions: { value: type.versions }, category: { value: type.category } },
       onCall: {
         addVersion({ version, basedOn, evenIfNewer }) {
-          const { versions } = current();
           if (basedOn !== latestOf(current()).number && !evenIfNewer) throw new F1Error("conflict", "There is a newer version than the one that was changed");
-          const added = nextVersion(readContent(version), versions, Date.now());
-          change({ ...current(), versions: [...versions, added] });
-          object.patch({ outputs: { versions: { value: current().versions } } });
+          const number = addVersion(slug, readContent(version));
           versionAdded();
-          return added.number;
+          return number;
         },
         async updateNodes({ nodes }) {
           const wanted = Map.groupBy(nodes as readonly { flow: string; node: string }[], ({ flow }) => flow);
@@ -136,12 +152,24 @@ export function startScriptTypes({ f1, saved, flows, versionAdded }: ScriptTypes
 
   return {
     find,
+    all,
     create({ name: given, description = "", category, version }) {
       const name = nameFrom(given, "A script type");
-      const slug = freeSlug(name, "script", (candidate) => types.has(candidate));
-      const id = `${f1.name}/${typeFolder}/${slug}`;
+      const id = idOf(slugFor(name));
       announce({ id, name, description: description.trim(), category: nameFrom(category, "A category"), versions: [nextVersion(readContent(version), [], Date.now())] });
       return id;
+    },
+    importType({ type: given, state, here, same }, choice) {
+      const isNewType = state === "new" || (state === "different" && choice === "type");
+      if (isNewType) {
+        const name = here ? freeTypeName(given.name, all().values()) : given.name;
+        const slug = !here && !types.has(given.slug) ? given.slug : slugFor(name);
+        const { description, category, versions } = given;
+        announce({ id: idOf(slug), name, description, category, versions });
+        return new Map(versions.map(({ number }) => [nameOfVersion(given.slug, number), nameOfVersion(slug, number)]));
+      }
+      const slug = slugOf(here!.id);
+      return new Map(given.versions.map((version) => [nameOfVersion(given.slug, version.number), nameOfVersion(slug, same.get(version.number) ?? addVersion(slug, version))]));
     },
     removeOldVersions() {
       const drawings = drawnFlows().flatMap(({ deployed, draft }) => [deployed, draft]);
@@ -158,12 +186,4 @@ export function startScriptTypes({ f1, saved, flows, versionAdded }: ScriptTypes
       return count;
     },
   };
-}
-
-/** Reads the ports and the code that somebody has sent, and refuses what a script cannot have. */
-function readContent(given: unknown): ScriptContent {
-  if (!isRecord(given)) throw new F1Error("invalid", "A version has ports and code");
-  const problem = problemWithSettings(scriptBlock, given);
-  if (problem !== undefined) throw new F1Error("invalid", problem);
-  return completeSettings(scriptBlock, given) as unknown as ScriptContent;
 }

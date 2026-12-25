@@ -11,6 +11,7 @@ import { createUndo } from "./undo.ts";
 import { useKnownObjects } from "./use-known-objects.ts";
 import { useRights } from "./use-rights.ts";
 import type { ScriptTypes } from "./use-script-types.ts";
+import { useValueTypes } from "./use-value-types.ts";
 
 /** A link that is being drawn, from a port to wherever the pointer is. */
 export interface Linking {
@@ -42,7 +43,7 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes) {
   /** The nodes and links that the flow has made, which exist only for what is deployed. */
   const made = f1.subscribe({ tags: { flow: flowId } }, ["outputs", "inputs"]);
   const rights = useRights(f1);
-  const valueTypes = f1.subscribe({ type: "value-type@1" }, ["definition"]);
+  const findValueType = useValueTypes(f1);
 
   const isLoaded = ref(false);
   const isConnected = computed(() => f1.connection === "connected" && flow.data?.online === true);
@@ -170,7 +171,6 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes) {
   /** The nodes whose ports are all shown, until the flow is opened again. */
   const open = reactive(new Set<string>());
   const views = computed(() => new Map(shown.value.nodes.map((node): [string, NodeView] => [node.id, viewOf(node, shown.value, isBlock(node) ? undefined : known.get(node.object), open.has(node.id), types.find)])));
-  const findValueType = (name: string) => (valueTypes.data[`value-type/${name}`]?.definition as { valueType?: unknown } | undefined)?.valueType;
 
   /** Why the two ports cannot be linked, in words, whichever of them is the output. */
   function whyNot(first: DrawnEnd, second: DrawnEnd): string | undefined {

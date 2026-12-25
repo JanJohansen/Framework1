@@ -5,8 +5,11 @@
  */
 import { computed, effectScope, onScopeDispose, ref, shallowRef, watch, type EffectScope } from "vue";
 import { useF1, useViewPath, ViewTemplate } from "@f1/sdk/vue";
+import type { ExportChoice } from "../types/export-file.ts";
+import ExportWindow from "./ExportWindow.vue";
 import FlowCanvas from "./FlowCanvas.vue";
 import FlowTree from "./FlowTree.vue";
+import ImportWindow from "./ImportWindow.vue";
 import LeftPanel from "./LeftPanel.vue";
 import ScriptTypeWindow from "./ScriptTypeWindow.vue";
 import { useRemembered } from "./remembered.ts";
@@ -51,6 +54,19 @@ function open(id: string) {
   isLeftOpen.value = false;
   changePath(id.slice(id.indexOf("/") + 1));
 }
+const exporting = shallowRef<ExportChoice>();
+/** What is in the file that the user has chosen. */
+const importing = ref<string>();
+function exportType() {
+  exporting.value = { what: "type", slug: types.shown.value! };
+  types.shown.value = undefined;
+}
+/** Shows what has come from the file. */
+function imported([first]: readonly string[]) {
+  importing.value = undefined;
+  if (first === undefined) tab.value = "blocks";
+  else open(first);
+}
 /** The address would otherwise lead to something that is gone. */
 function removed(id: string) {
   if (id === flowId.value) changePath();
@@ -83,7 +99,7 @@ const status = computed(() => {
       <button type="button" title="Go back to what was deployed" :disabled="!editor.canEdit.value || !editor.hasDraft.value || !editor.isDeployed.value || editor.isBusy.value" @click="editor.discard()">Discard</button>
       <button type="button" class="primary" :title="editor.isDisabled.value ? 'Let what is drawn run as soon as the flow is enabled' : 'Let what is drawn run'" :disabled="!editor.canEdit.value || !editor.hasDraft.value || editor.isBusy.value" @click="editor.deploy()">Deploy</button>
     </template>
-    <template #left><LeftPanel v-model:tab="tab" :f1="f1" :flows="flows" :types="types" :editor="exists ? editor : undefined" :selected="flowId" :may-edit="mayEdit" @open="open" @removed="removed" /></template>
+    <template #left><LeftPanel v-model:tab="tab" :f1="f1" :flows="flows" :types="types" :editor="exists ? editor : undefined" :selected="flowId" :may-edit="mayEdit" @open="open" @removed="removed" @export="(choice) => (exporting = choice)" @import="(text) => (importing = text)" /></template>
     <template v-if="!editor">
       <!-- On a phone, the panel on the left is closed at first. -->
       <div v-if="isNarrow" class="message"><FlowTree :f1="f1" :flows="flows" search="" :selected="undefined" :may-edit="mayEdit" @open="open" /></div>
@@ -97,7 +113,9 @@ const status = computed(() => {
       <p v-if="editor.notice.value" class="notice" role="alert">{{ editor.notice.value }} <button type="button" class="quiet" aria-label="Close the message" @click="editor.notice.value = ''">✕</button></p>
     </div>
     <template v-if="editor && exists" #right><SelectionDetails :key="editor.flowId" :editor="editor" @remove="remove" /></template>
-    <ScriptTypeWindow v-if="shownType" :key="shownType.id" :slug="types.shown.value!" :type="shownType" :types="types" :editor="exists ? editor : undefined" :may-edit="mayEdit" @close="types.shown.value = undefined" @open="open" />
+    <ScriptTypeWindow v-if="shownType" :key="shownType.id" :slug="types.shown.value!" :type="shownType" :types="types" :editor="exists ? editor : undefined" :may-edit="mayEdit" @close="types.shown.value = undefined" @open="open" @export="exportType" />
+    <ExportWindow v-if="exporting" :choice="exporting" :f1="f1" :flows="flows" :types="types" :editor="exists ? editor : undefined" @close="exporting = undefined" />
+    <ImportWindow v-if="importing !== undefined" :text="importing" :f1="f1" :types="types" @close="importing = undefined" @done="imported" />
   </ViewTemplate>
 </template>
 

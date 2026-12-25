@@ -22,13 +22,14 @@ interface Drawing {
 
 /** A node that shows an object which exists without the flow, or a block. */
 type DrawnNode =
-  | { id: string; x: number; y: number; object: string; name?: string; shown?: string[] }
+  | { id: string; x: number; y: number; object: string; name?: string; shown?: string[]; described?: ObjectDescription }
   | { id: string; x: number; y: number; type: string; name?: string; settings: Record<string, unknown>; values?: Record<string, unknown> };
 ```
 
 - A port is written as in an address: `outputs.on`, `inputs.on` or `calls.blink`.
 - **`name` of an existing object is what it was called last,** so that a node can be drawn also when the object is gone.
 - **`shown` has the ports that the user wants to see on the node,** besides those that are always there.
+- **`described` is what an object was where the flow was [exported](export-and-import.md#devices-that-do-not-exist-here).** It is used while the object does not exist here.
 - **`values` has the [default values](script-types.md#default-values) of the inputs,** which are used while nothing is linked to them.
 
 **The drawing is what is saved, and everything else is made from it.** See [ADR 0013](../decisions/0013-a-flow-is-a-drawing-that-is-deployed.md).
@@ -40,6 +41,7 @@ type DrawnNode =
 | `flow/engine` | `create` | Makes an empty flow with a name, in a folder if one is given, and returns its ID |
 | | `addFolder`, `renameFolder`, `removeFolder` | What they say, in [the tree of flows](#the-tree-of-flows) |
 | | `moveInTree` | Moves a flow or a folder into a folder or to the top level, before something else there or last |
+| | `importFile` | Makes what is in a [file](export-and-import.md#importing) |
 | A flow | `saveDraft` | Saves the drawing as the draft. It is refused with a `basedOn` that is not the latest `draftVersion`, so that two browsers cannot overwrite each other |
 | | `deploy` | Lets the draft run |
 | | `discardDraft` | Goes back to what runs |
@@ -156,7 +158,7 @@ Every port is an object that is found by its name:
 
 - **A new script has a template** with one input, one output and both hooks, which works as it is. Below the code are instructions, and a snippet for each port that is inserted with a click. **These texts use the terms of developers,** since only they write scripts.
 - **A script can be made a type,** which can then be used in every flow. See [script types](script-types.md).
-- **There is an example** in [adjacent-rooms.ts](../../plugins/flow/examples/adjacent-rooms.ts), which adds a script type and a flow with three nodes of it to F1.
+- **There is [an example](export-and-import.md#importing)** that can be imported, with a script type and a flow with three nodes of it.
 - **`onSet` is for an event that is linked to an input,** such as a button that is pressed twice and gives the same text both times.
 - **The functions can be `async`,** and timers such as `setTimeout` can be used. They end when the flow stops.
 - **Script-local values,** which are variables outside of the hooks, are reinitialized each time the flow starts. What must last is an output.
@@ -194,6 +196,8 @@ The browser remembers how the objects are divided, and which folders and groups 
 - **Blocks and objects are added** by dragging them from the left, or by clicking them, which puts them in the middle.
 - **A link is made** by dragging from a port to another, in either direction, or with a click on each. A port can also be chosen with the keyboard. While that goes on, **the ports that match light up** and grow, and all others are dimmed, as in the [drawings of the owner](../architecture.md#look-of-the-flow-editor). The reason why a port does not match is shown when the pointer is over it. Near a port that matches, the link jumps to it. Over "10 more", the node shows its other ports.
 - **A link of a state to an input that already follows a state replaces it.**
+- **A device can be [replaced](export-and-import.md#replacing-a-device) by another one,** and its links follow.
+- **Flows and folders are [exported and imported](export-and-import.md)** from the menus in the tree.
 - **What is selected can be removed** with Delete. Ctrl+Z and Ctrl+Y undo and redo. Ctrl+C and Ctrl+V copy. Shift selects several, and so does dragging over them on the background with Shift held down. The arrow keys move what is selected. The keys work wherever one was last in the editor, except in a field where something is written.
 - **The view is moved** by dragging the background, and is zoomed with the wheel or with two fingers. There are buttons to zoom in and out, to show all, and to go back to 100 %.
 - **Everything is saved as a draft** half a second after the last change, and when the user leaves. The bar says that there are changes that are not deployed, and has buttons to deploy and to discard them.

@@ -1,0 +1,213 @@
+{
+  "format": "f1.export",
+  "version": 1,
+  "madeAt": 1798156800000,
+  "tree": [
+    {
+      "flow": "flow/adjacent-rooms"
+    }
+  ],
+  "flows": [
+    {
+      "id": "flow/adjacent-rooms",
+      "name": "Adjacent rooms",
+      "drawing": {
+        "nodes": [
+          {
+            "id": "kitchenMotion",
+            "x": 0,
+            "y": 0,
+            "name": "Kitchen motion",
+            "type": "flow.toggle@1",
+            "settings": {}
+          },
+          {
+            "id": "hallwayMotion",
+            "x": 0,
+            "y": 240,
+            "name": "Hallway motion",
+            "type": "flow.toggle@1",
+            "settings": {}
+          },
+          {
+            "id": "officeMotion",
+            "x": 0,
+            "y": 480,
+            "name": "Office motion",
+            "type": "flow.toggle@1",
+            "settings": {}
+          },
+          {
+            "id": "kitchen",
+            "x": 400,
+            "y": 0,
+            "name": "Kitchen",
+            "type": "flow.script.room-with-neighbours@1",
+            "settings": {},
+            "values": {
+              "full": 100,
+              "dimmed": 15
+            }
+          },
+          {
+            "id": "hallway",
+            "x": 400,
+            "y": 240,
+            "name": "Hallway",
+            "type": "flow.script.room-with-neighbours@1",
+            "settings": {},
+            "values": {
+              "full": 100,
+              "dimmed": 30
+            }
+          },
+          {
+            "id": "office",
+            "x": 400,
+            "y": 480,
+            "name": "Office",
+            "type": "flow.script.room-with-neighbours@1",
+            "settings": {},
+            "values": {
+              "full": 100,
+              "dimmed": 15
+            }
+          }
+        ],
+        "links": [
+          {
+            "id": "l1",
+            "from": {
+              "node": "kitchenMotion",
+              "port": "outputs.on"
+            },
+            "to": {
+              "node": "kitchen",
+              "port": "inputs.motion"
+            }
+          },
+          {
+            "id": "l2",
+            "from": {
+              "node": "hallwayMotion",
+              "port": "outputs.on"
+            },
+            "to": {
+              "node": "hallway",
+              "port": "inputs.motion"
+            }
+          },
+          {
+            "id": "l3",
+            "from": {
+              "node": "officeMotion",
+              "port": "outputs.on"
+            },
+            "to": {
+              "node": "office",
+              "port": "inputs.motion"
+            }
+          },
+          {
+            "id": "l4",
+            "from": {
+              "node": "hallwayMotion",
+              "port": "outputs.on"
+            },
+            "to": {
+              "node": "kitchen",
+              "port": "inputs.adjacentA"
+            }
+          },
+          {
+            "id": "l5",
+            "from": {
+              "node": "hallwayMotion",
+              "port": "outputs.on"
+            },
+            "to": {
+              "node": "office",
+              "port": "inputs.adjacentA"
+            }
+          },
+          {
+            "id": "l6",
+            "from": {
+              "node": "kitchenMotion",
+              "port": "outputs.on"
+            },
+            "to": {
+              "node": "hallway",
+              "port": "inputs.adjacentA"
+            }
+          },
+          {
+            "id": "l7",
+            "from": {
+              "node": "officeMotion",
+              "port": "outputs.on"
+            },
+            "to": {
+              "node": "hallway",
+              "port": "inputs.adjacentB"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "scriptTypes": [
+    {
+      "slug": "room-with-neighbours",
+      "name": "Room with neighbours",
+      "description": "Lights a room when somebody moves in it, and dims the light up when somebody moves beside it",
+      "category": "Lights",
+      "versions": [
+        {
+          "number": 1,
+          "madeAt": 1798156800000,
+          "inputs": [
+            {
+              "key": "motion",
+              "name": "motion",
+              "valueType": "boolean@1"
+            },
+            {
+              "key": "adjacentA",
+              "name": "adjacentA",
+              "valueType": "boolean@1"
+            },
+            {
+              "key": "adjacentB",
+              "name": "adjacentB",
+              "valueType": "boolean@1"
+            },
+            {
+              "key": "full",
+              "name": "full",
+              "valueType": "number@1",
+              "startsWith": 100
+            },
+            {
+              "key": "dimmed",
+              "name": "dimmed",
+              "valueType": "number@1",
+              "startsWith": 15
+            }
+          ],
+          "calls": [],
+          "outputs": [
+            {
+              "key": "brightness",
+              "name": "brightness",
+              "valueType": "number@1"
+            }
+          ],
+          "events": [],
+          "code": "function update() {\n  const isAdjacent =\n    inputs.adjacentA.value ||\n    inputs.adjacentB.value;\n  outputs.brightness.value =\n    inputs.motion.value ? inputs.full.value\n    : isAdjacent ? inputs.dimmed.value\n    : 0;\n}\n\nfunction setup() {\n  inputs.motion.onChange(update);\n  inputs.adjacentA.onChange(update);\n  inputs.adjacentB.onChange(update);\n  inputs.full.onChange(update);\n  inputs.dimmed.onChange(update);\n  // Inputs keep their values across restarts.\n  update();\n}\n\nfunction cleanup() {\n  outputs.brightness.value = 0;\n}\n"
+        }
+      ]
+    }
+  ],
+  "objects": {}
+}

@@ -11,7 +11,7 @@ import type { Editor } from "./use-editor.ts";
 import type { ScriptTypes } from "./use-script-types.ts";
 
 const { slug, type, types, editor, mayEdit } = defineProps<{ slug: string; type: ScriptType; types: ScriptTypes; /** The flow that is open, if one is. */ editor: Editor | undefined; mayEdit: boolean }>();
-const emit = defineEmits<{ close: []; open: [flow: string] }>();
+const emit = defineEmits<{ close: []; open: [flow: string]; export: [] }>();
 const id = useId();
 const latest = computed(() => latestOf(type).number);
 const uses = computed(() => types.usesOf(slug));
@@ -113,6 +113,7 @@ const remove = () =>
       <template v-else>
         <button type="button" :disabled="uses.length > 0" @click="isRemoving = true">Remove the type …</button>
         <small v-if="uses.length > 0">Only when no flow has it</small>
+        <button type="button" class="export" title="Saves its latest version as a file" @click="emit('export')">Export …</button>
       </template>
     </footer>
   </FlowWindow>
@@ -212,6 +213,10 @@ footer {
   flex-wrap: wrap;
   gap: 0.6rem;
   padding-top: 1rem;
+}
+
+.export {
+  margin-left: auto;
 }
 
 footer p {

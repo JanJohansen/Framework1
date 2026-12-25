@@ -193,6 +193,14 @@ _Avoid_: Custom node, script template, shared script
 What an input has while nobody has set it. For an input of a block, the user writes it, and it is used while nothing is linked to the input. A field of the configuration has one too, which its author gives.
 _Avoid_: Fixed value, constant, parameter
 
+**Export**, **Import**:
+To save flows and script types as a file, and to make new flows and script types from one. The file also describes the devices that the flows use.
+_Avoid_: Backup for a single flow, download, upload, load
+
+**Replace**:
+To show another object in a node in place of the one that it had. The links of the node follow to the ports of the new one.
+_Avoid_: Swap, map, remap, reassign
+
 **Lifecycle hook**:
 A function in a script that F1 runs at a certain moment: `setup` when the flow starts, and `cleanup` when it stops.
 _Avoid_: Callback, handler

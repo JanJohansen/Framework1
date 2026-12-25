@@ -100,3 +100,26 @@ export function replaceObject(drawing: Drawing, ids: ReadonlySet<string>, { obje
     left: [...new Set(ends.filter((end) => !found.has(end)).map(({ link }) => link))],
   };
 }
+
+/**
+ * Replaces objects in all flows of a file, by the IDs that they have there. `left` counts the links that found no port. `definitionOf` gives the ports of a
+ * node as it is in the file.
+ */
+export function replaceInFlows<Flow extends { readonly drawing: Drawing }>(flows: readonly Flow[], replacements: ReadonlyMap<string, Replacement>, definitionOf: (node: DrawnNode) => Ports | undefined, findValueType?: FindValueType): { flows: Flow[]; left: number } {
+  const here = new Map([...replacements.values()].map(({ object, definition }) => [object, definition]));
+  // What has been replaced already has the ports of the new one.
+  const definitionNow = (node: DrawnNode) => (isBlock(node) ? undefined : here.get(node.object)) ?? definitionOf(node);
+  let left = 0;
+  const changed = flows.map((flow) => {
+    let { drawing } = flow;
+    for (const [object, by] of replacements) {
+      const ids = new Set(drawing.nodes.flatMap((node) => (!isBlock(node) && node.object === object ? [node.id] : [])));
+      if (ids.size === 0) continue;
+      const result = replaceObject(drawing, ids, by, definitionNow, findValueType);
+      drawing = result.drawing;
+      left += result.left.length;
+    }
+    return { ...flow, drawing };
+  });
+  return { flows: changed, left };
+}

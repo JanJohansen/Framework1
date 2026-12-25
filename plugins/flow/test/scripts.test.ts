@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { addAdjacentRooms } from "../examples/adjacent-rooms.ts";
 import { blockTypeOf } from "../src/types/block-types.ts";
 import { linked, block, problemOf, startFlows, theLamp, theSwitch, type RunningFlows } from "./running-flows.ts";
 
@@ -214,7 +213,9 @@ function cleanup() {
 });
 
 test("the example with adjacent rooms: motion lights a room up, and dims up the lights in those beside it", async () => {
-  const flow = await addAdjacentRooms(flows.browser);
+  const file = await Bun.file(`${import.meta.dir}/../examples/adjacent-rooms.f1.json`).json();
+  const { flows: made } = (await flows.browser.call("flow/engine:calls.importFile", { file })) as { flows: string[] };
+  const flow = made[0]!;
   // It is only a draft, so that nothing runs before the user has looked at it.
   expect(await flows.read(`${flow}:outputs.deployed.value`)).toBeUndefined();
   await flows.browser.call(`${flow}:calls.deploy`);

@@ -35,7 +35,7 @@ Replacing a device in all flows at once, except for what is being imported, and 
 | Ticket | Status |
 | --- | --- |
 | [01 Replacing a device](tickets/01-replacing-a-device.md) | Done |
-| [02 Exporting](tickets/02-exporting.md) | Not started |
-| [03 Importing](tickets/03-importing.md) | Not started |
-| [04 Missing devices in the import](tickets/04-missing-devices-in-the-import.md) | Not started |
-| [05 Check and clean up](tickets/05-check-and-clean-up.md) | Not started |
+| [02 Exporting](tickets/02-exporting.md) | Done |
+| [03 Importing](tickets/03-importing.md) | Done |
+| [04 Missing devices in the import](tickets/04-missing-devices-in-the-import.md) | Done |
+| [05 Check and clean up](tickets/05-check-and-clean-up.md) | Done |

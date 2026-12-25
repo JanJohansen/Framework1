@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
 import type { Drawing, DrawnNode } from "../src/types/drawing.ts";
 import { viewOf } from "../src/ui/node-view.ts";
-import { fittingPorts, replaceObject, type Ports } from "../src/ui/replace-object.ts";
-import { sortedCandidates } from "../src/ui/candidates.ts";
+import { fittingPorts, replaceInFlows, replaceObject, type Ports } from "../src/ui/replace-object.ts";
+import { sortedCandidates, suggestedObject } from "../src/ui/candidates.ts";
+import { fileNameFrom } from "../src/ui/texts.ts";
 
 // A device in a drawing is replaced by another one, and its links follow.
 const state = (valueType = "boolean@1", more: object = {}) => ({ portType: "state", valueType, ...more }) as const;
@@ -83,4 +84,27 @@ test("those of the same type come first, and among them those with the same name
   expect(names("hall")).toEqual(["Floor", "Ceiling"]);
   // Nothing is known about the type of one that was gone already.
   expect(names("", [])).toEqual(["Desk (other)", "Ceiling (other)", "Floor (other)", "Oven (other)"]);
+});
+
+test("several devices are replaced in all flows of a file, also when they are linked to each other", () => {
+  const flow = { name: "Hall", drawing: { nodes: [switched, old()], links: linked("s.outputs.on > o.inputs.on", "s.outputs.level > o.inputs.old_lamp-brightness") } };
+  const replacements = new Map([
+    ["home/switch", { object: "here/switch", definition: { outputs: { held: state(), level: state("number@1") } } }],
+    ["home/old", { object: "here/lamp", definition: { inputs: { power: state() } } }],
+  ]);
+  const { flows, left } = replaceInFlows([flow, { name: "Empty", drawing: { nodes: [], links: [] } }], replacements, definitionOf);
+  expect(flows[0]!.drawing.nodes.map((node) => "object" in node && node.object)).toEqual(["here/switch", "here/lamp"]);
+  expect(written(flows[0]!.drawing)).toEqual(["s.outputs.held > o.inputs.power", "s.outputs.level > o.inputs.old_lamp-brightness"]);
+  expect([left, flows[1]!.name]).toEqual([1, "Empty"]);
+});
+
+test("one with the same name and type is suggested, but not when there are two", () => {
+  const object = (id: string, name: string, type: string) => ({ id, name, type: [type], owner: "home" });
+  const wanted = { type: ["light@1"], name: "Desk" };
+  expect(suggestedObject([object("a", "desk", "light@1"), object("b", "Desk", "plug@1")], wanted)).toBe("a");
+  expect(suggestedObject([object("a", "Desk", "light@1"), object("b", "Desk", "light@1")], wanted)).toBeUndefined();
+});
+
+test("a file gets a name that every computer can have", () => {
+  expect([fileNameFrom("Hall: on/off?"), fileNameFrom(" ... "), fileNameFrom("Køkken")]).toEqual(["Hall on off", "flow", "Køkken"]);
 });

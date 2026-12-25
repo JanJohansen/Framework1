@@ -52,6 +52,8 @@ export interface FlowOptions {
   /** The object name of the flow, such as `evening-lights`. */
   slug: string;
   name: string;
+  /** What a new flow begins with, such as one from a file. */
+  firstDraft?: Drawing;
   saved: SavedObjects;
   times: ThreadTimes;
   /** Finds the type of each block, also those that users have made. */
@@ -91,7 +93,7 @@ interface MadeLink {
 }
 
 /** Announces the flow and runs what was deployed. */
-export function startFlow({ f1, slug, name, saved, times, findType, drawingChanged, removed }: FlowOptions): Flow {
+export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, drawingChanged, removed }: FlowOptions): Flow {
   const flowId = `${f1.name}/${slug}`;
   const nodes = new Map<string, MadeNode>();
   const links = new Map<string, MadeLink>();
@@ -104,7 +106,7 @@ export function startFlow({ f1, slug, name, saved, times, findType, drawingChang
   const { outputs: savedOutputs } = saved.get(flowId) ?? { outputs: {} as LiveObject["outputs"] };
   const savedDrawing = (value: unknown) => (value === undefined ? undefined : withPresentBlocks(value as Drawing));
   let deployed = savedDrawing(savedOutputs.deployed?.value);
-  let draft = savedDrawing(savedOutputs.draft?.value);
+  let draft = firstDraft ?? savedDrawing(savedOutputs.draft?.value);
   let draftVersion = (savedOutputs.draftVersion?.value as number | undefined) ?? 0;
   let isDisabled = savedOutputs.disabled?.value === true;
   for (const [id, object] of saved) {

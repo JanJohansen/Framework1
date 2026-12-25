@@ -4,7 +4,7 @@
 
 **Blocked by:** 04
 
-- [ ] The example with the adjacent rooms is a file that is imported, in place of a command
-- [ ] The part is reviewed against the spec and our rules
-- [ ] Pictures are taken at the normal width and at the width of a phone, and looked at
-- [ ] The design documents say what F1 now does
+- [x] The example with the adjacent rooms is a file that is imported, in place of a command
+- [x] The part is reviewed against the spec and our rules
+- [x] Pictures are taken at the normal width and at the width of a phone, and looked at
+- [x] The design documents say what F1 now does

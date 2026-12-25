@@ -10,15 +10,19 @@ In the suggested order. Everything that is put off until later is added here at 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | Step 6, the flows, in the order [6.1](6.1-links/spec.md), [6.2](6.2-flow-engine/spec.md), [6.3](6.3-flow-editor/spec.md) | Nothing. The owner has agreed to all of it |
-| 2 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | Other people than the owner use F1. Until then the owner accepts the risk, 2026-12-25 |
-| 3 | History from Home Assistant, which has recorded for longer than F1. It could fill the time before F1 recorded, and the gaps when F1 was not running. The owner would like it. Its states are kept for some days, and its averages for each hour for much longer | A design, after step 6 |
-| 4 | A history browser: a page of its own that shows history in much more detail, such as several values in one graph, events beside them, and zoom | A design, after step 6 |
-| 5 | The token of Home Assistant in the configuration of the plugin instead of in `.env`. It would then be saved in the database of F1 as readable text, and be changed from a page, so it first needs a decision about how secrets are kept. The object of a plugin, such as `plugin/home-assistant`, also needs to get configuration, which only the objects that a plugin announces have now | A discussion of security. The owner keeps it in `.env` for now, 2026-12-25 |
-| 6 | A faulty node: what a thread for each flow does not solve. See the [questions](questions.md#to-investigate) | An investigation, after the first flows work |
+| 1 | The owner tries the flows, and says what should be different | The owner |
+| 2 | Step 7, custom node UI: a code editor for scripts, a graph in a node, and the property editor of the Explorer in the flow editor | A design, after the owner has tried the flows |
+| 3 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | Other people than the owner use F1. Until then the owner accepts the risk, 2026-12-25 |
+| 4 | History from Home Assistant, which has recorded for longer than F1. It could fill the time before F1 recorded, and the gaps when F1 was not running. The owner would like it. Its states are kept for some days, and its averages for each hour for much longer | A design, after step 6 |
+| 5 | A history browser: a page of its own that shows history in much more detail, such as several values in one graph, events beside them, and zoom | A design, after step 6 |
+| 6 | The token of Home Assistant in the configuration of the plugin instead of in `.env`. It would then be saved in the database of F1 as readable text, and be changed from a page, so it first needs a decision about how secrets are kept. The object of a plugin, such as `plugin/home-assistant`, also needs to get configuration, which only the objects that a plugin announces have now | A discussion of security. The owner keeps it in `.env` for now, 2026-12-25 |
+| 7 | A faulty node: what a thread for each flow does not solve. See the [questions](questions.md#to-investigate) | An investigation, after the first flows work |
 
 Small things that can be done at any time:
 
+- Turning a flow off without removing it. Until then, everything in it can be removed and deployed, or the flow is removed
+- The ports of a script can be on or off, a number, a text or anything. A choice, such as the mode of a heat pump, would let its output go to such an input
+- The log of a script from before it was selected
 - A way for a type to say that a text cannot be empty, such as an address in the configuration. The Explorer then refuses it
 - Recording policies that users add themselves, such as one that keeps everything for ever. Until then, the ages of the three can be changed. It needs a call that makes the object, and a place in the Explorer
 
@@ -43,7 +47,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | | [5.6 History](5.6-history/spec.md): what is recorded, and seeing it on each output. It comes before 5.4 | Done |
 | **6. Flows** | [6.1 Links](6.1-links/spec.md): F1 carries data from an output to an input | Done |
 | | [6.2 The flow engine](6.2-flow-engine/spec.md): flows that run on the server | Done |
-| | [6.3 The flow editor](6.3-flow-editor/spec.md): drawing them, with the generic node look and property editor | Being built |
+| | [6.3 The flow editor](6.3-flow-editor/spec.md): drawing them, with the generic node look and property editor | Done |
 | **7. Custom node UI** | A graph node and a script node are the first two examples | Not started |
 
 ## Open questions

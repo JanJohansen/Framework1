@@ -12,7 +12,7 @@ A code editor with colours, and nodes whose look a plugin decides. Both are step
 
 | Ticket | Status |
 | --- | --- |
-| [01 Seeing a flow](tickets/01-seeing-a-flow.md) | Not started |
-| [02 Drawing a flow](tickets/02-drawing-a-flow.md) | Not started |
-| [03 Settings and scripts](tickets/03-settings-and-scripts.md) | Not started |
-| [04 Check and clean up](tickets/04-check-and-clean-up.md) | Not started |
+| [01 Seeing a flow](tickets/01-seeing-a-flow.md) | Done |
+| [02 Drawing a flow](tickets/02-drawing-a-flow.md) | Done |
+| [03 Settings and scripts](tickets/03-settings-and-scripts.md) | Done |
+| [04 Check and clean up](tickets/04-check-and-clean-up.md) | Done |

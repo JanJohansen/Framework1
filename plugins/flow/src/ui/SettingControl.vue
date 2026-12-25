@@ -1,0 +1,95 @@
+<script setup lang="ts">
+/** The control for one setting of a node: one of F1's own for a simple value, and else one for a wait, a time of day, several choices, code, or the ports of a script. */
+import { computed, ref, watch } from "vue";
+import { standardTypeOf, type AnyValueType, type Choice, type ConfigFieldDefinition } from "@f1/sdk";
+import { ChoiceControl, ValueControl } from "@f1/sdk/vue";
+import type { ScriptPort } from "../types/node-types.ts";
+import ScriptPorts from "./ScriptPorts.vue";
+import { durationUnits, splitDuration } from "./value-text.ts";
+
+const { id, field, label, modelValue, disabled } = defineProps<{ id: string; field: ConfigFieldDefinition; label: string; modelValue: unknown; disabled: boolean }>();
+const emit = defineEmits<{ "update:modelValue": [value: unknown] }>();
+
+const valueType = computed(() => standardTypeOf(field.valueType as AnyValueType));
+const items = computed(() => (valueType.value.type === "list@1" ? standardTypeOf(valueType.value.items as AnyValueType) : undefined));
+const choices = computed(() => items.value?.choices as readonly Choice[] | undefined);
+const portTypes = computed(() => (items.value?.fields as { valueType: { choices: readonly Choice[] } } | undefined)?.valueType.choices);
+const typed = (event: Event) => (event.target as HTMLInputElement).value;
+
+// The unit is the user's own, and stays while the number is changed.
+const unit = ref(1000);
+const duration = computed(() => (valueType.value.type === "duration@1" ? Number(modelValue ?? 0) : undefined));
+watch(duration, (now) => now !== undefined && now % unit.value !== 0 && (unit.value = splitDuration(now).unit));
+if (duration.value !== undefined) unit.value = splitDuration(duration.value).unit;
+const units = durationUnits.map(({ value, name }) => ({ value: String(value), name }));
+function chooseUnit(chosen: string) {
+  const count = duration.value! / unit.value;
+  unit.value = Number(chosen);
+  emit("update:modelValue", count * unit.value);
+}
+
+function choose(value: string, isChosen: boolean) {
+  const chosen = new Set(modelValue as string[]);
+  if (isChosen) chosen.add(value);
+  else chosen.delete(value);
+  // In the order of the choices, whatever was clicked first.
+  emit("update:modelValue", choices.value!.map((choice) => choice.value).filter((each) => chosen.has(each)));
+}
+</script>
+
+<template>
+  <span v-if="duration !== undefined" class="duration">
+    <input :id="id" type="number" min="0" step="any" :disabled="disabled" :aria-label="label" :value="duration / unit" @change="(event) => typed(event) !== '' && emit('update:modelValue', Math.round(Number(typed(event)) * unit))" />
+    <ChoiceControl :label="`Unit of ${label}`" :choices="units" :model-value="String(unit)" :disabled="disabled" @update:model-value="chooseUnit" />
+  </span>
+  <input v-else-if="valueType.type === 'time@1'" :id="id" type="time" :disabled="disabled" :aria-label="label" :value="modelValue" @change="(event) => typed(event) && emit('update:modelValue', typed(event))" />
+  <span v-else-if="choices" :id="id" class="choices" role="group" :aria-label="label">
+    <label v-for="choice in choices" :key="choice.value">
+      <input type="checkbox" :disabled="disabled" :checked="(modelValue as string[]).includes(choice.value)" @change="(event) => choose(choice.value, (event.target as HTMLInputElement).checked)" />
+      {{ choice.name }}
+    </label>
+  </span>
+  <ScriptPorts v-else-if="portTypes" :id="id" :label="label" :types="portTypes" :model-value="(modelValue as ScriptPort[])" :disabled="disabled" @update:model-value="(ports) => emit('update:modelValue', ports)" />
+  <textarea
+    v-else-if="valueType.multiline"
+    :id="id"
+    class="code"
+    spellcheck="false"
+    wrap="off"
+    :placeholder="'on(&quot;input&quot;, (value) => {\n  outputs.output = value > 25;\n});'"
+    :disabled="disabled"
+    :aria-label="label"
+    :value="(modelValue as string)"
+    @input="(event) => emit('update:modelValue', typed(event))"
+  ></textarea>
+  <ValueControl v-else :id="id" :label="label" :value-type="(field.valueType as AnyValueType)" :model-value="modelValue" :disabled="disabled" @update:model-value="(value) => emit('update:modelValue', value)" />
+</template>
+
+<style scoped>
+/* The list of units has a lowest width of its own. */
+.duration {
+  display: grid;
+  gap: 0.4rem;
+  grid-template-columns: minmax(0, 1fr) 9rem;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+}
+
+.choices label {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.code {
+  display: block;
+  font: 0.8rem/1.5 ui-monospace, Consolas, monospace;
+  height: 18rem;
+  resize: vertical;
+  tab-size: 2;
+  width: 100%;
+}
+</style>

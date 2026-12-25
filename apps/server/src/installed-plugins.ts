@@ -10,7 +10,7 @@ export interface PluginPackage extends Omit<InstalledPlugin, "ui" | "uiProblem">
 export const installedPlugins: readonly PluginPackage[] = [
   { name: "home-assistant", title: "Home Assistant", serverFile: pathOf("@f1/home-assistant/plugin-server") },
   { name: "admin", title: "Admin", uiFile: pathOf("@f1/admin/ui"), neededFor: "to approve new devices" },
-  { name: "flow", title: "Flows", serverFile: pathOf("@f1/flow/plugin-server") },
+  { name: "flow", title: "Flows", serverFile: pathOf("@f1/flow/plugin-server"), uiFile: pathOf("@f1/flow/ui") },
   { name: "explorer", title: "Explorer", uiFile: pathOf("@f1/explorer/ui") },
 ];
 

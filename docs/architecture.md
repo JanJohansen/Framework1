@@ -420,6 +420,8 @@ What follows from this ([ADR 0003](decisions/0003-plugins-extend-ui-with-vue-slo
 | Controls, such as a switch and a slider | Framework SDK, and the page provides them |
 | The slots of an object, and its rows, cards and history graphs | Explorer SDK, see the [object UI design](design/object-ui.md) |
 
+**Today** the flow editor shows the settings of its own nodes, and a button leads to an object in the Explorer. The rest of this is a part of step 7.
+
 **The property editor is a part of the Explorer**, not a plugin of its own. The flow editor shows the same property editor for the selected node, through the Explorer SDK. If the Explorer is not installed, the flow editor still works, but its nodes cannot be configured there. The two are therefore installed together by default.
 
 ### Developing and deploying plugins separately

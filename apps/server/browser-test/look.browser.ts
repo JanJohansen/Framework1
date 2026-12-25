@@ -76,7 +76,7 @@ beforeAll(async () => {
   const plugins = await Promise.all(Object.entries(views).map(([name, view]) => writePlugin(folder, name, { "View.vue": view })));
   home = await startTestHome({ plugins });
   page = await home.openAsAdministrator();
-  await waitForEntries(page, 5);
+  await waitForEntries(page, 6);
 });
 
 afterAll(async () => {

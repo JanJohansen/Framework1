@@ -18,7 +18,7 @@ let otherName: string;
 beforeAll(async () => {
   home = await startTestHome({ plugins: [await writePlugin(folder, "broken", { "View.vue": "<template><p><b></p></template>\n" })] });
   page = await home.openAsAdministrator();
-  await waitForEntries(page, 2);
+  await waitForEntries(page, 3);
   await page.click("nav a", "Admin");
   await page.waitFor("main", "Nobody is waiting");
   ownName = await nameOf(page);

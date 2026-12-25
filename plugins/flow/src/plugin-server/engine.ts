@@ -1,9 +1,10 @@
 import { defineType, F1Error, type Client, type LiveObject } from "@f1/sdk";
+import { flowTypes } from "../types/flow-types.ts";
 import { flowType, startFlow, type Flow } from "./flow.ts";
 import { usualThreadTimes, type ThreadTimes } from "./thread.ts";
 
 export const engineType = defineType({
-  name: "flow.engine@1",
+  name: flowTypes.engine,
   description: "Makes flows, and runs them",
   calls: {
     create: {

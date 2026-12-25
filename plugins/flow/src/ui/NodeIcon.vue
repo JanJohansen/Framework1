@@ -1,0 +1,18 @@
+<script setup lang="ts">
+/** A small picture of what a node is. An object that exists without the flow has the picture of a device. */
+const { type } = defineProps<{ type?: string }>();
+const pictures: Record<string, string> = {
+  "flow.toggle@1": "M8 7h8a5 5 0 0 1 0 10H8A5 5 0 0 1 8 7zM16 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4",
+  "flow.set-value@1": "M4 12h9M10 8l4 4-4 4M18 6v12",
+  "flow.compare@1": "M6 6l7 6-7 6M14 18h5",
+  "flow.combine@1": "M5 6h5a6 6 0 0 1 0 12H5zM16 12h4M2 9h3M2 15h3",
+  "flow.delay@1": "M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 9v4l3 2M9 2h6",
+  "flow.schedule@1": "M5 6h14v14H5zM5 10h14M9 3v4M15 3v4M9 14h2M13 14h2",
+  "flow.script@1": "M8 7l-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14",
+};
+const device = "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4";
+</script>
+
+<template>
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="pictures[type ?? ''] ?? device" /></svg>
+</template>

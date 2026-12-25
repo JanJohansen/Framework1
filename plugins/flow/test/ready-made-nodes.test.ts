@@ -82,19 +82,20 @@ test("all, any and none look at all of their inputs", async () => {
 });
 
 test("a delay goes off a while after its input, and not when that comes back in time", async () => {
-  const flow = await flows.runFlow([theSwitch, own("n1", "delay", { offAfter: 80 })], linked("source.on > n1.on"));
+  const flow = await flows.runFlow([theSwitch, own("n1", "delay", { offAfter: 300 })], linked("source.on > n1.on"));
   const isOn = () => flows.read(`${flow}/n1:outputs.on.value`);
   turn({ on: true });
   await flows.untilIs(`${flow}/n1:outputs.on.value`, true);
   turn({ on: false });
   await flows.settled();
   turn({ on: true });
-  await Bun.sleep(120);
+  await Bun.sleep(350);
   expect(await isOn()).toBe(true);
+  // How long it takes is measured, since a busy computer can be too slow to look in between.
+  const turnedOff = performance.now();
   turn({ on: false });
-  await flows.settled();
-  expect(await isOn()).toBe(true);
   await flows.untilIs(`${flow}/n1:outputs.on.value`, false);
+  expect(performance.now() - turnedOff).toBeGreaterThan(290);
   await flows.browser.call(`${flow}/n1:calls.pulse`);
   await flows.untilIs(`${flow}/n1:outputs.on.value`, true);
   await flows.untilIs(`${flow}/n1:outputs.on.value`, false);
@@ -106,10 +107,10 @@ test("a delay that was waiting begins again when the engine is started again", a
   await flows.untilIs(`${flow}/n1:outputs.on.value`, true);
   turn({ on: false });
   await flows.settled();
+  const restarted = performance.now();
   await flows.restartEngine();
-  await flows.settled();
-  expect(await flows.read(`${flow}/n1:outputs.on.value`)).toBe(true);
   await flows.untilIs(`${flow}/n1:outputs.on.value`, false);
+  expect(performance.now() - restarted).toBeGreaterThan(95);
 });
 
 test("a schedule is on between its two times, on its days, also past midnight", () => {

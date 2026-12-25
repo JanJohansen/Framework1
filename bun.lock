@@ -150,6 +150,10 @@
       },
       "devDependencies": {
         "@f1/test-hub": "workspace:*",
+        "vue": "3.5.48",
+      },
+      "peerDependencies": {
+        "vue": "^3.5.0",
       },
     },
     "plugins/home-assistant": {

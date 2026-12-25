@@ -126,26 +126,30 @@ on("reset", () => {
 
 ## The flow editor
 
-The editor is the view of the plugin. The [navigation](main-frame.md) lists the flows.
+The editor is the view of the plugin. It begins with a list of all flows, where a new one is made, and each flow has a web address of its own, such as `#/flow/evening-lights`. The entry in the [navigation](main-frame.md) has the number of flows that have stopped.
 
 ```
 +-----------+-------------------------------------------+-----------+
 | Search    |  Evening lights      Undo Redo   Deploy   | Settings  |
 | Ready-made|                                           | of what   |
-|  Toggle   |     [Switch]----◇  ■[Toggle]---○[Lamp]    | is        |
-| Devices   |                                           | selected  |
+|  Toggle   |     [Switch]◆- - -■[Toggle]●-----●[Lamp]  | is        |
+| Objects   |                                           | selected  |
 |  Lamp …   |                              − 100% + ⛶   |           |
 +-----------+-------------------------------------------+-----------+
 ```
 
 - **Nodes are added** by dragging them from the left, or by clicking them, which puts them in the middle.
-- **A link is made** by dragging from a port to another, in either direction. While that goes on, **the ports that match light up** and grow, and all others are dimmed, as in the [drawings of the owner](../architecture.md#look-of-the-flow-editor). The reason why a port does not match is shown when the pointer is over it.
+- **A link is made** by dragging from a port to another, in either direction, or with a click on each. A port can also be chosen with the keyboard. While that goes on, **the ports that match light up** and grow, and all others are dimmed, as in the [drawings of the owner](../architecture.md#look-of-the-flow-editor). The reason why a port does not match is shown when the pointer is over it. Near a port that matches, the link jumps to it. Over "10 more", the node shows its other ports.
 - **A link of a state to an input that already follows a state replaces it.**
-- **What is selected can be removed** with Delete. Ctrl+Z and Ctrl+Y undo and redo. Ctrl+C and Ctrl+V copy. Shift selects several, and so does dragging over them on the background with Shift held down.
-- **The view is moved** by dragging the background, and is zoomed with the wheel. There are buttons to zoom in and out, to show all, and to go back to 100 %.
-- **Everything is saved as a draft at once.** The bar says that there are changes that are not deployed, and has buttons to deploy and to discard them.
+- **What is selected can be removed** with Delete. Ctrl+Z and Ctrl+Y undo and redo. Ctrl+C and Ctrl+V copy. Shift selects several, and so does dragging over them on the background with Shift held down. The arrow keys move what is selected. The keys work wherever one was last in the editor, except in a field where something is written.
+- **The view is moved** by dragging the background, and is zoomed with the wheel or with two fingers. There are buttons to zoom in and out, to show all, and to go back to 100 %.
+- **Everything is saved as a draft** half a second after the last change, and when the user leaves. The bar says that there are changes that are not deployed, and has buttons to deploy and to discard them.
+- **A draft that is changed in another window** is shown at once, with a message. When both change it at the same moment, the one that was saved first stays.
+- **A setting that no longer fits is left out,** such as the number to compare with when the node is to compare a text. A link follows a port of a script that gets another name, and is removed with a port that is.
 - **Live values are shown** beside the ports, for what runs. A link lights up when it carries something, and is red when it cannot, with the reason.
 - **A node of an existing object** shows its main ports, those that are linked, and those that the user has chosen. The main ports are those that its shared types describe, or the first three of each side when there are none. A button shows the rest.
+- **On the right is what is selected:** the settings of a node, the ports of an object with the choice of which are shown, or what a link carried last. While nothing is selected, it is the flow: its name, whether it runs, and a list of all that is wrong in it.
+- **The log of a script** is shown while the script is selected, from then on.
 - **On a phone, or without being an administrator,** one can look and move around, but not change anything.
 - **The editor is made without a graph library.** Links are drawn with SVG, below nodes that are ordinary HTML.
 

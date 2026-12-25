@@ -1,0 +1,335 @@
+import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from "vue";
+import { F1Error, whyNotLinked, type LinkableOutput, type LinkableTarget, type LiveObject, type Subscription } from "@f1/sdk";
+import { useF1 } from "@f1/sdk/vue";
+import { emptyDrawing, isOwnNode, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing } from "../types/drawing.ts";
+import { addLink, addNode, changeNode, changeSetting, copyParts, moveNodes, pasteParts, removeParts, type NewNode } from "./edit-drawing.ts";
+import { freePlace, showingAll, toDrawing, zoomed, type Camera, type Place } from "./geometry.ts";
+import { portOf, viewOf, type NodeView, type PortView } from "./node-view.ts";
+import { createUndo } from "./undo.ts";
+import { useKnownObjects } from "./use-known-objects.ts";
+import { useRights } from "./use-rights.ts";
+
+/** A link that is being drawn, from a port to wherever the pointer is. */
+export interface Linking {
+  readonly end: DrawnEnd;
+  readonly side: PortView["side"];
+  readonly portType: PortView["portType"];
+  /** In the drawing. */
+  pointer: Place;
+  /** The port that it would be linked to when the user lets go. */
+  target?: DrawnEnd;
+  /** Why the port that the pointer is over cannot be linked. */
+  reason?: string;
+}
+
+/** In milliseconds. How long the user must pause before the draft is saved. */
+const savePause = 500;
+
+export type Editor = ReturnType<typeof useEditor>;
+
+/**
+ * One flow that is open in the editor: its drawing with all that a user can do to it, what is selected, what is seen, and what the objects in it say
+ * right now. What the user changes is saved as the draft of the flow by itself, and nothing runs until `deploy`. Call it in `setup`, once for each flow.
+ */
+export function useEditor(flowId: string) {
+  const f1 = useF1();
+  const flow = f1.subscribe(flowId) as Subscription<LiveObject | undefined>;
+  /** The nodes and links that the flow has made, which exist only for what is deployed. */
+  const made = f1.subscribe({ tags: { flow: flowId } }, ["outputs", "inputs"]);
+  const rights = useRights(f1);
+  const valueTypes = f1.subscribe({ type: "value-type@1" }, ["definition"]);
+
+  const isLoaded = ref(false);
+  const isConnected = computed(() => f1.connection === "connected" && flow.data?.online === true);
+  const { mayEdit } = rights;
+  const canEdit = computed(() => mayEdit.value && isConnected.value);
+  const deployed = computed(() => flow.data?.outputs.deployed?.value as Drawing | undefined);
+  const draft = computed(() => flow.data?.outputs.draft?.value as Drawing | undefined);
+  /** Whoever can only look sees what runs. */
+  const onServer = computed(() => (mayEdit.value ? (draft.value ?? deployed.value) : (deployed.value ?? draft.value)) ?? emptyDrawing);
+
+  // The drawing, which is changed here first and then saved.
+  const undo = createUndo<Drawing>(emptyDrawing);
+  const drawing = shallowRef<Drawing>(emptyDrawing);
+  const steps = reactive({ canUndo: false, canRedo: false });
+  const selection = shallowRef<ReadonlySet<string>>(new Set());
+  /** The drawing while something in it is being moved, which is a change only when the user lets go. */
+  const dragged = shallowRef<Drawing>();
+  const shown = computed(() => dragged.value ?? drawing.value);
+  /** What the user is told, such as why something could not be saved. */
+  const notice = ref("");
+
+  /** The version of the draft that this is based on. */
+  let version = 0;
+  let isDiscarding = false;
+  /** While the draft is being saved: whether all of it was. */
+  let running: Promise<boolean> | undefined;
+  const isUnsaved = ref(false);
+  let saving: ReturnType<typeof setTimeout> | undefined;
+
+  function show(next: Drawing) {
+    drawing.value = next;
+    Object.assign(steps, { canUndo: undo.canUndo, canRedo: undo.canRedo });
+    const parts = new Set([...next.nodes, ...next.links].map(({ id }) => id));
+    if ([...selection.value].some((id) => !parts.has(id))) selection.value = new Set([...selection.value].filter((id) => parts.has(id)));
+  }
+
+  /** Every change goes through here. Those with the same `group` that follow quickly are one step to undo. */
+  function change(next: Drawing, group?: string) {
+    if (!canEdit.value || next === drawing.value) return;
+    undo.change(next, group);
+    changed();
+  }
+  function changed() {
+    show(undo.current);
+    notice.value = "";
+    isUnsaved.value = true;
+    clearTimeout(saving);
+    saving = setTimeout(save, savePause);
+  }
+
+  /** Finished when everything has been saved, also what is changed meanwhile, or with `false` when that is not possible. */
+  function save(): Promise<boolean> {
+    clearTimeout(saving);
+    return (running ??= saveAll().finally(() => (running = undefined)));
+  }
+  async function saveAll(): Promise<boolean> {
+    while (isUnsaved.value) {
+      const sent = drawing.value;
+      try {
+        version = (await f1.call(`${flowId}:calls.saveDraft`, { drawing: sent, basedOn: version })) as number;
+        isUnsaved.value = drawing.value !== sent;
+      } catch (error) {
+        if (error instanceof F1Error && error.code === "conflict") {
+          isUnsaved.value = false;
+          takeOver("The flow was changed in another window at the same time, and what it has now is shown here. Your last change is gone");
+        } else notice.value = `The draft could not be saved: ${(error as Error).message}`;
+        return false;
+      }
+    }
+    return true;
+  }
+  watch(isConnected, (isThere) => isThere && void save());
+
+  /** Shows what the server has, and forgets the steps, which were about something else. */
+  function takeOver(text: string) {
+    version = (flow.data?.outputs.draftVersion?.value as number | undefined) ?? 0;
+    undo.reset(onServer.value);
+    show(onServer.value);
+    notice.value = text;
+  }
+
+  const isAnswered = ref(false);
+  Promise.all([flow.ready, rights.ready]).then(() => (isAnswered.value = true));
+  watch(
+    [onServer, () => Number(flow.data?.outputs.draftVersion?.value ?? 0), isAnswered],
+    ([latest, latestVersion]) => {
+      if (!isAnswered.value) return;
+      const isFirst = !isLoaded.value;
+      isLoaded.value = true;
+      // What is changed here is compared when it is saved, and what is on its way can be older than what has been saved.
+      if (!isFirst && (isUnsaved.value || running || latestVersion < version)) return;
+      const isFromOthers = !isFirst && !isDiscarding && mayEdit.value && latestVersion > version;
+      if (isFirst || !isSameData(latest, drawing.value)) takeOver(isFromOthers ? "The flow has been changed in another window" : "");
+      version = latestVersion;
+    },
+    { immediate: true },
+  );
+  // What was changed last must not be lost when the user goes somewhere else.
+  const saveNow = () => void save();
+  window.addEventListener("pagehide", saveNow);
+  onScopeDispose(() => {
+    window.removeEventListener("pagehide", saveNow);
+    saveNow();
+  });
+
+  const isBusy = ref(false);
+  /** Asks the flow for something, after the draft has been saved, and tells what went wrong. */
+  async function ask(call: string, given: Record<string, unknown> = {}): Promise<boolean> {
+    isBusy.value = true;
+    notice.value = "";
+    try {
+      if (!(await save())) return false;
+      await f1.call(`${flowId}:calls.${call}`, given);
+      return true;
+    } catch (error) {
+      notice.value = (error as Error).message;
+      return false;
+    } finally {
+      isBusy.value = false;
+    }
+  }
+
+  const known = useKnownObjects(f1, () => drawing.value.nodes.flatMap((node) => (isOwnNode(node) ? [] : [node.object])));
+  /** The nodes whose ports are all shown, until the flow is opened again. */
+  const open = reactive(new Set<string>());
+  const views = computed(() => new Map(shown.value.nodes.map((node): [string, NodeView] => [node.id, viewOf(node, shown.value, isOwnNode(node) ? undefined : known.get(node.object), open.has(node.id))])));
+  const findValueType = (name: string) => (valueTypes.data[`value-type/${name}`]?.definition as { valueType?: unknown } | undefined)?.valueType;
+
+  /** Why the two ports cannot be linked, in words, whichever of them is the output. */
+  function whyNot(first: DrawnEnd, second: DrawnEnd): string | undefined {
+    const [one, other] = [first, second].map(({ node, port }) => portOf(views.value.get(node), port));
+    if (!one?.definition || !other?.definition) return "The port is not there right now";
+    if (one.side === other.side) return one.side === "output" ? "Both are outputs" : "Both are inputs";
+    const [output, target] = one.side === "output" ? [one, other] : [other, one];
+    return whyNotLinked(output.definition as LinkableOutput, target.definition as LinkableTarget, findValueType);
+  }
+
+  const portTypeOf = ({ from }: DrawnLink) => portOf(views.value.get(from.node), from.port)?.portType ?? "state";
+
+  // What is seen.
+  const camera = shallowRef<Camera>({ x: 0, y: 0, zoom: 1 });
+  /** Of the part of the page where the drawing is. */
+  const windowSize = shallowRef({ width: 0, height: 0 });
+  const middle = () => ({ x: windowSize.value.width / 2, y: windowSize.value.height / 2 });
+
+  // A link that is being drawn.
+  const linking = ref<Linking>();
+  const linkingReasons = computed(() => {
+    const end = linking.value?.end;
+    if (!end) return undefined;
+    return new Map([...views.value.values()].flatMap((view) => [...view.inputs, ...view.outputs].map((port): [string, string | undefined] => [keyOf({ node: view.id, port: port.address }), whyNot(end, { node: view.id, port: port.address })])));
+  });
+
+  const deployedLinks = computed(() => new Map(deployed.value?.links.map((link) => [link.id, link]) ?? []));
+  const madeObject = (id: string) => made.data[`${flowId}/${id}`];
+
+  /** What the link carries and what is wrong with it. One that is not deployed yet has only what can be seen from its ports. */
+  function linkState(link: DrawnLink): { carried?: { value: unknown; ts: number }; problem?: string } {
+    const [from, to] = [portOf(views.value.get(link.from.node), link.from.port), portOf(views.value.get(link.to.node), link.to.port)];
+    const mismatch = from?.definition && to?.definition ? whyNot(link.from, link.to) : undefined;
+    if (!isSameData(deployedLinks.value.get(link.id), link)) return { ...(mismatch !== undefined && { problem: mismatch }) };
+    const { value, error } = madeObject(link.id)?.outputs ?? {};
+    const problem = (error?.value as string[] | undefined)?.[0] ?? mismatch;
+    return { ...(value?.value !== undefined && { carried: { value: value.value, ts: value.ts ?? 0 } }), ...(problem !== undefined && { problem }) };
+  }
+
+  /** The value of a port right now, for a device or for a node that is deployed. */
+  function valueAt(node: DrawnNode, address: string): unknown {
+    const [part, name] = address.split(".") as ["inputs" | "outputs" | "calls", string];
+    if (part === "calls") return undefined;
+    // What a device is asked for is not shown, since its outputs tell how it really is.
+    if (!isOwnNode(node)) return part === "outputs" ? known.live(node.object)?.outputs[name]?.value : undefined;
+    return (madeObject(node.id) as { [part: string]: Record<string, { value?: unknown }> } | undefined)?.[part]?.[name]?.value;
+  }
+
+  /** What is wrong with a node: that it cannot run as it is, or what it said last. */
+  function problemOf(node: DrawnNode): string | undefined {
+    const { problem } = views.value.get(node.id) ?? {};
+    if (problem !== undefined) return problem;
+    const errors = isOwnNode(node) ? madeObject(node.id)?.outputs?.error?.value : known.live(node.object)?.outputs.error?.value;
+    return (errors as string[] | undefined)?.[0];
+  }
+
+  let copied: { drawing: Drawing; times: number } | undefined;
+  const select = (ids: Iterable<string>) => (selection.value = new Set(ids));
+
+  const editor = {
+    flowId,
+    f1,
+    isLoaded,
+    ...rights,
+    isConnected,
+    canEdit,
+    /** Whether the flow exists. */
+    exists: computed(() => flow.data !== undefined),
+    name: computed(() => flow.data?.name ?? flowId),
+    isRunning: computed(() => flow.data?.outputs.running?.value === true),
+    isDeployed: computed(() => deployed.value !== undefined),
+    /** What the flow itself says is wrong, such as that a script has stopped it. */
+    errors: computed(() => (flow.data?.outputs.error?.value as string[] | undefined) ?? []),
+    hasDraft: computed(() => isUnsaved.value || draft.value !== undefined),
+    isUnsaved,
+    isBusy,
+    notice,
+    steps,
+    drawing: shown,
+    views,
+    selection,
+    selectedNode: computed(() => (selection.value.size === 1 ? shown.value.nodes.find(({ id }) => selection.value.has(id)) : undefined)),
+    selectedLink: computed(() => (selection.value.size === 1 ? shown.value.links.find(({ id }) => selection.value.has(id)) : undefined)),
+    camera,
+    windowSize,
+    linking,
+    linkingReasons,
+    known,
+    open,
+    whyNot,
+    portTypeOf,
+    linkState,
+    valueAt,
+    problemOf,
+    madeObject,
+    select,
+
+    deploy: () => ask("deploy"),
+    restart: () => ask("restart"),
+    rename: (name: string) => ask("rename", { name }),
+    remove: () => ask("remove"),
+    async discard() {
+      clearTimeout(saving);
+      isUnsaved.value = false;
+      isDiscarding = true;
+      await ask("discardDraft");
+      isDiscarding = false;
+    },
+
+    undo() {
+      if (!canEdit.value || !undo.canUndo) return;
+      undo.undo();
+      changed();
+    },
+    redo() {
+      if (!canEdit.value || !undo.canRedo) return;
+      undo.redo();
+      changed();
+    },
+
+    /** Puts a new node in the drawing and selects it. Without a place, which is the middle of it in the drawing, it comes where there is room in what is seen. */
+    add(node: NewNode, place?: Place) {
+      const { width, height } = viewOf({ ...node, id: "new" } as DrawnNode, emptyDrawing, undefined, false);
+      const wanted = place ?? toDrawing(camera.value, middle());
+      const corner = { x: wanted.x - width / 2, y: wanted.y - height / 2 };
+      const added = addNode(drawing.value, { ...node, ...(place ? corner : freePlace(corner, { width, height }, [...views.value.values()])) });
+      change(added.drawing);
+      if (canEdit.value) select([added.id]);
+    },
+    changeNode: (id: string, how: (node: DrawnNode) => DrawnNode, group?: string) => change(changeNode(drawing.value, id, how), group),
+    set: (id: string, name: string, value: unknown) => change(changeSetting(drawing.value, id, name, value), `${id}.${name}`),
+    link(first: DrawnEnd, second: DrawnEnd) {
+      if (whyNot(first, second) !== undefined) return;
+      const [from, to] = portOf(views.value.get(first.node), first.port)?.side === "output" ? [first, second] : [second, first];
+      const isState = portOf(views.value.get(from.node), from.port)?.portType === "state";
+      change(addLink(drawing.value, from, to, isState, (link) => portTypeOf(link) === "state"));
+    },
+    /** Shows the selected nodes somewhere else while the user holds them. Without a distance, they stay where they are now. */
+    drag(distance?: Place) {
+      if (distance) dragged.value = moveNodes(drawing.value, selection.value, distance.x, distance.y);
+      else if (dragged.value) {
+        const moved = dragged.value;
+        dragged.value = undefined;
+        if (!isSameData(moved, drawing.value)) change(moved);
+      }
+    },
+    nudge: (x: number, y: number) => change(moveNodes(drawing.value, selection.value, x, y), "nudge"),
+    removeSelected: () => change(removeParts(drawing.value, selection.value)),
+    copy() {
+      const parts = copyParts(drawing.value, selection.value);
+      if (parts.nodes.length > 0) copied = { drawing: parts, times: 0 };
+    },
+    paste() {
+      if (!copied || !canEdit.value) return;
+      const pasted = pasteParts(drawing.value, copied.drawing, ++copied.times * 30);
+      change(pasted.drawing);
+      select(pasted.ids);
+    },
+    selectAll: () => select([...drawing.value.nodes, ...drawing.value.links].map(({ id }) => id)),
+
+    zoomBy: (factor: number, fixed = middle()) => (camera.value = zoomed(camera.value, camera.value.zoom * factor, fixed)),
+    zoomTo: (zoom: number) => (camera.value = zoomed(camera.value, zoom, middle())),
+    showAll: () => (camera.value = showingAll([...views.value.values()], windowSize.value)),
+  };
+  return editor;
+}
+
+export const keyOf = ({ node, port }: DrawnEnd): string => `${node}:${port}`;

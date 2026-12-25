@@ -30,6 +30,11 @@ const keys = {
   Space: { code: 32, text: " " },
   ArrowLeft: { code: 37 },
   ArrowRight: { code: 39 },
+  Delete: { code: 46 },
+  c: { code: 67 },
+  v: { code: 86 },
+  y: { code: 89 },
+  z: { code: 90 },
 } as const;
 export type Key = keyof typeof keys;
 
@@ -57,11 +62,20 @@ export interface Page {
   type(selector: string, text: string): Promise<void>;
   /** Holds the mouse button down on something, moves the mouse sideways, and lets go. In pixels, and negative to the left. */
   drag(selector: string, distance: number): Promise<void>;
+  /** The same in three steps, for a test that looks at what the page shows in between. `holds` is a key that is held down meanwhile. */
+  holdMouse(selector: string, holds?: "Shift"): Promise<void>;
+  /** To the middle of something, or by a distance in pixels. */
+  moveMouse(to: string | { x: number; y: number }): Promise<void>;
+  letGoOfMouse(): Promise<void>;
+  /** Turns the wheel over the middle of something. Negative is away from the user. */
+  turnWheel(selector: string, distance: number): Promise<void>;
+  /** Puts two fingers on something, and moves them until they are so many times as far from each other. */
+  pinch(selector: string, factor: number): Promise<void>;
   doubleClick(selector: string): Promise<void>;
   /** Chooses in a list, by a part of the text. */
   choose(selector: string, text: string): Promise<void>;
-  /** Presses a key for what has the focus. */
-  press(key: Key): Promise<void>;
+  /** Presses a key for what has the focus, alone or while Ctrl is held down. */
+  press(key: Key, holds?: "Control"): Promise<void>;
   /** In pixels. */
   resize(width: number, height: number): Promise<void>;
   /** Pretends that the user has chosen these colours for the whole device. */
@@ -272,6 +286,9 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
     await send("Input.dispatchMouseEvent", { ...mouse, type: "mouseReleased" });
   }
 
+  /** Where the mouse is while its button is held down. */
+  let mouse = { x: 0, y: 0, modifiers: 0 };
+
   return {
     problems,
     async goTo(address) {
@@ -300,14 +317,35 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
       for (const part of [0.25, 0.5, 0.75, 1]) await send("Input.dispatchMouseEvent", { x: x + distance * part, y, button: "left", buttons: 1, type: "mouseMoved" });
       await send("Input.dispatchMouseEvent", { x: x + distance, y, button: "left", clickCount: 1, type: "mouseReleased" });
     },
+    async holdMouse(selector, holds) {
+      mouse = { ...(await pointOn(selector)), modifiers: holds === "Shift" ? 8 : 0 };
+      await send("Input.dispatchMouseEvent", { ...mouse, button: "left", clickCount: 1, type: "mousePressed" });
+    },
+    async moveMouse(to) {
+      const from = mouse;
+      const end = typeof to === "string" ? await pointOn(to) : { x: from.x + to.x, y: from.y + to.y };
+      for (const part of [0.25, 0.5, 0.75, 1]) {
+        mouse = { ...from, x: from.x + (end.x - from.x) * part, y: from.y + (end.y - from.y) * part };
+        await send("Input.dispatchMouseEvent", { ...mouse, button: "left", buttons: 1, type: "mouseMoved" });
+      }
+    },
+    letGoOfMouse: async () => void (await send("Input.dispatchMouseEvent", { ...mouse, button: "left", clickCount: 1, type: "mouseReleased" })),
+    turnWheel: async (selector, distance) => void (await send("Input.dispatchMouseEvent", { ...(await pointOn(selector)), type: "mouseWheel", deltaX: 0, deltaY: distance })),
+    async pinch(selector, factor) {
+      const { x, y } = await pointOn(selector);
+      const fingers = (distance: number) => [{ x: x - distance, y, id: 1 }, { x: x + distance, y, id: 2 }];
+      await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: fingers(40) });
+      for (const part of [0.25, 0.5, 0.75, 1]) await send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: fingers(40 * (1 + (factor - 1) * part)) });
+      await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    },
     async type(selector, text) {
       await clickOn(selector);
       await evaluate("document.activeElement.select()");
       await send("Input.insertText", { text });
     },
-    async press(key) {
+    async press(key, holds) {
       const { code, ...text } = keys[key];
-      const pressed = { key: key === "Space" ? " " : key, code: key, windowsVirtualKeyCode: code };
+      const pressed = { key: key === "Space" ? " " : key, code: key, windowsVirtualKeyCode: code, modifiers: holds === "Control" ? 2 : 0 };
       await send("Input.dispatchKeyEvent", { ...pressed, ...text, type: "keyDown" });
       await send("Input.dispatchKeyEvent", { ...pressed, type: "keyUp" });
     },

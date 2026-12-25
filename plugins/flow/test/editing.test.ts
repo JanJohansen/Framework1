@@ -1,0 +1,153 @@
+import { expect, test } from "bun:test";
+import type { LiveObject } from "@f1/sdk";
+import type { DrawnNode, Drawing } from "../src/types/drawing.ts";
+import { addLink, addNode, changeSetting, copyParts, freeId, moveNodes, pasteParts, removeParts } from "../src/ui/edit-drawing.ts";
+import { boxBetween, freePlace, overlaps, showingAll, toDrawing, zoomed } from "../src/ui/geometry.ts";
+import { headerHeight, placeOfPort, rowHeight, viewOf, type KnownObject } from "../src/ui/node-view.ts";
+import { createUndo } from "../src/ui/undo.ts";
+import { durationText, splitDuration, valueText } from "../src/ui/value-text.ts";
+
+// What the editor works out without a page.
+const node = (id: string, x = 0, y = 0): DrawnNode => ({ id, x, y, type: "flow.toggle@1", settings: {} });
+const lamp = (more: object = {}): DrawnNode => ({ id: "lamp", x: 100, y: 0, object: "home/lamp", ...more });
+const end = (text: string) => ({ node: text.slice(0, text.indexOf(".")), port: text.slice(text.indexOf(".") + 1) });
+const link = (id: string, from: string, to: string) => ({ id, from: end(from), to: end(to) });
+const drawing: Drawing = { nodes: [node("n1"), node("n2", 50), lamp()], links: [link("l1", "n1.outputs.on", "lamp.inputs.on")] };
+
+test("a new node gets a free ID and a place on the grid", () => {
+  const { drawing: changed, id } = addNode(drawing, { x: 13, y: 26, type: "flow.delay@1", settings: {} });
+  expect(id).toBe("n3");
+  expect(changed.nodes.at(-1)).toEqual({ id: "n3", x: 10, y: 30, type: "flow.delay@1", settings: {} });
+  expect(freeId({ nodes: [], links: [] }, "l")).toBe("l1");
+});
+
+test("an input that follows a state follows the new one instead, but takes any number of events", () => {
+  const byState = (each: { from: { port: string } }) => each.from.port === "outputs.on";
+  const replaced = addLink(drawing, end("n2.outputs.on"), end("lamp.inputs.on"), true, byState);
+  expect(replaced.links.map(({ from }) => from.node)).toEqual(["n2"]);
+  const added = addLink(drawing, end("n2.outputs.sent"), end("lamp.inputs.on"), false, byState);
+  expect(added.links).toHaveLength(2);
+  expect(addLink(added, end("n2.outputs.sent"), end("lamp.inputs.on"), false, byState)).toBe(added);
+});
+
+test("nodes are moved together, and the links of a node are removed with it", () => {
+  expect(moveNodes(drawing, new Set(["n1", "n2"]), 14, 6).nodes.map(({ x, y }) => [x, y])).toEqual([[10, 10], [60, 10], [100, 0]]);
+  expect(removeParts(drawing, new Set(["n1"]))).toMatchObject({ nodes: [{ id: "n2" }, { id: "lamp" }], links: [] });
+  expect(removeParts(drawing, new Set(["l1"])).nodes).toHaveLength(3);
+});
+
+test("what is copied is put in with new IDs and the links between it", () => {
+  const { drawing: pasted, ids } = pasteParts(drawing, copyParts(drawing, new Set(["n1", "lamp"])), 30);
+  expect(ids).toEqual(["n3", "n4"]);
+  expect(pasted.nodes.slice(3)).toMatchObject([{ id: "n3", x: 30, y: 30 }, { id: "n4", x: 130, object: "home/lamp" }]);
+  expect(pasted.links[1]).toEqual(link("l2", "n3.outputs.on", "n4.inputs.on"));
+  expect(copyParts(drawing, new Set(["n1"])).links).toEqual([]);
+});
+
+test("undo goes back a step at a time, and quick changes of the same thing are one step", () => {
+  const undo = createUndo("a");
+  undo.change("b");
+  undo.change("bc", "name", 1000);
+  undo.change("bcd", "name", 1500);
+  undo.change("bcde", "name", 4000);
+  const back = () => (undo.undo(), undo.current);
+  expect([back(), back(), back(), back()]).toEqual(["bcd", "b", "a", "a"]);
+  undo.redo();
+  expect([undo.current, undo.canRedo]).toEqual(["b", true]);
+  undo.change("x");
+  expect([undo.canRedo, undo.canUndo]).toEqual([false, true]);
+  undo.reset("new");
+  expect([undo.current, undo.canUndo]).toEqual(["new", false]);
+});
+
+test("zooming keeps what the mouse points at, and has limits", () => {
+  const camera = zoomed({ x: 0, y: 0, zoom: 1 }, 2, { x: 100, y: 50 });
+  expect(toDrawing(camera, { x: 100, y: 50 })).toEqual({ x: 100, y: 50 });
+  expect(zoomed(camera, 50, { x: 0, y: 0 }).zoom).toBe(2);
+  expect(zoomed(camera, 0, { x: 0, y: 0 }).zoom).toBe(0.2);
+});
+
+test("showing all puts everything in the middle, and never larger than it is", () => {
+  const box = { x: 100, y: 100, width: 200, height: 100 };
+  expect(showingAll([box], { width: 1000, height: 500 })).toEqual({ zoom: 1, x: 300, y: 100 });
+  const camera = showingAll([box, { ...box, x: 2000 }], { width: 1000, height: 500 });
+  expect(camera.zoom).toBeCloseTo(920 / 2100);
+  expect(showingAll([], { width: 10, height: 10 })).toEqual({ x: 0, y: 0, zoom: 1 });
+});
+
+test("a new node does not cover another one", () => {
+  const box = { x: 0, y: 0, width: 200, height: 100 };
+  const place = freePlace({ x: 10, y: 10 }, box, [box]);
+  expect(overlaps({ ...box, ...place }, box)).toBe(false);
+  expect(boxBetween({ x: 10, y: 0 }, { x: 0, y: 5 })).toEqual({ x: 0, y: 0, width: 10, height: 5 });
+});
+
+test("a node of the flow has the ports that its settings give, and its links end at them", () => {
+  const view = viewOf({ id: "n1", x: 10, y: 20, type: "flow.combine@1", settings: { count: 3 } }, drawing, undefined, false);
+  expect(view).toMatchObject({ title: "All or any", subtitle: "", hidden: 0 });
+  expect(view.inputs.map(({ label }) => label)).toEqual(["A", "B", "C"]);
+  expect(placeOfPort(view, "inputs.b")).toEqual({ x: 10, y: 20 + headerHeight + 1.5 * rowHeight });
+  expect(placeOfPort(view, "outputs.result")).toEqual({ x: 10 + view.width, y: 20 + headerHeight + 0.5 * rowHeight });
+  expect(viewOf({ id: "n1", x: 0, y: 0, type: "flow.combine@1", settings: { count: 99 } }, drawing, undefined, false).problem).toContain("Number of inputs");
+});
+
+const state = { portType: "state", valueType: "boolean@1" } as const;
+function known(names: string[], mainPorts: string[]): KnownObject {
+  const outputs = Object.fromEntries([...names, "error", "_debug"].map((name) => [name, state]));
+  return { isLoaded: true, object: { name: "Ceiling", tags: { room: ["Kitchen"] } } as unknown as LiveObject, described: { inputs: { on: state }, outputs, calls: {}, config: {} }, mainPorts: new Set(mainPorts) };
+}
+
+test("a device shows its main ports, those that are linked, and those that the user wants", () => {
+  const names = ["on", "power", "energy", "voltage", "current"];
+  const shownOf = (more: object, mainPorts: string[], isOpen = false) => viewOf(lamp(more), { nodes: [], links: [link("l1", "lamp.outputs.current", "n1.inputs.on")] }, known(names, mainPorts), isOpen);
+  expect(shownOf({}, ["inputs.on", "outputs.on"])).toMatchObject({ title: "Ceiling", subtitle: "Kitchen", hidden: 3 });
+  expect(shownOf({}, ["inputs.on", "outputs.on"]).outputs.map(({ address }) => address)).toEqual(["outputs.on", "outputs.current"]);
+  expect(shownOf({ shown: ["outputs.power"] }, ["outputs.on"]).outputs.map(({ label }) => label)).toEqual(["On", "Power", "Current"]);
+  expect(shownOf({}, []).outputs.map(({ label }) => label)).toEqual(["On", "Power", "Energy", "Current"]);
+  expect(shownOf({}, [], true)).toMatchObject({ hidden: 0 });
+});
+
+test("a device that is gone keeps the ports that are linked, and says that it is gone", () => {
+  const view = viewOf(lamp({ name: "Lamp" }), drawing, { isLoaded: true, mainPorts: new Set() }, false);
+  expect(view).toMatchObject({ title: "Lamp", problem: "It does not exist right now", inputs: [{ address: "inputs.on", label: "On" }], outputs: [] });
+  expect(viewOf(lamp(), drawing, undefined, false).problem).toBeUndefined();
+});
+
+test("values are short texts", () => {
+  expect([valueText(true, "boolean@1"), valueText(21.456, { type: "number@1", unit: "°C" }), valueText(undefined, "number@1")]).toEqual(["on", "21.46 °C", ""]);
+  expect(valueText("a", { type: "enum@1", choices: [{ value: "a", name: "Away" }] })).toBe("Away");
+  expect(valueText({ red: 255, green: 0, blue: 0 }, "rgb-color@1")).toBe("#ff0000");
+  // How it is written depends on the language of the browser. The number itself says nothing to anybody.
+  const moment = valueText(new Date(2026, 11, 24, 18, 5).getTime(), "date-time@1");
+  expect([moment.includes("24"), moment.includes("05"), moment.length < 20]).toEqual([true, true, true]);
+  expect(durationText(5_400_000)).toBe("1 h 30 min");
+  expect([splitDuration(300_000), splitDuration(90_000), splitDuration(0)]).toEqual([{ count: 5, unit: 60_000 }, { count: 90, unit: 1000 }, { count: 0, unit: 1000 }]);
+});
+
+const oneNode = (type: string, settings: Record<string, unknown>, ...links: [from: string, to: string][]): Drawing => ({
+  nodes: [{ id: "n1", x: 0, y: 0, type: `flow.${type}@1`, settings }, { id: "n2", x: 0, y: 0, object: "home/lamp" }],
+  links: links.map(([from, to], place) => ({ id: `l${place + 1}`, from: { node: from.startsWith("home.") ? "n2" : "n1", port: from.replace("home.", "") }, to: { node: to.startsWith("home.") ? "n2" : "n1", port: to.replace("home.", "") } })),
+});
+const settingsOf = ({ nodes }: Drawing) => (nodes[0] as { settings: unknown }).settings;
+const endsOf = ({ links }: Drawing) => links.map(({ from, to }) => `${from.port} > ${to.port}`);
+
+test("another type of value leaves out what does not fit it, and keeps the rest", () => {
+  const compared = oneNode("compare", { valueType: "number@1", how: "above", with: 25 });
+  expect(settingsOf(changeSetting(compared, "n1", "valueType", "string@1"))).toEqual({ valueType: "string@1" });
+  expect(settingsOf(changeSetting({ ...compared, nodes: [{ ...compared.nodes[0]!, settings: { how: "equal", with: 25 } } as DrawnNode] }, "n1", "valueType", "string@1"))).toEqual({ valueType: "string@1", how: "equal" });
+  // What the user has just written stays as it is, so that it can be corrected.
+  expect(settingsOf(changeSetting(compared, "n1", "with", undefined))).toEqual({ valueType: "number@1", how: "above", with: undefined });
+});
+
+test("a link follows a port of a script that gets another name, and goes away with one that is removed", () => {
+  const ports = (...names: string[]) => names.map((name) => ({ name, valueType: "boolean@1" }));
+  const drawn = oneNode("script", { inputs: ports("a", "b"), events: ports("done") }, ["home.outputs.on", "inputs.a"], ["home.outputs.on", "inputs.b"], ["outputs.done", "home.calls.blink"]);
+  expect(endsOf(changeSetting(drawn, "n1", "inputs", ports("first", "b")))).toEqual(["outputs.on > inputs.first", "outputs.on > inputs.b", "outputs.done > calls.blink"]);
+  expect(endsOf(changeSetting(drawn, "n1", "events", ports("ready")))).toEqual(["outputs.on > inputs.a", "outputs.on > inputs.b", "outputs.ready > calls.blink"]);
+  expect(endsOf(changeSetting(drawn, "n1", "inputs", ports("b")))).toEqual(["outputs.on > inputs.b", "outputs.done > calls.blink"]);
+});
+
+test("fewer inputs of all or any take the links of the others away", () => {
+  const drawn = oneNode("combine", { count: 3 }, ["home.outputs.on", "inputs.a"], ["home.outputs.on", "inputs.c"]);
+  expect(endsOf(changeSetting(drawn, "n1", "count", 2))).toEqual(["outputs.on > inputs.a"]);
+});

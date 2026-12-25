@@ -1,0 +1,203 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { node, port, startFlowHome, type FlowHome } from "./flow-home.ts";
+import { findTooSmall, findUnreadable } from "./usable.ts";
+
+// What is selected in a flow is described and changed on the right. The flow is there already: a button on the wall switches a lamp, through a toggle.
+let flows: FlowHome;
+
+beforeAll(async () => {
+  flows = await startFlowHome();
+  const nodes = [
+    { id: "n1", x: 0, y: 0, object: "wall/button", name: "Wall button" },
+    { id: "n2", x: 330, y: 0, type: "flow.toggle@1", settings: {} },
+    { id: "n3", x: 660, y: 0, object: "wall/lamp", name: "Desk lamp" },
+  ];
+  const links = [
+    { id: "l1", from: { node: "n1", port: "outputs.pressed" }, to: { node: "n2", port: "calls.toggle" } },
+    { id: "l2", from: { node: "n2", port: "outputs.on" }, to: { node: "n3", port: "inputs.on" } },
+  ];
+  const flow = await flows.wall.call("flow/engine:calls.create", { name: "Hall light" });
+  await flows.wall.call(`${flow}:calls.saveDraft`, { drawing: { nodes, links } });
+  await flows.wall.call(`${flow}:calls.deploy`);
+  await flows.page.click("li button", "Hall light");
+  await flows.page.waitFor(node("Desk lamp"));
+});
+
+afterAll(async () => {
+  await flows.home.stop();
+});
+
+test("settings are changed on the right, and what is wrong is said in words", async () => {
+  const { page, drawing, untilSaved } = flows;
+  await page.type(".palette input", "compare");
+  await page.click(".palette button", "Compare");
+  await page.waitFor('[aria-label="This"]');
+  await page.type('[aria-label="This"]', "25");
+  await page.press("Enter");
+  await page.choose('select[aria-label="Type of value"]', "Text");
+  await page.waitFor('input[type="text"][aria-label="This"]');
+  await page.type('[aria-label="This"]', "party");
+  await untilSaved();
+  expect((await drawing("draft")).nodes.at(-1)!.settings).toEqual({ valueType: "string@1", with: "party" });
+  await page.type('[aria-label="Name of the node"]', "Is it a party?");
+  await page.press("Enter");
+  await page.waitFor(node("Is it a party?"));
+  await page.type(".palette input", "script");
+  await page.click(".palette button", "Script");
+  await page.click("button", "Add to Outputs");
+  await page.type('[aria-label="Name of output1"]', "not good");
+  await page.press("Enter");
+  await page.waitFor(".details .problem", '"not good" cannot be the name of a port');
+  await page.waitFor(`${node("Script")}.wrong`);
+  await page.click(".toolbar button", "Deploy");
+  await page.waitFor(".notice", "cannot be the name of a port");
+  // The one before still runs.
+  expect((await drawing("deployed")).nodes).toHaveLength(3);
+});
+
+test("a script has ports and code, writes in its log, and says on which line it failed", async () => {
+  const { page, button, count, untilDeployed, untilLinks, link } = flows;
+  await page.type('[aria-label="Name of not good"]', "total");
+  await page.press("Enter");
+  await page.waitUntilGone(".details .problem");
+  await page.click("button", "Add to Calls");
+  await page.waitFor(port("Script", "calls.call1"));
+  await page.choose('select[aria-label="Type of call1"]', "Nothing");
+  await page.type("textarea", 'outputs.total = false;\non("call1", () => {\n  outputs.total = true;\n  log("Called");\n  missing();\n});');
+  await page.click("button", "Show all");
+  await link(port("Wall button", "outputs.pressed"), port("Script", "calls.call1"));
+  await untilLinks(3);
+  // A link follows the port to its new name.
+  await page.click(`${node("Script")} .head`);
+  await page.type('[aria-label="Name of call1"]', "ring");
+  await page.press("Enter");
+  await page.waitFor(port("Script", "calls.ring"));
+  expect(await count("[data-link]")).toBe(3);
+  await page.type("textarea", 'outputs.total = false;\non("ring", () => {\n  outputs.total = true;\n  log("Called");\n  missing();\n});');
+  await page.click(".toolbar button", "Deploy");
+  await untilDeployed();
+  await page.waitFor('[aria-label="Log"]');
+  button.emit("pressed");
+  await page.waitFor('[aria-label="Log"] li', "Called");
+  await page.waitFor(".details .problem", "missing is not defined");
+  expect(await page.evaluate(`document.querySelector(".details .problem").textContent`)).toBe("Line 5: missing is not defined");
+  await page.waitFor(`${node("Script")} .problem`);
+});
+
+test("an object shows its main ports and those with a link, a button shows the rest, and the user can choose others", async () => {
+  const { page, count, drawing, untilSaved } = flows;
+  await page.click(`${node("Desk lamp")} .head`);
+  expect(await count(port("Desk lamp", "inputs.b"))).toBe(0);
+  await page.click(`${node("Desk lamp")} button`, "1 more");
+  await page.waitFor(port("Desk lamp", "inputs.b"));
+  await page.click(`${node("Desk lamp")} button`, "Show fewer ports");
+  await page.waitUntilGone(port("Desk lamp", "inputs.b"));
+  await page.click('.details [aria-label="Inputs"] label', "B");
+  await page.waitFor(port("Desk lamp", "inputs.b"));
+  await untilSaved();
+  expect((await drawing("draft")).nodes.find(({ name }) => name === "Desk lamp")).toMatchObject({ shown: ["inputs.b"] });
+});
+
+test("discarding goes back to what runs, and a change from another browser is noticed", async () => {
+  const { page, wall, count, drawing, untilDeployed } = flows;
+  await page.click(".toolbar button", "Discard");
+  await untilDeployed();
+  await page.waitUntilGone(port("Desk lamp", "inputs.b"));
+  expect(await count(".notice")).toBe(0);
+  const now = await drawing("deployed");
+  await wall.call("flow/hall-light:calls.saveDraft", { drawing: { nodes: now.nodes.map((each) => (each.name === "Desk lamp" ? { ...each, name: "Other lamp" } : each)), links: now.links } });
+  await page.waitFor(".notice", "changed in another window");
+  await page.waitFor(node("Other lamp"));
+  await page.click(".toolbar button", "Discard");
+  await page.waitFor(node("Desk lamp"));
+});
+
+test("a link says what it carried, and the keys work also when the button that was clicked is gone", async () => {
+  const { page, untilLinks } = flows;
+  await page.click("button", "Show all");
+  await page.evaluate(`document.querySelector("[data-link]").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 1 }))`);
+  await page.waitFor(".details dd", "Wall button");
+  await page.waitFor(".details dd", "That it happened");
+  await page.click("button", "Remove");
+  await untilLinks(2);
+  await page.press("z", "Control");
+  await untilLinks(3);
+});
+
+test("on a phone, a flow can be looked at and moved around, but not changed", async () => {
+  const { page, count, placeOf, drawing, untilDeployed } = flows;
+  await page.click(".toolbar button", "Discard");
+  await untilDeployed();
+  await page.resize(390, 800);
+  await page.waitUntilGone(".toolbar button", "Deploy");
+  await page.click("button", "Show all");
+  await page.waitFor(`${node("Toggle")} .value`, "on");
+  expect(await count("button[data-port]")).toBe(0);
+  const before = await placeOf(node("Toggle"));
+  await page.holdMouse(`${node("Toggle")} .head`);
+  await page.moveMouse({ x: 40, y: 40 });
+  await page.letGoOfMouse();
+  const [toggle, now] = [await placeOf(node("Toggle")), await drawing("deployed")];
+  expect([Math.round(toggle.x - before.x), Math.round(toggle.y - before.y)]).toEqual([40, 40]);
+  expect(await drawing("deployed")).toEqual(now);
+  expect(await findTooSmall(page)).toEqual([]);
+  const zoom = async () => parseInt(await page.evaluate(`document.querySelector(".percent").textContent`));
+  const small = await zoom();
+  await page.pinch(".canvas", 2);
+  await page.waitUntil("the drawing to be twice as large", `Math.abs(parseInt(document.querySelector(".percent").textContent) - ${small * 2}) <= 2`);
+  await page.resize(1440, 860);
+  await page.waitFor(".toolbar button", "Deploy");
+});
+
+test("somebody who is not an administrator can look at everything, and change nothing", async () => {
+  const { page, wall, count } = flows;
+  const clients = Object.entries(await wall.get({ type: "client@1" })).map(([id]) => id);
+  const own = clients.find((id) => !["client/wall", "client/home-assistant", "client/flow"].includes(id))!;
+  await wall.call(`${own}:calls.setAdministrator`, { value: false });
+  await page.waitUntilGone(".toolbar button", "Deploy");
+  await page.click(`${node("Script")} .head`);
+  await page.waitFor("textarea");
+  expect(await count(".details input:enabled, .details textarea:enabled, .details select:enabled, .palette, button[data-port]")).toBe(0);
+  await page.press("Delete");
+  await page.press("ArrowRight");
+  expect(await count(node("Script"))).toBe(1);
+  await wall.call(`${own}:calls.setAdministrator`, { value: true });
+  await page.waitFor(".toolbar button", "Deploy");
+  expect(await count(".notice")).toBe(0);
+});
+
+test("an object is shown in the Explorer with a click", async () => {
+  const { page } = flows;
+  await page.click("button", "Show all");
+  await page.click(`${node("Desk lamp")} .head`);
+  await page.click(".details button", "Show in the Explorer");
+  await page.waitFor(".object header h2", "Desk lamp");
+  await page.goBack();
+  await page.waitFor(node("Desk lamp"));
+});
+
+test("everything can be read, in light and in dark", async () => {
+  const { page } = flows;
+  for (const colours of ["Light", "Dark"]) {
+    await page.click("header button", "Colours");
+    await page.click("fieldset label", colours);
+    await page.press("Escape");
+    // Each selection shows something else on the right.
+    for (const title of ["Script", "Desk lamp"]) {
+      await page.click(`${node(title)} .head`);
+      await page.evaluate("new Promise(requestAnimationFrame)");
+      expect(await findUnreadable(page)).toEqual([]);
+    }
+  }
+});
+
+test("an object that is gone is still drawn, and both the node and the link to it say what is wrong", async () => {
+  const { page, wall } = flows;
+  await wall.patch("wall/lamp", null);
+  await page.waitFor(`${node("Desk lamp")}.wrong`);
+  await page.waitFor("[data-link].wrong");
+  await page.press("Escape");
+  await page.waitFor('[aria-label="Problems"] button', "It does not exist right now");
+  await page.click('[aria-label="Problems"] button', "Link to Desk lamp");
+  await page.waitFor(".details .problem", "wall/lamp");
+});

@@ -1,12 +1,13 @@
 import { F1Error, linkType, problemWithValue, defineType, type Announcement, type LiveObject, type ObjectDefinition, type OwnedObject, type Scope } from "@f1/sdk";
 import { emptyDrawing, endsOfLink, isOwnNode, isSameFlow, problemWithLinks, readDrawing, type Drawing, type OwnNode } from "../types/drawing.ts";
+import { flowTypes } from "../types/flow-types.ts";
 import { completeSettings, nodeTypeOf, problemWithSettings, type NodeType, type Settings } from "../types/node-types.ts";
 import type { StartedNode } from "./thread-messages.ts";
 import { startThread, type FlowThread, type ThreadTimes } from "./thread.ts";
 
 /** Everybody can see a flow, but a script can do whatever the computer lets it, so only an administrator can change one. */
 export const flowType = defineType({
-  name: "flow.flow@1",
+  name: flowTypes.flow,
   description: "A flow that a user has drawn, which runs on the server",
   outputs: {
     deployed: { portType: "state", valueType: "json@1", description: "The drawing that runs" },

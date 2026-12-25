@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { createTrafficCounter, type Traffic } from "@f1/core";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import type { Client, OwnedObject, Subscription } from "@f1/sdk";
-import { expectError, settle, until } from "./helpers.ts";
+import { expectError, settle } from "./helpers.ts";
 
 let hub: TestHub;
 let reader: Client;
@@ -121,9 +121,9 @@ test("the counter counts only once it is started, and gives rates once a second 
     to: { messages: 1, bytes: 30 },
   });
 
-  // A timer can be a little early. The rate is then still the last one, and what was counted is not lost.
+  // Asked for too early, the rate is still the last one, and what was counted is not lost.
   counter.count("kitchen", "to", 60);
-  expect(counter.perSecond("kitchen", 4999)).toEqual({ from: { messages: 0, bytes: 0 }, to: { messages: 1, bytes: 30 } });
+  expect(counter.perSecond("kitchen", 4500)).toEqual({ from: { messages: 0, bytes: 0 }, to: { messages: 1, bytes: 30 } });
   expect(counter.perSecond("kitchen", 6000)).toEqual({ from: { messages: 0, bytes: 0 }, to: { messages: 1, bytes: 30 } });
 
   counter.stop("kitchen");
@@ -141,10 +141,16 @@ test("the first rate after a client has been away is about the time since it cam
   await settle(owner);
   const before = values.length;
   for (let count = 0; count < 200; count++) await browser.get("hue/lamp-1");
-  // The rate can come a second later than expected, since a timer is not exact.
-  const measured = () => values.slice(before).filter((value) => value !== null && value.from.messages > 0) as Traffic[];
-  await until(() => measured().length > 0);
-  const after = measured();
+  await Bun.sleep(1100);
+  const after = values.slice(before).filter((value) => value !== null);
   // Spread over the four seconds since the last rate, it would be 50 a second at the most.
   expect(Math.max(...after.map(({ from }) => from.messages))).toBeGreaterThan(90);
+});
+
+test("a timer that is a moment too early gets the new rate, and not the last one again", () => {
+  const counter = createTrafficCounter();
+  counter.start("browser-1", 0);
+  for (let count = 0; count < 100; count++) counter.count("browser-1", "from", 10);
+  expect(counter.perSecond("browser-1", 500)).toBeUndefined();
+  expect(counter.perSecond("browser-1", 998)?.from.messages).toBe(100);
 });

@@ -15,8 +15,8 @@ export interface Traffic {
 /**
  * Counts the traffic of each client, and gives it per second. Nothing is counted for a client until `start` is called, and
  * nothing is counted after `stop`, so that a client that nobody looks at costs nothing. The first rate comes at least a second
- * after `start`. Each rate covers the time since the one before, and the counts start again from zero. When it is asked for a little too early,
- * it is the last one, since a timer is not exact.
+ * after `start`, or a moment less, since a timer is not exact. Each rate covers the time since the one before, and the counts start again from zero. When it is asked for earlier than that, it is
+ * the last one.
  */
 export interface TrafficCounter {
   start(name: string, now?: number): void;
@@ -29,6 +29,8 @@ export interface TrafficCounter {
 
 /** In milliseconds. The first rate, and the interval of each one after it. */
 const rateInterval = 1000;
+/** In milliseconds. How much too early a timer can be. Without it, a rate would sometimes be shown a whole second late. */
+const timerError = 50;
 
 interface Counting {
   since: number;
@@ -61,7 +63,7 @@ export function createTrafficCounter(): TrafficCounter {
       const counts = counting.get(name);
       if (counts === undefined) return undefined;
       const elapsed = now - counts.since;
-      if (elapsed < rateInterval) return counts.last;
+      if (elapsed < rateInterval - timerError) return counts.last;
       const perSecond = (total: TrafficCount): TrafficCount => ({
         messages: Math.round((total.messages * 1000) / elapsed),
         bytes: Math.round((total.bytes * 1000) / elapsed),

@@ -58,7 +58,7 @@ An object that holds the matches of a live query, with one property for each mat
 _Avoid_: Result set, list
 
 **Node**:
-The appearance of a live object in a flow. One object can be a node in several flows, or in none.
+The appearance of a live object in a flow, whatever it is, such as a lamp, a toggle or a script. One object can be a node in several flows, or in none.
 _Avoid_: Using "node" for the object itself
 
 **Recording**:
@@ -180,6 +180,14 @@ _Avoid_: Built-in node, block, function
 **Script**:
 A node whose ports and code the user writes.
 _Avoid_: Function, function node, code node
+
+**Script type**:
+A script that a user has made available to all flows. It has versions, and a version never changes.
+_Avoid_: Custom node, script template, shared script
+
+**Fixed value**:
+What the user has written for an input of a node, which is used while nothing is linked to the input.
+_Avoid_: Default value, constant, parameter
 
 **Lifecycle hook**:
 A function in a script that F1 runs at a certain moment: `setup` when the flow starts, and `cleanup` when it stops.

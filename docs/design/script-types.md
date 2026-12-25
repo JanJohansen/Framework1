@@ -1,0 +1,87 @@
+# Script type design
+
+How a script is made once and used in many places. It builds on the [flow design](flows.md). The owner decided [the main lines](../../plan/6.4-script-types/spec.md#decisions), 2026-12-25. How far it is built is in the [plan](../../plan/README.md). Terms are defined in the [glossary](../../GLOSSARY.md).
+
+## What a script type is
+
+A script type is a persistent live object of the plugin `flow`, such as `flow/script-types/room-light`, with the type `flow.script-type@1`. It has a name, a description, a category and its versions.
+
+```ts
+interface ScriptVersion {
+  number: number;       // 1, 2, 3 …
+  madeAt: number;
+  inputs: TypePort[];   // calls, outputs and events in the same way
+  code: string;
+}
+
+/** `key` stays when the port gets another name. `startsWith` is the fixed value that a new node begins with. */
+interface TypePort { key: string; name: string; valueType: string; startsWith?: unknown }
+```
+
+- **A version never changes.** What a node runs is therefore known from its number.
+- **Each press of "Update type" gives the next number,** also when the change breaks nothing. This differs from [other types](../architecture.md#types), whose version goes up only when a change would break something. Here, the user must be able to see which code runs.
+- **The ID stays** when the type is renamed, as that of a flow does.
+
+## In a drawing
+
+A node of a type has the type and version instead of the code:
+
+```ts
+{ id: "n3", x: 40, y: 80, type: "flow.script.room-light@3", settings: {}, values: { minutes: 10 } }
+```
+
+- **Each node is an instance of its own,** with its own object, script-local values and outputs.
+- **A node that has been changed** has its own ports and code in `settings` as well. It still says which version it was made from, and is marked as changed. It can be deployed, so that the change can be tried in one place.
+- **A changed node can go three ways:** "Update type" makes a new version of it, "Discard changes" goes back to its version, and "Make it a script of its own" ends its relation to the type.
+- **The version of a node can be chosen in its panel,** also an earlier one while it exists. It is a change of the draft like any other.
+
+See [ADR 0015](../decisions/0015-a-node-refers-to-a-version-of-a-script-type.md).
+
+## Fixed values
+
+An input of a node that the flow makes can have a fixed value, written in the panel on the right. It is used while nothing is linked to the input.
+
+- **It is in the drawing,** in `values`, so it takes effect when the flow is deployed.
+- **When the flow starts, the input has the fixed value,** and not one that a removed link left behind.
+- **A link takes over.** The fixed value is kept in the drawing, and is used again when the link is removed.
+- **A new node gets those of its type.** Changing them in the type later does not change nodes that exist, but an input that is new in a version comes with its value.
+- **Existing objects have none,** such as a lamp. A deploy would otherwise change things in the home by itself. "Set value" does it when something happens.
+
+## Making a new version
+
+"Update type" in a changed node does this:
+
+1. If the type has a newer version than the one that the node was made from, the page says so. The user can make a new version of this node anyway, without what the newer one changed, make a new type of it, or discard the changes. Nothing is merged.
+2. The new version is saved, and the node has it.
+3. A list shows all other nodes with an earlier version, in all flows. Each line says the flow, the node, its version, and which links would be lost.
+4. The user chooses which of them get the new version. All are chosen from the start, except those that would lose a link and those that are changed. A changed node that is chosen loses its changes, and the list says so.
+
+The list can be opened again from the type.
+
+### What happens to a node that gets it
+
+- **Both drawings of its flow are changed,** the one that runs and the draft. Other changes in the draft stay undeployed. A flow without a draft does not get one.
+- **Links follow a port that has another name,** since its `key` is the same. Links to a port that is gone are removed.
+- **The node keeps its values,** and the history of the ports that keep their names.
+- **The flow starts again,** as when it is deployed, so the script-local values of all its scripts are reinitialized. A disabled flow stays so.
+- **Each flow is changed for itself.** If one cannot be, it stays as it was, and the list says why.
+
+## Renaming a port
+
+When a port of a script gets another name, the code follows: `inputs.old` becomes `inputs.new`. Undo takes back both. It happens when the user leaves the field, so that the names in between do not count. Names that the code takes out in another way, such as `const { old } = inputs`, are not found, and the script then says that there is no such port.
+
+## Removing
+
+- **An old version** is removed when no drawing has it, neither one that runs nor a draft, and it is not the latest. That happens when the flow engine starts, so that undo and copies in an open page still find it until then.
+- **A type** can be removed when no node has it. Otherwise the page says where it is used.
+
+## Calls
+
+| On | Call | Does |
+| --- | --- | --- |
+| `flow/engine` | `createScriptType` | Makes a type with its version 1, and returns its ID |
+| A script type | `addVersion` | Saves a new version. It is refused with a `basedOn` that is not the latest, unless the user has said that it is meant |
+| | `updateNodes` | Gives the nodes in a list the latest version, and returns what went wrong for each flow |
+| | `change`, `remove` | Changes the name, description or category, and removes the type |
+
+All of them are only [for administrators](protocol.md#calls-that-are-for-administrators), as those of flows.

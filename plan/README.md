@@ -10,7 +10,7 @@ In the suggested order. Everything that is put off until later is added here at 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | [Script types](6.4-script-types/spec.md): a script that is made once and used in many flows, in versions. Suggested before the code editor of step 7 | The answers of the owner to the [questions](questions.md#script-types) |
+| 1 | [Script types](6.4-script-types/spec.md): a script that is made once and used in many flows, in versions, and fixed values for inputs. Suggested before the code editor of step 7 | The owner confirms the [design](../docs/design/script-types.md) and chooses a [name](questions.md#script-types) |
 | 2 | [Export and import](questions.md#export-and-import) of flows and script types as JSON files. The example with the adjacent rooms can then be such a file, in place of a command. Suggested as 6.5 | The answers of the owner to the questions there |
 | 3 | Step 7, custom node UI: a code editor for scripts with IntelliSense, a graph in a node, and the property editor of the Explorer in the flow editor | A design, after the script types |
 | 4 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | Other people than the owner use F1. Until then the owner accepts the risk, 2026-12-25 |
@@ -22,7 +22,6 @@ In the suggested order. Everything that is put off until later is added here at 
 Small things that can be done at any time:
 
 - Filters below the search in the flow editor, such as the flows that have stopped, or the objects of one room. The owner suggested it as something to consider. The objects are already divided by room or type, so it can be seen first whether more is needed
-- A value for an input that nothing is linked to ([question T1](questions.md#script-types)), such as the number of minutes of a light with a timer. Until then, the script has the number itself, or something is linked that gives it
 - What the two values of a true or false mean, such as "true (open)" for a door
 - The ports of a script can be on or off, a number, a text or anything. A choice, such as the mode of a heat pump, would let its output go to such an input
 - The log of a script from before it was selected

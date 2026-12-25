@@ -102,6 +102,6 @@ The assistant says when it is a good time for a new one: when a ticket or a part
 2. What was built last and is to be tried, so that the owner can give feedback.
 3. The open questions for what comes next, each with enough explanation to be answered without the earlier session, and with a suggested answer.
 
-The owner answers in one message, such as "T1 yes, T2 no because …", with feedback in the same message. Questions are therefore always written in [questions](../plan/questions.md) before a session ends, and never only in the chat.
+The owner answers in one message, such as "1 yes, 2 no because …", with feedback in the same message. The questions therefore have plain numbers from 1 in what the assistant writes, and no codes. Questions are therefore always written in [questions](../plan/questions.md) before a session ends, and never only in the chat.
 
 **The model matters.** Designs, decisions and reviews need the most capable one. A ticket that is well described can be built by a smaller one, and is then reviewed by the larger.

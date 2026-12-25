@@ -21,6 +21,8 @@ By the owner, 2026-12-25:
 - **All nodes can be resized.** Moving and resizing follow the same grid, whose steps are the dots that are seen.
 - **Numbers with different units have a plot each.**
 - **D3.js** is used for graphs.
+- **Any port can be hidden,** also the most important ones, so that a flow looks simpler.
+- **A block that takes several inputs of the same kind** begins with few, and gets another one when the last one is taken.
 
 By the assistant:
 
@@ -42,3 +44,4 @@ Blocks from other plugins, the property editor of the Explorer in the flow edito
 | [04 The graph](tickets/04-the-graph.md) | Done |
 | [05 The heat pump of the demo plugin](tickets/05-the-heat-pump.md) | Done |
 | [06 Check and clean up](tickets/06-check-and-clean-up.md) | Done |
+| [07 Simpler nodes](tickets/07-simpler-nodes.md) | Done |

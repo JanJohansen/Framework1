@@ -1,7 +1,8 @@
 import { computed, onScopeDispose, reactive, ref, shallowReactive, shallowRef, watch } from "vue";
 import { F1Error, standardTypeOf, whyNotLinked, type LinkableOutput, type LinkableTarget, type LiveObject, type Scope, type Subscription } from "@f1/sdk";
 import { chosenLook, looksFor, type AvailableFill, type Look } from "@f1/sdk/vue";
-import { completeSettings, type Settings } from "../types/block-types.ts";
+import { portsOfBlock } from "../types/block-ports.ts";
+import type { Settings } from "../types/block-types.ts";
 import { changeType } from "../types/change-type.ts";
 import { emptyDrawing, isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing } from "../types/drawing.ts";
 import { contentOf, isScript } from "../types/script-types.ts";
@@ -204,7 +205,7 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
   function portsOfNode(node: DrawnNode): Ports | undefined {
     if (!isBlock(node)) return known.get(node.object)?.described ?? node.described?.definition;
     const type = types.find(node.type);
-    return type && (type.ports(completeSettings(type, node.settings)) as Ports);
+    return type && (portsOfBlock(type, node, shown.value, "drawn") as Ports);
   }
   const nodeAt = ({ node }: DrawnEnd) => shown.value.nodes.find(({ id }) => id === node);
   /** Whether the node has no such port, such as after its device was replaced by one without it. Every object has an output for errors. */
@@ -364,6 +365,11 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
       const node = drawing.value.nodes.find((each) => each.id === id);
       const content = node && isBlock(node) && contentOf(node, types.find);
       if (content) mistakes.set(id, content, found);
+    },
+    /** All ports that the node could show, also those that the user has hidden, but not those that its look has removed. */
+    allPortsOf(node: DrawnNode): PortView[] {
+      const { inputs, outputs } = viewOf(node, shown.value, isBlock(node) ? undefined : known.get(node.object), true, types.find, layouts.get(node.id));
+      return [...inputs, ...outputs];
     },
     madeObject,
     select,

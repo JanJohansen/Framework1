@@ -49,6 +49,7 @@ export default definePluginUi({ fills: [fillTemplate(NodeTemplate, { type: lamp,
 
 - **A slot that is filled with nothing removes what is there,** as in the Explorer. So `<template #heading />` gives a node without a heading, and `<template #inputs />` one without inputs.
 - **A port that has a link is always there,** also when the look has removed it, so that the link has somewhere to end.
+- **The user can hide any other port,** as on [any node](flows.md#the-flow-editor). What a look has removed cannot be chosen.
 - **`node` and `body` get their `width` and `height`** in the pixels of the drawing. They do not change when the user zooms.
 - **The slot of a port gets `port`,** with its name, label, description and value.
 
@@ -132,9 +133,9 @@ It is in the category Display, and is 360 × 240 pixels when it is new.
 
 | Setting | Is |
 | --- | --- |
-| Number of values | 1 to 4, and 1 from the start |
 | Time | 10 minutes, an hour, 6 hours, a day or a week. An hour from the start |
 
+- **It shows up to four values.** It begins with one input, and [gets another one](flows.md#inputs-that-come-as-they-are-needed) when the last one is taken.
 - **An input takes a number or a boolean.** Other outputs do not match when a link is drawn, and the reason is shown.
 - **The rows of the inputs are the key to the graph:** each has the colour of its line, the name of what is linked and the latest value. So the graph needs no other key.
 - **A number is a line with steps,** since a value holds until the next one. Where values are compacted, the area from the lowest to the highest is behind it.

@@ -75,6 +75,7 @@ function start({ id, type, settings, ports, inputs, outputs }: StartedNode, numb
   nodes.set(id, node);
   const context: NodeContext = {
     settings,
+    ports,
     inputs: node.inputs,
     outputs: values,
     set(output, value) {
@@ -93,7 +94,7 @@ function start({ id, type, settings, ports, inputs, outputs }: StartedNode, numb
   const { promise, resolve } = Promise.withResolvers<void>();
   node.isStarted = promise;
   void run(node, () => {
-    const script = startScript({ ...context, ports, log: (line) => wantedLogs.has(id) && send({ is: "log", node: id, line }) });
+    const script = startScript({ ...context, log: (line) => wantedLogs.has(id) && send({ is: "log", node: id, line }) });
     node.address = script.address;
     node.behaviour = script;
     return script.started;

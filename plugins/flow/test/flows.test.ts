@@ -63,7 +63,7 @@ test("a drawing that cannot run is refused in words, and what runs goes on", asy
     );
   };
   expect(await tryDrawing([block("n1", "teapot")])).toContain('no type of block with the name "flow.teapot@1"');
-  expect(await tryDrawing([block("n1", "and", { count: 99 })])).toContain("“And”: Number of inputs: 99 is above");
+  expect(await tryDrawing([block("n1", "delay", { onAfter: -1 })])).toContain("“Delay”: Wait before it becomes true: -1 is below");
   expect(await tryDrawing([theSwitch], linked("source.on > lamp.on"))).toContain("a node that is not there");
   expect(await tryDrawing([block("n1", "script", { outputs: [{ name: "a b", valueType: "number@1" }] })])).toContain('"a b" cannot be the name of a port');
   expect(await problemOf(save(flow, { nodes: [{ id: "n1" }], links: [] }))).toContain("no place");
@@ -191,7 +191,7 @@ test("after F1 has been started again, everything runs as before, and only what 
   }
 });
 
-test("a flow with the earlier block for all, any or none has And and Or instead, and does the same as before", async () => {
+test("a flow with the earlier block for all, any or none has And and Or instead, and an input that nothing is linked to does not count", async () => {
   const nodes = [theSwitch, block("all", "and", { count: 3 }), block("any", "or"), block("none", "or", { isOpposite: true })];
   const names = ["all", "any", "none"];
   const flow = await flows.runFlow(nodes, linked(...names.map((each) => `source.on > ${each}.b`), "all.result > any.a"));
@@ -199,7 +199,7 @@ test("a flow with the earlier block for all, any or none has And and Or instead,
   const results = () => Promise.all(names.map((each) => flows.read(`${flow}/${each}:outputs.result.value`)));
   await flows.untilIs(`${flow}/none:outputs.result.value`, false);
   await flows.settled();
-  expect(await results()).toEqual([false, true, false]);
+  expect(await results()).toEqual([true, true, false]);
   const drawing = (await flows.read(`${flow}:outputs.deployed.value`)) as Drawing;
   // What an earlier version of the plugin has saved. All was what a new one had, so it was not always written.
   const earlier = {
@@ -217,7 +217,7 @@ test("a flow with the earlier block for all, any or none has And and Or instead,
   for (const which of ["deployed", "draft"]) expect(await flows.read(`${flow}:outputs.${which}.value`)).toEqual(drawing);
   expect((await flows.object(`${flow}/any`)).type).toEqual(["flow.or@1"]);
   // The links have nothing new to carry, so the inputs must have been kept.
-  expect(await results()).toEqual([false, true, false]);
+  expect(await results()).toEqual([true, true, false]);
   flows.home.switch.patch({ outputs: { on: { value: false } } });
   await flows.untilIs(`${flow}/none:outputs.result.value`, true);
   expect(await flows.read(`${flow}/any:outputs.result.value`)).toBe(false);

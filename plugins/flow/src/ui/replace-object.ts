@@ -1,6 +1,7 @@
 import { whyNotLinked, type LinkableOutput, type LinkableTarget } from "@f1/sdk";
 import { isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing } from "../types/drawing.ts";
 import type { Ports } from "../types/object-description.ts";
+import { withChosenPorts } from "./edit-drawing.ts";
 import { labelOf, portsOf, type PortView } from "./node-view.ts";
 
 export type { Ports };
@@ -92,8 +93,8 @@ export function replaceObject(drawing: Drawing, ids: ReadonlySet<string>, { obje
     drawing: {
       nodes: drawing.nodes.map((node) => {
         if (!ids.has(node.id) || isBlock(node)) return node;
-        const shown = node.shown?.filter((address) => addresses.has(address)) ?? [];
-        return { id: node.id, x: node.x, y: node.y, object, ...(name !== undefined && { name }), ...(shown.length > 0 && { shown }) };
+        const kept = (ports: readonly string[] | undefined) => ports?.filter((address) => addresses.has(address));
+        return withChosenPorts({ id: node.id, x: node.x, y: node.y, object, ...(name !== undefined && { name }) }, { shown: kept(node.shown), hidden: kept(node.hidden) });
       }),
       links: drawing.links.map((link) => moved.get(link) ?? link),
     },

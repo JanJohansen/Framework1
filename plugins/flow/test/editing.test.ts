@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import type { LiveObject } from "@f1/sdk";
 import { problemWithPortName } from "../src/types/block-types.ts";
 import { isSameFlow, readDrawing, type DrawnNode, type Drawing } from "../src/types/drawing.ts";
-import { addLink, addNode, grid, changeSetting, changeValue, copyParts, freeId, moveNodes, pasteParts, removeParts, resizeNode } from "../src/ui/edit-drawing.ts";
+import { addLink, addNode, grid, changeSetting, changeValue, copyParts, freeId, moveNodes, pasteParts, removeParts, resizeNode, showPort } from "../src/ui/edit-drawing.ts";
 import { boxBetween, freePlace, overlaps, showingAll, toDrawing, zoomed } from "../src/ui/geometry.ts";
 import { headerHeight, placeOfPort, rowHeight, viewOf, type KnownObject } from "../src/ui/node-view.ts";
 import { createUndo } from "../src/ui/undo.ts";
@@ -130,12 +130,57 @@ test("a new node does not cover another one", () => {
 });
 
 test("a node of the flow has the ports that its settings give, and its links end at them", () => {
-  const view = viewOf({ id: "n1", x: 10, y: 20, type: "flow.and@1", settings: { count: 3 } }, drawing, undefined, false);
+  const view = viewOf({ id: "n1", x: 10, y: 20, type: "flow.and@1", settings: {} }, drawing, undefined, false);
   expect(view).toMatchObject({ title: "And", subtitle: "", hidden: 0 });
-  expect(view.inputs.map(({ label }) => label)).toEqual(["A", "B", "C"]);
+  expect(view.inputs.map(({ label }) => label)).toEqual(["A", "B"]);
   expect(placeOfPort(view, "inputs.b")).toEqual({ x: 10, y: 20 + headerHeight + 1.5 * rowHeight });
   expect(placeOfPort(view, "outputs.result")).toEqual({ x: 10 + view.width, y: 20 + headerHeight + 0.5 * rowHeight });
-  expect(viewOf({ id: "n1", x: 0, y: 0, type: "flow.and@1", settings: { count: 99 } }, drawing, undefined, false).problem).toContain("Number of inputs");
+  expect(viewOf({ id: "n1", x: 0, y: 0, type: "flow.delay@1", settings: { onAfter: -1 } }, drawing, undefined, false).problem).toContain("Wait before it becomes true");
+});
+
+test("a block with several inputs of the same kind gets another one when the last one is taken, up to the most that it can have", () => {
+  const inputsOf = (type: string, taken: readonly string[], more: object = {}) => {
+    const block = { id: "n1", x: 0, y: 0, type, settings: {}, ...more };
+    const links = taken.map((input, place) => link(`l${place}`, "lamp.outputs.on", `n1.inputs.${input}`));
+    return viewOf(block, { nodes: [block, lamp()], links }, undefined, false).inputs.map(({ address }) => address.slice("inputs.".length));
+  };
+  expect(inputsOf("flow.graph@1", [])).toEqual(["value1"]);
+  expect(inputsOf("flow.graph@1", ["value1"])).toEqual(["value1", "value2"]);
+  expect(inputsOf("flow.graph@1", ["value1", "value2", "value3", "value4"])).toHaveLength(4);
+  expect(inputsOf("flow.or@1", ["a"])).toEqual(["a", "b"]);
+  expect(inputsOf("flow.or@1", ["b"])).toEqual(["a", "b", "c"]);
+  // One that is free again stays where it is, so that the others keep their places and colours.
+  expect(inputsOf("flow.graph@1", ["value1", "value3"])).toEqual(["value1", "value2", "value3", "value4"]);
+  // A default value uses the input as a link does.
+  expect(inputsOf("flow.and@1", ["a"], { values: { b: true } })).toEqual(["a", "b", "c"]);
+});
+
+test("any port of a block or a device can be hidden, unless it has a link", () => {
+  const block = { ...node("n1"), hidden: ["calls.turnOff", "inputs.on", "outputs.on"] };
+  const view = viewOf(block, drawing, undefined, false);
+  expect([view.inputs.map(({ address }) => address), view.outputs.map(({ address }) => address)]).toEqual([["calls.toggle", "calls.turnOn"], ["outputs.on"]]);
+  // The user has decided about it, so it is not among those that there are more of.
+  expect(view.hidden).toBe(0);
+  const device = lamp({ hidden: ["outputs.on", "outputs.power"] });
+  const shownOf = (isOpen: boolean) => viewOf(device, { nodes: [], links: [] }, known(["on", "power", "energy"], ["inputs.on", "outputs.on"]), isOpen);
+  expect(shownOf(false)).toMatchObject({ outputs: [], hidden: 1 });
+  expect(shownOf(true).outputs.map(({ address }) => address)).toEqual(["outputs.on", "outputs.power", "outputs.energy"]);
+});
+
+test("choosing which ports are shown says only what differs from what the node shows by itself", () => {
+  const usual = new Set(["outputs.on"]);
+  const [without, withMore] = [showPort(lamp(), "outputs.on", false, usual), showPort(lamp(), "outputs.power", true, usual)];
+  expect([without, withMore]).toEqual([lamp({ hidden: ["outputs.on"] }), lamp({ shown: ["outputs.power"] })]);
+  expect([showPort(without, "outputs.on", true, usual), showPort(withMore, "outputs.power", false, usual)]).toEqual([lamp(), lamp()]);
+});
+
+test("what is hidden follows a port of a script that gets another name, and does not start the flow again", () => {
+  const ports = (name: string) => [{ name, valueType: "boolean@1" }];
+  const drawn: Drawing = { nodes: [{ id: "n1", x: 0, y: 0, type: "flow.script@1", settings: { inputs: ports("a") }, hidden: ["inputs.a", "outputs.log"] }], links: [] };
+  expect(changeSetting(drawn, "n1", "inputs", ports("first")).nodes[0]).toMatchObject({ hidden: ["inputs.first", "outputs.log"] });
+  expect(readDrawing(drawn)).toEqual(drawn);
+  expect(isSameFlow(drawn, { ...drawn, nodes: [{ ...drawn.nodes[0]!, hidden: [] }] })).toBe(true);
+  expect(() => readDrawing({ nodes: [{ ...node("n1"), hidden: "all" }], links: [] })).toThrow("not a list of ports");
 });
 
 const state = { portType: "state", valueType: "boolean@1" } as const;
@@ -194,9 +239,10 @@ test("a link follows a port of a script that gets another name, and goes away wi
   expect(endsOf(changeSetting(drawn, "n1", "inputs", ports("b")))).toEqual(["outputs.on > inputs.b", "outputs.done > calls.blink"]);
 });
 
-test('fewer inputs of an "or" take the links of the others away', () => {
+test("a setting that there is no longer is left out when another one is changed, and the links stay", () => {
   const drawn = oneNode("or", { count: 3 }, ["home.outputs.on", "inputs.a"], ["home.outputs.on", "inputs.c"]);
-  expect(endsOf(changeSetting(drawn, "n1", "count", 2))).toEqual(["outputs.on > inputs.a"]);
+  const changed = changeSetting(drawn, "n1", "isOpposite", true);
+  expect([settingsOf(changed), endsOf(changed)]).toEqual([{ isOpposite: true }, ["outputs.on > inputs.a", "outputs.on > inputs.c"]]);
 });
 
 test("an example is put after the line where the user was, with its indentation, or else at the beginning of setup", () => {

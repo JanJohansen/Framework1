@@ -25,8 +25,10 @@ export interface BlockType {
   readonly onlySeen?: readonly string[];
   /** The fields can depend on what has been set, since what a value is compared with has the type of that value. */
   settings(given: Settings): SettingFields;
-  /** Gets settings that are complete. */
+  /** Gets settings that are complete, and gives all ports that the block can have. Those of a block in a drawing are found with `portsOfBlock`. */
   ports(settings: Settings): ObjectDefinition;
+  /** Inputs of the same kind, which come one by one as they are needed, in this order. `least` are there from the beginning. */
+  readonly growing?: { readonly inputs: readonly string[]; readonly least: number };
   /** Why an output with this standard value type cannot be linked to the block, for one whose inputs are plain data but cannot use all of it. */
   refuses?(valueType: string): string | undefined;
   /** What is wrong with the settings, besides values that do not fit their field. */
@@ -114,6 +116,8 @@ const compare: BlockType = {
   }),
 };
 
+const combinedInputs = [..."abcdefgh"];
+
 /** And and Or, which differ only in what they need to be true. */
 const combining = (name: BlockType["name"], title: string, description: string): BlockType => ({
   name,
@@ -121,17 +125,13 @@ const combining = (name: BlockType["name"], title: string, description: string):
   category: "Logic",
   description,
   settings: () => ({
-    count: { name: "Number of inputs", valueType: { type: "number@1", min: 2, max: 8, step: 1 }, default: 2 },
     isOpposite: { name: "Opposite result", description: "The result is false when it would be true, and true when it would be false", valueType: "boolean@1", default: false },
   }),
-  ports: ({ count }) => ({ inputs: Object.fromEntries(combinedInputs(count as number).map((input) => [input, { ...on, name: input.toUpperCase() }])), outputs: resultOutputs }),
-  problem: ({ count }) => (Number.isInteger(count) ? undefined : "Number of inputs: it must be a whole number"),
+  ports: () => ({ inputs: Object.fromEntries(combinedInputs.map((input) => [input, { ...on, name: input.toUpperCase() }])), outputs: resultOutputs }),
+  growing: { inputs: combinedInputs, least: 2 },
 });
 const and = combining("flow.and@1", "And", "Finds out whether all of its inputs are true");
 const or = combining("flow.or@1", "Or", "Finds out whether any of its inputs is true");
-
-/** The inputs of And and Or: `a`, `b` and so on. */
-export const combinedInputs = (count: number): string[] => [..."abcdefgh"].slice(0, count);
 
 const delay: BlockType = {
   name: "flow.delay@1",
@@ -204,6 +204,8 @@ const slider: BlockType = {
   },
 };
 
+/** Each has a colour of its own, so there are no more than those that can be told apart. */
+export const graphInputs = ["value1", "value2", "value3", "value4"] as const;
 const graphTimes = { "600": "10 minutes", "3600": "An hour", "21600": "6 hours", "86400": "A day", "604800": "A week" };
 
 const graph: BlockType = {
@@ -214,16 +216,12 @@ const graph: BlockType = {
   size: { width: 360, height: 240 },
   onlySeen: ["seconds"],
   settings: () => ({
-    count: { name: "Number of values", valueType: { type: "number@1", min: 1, max: 4, step: 1 }, default: 1 },
     seconds: { name: "Time", description: "How much of it is shown, up to now", valueType: choice(graphTimes), default: "3600" },
   }),
-  ports: ({ count }) => ({ inputs: Object.fromEntries(graphInputs(count as number).map((input, place) => [input, { portType: "state", valueType: "json@1", name: `Value ${place + 1}`, description: "A number or a boolean" }])) }),
+  ports: () => ({ inputs: Object.fromEntries(graphInputs.map((input, place) => [input, { portType: "state", valueType: "json@1", name: `Value ${place + 1}`, description: "A number or a boolean" }])) }),
   refuses: (valueType) => (["number@1", "boolean@1"].includes(valueType) ? undefined : "A graph can show only numbers and booleans"),
-  problem: ({ count }) => (Number.isInteger(count) ? undefined : "Number of values: it must be a whole number"),
+  growing: { inputs: graphInputs, least: 1 },
 };
-
-/** The inputs of a graph: `value1`, `value2` and so on. */
-export const graphInputs = (count: number): string[] => Array.from({ length: count }, (_, place) => `value${place + 1}`);
 
 /** The ports of a script, as the user makes them. Their names are shown just as they are written, since the code uses them. */
 export interface ScriptPort {

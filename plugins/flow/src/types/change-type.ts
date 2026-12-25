@@ -38,9 +38,10 @@ export function changeType(drawing: Drawing, id: string, typeName: string, setti
     return [];
   });
   const values = Object.entries(node.values ?? {}).flatMap(([input, value]) => (names.inputs.has(input) ? [[names.inputs.get(input)!, value] as const] : []));
+  const hidden = node.hidden?.flatMap((port) => moved({ node: id, port })?.port ?? []);
   const known = new Set(names.inputs.values());
   const added = Object.entries(type.startsWithValues ?? {}).filter(([input]) => !known.has(input));
-  const changed: BlockNode = withValues({ ...node, type: typeName, settings }, fittingValues(Object.fromEntries([...added, ...values]), type.ports(completeSettings(type, settings))));
+  const changed: BlockNode = withValues({ ...node, type: typeName, settings, ...(hidden && { hidden }) }, fittingValues(Object.fromEntries([...added, ...values]), type.ports(completeSettings(type, settings))));
   return { drawing: { nodes: drawing.nodes.map((each) => (each === node ? changed : each)), links }, lost };
 }
 

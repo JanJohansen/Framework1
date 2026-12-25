@@ -1,9 +1,8 @@
-import { problemWithValue, type ObjectDefinition } from "@f1/sdk";
+import { problemWithValue } from "@f1/sdk";
 import type { Behaviour, NodeContext } from "./behaviours.ts";
 
 /** What a script can use besides what every node can. */
 export interface ScriptContext extends NodeContext {
-  readonly ports: ObjectDefinition;
   log(line: string): void;
 }
 

@@ -4,6 +4,7 @@ import { presentTypeOf, withPresentBlocks } from "../types/earlier-blocks.ts";
 import { changeType } from "../types/change-type.ts";
 import { flowTypes } from "../types/flow-types.ts";
 import { defaultValuesOf, problemWithValues } from "../types/default-values.ts";
+import { portsOfBlock } from "../types/block-ports.ts";
 import { completeSettings, problemWithSettings, type BlockType, type FindBlockType, type Settings } from "../types/block-types.ts";
 import { isScript, missingTypeText, readVersionName } from "../types/script-types.ts";
 import type { DrawnFlow } from "../types/type-uses.ts";
@@ -202,7 +203,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
       const type = findType(node.type);
       if (!type) return missingTypeText(node.type);
       const problem = problemWithSettings(type, node.settings);
-      const wrong = problem ?? problemWithValues(node.values ?? {}, type.ports(completeSettings(type, node.settings)));
+      const wrong = problem ?? problemWithValues(node.values ?? {}, portsOfBlock(type, node, drawing, "running"));
       if (wrong !== undefined) return `“${node.name ?? type.title}”: ${wrong}`;
     }
     return problemWithLinks(flowId, drawing);
@@ -269,7 +270,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     const { id, type: typeName, name, settings: given } = node;
     const type = findType(typeName)!;
     const settings = completeSettings(type, given);
-    const ports = type.ports(settings);
+    const ports = portsOfBlock(type, node, drawing, "running");
     const before = nodes.get(id);
     const { inputs: kept, outputs } = keepFitting(before, ports);
     const inputs = { ...kept, ...defaultValuesOf(drawing, node) };

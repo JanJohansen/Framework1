@@ -1,5 +1,5 @@
 import { problemWithValue } from "@f1/sdk";
-import { isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing, type BlockNode } from "../types/drawing.ts";
+import { isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing, type BlockNode, type ObjectNode } from "../types/drawing.ts";
 import { readVersionName } from "../types/script-types.ts";
 import { fittingValues, withValues } from "../types/default-values.ts";
 import { completeSettings, blockTypeOf, type BlockType, type FindBlockType, type ScriptPort } from "../types/block-types.ts";
@@ -31,6 +31,20 @@ export function changeNode(drawing: Drawing, id: string, change: (node: DrawnNod
   return { ...drawing, nodes: drawing.nodes.map((node) => (node.id === id ? change(node) : node)) };
 }
 
+/** The node with exactly these lists of ports, without those that are empty. */
+export function withChosenPorts(node: DrawnNode, { shown, hidden }: { readonly shown?: readonly string[]; readonly hidden?: readonly string[] }): DrawnNode {
+  const { shown: _, hidden: __, ...rest } = node as ObjectNode;
+  return { ...rest, ...(shown?.length && { shown }), ...(hidden?.length && { hidden }) };
+}
+
+/** Shows or hides a port of a node. `usual` are those that the node shows as long as the user has not chosen anything. */
+export function showPort(node: DrawnNode, address: string, isShown: boolean, usual: ReadonlySet<string>): DrawnNode {
+  const without = (list: readonly string[] = []) => list.filter((each) => each !== address);
+  const [shown, hidden] = [without((node as ObjectNode).shown), without(node.hidden)];
+  if (isShown !== usual.has(address)) (isShown ? shown : hidden).push(address);
+  return withChosenPorts(node, { shown, hidden });
+}
+
 /**
  * Sets one thing of a block. What no longer fits after it is left out, such as the number to compare with when a text is compared
  * instead. The links and the default values stay at their ports: they follow a port of a script that is given another name, and those of a port that is
@@ -55,7 +69,8 @@ export function changeSetting(drawing: Drawing, id: string, name: string, value:
     }),
   );
   const values = Object.entries(node.values ?? {}).map(([input, value]) => [newNames.get(`inputs.${input}`)?.slice("inputs.".length) ?? input, value]);
-  const changed = withValues({ ...node, settings }, fittingValues(Object.fromEntries(values), type.ports(completeSettings(type, settings))));
+  const hidden = node.hidden?.map((address) => newNames.get(address) ?? address);
+  const changed = withValues({ ...node, settings, ...(hidden && { hidden }) }, fittingValues(Object.fromEntries(values), type.ports(completeSettings(type, settings))));
   const portsBefore = portsOfNode(type, node);
   const portsAfter = portsOfNode(type, changed);
   const links = drawing.links.flatMap((link) => {

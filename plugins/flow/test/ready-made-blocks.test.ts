@@ -103,6 +103,17 @@ test("and and or look at all of their inputs, and their results can be the oppos
   expect(await results()).toEqual([true, true, false, false]);
 });
 
+test("and and or have only the inputs that are used, and one without a link makes no difference", async () => {
+  const nodes = [theSwitch, block("few", "and"), { ...block("withDefault", "and"), values: { b: false } }, block("none", "and"), block("many", "and", { count: 2 })];
+  const flow = await flows.runFlow(nodes, linked("source.on > few.a", "source.on > few.c", "source.on > withDefault.a", ...["a", "b", "c", "d"].map((input) => `source.on > many.${input}`)));
+  turn({ on: true });
+  await flows.untilIs(`${flow}/few:outputs.result.value`, true);
+  await flows.untilIs(`${flow}/many:outputs.result.value`, true);
+  await flows.settled();
+  expect(await Promise.all(["withDefault", "none"].map((each) => flows.read(`${flow}/${each}:outputs.result.value`)))).toEqual([false, false]);
+  expect(Object.keys((await flows.object(`${flow}/few`)).inputs ?? {})).toEqual(["a", "c"]);
+});
+
 test("a delay goes off a while after its input, and not when that comes back in time", async () => {
   const flow = await flows.runFlow([theSwitch, block("n1", "delay", { offAfter: 300 })], linked("source.on > n1.on"));
   const isOn = () => flows.read(`${flow}/n1:outputs.on.value`);

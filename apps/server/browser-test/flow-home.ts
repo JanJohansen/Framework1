@@ -28,7 +28,7 @@ export interface FlowHome {
 }
 
 export interface SavedDrawing {
-  nodes: { id: string; x: number; y: number; name?: string; settings?: object }[];
+  nodes: { id: string; x: number; y: number; name?: string; settings?: object; shown?: string[]; hidden?: string[] }[];
   links: { id: string; from: object; to: object }[];
 }
 

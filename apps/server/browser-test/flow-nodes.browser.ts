@@ -138,10 +138,12 @@ test("a graph shows what was recorded as soon as it is linked, and what happens 
   await untilAt100();
   await drag(`${node("Graph")} .head`, 300, 0);
   await page.click(`button`, "Show all");
-  await page.drag('.details [id$="-count"]', 300);
-  await page.waitFor(port("Graph", "inputs.value4"));
+  expect(await count(`${node("Graph")} [data-port]`)).toBe(1);
   await link(port("Sensors", "outputs.inside"), port("Graph", "inputs.value1"));
   await page.waitFor(`${node("Graph")} .plot .line`);
+  // The input is taken, so there is another one.
+  await page.waitFor(port("Graph", "inputs.value2"));
+  expect(await count(`${node("Graph")} [data-port]`)).toBe(2);
   await page.waitFor(`${node("Graph")} .row`, "Sensors, Inside");
   await page.waitFor(`${node("Graph")} .value`, "23.5 °C");
   // Two values have been recorded, so the line has a step.

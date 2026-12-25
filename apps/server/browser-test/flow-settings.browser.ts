@@ -145,6 +145,26 @@ test("an object shows its main ports and those with a link, a button shows the r
   expect((await drawing("draft")).nodes.find(({ name }) => name === "Desk lamp")).toMatchObject({ shown: ["inputs.b"] });
 });
 
+test("any port can be hidden, also of a block, but not one with a link", async () => {
+  const { page, count, drawing, untilSaved } = flows;
+  const ofLamp = async () => (await drawing("draft")).nodes.find(({ name }) => name === "Desk lamp");
+  expect(await count(port("Desk lamp", "outputs.on"))).toBe(1);
+  await page.click('.details [aria-label="Outputs"] label', "On");
+  await page.waitUntilGone(port("Desk lamp", "outputs.on"));
+  await untilSaved();
+  while (!(await ofLamp())?.hidden) await Bun.sleep(10);
+  expect(await ofLamp()).toMatchObject({ hidden: ["outputs.on"], shown: ["inputs.b"] });
+  await page.click('.details [aria-label="Outputs"] label', "On");
+  await page.waitFor(port("Desk lamp", "outputs.on"));
+  await page.click(`${node("Toggle")} .head`);
+  await page.waitFor('.details [aria-label="Calls"] input[title^="It has a link"]:disabled:checked');
+  await page.click('.details [aria-label="Calls"] label', "Turn off");
+  await page.waitUntilGone(port("Toggle", "calls.turnOff"));
+  // It can still be chosen again.
+  await page.click('.details [aria-label="Calls"] label', "Turn off");
+  await page.waitFor(port("Toggle", "calls.turnOff"));
+});
+
 test("discarding goes back to what runs, and a change from another browser is noticed", async () => {
   const { page, wall, count, drawing, untilDeployed } = flows;
   await page.click(".toolbar button", "Discard");

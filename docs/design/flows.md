@@ -109,12 +109,12 @@ The plugin server of `flow` is the **flow engine**. It has the connection to F1 
 | Toggle | `toggle`, `turnOn`, `turnOff`, and `on`, which tells it how things really are | `on` | |
 | Set value | `send` | `sent`, an event with the value | The type of the value, and the value |
 | Compare | `value`, and `check` for a value that comes with an event | `result`, the events `becameTrue` and `becameFalse`, and `matched` and `notMatched` for what was checked | What is compared, how, and with what |
-| And, Or | `a`, `b`, … | `result`, `becameTrue`, `becameFalse` | How many inputs, and whether the result is the opposite |
+| And, Or | `a`, `b`, … | `result`, `becameTrue`, `becameFalse` | Whether the result is the opposite |
 | Delay | `on`, and `pulse`, which makes it true for a while | `on` | How long to wait before it becomes true, and before it becomes false |
 | Schedule | | `on`, and the events `started` and `ended` | From, to, and which days |
 | Button | `press` | `pressed`, an event | |
 | Slider | `value` | `value` | The lowest and the highest value, the step and the unit |
-| Graph | `value1` to `value4` | | How many values, and how much time |
+| Graph | `value1` to `value4` | | How much time |
 | Script | Those that the user makes | Those that the user makes, and `log` | The ports and the code |
 
 - **Button, Slider and Graph** have [looks of their own](node-ui.md).
@@ -122,11 +122,25 @@ The plugin server of `flow` is the **flow engine**. It has the connection to F1 
 - **These events carry whether it is true.** "Became true" carries `true` and "Became false" carries `false`, so they can turn a lamp on and off as well as start something. The same goes for `matched`, `notMatched`, and the events of a schedule.
 - **The result when a flow starts is not an event,** so nothing is started just because F1 has been.
 - **And and Or were one block until 2026-12-25,** "All or any". A saved flow that has it gets the new ones when the flow engine starts. "None is true" is an Or with the opposite result.
+- **And and Or look only at the inputs that are used.** One that has a link but no value yet counts as false. Without any input, the result is false.
 - **A text from "set value" also fits a choice** that has it, such as the mode of a heat pump, since the text is known when the flow is drawn.
 - **An event that says which button was pressed** goes to `check` of a compare block. The same value twice then counts twice, which it would not at an input.
 - **A toggle that is linked back from the lamp** follows it when somebody uses the switch on the wall.
 - **The time of a delay is not saved.** After a restart, a delay that was waiting begins again.
 - **A schedule that ends before it begins** goes past midnight, and belongs to the day on which it began.
+
+### Inputs that come as they are needed
+
+A block that takes several inputs of the same kind begins with few, as the owner decided 2026-12-25. When the last one is taken, by a link or by a default value, another one appears below it.
+
+| Block | From the start | At most |
+| --- | --- | --- |
+| Graph | 1 | 4 |
+| And, Or | 2 | 8 |
+
+- **How many there are is not a setting,** and is not saved. It follows from what is used.
+- **An input that is free again stays while a later one is used,** so that the others keep their places, and their colours in a graph.
+- **The object of the block has only the inputs that are used.** A free one is seen only in the editor, and makes no difference to what the block does.
 
 ### Scripts
 
@@ -214,6 +228,7 @@ The browser remembers how the objects are divided, and which folders and groups 
 - **A setting that no longer fits is left out,** such as the number to compare with when the node is to compare a text. A link follows a port of a script that gets another name, and is removed with a port that is.
 - **Live values are shown** beside the ports, for what runs. A link lights up when it carries something, and is red when it cannot, with the reason.
 - **A node of an existing object** shows its main ports, those that are linked, and those that the user has chosen. The main ports are those that its shared types describe, or the first three of each side when there are none. A button shows the rest.
+- **Any port can be hidden,** also a main one, and on a block as well as on a device, so that a flow looks simpler. The panel on the right has all of them to choose from. One with a link cannot be hidden, since the link must end somewhere. What the user has hidden is not counted in "10 more".
 - **On the right is what is selected.** It begins with the name of the node, which can be changed there, and then what the node is, such as "Toggle", "Room light, version 2" or "Light, Kitchen". After that come the settings of a block and its ports with their values, the ports of an object with the choice of which are shown, or what a link carried last. While nothing is selected, it is the flow: its name, whether it runs, and a list of all that is wrong in it.
 - **The log of a script** is shown while the script is selected, from then on. What `setup` writes when the flow is deployed or started again is in it too.
 - **On a phone, or without being an administrator,** one can look and move around, but not change anything. The left panel then has only the flows.

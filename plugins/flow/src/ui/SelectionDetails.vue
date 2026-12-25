@@ -7,9 +7,9 @@ import { isChangedFrom, readVersionName } from "../types/script-types.ts";
 import { detailOf, roomsOf } from "./candidates.ts";
 import FlowDetails from "./FlowDetails.vue";
 import LinkDetails from "./LinkDetails.vue";
-import ObjectNodeDetails from "./ObjectNodeDetails.vue";
 import BlockDetails from "./BlockDetails.vue";
 import ReplaceWindow from "./ReplaceWindow.vue";
+import ShownPorts from "./ShownPorts.vue";
 import NodeIcon from "./NodeIcon.vue";
 import type { Editor } from "./use-editor.ts";
 import type { Flows } from "./use-flows.ts";
@@ -70,7 +70,7 @@ function rename(event: Event) {
       <p v-if="problem" class="problem" role="status">{{ problem }}</p>
       <template v-if="node">
         <BlockDetails v-if="isBlock(node)" :key="node.id" :node="node" :editor="editor" />
-        <ObjectNodeDetails v-else :key="`object ${node.id}`" :node="node" :editor="editor" />
+        <ShownPorts v-else :key="`object ${node.id}`" :node="node" :editor="editor" />
         <div v-if="looks.length > 0" class="look">
           <label for="node-look">Look</label>
           <ChoiceControl id="node-look" label="Look" :choices="lookChoices" :model-value="chosenKey" :disabled="!editor.canEdit.value" @update:model-value="(key) => editor.chooseLook(node!.id, key)" />

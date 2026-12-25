@@ -1,10 +1,12 @@
+import type { ObjectDefinition } from "@f1/sdk";
 import type { Settings } from "../types/block-types.ts";
-import { combinedInputs } from "../types/block-types.ts";
 import { isScheduled, untilNextMinute } from "./schedule.ts";
 
 /** What a block can use while it runs. */
 export interface NodeContext {
   readonly settings: Settings;
+  /** Those that it has while it runs. A block with growing inputs has only the inputs that are used. */
+  readonly ports: ObjectDefinition;
   /** The latest value of each input, which the thread keeps. */
   readonly inputs: Readonly<Record<string, unknown>>;
   /** What the outputs are now, which is also what they were before a restart. */
@@ -106,11 +108,11 @@ const comparisons: Readonly<Record<string, (value: unknown, other: unknown) => b
   atMost: (value, other) => (value as number) <= (other as number),
 };
 
-/** And and Or. An input that has no value yet counts as false. */
+/** And and Or. An input that has no value yet counts as false, and so does having none at all. */
 function combined(context: NodeContext, isTrue: (inputs: readonly boolean[]) => boolean): Behaviour {
-  const { settings, inputs } = context;
-  const names = combinedInputs(settings.count as number);
-  return { input: followResult(context, () => isTrue(names.map((name) => inputs[name] === true)) !== settings.isOpposite) };
+  const { settings, inputs, ports } = context;
+  const names = Object.keys(ports.inputs ?? {});
+  return { input: followResult(context, () => (names.length > 0 && isTrue(names.map((name) => inputs[name] === true))) !== settings.isOpposite) };
 }
 
 /**

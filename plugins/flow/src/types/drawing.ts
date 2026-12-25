@@ -23,6 +23,8 @@ interface Placed {
   readonly height?: number;
   /** The look that the user has chosen, by its key, or `generic`. Without one, it is the one that fits best. */
   readonly look?: string;
+  /** The ports that the user does not want to see, such as `outputs.becameFalse`. One that has a link is seen anyway. */
+  readonly hidden?: readonly string[];
   /** What the user calls it. For an existing object, it is what that was called last, so that it can be drawn when it is gone. */
   readonly name?: string;
 }
@@ -30,7 +32,7 @@ interface Placed {
 /** A node that shows an object which exists without the flow, such as a lamp. */
 export interface ObjectNode extends Placed {
   readonly object: string;
-  /** The ports that the user wants to see, such as `outputs.power`, besides those that are always there. */
+  /** The ports that the user wants to see, such as `outputs.power`, besides those that it shows by itself. */
   readonly shown?: readonly string[];
   /** What the object was where the flow was exported. It is used while the object does not exist here. */
   readonly described?: ObjectDescription;
@@ -86,11 +88,12 @@ export function readDrawing(value: unknown): Drawing {
   };
   const nodes = value.nodes.map((node: Record<string, unknown>): DrawnNode => {
     const id = idOf(node);
-    const { x, y, width, height, look, name, object, shown, described, type, settings, values } = node;
+    const { x, y, width, height, look, hidden, name, object, shown, described, type, settings, values } = node;
     if (!Number.isFinite(x) || !Number.isFinite(y)) throw invalid(`The node "${id}" has no place`);
     if (name !== undefined && typeof name !== "string") throw invalid(`The name of the node "${id}" is not a text`);
     if (![width, height].every((length) => length === undefined || (Number.isFinite(length) && (length as number) > 0))) throw invalid(`The size of the node "${id}" is not in numbers above 0`);
     if (look !== undefined && typeof look !== "string") throw invalid(`The look of the node "${id}" is not a text`);
+    if (![hidden, shown].every((ports) => ports === undefined || (Array.isArray(ports) && ports.every((port) => typeof port === "string")))) throw invalid(`What is hidden or shown of the node "${id}" is not a list of ports`);
     const placed = {
       id,
       x: x as number,
@@ -98,10 +101,10 @@ export function readDrawing(value: unknown): Drawing {
       ...(width !== undefined && { width: width as number }),
       ...(height !== undefined && { height: height as number }),
       ...(look !== undefined && { look }),
+      ...(hidden !== undefined && { hidden: hidden as string[] }),
       ...(name !== undefined && { name }),
     };
     if (typeof object === "string") {
-      if (shown !== undefined && !(Array.isArray(shown) && shown.every((port) => typeof port === "string"))) throw invalid(`"shown" of the node "${id}" is not a list of ports`);
       return { ...placed, object, ...(shown !== undefined && { shown: shown as string[] }), ...(described !== undefined && { described: readDescription(described, `The object of the node "${id}"`) }) };
     }
     if (typeof type !== "string") throw invalid(`The node "${id}" has neither an object nor a type`);

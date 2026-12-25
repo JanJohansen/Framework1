@@ -10,7 +10,7 @@ In the suggested order. Everything that is put off until later is added here at 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | Step 7, custom node UI: a code editor for scripts with IntelliSense, a graph in a node, and the property editor of the Explorer in the flow editor | The answers of the owner to the [questions](questions.md#custom-node-ui) about the code editor, and then a design. The library has been [investigated](../docs/research/code-editor.md) |
+| 1 | Step 7, custom node UI: a code editor for scripts with IntelliSense, a graph in a node, and the property editor of the Explorer in the flow editor | The answer of the owner to the last [question](questions.md#custom-node-ui) about the code editor, and then a design |
 | 2 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | Other people than the owner use F1. Until then the owner accepts the risk, 2026-12-25 |
 | 3 | History from Home Assistant, which has recorded for longer than F1. It could fill the time before F1 recorded, and the gaps when F1 was not running. The owner would like it. Its states are kept for some days, and its averages for each hour for much longer | A design, after step 6 |
 | 4 | A history browser: a page of its own that shows history in much more detail, such as several values in one graph, events beside them, and zoom | A design, after step 6 |

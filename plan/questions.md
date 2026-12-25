@@ -16,16 +16,15 @@ What is not decided yet, and what must be investigated first. A question is remo
 Step 7 begins with the code editor. The owner agreed, 2026-12-25:
 
 - **The code editor comes first,** then a graph in a node, as the first example of a node whose look a plugin decides, and then the property editor of the Explorer in the flow editor.
-- **It may use a library,** which is loaded only when a script is opened.
+- **It uses Monaco,** the editor in VS Code, which is loaded only when a script is opened. It was [compared with CodeMirror](../docs/research/code-editor.md).
+- **A flow may be deployed when the editor has underlined a mistake in a script.** The mistake is shown at the node and in the list of problems of the flow, but does not stop anybody.
 - **The code is edited in the panel on the right, as today, and in a large window** that a button opens.
 
 Before the code editor is designed:
 
 | # | Question | Suggested answer |
 | --- | --- | --- |
-| 1 | Which library: Monaco, which is the editor in VS Code, or CodeMirror? Both were [tried in F1](../docs/research/code-editor.md), and both suggest the ports and underline mistakes. Monaco has 12 MB of files against 4.5 MB, and in return it feels like VS Code and needs less code of our own | Monaco. The browser loads it only when a script is opened |
-| 2 | May a flow be deployed when the editor has underlined a mistake in a script? The check is stricter than what is needed to run | Yes. The mistake is shown at the node and in the list of problems of the flow, but does not stop anybody |
-| 3 | What is in the large window besides the code? | The ports on the left, where they can be changed too, and the log below the code, so that a script can be written and followed in one place |
+| 1 | What is in the large window besides the code? | The ports on the left, where they can be changed too, and the log below the code, so that a script can be written and followed in one place |
 
 ## To investigate
 

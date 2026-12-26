@@ -11,6 +11,7 @@ export const installedPlugins: readonly PluginPackage[] = [
   { name: "home-assistant", title: "Home Assistant", serverFile: pathOf("@f1/home-assistant/plugin-server") },
   { name: "teamspeak", title: "TeamSpeak", serverFile: pathOf("@f1/teamspeak/plugin-server") },
   { name: "admin", title: "Admin", uiFile: pathOf("@f1/admin/ui"), neededFor: "to approve new devices" },
+  { name: "dashboard", title: "Dashboards", serverFile: pathOf("@f1/dashboard/plugin-server"), uiFile: pathOf("@f1/dashboard/ui") },
   { name: "flow", title: "Flows", serverFile: pathOf("@f1/flow/plugin-server"), uiFile: pathOf("@f1/flow/ui") },
   { name: "history", title: "History", serverFile: pathOf("@f1/history/plugin-server"), uiFile: pathOf("@f1/history/ui") },
   { name: "explorer", title: "Explorer", uiFile: pathOf("@f1/explorer/ui") },

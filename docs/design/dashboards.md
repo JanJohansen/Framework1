@@ -48,15 +48,15 @@ type Card = { key: string; x: number; y: number; width: number; height: number }
 | Tablet | 8 | 64 rem |
 | Computer | 12 | All of it |
 
-- **The columns share the width, and a row has a fixed height.** Cards are placed and sized in whole steps.
+- **The columns share the width, and a row is 56 pixels high, with 12 between the cards.** Cards are placed and sized in whole steps.
 - **Cards never overlap.** One that is put on others pushes them down, and those push the next ones. While a card is dragged, the others are always where they would be if it was let go there. Empty places stay empty.
-- **When a column would be narrower than 64 pixels,** the cards are placed again in the order that they are read, in 8 or in 4 columns. With 4 columns, the cards of a wider dashboard are below each other, and a card with a device is as high as it needs to be. Nothing of this is saved.
+- **When a column would be narrower than 56 pixels,** the cards are placed again in the order that they are read, in 8 or in 4 columns. With 4 columns, the cards of a wider dashboard are below each other, and a card with a device is as high as it needs to be. Nothing of this is saved.
 
 ## The cards
 
-- **An object** has its name and the ports that are chosen, each with its control or its value. Without a choice, it has the first three that the object describes, which are what [matters most](core-db.md), without settings. A call without arguments is a button.
+- **An object** has its name and the ports that are chosen, each with its control or its value. Without a choice, it has the first three that the object describes, which are what [matters most](core-db.md), without settings and without whether it can be reached. A call without arguments is a button.
 - **A plugin can give a type a look of its own,** with [the SDK](#a-look-for-a-type). History does so for its saved views.
-- **A value** is one output in large text. Below it is its last day, as a line for a number and a band for true, false and choices. An event shows when it last happened.
+- **A value** is one output in large text. Below it is its last day, as a line for a number and a band for true, false and choices. An event shows when it last happened during the last day. A click leads to the output in Browse, with `historyPath` from `@f1/history-sdk`.
 - **A heading** is a text without a box.
 - **What a card shows is said when it cannot be used:** that the object is offline, or gone.
 
@@ -64,8 +64,9 @@ type Card = { key: string; x: number; y: number; width: number; height: number }
 
 - **"Edit" shows a list of what can be added at the left, and what can be changed about the selected card at the right.** Without a selected card, that is the dashboard itself. The controls on the cards do nothing meanwhile.
 - **Dragging a card moves it, and dragging its corner resizes it.** With the keyboard, the arrow keys move the card, Alt and the arrow keys resize it, and Delete removes it.
-- **Nothing changes for others before "Save".** What is not saved is kept as long as the page is not loaded again, so one can look something up elsewhere in F1.
+- **Nothing changes for others before "Save".** What is not saved is kept as long as the page is not loaded again, so one can look something up elsewhere in F1. The browser asks before the page is closed while the dashboard is being edited, and not when one has gone elsewhere in F1.
 - **If somebody else has saved meanwhile,** the page says so, and Save replaces it.
+- **A finger scrolls the page** until it has selected a card, which it can then move and resize.
 - **On a phone, one can only look,** and use the controls.
 
 ## Full screen

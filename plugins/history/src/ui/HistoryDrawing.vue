@@ -4,13 +4,16 @@
  *
  * The moment that the mouse, a finger or the arrow keys point at is in `pointed`, and what everything was then is shown outside. Dragging with the mouse marks a part to zoom
  * to, and the wheel zooms while Ctrl is held, which is also what two fingers on a touchpad do. Without Ctrl, it scrolls the page.
+ *
+ * On a card of a dashboard, it is given a height that it has to fit in, and shows only the period of the saved view, so nothing zooms.
  */
 import { computed, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from "vue";
 import { scaleLinear, scaleTime } from "d3-scale";
 import { midnightsIn, momentText, tickText } from "@f1/sdk";
 import { bandPartsOf, pathsOf, type Lane } from "./drawing.ts";
 
-const { lanes, from, to } = defineProps<{ lanes: readonly Lane[]; from: number; to: number }>();
+const { lanes, from, to, height: wantedHeight } = defineProps<{ lanes: readonly Lane[]; from: number; to: number; /** In pixels. Without it, the drawing is as high as it needs to be. */ height?: number }>();
+const canZoom = computed(() => wantedHeight === undefined);
 const pointed = defineModel<number>("pointed");
 const emit = defineEmits<{ mark: [from: number, to: number]; zoom: [factor: number, around: number] }>();
 
@@ -24,11 +27,15 @@ const titleHeight = 20;
 const rowHeight = 26;
 const laneGap = 14;
 const axisHeight = 24;
+/** With less, a line says nothing. */
+const leastGraphHeight = 40;
 
 /** Where each lane is, from above. A graph that is alone gets more room. */
 const placed = computed(() => {
   const graphs = lanes.filter(({ kind }) => kind === "graph").length;
-  const graphHeight = graphs === 1 ? 260 : graphs === 2 ? 180 : 140;
+  const usualHeight = graphs === 1 ? 260 : graphs === 2 ? 180 : 140;
+  const others = lanes.length * (titleHeight + laneGap) + (lanes.length - graphs) * rowHeight + axisHeight + 6 - laneGap;
+  const graphHeight = wantedHeight === undefined ? usualHeight : Math.max(leastGraphHeight, Math.floor((wantedHeight - others) / Math.max(1, graphs)));
   let top = 0;
   return lanes.map((lane) => {
     const height = lane.kind === "graph" ? graphHeight : rowHeight;
@@ -85,7 +92,7 @@ function begin(event: PointerEvent) {
   const time = timeAt(event);
   pointed.value = time;
   // A finger that moves sideways reads the drawing, and one that moves up or down scrolls.
-  if (event.pointerType === "touch" || event.button !== 0) return;
+  if (event.pointerType === "touch" || event.button !== 0 || !canZoom.value) return;
   // Not from `pointed`, which has the new value only when the parent has been drawn again.
   dragged.value = time;
   (event.currentTarget as Element).setPointerCapture(event.pointerId);
@@ -99,7 +106,7 @@ function leave() {
   if (dragged.value === undefined) pointed.value = undefined;
 }
 function turn(event: WheelEvent) {
-  if (!event.ctrlKey) return;
+  if (!event.ctrlKey || !canZoom.value) return;
   event.preventDefault();
   emit("zoom", Math.exp(Math.max(-100, Math.min(100, event.deltaY)) / 250), timeAt(event));
 }
@@ -107,7 +114,7 @@ function turn(event: WheelEvent) {
 function press(event: KeyboardEvent) {
   const around = pointed.value ?? to;
   const step = (to - from) / 100;
-  if (event.key === "+" || event.key === "-") emit("zoom", event.key === "+" ? 0.5 : 2, around);
+  if (canZoom.value && (event.key === "+" || event.key === "-")) emit("zoom", event.key === "+" ? 0.5 : 2, around);
   else if (event.key === "Escape" && pointed.value !== undefined) pointed.value = undefined;
   else if (event.key === "ArrowLeft" || event.key === "ArrowRight") pointed.value = Math.min(to, Math.max(from, around + (event.key === "ArrowLeft" ? -step : step)));
   else return;
@@ -123,7 +130,7 @@ const id = useId();
       :height="bottom + axisHeight"
       role="slider"
       tabindex="0"
-      aria-label="The drawing. The arrow keys read it, and plus and minus zoom"
+      :aria-label="`The drawing. The arrow keys read it${canZoom ? ', and plus and minus zoom' : ''}`"
       :aria-valuemin="from"
       :aria-valuemax="to"
       :aria-valuenow="pointed ?? to"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** The main frame: the top bar, the navigation, the view that is open, and the footer. It works also if every plugin fails. */
-import { computed, provide, shallowReactive, useTemplateRef, watch, watchEffect, watchPostEffect } from "vue";
+import { computed, provide, ref, shallowReactive, useTemplateRef, watch, watchEffect, watchPostEffect } from "vue";
 import { provideFills, provideOffers, provideOpenView, provideViewPath, useF1 } from "@f1/sdk/vue";
 import ColourChoice from "./ColourChoice.vue";
 import ConnectionStatus from "./ConnectionStatus.vue";
@@ -18,6 +18,7 @@ const { uis, isLoaded, isInstalled } = usePluginUis(useF1());
 const { address, open, replace } = useAddress();
 const lastPlugin = useRemembered<string>("last-view", "");
 const showsNames = useRemembered<boolean>("shows-names", true);
+const isFullScreen = ref(false);
 const navigationTitles = shallowReactive(new Map<string, string>());
 const viewTitles = shallowReactive(new Map<string, string>());
 
@@ -41,7 +42,7 @@ const outdated = computed(() => uis.value.filter(({ isOutdated }) => isOutdated)
 const placeBeforeTitle = useTemplateRef("before-title");
 const placeAfterTitle = useTemplateRef("after-title");
 const placeInFooter = useTemplateRef("in-footer");
-provide(frameKey, { current, showsNames, navigationTitles, viewTitles, placeBeforeTitle, placeAfterTitle, placeInFooter });
+provide(frameKey, { current, showsNames, isFullScreen, navigationTitles, viewTitles, placeBeforeTitle, placeAfterTitle, placeInFooter });
 provideViewPath((path, { replaces = false } = {}) => current.value !== undefined && (replaces ? replace : open)(current.value, path));
 provideOpenView((plugin, path) => open(plugin, path));
 provideFills(() => uis.value.flatMap(({ fills }) => fills));
@@ -62,8 +63,8 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? "Framework1
 </script>
 
 <template>
-  <div class="frame" :class="{ compact: !showsNames }">
-    <header>
+  <div class="frame" :class="{ compact: !showsNames, full: isFullScreen }">
+    <header v-show="!isFullScreen">
       <strong class="brand">F1</strong>
       <span ref="before-title" class="of-view" />
       <h1>{{ shownTitle }}</h1>
@@ -78,7 +79,7 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? "Framework1
         <ColourChoice />
       </div>
     </header>
-    <nav aria-label="Views">
+    <nav v-show="!isFullScreen" aria-label="Views">
       <template v-for="(group, index) in groups" :key="index">
         <span v-if="index > 0" class="space" />
         <PluginPlace v-for="{ name, title, ui, problem } in group" :key="name" :plugin="name" :title="title" :problem="problem">
@@ -104,7 +105,7 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? "Framework1
       <p v-else-if="withView.length === 0" class="nothing">No installed plugin has anything to show.</p>
       <p v-else class="nothing">There is no view called “{{ current }}” right now. Its plugin may be disabled. Choose another one in the navigation.</p>
     </main>
-    <footer>
+    <footer v-show="!isFullScreen">
       <ConnectionStatus />
       <PluginPlace v-for="{ name, title, ui } in withStatus" :key="name" :plugin="name" :title="title">
         <component :is="ui!.status" />
@@ -246,6 +247,16 @@ footer {
 
 .in-footer {
   margin-left: auto;
+}
+
+/* Only the view is left. What the frame has is still there, since a view puts things in it. */
+.frame.full {
+  display: block;
+}
+
+.full main {
+  border-radius: 0;
+  height: 100%;
 }
 
 @media (max-width: 700px) {

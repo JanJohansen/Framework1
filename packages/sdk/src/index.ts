@@ -51,5 +51,6 @@ export {
 } from "./shared-types.ts";
 export { defineTree, insideFolder, keepTree, nameFrom, treeCalls, type KeepTreeOptions, type Tree, type TreeFolder, type TreeItem, type TreeLeaf, type TreePlace, type TreeShape } from "./tree.ts";
 export type { Subscription } from "./subscriptions.ts";
+export { exactDurationText, valueText } from "./value-texts.ts";
 export { colorText, colorValue, controlFor, standardTypeOf, type AnyValueType, type ControlType, type RgbColor, type StandardValueType } from "./value-types.ts";
-export { addressOfOutput, describedConfig, F1Error, linkType, problemWithValue, readLinkEnds, recordingDecision, whyNotLinked, type ConfigDefinition, type CompactedEntry, type EarlierHistory, type ErrorCode, type History, type HistoryEntry, type HistoryPeriod, type InputState, type LinkableOutput, type LinkableTarget, type LiveObject, type ObjectPatch, type OutputKind, type OutputState, type RecordedOutput, type RecordingChoices, type RecordingDecision } from "@f1/protocol";
+export { addressOfOutput, describedConfig, F1Error, linkType, problemWithValue, readLinkEnds, recordingDecision, whyNotLinked, type ConfigDefinition, type CompactedEntry, type EarlierHistory, type ErrorCode, type History, type HistoryEntry, type HistoryPeriod, type InputState, type LinkableOutput, type LinkableTarget, type LiveObject, type ObjectPatch, type ObjectSummary, type OutputKind, type OutputState, type RecordedOutput, type RecordingChoices, type RecordingDecision } from "@f1/protocol";

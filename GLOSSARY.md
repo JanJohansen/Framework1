@@ -174,7 +174,7 @@ How the user has organised the flows: folders with flows and other folders in th
 _Avoid_: List of flows, flow library
 
 **Folder**:
-A place in a tree that the user organises, such as the [tree of flows](#flows) or that of the saved views, with flows or views and other folders in it. It only organises, and does nothing to what is in it.
+A place in a tree that the user organises, such as the [tree of flows](#flows) or that of the saved views or the dashboards, with those and other folders in it. It only organises, and does nothing to what is in it.
 _Avoid_: Heading, group, category
 
 **Category**:
@@ -296,7 +296,7 @@ A page that a user has put together from cards.
 _Avoid_: Panel, overview, home page
 
 **Card**:
-One thing on a dashboard, such as a device with its controls, a value, or a saved view.
+One thing on a dashboard, such as a device with its controls, a value, a saved view or a heading.
 _Avoid_: Widget, tile, block
 
 **Explorer**:

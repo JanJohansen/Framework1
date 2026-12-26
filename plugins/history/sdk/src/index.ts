@@ -10,3 +10,10 @@ import { defineTemplate } from "@f1/sdk/vue";
  * `useIsOffered(HistoryLink)` tells whether the plugin is there.
  */
 export const HistoryLink = defineTemplate<{ object: string; output: string; length?: number; to?: number }>("history.link@1");
+
+/**
+ * The place in the history browser that shows the last day of an output, for something other than a button that leads there:
+ *
+ *     openView("history", historyPath("hue/lamp-3", "on"));
+ */
+export const historyPath = (object: string, output: string) => `browse:show=${`${object}.${output}`.replace(/[%:,=]/g, encodeURIComponent)}`;

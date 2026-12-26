@@ -27,7 +27,7 @@ plugins/teamspeak/
 A plugin has a plugin server, UI or both, and leaves out the folders that it does not need.
 
 1. **`package.json`** has the name `@f1/<plugin>` and the entry points in `exports`: `./plugin-server` for `main.ts` and `./ui` for `index.ts`. Copy that of the TeamSpeak plugin, or of the demo plugin when there is UI.
-2. **It depends only on SDKs:** `@f1/sdk`, and `@f1/explorer-sdk` or `@f1/flow-sdk` when it puts something in the UI of those. Never on the core or on another plugin. `@f1/test-hub` is a development dependency. A dependency from outside needs a yes from the owner.
+2. **It depends only on SDKs:** `@f1/sdk`, and the SDK of another plugin when it puts something in the UI of that one: `@f1/explorer-sdk`, `@f1/flow-sdk`, `@f1/dashboard-sdk` or `@f1/history-sdk`. Never on the core or on another plugin. `@f1/test-hub` is a development dependency. A dependency from outside needs a yes from the owner.
 3. **Install it** with a line in `apps/server/src/installed-plugins.ts`, `"@f1/<plugin>": "workspace:*"` in `apps/server/package.json`, and `bun install`. Nothing else in F1 knows its name.
 
 ## Objects
@@ -66,14 +66,15 @@ A plugin has a plugin server, UI or both, and leaves out the folders that it doe
 
 ## UI
 
-Every object has a page in the Explorer and a node in a flow without any UI of its own. Make some only when it is better than that.
+Every object has a page in the Explorer, a node in a flow and a card on a dashboard without any UI of its own. Make some only when it is better than that.
 
 - **A view, a tool or a status** in the frame is exported from `src/ui/index.ts`. See [the UI of a plugin](design/framework-sdk.md#the-ui-of-a-plugin).
-- **The look of an object** in the Explorer replaces [a whole tab](design/object-ui.md), and [the look of a node](design/node-ui.md) replaces what is in the node.
-- **Something that users organise in folders,** such as flows or saved views, uses the tree of the SDK: `treeCalls` and `keepTree` in the plugin server, and `TreeControl` from `@f1/sdk/vue` on the page. See [a tree of folders](design/framework-sdk.md#a-tree-of-folders).
+- **The look of an object** in the Explorer replaces [a whole tab](design/object-ui.md), and [the look of a node](design/node-ui.md) replaces what is in the node. [The look of a card](design/dashboards.md#a-look-for-a-type) does the same on a dashboard.
+- **Describe the ports that matter most first.** A card shows the first three from the start.
+- **Something that users organise in folders,** such as flows, saved views or dashboards, uses the tree of the SDK: `treeCalls` and `keepTree` in the plugin server, and `TreeControl` from `@f1/sdk/vue` on the page. See [a tree of folders](design/framework-sdk.md#a-tree-of-folders).
 - **Use the [common look](design/main-frame.md#common-look):** the controls of `@f1/sdk/vue` and the variables for colours, so that it fits both dark and light. The styles are `scoped`.
 - **What is seen is in the [address](design/main-frame.md#the-address-shows-the-same-view),** so that it can be copied and followed later.
-- **The Explorer and the flow editor know no plugin.** What is special about yours stays in yours.
+- **The Explorer, the flow editor and the dashboards know no plugin.** What is special about yours stays in yours.
 
 ## Tests
 

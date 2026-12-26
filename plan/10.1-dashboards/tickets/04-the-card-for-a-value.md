@@ -4,7 +4,9 @@
 
 **Blocked by:** 02
 
-- [ ] The value is large with its unit, and follows what happens
-- [ ] The last day is a small graph for a number and a band for true, false and choices. It can be turned off
-- [ ] A click opens the output in History
-- [ ] An event shows when it last happened
+- [x] The value is large with its unit, and follows what happens
+- [x] The last day is a small graph for a number and a band for true, false and choices. It can be turned off
+- [x] A click opens the output in History
+- [x] An event shows when it last happened
+
+**As built:** an event from before the last day is shown as "Not today".

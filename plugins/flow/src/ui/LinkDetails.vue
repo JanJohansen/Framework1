@@ -1,12 +1,11 @@
 <script setup lang="ts">
 /** Where a link goes, and what it carried last. */
 import { computed } from "vue";
-import { momentText } from "@f1/sdk";
+import { momentText, valueText } from "@f1/sdk";
 import { ChoiceControl } from "@f1/sdk/vue";
 import type { DrawnEnd, DrawnLink } from "../types/drawing.ts";
 import { labelOf, portOf } from "./node-view.ts";
 import type { Editor } from "./use-editor.ts";
-import { valueText } from "./value-text.ts";
 
 const { link, editor } = defineProps<{ link: DrawnLink; editor: Editor }>();
 const viewAt = ({ node }: DrawnEnd) => editor.views.value.get(node);

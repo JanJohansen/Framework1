@@ -3,7 +3,7 @@
  * What the page provides around the slots of `f1.view@1`: the content with a panel on each side. The title, the toolbar, the buttons for the
  * panels and what the view shows in the footer are parts of the frame, and are moved there.
  */
-import { inject, nextTick, useTemplateRef, watchEffect } from "vue";
+import { inject, nextTick, onScopeDispose, useTemplateRef, watchEffect } from "vue";
 import { isFilled, TemplateSlot, usePluginName } from "@f1/sdk/vue";
 import PanelButton from "./PanelButton.vue";
 import PanelEdge from "./PanelEdge.vue";
@@ -11,18 +11,21 @@ import { isNarrow, keepOneOnNarrow, usePanel, type Side } from "./panels.ts";
 import { frameKey } from "./places.ts";
 
 // Vue would otherwise take a property that is left out for `false`.
-const { title, leftOpen = undefined, rightOpen = undefined } = defineProps<{
+const { title, fullScreen, leftOpen = undefined, rightOpen = undefined } = defineProps<{
   title: string;
   leftTitle?: string;
   rightTitle?: string;
   edgeToEdge?: boolean;
+  fullScreen?: boolean;
   leftOpen?: boolean;
   rightOpen?: boolean;
 }>();
 const emit = defineEmits<{ "update:leftOpen": [open: boolean]; "update:rightOpen": [open: boolean] }>();
-const { viewTitles, placeBeforeTitle, placeAfterTitle, placeInFooter } = inject(frameKey)!;
+const { viewTitles, isFullScreen, placeBeforeTitle, placeAfterTitle, placeInFooter } = inject(frameKey)!;
 const plugin = usePluginName()!;
 watchEffect(() => viewTitles.set(plugin, title));
+watchEffect(() => (isFullScreen.value = fullScreen));
+onScopeDispose(() => (isFullScreen.value = false));
 
 const { isOpen: isLeftOpen, size: leftSize } = usePanel({ plugin, side: "left", given: () => leftOpen, tell: (open) => emit("update:leftOpen", open) });
 const { isOpen: isRightOpen, size: rightSize } = usePanel({ plugin, side: "right", given: () => rightOpen, tell: (open) => emit("update:rightOpen", open) });
@@ -50,7 +53,7 @@ async function collapse(side: Side) {
     <TemplateSlot v-if="$slots.footer" as="span" :data-plugin="plugin" :content="$slots.footer" />
   </Teleport>
   <div class="view" data-frame>
-    <template v-if="isLeftOpen && isFilled($slots.left)">
+    <template v-if="!fullScreen && isLeftOpen && isFilled($slots.left)">
       <aside class="panel left" :aria-label="leftTitle ?? 'Left panel'" :style="{ width: `${leftSize}px` }">
         <header v-if="leftTitle || isNarrow">
           <span>{{ leftTitle }}</span>
@@ -61,7 +64,7 @@ async function collapse(side: Side) {
       <PanelEdge v-if="!isNarrow" v-model="leftSize" side="left" @collapse="collapse('left')" />
     </template>
     <TemplateSlot as="div" class="content" :class="{ 'edge-to-edge': edgeToEdge }" :data-plugin="plugin" :content="$slots.default" />
-    <template v-if="isRightOpen && isFilled($slots.right)">
+    <template v-if="!fullScreen && isRightOpen && isFilled($slots.right)">
       <PanelEdge v-if="!isNarrow" v-model="rightSize" side="right" @collapse="collapse('right')" />
       <aside class="panel right" :aria-label="rightTitle ?? 'Right panel'" :style="{ width: `${rightSize}px` }">
         <header v-if="rightTitle || isNarrow">

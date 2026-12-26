@@ -67,7 +67,7 @@ The owner decided 2026-12-26, as a rule for all of F1: as far as possible and pr
 The owner decided it for all of F1, 2026-12-26. It does not depend on the language of the browser, and is no setting.
 
 - **A moment is the year, the month and the day, and then the time in the 24-hour system,** such as `2026-12-26 14:05:09`. A period has its day once when both ends are on it: `2026-12-26 14:05 – 15:05`. The marks below a graph are shorter: the time, `12-26` at midnight, and the year at new year.
-- **`@f1/sdk` has the functions for it:** `momentText`, `dayText`, `clockText`, `periodText` and `tickText`, and `clockFrom` for a time that somebody writes.
+- **`@f1/sdk` has the functions for it:** `momentText`, `dayText`, `clockText`, `periodText` and `tickText`, and `clockFrom` for a time that somebody writes. `valueText` writes any value as its type says, such as "21.5 °C" or the name of a choice.
 - **A time is written in a text field,** since the browser's own field for it has AM and PM when its language does. `8:05` and `0805` are understood too.
 - **Units are metric.** F1 shows the unit that the owner of an object gives, so it is the plugin that must give a metric one.
 
@@ -110,6 +110,7 @@ A plugin fills up to four templates. It can leave out any of them, so a plugin w
 - **A view can open a panel itself**, with `v-model:right-open`. Selecting a lamp then shows it, also if the user has collapsed the panel.
 - **The status and tools are sorted by the title of the plugin**, as the navigation is. The window of a tool is closed by its content with `close`, with Escape, or by a click outside it, and its content exists only while it is open.
 - **`edge-to-edge`** removes the space around the content, for a view such as the flow editor.
+- **`full-screen`** shows only the content of the view, without the top bar, the navigation, the panels and the footer. The view then has its own way back, and says itself when there is no connection. [Dashboards](dashboards.md#full-screen) use it.
 - **On a phone**, the navigation is at the bottom, a panel covers the view, and the toolbar has a line of its own. Panels are closed there when a view is opened, and opening one closes the other.
 - **The edge of a panel** is dragged, or moved with the arrow keys. A double click gives the usual size, and Enter collapses the panel.
 - **The browser remembers** the size of each panel for each view, and whether it is open. When the view decides that itself, only the size is remembered.

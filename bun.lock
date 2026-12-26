@@ -17,6 +17,7 @@
         "@f1/admin": "workspace:*",
         "@f1/core": "workspace:*",
         "@f1/core-db": "workspace:*",
+        "@f1/dashboard": "workspace:*",
         "@f1/demo": "workspace:*",
         "@f1/explorer": "workspace:*",
         "@f1/flow": "workspace:*",
@@ -90,6 +91,36 @@
     },
     "plugins/admin": {
       "name": "@f1/admin",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "vue": "3.5.48",
+      },
+      "peerDependencies": {
+        "vue": "^3.5.0",
+      },
+    },
+    "plugins/dashboard": {
+      "name": "@f1/dashboard",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/dashboard-sdk": "workspace:*",
+        "@f1/explorer-sdk": "workspace:*",
+        "@f1/history-sdk": "workspace:*",
+        "@f1/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "@f1/test-hub": "workspace:*",
+        "vue": "3.5.48",
+      },
+      "peerDependencies": {
+        "vue": "^3.5.0",
+      },
+    },
+    "plugins/dashboard/sdk": {
+      "name": "@f1/dashboard-sdk",
       "version": "0.0.0",
       "dependencies": {
         "@f1/sdk": "workspace:*",
@@ -185,6 +216,7 @@
       "name": "@f1/history",
       "version": "0.0.0",
       "dependencies": {
+        "@f1/dashboard-sdk": "workspace:*",
         "@f1/explorer-sdk": "workspace:*",
         "@f1/history-sdk": "workspace:*",
         "@f1/sdk": "workspace:*",
@@ -249,6 +281,10 @@
     "@f1/core": ["@f1/core@workspace:packages/core"],
 
     "@f1/core-db": ["@f1/core-db@workspace:packages/core-db"],
+
+    "@f1/dashboard": ["@f1/dashboard@workspace:plugins/dashboard"],
+
+    "@f1/dashboard-sdk": ["@f1/dashboard-sdk@workspace:plugins/dashboard/sdk"],
 
     "@f1/demo": ["@f1/demo@workspace:plugins/demo"],
 

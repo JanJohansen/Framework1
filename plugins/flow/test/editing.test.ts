@@ -11,7 +11,8 @@ import { createUndo } from "../src/ui/undo.ts";
 import { blockGroups, objectGroups, titleOfType } from "../src/ui/palette.ts";
 import { examplesFor, insertExample } from "../src/ui/script-help.ts";
 import { findBlockTypeIn } from "../src/types/script-types.ts";
-import { durationText, defaultValueFrom, defaultValueText, splitDuration, valueText } from "../src/ui/value-text.ts";
+import { exactDurationText, valueText } from "@f1/sdk";
+import { defaultValueFrom, defaultValueText, splitDuration } from "../src/ui/value-text.ts";
 
 // What the editor works out without a page.
 const node = (id: string, x = 0, y = 0): DrawnNode => ({ id, x, y, type: "flow.toggle@1", settings: {} });
@@ -252,7 +253,7 @@ test("values are short texts", () => {
   expect(valueText("a", { type: "enum@1", choices: [{ value: "a", name: "Away" }] })).toBe("Away");
   expect(valueText({ red: 255, green: 0, blue: 0 }, "rgb-color@1")).toBe("#ff0000");
   expect(valueText(new Date(2026, 11, 24, 18, 5).getTime(), "date-time@1")).toBe("2026-12-24 18:05");
-  expect(durationText(5_400_000)).toBe("1 h 30 min");
+  expect(exactDurationText(5_400_000)).toBe("1 h 30 min");
   expect([splitDuration(300_000), splitDuration(90_000), splitDuration(0)]).toEqual([{ count: 5, unit: 60_000 }, { count: 90, unit: 1000 }, { count: 0, unit: 1000 }]);
 });
 

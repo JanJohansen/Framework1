@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { historyPath } from "@f1/history-sdk";
 import { listOf, mostShown, pathOf, placeIn, usualRecording, type BrowsePlace, type HistoryPlace } from "../src/ui/address.ts";
 import { namedLengths } from "../src/ui/period.ts";
 
@@ -47,4 +48,9 @@ test("the address of a saved view has only the view, until what one sees differs
 test("the saved views are listed when one of them is open, unless the address says something else", () => {
   const listAt = (path: string) => listOf(placeIn(path) as BrowsePlace);
   expect(["browse", "browse:list=saved", "browse:view=history/view-3", "browse:view=history/view-3:list=build"].map(listAt)).toEqual(["build", "saved", "saved", "build"]);
+});
+
+test("what another plugin leads to is the last day of the output", () => {
+  expect(placeIn(historyPath("a/b.c:d,e=f%", "temperature"))).toEqual({ part: "browse", shown: [{ object: "a/b.c:d,e=f%", output: "temperature" }], period: { length: namedLengths.day } });
+  expect(historyPath("hue/lamp-3", "on")).toBe(pathOf(placeIn(historyPath("hue/lamp-3", "on"))));
 });

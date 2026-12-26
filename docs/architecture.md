@@ -649,6 +649,7 @@ The name of a package is what other code writes to import it. The part before th
 | `plugins/flow` | `@f1/flow` | Listed as an installed plugin |
 | `plugins/explorer/sdk` | `@f1/explorer-sdk` | `import { ObjectTemplate } from "@f1/explorer-sdk"` |
 | `plugins/flow/sdk` | `@f1/flow-sdk` | `import { NodeTemplate } from "@f1/flow-sdk"` |
+| `plugins/dashboard/sdk` | `@f1/dashboard-sdk` | `import { CardTemplate } from "@f1/dashboard-sdk"` |
 | Someone else's plugin | `@acme/hue` | Installed from outside this repo |
 
 The function `defineType` is only an example. Before anything is published for others, the name must be checked: `@f1` may already be taken on npm, and "F1" is a well-known trademark. Inside this repo it makes no difference.

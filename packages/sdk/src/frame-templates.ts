@@ -54,6 +54,8 @@ export const ViewTemplate = defineTemplate<
     rightTitle?: string;
     /** Leaves out the space around the content, for a view such as the flow editor. */
     edgeToEdge?: boolean;
+    /** Shows only the content, without the panels, the top bar, the navigation and the footer. The view must then have its own way back. */
+    fullScreen?: boolean;
     leftOpen?: boolean;
     rightOpen?: boolean;
     "onUpdate:leftOpen"?: (open: boolean) => void;

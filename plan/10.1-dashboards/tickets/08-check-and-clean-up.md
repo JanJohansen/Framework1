@@ -4,6 +4,8 @@
 
 **Blocked by:** 01 to 07
 
-- [ ] Pictures at the normal width, in light, and at that of a phone have been looked at
-- [ ] A review against the spec and the rules, and what it found is corrected
-- [ ] The design, the glossary and the guide for plugin developers say what F1 now does
+- [x] Pictures at the normal width, in light, and at that of a phone have been looked at
+- [x] A review against the spec and the rules, and what it found is corrected
+- [x] The design, the glossary and the guide for plugin developers say what F1 now does
+
+**As built:** the pictures showed names of values that were far too small, a large value that was cut off on a card with one row, and fields that touched each other. All are corrected.

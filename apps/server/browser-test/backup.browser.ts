@@ -11,7 +11,7 @@ let made: string;
 beforeAll(async () => {
   home = await startTestHome();
   page = await home.openAsAdministrator();
-  await waitForEntries(page, 4);
+  await waitForEntries(page, 5);
   const hour: number = await page.evaluate(`new Date(${new Date(2026, 11, 20, 3).getTime()}).getHours()`);
   made = `2026-12-20 ${String(hour).padStart(2, "0")}:00`;
   await page.click("nav a", "Admin");

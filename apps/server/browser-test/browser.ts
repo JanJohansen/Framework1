@@ -31,6 +31,7 @@ const keys = {
   ArrowLeft: { code: 37 },
   ArrowRight: { code: 39 },
   Delete: { code: 46 },
+  F11: { code: 122 },
   a: { code: 65 },
   c: { code: 67 },
   v: { code: 86 },
@@ -72,6 +73,8 @@ export interface Page {
   turnWheel(selector: string, distance: number): Promise<void>;
   /** Puts two fingers on something, and moves them until they are so many times as far from each other. */
   pinch(selector: string, factor: number): Promise<void>;
+  /** Puts a finger on something, moves it so many pixels and lets go. */
+  dragFinger(selector: string, by: { x: number; y: number }): Promise<void>;
   doubleClick(selector: string): Promise<void>;
   /** Chooses in a list, by a part of the text. */
   choose(selector: string, text: string): Promise<void>;
@@ -341,6 +344,13 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
       const fingers = (distance: number) => [{ x: x - distance, y, id: 1 }, { x: x + distance, y, id: 2 }];
       await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: fingers(40) });
       for (const part of [0.25, 0.5, 0.75, 1]) await send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: fingers(40 * (1 + (factor - 1) * part)) });
+      await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    },
+    async dragFinger(selector, by) {
+      const { x, y } = await pointOn(selector);
+      const finger = (part: number) => [{ x: x + by.x * part, y: y + by.y * part, id: 1 }];
+      await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: finger(0) });
+      for (const part of [0.25, 0.5, 0.75, 1]) await send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: finger(part) });
       await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     },
     async type(selector, text) {

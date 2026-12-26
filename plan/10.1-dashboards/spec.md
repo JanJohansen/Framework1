@@ -37,11 +37,11 @@ By the owner, 2026-12-26:
 
 | Ticket | Status |
 | --- | --- |
-| [01 A dashboard with a device](tickets/01-a-dashboard-with-a-device.md) | Not started |
-| [02 Editing](tickets/02-editing.md) | Not started |
-| [03 Narrow screens](tickets/03-narrow-screens.md) | Not started |
-| [04 The card for a value](tickets/04-the-card-for-a-value.md) | Not started |
-| [05 Looks from plugins, and saved views](tickets/05-looks-from-plugins-and-saved-views.md) | Not started |
-| [06 The tree of dashboards](tickets/06-the-tree-of-dashboards.md) | Not started |
-| [07 Full screen, and headings](tickets/07-full-screen-and-headings.md) | Not started |
-| [08 Check and clean up](tickets/08-check-and-clean-up.md) | Not started |
+| [01 A dashboard with a device](tickets/01-a-dashboard-with-a-device.md) | Done |
+| [02 Editing](tickets/02-editing.md) | Done |
+| [03 Narrow screens](tickets/03-narrow-screens.md) | Done |
+| [04 The card for a value](tickets/04-the-card-for-a-value.md) | Done |
+| [05 Looks from plugins, and saved views](tickets/05-looks-from-plugins-and-saved-views.md) | Done |
+| [06 The tree of dashboards](tickets/06-the-tree-of-dashboards.md) | Done |
+| [07 Full screen, and headings](tickets/07-full-screen-and-headings.md) | Done |
+| [08 Check and clean up](tickets/08-check-and-clean-up.md) | Done |

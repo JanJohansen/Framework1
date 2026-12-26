@@ -1,0 +1,56 @@
+/** The ports of an object as a card has them: one for an input and an output with the same name, and one for each call that needs no arguments. */
+import { labelOf, type AnyValueType, type Described, type LiveObject } from "@f1/sdk";
+
+export interface CardPort {
+  readonly name: string;
+  readonly label: string;
+  readonly description?: string;
+  /** Something that is seldom changed, which a card shows only when it is chosen. */
+  readonly isSetting: boolean;
+  readonly input?: { readonly valueType: AnyValueType };
+  readonly output?: { readonly valueType?: unknown; readonly isEvent: boolean };
+  readonly isCall: boolean;
+}
+
+/** How many ports a card has when nobody has chosen them. */
+const usualCount = 3;
+
+/** That a device can be reached is as expected, so it takes no room on a card unless it is chosen. */
+const contactPort = "available";
+
+interface AnyPort {
+  readonly name?: string;
+  readonly description?: string;
+  readonly group?: string;
+  readonly valueType?: AnyValueType;
+  readonly portType?: string;
+  readonly arguments?: Readonly<Record<string, { readonly optional?: boolean }>>;
+}
+
+/** All that a card can show of an object, in the order that it describes them in, which puts what matters most first. The errors and the debug ports are not among them. */
+export function portsOf({ outputs, inputs, calls }: Pick<Described, "outputs" | "inputs" | "calls">): CardPort[] {
+  const isShown = ([name]: [string, unknown]) => name !== "error" && !name.startsWith("_");
+  const listed = (ports: object) => (Object.entries(ports) as [string, AnyPort][]).filter(isShown);
+  const [ofInputs, ofOutputs] = [new Map(listed(inputs)), new Map(listed(outputs))];
+  const values = [...new Set([...ofOutputs.keys(), ...ofInputs.keys()])].map((name): CardPort => {
+    const [input, output] = [ofInputs.get(name), ofOutputs.get(name)];
+    const isEvent = output?.portType === "event";
+    return { ...about(name, output ?? input!), ...(input && { input: { valueType: input.valueType! } }), ...(output && { output: { valueType: output.valueType, isEvent } }), isCall: false };
+  });
+  // One with arguments would need a form, which is in the Explorer.
+  const withoutArguments = listed(calls).filter(([, call]) => Object.values(call.arguments ?? {}).every(({ optional }) => optional === true));
+  return [...values, ...withoutArguments.map(([name, call]): CardPort => ({ ...about(name, call), isCall: true }))];
+}
+
+const about = (name: string, { name: label, description, group }: AnyPort) => ({ name, label: label ?? labelOf(name), ...(description !== undefined && { description }), isSetting: group === "setting" });
+
+/** The ports that a card shows: those that are `chosen`, or otherwise the first ones that the object has right now. */
+export function shownPorts(ports: readonly CardPort[], chosen: readonly string[] | undefined, object: LiveObject | undefined): CardPort[] {
+  if (chosen !== undefined) return chosen.flatMap((name) => ports.filter((port) => port.name === name));
+  return ports.filter((port) => !port.isSetting && port.name !== contactPort && isPresent(port, object)).slice(0, usualCount);
+}
+
+export function isPresent({ name, input, output, isCall }: CardPort, object: LiveObject | undefined): boolean {
+  if (isCall) return object?.calls?.[name] !== undefined;
+  return (input !== undefined && object?.inputs?.[name] !== undefined) || (output !== undefined && (output.isEvent || object?.outputs[name] !== undefined));
+}

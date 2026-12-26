@@ -1,0 +1,278 @@
+import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
+import { defineType, type Client, type LiveObject } from "@f1/sdk";
+import type { Page } from "./browser.ts";
+import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
+import { findTooSmall, findUnreadable } from "./usable.ts";
+
+// Dashboards: making one, using what is on it, arranging the cards, narrow screens, saved views of history, folders and the full screen.
+let home: TestHome;
+let page: Page;
+let other: Client;
+
+const minute = 60_000;
+const lamp = "home-assistant/device/reading-lamp";
+const pump = "test-administrator/pump";
+const state = (name: string, valueType: unknown) => ({ portType: "state", valueType, name, recording: true });
+
+beforeAll(async () => {
+  home = await startTestHome();
+  other = await home.connectAdministrator();
+  const now = Date.now();
+  const announced = other.announce("pump", {
+    name: "Heat pump",
+    type: [defineType({ name: "test-administrator.pump@1", outputs: {} })],
+    definition: { outputs: { temperature: state("Temperature", { type: "number@1", unit: "°C" }), running: state("Running", "boolean@1") }, calls: { defrost: { name: "Defrost" } } },
+    outputs: { temperature: { value: 20, ts: now - 50 * minute }, running: { value: true, ts: now - 50 * minute } },
+    onCall: { defrost: () => announced.patch({ outputs: { running: { value: false } } }) },
+  } as never);
+  await Bun.sleep(200);
+  announced.patch({ outputs: { temperature: { value: 24.5, ts: now - 30 * minute } } });
+  page = await home.openAsAdministrator();
+  // A page that has just come opens its first entry, which would replace an address that is given before that.
+  await waitForEntries(page, 5);
+});
+afterAll(() => home.stop());
+beforeEach(() => page.resize(1280, 900));
+
+type Cards = { key: string; x: number; y: number; width: number; height: number; kind: string }[];
+const layoutNow = async (id: string) => ((await other.get(id)) as LiveObject).outputs.layout!.value as { screen: string; cards: Cards };
+const placesNow = async (id: string) => (await layoutNow(id)).cards.map(({ key, x, y, width, height }) => `${key} ${x},${y} ${width}x${height}`);
+const make = (name: string, cards: object[], screen = "computer") => other.call("dashboard/dashboards:calls.create", { name, layout: { screen, cards } } as never) as Promise<string>;
+async function goTo(path: string) {
+  await page.goTo(`${home.address}/#/dashboard${path}`);
+  await page.reload();
+}
+const untilHash = (wanted: string) => page.waitUntil(`the address ${wanted}`, `decodeURIComponent(location.hash) === ${JSON.stringify(wanted)}`);
+const card = (key: string, more = "") => `[data-card="${key}"] ${more}`;
+const places = (): Promise<string[]> =>
+  page.evaluate(`[...document.querySelectorAll("[data-card]")].map((card) => { const { left, top, width } = card.getBoundingClientRect(); return card.dataset.card + " " + Math.round(left) + "," + Math.round(top) + " " + Math.round(width); })`);
+/** The cards glide to their places. */
+const settled = () => Bun.sleep(200);
+
+test("a dashboard is made in the tree, and a device and a value are put on it", async () => {
+  await goTo("");
+  await page.waitFor(".tree", "There are no dashboards yet");
+  await page.click(".tree button", "+ Dashboard");
+  await page.type('[aria-label="Name of the new dashboard"]', "Living room");
+  await page.press("Enter");
+  // An empty one has nothing to look at, so it is edited at once.
+  await page.waitFor(".toolbar button", "Save");
+  await untilHash("#/dashboard/board-1");
+  await page.type(".picker input", "reading");
+  await page.click(".picker .name", "Reading lamp");
+  await page.waitFor(card("c1"), "Reading lamp");
+  await page.choose(".picker select", "Everything");
+  await page.type(".picker input", "pump");
+  await page.click(".picker .more");
+  await page.click(".picker ul ul button", "Temperature");
+  await page.waitFor(card("c2", ".value"), "24.5°C");
+  expect((await layoutNow("dashboard/board-1")).cards).toEqual([]);
+  await page.click(".toolbar button", "Save");
+  await page.waitFor(".toolbar button", "Edit");
+  expect(await layoutNow("dashboard/board-1")).toEqual({
+    screen: "computer",
+    cards: [
+      { key: "c1", x: 0, y: 0, width: 3, height: 3, kind: "object", object: lamp },
+      { key: "c2", x: 3, y: 0, width: 2, height: 2, kind: "value", object: pump, output: "temperature" },
+    ],
+  } as never);
+});
+
+test("what is on a card is used, and shows what the device does", async () => {
+  // The one that was open last.
+  await page.click("nav a", "Explorer");
+  await page.waitUntilGone(".grid");
+  await page.click("nav a", "Dashboards");
+  await untilHash("#/dashboard/board-1");
+  await page.waitFor(card("c1", ".label"), "Brightness");
+  const isOn = `document.querySelector(${JSON.stringify(card("c1", '[role="switch"]'))}).ariaChecked === "true"`;
+  const before: boolean = await page.evaluate(isOn);
+  await page.click(card("c1", '[role="switch"]'));
+  await page.waitUntil("the lamp to be switched", `(${isOn}) === ${!before}`);
+  // The switch follows the finger at once, and the call arrives a little later.
+  while (home.homeAssistant.calls.length === 0) await Bun.sleep(10);
+  expect(home.homeAssistant.calls.at(-1)).toMatchObject({ entityId: "light.reading_lamp" });
+  await page.waitFor(card("c2", ".graph path.line"));
+  await page.click(card("c1", ".name"));
+  await untilHash(`#/explorer/${lamp}`);
+  await page.goBack();
+  await page.click(card("c2", ".value-card"));
+  await untilHash(`#/history/browse:show=${pump}.temperature`);
+  await page.goBack();
+  await page.waitFor(card("c2"));
+});
+
+test("a call is a button, and an object that is gone or offline says so", async () => {
+  const board = await make("Pump", [
+    { key: "c1", x: 0, y: 0, width: 3, height: 3, kind: "object", object: pump, ports: ["running", "defrost"] },
+    { key: "c2", x: 3, y: 0, width: 3, height: 2, kind: "object", object: "hue/gone", name: "Old lamp" },
+    { key: "c3", x: 6, y: 0, width: 3, height: 2, kind: "value", object: "hue/gone", output: "on" },
+  ]);
+  await goTo(`/${board.split("/")[1]}`);
+  await page.waitFor(card("c1", ".value"), "true");
+  await page.click(card("c1", "button"), "Defrost");
+  await page.waitFor(card("c1", ".value"), "false");
+  await page.waitFor(card("c2"), "Old lamp");
+  await page.waitFor(card("c2"), "no such object any more");
+  await page.waitFor(card("c3"), "Gone");
+});
+
+test("cards are moved and resized with the mouse and the keyboard, and only Save keeps it", async () => {
+  await goTo("/board-1");
+  await page.waitFor(card("c2", ".value"));
+  await page.click(".toolbar button", "Edit");
+  await page.waitFor(".grid.editing");
+  await settled();
+  const [first] = await places();
+  // By a little more than half a column and a row, it goes to the next ones.
+  const step: { column: number; row: number } = await page.evaluate(`(() => { const style = document.querySelector(".grid").style; return { column: parseFloat(style.getPropertyValue("--column")), row: parseFloat(style.getPropertyValue("--row")) }; })()`);
+  await page.holdMouse(card("c1"));
+  await page.moveMouse({ x: step.column * 2, y: step.row });
+  await settled();
+  expect((await places())[1]).not.toBe(first);
+  // Over the other card, which moves down, and comes back when the first one is moved on.
+  await page.waitUntil("the other card to be pushed", `parseFloat(document.querySelector('${card("c2").trim()}').style.top) > ${3 * step.row}`);
+  await page.moveMouse({ x: -step.column * 2, y: step.row });
+  await page.waitUntil("the other card to be back", `parseFloat(document.querySelector('${card("c2").trim()}').style.top) === 0`);
+  await page.letGoOfMouse();
+  await settled();
+  await page.holdMouse(card("c1", ".corner"));
+  await page.moveMouse({ x: step.column, y: -step.row });
+  await page.letGoOfMouse();
+  // The focus is on the card, so the keys are for it.
+  await page.evaluate(`document.querySelector('${card("c2").trim()}').focus()`);
+  await page.press("ArrowRight");
+  await page.press("ArrowRight", "Alt");
+  expect(await placesNow("dashboard/board-1")).toEqual(["c1 0,0 3x3", "c2 3,0 2x2"]);
+  await page.click(".toolbar button", "Save");
+  await page.waitFor(".toolbar button", "Edit");
+  expect(await placesNow("dashboard/board-1")).toEqual(["c1 0,2 4x2", "c2 4,0 3x2"]);
+  await page.click(".toolbar button", "Edit");
+  await page.click(card("c2"));
+  await page.click(".right button", "Remove the card");
+  await page.waitUntilGone(card("c2"));
+  await page.click(".toolbar button", "Cancel");
+  await page.waitFor(card("c2", ".value"));
+});
+
+test("a finger moves a card only when the card is selected, since it otherwise scrolls the page", async () => {
+  const board = await make("Tablet", [{ key: "c1", x: 0, y: 0, width: 3, height: 2, kind: "object", object: lamp }], "tablet");
+  await goTo(`/${board.split("/")[1]}`);
+  await page.click(".toolbar button", "Edit");
+  await page.waitFor(".grid.editing");
+  const top = `parseFloat(document.querySelector('${card("c1").trim()}').style.top)`;
+  await page.dragFinger(card("c1"), { x: 0, y: 136 });
+  await page.waitFor(card("c1").trim() + ".selected");
+  expect(await page.evaluate(top)).toBe(0);
+  await page.dragFinger(card("c1"), { x: 0, y: 136 });
+  await page.waitUntil("the card to be two rows down", `${top} === 136`);
+  await settled();
+  await page.dragFinger(card("c1", ".corner"), { x: 0, y: 68 });
+  await page.click(".toolbar button", "Save");
+  await page.waitFor(".toolbar button", "Edit");
+  expect(await placesNow(board)).toEqual(["c1 0,2 3x3"]);
+});
+
+test("one chooses what a card shows, and what is not saved is still there after a visit elsewhere", async () => {
+  await goTo("/board-1");
+  await page.click(".toolbar button", "Edit");
+  await page.click(card("c1"));
+  await page.waitFor(".right label", "Brightness");
+  await page.click(".right fieldset label", "Brightness");
+  await page.waitUntilGone(card("c1", ".label"), "Brightness");
+  await page.type(".right .field input", "Corner");
+  await page.waitFor(card("c1", ".name"), "Corner");
+  await page.click(card("c2"));
+  await page.click('.right [role="switch"]');
+  await page.waitUntilGone(card("c2", ".graph"));
+  await page.click("nav a", "Explorer");
+  await page.waitUntilGone(".grid");
+  await page.click("nav a", "Dashboards");
+  await page.waitFor(card("c1", ".name"), "Corner");
+  // Somebody else saves it meanwhile.
+  const theirs = await layoutNow("dashboard/board-1");
+  await other.call("dashboard/board-1:calls.save", { layout: { ...theirs, cards: theirs.cards.slice(0, 1) } } as never);
+  await page.waitFor(".notice", "Somebody else has changed this dashboard");
+  await page.click(".toolbar button", "Save");
+  await page.waitFor(".toolbar button", "Edit");
+  expect((await layoutNow("dashboard/board-1")).cards).toMatchObject([{ key: "c1", name: "Corner", ports: ["on"] }, { key: "c2", hidesGraph: true }]);
+});
+
+test("a saved view of history is drawn on a card, and its name leads to it", async () => {
+  const view = (await other.call("history/views:calls.create", { name: "Warmth", view: { shown: [{ object: pump, output: "temperature" }, { object: pump, output: "running" }], period: { length: 60 * minute } } } as never)) as string;
+  await goTo("/board-1");
+  await page.click(".toolbar button", "Edit");
+  await page.choose(".picker select", "Saved view of history");
+  await page.click(".picker .name", "Warmth");
+  await page.waitFor(card("c3", "path.line"));
+  await page.click(".toolbar button", "Save");
+  await page.waitFor(".toolbar button", "Edit");
+  await page.waitFor(card("c3"), "Temperature");
+  // All of it fits in the card.
+  expect(await page.evaluate(`(() => { const body = document.querySelector('${card("c3", ".body").trim()}'); return body.scrollHeight - body.clientHeight; })()`)).toBeLessThanOrEqual(0);
+  await page.click(card("c3", ".name"));
+  await untilHash(`#/history/browse:view=${view}`);
+});
+
+test("on a phone, the cards are below each other as they are read, and nothing is edited", async () => {
+  await page.resize(390, 844);
+  await goTo("/board-1");
+  await page.waitFor(card("c3", "path.line"));
+  // The second is at the top of the grid, so it is read first.
+  expect((await places()).map((place) => place.split(" ")[0])).toEqual(["c2", "c1", "c3"]);
+  const lefts = (await places()).map((place) => place.split(" ")[1]!.split(",")[0]);
+  expect(new Set(lefts).size).toBe(1);
+  await page.waitUntilGone(".toolbar button", "Edit");
+  expect(await findTooSmall(page)).toEqual([]);
+  expect(await page.evaluate("document.documentElement.scrollWidth - innerWidth")).toBeLessThanOrEqual(0);
+});
+
+test("F11 and a button show only the dashboard, and the address says so", async () => {
+  await goTo("/board-1");
+  await page.waitFor(card("c1"));
+  await page.press("F11");
+  await untilHash("#/dashboard/board-1:full");
+  await page.waitUntil("the frame to be gone", `!document.querySelector("nav").checkVisibility() && !document.querySelector(".tree")`);
+  await page.waitFor(".bar h1", "Living room");
+  await page.click('[aria-label="Leave full screen"]');
+  await untilHash("#/dashboard/board-1");
+  await page.waitFor("nav a", "Dashboards");
+  await page.click('[aria-label="Full screen"]');
+  await untilHash("#/dashboard/board-1:full");
+  await page.press("F11");
+  await untilHash("#/dashboard/board-1");
+  await goTo("/board-1:full");
+  await page.waitFor(".bar h1", "Living room");
+  await page.press("Escape");
+  await page.waitFor(".tree");
+});
+
+test("dashboards are copied and organised in folders", async () => {
+  await goTo("/board-1");
+  await page.click(".tree summary", "More for Living room");
+  await page.click(".tree [open] .menu button", "Copy");
+  await page.waitFor(".tree [aria-current]", "Living room (copy)");
+  await untilHash("#/dashboard/board-4");
+  expect((await layoutNow("dashboard/board-4")).cards).toEqual((await layoutNow("dashboard/board-1")).cards);
+  await other.call("dashboard/dashboards:calls.addFolder", { name: "Home" } as never);
+  await page.waitFor(".tree", "Home");
+});
+
+test("everything can be read in dark and in light, and somebody who is no administrator cannot change anything", async () => {
+  await goTo("/board-1");
+  await page.waitFor(card("c3", "path.line"));
+  expect(await findUnreadable(page)).toEqual([]);
+  await page.click(".toolbar button", "Edit");
+  await page.click(card("c1"));
+  await page.waitFor(".right label", "On");
+  expect(await findUnreadable(page)).toEqual([]);
+  await page.click(".toolbar button", "Cancel");
+  const visitor = await home.openPage();
+  await visitor.waitFor("h1", "Waiting for approval");
+  await other.call(`client/${await visitor.evaluate(`localStorage.getItem("f1.name")`)}:calls.approve`, {});
+  await waitForEntries(visitor, 5);
+  await visitor.goTo(`${home.address}/#/dashboard/board-1`);
+  await visitor.waitFor(card("c1"));
+  await visitor.waitUntilGone(".toolbar button", "Edit");
+  await visitor.waitUntilGone(".tree summary");
+});

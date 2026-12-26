@@ -18,7 +18,7 @@ beforeAll(async () => {
   const greeting = { portType: "state", valueType: "string@1", name: "Greeting" };
   owner.announce("sign", { type: ["sign@1"], name: "Door sign", definition: { inputs: { greeting } }, onInput: { greeting: () => {} } } as never);
   page = await home.openAsAdministrator();
-  await waitForEntries(page, 4);
+  await waitForEntries(page, 5);
   await page.click("nav a", "Explorer");
   await page.waitFor(".objects", "Reading lamp");
   await page.click(".objects button", "Reading lamp");

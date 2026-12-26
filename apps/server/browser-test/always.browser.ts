@@ -45,7 +45,7 @@ function fail() {
 beforeAll(async () => {
   home = await startTestHome({ plugins: [await writePlugin(folder, "clock", clock), await writePlugin(folder, "clumsy", clumsy)] });
   page = await home.openAsAdministrator();
-  await waitForEntries(page, 5);
+  await waitForEntries(page, 6);
 });
 
 afterAll(async () => {

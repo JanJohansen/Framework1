@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-- [ ] With too little room, the cards are placed in the order that they are read, in as many columns as there is room for
-- [ ] On a phone, the cards of a wider dashboard are below each other, and a device takes the height that it needs
-- [ ] A dashboard for a phone is not stretched over a wide screen
-- [ ] What is saved does not change, and there is no Edit on a phone
+- [x] With too little room, the cards are placed in the order that they are read, in as many columns as there is room for
+- [x] On a phone, the cards of a wider dashboard are below each other, and a device takes the height that it needs
+- [x] A dashboard for a phone is not stretched over a wide screen
+- [x] What is saved does not change, and there is no Edit on a phone

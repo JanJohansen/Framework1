@@ -1,0 +1,101 @@
+import { defineTree, F1Error, type Tree } from "@f1/sdk";
+import { columnsOf, overlaps, type Box, type Screen } from "./grid.ts";
+
+/** What a dashboard has on it, which is its output `layout`. */
+export interface Layout {
+  /** The screen that it is made for, which decides how many columns it has. */
+  readonly screen: Screen;
+  /** They never overlap. */
+  readonly cards: readonly Card[];
+}
+
+/** One card, with its place in the grid. The key tells it from the others on the dashboard. */
+export type Card = Box & { readonly key: string } & (ObjectCard | ValueCard | HeadingCard);
+
+/** An object, with its controls or with what a plugin shows for its type. */
+export interface ObjectCard {
+  readonly kind: "object";
+  readonly object: string;
+  /** Instead of the name of the object. */
+  readonly name?: string;
+  /** The names of the ports that are shown, in that order. Without it, they are those that matter most. */
+  readonly ports?: readonly string[];
+  /** The look that the user has chosen when there are several, or `generic`. */
+  readonly look?: string;
+}
+
+/** One output in large text. */
+export interface ValueCard {
+  readonly kind: "value";
+  readonly object: string;
+  readonly output: string;
+  /** Instead of the names of the object and the output. */
+  readonly name?: string;
+  /** The last day is not shown. */
+  readonly hidesGraph?: true;
+}
+
+/** A text that divides the dashboard. */
+export interface HeadingCard {
+  readonly kind: "heading";
+  readonly text: string;
+}
+
+export const emptyLayout: Layout = { screen: "computer", cards: [] };
+
+export const longestName = 80;
+/** Far more than anybody can look at, so that a mistake in a program does not make a page that cannot be opened. */
+const mostCards = 200;
+const mostRows = 1000;
+
+/** The type of a dashboard, and the object that makes them and has their tree. */
+export const boardTypeName = "dashboard.board@1";
+export const boardsId = "dashboard/dashboards";
+
+export type BoardTree = Tree<"board">;
+export const boardTree = defineTree("board");
+
+const invalid = (reason: string) => new F1Error("invalid", reason);
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+const isText = (value: unknown): value is string => typeof value === "string" && value !== "";
+
+/** Reads what a dashboard is to have, or refuses it with the reason. What does not belong in it is left out. */
+export function readLayout(value: unknown): Layout {
+  if (!isRecord(value) || !Array.isArray(value.cards) || !isText(value.screen)) throw invalid("A dashboard must have a screen and a list of cards");
+  if (!Object.hasOwn(columnsOf, value.screen)) throw invalid("The screen must be phone, tablet or computer");
+  const screen = value.screen as Screen;
+  if (value.cards.length > mostCards) throw invalid(`A dashboard can have at most ${mostCards} cards`);
+  const cards = value.cards.map((card) => readCard(card, columnsOf[screen]));
+  if (new Set(cards.map(({ key }) => key)).size < cards.length) throw invalid("Two cards have the same key");
+  cards.forEach((card, index) => {
+    const other = cards.slice(0, index).find((each) => overlaps(each, card));
+    if (other) throw invalid(`The cards "${other.key}" and "${card.key}" overlap`);
+  });
+  return { screen, cards };
+}
+
+function readCard(value: unknown, columns: number): Card {
+  if (!isRecord(value) || !isText(value.key)) throw invalid("Each card must have a key");
+  const { key, x, y, width, height } = value as Record<string, any>;
+  if (![x, y, width, height].every(Number.isSafeInteger) || x < 0 || y < 0 || width < 1 || height < 1) throw invalid(`The place and the size of the card "${key}" must be whole numbers, and it must have a size`);
+  if (x + width > columns || y + height > mostRows) throw invalid(`The card "${key}" is outside the grid`);
+  return { key, x, y, width, height, ...contentOf(value, key) };
+}
+
+function contentOf(value: Record<string, unknown>, key: string): ObjectCard | ValueCard | HeadingCard {
+  const { kind, object, name, ports, look, output, hidesGraph, text } = value;
+  if (kind === "heading") {
+    if (typeof text !== "string" || text.length > longestName) throw invalid(`The heading "${key}" must have a text of at most ${longestName} letters`);
+    return { kind, text };
+  }
+  if (kind !== "object" && kind !== "value") throw invalid(`The card "${key}" has a kind that does not exist`);
+  if (!isText(object)) throw invalid(`The card "${key}" must have the ID of an object`);
+  if (name !== undefined && (typeof name !== "string" || name.length > longestName)) throw invalid(`The name of the card "${key}" must be a text of at most ${longestName} letters`);
+  const named = { object, ...(isText(name) && { name }) };
+  if (kind === "value") {
+    if (!isText(output)) throw invalid(`The card "${key}" must have the name of an output`);
+    return { kind, ...named, output, ...(hidesGraph === true && { hidesGraph: true as const }) };
+  }
+  if (ports !== undefined && !(Array.isArray(ports) && ports.every(isText))) throw invalid(`The ports of the card "${key}" must be a list of names`);
+  return { kind, ...named, ...(ports !== undefined && { ports: ports as string[] }), ...(isText(look) && { look }) };
+}

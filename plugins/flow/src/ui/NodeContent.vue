@@ -6,6 +6,7 @@
  */
 import { computed, onBeforeUnmount, onMounted, onUpdated, useSlots } from "vue";
 import type { NodePort } from "@f1/flow-sdk";
+import { valueText } from "@f1/sdk";
 import { isFilled, TemplateSlot } from "@f1/sdk/vue";
 import { isBlock } from "../types/drawing.ts";
 import NodeIcon from "./NodeIcon.vue";
@@ -13,7 +14,6 @@ import { useNodeFrame } from "./node-frame.ts";
 import { headerHeight, rowHeight, type PortType, type PortView } from "./node-view.ts";
 import PortMark from "./PortMark.vue";
 import { keyOf } from "./use-editor.ts";
-import { valueText } from "./value-text.ts";
 
 const { minWidth = 0, minHeight = 0, marksOnly = false } = defineProps<{ minWidth?: number; minHeight?: number; marksOnly?: boolean }>();
 const slots = useSlots();

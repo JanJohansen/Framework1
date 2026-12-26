@@ -1,0 +1,248 @@
+<script setup lang="ts">
+/**
+ * The cards of a dashboard in their grid. With too little room for all the columns, they are placed again in the order that they are read, and on a phone below each other.
+ *
+ * While the dashboard is edited, the cards cannot be used. One is selected with a click, moved by dragging it and resized by its corner, or with the arrow keys, and with Alt
+ * for the size. The others are always where they would be if the card was let go where it is.
+ */
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
+import { columnsFor, columnsOf, gap, inOrder, laidOut, rowHeight, type Box } from "../types/grid.ts";
+import type { Card, Layout } from "../types/layout.ts";
+import BoardCard from "./BoardCard.vue";
+import { moveCard, removeCard } from "./edit-layout.ts";
+
+const { layout, isEditing, nameOf } = defineProps<{ layout: Layout; isEditing: boolean; /** What a card is called, for somebody who cannot see it. */ nameOf: (card: Card) => string }>();
+const emit = defineEmits<{ change: [layout: Layout] }>();
+const selected = defineModel<string>("selected");
+
+const frame = useTemplateRef("frame");
+const width = ref(0);
+const observer = new ResizeObserver(([entry]) => (width.value = entry!.contentRect.width));
+onMounted(() => observer.observe(frame.value!));
+onBeforeUnmount(() => observer.disconnect());
+
+/** What is edited always has the columns that it is made for, since the places could not be saved otherwise. */
+const columns = computed(() => (isEditing ? columnsOf[layout.screen] : columnsFor(layout.screen, width.value)));
+const isStacked = computed(() => columns.value === columnsOf.phone && layout.screen !== "phone");
+const cards = computed(() => (isStacked.value ? inOrder(layout.cards) : columns.value < columnsOf[layout.screen] ? laidOut(layout.cards, columns.value) : layout.cards));
+
+const columnWidth = computed(() => (width.value - (columns.value - 1) * gap) / columns.value);
+const sizeOf = (count: number, each: number) => count * each + (count - 1) * gap;
+function styleOf({ x, y, width: across, height }: Box) {
+  // A card with a device is as high as it needs to be when nothing is beside it.
+  if (isStacked.value) return { "--height": `${sizeOf(height, rowHeight)}px` };
+  return { left: `${x * (columnWidth.value + gap)}px`, top: `${y * (rowHeight + gap)}px`, width: `${sizeOf(across, columnWidth.value)}px`, height: `${sizeOf(height, rowHeight)}px` };
+}
+/** There is always somewhere to put a card below the others. */
+const emptyRows = 4;
+const height = computed(() => (isStacked.value ? undefined : `${sizeOf(Math.max(1, ...cards.value.map((card) => card.y + card.height)) + (isEditing ? emptyRows : 0), rowHeight)}px`));
+
+interface Drag {
+  readonly key: string;
+  readonly isResizing: boolean;
+  /** Where it began, in the pixels of the grid, which can have been scrolled since. */
+  readonly from: { readonly x: number; readonly y: number };
+  readonly box: Box;
+  /** The layout from before, so that cards that were pushed come back when the card is moved away again. */
+  readonly before: Layout;
+}
+const drag = ref<Drag>();
+function placeOf(event: PointerEvent) {
+  const { left, top } = frame.value!.getBoundingClientRect();
+  return { x: event.clientX - left, y: event.clientY - top };
+}
+function begin(event: PointerEvent, card: Card) {
+  if (!isEditing || event.button !== 0) return;
+  // A finger scrolls the page until it has selected the card.
+  const canDrag = event.pointerType !== "touch" || selected.value === card.key;
+  selected.value = card.key;
+  if (!canDrag) return;
+  const isResizing = (event.target as Element).closest(".corner") !== null;
+  drag.value = { key: card.key, isResizing, from: placeOf(event), box: card, before: layout };
+  (event.currentTarget as Element).setPointerCapture(event.pointerId);
+}
+function move(event: PointerEvent) {
+  if (!drag.value) return;
+  const { key, isResizing, from, box, before } = drag.value;
+  const place = placeOf(event);
+  const [across, down] = [Math.round((place.x - from.x) / (columnWidth.value + gap)), Math.round((place.y - from.y) / (rowHeight + gap))];
+  const wanted = isResizing ? { ...box, width: box.width + across, height: box.height + down } : { ...box, x: box.x + across, y: box.y + down };
+  emit("change", moveCard(before, key, wanted));
+}
+function cancelDrag() {
+  if (drag.value) emit("change", drag.value.before);
+  drag.value = undefined;
+}
+
+const steps: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+function press(event: KeyboardEvent, card: Card) {
+  if (!isEditing) return;
+  const step = steps[event.key];
+  if (step) {
+    const [across, down] = step;
+    emit("change", moveCard(layout, card.key, event.altKey ? { ...card, width: card.width + across, height: card.height + down } : { ...card, x: card.x + across, y: card.y + down }));
+  } else if (event.key === "Delete") {
+    selected.value = undefined;
+    emit("change", removeCard(layout, card.key));
+  } else if (event.key === "Escape") {
+    if (drag.value) cancelDrag();
+    else selected.value = undefined;
+  } else if (event.key === "Enter" || event.key === " ") selected.value = card.key;
+  else return;
+  // Alt and an arrow key would go to the page before.
+  event.preventDefault();
+}
+</script>
+
+<template>
+  <div
+    ref="frame"
+    class="grid"
+    :class="[layout.screen, { editing: isEditing, stacked: isStacked, dragging: drag }]"
+    :style="{ height, '--column': `${columnWidth + gap}px`, '--row': `${rowHeight + gap}px`, '--gap': `${gap}px` }"
+    @pointerdown.self="selected = undefined"
+  >
+    <template v-if="width > 0">
+      <div
+        v-for="card in cards"
+        :key="card.key"
+        class="place"
+        :class="[card.kind, { selected: isEditing && selected === card.key }]"
+        :style="styleOf(card)"
+        :data-card="card.key"
+        :role="isEditing ? 'button' : undefined"
+        :tabindex="isEditing ? 0 : undefined"
+        :aria-label="isEditing ? `Card ${nameOf(card)}` : undefined"
+        :aria-pressed="isEditing ? selected === card.key : undefined"
+        @pointerdown="(event) => begin(event, card)"
+        @pointermove="move"
+        @pointerup="drag = undefined"
+        @pointercancel="cancelDrag"
+        @keydown="(event) => press(event, card)"
+      >
+        <div class="content" :inert="isEditing"><BoardCard :card="card" /></div>
+        <span v-if="isEditing" class="corner" title="Drag to change the size"></span>
+      </div>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.grid {
+  position: relative;
+}
+
+/* A dashboard for a small screen would otherwise have cards that are far too wide on a large one. */
+.phone {
+  max-width: 30rem;
+}
+
+.tablet {
+  max-width: 64rem;
+}
+
+.place {
+  background: var(--f1-card);
+  border: 1px solid var(--f1-line);
+  border-radius: 0.7rem;
+  box-sizing: border-box;
+  position: absolute;
+}
+
+.heading {
+  background: none;
+  border-color: transparent;
+}
+
+.content {
+  border-radius: inherit;
+  height: 100%;
+}
+
+.stacked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.stacked .place {
+  height: var(--height);
+  position: relative;
+}
+
+.stacked .object {
+  height: auto;
+  min-height: 4rem;
+}
+
+/* What a plugin draws needs to know how much room it has. */
+.stacked .object:has(.own) {
+  height: var(--height);
+}
+
+.editing {
+  background-image: linear-gradient(var(--f1-line) 1px, transparent 1px), linear-gradient(90deg, var(--f1-line) 1px, transparent 1px);
+  background-position: calc(var(--gap) / -2) calc(var(--gap) / -2);
+  background-size: var(--column) var(--row);
+}
+
+.editing .place {
+  cursor: move;
+  transition: left 0.12s, top 0.12s, width 0.12s, height 0.12s;
+  user-select: none;
+}
+
+.editing .heading {
+  background: color-mix(in srgb, var(--f1-surface) 70%, transparent);
+  border: 1px dashed var(--f1-border);
+}
+
+.selected,
+.selected.heading {
+  border-color: var(--f1-accent);
+  box-shadow: 0 0 0 1px var(--f1-accent);
+  touch-action: none;
+  z-index: 1;
+}
+
+.place:focus-visible {
+  outline-offset: 2px;
+}
+
+.corner {
+  bottom: 0;
+  cursor: nwse-resize;
+  height: 1.4rem;
+  position: absolute;
+  right: 0;
+  width: 1.4rem;
+}
+
+.corner::after {
+  border: solid var(--f1-border);
+  border-width: 0 2px 2px 0;
+  bottom: 0.3rem;
+  content: "";
+  height: 0.5rem;
+  position: absolute;
+  right: 0.3rem;
+  width: 0.5rem;
+}
+
+.selected .corner::after {
+  border-color: var(--f1-accent);
+}
+
+@media (pointer: coarse) {
+  .corner {
+    height: 2.75rem;
+    width: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editing .place {
+    transition: none;
+  }
+}
+</style>

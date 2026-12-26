@@ -4,6 +4,6 @@
 
 **Blocked by:** 01
 
-- [ ] They can be made, renamed, moved, copied and removed in the tree
-- [ ] The page opens the dashboard that was open last in this browser, or else the first
-- [ ] Those who are no administrators see the tree without what changes it
+- [x] They can be made, renamed, moved, copied and removed in the tree
+- [x] The page opens the dashboard that was open last in this browser, or else the first
+- [x] Those who are no administrators see the tree without what changes it

@@ -8,7 +8,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 In the suggested order. Everything that is put off until later is added here at once.
 
-1. [Dashboards](10.1-dashboards/spec.md), step 10. The design is approved, and the tickets are being built.
+1. The owner tries the [dashboards](10.1-dashboards/spec.md), step 10, and says what is to be different. What comes after that is chosen from the lists below.
 
 ### Later
 
@@ -72,7 +72,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | **9. F1 on the home server** | [8.2 Backup](8.2-backup/spec.md): what F1 has saved in a file each night, and back again | Done |
 | | [8.7 Settings of plugins in the UI](8.7-plugin-settings/spec.md): the addresses, the token and the login of Home Assistant and TeamSpeak are set in Admin and not in `.env` | Done |
 | | [8.3 Docker](8.3-docker/spec.md): F1 in a container on the home server of the owner, where it starts by itself. The server is x64. F1 is opened by IP address, or by a name that the router of the owner gives it, so the names that F1 accepts must be a setting. A domain may come later, and is undecided | Put off |
-| **10. Dashboards** | [10.1 Dashboards](10.1-dashboards/spec.md): pages that a user puts together from cards, such as a device, a value or a saved view of history | Being built |
+| **10. Dashboards** | [10.1 Dashboards](10.1-dashboards/spec.md): pages that a user puts together from cards, such as a device, a value or a saved view of history | Done |
 
 ## Open questions
 

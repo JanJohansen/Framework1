@@ -4,6 +4,7 @@
  * node itself. Any can be hidden, except those with a link, which must end somewhere.
  */
 import { computed } from "vue";
+import { valueText } from "@f1/sdk";
 import { isBlock, type DrawnNode } from "../types/drawing.ts";
 import { hideUnlinked, showPort, withChosenPorts } from "./edit-drawing.ts";
 import { linkedPorts, portsOf, viewOf, type PortView } from "./node-view.ts";
@@ -11,7 +12,6 @@ import PanelSection from "./PanelSection.vue";
 import { pairsOf } from "./port-rows.ts";
 import PortMark from "./PortMark.vue";
 import type { Editor } from "./use-editor.ts";
-import { valueText } from "./value-text.ts";
 
 const { node, editor } = defineProps<{ node: DrawnNode; editor: Editor; /** Whether the values and the descriptions are here, since they are nowhere else. */ isDescribed?: boolean }>();
 const known = computed(() => (isBlock(node) ? undefined : editor.known.get(node.object)));

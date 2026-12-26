@@ -37,6 +37,7 @@ What is seen in Browse can be saved under a name: the outputs, the period, and w
 - **Looking does not change a view.** When one zooms or chooses other outputs in an open view, the page says that it differs from what is saved, and has "Save", "Save as new" and "Go back". "Save" asks about the period only when another moment is seen than the view has, and chooses the exact one from the start if the view had one already.
 - **An output that is gone** is shown as Browse shows it otherwise, with the history that is left, and the rest of the view is shown.
 - **Removing the view that is open** leaves what one sees, which is then not saved.
+- **A saved view can be on a [dashboard](dashboards.md).** The plugin gives the card its [look](dashboards.md#a-look-for-a-type): the drawing in the size of the card, with what each output is above it. One can point at a moment there, but not zoom. The name leads to the view in Browse.
 
 ### The objects
 
@@ -55,7 +56,7 @@ interface SeenHistory {
 }
 ```
 
-- **Each view is an object,** so that others can refer to it as to anything else. A dashboard can then show one without knowing the History plugin.
+- **Each view is an object,** so that others can refer to it as to anything else. A dashboard shows one without knowing the History plugin.
 - **The number of a view that is removed is not used again,** since an address that somebody has kept would otherwise lead to another view.
 - **Every approved client may make the calls,** since a view changes nothing in the home or in what is recorded.
 

@@ -23,8 +23,9 @@ Two pages about what F1 has recorded: **Browse**, where several values are seen 
 - **Above the drawing is each output,** with a summary of the period, or what it was at the moment that is pointed at with the mouse, a finger or the arrow keys.
 - **Dragging with the mouse zooms to a part.** There are also buttons, the wheel with Ctrl held, which is what two fingers on a touchpad do, and the keys plus and minus. The wheel alone scrolls the page.
 - **When the period ends now, it follows what happens.** Going back stops that, and "Now" starts it again.
-- **The log has the events, and the changes of what is not a number,** the latest first, with the time, the object, the port and the value. It says so when changes in the period are only summed up, or are too many to be there.
-- **The log is exported as it is on the page.** JSON Lines has each value as F1 has it, for programs. CSV has the words of the page, for a spreadsheet, and an apostrophe before a text that the spreadsheet would run as a formula. The times in both are in UTC.
+- **The log has the events, and the changes of what is not a number,** the latest first, with the time, the object, the port and the value. The switch "Numbers" adds the numbers, which would otherwise hide everything else. Where F1 has summed them up, a line has the average, the lowest and the highest of a time. It says so when changes in the period are only summed up, or are too many to be there.
+- **The log is exported as it is on the page.** JSON Lines has each value as F1 has it, for programs. CSV has the words of the page, for a spreadsheet, and an apostrophe before a text that the spreadsheet would run as a formula. A number has its unit in a column of its own, so that one can calculate with it. The times in both are in UTC.
+- **A faint line is where a new date begins,** unless the days are so close that the lines would hide the rest. The window of the Explorer and the graph in a flow have it too.
 - About 800 entries are fetched for each output, and F1 compacts the rest. Zooming in fetches the details.
 
 ## Recording
@@ -45,4 +46,4 @@ What is seen is in the [address](main-frame.md#the-address-shows-the-same-view),
 #/history/recording:search=kitchen:which=not:order=end:open=hue/lamp-3
 ```
 
-`last` is a name such as `hour`, or a number of milliseconds, and `to` is when the period ends if that is not now. Another part, and opening an output from elsewhere, is a step for the back button. Zooming, searching and choosing outputs are not.
+`log=numbers` is there when the log has numbers. `last` is a name such as `hour`, or a number of milliseconds, and `to` is when the period ends if that is not now. Another part, and opening an output from elsewhere, is a step for the back button. Zooming, searching and choosing outputs are not.

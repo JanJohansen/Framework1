@@ -31,6 +31,22 @@ export function periodText(from: number, to: number): string {
   return `${momentText(from, precision)} – ${dayText(from) === dayText(end) ? clockText(end, precision) : momentText(end, precision)}`;
 }
 
+/**
+ * Each midnight inside a period, where the reader is, for a faint line in a drawing where a new date begins. There are none when they would be more than `most`, since so many
+ * lines would hide what is drawn. The two ends are not inside.
+ */
+export function midnightsIn(from: number, to: number, most: number): number[] {
+  const midnights: number[] = [];
+  const day = new Date(from);
+  day.setHours(0, 0, 0, 0);
+  // By the calendar, since a day has 23 or 25 hours when the clocks change.
+  for (day.setDate(day.getDate() + 1); day.getTime() < to; day.setDate(day.getDate() + 1)) {
+    if (midnights.length >= most) return [];
+    midnights.push(day.getTime());
+  }
+  return midnights;
+}
+
 /** What a mark on the axis of time is called: the time, the month and the day at midnight, and the year at new year. */
 export function tickText(time: Date): string {
   if (time.getSeconds() !== 0) return clockText(time.getTime());

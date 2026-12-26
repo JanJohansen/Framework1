@@ -139,6 +139,28 @@ test("the log has the time, the object, the port and the value, and is saved as 
   expect(await page.evaluate("window.savedFile.blob.text()")).toContain('"port":"Button","address":"test-administrator/pump:outputs.pressed","value":"single"');
 });
 
+test("numbers are in the log and in its file when one asks for them, also when there is nothing else", async () => {
+  await goTo("");
+  await page.click(".picker button", "Heat pump");
+  await page.waitFor(".picker label", "Temperature");
+  await choose("Temperature");
+  await page.waitFor(".log", "Numbers are left out");
+  await page.click(".log label", "Numbers");
+  await page.waitFor(".log tbody", "24 °C");
+  await page.reload();
+  await page.waitFor(".log tbody", "24 °C");
+  await page.click(".log label", "Numbers");
+  await page.waitUntilGone(".log", "24 °C");
+});
+
+test("there is a faint line where a new day begins", async () => {
+  await openAll();
+  await page.click(".controls button", "Week");
+  await page.waitUntil("a line for each midnight", `document.querySelectorAll(".drawn .midnight").length === 7`);
+  await page.click(".controls button", "Year");
+  await page.waitUntil("none, since they are too close", `document.querySelectorAll(".drawn .midnight").length === 0`);
+});
+
 test("the list is filtered by the type of value", async () => {
   await goTo("");
   await page.waitFor('[aria-label="Type of value"] option', "Boolean");

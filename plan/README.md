@@ -10,8 +10,7 @@ In the suggested order. Everything that is put off until later is added here at 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | The rest of [part 8.5](8.5-history-plugin/spec.md), the feedback of the owner about the history plugin | An answer about [numbers in the log](questions.md#85-the-history-plugin) |
-| 2 | [Part 8.4](8.4-history-from-home-assistant/spec.md), history from Home Assistant, which is the rest of [step 8](#steps-and-parts) | Nothing, but the policies decide how far back it goes |
+| 1 | [Part 8.4](8.4-history-from-home-assistant/spec.md), history from Home Assistant, which is the rest of [step 8](#steps-and-parts) | The answers of the owner to the [questions about the design](questions.md#84-history-from-home-assistant) |
 
 ### Later
 
@@ -69,8 +68,8 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | | [7.3 The object in the flow editor](7.3-the-object-in-the-flow-editor/spec.md): the property editor of the Explorer beside the flow, for the selected device | Done |
 | **8. F1 every day** | [8.1 The property panels](8.1-property-panels/spec.md): a better layout of the panel in the flow editor and of the object in the Explorer | Done |
 | | [8.6 TeamSpeak 3](8.6-teamspeak/spec.md): a plugin of its own that reads a server, with its channels, who is in them, and above all how many, and a guide for plugin developers | Done |
-| | [8.5 A history plugin](8.5-history-plugin/spec.md): choosing what is recorded and seeing how much room it takes, and a browser with several values in one drawing, events beside them, and zoom | In progress |
-| | [8.4 History from Home Assistant](8.4-history-from-home-assistant/spec.md), for every output that F1 records. It fills the time before F1 recorded, and the gaps when F1 was not running | Not started |
+| | [8.5 A history plugin](8.5-history-plugin/spec.md): choosing what is recorded and seeing how much room it takes, and a browser with several values in one drawing, events beside them, and zoom | Done |
+| | [8.4 History from Home Assistant](8.4-history-from-home-assistant/spec.md), for every output that F1 records. It fills the time before F1 recorded, and the gaps when F1 was not running | In progress |
 | **9. F1 on the home server** | 8.2 Backup: the complete configuration of F1 in a file, and back again | Not started |
 | | 8.3 Docker: F1 in a container on the home server of the owner, where it starts by itself. The server is x64. F1 is opened by IP address, or by a name that the router of the owner gives it, so the names that F1 accepts must be a setting. A domain may come later, and is undecided | Not started |
 

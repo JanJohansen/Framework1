@@ -4,6 +4,6 @@
 
 **Blocked by:** None
 
-- [ ] What it keeps, for how long, and how it is asked for, from its documentation
-- [ ] A trial that only reads, with a few outputs of the real home, says how fast it is and whether it disturbs Home Assistant
+- [x] What it keeps, for how long, and how it is asked for, from its documentation
+- [x] A trial that only reads, with a few outputs of the real home, says how fast it is and whether it disturbs Home Assistant
 - [ ] A design for how a plugin gives F1 history from before, agreed with the owner

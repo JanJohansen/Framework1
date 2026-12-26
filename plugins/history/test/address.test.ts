@@ -11,6 +11,7 @@ test("every place comes back from its address", () => {
   const places: HistoryPlace[] = [
     { part: "browse", shown: [{ object: "hue/lamp-3", output: "on" }, { object: "a/b.c:d,e=f%", output: "temperature" }], period: { length: namedLengths.week } },
     { part: "browse", shown: [], period: { length: 5_400_000, to: 1_700_000_000_000 } },
+    { part: "browse", shown: [], period: { length: namedLengths.day }, logsNumbers: true },
     { part: "recording", open: "hue/lamp-3", search: "bed room, 50%", room: "Living: room", type: "lamp@1", which: "gone", order: "end" },
     usualRecording,
   ];

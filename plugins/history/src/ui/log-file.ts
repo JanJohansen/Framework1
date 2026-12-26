@@ -3,21 +3,33 @@ import type { LogLine } from "./drawing.ts";
 
 const timeOf = (time: number) => new Date(time).toISOString();
 
-/** JSON Lines: one object in each line. The value is as F1 has it, and not the word for it. Several events that are summed up have `until` and `count` instead. */
+/**
+ * JSON Lines: one object in each line. The value is as F1 has it, and not the word for it. Several events that are summed up have `until` and `count` instead, and several numbers
+ * `until`, `average`, `min` and `max`. A number has its unit beside it.
+ */
 export function jsonLinesOf(log: readonly LogLine[]): string {
   return log
-    .map(({ at, until, output, count, value }) => {
-      const what = until === undefined ? { value } : { until: timeOf(until), count };
-      return `${JSON.stringify({ time: timeOf(at), object: output.objectName, port: output.label, address: output.address, ...what })}\n`;
+    .map(({ at, until, output, count, value, numbers }) => {
+      const what = until === undefined ? { value } : { until: timeOf(until), ...(numbers ?? { count }) };
+      return `${JSON.stringify({ time: timeOf(at), object: output.objectName, port: output.label, address: output.address, ...what, ...(output.unit && { unit: output.unit }) })}\n`;
     })
     .join("");
 }
 
-/** CSV with commas, and with the values in the words of the page. */
+/**
+ * CSV with commas, and with the values in the words of the page. A number is only the number, so that a spreadsheet can calculate with it. When there are numbers, there are also
+ * columns for the unit, and for the lowest and the highest where several are summed up, and the value is then the average.
+ */
 export function csvOf(log: readonly LogLine[]): string {
-  const rows = log.map(({ at, until, output, text }) => [timeOf(at), until === undefined ? "" : timeOf(until), output.objectName, output.label, output.address, text]);
+  const hasNumbers = log.some(({ output }) => output.look === "line");
+  const rows = log.map(({ at, until, output, text, value, numbers }) => {
+    const isNumber = output.look === "line";
+    const cells = [timeOf(at), until === undefined ? "" : timeOf(until), output.objectName, output.label, output.address, isNumber ? String(numbers?.average ?? value) : text];
+    return hasNumbers ? [...cells, output.unit, numbers ? String(numbers.min) : "", numbers ? String(numbers.max) : ""] : cells;
+  });
+  const names = ["Time", "Until", "Object", "Port", "Address", "Value", ...(hasNumbers ? ["Unit", "Lowest", "Highest"] : [])];
   // Without the mark at the beginning, Excel does not see that it is UTF-8.
-  return `\uFEFF${[["Time", "Until", "Object", "Port", "Address", "Value"], ...rows].map((row) => `${row.map(cellOf).join(",")}\r\n`).join("")}`;
+  return `\uFEFF${[names, ...rows].map((row) => `${row.map(cellOf).join(",")}\r\n`).join("")}`;
 }
 
 /**

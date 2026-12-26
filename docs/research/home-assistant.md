@@ -126,3 +126,47 @@ Read from the project owner's installation on 2026-12-23, with version 2026.11.0
 - **The amount of data is small:** under 1 KB per second.
 
 One minute on one evening does not show peaks, such as when Home Assistant restarts.
+
+## History
+
+Investigated 2026-12-26 for part 8.4, in the [documentation of the recorder](https://www.home-assistant.io/integrations/recorder/) and the source code of version 2026.11.0, which is what the owner has. Home Assistant keeps two kinds:
+
+| | Every change | Statistics |
+| --- | --- | --- |
+| Of what | Every entity, unless it is excluded in its settings | Only numbers that have a `state_class` |
+| How long | 10 days, unless `purge_keep_days` says otherwise. It is deleted each night | The ones for each hour are not deleted with it |
+| What | The state as a text, the attributes, and when | For each hour: average, lowest and highest of a measurement, or the reading at the end for a meter that only counts |
+| Asked for with | [`history/history_during_period`](https://github.com/home-assistant/core/blob/2026.11.0/homeassistant/components/history/websocket_api.py) | [`recorder/statistics_during_period`](https://github.com/home-assistant/core/blob/2026.11.0/homeassistant/components/recorder/websocket_api.py), and `recorder/list_statistic_ids` for which there are |
+
+- **None of them needs an administrator,** and they only read. Others in the same file change or delete statistics, and must never be on the list of what the plugin may send.
+- **`significant_changes_only` must be `false`,** since it is on from the start and can leave out changes.
+- **`minimal_response` and `no_attributes`** make the answer much smaller. They cannot be used where the value is in an attribute, which goes for the brightness of a lamp and for what happened in an event.
+- **The first state in an answer is what held when the period began,** and has that time.
+- `unavailable` and `unknown` are among the states, so the history also says when nothing was known.
+
+### Trial of the history
+
+On the installation of the owner, 2026-12-26. It only read, and printed counts and no names. About 296 entities have something that F1 suggests to record: 152 numbers, 65 booleans, 42 events, 35 lamps and 2 choices.
+
+| | |
+| --- | --- |
+| Every change goes back | 10 days |
+| Statistics go back | To May 2024 for half of the numbers, and to April 2024 for the oldest |
+| Numbers with statistics | 137 of 152: 101 with an average, and 36 with only a reading |
+| Statistics in another unit than the entity has now | None |
+| Changes of a boolean, a lamp or a choice in 10 days | 22 to 994, answered in under 10 ms |
+| Changes of a busy sensor in 10 days | 107,000 to 330,000, answered in 1 to 2 seconds with 4 to 12 MB |
+| Statistics for each hour of one number, all of them | 23,000, answered in 0.1 to 0.2 seconds with 2 MB |
+
+- **A large question holds up Home Assistant for everybody.** Another connection waited for up to half a second meanwhile. The size of each question decides it:
+
+| Asked for at a time, of three busy sensors | Longest answer | Longest wait on another connection |
+| --- | --- | --- |
+| 10 days | 1,074 ms | 489 ms |
+| A day | 556 ms | 475 ms |
+| 6 hours, with a pause of 0.1 seconds | 35 ms | 7 ms |
+
+- **Ten days of one busy sensor take about 5 seconds in pieces of 6 hours.** Nearly all of that is the pauses.
+- **A reading goes down now and then,** in five of the six meters that were looked at 136 to 194 times in 2.6 years, and in the sixth 20 times. Many meters begin from zero, such as each day or week.
+
+**Not known yet:** how long it takes for all outputs, and whether the averages are the same as those that F1 would have calculated.

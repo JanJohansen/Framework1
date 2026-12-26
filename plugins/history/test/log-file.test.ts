@@ -44,3 +44,16 @@ test("the name of the file says which period it is", () => {
   const at = (day: number, hour: number) => new Date(2026, 11, day, hour, 5).getTime();
   expect(fileNameOf(at(25, 9), at(26, 14), "csv")).toBe("F1 log 2026-12-25 09.05 to 2026-12-26 14.05.csv");
 });
+
+test("numbers are numbers in both, without a unit in the same cell, and what is summed up has its lowest and highest", () => {
+  const to = start + 100_000;
+  const facts = { label: "Power", isEvent: false, valueType: { type: "number@1", unit: "W" } };
+  const entries: HistoryEntry[] = [{ ts: start + 1000, value: 5.12345 }, { ts: start + 2000, until: start + 5000, known: 3000, count: 4, average: 7, min: 2, max: 9 }];
+  const log = logOf([drawnOutput({ address: "hue/a:outputs.power", objectName: "Lamp", facts, place: 0, history: { entries }, known: { from: start, to } }, start, to)], start, true);
+  expect(csvOf(log)).toBe(
+    ["\uFEFFTime,Until,Object,Port,Address,Value,Unit,Lowest,Highest", "2026-12-26T09:00:02.000Z,2026-12-26T09:00:05.000Z,Lamp,Power,hue/a:outputs.power,7,W,2,9", "2026-12-26T09:00:01.000Z,,Lamp,Power,hue/a:outputs.power,5.12345,W,,", ""].join("\r\n"),
+  );
+  const [summedUp, single] = jsonLinesOf(log).trimEnd().split("\n").map((line) => JSON.parse(line));
+  expect(summedUp).toEqual({ time: "2026-12-26T09:00:02.000Z", object: "Lamp", port: "Power", address: "hue/a:outputs.power", until: "2026-12-26T09:00:05.000Z", average: 7, min: 2, max: 9, unit: "W" });
+  expect(single).toMatchObject({ value: 5.12345, unit: "W" });
+});

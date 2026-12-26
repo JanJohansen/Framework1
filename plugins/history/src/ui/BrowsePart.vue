@@ -43,6 +43,10 @@ const readingOf = (index: number) => {
 const isCut = computed(() => place.shown.some((output) => histories.get(addressOf(output))?.history.isCut));
 
 const setPeriod = (period: ShownPeriod) => emit("change", { ...place, period });
+function setLogsNumbers(isOn: boolean) {
+  const { logsNumbers: _before, ...others } = place;
+  emit("change", isOn ? { ...others, logsNumbers: true } : others);
+}
 /** The middle, or now when the end is followed, since one otherwise zooms away from what happens. */
 const center = () => (place.period.to === undefined ? range.value.to : (range.value.from + range.value.to) / 2);
 /** Another length keeps the end. */
@@ -91,7 +95,7 @@ const names = Object.entries(namedLengths).map(([name, length]) => ({ name: name
           @zoom="(factor, around) => setPeriod(zoomed(place.period, factor, around, now))"
         />
       </div>
-      <LogCard v-if="outputs.some(({ look }) => look !== 'line')" v-model:pointed="pointed" :outputs="outputs" :from="range.from" :to="range.to" :is-cut="isCut" />
+      <LogCard v-model:pointed="pointed" :logs-numbers="place.logsNumbers === true" @update:logs-numbers="setLogsNumbers" :outputs="outputs" :from="range.from" :to="range.to" :is-cut="isCut" />
     </template>
   </div>
 </template>

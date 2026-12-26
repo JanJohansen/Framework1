@@ -5,7 +5,7 @@
  */
 import { computed, useId } from "vue";
 import { scaleLinear, scaleTime } from "d3-scale";
-import { clockText, momentText, tickText, unknownIn } from "@f1/sdk";
+import { clockText, midnightsIn, momentText, tickText, unknownIn } from "@f1/sdk";
 import { pathsOf, placesIn, plotsOf, textAt, truePartsOf, type GraphValue } from "./graph.ts";
 
 const { values, from, to, width, height, label } = defineProps<{ values: readonly GraphValue[]; from: number; to: number; width: number; height: number; label: string }>();
@@ -35,6 +35,8 @@ const times = computed(() =>
     // A text at the edge would be cut off.
     .filter(({ place }) => place >= left.value + 12 && place < right.value - 14),
 );
+/** Where a new date begins. Closer than 20 pixels, the lines would hide the rest. */
+const midnights = computed(() => midnightsIn(from, to, Math.floor((right.value - left.value) / 20)).map((time) => ({ time, place: Math.round(x.value(time)) + 0.5 })));
 /** The times in which nothing is known of any of the values. */
 const unknown = computed(() => {
   const spans = values.flatMap((value) => value.spans).sort((first, second) => first.from - second.from);
@@ -60,6 +62,7 @@ const id = useId();
     <!-- Something to point at also where nothing is drawn. -->
     <rect class="ground" :width="width" :height="height" />
     <rect v-for="gap in unknown" :key="gap.from" class="unknown" :x="x(gap.from)" y="4" :width="x(gap.to) - x(gap.from)" :height="Math.max(0, places.bottom - 4)" :fill="`url(#${id})`" />
+    <line v-for="{ time, place } in midnights" :key="time" class="midnight" :x1="place" :x2="place" y1="2" :y2="places.bottom" />
     <g v-for="plot in drawnPlots" :key="plot.unit" class="unit" :data-unit="plot.unit">
       <g v-if="places.hasNumbers" class="axis">
         <g v-for="tick in plot.ticks" :key="tick.value">
@@ -109,6 +112,12 @@ const id = useId();
 .axis line,
 .ground-line {
   stroke: var(--f1-line);
+}
+
+.midnight {
+  opacity: 0.6;
+  stroke: var(--f1-border);
+  stroke-dasharray: 2 4;
 }
 
 text {

@@ -71,3 +71,14 @@ test("it is known when changes are missing in the log, since they are only summe
   expect(isSummedUp(drawn({ isEvent: true }, [{ ts: 0, until: 50, known: 50, count: 7 }]))).toBe(false);
   expect(isSummedUp(drawn(celsius, [{ ts: 0, until: 50, known: 50, count: 7, average: 1, min: 0, max: 2 }]))).toBe(false);
 });
+
+test("numbers are in the log when one asks for them, also those that are summed up", () => {
+  const outputs = [
+    drawn(celsius, [{ ts: -5, value: 19 }, { ts: 10, value: 20.123 }, { ts: 40, until: 60, known: 20, count: 7, average: 21, min: 18, max: 24 }], 0),
+    drawn(mode, [{ ts: 30, value: "boost" }], 1),
+  ];
+  expect(logOf(outputs, 0).map(({ text }) => text)).toEqual(["boost"]);
+  const log = logOf(outputs, 0, true);
+  expect(log.map(({ at, until, text }) => [at, until, text])).toEqual([[40, 60, "ø 21 °C, 18 to 24"], [30, undefined, "boost"], [10, undefined, "20.123 °C"]]);
+  expect(log[0]!.numbers).toEqual({ average: 21, min: 18, max: 24 });
+});

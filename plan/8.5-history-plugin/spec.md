@@ -23,6 +23,7 @@ After trying it, 2026-12-26:
 
 - **The policy follows from the type of value,** and a choice is only recorded or not. See [ADR 0016](../../docs/decisions/0016-a-policy-follows-from-the-type-of-value.md).
 - **An event follows the policy of its data,** and one without data that of booleans.
+- **Numbers can be in the log too,** with a switch that is off from the start. The export has what the log shows.
 - **Times, dates and units are written in one way in all of F1.** See [the main frame](../../docs/design/main-frame.md#times-dates-and-units).
 
 ## Chosen by the assistant
@@ -53,3 +54,5 @@ To be looked at by the owner:
 | [08 Filtering by the type of value](tickets/08-filter-by-type-of-value.md) | Done |
 | [09 Policies that follow the type of value](tickets/09-policies-that-follow-the-type.md) | Done |
 | [10 Times, dates and units](tickets/10-times-dates-and-units.md) | Done |
+| [11 Numbers in the log](tickets/11-numbers-in-the-log.md) | Done |
+| [12 A line at midnight](tickets/12-a-line-at-midnight.md) | Done |

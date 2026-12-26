@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { clockFrom, clockText, dayText, momentText, periodText, tickText } from "../src/index.ts";
+import { clockFrom, clockText, dayText, midnightsIn, momentText, periodText, tickText } from "../src/index.ts";
 
 const at = (...parts: [number, number, number, number?, number?, number?]) => new Date(...parts).getTime();
 
@@ -24,4 +24,18 @@ test("a mark on the axis says the time, the day at midnight, and the year at new
 test("a time that is written is understood in the usual ways, and always in 24 hours", () => {
   expect(["08:05", "8:05", "0805", " 805 ", "22.30", "23:59:58"].map(clockFrom)).toEqual(["08:05", "08:05", "08:05", "08:05", "22:30", "23:59:58"]);
   expect(["", "8", "24:00", "12:60", "8:05 PM", "later"].map(clockFrom)).toEqual(Array(6).fill(undefined));
+});
+
+test("each new day inside a period is found, also when the clocks change", () => {
+  const days = (from: number, to: number, most = 31) => midnightsIn(from, to, most).map((time) => momentText(time, "minutes"));
+  expect(days(at(2026, 11, 25, 14), at(2026, 11, 27, 14))).toEqual(["2026-12-26 00:00", "2026-12-27 00:00"]);
+  // The ends have a frame already.
+  expect(days(at(2026, 11, 25), at(2026, 11, 26))).toEqual([]);
+  // In Denmark, one of these days has 23 hours and one has 25.
+  for (const [month, day] of [[2, 28], [9, 24]] as const) expect(days(at(2026, month, day, 12), at(2026, month, day + 3, 12)).every((text) => text.endsWith("00:00"))).toBe(true);
+});
+
+test("there are no lines for the days when they would be too many", () => {
+  const month = [at(2026, 11, 1, 12), at(2026, 11, 31, 12)] as const;
+  expect([midnightsIn(...month, 30).length, midnightsIn(...month, 29).length, midnightsIn(at(1900, 0, 1), at(2026, 0, 1), 50).length]).toEqual([30, 0, 0]);
 });

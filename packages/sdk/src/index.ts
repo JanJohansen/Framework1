@@ -22,7 +22,7 @@ export {
 export type { HistoryRequest } from "./history.ts";
 export { decimalsOf, durationText, linesOf, numbersOf, numberText, spansOf, statisticsOf, timesOf, unknownIn, valuesOf, type Period, type Span, type Statistics, type ValueTime } from "./history-spans.ts";
 export { coloursOf, decisionText, keptText, lookOf, notRecorded, type HistoryLook, type PolicyAges } from "./history-looks.ts";
-export { clockFrom, clockText, dayText, momentText, periodText, tickText, type Precision } from "./time-texts.ts";
+export { clockFrom, clockText, dayText, midnightsIn, momentText, periodText, tickText, type Precision } from "./time-texts.ts";
 export type { WhileNeeded } from "./owned-objects.ts";
 export type { PluginObject } from "./own-plugin.ts";
 export type { Match, ObjectQuery, QuerySubscription } from "./queries.ts";

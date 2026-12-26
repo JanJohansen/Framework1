@@ -7,7 +7,7 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from "vue";
 import { scaleLinear, scaleTime } from "d3-scale";
-import { momentText, tickText } from "@f1/sdk";
+import { midnightsIn, momentText, tickText } from "@f1/sdk";
 import { bandPartsOf, pathsOf, type Lane } from "./drawing.ts";
 
 const { lanes, from, to } = defineProps<{ lanes: readonly Lane[]; from: number; to: number }>();
@@ -60,6 +60,9 @@ const times = computed(() =>
     // A text at the edge would be cut off.
     .filter(({ place }) => place >= left.value + 20 && place < right.value - 28),
 );
+
+/** Where a new date begins. Closer than 20 pixels, the lines would hide the rest. */
+const midnights = computed(() => midnightsIn(from, to, Math.floor((right.value - left.value) / 20)).map((time) => ({ time, place: Math.round(x.value(time)) + 0.5 })));
 
 /** The text of a part of a band, when there is room for it. About seven pixels for each letter. */
 const fits = (text: string, room: number) => text.length * 7 + 10 < room;
@@ -141,6 +144,8 @@ const id = useId();
       <!-- Something to point at also where nothing is drawn. -->
       <rect class="ground" :width="width" :height="bottom + axisHeight" />
 
+      <line v-for="{ time, place } in midnights" :key="time" class="midnight" :x1="place" :x2="place" :y2="bottom" />
+
       <g v-for="{ lane, title, top, height, y, ticks } in graphs" :key="lane.key" class="graph" :data-unit="lane.unit">
         <text class="title" :x="left" :y="title">{{ lane.unit || "Numbers" }}</text>
         <g class="axis">
@@ -218,6 +223,12 @@ svg {
 
 .axis line {
   stroke: var(--f1-line);
+}
+
+.midnight {
+  opacity: 0.6;
+  stroke: var(--f1-border);
+  stroke-dasharray: 2 4;
 }
 
 text {

@@ -15,6 +15,8 @@ export interface BrowsePlace {
   readonly part: "browse";
   readonly shown: readonly OutputPlace[];
   readonly period: ShownPeriod;
+  /** Whether the log has numbers too. */
+  readonly logsNumbers?: true;
 }
 
 /** Which objects the list has: those that are recorded, those that are not, those that are gone but have left history, or all. */
@@ -75,7 +77,7 @@ export function placeIn(path: string | undefined): HistoryPlace {
   }
   const shown = (values.get("show") ?? "").split(",").flatMap((text) => outputIn(decoded(text)));
   const unique = [...new Map(shown.map((each) => [textOfOutput(each), each])).values()];
-  return { part: "browse", shown: unique.slice(0, mostShown), period: periodIn(values.get("last"), values.get("to")) };
+  return { part: "browse", shown: unique.slice(0, mostShown), period: periodIn(values.get("last"), values.get("to")), ...(values.get("log") === "numbers" && { logsNumbers: true }) };
 }
 
 function periodIn(last: string | undefined, end: string | undefined): ShownPeriod {
@@ -89,12 +91,13 @@ export function pathOf(place: HistoryPlace): string {
   return [place.part, ...parts.map(([name, value]) => `${name}=${value}`)].join(":");
 }
 
-function browseParts({ shown, period }: BrowsePlace): [string, string][] {
+function browseParts({ shown, period, logsNumbers }: BrowsePlace): [string, string][] {
   const name = Object.entries(namedLengths).find(([, length]) => length === period.length)?.[0];
   return [
     ...(shown.length > 0 ? [["show", shown.map((each) => encoded(textOfOutput(each))).join(",")] as [string, string]] : []),
     ...(period.length !== usualPeriod.length ? [["last", name ?? String(period.length)] as [string, string]] : []),
     ...(period.to !== undefined ? [["to", String(period.to)] as [string, string]] : []),
+    ...(logsNumbers ? [["log", "numbers"] as [string, string]] : []),
   ];
 }
 

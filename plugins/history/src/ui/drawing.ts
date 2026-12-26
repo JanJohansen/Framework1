@@ -1,6 +1,6 @@
 /** What the browser draws, worked out without a page: what each output looks like, which of them share a graph, and what was known at a moment. */
 import { area, curveStepAfter, line } from "d3-shape";
-import { coloursOf, durationText, linesOf, lookOf, numbersOf, numberText, spansOf, standardTypeOf, statisticsOf, timesOf, unknownIn, valuesOf, type History, type HistoryEntry, type Period, type Span } from "@f1/sdk";
+import { coloursOf, durationText, linesOf, lookOf, numbersOf, numberText, spansOf, standardTypeOf, statisticsOf, timesOf, unknownIn, valuesOf, type History, type HistoryEntry, type Period, type Span, type Statistics } from "@f1/sdk";
 
 /** What is known of an output besides its history. The object can be gone, and then it is only the name. */
 export interface OutputFacts {
@@ -189,26 +189,43 @@ export interface LogLine {
   readonly at: number;
   readonly until?: number;
   readonly output: DrawnOutput;
-  /** More than one only when it stands for several events. They have no `value`. */
+  /** More than one only when it stands for several events or numbers. They have no `value`. */
   readonly count: number;
   readonly value?: unknown;
+  /** What several numbers were from `at` to `until`. */
+  readonly numbers?: Statistics;
   /** The value in words. */
   readonly text: string;
 }
 
-/** The events, and when something other than a number changed, with the latest first. Only what each time is known of is there. */
-export function logOf(outputs: readonly DrawnOutput[], from: number): LogLine[] {
+/**
+ * The events, and when something other than a number changed, with the latest first. Only what each time is known of is there. Numbers are there when `withNumbers` is true, since
+ * a power that changes every few seconds hides everything else. Where they are summed up, a line has what they were in that time.
+ */
+export function logOf(outputs: readonly DrawnOutput[], from: number, withNumbers = false): LogLine[] {
   return outputs
     .flatMap((output): LogLine[] => {
       if (output.look === "marks") return output.happenings.map(({ at, until, count, value }) => ({ at, ...(until === undefined ? { value } : { until }), output, count, text: until === undefined ? output.textOf(value) : count === 1 ? "Once" : `${count} times` }));
-      if (output.look === "line") return [];
+      if (output.look === "line") return withNumbers ? numberLinesOf(output, from) : [];
       // What it was when the period began did not happen in it.
       return output.spans.flatMap((span) => ("value" in span && span.from > from ? [{ at: span.from, output, count: 1, value: span.value, text: output.textOf(span.value) }] : []));
     })
     .sort((first, second) => second.at - first.at);
 }
 
-/** Whether changes of the output are only summed up in the period, so that the log does not have each of them. Numbers are never in the log. */
+function numberLinesOf(output: DrawnOutput, from: number): LogLine[] {
+  const end = output.unit && ` ${output.unit}`;
+  return output.spans.flatMap((span): LogLine[] => {
+    if ("compacted" in span) {
+      const { average, min, max } = numbersOf(span)!;
+      const text = min === max ? `${numberText(min, 3)}${end}` : `ø ${numberText(average, 3)}${end}, ${numberText(min, 3)} to ${numberText(max, 3)}`;
+      return [{ at: span.from, until: span.to, output, count: span.compacted.count, numbers: { average, min, max }, text }];
+    }
+    return span.from > from ? [{ at: span.from, output, count: 1, value: span.value, text: `${numberText(span.value as number, 3)}${end}` }] : [];
+  });
+}
+
+/** Whether changes of the output are only summed up in the period, so that the log does not have each of them. A number says so itself, with its average. */
 export function isSummedUp({ look, spans }: DrawnOutput): boolean {
   return look === "band" && spans.some((span) => "compacted" in span);
 }

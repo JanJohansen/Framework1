@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The log below the drawing: each event, and each change of what is not a number, in as little room as possible. It can be saved as a file. */
+/** The log below the drawing: each event and each change, in as little room as possible. Numbers are only there when one asks for them. It can be saved as a file. */
 import { momentText, periodText } from "@f1/sdk";
 import { computed, ref, watch } from "vue";
 import { isSummedUp, logOf, type DrawnOutput } from "./drawing.ts";
@@ -9,11 +9,15 @@ import { saveFile } from "./save-file.ts";
 const { outputs, from, to } = defineProps<{ outputs: readonly DrawnOutput[]; from: number; to: number; /** Whether F1 has left out older entries. */ isCut: boolean }>();
 /** The moment that is pointed at, which the drawing shows. */
 const pointed = defineModel<number>("pointed");
+/** Whether numbers are in the log too. */
+const logsNumbers = defineModel<boolean>("logsNumbers", { required: true });
 
 /** Drawing thousands of lines each time something happens would be slow. */
 const listedAtOnce = 100;
 
-const log = computed(() => logOf(outputs, from));
+const log = computed(() => logOf(outputs, from, logsNumbers.value));
+const hasNumbers = computed(() => outputs.some(({ look }) => look === "line"));
+const leavesOutNumbers = computed(() => hasNumbers.value && !logsNumbers.value);
 const showsAll = ref(false);
 watch(() => outputs.map(({ address }) => address).join(), () => (showsAll.value = false));
 const listed = computed(() => (showsAll.value ? log.value : log.value.slice(0, listedAtOnce)));
@@ -27,12 +31,13 @@ const saveJsonLines = () => saveFile(fileNameOf(from, to, "jsonl"), jsonLinesOf(
   <section class="card log" aria-label="Log">
     <h2 class="card-heading">
       <span class="title">Log</span>
+      <label v-if="hasNumbers" title="Each change of a number is in the log and in its files too"><input v-model="logsNumbers" type="checkbox" /> Numbers</label>
       <button type="button" :disabled="log.length === 0" title="Save the log as JSON Lines" @click="saveJsonLines">Export JSONL</button>
       <button type="button" :disabled="log.length === 0" title="Save the log as CSV, for a spreadsheet" @click="saveCsv">Export CSV</button>
     </h2>
     <p v-if="isCut">There is more in this time than can be shown, and only the latest is here. Zoom in to see the rest.</p>
     <p v-if="summedUp.length > 0">Not every change is here, since there are too many or they are old: {{ summedUp.join(", ") }}. The drawing shows them summed up, and zooming in can bring them back.</p>
-    <p v-if="log.length === 0 && summedUp.length === 0">Nothing that is known happened in this time.</p>
+    <p v-if="log.length === 0 && summedUp.length === 0">{{ leavesOutNumbers ? "Numbers are left out, and nothing else that is known happened in this time." : "Nothing that is known happened in this time." }}</p>
     <table v-if="log.length > 0">
       <thead><tr><th>Time</th><th>Object</th><th class="port">Port</th><th>Value</th></tr></thead>
       <tbody>
@@ -53,6 +58,13 @@ const saveJsonLines = () => saveFile(fileNameOf(from, to, "jsonl"), jsonLinesOf(
   flex: 1;
 }
 
+.card-heading label {
+  align-items: center;
+  display: flex;
+  gap: 0.35rem;
+}
+
+.card-heading label,
 .card-heading button {
   font-size: 0.8rem;
   font-weight: normal;

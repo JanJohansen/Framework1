@@ -102,6 +102,11 @@ test("the range is in the web address, and one goes back in time and returns to 
   await page.waitFor("dialog .values", "true");
 });
 
+test("there is a faint line at each midnight", async () => {
+  await page.goTo(`${home.address}${objectAddress}:history:temperature:week`);
+  await page.waitUntil("one for each day", `document.querySelectorAll("dialog .midnight").length === 7`);
+});
+
 test("true and false are a band, with how long each lasted", async () => {
   await open("Running");
   await page.waitFor("dialog .values", "true");

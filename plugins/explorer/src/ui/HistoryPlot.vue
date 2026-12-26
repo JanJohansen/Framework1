@@ -3,7 +3,7 @@
  * What a graph and a band of history have in common: the axis of time, the times in which nothing is known, and a line that follows the mouse,
  * a finger or the arrow keys, and says what was there. The marks themselves are in the slot, which gets the scale of time and the width.
  */
-import { periodText, tickText } from "@f1/sdk";
+import { midnightsIn, periodText, tickText } from "@f1/sdk";
 import { computed, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from "vue";
 import { scaleTime } from "d3-scale";
 import { durationText, unknownIn, type Period, type Span } from "./history.ts";
@@ -36,6 +36,8 @@ const ticks = computed(() =>
     // A text at the edge would be cut off.
     .filter(({ place }) => place >= Math.max(margin, 32) && place < width.value - 30),
 );
+/** Where a new date begins. Closer than 20 pixels, the lines would hide the rest. */
+const midnights = computed(() => midnightsIn(from, to, Math.floor((width.value - margin) / 20)).map((time) => ({ time, place: Math.round(x.value(time)) + 0.5 })));
 const unknown = computed(() => unknownIn(spans, from, to));
 
 /** The time that is pointed at. */
@@ -94,6 +96,7 @@ const id = useId();
         <pattern :id="id" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line y2="6" class="hatch" /></pattern>
       </defs>
       <rect v-for="gap in unknown" :key="gap.from" class="unknown" :x="x(gap.from)" :width="Math.max(1, x(gap.to) - x(gap.from))" :height="height" :fill="`url(#${id})`" />
+      <line v-for="{ time, place } in midnights" :key="time" class="midnight" :x1="place" :x2="place" :y2="height" />
       <slot :x="x" :width="width" />
       <g class="axis">
         <line :x1="margin" :x2="width" :y1="height + 0.5" :y2="height + 0.5" />
@@ -152,6 +155,12 @@ const id = useId();
 
 .axis line {
   stroke: var(--f1-line);
+}
+
+.midnight {
+  opacity: 0.6;
+  stroke: var(--f1-border);
+  stroke-dasharray: 2 4;
 }
 
 .axis text {

@@ -43,3 +43,5 @@ The owner agreed to all of these, 2026-12-26:
 | [04 The plugin answers](tickets/04-the-plugin-answers.md) | Done |
 | [05 How far the fetching is](tickets/05-how-far-the-fetching-is.md) | Done |
 | [06 On the real home](tickets/06-on-the-real-home.md) | Done |
+| [07 A lamp keeps its colour temperature](tickets/07-a-lamp-keeps-its-colour-temperature.md) | Done |
+| [08 How far the fetching has come](tickets/08-how-far-the-fetching-has-come.md) | Done |

@@ -76,7 +76,7 @@ export function deviceOfEntity(entityId: string) {
 
 /** Finished when the objects of the home are there. */
 export async function runPlugin(madeUp: FakeHome, times: Partial<PluginTimes> = {}): Promise<RunningPlugin> {
-  const hub = await startTestHub({ plugins: ["home-assistant"], times: { historyAfter: 20 } });
+  const hub = await startTestHub({ plugins: ["home-assistant"], times: { historyAfter: 20, offlineAfter: 50 } });
   const browser = await hub.connect("browser-1");
   const home = startFakeHomeAssistant(madeUp);
   let f1: Client;

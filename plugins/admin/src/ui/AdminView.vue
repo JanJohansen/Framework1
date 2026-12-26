@@ -41,7 +41,7 @@ const { ownName, isLoaded, waiting, approved, plugins, isAdministrator, canChang
         <h2 class="card-heading">Plugins</h2>
         <table>
           <thead>
-            <tr><th>Name</th><th>Enabled</th></tr>
+            <tr><th>Name</th><th>Enabled</th><th>Health</th></tr>
           </thead>
           <tbody>
             <PluginRow v-for="plugin in plugins" :key="plugin.id" :plugin="plugin" :can-change="canChange" />

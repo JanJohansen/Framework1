@@ -126,7 +126,7 @@ f1.announce("meter", {
 - **F1 calls it by itself,** only for outputs that are recorded, about one output and one time after another. It uses [only what it does not know](core-db.md#earlier-history).
 - **The answer can stop before `to`** and say so with a `to` of its own. F1 then asks about the rest. That is how an owner takes a little at a time.
 - **What an entry is,** and how to say that something is not known, is in [the message](protocol.md#earlier-history).
-- **If there is nothing to know of the output,** throw an `F1Error` with the code `not-found`. After any other error, F1 asks again a minute later, and its text is seen in Recording in the History plugin.
+- **If there is nothing to know of the output,** throw an `F1Error` with the code `not-found`. After any other error, F1 asks again a minute later, and its text is seen under Policies in the History plugin.
 
 ### Events and on-demand values
 

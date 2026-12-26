@@ -28,6 +28,8 @@ export interface ShownPlugin {
   readonly canBeDisabled: boolean;
   /** What is wrong with it, for the user. */
   readonly problems: readonly string[];
+  /** Whether it says that something is wrong. One that is disabled says nothing. */
+  readonly health: "well" | "problem" | "disabled";
 }
 
 const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
@@ -64,7 +66,7 @@ export function isLastAdministrator(client: ShownClient, approved: readonly Show
 /** Sorted by title. `configured` are the objects that have configuration of a plugin, whichever plugin it is. */
 export function readPlugins(matches: Readonly<Record<string, PluginMatch>>, configured: Readonly<Record<string, Pick<PluginMatch, "id" | "name" | "owner">>>): ShownPlugin[] {
   return Object.values(matches)
-    .map(({ id, name, calls, outputs }) => ({
+    .map(({ id, name, calls, outputs }): ShownPlugin => ({
       id,
       title: name ?? id,
       configured: Object.values(configured)
@@ -74,6 +76,7 @@ export function readPlugins(matches: Readonly<Record<string, PluginMatch>>, conf
       isDisabled: outputs.disabled?.value === true,
       canBeDisabled: calls?.setDisabled !== undefined,
       problems: outputs.error?.value ?? [],
+      health: outputs.disabled?.value === true ? "disabled" : (outputs.error?.value ?? []).length > 0 ? "problem" : "well",
     }))
     .sort((first, second) => compare(first.title, second.title));
 }

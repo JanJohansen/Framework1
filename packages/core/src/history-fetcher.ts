@@ -11,6 +11,12 @@ export interface NotFetched {
 export interface FetchingStatus {
   /** How many outputs there is something left to ask about. Those that could not be fetched are not among them. */
   readonly left: number;
+  /** How many have been asked about since the fetching began that goes on now, or that was the last. */
+  readonly done: number;
+  /** How many were left when the last round ended, since their owner could not be asked. They come in the next. */
+  readonly waiting: number;
+  /** When everything had been asked about the last time. Missing until it has. */
+  readonly finishedAt?: number;
   readonly notFetched: readonly NotFetched[];
 }
 
@@ -49,15 +55,24 @@ export function createHistoryFetcher({ coreDb, ask, after, changed }: HistoryFet
   let isAskedAgain = false;
   let hasStopped = false;
   let left = 0;
+  let done = 0;
+  let waiting = 0;
+  let finishedAt: number | undefined;
+  /** Whether anything has been asked about in this round. */
+  let hasAsked = false;
   const problems = new Map<string, string>();
 
   async function round() {
     isBusy = true;
+    hasAsked = false;
     isAskedAgain = false;
     // It is tried again the next time, and the Core DB says itself what is wrong with it.
-    await fetchAll().catch(() => {});
+    const hasLooked = await fetchAll().then(() => true, () => false);
     isBusy = false;
-    if (left !== 0) show(0);
+    waiting = left;
+    // A round that finds nothing to do is no news.
+    if (hasLooked && !isAskedAgain && !hasStopped && waiting === 0 && (finishedAt === undefined || hasAsked)) finishedAt = Date.now();
+    if (left !== 0 || hasLooked) show(0);
     if (!hasStopped) timer = setTimeout(round, isAskedAgain ? 0 : after);
   }
 
@@ -65,7 +80,10 @@ export function createHistoryFetcher({ coreDb, ask, after, changed }: HistoryFet
     const missing = Map.groupBy(await coreDb.missingHistory(Date.now() - after), ({ address }) => address);
     for (const address of problems.keys()) if (!missing.has(address)) problems.delete(address);
     if (missing.size === 0 && left === 0 && problems.size === 0) return;
-    show([...missing.keys()].filter((address) => !problems.has(address)).length);
+    const next = [...missing.keys()].filter((address) => !problems.has(address)).length;
+    // What only waited goes on where it was.
+    if (next > 0 && waiting === 0) done = 0;
+    show(next);
     // What failed the last time comes last, so that it never keeps the others from being asked about.
     const inTurn = [...missing].sort(([first], [second]) => Number(problems.has(first)) - Number(problems.has(second)));
     const byOwner = Map.groupBy(inTurn, ([address]) => ownerOf(address));
@@ -88,6 +106,8 @@ export function createHistoryFetcher({ coreDb, ask, after, changed }: HistoryFet
         problems.set(address, error instanceof Error ? error.message : String(error));
         failures++;
       }
+      hasAsked = true;
+      if (!hadFailed) done++;
       show(hadFailed ? left : left - 1);
     }
   }
@@ -120,11 +140,12 @@ export function createHistoryFetcher({ coreDb, ask, after, changed }: HistoryFet
       await coreDb.askForHistoryAgain();
       problems.clear();
       isAskedAgain = true;
+      waiting = 0;
       if (isBusy || hasStopped) return;
       clearTimeout(timer);
       void round();
     },
-    status: () => ({ left, notFetched: [...problems].map(([address, reason]) => ({ address, reason })) }),
+    status: () => ({ left, done, waiting, finishedAt, notFetched: [...problems].map(([address, reason]) => ({ address, reason })) }),
     stop() {
       hasStopped = true;
       clearTimeout(timer);

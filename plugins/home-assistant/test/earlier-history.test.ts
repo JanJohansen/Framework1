@@ -107,6 +107,24 @@ test("a lamp has its brightness and its colour from the attributes, and keeps th
   expect((await historyOf("light.lamp", "colorTemperature")).slice(0, 2)).toEqual([valueAt(t, 3000), valueAt(t + 2 * day, 4000)]);
 });
 
+test("a lamp keeps its colour temperature while it cannot be reached", async () => {
+  const modes = { supported_color_modes: ["color_temp"] };
+  const [t, on] = [now - 3 * day, { ...modes, brightness: 255, color_temp_kelvin: 3000 }];
+  await fetchAll({
+    entities: { "light.lamp": { state: "off", attributes: modes, changed: seconds(now - 10_000) } },
+    past: {
+      "light.lamp": [
+        { state: "on", attributes: on, changed: seconds(t) },
+        { state: "unavailable", changed: seconds(t + hour) },
+        { state: "off", attributes: { ...modes, color_temp_kelvin: null }, changed: seconds(t + 2 * hour) },
+        { state: "on", attributes: { ...on, color_temp_kelvin: 4000 }, changed: seconds(t + 30 * hour) },
+      ],
+    },
+  });
+  // The last is about now, since the lamp has been off for as long as this F1 has run.
+  expect((await historyOf("light.lamp", "colorTemperature")).slice(0, 2)).toEqual([valueAt(t, 3000), valueAt(t + 30 * hour, 4000)]);
+});
+
 test("a button has each press once, and a restart of Home Assistant is none", async () => {
   const press = (ts: number, event_type: string) => ({ state: new Date(ts).toISOString(), attributes: { event_type, event_types: ["single", "double"] }, changed: seconds(ts) });
   const [first, second] = [now - 3 * day, now - 2 * day];

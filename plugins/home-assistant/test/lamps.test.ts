@@ -1,7 +1,7 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import type { Client } from "@f1/sdk";
 import type { FakeHome, FakeHomeAssistant } from "./fake-home-assistant.ts";
-import { deviceOfEntity, runPlugin, withDeviceForEachEntity, type RunningPlugin } from "./running-plugin.ts";
+import { deviceIdFor, deviceOfEntity, runPlugin, withDeviceForEachEntity, type RunningPlugin } from "./running-plugin.ts";
 import { waitUntil } from "./wait-until.ts";
 
 let running: RunningPlugin;
@@ -155,6 +155,47 @@ test("a lamp that has been off since the plugin started has no colour temperatur
   const { outputs } = await running.readPorts("light.reading_lamp");
   expect(outputs.brightness?.value).toBe(0);
   expect(outputs.colorTemperature?.value).toBeUndefined();
+});
+
+describe("after a restart of the plugin, a lamp that is off", () => {
+  const modes = { supported_color_modes: ["color_temp"] };
+  const seconds = (ts: number) => ts / 1000;
+  const historyNow = async () => (await running.browser.get(`home-assistant/device/${deviceIdFor("light.reading_lamp")}:outputs.colorTemperature`, { history: {} })).entries;
+
+  /** The lamp is on for a while and then turned off, and the plugin is restarted. `meanwhile` is what Home Assistant has recorded. */
+  async function restart(meanwhile: (since: number) => FakeHome["past"]) {
+    const since = Date.now() - 5000;
+    const past: NonNullable<FakeHome["past"]> = {};
+    await start({ entities: { "light.reading_lamp": { state: "on", attributes: { ...modes, brightness: 255, color_temp_kelvin: 2700 }, changed: seconds(since) } }, past });
+    const lamp = await running.followPorts("light.reading_lamp");
+    home.change("light.reading_lamp", { state: "off", attributes: { brightness: null, color_temp_kelvin: null }, changed: seconds(since + 1000) });
+    await lamp.until((object) => object?.outputs.on?.value === false);
+    const plugin = running.crash();
+    await Bun.sleep(100);
+    Object.assign(past, meanwhile(Date.now() - 50));
+    await plugin.start();
+    return { since, lamp };
+  }
+
+  test("has the colour temperature that it had last, without a gap", async () => {
+    const { since, lamp } = await restart(() => ({}));
+    await lamp.until((object) => object?.outputs.colorTemperature?.value === 2700);
+    expect(lamp.data?.outputs.colorTemperature?.ts).toBe(since);
+    await waitUntil(async () => (await historyNow()).length === 1);
+    expect(await historyNow()).toEqual([{ ts: since, value: 2700 }]);
+  });
+
+  test("has another if it was changed meanwhile", async () => {
+    const { lamp } = await restart((then) => ({
+      "light.reading_lamp": [
+        { state: "on", attributes: { ...modes, brightness: 255, color_temp_kelvin: 4000 }, changed: seconds(then) },
+        { state: "off", attributes: { ...modes, brightness: null, color_temp_kelvin: null }, changed: seconds(then + 20) },
+      ],
+    }));
+    await lamp.until((object) => object?.outputs.colorTemperature?.value === 4000);
+    await waitUntil(async () => (await historyNow()).every((entry) => "value" in entry));
+    expect((await historyNow()).map((entry) => "value" in entry && entry.value)).toEqual([2700, 4000]);
+  });
 });
 
 test("a change that does not concern the lamp sends nothing", async () => {

@@ -2,6 +2,7 @@
 /** How far F1 is with fetching the history from before it recorded the outputs itself, what could not be fetched, and a button for an administrator who wants it fetched again. */
 import { computed, watch } from "vue";
 import type { LiveObject } from "@f1/sdk";
+import { fetchingOf } from "./fetching.ts";
 import { outputOf, type HistoryObject } from "./overview.ts";
 import type { Descriptions } from "./use-descriptions.ts";
 import { useChoosing } from "./use-choosing.ts";
@@ -13,7 +14,7 @@ const { fetchAgain, failure, isBusy } = useChoosing();
 /** When a plugin fails, it can be all of its outputs, mostly for the same reason. */
 const mostListed = 20;
 
-const left = computed(() => (status?.outputs?.toFetch?.value as number | undefined) ?? 0);
+const fetching = computed(() => fetchingOf(status?.outputs));
 const notFetched = computed(() => (status?.outputs?.notFetched?.value as { address: string; reason: string }[] | undefined) ?? []);
 const names = computed(() => new Map(objects.map(({ id, name }) => [id, name])));
 const listed = computed(() =>
@@ -31,9 +32,11 @@ watch(notFetched, (all) => all.slice(0, mostListed).forEach(({ address }) => des
     <div class="inside">
       <p class="about">Some plugins know what happened before F1 recorded it, and while F1 was not running. F1 asks them for it by itself, and fills only what it does not know.</p>
       <div class="now">
-        <p role="status">{{ left > 0 ? `Fetching. ${left} ${left === 1 ? "output is" : "outputs are"} left` : "Nothing is being fetched now" }}</p>
-        <button v-if="canChange" type="button" :disabled="isBusy || left > 0" title="Asks the plugins once more for everything that F1 does not know, also what has been deleted" @click="fetchAgain">Fetch again</button>
+        <p role="status">{{ fetching.text }}</p>
+        <button v-if="canChange" type="button" :disabled="isBusy || fetching.bar !== undefined" @click="fetchAgain">Fetch again</button>
       </div>
+      <progress v-if="fetching.bar" :value="fetching.bar.done" :max="fetching.bar.all" aria-label="Outputs that are done" />
+      <p v-if="canChange" class="about">You do not have to press “Fetch again” to keep it complete. It asks once more about everything that is still unknown, which brings back history that has been deleted, and helps when a plugin has more to give than the last time.</p>
       <p v-if="failure" class="failure" role="alert">{{ failure }}</p>
       <template v-if="notFetched.length > 0">
         <p>{{ notFetched.length }} {{ notFetched.length === 1 ? "output" : "outputs" }} could not be fetched. F1 tries again each minute.</p>
@@ -71,6 +74,12 @@ p {
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
   justify-content: space-between;
+}
+
+progress {
+  accent-color: var(--f1-accent);
+  height: 0.6rem;
+  width: 100%;
 }
 
 .failure {

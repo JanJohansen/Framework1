@@ -74,6 +74,8 @@ export interface EntityPorts {
   readonly state: EntityState;
   readonly ports: PortsOfEntity;
   update(changes: Partial<KnownAboutEntity>): void;
+  /** Gives an output the value that it had last, unless a later one is known. */
+  remember(port: string, last: { value: unknown; ts: number }): void;
 }
 
 export function createEntityPorts(entityId: string, first: KnownAboutEntity, callService: CallService): EntityPorts {
@@ -89,6 +91,10 @@ export function createEntityPorts(entityId: string, first: KnownAboutEntity, cal
     update(changes) {
       known = { ...known, ...changes };
       ports = show(entityId, known, callService, ports);
+    },
+    remember(port, last) {
+      const now = ports.outputs[port];
+      if (now && (now.value === undefined || now.ts < last.ts)) ports = { ...ports, outputs: { ...ports.outputs, [port]: last } };
     },
   };
 }

@@ -2,6 +2,7 @@ import { F1Error, type EarlierHistory, type HistoryEntry, type HistoryPeriod } f
 import type { HistoryQuestion } from "./devices.ts";
 import { createEntityPorts, type EntityPorts, type PortsOfEntity } from "./entity-ports.ts";
 import { milliseconds, type CompressedState, type EntityState } from "./entity-states.ts";
+import { isKept } from "./light.ts";
 import type { HomeAssistantConnection } from "./home-assistant-connection.ts";
 import { domainOf } from "./registry.ts";
 
@@ -26,6 +27,8 @@ export interface EarlierHistoryOptions {
   command: HomeAssistantConnection["command"];
   /** How the entity is now. */
   stateOf(entityId: string): EntityState | undefined;
+  /** The value of an output of F1 that was the last to be known before a moment. */
+  lastKnown(address: string, before: number): Promise<{ value: unknown } | undefined>;
   /** The pause before each question to Home Assistant, in milliseconds. */
   pause: number;
 }
@@ -47,15 +50,18 @@ interface Progress {
   pieceLength: number;
   /** How the entity was then. A lamp that is off does not say which colour it has, so that is known only from before. */
   ports?: EntityPorts;
+  /** What the output was then, if it is one that stays when Home Assistant does not say it. */
+  kept?: unknown;
 }
 
 /**
  * Finds out what the outputs of devices were before, from what Home Assistant has recorded. `createEarlierHistory` gives the function that answers F1. Each
- * answer is about as much as Home Assistant can give without holding up others, and says how far it goes.
+ * answer is about as much as Home Assistant can give without holding up others, and says how far it goes. It remembers where it is, so whoever asks at the same time
+ * needs one of its own.
  *
  * Every change is there for some days. Before that, a number can have one average for each hour, and everything else has nothing.
  */
-export function createEarlierHistory({ command, stateOf, pause }: EarlierHistoryOptions): (question: HistoryQuestion) => Promise<EarlierHistory> {
+export function createEarlierHistory({ command, stateOf, lastKnown, pause }: EarlierHistoryOptions): (question: HistoryQuestion) => Promise<EarlierHistory> {
   let progress: Progress | undefined;
 
   async function ask(type: string, fields: object): Promise<Record<string, unknown[]>> {
@@ -91,7 +97,7 @@ export function createEarlierHistory({ command, stateOf, pause }: EarlierHistory
     return entriesOfHours((answer[entityId] ?? []) as StatisticsRow[]).filter((entry) => entry.ts >= from && "until" in entry && entry.until! <= to);
   }
 
-  return async ({ entityId, output, asShown, period: { from, to } }) => {
+  return async ({ entityId, output, address, asShown, period: { from, to } }) => {
     const now = stateOf(entityId);
     if (now === undefined) throw new F1Error("not-found", `Home Assistant has no "${entityId}"`);
     const described = asShown(createEntityPorts(entityId, { state: now }, cannotCall).ports).definition.outputs[output];
@@ -111,11 +117,18 @@ export function createEarlierHistory({ command, stateOf, pause }: EarlierHistory
     const withAttributes = ["light", "event"].includes(domainOf(entityId));
     const states = await changesOf(entityId, { from, to: end }, withAttributes);
     const ports = withAttributes ? (before?.ports ?? firstPorts(entityId, states)) : undefined;
+    const read = ports ? readerWithAttributes(ports, asShown, output) : readerOfText(entityId, asShown, output);
+    if (isKept(entityId, output)) {
+      // The colour of a lamp that was off when this began is known only from before.
+      const held = before ? before.kept : (await lastKnown(address, from))?.value;
+      const entries = valuesThatStay(states, read, { ts: from, value: held });
+      progress = { key, to: end, ports, pieceLength, kept: entries.findLast((entry) => "value" in entry)?.value };
+      return { entries, to: end };
+    }
     progress = { key, to: end, ports, pieceLength: states.length < smallAnswer ? Math.min(pieceLength * 2, longestPiece) : states.length > largeAnswer ? Math.max(pieceLength / 2, shortestPiece) : pieceLength };
 
     const known = states[0]?.updatedAt ?? end;
     if (isEvent) return { entries: [...(known > from ? [{ ts: from, missing: true, until: Math.min(known, end) } as const] : []), ...eventsIn(states, ports, output)].filter(({ ts }) => ts >= from), to: end };
-    const read = ports ? readerWithAttributes(ports, asShown, output) : readerOfText(entityId, asShown, output);
     // What has been deleted already can still be there as hours.
     const earlier = hasHours && known > from ? await hoursOf(entityId, { from, to: known }) : [];
     return { entries: [...earlier, ...valuesIn(states, read)], to: end };
@@ -148,6 +161,18 @@ function readerWithAttributes(ports: EntityPorts, asShown: (ports: PortsOfEntity
 function readerOfText(entityId: string, asShown: (ports: PortsOfEntity) => PortsOfEntity, output: string): ReadOutput {
   const values = new Map<string, unknown>();
   return (state) => ({ value: values.getOrInsertComputed(state.state, () => asShown(createEntityPorts(entityId, { state }, cannotCall).ports).outputs[output]?.value), ts: state.changedAt });
+}
+
+/** The changes of an output that keeps its value, also while there is no contact with the lamp. `held` is what it was when they began. */
+function valuesThatStay(states: readonly EntityState[], read: ReadOutput, held: { ts: number; value?: unknown }): { ts: number; value: unknown }[] {
+  const entries = held.value === undefined ? [] : [{ ts: held.ts, value: held.value }];
+  for (const state of states.filter(isKnown)) {
+    const { value, ts } = read(state);
+    const last = entries.at(-1);
+    if (value === undefined || (last && Bun.deepEquals(value, last.value))) continue;
+    entries.push({ ts: Math.max(ts, last?.ts ?? ts), value });
+  }
+  return entries;
 }
 
 /** The changes of an output, in the order of time. */

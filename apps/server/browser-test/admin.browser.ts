@@ -186,11 +186,15 @@ test("the settings of Home Assistant are corrected in the window, which says wha
 test("the list of plugins says what is wrong with each", async () => {
   await page.waitFor(pluginRows, "The UI could not be compiled");
   expect(await page.evaluate(`[...document.querySelectorAll("${pluginRows}")].filter((row) => row.querySelector("p")).map((row) => row.querySelector(".name").textContent)`)).toEqual(["broken"]);
+  const health: string[] = await page.evaluate(`[...document.querySelectorAll("${pluginRows} .health")].map(({ ariaLabel }) => ariaLabel)`);
+  expect(health).toContain("broken: has a problem");
+  expect(health.filter((label) => label.endsWith(": no problems"))).toHaveLength(health.length - 1);
 });
 
 test("everything can be read in light too, and used on a phone", async () => {
   await page.click("main [role=switch]", "Explorer is enabled");
   await waitForSwitch(page, "Explorer is enabled", "unchecked");
+  await page.waitFor('.health[aria-label="Explorer: is disabled"]');
   expect(await findUnreadable(page)).toEqual([]);
   await page.click("header button", "Colours");
   await page.click("label", "Light");

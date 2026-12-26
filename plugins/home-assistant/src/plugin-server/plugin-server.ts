@@ -1,12 +1,14 @@
 import type { Client } from "@f1/sdk";
-import { createDevices } from "./devices.ts";
+import { createDevices, type HistoryQuestion } from "./devices.ts";
 import { createEarlierHistory } from "./earlier-history.ts";
-import { createEntityPorts, noContact, type EntityPorts, type KnownAboutEntity } from "./entity-ports.ts";
+import { createEntityPorts, noContact, portName, type EntityPorts, type KnownAboutEntity } from "./entity-ports.ts";
 import type { EntityState } from "./entity-states.ts";
 import type { CallService } from "./entity-parts.ts";
 import { followHome } from "./follow-home.ts";
 import { connectToHomeAssistant, WrongSettingsError, type ConnectionTimes, type HomeAssistantConnection } from "./home-assistant-connection.ts";
 import type { Registry } from "./registry.ts";
+import { lastKnown, type LastKnown } from "./last-known.ts";
+import { partOf } from "./light.ts";
 import { followSettings, readSettings, type Settings } from "./settings.ts";
 
 /** In milliseconds. Tests use shorter ones. */
@@ -26,6 +28,12 @@ export interface PluginServerOptions {
   /** The client that owns the objects. */
   f1: Client;
   times?: Partial<PluginTimes>;
+}
+
+/** What an output of a lamp was last, as F1 has recorded it. */
+interface Remembered {
+  about: Omit<HistoryQuestion, "period">;
+  last: LastKnown;
 }
 
 /** The attempts to follow the home with the same settings, one after another. */
@@ -55,17 +63,17 @@ export function startPluginServer({ f1, times = {} }: PluginServerOptions): Plug
    * a device is shown, on that device, so an entity without one has nothing to show and no object.
    */
   const entities = new Map<string, EntityPorts>();
-  const devices = createDevices(
-    f1,
+  const earlierHistory = () =>
     createEarlierHistory({
       command(...asked) {
         if (!following?.connection) throw new Error(noConnection);
         return following.connection.command(...asked);
       },
       stateOf: (entityId) => entities.get(entityId)?.state,
+      lastKnown: (address, before) => lastKnown(f1, address, before),
       pause: historyPause,
-    }),
-  );
+    });
+  const devices = createDevices(f1, earlierHistory());
   const ready = Promise.withResolvers<void>();
   let registry: Registry;
   let following: Following | undefined;
@@ -121,6 +129,9 @@ export function startPluginServer({ f1, times = {} }: PluginServerOptions): Plug
     // The devices are shown only once the states are known, since a device announced without its ports would lose
     // the inputs that somebody has set, such as a lamp that was asked to be on before the plugin restarted.
     let hasStates = false;
+    /** Finished when the devices are shown for the first time. */
+    let showing: Promise<void> | undefined;
+    let remembered: Remembered[] = [];
     const firstReading = followHome(connection, {
       rereadAfter,
       onRegistry(latest) {
@@ -132,10 +143,12 @@ export function startPluginServer({ f1, times = {} }: PluginServerOptions): Plug
           missing.delete(entityId);
           showState(entityId, state);
         }
-        if (!hasStates) {
+        showing ??= rememberFromF1(registry).then((found) => {
+          if (following.isOver) return;
+          remembered = found;
           hasStates = true;
           showRegistry(registry);
-        }
+        });
       },
       onStarted() {
         for (const entityId of missing) forget(entityId);
@@ -143,6 +156,7 @@ export function startPluginServer({ f1, times = {} }: PluginServerOptions): Plug
       onFailure: lost.resolve,
     });
     await Promise.race([firstReading, lost.promise.then((reason) => Promise.reject(new Error(reason)))]);
+    await showing;
     if (following.isOver) return "It is not wanted any longer";
     for (const entityId of missing) {
       const entity = entities.get(entityId);
@@ -150,7 +164,47 @@ export function startPluginServer({ f1, times = {} }: PluginServerOptions): Plug
     }
     showConnection(undefined);
     ready.resolve();
+    // It is not worth a new connection when it fails. The lamps say it themselves when they are turned on.
+    rememberChanges(remembered, following).catch((error: Error) => console.error(`Home Assistant plugin: Whether the colours of the lamps have changed was not found: ${error.message}`));
     return lost.promise;
+  }
+
+  /**
+   * A lamp that is off does not say its colour temperature, so a plugin that has just started does not know it. F1 has recorded what it was last, and gets it
+   * back with its own time, so that it sees that there was no gap. Returns what was found. The devices are held back until `showRegistry`.
+   */
+  async function rememberFromF1(registry: Registry): Promise<Remembered[]> {
+    devices.prepare(registry);
+    const now = Date.now();
+    const found = await Promise.all(devices.forgotten().map(async (about) => ({ about, last: await lastKnown(f1, about.address, now).catch(() => undefined) })));
+    return found.flatMap(({ about, last }) => {
+      if (!last) return [];
+      remember(about, last);
+      return [{ about, last }];
+    });
+  }
+
+  /** Asks Home Assistant whether any of it has changed since F1 last knew it, such as while F1 was not running. */
+  async function rememberChanges(remembered: readonly Remembered[], following: Following): Promise<void> {
+    const ask = earlierHistory();
+    const now = Date.now();
+    for (const { about, last } of remembered) {
+      let latest: { value: unknown; ts: number } = last;
+      for (let from = last.until ?? now; from < now; ) {
+        const { entries, to = now } = await ask({ ...about, period: { from, to: now } });
+        if (following.isOver) return;
+        for (const entry of entries) if ("value" in entry && !Bun.deepEquals(entry.value, latest.value)) latest = { value: entry.value, ts: entry.ts };
+        from = to;
+      }
+      if (latest !== last) remember(about, latest);
+    }
+  }
+
+  function remember({ entityId, output }: Remembered["about"], { value, ts }: { value: unknown; ts: number }) {
+    const entity = entities.get(entityId);
+    if (!entity) return;
+    entity.remember(portName(entityId, partOf(output)), { value, ts });
+    devices.setPorts(entityId, entity.ports);
   }
 
   /** Says on the devices that there is no connection, and on the plugin's own object why, or that all is well again. */

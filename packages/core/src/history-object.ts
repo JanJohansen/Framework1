@@ -93,8 +93,8 @@ export function createHistoryObject({ coreDb, set, patchLater, listIsReady, askF
   });
   let tellTimer: ReturnType<typeof setTimeout> | undefined;
   function fetchingOutputs() {
-    const { left, notFetched } = fetcher.status();
-    return { toFetch: { value: left }, notFetched: { value: notFetched } };
+    const { left, done, waiting, finishedAt, notFetched } = fetcher.status();
+    return { toFetch: { value: left }, fetched: { value: done }, waiting: { value: waiting }, ...(finishedAt !== undefined && { fetchedAt: { value: finishedAt } }), notFetched: { value: notFetched } };
   }
 
   const calls: OwnCalls = {
@@ -141,6 +141,9 @@ export function createHistoryObject({ coreDb, set, patchLater, listIsReady, askF
             size: { portType: "state", valueType: { type: "number@1", unit: "MB" }, name: "Size", description: "How much space the history takes" },
             ports: { portType: "state", valueType: "number@1", name: "Outputs with history", description: "How many outputs there is history of" },
             toFetch: { portType: "state", valueType: "number@1", name: "Outputs to fetch", description: "How many outputs a plugin is still to be asked about the earlier history of" },
+            fetched: { portType: "state", valueType: "number@1", name: "Outputs fetched", description: "How many outputs have been asked about since the fetching began that goes on now, or that was the last" },
+            waiting: { portType: "state", valueType: "number@1", name: "Outputs that wait", description: "How many outputs could not be asked about, since the plugin did not answer. F1 tries again each minute" },
+            fetchedAt: { portType: "state", valueType: "date-time@1", name: "Fetched at", description: "When everything had been asked about the last time. It has no value until that has happened since F1 started" },
             notFetched: {
               portType: "state",
               valueType: { type: "list@1", items: { type: "record@1", fields: { address: "string@1", reason: "string@1" } } },

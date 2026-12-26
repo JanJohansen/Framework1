@@ -170,6 +170,32 @@ for (const [what, answer, reason] of [
   }, 10_000);
 }
 
+test("it tells how many are done and left, and when it was finished", async () => {
+  const acme = await connectApproved("acme");
+  const answers: (() => void)[] = [];
+  announce(acme, () => new Promise((resolve) => answers.push(() => resolve(nothing))));
+  const status = () => outputsOf(administrator, "f1/history");
+  await until(() => answers.length === 1);
+  await until(async () => (await status()).toFetch === 2);
+  expect(await status()).toMatchObject({ fetched: 0, waiting: 0 });
+  answers[0]!();
+  await until(async () => (await status()).fetched === 1);
+  expect(await status()).toMatchObject({ toFetch: 1 });
+  await until(() => answers.length === 2);
+  const before = Date.now();
+  answers[1]!();
+  await until(async () => (await status()).toFetch === 0 && ((await status()).fetchedAt as number) >= before);
+  expect(await status()).toMatchObject({ fetched: 2, waiting: 0 });
+});
+
+test("what an owner that has gone was not asked about waits, and is not taken for finished", async () => {
+  const acme = await connectApproved("acme");
+  announce(acme, () => new Promise(() => {}));
+  await until(async () => (await fetching()).toFetch === 2);
+  acme.close();
+  await until(async () => (await outputsOf(administrator, "f1/history")).waiting === 2);
+});
+
 test("an administrator can have it fetched again", async () => {
   const acme = await connectApproved("acme");
   const { asked } = announce(acme, () => nothing);

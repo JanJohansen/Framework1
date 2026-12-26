@@ -1,14 +1,10 @@
 <script setup lang="ts">
-/** Where one sees what is recorded and what it costs, and an administrator chooses. The search, the filters and the object that is open are in the web address. */
+/** The objects with what is recorded of each and how much room it takes, where an administrator chooses. The search, the filters and the object that is open are in the web address. */
 import { computed, ref, watch } from "vue";
-import { sizeText, type LiveObject, type Subscription } from "@f1/sdk";
-import { useF1 } from "@f1/sdk/vue";
+import { sizeText } from "@f1/sdk";
 import type { Order, OutputPlace, RecordingPlace, Which } from "./address.ts";
-import EarlierHistory from "./EarlierHistory.vue";
 import ObjectRecording from "./ObjectRecording.vue";
 import { choicesIn, listedFor, roomOf, type HistoryObject } from "./overview.ts";
-import PolicyList from "./PolicyList.vue";
-import TypeList from "./TypeList.vue";
 import type { Descriptions } from "./use-descriptions.ts";
 import { usePolicies } from "./use-home.ts";
 
@@ -19,10 +15,6 @@ const emit = defineEmits<{ change: [place: RecordingPlace]; browse: [output: Out
 const pageSize = 100;
 
 const policies = usePolicies();
-const status = useF1().subscribe("f1/history") as Subscription<LiveObject | undefined>;
-const errors = computed(() => (status.data?.outputs?.error?.value as string[] | undefined) ?? []);
-const outputs = computed(() => objects.flatMap((object) => object.outputs));
-const whole = computed(() => roomOf(outputs.value));
 
 const found = computed(() => listedFor(objects, place));
 const choices = computed(() => choicesIn(objects));
@@ -48,29 +40,6 @@ const inTheEnd = (object: HistoryObject) => {
   <div class="recording">
     <p v-if="!isLoaded">Loading …</p>
     <template v-else>
-      <p v-for="error in errors" :key="error" class="error" role="alert">{{ error }}</p>
-      <dl class="amounts" aria-label="How much room it takes">
-        <div><dt>Recorded</dt><dd>{{ whole.recorded }} <small>outputs</small></dd></div>
-        <div><dt>Takes now</dt><dd>{{ sizeText(whole.bytes) }}</dd></div>
-        <div><dt>In the end about</dt><dd>{{ sizeText(whole.expectedBytes) }}</dd></div>
-      </dl>
-      <p class="help">
-        “In the end” is when everything has been recorded for as long as its policy keeps it, if it goes on changing as often as until now.
-        <template v-if="whole.unknown > 0">For {{ whole.unknown }} of the outputs it is not known yet, since they have no history of an hour.</template>
-      </p>
-      <section class="card" aria-label="Who decides">
-        <h2 class="card-heading">Who decides</h2>
-        <dl class="rules">
-          <dt>What is recorded</dt>
-          <dd>A plugin suggests which of its outputs are worth recording. {{ canChange ? "As an administrator, you" : "An administrator" }} can choose otherwise for a whole type, for an object, or for one output. The most specific choice counts: the output, then the object, then the type, and then what the plugin suggests.</dd>
-          <dt>How long it is kept</dt>
-          <dd>That follows from the type of value, and cannot be chosen for each. The policies below have the ages.</dd>
-        </dl>
-      </section>
-      <PolicyList :policies="policies" :outputs="outputs" :can-change="canChange" />
-      <TypeList :objects="objects" :can-change="canChange" />
-      <EarlierHistory :status="status.data" :objects="objects" :descriptions="descriptions" :can-change="canChange" />
-
       <section class="card" aria-label="Objects">
         <h2 class="card-heading">Objects</h2>
         <div class="filters">
@@ -122,51 +91,8 @@ const inTheEnd = (object: HistoryObject) => {
   max-width: 68rem;
 }
 
-p,
-dl,
-dd {
+p {
   margin: 0;
-}
-
-.error {
-  color: var(--f1-bad);
-}
-
-.amounts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 2.5rem;
-}
-
-dt {
-  color: var(--f1-quiet);
-  font-size: 0.8rem;
-}
-
-.amounts dd {
-  font-size: 1.35rem;
-  font-weight: 650;
-}
-
-.rules {
-  display: grid;
-  gap: 0.5rem 1.25rem;
-  grid-template-columns: max-content minmax(0, 1fr);
-  padding: 0.75rem 1rem;
-}
-
-.rules dt {
-  font-size: inherit;
-}
-
-dd small {
-  font-size: 0.85rem;
-  font-weight: normal;
-}
-
-.help {
-  color: var(--f1-quiet);
-  margin-top: -0.5rem;
 }
 
 .filters {
@@ -229,10 +155,6 @@ small {
 }
 
 @media (max-width: 700px) {
-  .rules {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .filters {
     padding-inline: 0.6rem;
   }

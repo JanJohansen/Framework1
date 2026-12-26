@@ -7,7 +7,8 @@ A page of its own for history, with two parts: one where an administrator decide
 ## What it does
 
 - **Browse** shows up to eight outputs of any objects below the same axis of time. Numbers with the same unit share a graph, true and false and choices are bands, and events are marks. One zooms by dragging over a part of it.
-- **Recording** lists every object with what is recorded of it, how much room that takes, and how much it is expected to take. The policy is chosen there for an object, for one output of it, or for a whole type, and the ages of the policies are changed there.
+- **Recording** lists every object with what is recorded of it, how much room that takes, and how much it is expected to take. What is recorded is chosen there for an object, or for one output of it.
+- **Policies** has what applies to everything: how much room it takes, the ages of the policies, how far earlier history has been fetched, who decides, and the choice for a whole type. It was a part of Recording until the owner found that too busy, 2026-12-26.
 - The history window of the Explorer leads to the browser.
 
 ## Decisions
@@ -56,3 +57,4 @@ To be looked at by the owner:
 | [10 Times, dates and units](tickets/10-times-dates-and-units.md) | Done |
 | [11 Numbers in the log](tickets/11-numbers-in-the-log.md) | Done |
 | [12 A line at midnight](tickets/12-a-line-at-midnight.md) | Done |
+| [13 A tab for the policies](tickets/13-a-tab-for-the-policies.md) | Done |

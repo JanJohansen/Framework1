@@ -184,12 +184,23 @@ test("an output is removed again, and the history of an object that is gone can 
   await page.waitFor(".picker", "Is gone");
 });
 
-test("the recording part says how much room it takes, and lists what is recorded", async () => {
+test("the policies have a part of their own, with how much room it takes and what is fetched", async () => {
+  await goTo("");
+  await page.click(".parts button", "Policies");
+  await page.waitFor("dl", "Takes now");
+  await page.waitFor('[aria-label="Policies"]', "Every entry is kept for 30 days");
+  for (const card of ["Who decides", "Whole types", "Earlier history"]) await page.waitFor(`[aria-label="${card}"]`);
+  expect(await hash()).toBe("#/history/policies");
+  await page.goBack();
+  await page.waitFor("main", "Choose what to look at");
+});
+
+test("the recording part lists what is recorded", async () => {
   await goTo("");
   await page.click(".parts button", "Recording");
-  await page.waitFor("dl", "Takes now");
   await page.waitFor(".recording li[data-object]", "Heat pump");
-  await page.waitFor('[aria-label="Policies"]', "Every entry is kept for 30 days");
+  // What applies to everything has a part of its own.
+  expect(await count("main .card")).toBe(1);
   await page.type('[aria-label="Find an object"]', "heat");
   await page.waitUntil("one object", `document.querySelectorAll(".recording li[data-object]").length === 1`);
   await page.click(".recording .object", "Heat pump");
@@ -199,8 +210,9 @@ test("the recording part says how much room it takes, and lists what is recorded
   expect(await page.evaluate(`document.querySelector('[aria-label="Find an object"]').value`)).toBe("heat");
 });
 
-const openPump = async () => {
+const openPump = async (which: "recorded" | "all" = "recorded") => {
   await goTo("/recording");
+  await page.choose('[aria-label="Which"]', which === "all" ? "All" : "Recorded");
   await page.click(".recording .object", "Heat pump");
   await page.waitFor('[data-output="free"] select option', "Recorded");
 };
@@ -220,11 +232,16 @@ test("an administrator chooses for one output, for the whole object and for a wh
   await page.waitFor('[data-output="free"] option', "As the whole object: Recorded");
   await page.choose('[aria-label="Everything on Heat pump"]', "Each output by itself");
   await page.waitFor('[data-output="free"] option', "As the plugin suggests: Not recorded");
+  await goTo("/policies");
   await page.click("summary", "Whole types");
   await page.choose('[aria-label="Everything with the type Pump"]', "Not recorded");
   await page.waitFor("summary", "1 with a choice");
-  await page.waitFor('[data-output="running"] option', "As the type Pump: Not recorded");
   expect(await recordingOf("type/test-administrator.pump@1")).toEqual({ all: false });
+  // Nothing of it is recorded any more, so it has left the list of what is.
+  await openPump("all");
+  await page.waitFor('[data-output="running"] option', "As the type Pump: Not recorded");
+  await goTo("/policies");
+  await page.click("summary", "Whole types");
   await page.choose('[aria-label="Everything with the type Pump"]', "As the plugins suggest");
   await page.waitFor("summary", "Nothing is chosen");
 });
@@ -238,7 +255,7 @@ test("Browse opens the output in the other part, and the back button returns", a
 });
 
 test("the ages of a policy are changed there", async () => {
-  await openPump();
+  await goTo("/policies");
   await page.click('[aria-label="Change Numbers"]');
   await page.waitFor("[data-field=everyEntry] input");
   await page.evaluate(`document.querySelector("[data-field=everyEntry] input").select()`);
@@ -272,15 +289,15 @@ test("it says what a plugin could not give of its earlier history, and an admini
       return { entries: [{ ts: early, value: 7 }] };
     },
   } as never);
-  await goTo("/recording");
+  await goTo("/policies");
   await page.click('[aria-label="Earlier history"] button', "Fetch again");
   await page.waitFor('[aria-label="Not fetched"]', "Water meter, Water used");
   await page.waitFor('[aria-label="Not fetched"]', "The meter does not answer");
   expect(await findUnreadable(page)).toEqual([]);
   isWorking = true;
-  await page.waitFor('[aria-label="Earlier history"] [role=status]', "Nothing is being fetched now");
+  await page.waitFor('[aria-label="Earlier history"] [role=status]', "Finished, except for what could not be fetched");
   await page.click('[aria-label="Earlier history"] button', "Fetch again");
-  await page.waitUntilGone('[aria-label="Earlier history"]', "could not be fetched");
+  await page.waitFor('[aria-label="Earlier history"] [role=status]', "Everything is fetched. Last done 20");
   const { entries } = await other.get("test-administrator/meter:outputs.level", { history: {} });
   expect(entries).toContainEqual({ ts: early, value: 7 });
   meter.remove();
@@ -294,8 +311,10 @@ test("a browser that is no administrator sees it all, and can change nothing", a
   await visitor.goTo(`${home.address}/#/history/recording`);
   await visitor.click(".recording .object", "Heat pump");
   await visitor.waitFor('[data-output="temperature"]', "As the plugin suggests: Recorded");
+  expect(await visitor.evaluate(`document.querySelectorAll(".opened select, .delete").length`)).toBe(0);
+  await visitor.goTo(`${home.address}/#/history/policies`);
   await visitor.waitFor('[aria-label="Who decides"]', "An administrator can choose");
-  expect(await visitor.evaluate(`document.querySelectorAll(".opened select, .delete, [aria-label=Policies] button, [aria-label='Whole types'] select, [aria-label='Earlier history'] button").length`)).toBe(0);
+  expect(await visitor.evaluate(`document.querySelectorAll("[aria-label=Policies] button, [aria-label='Whole types'] select, [aria-label='Earlier history'] button").length`)).toBe(0);
 });
 
 test("on a phone nothing sticks out, and everything can be read and hit", async () => {
@@ -308,6 +327,11 @@ test("on a phone nothing sticks out, and everything can be read and hit", async 
   expect(await findTooSmall(page)).toEqual([]);
   expect(await findUnreadable(page)).toEqual([]);
   await openPump();
+  expect(await sideways()).toBe(0);
+  expect(await findTooSmall(page)).toEqual([]);
+  expect(await findUnreadable(page)).toEqual([]);
+  await goTo("/policies");
+  await page.waitFor("dl", "Takes now");
   expect(await sideways()).toBe(0);
   expect(await findTooSmall(page)).toEqual([]);
   expect(await findUnreadable(page)).toEqual([]);

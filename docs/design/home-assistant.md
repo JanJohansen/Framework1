@@ -117,7 +117,7 @@ Home Assistant has recorded the home since before F1, and the plugin gives F1 [w
 - **A meter that only counts** has just its reading at the end of each hour. The reading before is the lowest, the reading after is the highest, and the middle is the average. When it has begun again from zero, only the new reading counts. The owner decided it, 2026-12-26.
 - **It asks for a little at a time,** since [a large question holds up Home Assistant](../research/home-assistant.md#trial-of-the-history) for everybody: 6 hours of one entity, more when the answers are small and less when they are large, with a pause of 0.1 seconds before each question. Statistics are asked for a year at a time. [All of the home of the owner](../research/home-assistant.md#fetching-all-of-it) took 11 minutes and 159 MB.
 - **It takes for granted that every change is kept for 10 days,** as Home Assistant does unless it is told otherwise. If it has been told to keep them longer, F1 gets the averages for what is older than 11 days. If they are kept for a shorter time, the averages are used from there.
-- **A lamp that was off does not say which colour it had.** That is known from the last time it was on, in what has been asked about.
+- **A lamp that was off, or could not be reached, does not say which colour it had.** It is what it was the last time that it is known, from the answers or from what F1 had recorded before. Other outputs have a gap while Home Assistant had no contact.
 - **What a lamp can do is taken from how it is now,** since Home Assistant does not record it.
 
 ### Entities without a device
@@ -153,7 +153,7 @@ A date and time is accepted only with a time zone, since it could otherwise mean
 Attributes are not shown. Home Assistant has many of them, most change often, and most are for its own screens. Only what F1 needs has a port, such as the brightness of a lamp. Since no attribute is an output, nothing in them can reach the Explorer, and that includes a token in the address of a camera's picture.
 
 - **Brightness is converted** from Home Assistant's 0 to 255 into 0 to 100 %, with one decimal. While a lamp is off, Home Assistant gives none, and it is 0.
-- **The colour temperature and the colour of a lamp stay what they were** while Home Assistant does not say them, such as when the lamp is off. A lamp that has been off since the plugin started has none until it is turned on.
+- **The colour temperature and the colour of a lamp stay what they were** while Home Assistant does not say them, such as when the lamp is off. When the plugin starts, a lamp that is off gets back what F1 has recorded as its last, with the time from then, so that a restart leaves no gap in a graph. The plugin then asks Home Assistant whether it was changed meanwhile. Only a lamp that F1 has never seen on has none.
 - **The brightness that a Matter lamp takes by itself is also in percent,** when it is turned on and when it gets power again. Home Assistant has it from 0 to 254, and 255 when nothing is set. That is a port of its own, "On level resume last", which is on or off, and the percentage is empty while it is on. Turning it off gives full brightness until another is chosen.
 - **Colour is RGB.** Home Assistant gives it for every lamp with a colour that is on, whichever mode the lamp uses.
 

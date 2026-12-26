@@ -1,6 +1,6 @@
 /**
  * What the web address says about the history: which part is open, and then what one sees in it, as names with values between colons, such as
- * `browse:show=hue/lamp-3.on,hue/sensor.temperature:last=week` or `recording:search=kitchen:open=hue/lamp-3`. What is as usual is left out, and what cannot be
+ * `browse:show=hue/lamp-3.on,hue/sensor.temperature:last=week` `recording:search=kitchen:open=hue/lamp-3` or `policies`. What is as usual is left out, and what cannot be
  * understood is ignored.
  */
 import { namedLengths, usualPeriod, type ShownPeriod } from "./period.ts";
@@ -34,7 +34,12 @@ export interface RecordingPlace {
   readonly order: Order;
 }
 
-export type HistoryPlace = BrowsePlace | RecordingPlace;
+/** The policies, how much room everything takes, and earlier history. There is nothing to choose in how it is seen. */
+export interface PoliciesPlace {
+  readonly part: "policies";
+}
+
+export type HistoryPlace = BrowsePlace | RecordingPlace | PoliciesPlace;
 
 /** There are as many colours. */
 export const mostShown = 8;
@@ -63,6 +68,7 @@ export function placeIn(path: string | undefined): HistoryPlace {
   const values = new Map(others.map((text): [string, string] => [text.split("=", 1)[0]!, text.slice(text.indexOf("=") + 1)]));
   const textOf = (name: string) => decoded(values.get(name) ?? "");
   const oneOf = <Value extends string>(name: string, possible: readonly Value[]) => possible.find((value) => value === values.get(name)) ?? possible[0]!;
+  if (part === "policies") return { part };
   if (part === "recording") {
     const open = textOf("open");
     return {
@@ -87,7 +93,7 @@ function periodIn(last: string | undefined, end: string | undefined): ShownPerio
 }
 
 export function pathOf(place: HistoryPlace): string {
-  const parts: [string, string][] = place.part === "browse" ? browseParts(place) : recordingParts(place);
+  const parts: [string, string][] = place.part === "browse" ? browseParts(place) : place.part === "recording" ? recordingParts(place) : [];
   return [place.part, ...parts.map(([name, value]) => `${name}=${value}`)].join(":");
 }
 

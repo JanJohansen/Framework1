@@ -48,9 +48,13 @@ test("a plugin that has no call for it cannot be disabled", () => {
     {},
   );
   expect(plugins).toEqual([
-    { id: "plugin/admin", title: "Admin", configured: [], isDisabled: false, canBeDisabled: false, problems: ["It fell"] },
-    { id: "plugin/lamps", title: "Lamps", configured: [], isDisabled: true, canBeDisabled: true, problems: [] },
+    { id: "plugin/admin", title: "Admin", configured: [], isDisabled: false, canBeDisabled: false, problems: ["It fell"], health: "problem" },
+    { id: "plugin/lamps", title: "Lamps", configured: [], isDisabled: true, canBeDisabled: true, problems: [], health: "disabled" },
   ]);
+});
+
+test("a plugin that says nothing is well", () => {
+  expect(readPlugins(Object.fromEntries([plugin("hue", "Hue"), plugin("flow", "Flows", { outputs: { error: { value: [] } } })]), {}).map(({ health }) => health)).toEqual(["well", "well"]);
 });
 
 test("a plugin has the configuration of its own objects, also while it is not running", () => {

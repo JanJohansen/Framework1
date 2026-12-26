@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * The view of the plugin, with its two parts: Browse, where several outputs are seen below the same axis of time, and Recording, where one decides what is recorded.
+ * The view of the plugin, with its three parts: Browse, where several outputs are seen below the same axis of time, Recording, where one decides what is recorded, and
+ * Policies, about how long it is kept and how much room it takes.
  * What one sees is in the web address, see `address.ts`. Each part is remembered while the view is open, so that one can go between them.
  */
 import { computed, ref, watch } from "vue";
@@ -8,6 +9,7 @@ import { useViewPath, ViewTemplate } from "@f1/sdk/vue";
 import { mostShown, pathOf, placeIn, textOfOutput, usualRecording, type BrowsePlace, type HistoryPlace, type OutputPlace, type RecordingPlace } from "./address.ts";
 import BrowsePart from "./BrowsePart.vue";
 import OutputPicker from "./OutputPicker.vue";
+import PoliciesPart from "./PoliciesPart.vue";
 import RecordingPart from "./RecordingPart.vue";
 import { useDescriptions } from "./use-descriptions.ts";
 import { useHome } from "./use-home.ts";
@@ -20,7 +22,10 @@ const descriptions = useDescriptions();
 const place = computed<HistoryPlace>(() => placeIn(path));
 const browse = ref(placeIn(undefined) as BrowsePlace);
 const recording = ref<RecordingPlace>(usualRecording);
-watch(place, (now) => (now.part === "browse" ? (browse.value = now) : (recording.value = now)), { immediate: true });
+watch(place, (now) => {
+  if (now.part === "browse") browse.value = now;
+  if (now.part === "recording") recording.value = now;
+}, { immediate: true });
 
 /** Changing how one sees the same thing is no step for the back button. */
 const change = (next: HistoryPlace) => changePath(pathOf(next), { replaces: true });
@@ -49,13 +54,15 @@ const isPickerOpen = ref(!isNarrow || browse.value.shown.length === 0);
       <div class="parts" role="group" aria-label="Part">
         <button type="button" :aria-pressed="place.part === 'browse'" @click="go(browse)">Browse</button>
         <button type="button" :aria-pressed="place.part === 'recording'" @click="go(recording)">Recording</button>
+        <button type="button" :aria-pressed="place.part === 'policies'" @click="go({ part: 'policies' })">Policies</button>
       </div>
     </template>
     <template v-if="place.part === 'browse'" #left>
       <OutputPicker :objects="objects" :is-loaded="isLoaded" :shown="browse.shown" :descriptions="descriptions" @toggle="toggle" />
     </template>
     <BrowsePart v-if="place.part === 'browse'" :place="browse" :objects="objects" :descriptions="descriptions" :is-list-open="isPickerOpen" @change="change" @remove="toggle" @choose="isPickerOpen = true" />
-    <RecordingPart v-else :place="recording" :objects="objects" :is-loaded="isLoaded" :can-change="canChange" :descriptions="descriptions" @change="change" @browse="browseTo" />
+    <RecordingPart v-else-if="place.part === 'recording'" :place="recording" :objects="objects" :is-loaded="isLoaded" :can-change="canChange" :descriptions="descriptions" @change="change" @browse="browseTo" />
+    <PoliciesPart v-else :objects="objects" :is-loaded="isLoaded" :can-change="canChange" :descriptions="descriptions" />
   </ViewTemplate>
 </template>
 

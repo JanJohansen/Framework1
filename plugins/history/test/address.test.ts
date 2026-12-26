@@ -14,6 +14,7 @@ test("every place comes back from its address", () => {
     { part: "browse", shown: [], period: { length: namedLengths.day }, logsNumbers: true },
     { part: "recording", open: "hue/lamp-3", search: "bed room, 50%", room: "Living: room", type: "lamp@1", which: "gone", order: "end" },
     usualRecording,
+    { part: "policies" },
   ];
   for (const place of places) expect(placeIn(pathOf(place))).toEqual(place);
 });

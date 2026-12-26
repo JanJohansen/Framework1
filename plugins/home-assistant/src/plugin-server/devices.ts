@@ -4,6 +4,7 @@ import { asHeldDown, besideButtons, isHeldDown } from "./buttons.ts";
 import { descriptionOf } from "./device-description.ts";
 import { isDescribed, mainEntityOf, tellsTypeOfDevice, typesOfDevice, withSharedNames } from "./device-types.ts";
 import { noContact, type PortsOfEntity } from "./entity-ports.ts";
+import { isKept } from "./light.ts";
 import { compareImportance } from "./importance.ts";
 import { replacingPatch, type PlainRecord } from "./patches.ts";
 import { namesOfPorts, ownNameOf } from "./port-names.ts";
@@ -18,12 +19,19 @@ import { domainOf, nameOfDevice, type DeviceEntry, type EntityEntry, type Regist
  * an entity has, and the device shows it if the registry says that the entity belongs to one.
  */
 export interface Devices {
+  /**
+   * Finds out what the devices are to have, but sends nothing until `show`. In between, `forgotten` can be given values, since F1 does not accept a value from
+   * before the time when it was told that there is none.
+   */
+  prepare(registry: Registry): void;
   /** Announces, changes and removes device objects, as the registry says, and moves the ports of entities to the device they now belong to. */
   show(registry: Registry): void;
   /** The ports of an entity, or `undefined` when it has none any longer, such as when it is gone. */
   setPorts(entityId: string, ports: PortsOfEntity | undefined): void;
   /** What is wrong with all devices, or `undefined` when nothing is. It is an error of each device, without a port. */
   setTrouble(trouble: string | undefined): void;
+  /** The outputs of lamps that would keep their value, but have none, since the lamp has been off since the plugin started. */
+  forgotten(): Omit<HistoryQuestion, "period">[];
 }
 
 /** A question about what an output of a device was before. */
@@ -31,6 +39,8 @@ export interface HistoryQuestion {
   entityId: string;
   /** The name of the output on the device. */
   output: string;
+  /** The whole address of the output in F1. */
+  address: string;
   /** Turns the ports of the entity into those that its device shows, which can have other names and values. */
   asShown(ports: PortsOfEntity): PortsOfEntity;
   period: HistoryPeriod;
@@ -105,11 +115,13 @@ export function createDevices(f1: Client, giveHistory: (question: HistoryQuestio
   /** The device that the ports of each entity are on now. */
   const placedOn = new Map<string, string>();
   let trouble: string | undefined;
+  /** Whether nothing is sent, since `show` comes in a moment. */
+  let isHeld = false;
 
   /** Sends what the device has now, announcing it again only when its types or its definition have changed. */
   function sync(deviceId: string) {
     const device = devices.get(deviceId);
-    if (!device) return;
+    if (!device || isHeld) return;
     const next = snapshotOf(device, trouble, registered);
     const previous = device.sent;
     takeOver(device, next);
@@ -167,8 +179,9 @@ export function createDevices(f1: Client, giveHistory: (question: HistoryQuestio
     }
   }
 
-  return {
-    show(registry) {
+  const devicesApi: Devices = {
+    prepare(registry) {
+      isHeld = true;
       const enabled = [...registry.devices.values()].filter(({ disabled_by }) => !disabled_by);
       const ids = new Set(enabled.map(({ id }) => id));
       const onDevices = Map.groupBy([...registry.entities.values()].filter(({ device_id }) => ids.has(device_id ?? "")), ({ device_id }) => device_id!);
@@ -210,7 +223,11 @@ export function createDevices(f1: Client, giveHistory: (question: HistoryQuestio
       }
       // Every port is placed before a device is sent, so that its first announcement has all of them.
       for (const entityId of latest.keys()) place(entityId, false);
-      for (const deviceId of ids) sync(deviceId);
+    },
+
+    show(registry) {
+      devicesApi.prepare(registry);
+      sendAll();
     },
 
     setPorts(entityId, ports) {
@@ -222,11 +239,30 @@ export function createDevices(f1: Client, giveHistory: (question: HistoryQuestio
     },
 
     setTrouble(next) {
-      if (next === trouble) return;
+      if (next === trouble && !isHeld) return;
       trouble = next;
-      for (const deviceId of devices.keys()) sync(deviceId);
+      sendAll();
+    },
+
+    forgotten() {
+      return [...devices].flatMap(([deviceId, device]) => {
+        const { sources, outputs } = snapshotOf(device, trouble, registered);
+        return Object.entries(sources)
+          .filter(([output, entityId]) => isKept(entityId, output) && outputs[output]?.value === undefined)
+          .map(([output, entityId]) => aboutOutput(deviceId, entityId, output));
+      });
     },
   };
+  return devicesApi;
+
+  function sendAll() {
+    isHeld = false;
+    for (const deviceId of devices.keys()) sync(deviceId);
+  }
+
+  function aboutOutput(deviceId: string, entityId: string, output: string): Omit<HistoryQuestion, "period"> {
+    return { entityId, output, address: `${objectId(deviceId)}:outputs.${output}`, asShown: (ports) => asShown(ports, registered.get(entityId)) };
+  }
 
   /**
    * The announcement of the device, with its description, its ports and the value of each output. What an input does can depend on how the
@@ -248,7 +284,7 @@ export function createDevices(f1: Client, giveHistory: (question: HistoryQuestio
       onHistory(output: string, period: HistoryPeriod) {
         const entityId = now().sources[output];
         if (entityId === undefined) throw new F1Error("not-found", `Home Assistant has no history of "${output}"`);
-        return giveHistory({ entityId, output, period, asShown: (ports) => asShown(ports, registered.get(entityId)) });
+        return giveHistory({ ...aboutOutput(deviceId, entityId, output), period });
       },
     } as never) as DeviceObject;
   }

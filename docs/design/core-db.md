@@ -291,7 +291,7 @@ Some owners know what an output was before F1 recorded it, or while F1 was not r
 - **F1 remembers what it has asked about,** also after a restart, and does not ask again. That goes for what the owner did not know too.
 - **What has been deleted is not fetched again by itself.** The call `fetchAgain` of `f1/history` asks once more about everything that is not known, and that brings back what was deleted too. It is for administrators.
 - **An owner is asked about one output at a time.** When it fails, the output is tried again in the next round, after the others. After three failures in a row, the rest of that owner waits for the next round. Other owners are not held up.
-- **`f1/history` tells how far it is:** `toFetch` is how many outputs are left, and `notFetched` has the outputs that could not be fetched, and why. An owner that is not connected is not a failure. It is asked when it is back.
+- **`f1/history` tells how far it is:** `toFetch` is how many outputs are left and `fetched` how many are done, `waiting` is how many the owner did not get to answer, `fetchedAt` is when everything had last been asked about since F1 started, and `notFetched` has the outputs that could not be fetched, and why. An owner that is not connected is not a failure. It is asked when it is back.
 - **An answer can have compacted entries,** for numbers and choices, when the owner has nothing finer. Their `count` is 0, which means that nobody knows how often the value changed. They are compacted further with age as if F1 had made them.
 - **It is only history.** No subscription, link or flow hears about an event from before.
 

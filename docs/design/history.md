@@ -1,6 +1,6 @@
 # The History plugin
 
-Two pages about what F1 has recorded: **Browse**, where several values are seen below the same axis of time, and **Recording**, where an administrator decides what is recorded and sees how much room it takes. What a history consists of, and how it is stored, is in the [Core DB](core-db.md#history). The words are in the [glossary](../../GLOSSARY.md).
+Three pages about what F1 has recorded: **Browse**, where several values are seen below the same axis of time, **Recording**, where an administrator decides what is recorded, and **Policies**, about how long it is kept, how much room it takes, and what is fetched from before. What a history consists of, and how it is stored, is in the [Core DB](core-db.md#history). The words are in the [glossary](../../GLOSSARY.md).
 
 ## What is where
 
@@ -8,7 +8,7 @@ Two pages about what F1 has recorded: **Browse**, where several values are seen 
 | --- | --- |
 | **Core** | Deciding whether each output is recorded and which policy applies, recording it, storing it, compacting and deleting it with age, the policies with their ages, answering questions about it, deleting it, and saying [how much room each output takes](core-db.md#how-much-room-it-takes) |
 | **Framework SDK** | Asking for history, turning entries into what is drawn, and the common words and colours |
-| **History plugin** | The two pages. It has no plugin server and stores nothing |
+| **History plugin** | The three pages. It has no plugin server and stores nothing |
 | **Explorer** | The clock at each output and the [window](explorer.md#the-history-of-an-output) for that one output, with how it is recorded |
 | **Flow plugin** | The node that shows a graph |
 
@@ -30,13 +30,17 @@ Two pages about what F1 has recorded: **Browse**, where several values are seen 
 
 ## Recording
 
+- **It is only the list of objects,** as the owner decided 2026-12-26, since one chooses here and seldom needs the rest.
+- **It has a search and filters,** and can be sorted by what takes the most now or in the end. An object that is opened has the choice for the whole object and for each output, with who has decided it and the policy that it is kept by. Its history can be deleted, also when the object is gone.
+- **Only administrators choose,** here and under Policies. Everybody else sees the same without the controls.
+
+## Policies
+
 - **The top says how many outputs are recorded, how much room they take, and about how much they will take in the end.** What nobody can tell yet counts as what it takes now, and the page says for how many that is.
-- **Who decides** has the rules: who chooses what is recorded, which choice counts, and that how long it is kept follows from the type of value.
 - **Policies** lists the three [policies](core-db.md#policies) with what a compacted entry has, how much is recorded with each, and their ages, which are changed there.
+- **Earlier history** says how far F1 is with [asking the plugins](core-db.md#earlier-history): a bar with how many outputs are done while it goes on, and afterwards that everything is fetched, and when. It also says which outputs could not be fetched and why, and which wait for a plugin that does not answer. An administrator can have everything that F1 does not know fetched again, and the page says when there is a reason to. A graph does not show what came from a plugin, since it is the same value from the same place.
+- **Who decides** has the rules: who chooses what is recorded, which choice counts, and that how long it is kept follows from the type of value.
 - **Whole types** has a choice for all objects with a type: recorded or not.
-- **Objects** has a search and filters, and can be sorted by what takes the most now or in the end. An object that is opened has the choice for the whole object and for each output, with who has decided it and the policy that it is kept by. Its history can be deleted, also when the object is gone.
-- **Earlier history** says how many outputs F1 is still to [ask a plugin about](core-db.md#earlier-history), which could not be fetched, and why. An administrator can have everything that F1 does not know fetched again. A graph does not show what came from a plugin, since it is the same value from the same place.
-- **Only administrators choose.** Everybody else sees the same without the controls.
 
 ## The address
 
@@ -45,6 +49,7 @@ What is seen is in the [address](main-frame.md#the-address-shows-the-same-view),
 ```
 #/history/browse:show=hue/lamp-3.on,hue/sensor.temperature:last=week:to=1798272673071
 #/history/recording:search=kitchen:which=not:order=end:open=hue/lamp-3
+#/history/policies
 ```
 
 `log=numbers` is there when the log has numbers. `last` is a name such as `hour`, or a number of milliseconds, and `to` is when the period ends if that is not now. Another part, and opening an output from elsewhere, is a step for the back button. Zooming, searching and choosing outputs are not.

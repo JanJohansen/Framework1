@@ -3,6 +3,9 @@ import { colorText, labelOf, type Described, type LiveObject, type OutputState, 
 /** Which part of the object a line is from. */
 export type PortRole = "output" | "input" | "call";
 
+/** What a port is, besides what the object is for, which has a heading of its own. */
+export type PortGroup = "setting" | "measurement";
+
 /** One output, input or call, as the page of the selected object shows it. */
 export interface PortLine {
   /** The ID of the port, such as `light-reading_lamp-brightness`. */
@@ -11,6 +14,7 @@ export interface PortLine {
   readonly label: string;
   readonly role: PortRole;
   readonly description?: string;
+  readonly group?: PortGroup;
   /** Whether the object has it right now. One that only its types describe is shown dimmed. An event is there when it is described. */
   readonly isPresent: boolean;
   /** What the object says it is, as text. Only for an output or an input, and only when there is a value. */
@@ -163,6 +167,7 @@ export function errorsAbout(errors: readonly string[], part: string): string[] {
 interface DescribedPort {
   readonly name?: string;
   readonly description?: string;
+  readonly group?: PortGroup;
   readonly valueType?: unknown;
   readonly portType?: string;
   readonly recording?: string;
@@ -191,6 +196,7 @@ function linesOf(role: PortRole, described: Record<string, DescribedPort> | unde
       label: definition?.name ?? labelOf(name),
       role,
       description: definition?.description,
+      ...(definition?.group !== undefined && { group: definition.group }),
       isPresent: state !== undefined || isEvent,
       value: color ?? choices.get(state?.value) ?? (state?.value === undefined ? undefined : textOf(state.value)),
       ...(color && { color }),

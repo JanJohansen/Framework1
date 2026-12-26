@@ -1,0 +1,81 @@
+<script setup lang="ts">
+/** What is known of the selected object besides its ports: its description, its tags, types and owner, and its ID. What is an object itself is a link. */
+import { useShownObject } from "./use-shown-object.ts";
+
+const shown = useShownObject();
+</script>
+
+<template>
+  <p v-if="shown.object.description" class="description">{{ shown.object.description }}</p>
+  <dl class="facts" aria-label="Facts">
+    <div v-for="fact in shown.facts" :key="fact.title">
+      <dt>{{ fact.title }}</dt>
+      <dd>
+        <template v-for="value in fact.values" :key="value.hint ?? value.text">
+          <button v-if="value.id !== undefined" type="button" class="quiet link" :title="value.hint" @click="shown.select(value.id)">{{ value.text }}</button>
+          <span v-else :title="value.hint">{{ value.text }}</span>
+        </template>
+      </dd>
+    </div>
+    <div>
+      <dt>ID</dt>
+      <dd><code>{{ shown.id }}</code></dd>
+    </div>
+  </dl>
+</template>
+
+<style scoped>
+.description {
+  margin: 0 0 0.75rem;
+}
+
+.facts {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+}
+
+.facts > div {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(4.5rem, 7rem) minmax(0, 1fr);
+}
+
+dt {
+  color: var(--f1-quiet);
+}
+
+dd {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.8rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+code {
+  font-size: 0.9em;
+}
+
+.link {
+  color: var(--f1-accent);
+  min-height: 0;
+  padding: 0;
+  text-align: left;
+}
+
+.link:hover {
+  background: none;
+  text-decoration: underline;
+}
+
+/* Large enough for a finger, without moving the lines apart. */
+@media (max-width: 700px), (pointer: coarse) {
+  .link {
+    margin-block: -0.75rem;
+    min-width: var(--f1-control);
+    padding-block: 0.75rem;
+  }
+}
+</style>

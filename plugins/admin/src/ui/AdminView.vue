@@ -16,7 +16,7 @@ const { ownName, isLoaded, waiting, approved, plugins, isAdministrator, canChang
     <template v-else>
       <p v-if="!isAdministrator" class="notice">This browser is not an administrator, so nothing can be changed here. An administrator can make it one, in the list of clients.</p>
       <section class="card" aria-label="Waiting for approval">
-        <h2>Waiting for approval</h2>
+        <h2 class="card-heading">Waiting for approval</h2>
         <p v-if="waiting.length === 0">Nobody is waiting.</p>
         <template v-else>
           <p>Compare the code with the one on the device.</p>
@@ -26,7 +26,7 @@ const { ownName, isLoaded, waiting, approved, plugins, isAdministrator, canChang
         </template>
       </section>
       <section class="card" aria-label="Clients">
-        <h2>Clients</h2>
+        <h2 class="card-heading">Clients</h2>
         <table>
           <thead>
             <tr><th>Name</th><th>Connections</th><th>Administrator</th><th>Disabled</th></tr>
@@ -37,7 +37,7 @@ const { ownName, isLoaded, waiting, approved, plugins, isAdministrator, canChang
         </table>
       </section>
       <section class="card" aria-label="Plugins">
-        <h2>Plugins</h2>
+        <h2 class="card-heading">Plugins</h2>
         <table>
           <thead>
             <tr><th>Name</th><th>Disabled</th></tr>
@@ -55,16 +55,22 @@ const { ownName, isLoaded, waiting, approved, plugins, isAdministrator, canChang
 section {
   margin: 0 auto;
   max-width: 60rem;
-  padding: 0.9rem 1rem;
+}
+
+section > :not(h2) {
+  margin-inline: 1rem;
+}
+
+section > :is(p, ul) {
+  margin-block: 0.75rem;
+}
+
+table {
+  width: calc(100% - 2rem);
 }
 
 section + section {
   margin-top: 1rem;
-}
-
-h2 {
-  color: var(--f1-text);
-  font-size: 1rem;
 }
 
 /* The border of the card is below the last row already. */

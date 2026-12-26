@@ -35,6 +35,13 @@ export const ColorControl = defineTemplate<Control<RgbColor>>("f1.color@1");
 export const ValueControl = defineTemplate<Control<unknown> & { valueType: AnyValueType }>("f1.value@1");
 
 /**
+ * Tabs, of which one is shown at a time. `v-model` holds the `value` of the tab that is open, and the default slot is what is in it:
+ *
+ *     <TabsControl v-model="tab" label="Parts of the lamp" :tabs="[{ value: 'control', name: 'Control' }]">…</TabsControl>
+ */
+export const TabsControl = defineTemplate<{ label: string; tabs: readonly { value: string; name: string }[]; modelValue?: string; "onUpdate:modelValue"?: (value: string) => void }, { default: {} }>("f1.tabs@1");
+
+/**
  * The configuration of an object, with a control for each field, the checks of the value types, and a button that saves. It follows the object by itself, and
  * shows only the values to somebody who is not an administrator. An object without configuration shows nothing.
  */

@@ -9,8 +9,9 @@ import type { HistoryPlace } from "./history.ts";
 import { itemOf, pathOf } from "./location.ts";
 import ObjectDetails from "./ObjectDetails.vue";
 import { useObjects } from "./use-objects.ts";
+import type { ObjectPartName } from "./use-shown-object.ts";
 
-const { id } = defineProps<{ id: string }>();
+const { id, part } = defineProps<{ id: string; part?: ObjectPartName }>();
 const { rows } = useObjects();
 const openView = useOpenView();
 const history = shallowRef<HistoryPlace>();
@@ -22,8 +23,9 @@ const open = (selected: string) => openView("explorer", selected);
 <template>
   <ObjectDetails
     :id="id"
-    :key="id"
+    :key="`${id} ${part}`"
     is-inside
+    :part="part"
     :rows="rows"
     :history="history"
     @change-history="(place) => (history = place)"

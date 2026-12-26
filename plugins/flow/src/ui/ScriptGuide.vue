@@ -10,7 +10,7 @@ const examples = computed(() => examplesFor(settings));
 </script>
 
 <template>
-  <details class="guide">
+  <details class="guide card">
     <summary>How to write a script</summary>
     <p>A script is TypeScript with two lifecycle hooks:</p>
     <ul>
@@ -33,6 +33,7 @@ const examples = computed(() => examplesFor(settings));
 <style scoped>
 .guide {
   font-size: 0.85rem;
+  padding: 0.2rem 0.8rem;
 }
 
 summary {
@@ -75,7 +76,7 @@ ul {
 }
 
 pre {
-  background: var(--f1-card);
+  background: var(--f1-surface);
   border-radius: var(--f1-radius);
   font: 0.78rem/1.5 ui-monospace, Consolas, monospace;
   grid-column: 1 / -1;

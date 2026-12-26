@@ -285,7 +285,7 @@ provideTemplate(app, NodeTemplate, FlowNode);
 - **A template that nobody provides** shows a short text, and does not fail.
 - **`provideTemplateInside(NodeTemplate, FlowNode)`** is for a plugin that owns a template. Call it in `setup` of the component that has the others inside it. It also keeps the styles of the two plugins apart.
 - **What is about a type is registered, and not placed.** `fillTemplate(NodeTemplate, { type: lamp, title: "Lamp", component: LampNode })` says that a component shows everything with this type. The plugin gives it to the page with [`fills`](#the-ui-of-a-plugin), and the owner of the template finds all of them with `useFills(NodeTemplate)`, in the order in which the plugins were installed. The [object UI](object-ui.md) in the Explorer and the [node UI](node-ui.md) in the flow editor are made with this. `looksFor(types, owner, fills)` gives those that fit, with the one to show first.
-- **The controls of the common look are templates without slots,** such as `SwitchControl`. The [main frame](main-frame.md) lists them.
+- **The controls of the common look are templates too,** such as `SwitchControl` and `TabsControl`. The [main frame](main-frame.md) lists them.
 - **Helpers for a plugin that makes controls or menus of its own:** `controlFor(valueType)` tells which control fits a value type, and `standardTypeOf` what it is based on, with its limits. `colorText` and `colorValue` change between a colour as F1 has it and as a browser does. `useClosingMenu` from `@f1/sdk/vue` closes a menu when the user clicks outside it or presses Escape.
 - **The plugin and the page meet through the name**, since each has its own copy of the SDK. A name without a version is refused.
 - **The editor knows the slots and properties.** What it must refuse is in `apps/web/test/TemplatesCheck.vue`, which `bun run check` checks.
@@ -322,7 +322,7 @@ A plugin can offer a finished part of its UI to all others, such as [an object a
 
 ```ts
 // In the SDK of the Explorer: only a name and the properties
-export const ObjectProperties = defineTemplate<{ id: string }>("explorer.properties@1");
+export const ObjectProperties = defineTemplate<{ id: string; part?: "control" | "about" }>("explorer.properties@1");
 
 // In the UI of the Explorer
 export default definePluginUi({ offers: [offerTemplate(ObjectProperties, Properties)] });

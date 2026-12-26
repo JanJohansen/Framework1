@@ -1,9 +1,6 @@
 <script setup lang="ts">
-/**
- * Something large at the top, and lists that only this object needs. The usual cards for calls and events are replaced by it, and the configuration is
- * the generic one, where the greeting can be changed.
- */
-import { Card, HistoryGraph, ObjectTemplate } from "@f1/explorer-sdk";
+/** Its own tab "Control", with something large at the top and a list that only this object needs. The greeting is changed in the generic tab "Configuration". */
+import { Card, HistoryGraph, ObjectTemplate, PortTable } from "@f1/explorer-sdk";
 import { useF1 } from "@f1/sdk/vue";
 import { useAsking } from "./use-asking.ts";
 
@@ -15,7 +12,7 @@ const press = () => ask(() => f1.call(`${id}:calls.press`));
 
 <template>
   <ObjectTemplate>
-    <template #top="{ object }">
+    <template #control="{ object }">
       <div class="bell" :class="{ ringing: object.outputs.ringing?.value === true }">
         <button type="button" :disabled="isAsking" aria-label="Press the doorbell" @click="press">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 4h16l-2-4V9a6 6 0 0 0-6-6Zm-2 16a2 2 0 0 0 4 0" /></svg>
@@ -23,9 +20,7 @@ const press = () => ask(() => f1.call(`${id}:calls.press`));
         <p v-if="failure" class="failure" role="alert">{{ failure }}</p>
         <p v-else role="status">{{ object.outputs.ringing?.value === true ? "Ringing" : "Press it to see what happens" }}</p>
       </div>
-    </template>
-    <template #calls />
-    <template #events>
+      <PortTable :ports="['ringing']" />
       <Card title="Visitors, the last day" spaced><HistoryGraph output="pressed" /></Card>
     </template>
   </ObjectTemplate>

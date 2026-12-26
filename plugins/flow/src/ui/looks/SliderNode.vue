@@ -31,7 +31,7 @@ async function move(wanted: number) {
 
 <style scoped>
 .slide {
-  --f1-slider-width: 1fr;
+  --f1-slider-columns: minmax(3rem, 1fr) minmax(3.6rem, auto);
   align-content: center;
   box-sizing: border-box;
   display: grid;

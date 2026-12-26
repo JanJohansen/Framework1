@@ -121,7 +121,8 @@ function selectInArchitecture(id: string) {
   go({ part: "architecture", selection: id });
 }
 const rightTitle = computed(() => {
-  if (selectedObjectId.value !== undefined) return rows.value.find(({ id }) => id === selectedObjectId.value)?.name ?? selectedObjectId.value;
+  // Its name is a headline in the panel already.
+  if (selectedObjectId.value !== undefined) return undefined;
   if (selectedLine.value !== undefined) return `${architecture.nameOf(selectedLine.value.ownerId)} and ${architecture.nameOf(selectedLine.value.userId)}`;
   if (isF1Selected.value) return architecture.nameOf(frameworkOwnerId);
   return selectedProgram.value?.name;
@@ -272,7 +273,9 @@ const rightTitle = computed(() => {
   gap: 0.25rem;
 }
 
-.parts .selected {
-  font-weight: 600;
+.parts .selected,
+.parts .selected:hover {
+  background: var(--f1-selected);
+  box-shadow: inset 0 0 0 1px var(--f1-accent);
 }
 </style>

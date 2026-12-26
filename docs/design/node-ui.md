@@ -81,7 +81,7 @@ The property `node` is plain data that changes with the node:
 ### Which look is shown
 
 - **The rule is that of the Explorer:** the most specific type, then the owner of the object, then the plugin that was installed first. The function moves to the framework SDK, so that there is one rule and not two.
-- **The user can choose the generic look,** or another one, in the panel on the right. The choice is saved in the drawing, since it is about this node.
+- **The user can choose the generic look,** or another one, in the tab "Node" of the panel on the right. The choice is saved in the drawing, since it is about this node.
 - **A look that fails is replaced by the generic one,** and the node says why.
 - **Blocks of the flow plugin use the same way.** Graph is registered with `fillTemplate` like any other look, which shows that the template is enough for it.
 

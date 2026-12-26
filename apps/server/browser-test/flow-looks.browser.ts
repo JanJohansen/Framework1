@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { rm } from "node:fs/promises";
 import { writePlugin } from "../test/made-up-plugin.ts";
-import { node, port, startFlowHome, type FlowHome } from "./flow-home.ts";
+import { node, openPanelTab, port, startFlowHome, type FlowHome } from "./flow-home.ts";
 
 // A plugin that knows only the flow SDK decides what the nodes of its types look like, as much or as little as it wants.
 
@@ -68,6 +68,7 @@ test("a look removes, replaces and adds parts, and its styles count only in thos
 test("a port that the look has removed is there while it has a link", async () => {
   const { page, add, link, untilLinks } = flows;
   await page.click(`${node("Desk lamp")} .own-body`);
+  await openPanelTab(page, "Node");
   await page.choose("#node-look", "Generic");
   await page.waitFor(port("Desk lamp", "inputs.text"));
   await add("Blocks", "Script");

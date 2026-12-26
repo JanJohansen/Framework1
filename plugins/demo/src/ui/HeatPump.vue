@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * The generic look with some changes: parts that are replaced (`output:outdoor` and `call:boost`), removed (`output:serviceCode` and `subscribers`)
- * and added (`top`, `besidePort`, `belowPort` and `belowOutputs`). Everything else is as the Explorer shows it.
+ * Replaces the tab "Control" with one of its own: a drawing of what the pump does, buttons for full power, a graph of the day, and the usual table with the
+ * ports that are left, without the service code. It also removes the tab "Links". The other tabs are as the Explorer shows them.
  */
-import { Card, HistoryGraph, ObjectTemplate, Row } from "@f1/explorer-sdk";
+import { Card, HistoryGraph, ObjectTemplate, PortTable, Row } from "@f1/explorer-sdk";
 import type { LiveObject } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import { useAsking } from "./use-asking.ts";
@@ -16,8 +16,8 @@ const boost = (minutes: number) => ask(() => f1.call(`${id}:calls.boost`, { minu
 const numberOf = (object: LiveObject, output: string) => Number(object.outputs[output]?.value ?? 0);
 const degrees = (object: LiveObject, output: string) => `${numberOf(object, output).toFixed(1)} °C`;
 
-/** Where a temperature is on a scale from -10 to 30 °C, in percent. */
-const placeOf = (temperature: number) => Math.max(0, Math.min(100, ((temperature + 10) / 40) * 100));
+/** The ports of the table. */
+const ports = ["on", "target", "mode", "outdoor", "indoor", "power", "running"];
 
 /** What the pump does, in a few words. */
 function summaryOf(object: LiveObject): string {
@@ -29,45 +29,24 @@ function summaryOf(object: LiveObject): string {
 
 <template>
   <ObjectTemplate>
-    <template #top="{ object }">
+    <template #control="{ object }">
       <div class="house" :class="{ working: object.outputs.running?.value === true }">
         <span>Outside<strong>{{ degrees(object, "outdoor") }}</strong></span>
         <span class="pump"><span class="flow" aria-hidden="true"></span>{{ summaryOf(object) }}</span>
         <span>Inside<strong>{{ degrees(object, "indoor") }}</strong></span>
       </div>
-    </template>
-
-    <template #output:outdoor="{ object, port }">
-      <Row :name="port.label" :description="port.description">
-        {{ degrees(object, port.name) }}
-        <template #below>
-          <div class="scale" aria-hidden="true"><span :style="{ left: `${placeOf(numberOf(object, port.name))}%` }"></span></div>
-        </template>
-      </Row>
-    </template>
-    <template #output:serviceCode />
-    <template #subscribers />
-
-    <template #call:boost="{ port }">
-      <Row :name="port.label" :description="port.description">
-        <span class="boosts">
-          <button v-for="minutes in [15, 30, 60]" :key="minutes" type="button" :disabled="isAsking" @click="boost(minutes)">{{ minutes }} min</button>
-        </span>
-        <template v-if="failure" #below><p class="failure" role="alert">{{ failure }}</p></template>
-      </Row>
-    </template>
-
-    <template #besidePort="{ object, port }">
-      <span v-if="port.name === 'indoor' && object.outputs.running?.value === true" class="direction" :title="object.outputs.mode?.value === 'cool' ? 'It is getting colder' : 'It is getting warmer'">
-        {{ object.outputs.mode?.value === "cool" ? "↓" : "↑" }}
-      </span>
-    </template>
-    <template #belowPort="{ object, port }">
-      <meter v-if="port.role === 'output' && port.name === 'power'" min="0" max="3000" :value="numberOf(object, 'power')" :aria-label="port.label"></meter>
-    </template>
-    <template #belowOutputs>
+      <Card title="Full power">
+        <Row name="For how long" description="Warms the house as fast as it can">
+          <span class="boosts">
+            <button v-for="minutes in [15, 30, 60]" :key="minutes" type="button" :disabled="isAsking" @click="boost(minutes)">{{ minutes }} min</button>
+          </span>
+          <template v-if="failure" #below><p class="failure" role="alert">{{ failure }}</p></template>
+        </Row>
+      </Card>
+      <PortTable :ports="ports" />
       <Card title="Inside, the last day" spaced><HistoryGraph output="indoor" /></Card>
     </template>
+    <template #links />
   </ObjectTemplate>
 </template>
 
@@ -123,42 +102,11 @@ function summaryOf(object: LiveObject): string {
   }
 }
 
-.scale {
-  background: linear-gradient(90deg, light-dark(#2563eb, #5890ff), var(--f1-line) 45%, light-dark(#c2410c, #fb923c));
-  border-radius: 1rem;
-  height: 0.35rem;
-  margin: 0.5rem 0.4rem;
-  position: relative;
-}
-
-.scale span {
-  background: var(--f1-text);
-  border: 2px solid var(--f1-card);
-  border-radius: 50%;
-  box-sizing: border-box;
-  height: 1rem;
-  position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 1rem;
-}
-
 .boosts {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
   justify-content: flex-end;
-}
-
-.direction {
-  color: var(--f1-accent);
-  font-weight: 700;
-}
-
-meter {
-  display: block;
-  height: 0.75rem;
-  width: 100%;
 }
 
 .failure {

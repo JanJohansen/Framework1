@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { node, startFlowHome, type FlowHome } from "./flow-home.ts";
+import { node, renameSelected, startFlowHome, type FlowHome } from "./flow-home.ts";
 import { findUnreadable } from "./usable.ts";
 
 // A device in a flow is replaced by another one, and its links follow.
@@ -72,24 +72,34 @@ test("a link that finds no port is marked, and another port can be chosen for it
 });
 
 /** What the panel on the right begins with. */
-const heading = () => flows.page.evaluate(`(() => { const [first] = document.querySelector(".details").children; return [first.querySelector("input").value, first.querySelector(".type").textContent.trim()]; })()`);
+const heading = () => flows.page.evaluate(`(() => { const [first] = document.querySelector(".details").children; return [first.querySelector("h2").textContent, first.querySelector(".type")?.textContent.trim()]; })()`);
 
-test("the panel begins with the name of the node and what it is", async () => {
+test("the panel begins with the name of the node and what it is, if that is something else", async () => {
   const { page, add } = flows;
   await page.click('[data-node="n2"] .head');
   await page.waitFor(".details .type", "Lamp");
   expect(await heading()).toEqual(["Spot", "Lamp, Hall"]);
   await add("Blocks", "Toggle");
-  await page.waitFor(".details .type", "Toggle");
-  expect(await heading()).toEqual(["Toggle", "Toggle"]);
-  await page.type('[aria-label="Name of the node"]', "Party");
-  await page.press("Enter");
+  await page.waitFor(".details h2", "Toggle");
+  expect(await heading()).toEqual(["Toggle", null]);
+  await renameSelected(page, "node", "Party");
   await page.waitFor(node("Party"));
   expect(await heading()).toEqual(["Party", "Toggle"]);
   // Without a name, it is called what it is.
-  await page.evaluate(`(() => { const box = document.querySelector('[aria-label="Name of the node"]'); box.value = ""; box.dispatchEvent(new Event("change")); })()`);
+  await renameSelected(page, "node", " ");
   await page.waitFor(node("Toggle"));
-  expect(await heading()).toEqual(["Toggle", "Toggle"]);
+  expect(await heading()).toEqual(["Toggle", null]);
+  // Escape leaves the name as it was, and the node selected.
+  await page.click('[aria-label="Change the name of the node"]');
+  await page.type('[aria-label="Name of the node"]', "Mistake");
+  await page.press("Escape");
+  expect(await heading()).toEqual(["Toggle", null]);
+  // What was written is also kept when something else is clicked.
+  await page.click('[aria-label="Change the name of the node"]');
+  await page.type('[aria-label="Name of the node"]', "Other");
+  await page.click('[data-node="n2"] .head');
+  await page.waitFor(node("Other"));
+  await page.waitFor(".details h2", "Spot");
 });
 
 test("a device is replaced in the other flows too, in their drafts", async () => {

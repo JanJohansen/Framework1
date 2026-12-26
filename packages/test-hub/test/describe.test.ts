@@ -45,6 +45,22 @@ test("an output, an input and a call can each have a name for people, and everyb
   expect([outputs["power-on"]?.name, inputs["power-on"]?.name, calls.find?.name]).toEqual(["Power-on level", "Power-on level", "Identify"]);
 });
 
+test("a port can be a setting or a measurement, and nothing else", async () => {
+  const [state, number] = ["state", "number@1"] as const;
+  hue.announce("reading", {
+    type: ["lamp@1"],
+    definition: {
+      outputs: { signal: { portType: state, valueType: number, group: "measurement" }, level: { portType: state, valueType: number } },
+      inputs: { fade: { portType: state, valueType: number, group: "setting" } },
+      calls: { restart: { group: "setting" } },
+    },
+  });
+  await settle(hue);
+  const { outputs, inputs, calls } = await browser.describe("hue/reading");
+  expect([outputs.signal?.group, outputs.level?.group, inputs.fade?.group, calls.restart?.group]).toEqual(["measurement", undefined, "setting", "setting"]);
+  for (const definition of [{ outputs: { signal: { portType: state, valueType: number, group: "other" } } }, { calls: { restart: { group: 1 } } }]) await expectError(hue.patch("hue/reading", { definition } as never), "invalid");
+});
+
 test("an object that does not exist gives not-found", async () => {
   await expectError(browser.describe("hue/nothing"), "not-found");
 });

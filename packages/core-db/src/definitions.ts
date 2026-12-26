@@ -3,6 +3,7 @@ import {
   isRecord,
   isReservedArgument,
   isTypeName,
+  portGroups,
   problemWithValue,
   type CallDefinition,
   type ConfigDefinition,
@@ -10,6 +11,7 @@ import {
   type InputDefinition,
   type LiveObject,
   type OutputDefinition,
+  type PortGroup,
   type ValueType,
 } from "@f1/protocol";
 
@@ -50,9 +52,10 @@ function readPort(part: keyof typeof portTypes, name: string, port: unknown, ref
   if (!isRecord(port) || !portTypes[part].includes(port.portType as string)) {
     throw refuse(`${what} must have the port type ${portTypes[part].join(" or ")}`);
   }
-  const { portType, valueType, name: shownName, description, recording } = port;
+  const { portType, valueType, name: shownName, description, group, recording } = port;
   requireName(what, shownName, refuse);
   requireDescription(what, description, refuse);
+  requireGroup(what, group, refuse);
   const problem = valueType === undefined ? portType !== "event" && "it needs a value type" : problemWith(valueType);
   if (problem) throw refuse(`${what}: ${problem}`);
   if (recording !== undefined && (part !== "outputs" || typeof recording !== "string")) throw refuse(`"recording" of ${what} must be the name of a policy, and only outputs can have it`);
@@ -61,16 +64,22 @@ function readPort(part: keyof typeof portTypes, name: string, port: unknown, ref
     ...(valueType !== undefined && { valueType }),
     ...(shownName !== undefined && { name: shownName }),
     ...(description !== undefined && { description }),
+    ...(group !== undefined && { group }),
     ...(recording !== undefined && { recording }),
   };
+}
+
+function requireGroup(what: string, group: unknown, refuse: Refuse): void {
+  if (group !== undefined && !portGroups.includes(group as PortGroup)) throw refuse(`"group" of ${what} must be ${portGroups.join(" or ")}`);
 }
 
 function readCall(name: string, call: unknown, refuse: Refuse): CallDefinition {
   const what = `the call "${name}"`;
   if (!isRecord(call)) throw refuse(`${what} must be an object`);
-  const { name: shownName, description, arguments: described, result, forAdministrators } = call;
+  const { name: shownName, description, group, arguments: described, result, forAdministrators } = call;
   requireName(what, shownName, refuse);
   requireDescription(what, description, refuse);
+  requireGroup(what, group, refuse);
   if (described !== undefined && !isRecord(described)) throw refuse(`the arguments of ${what} must be an object with a definition for each`);
   if (forAdministrators !== undefined && typeof forAdministrators !== "boolean") throw refuse(`"forAdministrators" of ${what} must be true or false`);
   const problem = result === undefined ? undefined : problemWith(result);
@@ -79,6 +88,7 @@ function readCall(name: string, call: unknown, refuse: Refuse): CallDefinition {
   return {
     ...(shownName !== undefined && { name: shownName as string }),
     ...(description !== undefined && { description: description as string }),
+    ...(group !== undefined && { group: group as PortGroup }),
     ...(known && { arguments: known }),
     ...(result !== undefined && { result: result as ValueType }),
     ...(forAdministrators && { forAdministrators }),
@@ -186,14 +196,14 @@ export function withStandardTypes(ports: unknown, findValueType: (name: string) 
   return Object.fromEntries(replaced);
 }
 
-/** Whether programs can use them in the same way. The names and descriptions, and what is suggested for recording, can differ. */
+/** Whether programs can use them in the same way. The names, descriptions and groups, and what is suggested for recording, can differ. */
 export function isSamePort(part: PortPart, first: PortDefinition, second: PortDefinition): boolean {
-  const comparable = (port: PortDefinition) => (part === "calls" ? expandedCall(port as CallDefinition) : expanded({ ...port, name: undefined, description: undefined, recording: undefined }));
+  const comparable = (port: PortDefinition) => (part === "calls" ? expandedCall(port as CallDefinition) : expanded({ ...port, name: undefined, description: undefined, group: undefined, recording: undefined }));
   return Bun.deepEquals(comparable(first), comparable(second));
 }
 
 /** An argument is required both without `optional` and with `false`. */
-function expandedCall({ name: _name, description: _description, arguments: described = {}, result, ...others }: CallDefinition): unknown {
+function expandedCall({ name: _name, description: _description, group: _group, arguments: described = {}, result, ...others }: CallDefinition): unknown {
   const known = Object.entries(described).map(([name, { description: _text, ...argument }]) => [name, { optional: false, ...(expanded(argument) as object) }]);
   return { ...others, arguments: Object.fromEntries(known), result: expanded(result, true) };
 }

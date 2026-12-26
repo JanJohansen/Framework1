@@ -72,6 +72,7 @@ function changed(event: Event) {
       @blur="flush()"
     />
     <span class="value" :class="{ unset: shown === undefined }" aria-hidden="true">{{ shown ?? "not set yet" }}<small v-if="unit && shown !== undefined">{{ unit }}</small></span>
+    <span v-if="moved !== undefined" class="moving" :style="{ left: `${part}%` }" aria-hidden="true">{{ moved }}{{ unit ? ` ${unit}` : "" }}</span>
   </span>
 </template>
 
@@ -80,9 +81,11 @@ function changed(event: Event) {
   align-items: center;
   display: grid;
   gap: 0.7rem;
-  /* What is around it can let it be wider. */
-  grid-template-columns: minmax(3rem, var(--f1-slider-width, 11rem)) minmax(3.6rem, auto);
+  flex: 1 1 auto;
+  /* What is around it can let it be wider, or without a place for the number. */
+  grid-template-columns: var(--f1-slider-columns, minmax(3rem, 11rem) minmax(3.6rem, auto));
   min-width: 0;
+  position: relative;
 }
 
 input {
@@ -126,7 +129,9 @@ input::-moz-range-thumb {
   width: 1.1rem;
 }
 
+/* What is around it can leave out the number, when it is beside the slider already. While the user moves the slider, the number is then above it. */
 .value {
+  display: var(--f1-slider-number, inline);
   font-variant-numeric: tabular-nums;
   text-align: right;
   white-space: nowrap;
@@ -138,7 +143,22 @@ small {
   margin-left: 0.25rem;
 }
 
-.unset {
+.value.unset {
   color: var(--f1-quiet);
+  display: inline;
+}
+
+.moving {
+  background: var(--f1-text);
+  border-radius: 0.3rem;
+  bottom: calc(50% + 0.6rem);
+  color: var(--f1-surface);
+  font-size: 0.75rem;
+  padding: 0 0.35rem;
+  pointer-events: none;
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  z-index: 5;
 }
 </style>

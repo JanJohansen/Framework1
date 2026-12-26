@@ -230,11 +230,6 @@ small {
   margin: 0;
 }
 
-.danger {
-  border-color: var(--f1-bad);
-  color: var(--f1-bad);
-}
-
 .nothing {
   color: var(--f1-quiet);
   font-size: 0.8rem;

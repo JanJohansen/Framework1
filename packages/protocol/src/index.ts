@@ -4,12 +4,14 @@ export { describedConfig } from "./described-config.ts";
 export {
   isReservedArgument,
   isTypeName,
+  portGroups,
   type ArgumentDefinition,
   type CallDefinition,
   type ConfigDefinition,
   type Definition,
   type InputDefinition,
   type OutputDefinition,
+  type PortGroup,
   type ValueType,
 } from "./definitions.ts";
 export { F1Error, type ErrorCode, type ErrorData } from "./errors.ts";

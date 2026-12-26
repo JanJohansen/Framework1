@@ -7,6 +7,7 @@ import { computed, ref } from "vue";
 import { ChoiceControl } from "@f1/sdk/vue";
 import { isSameData, type BlockNode } from "../types/drawing.ts";
 import { contentOf, isChangedFrom, latestOf, readVersionName, nameOfVersion, scriptName, settingsOfOwnScript } from "../types/script-types.ts";
+import PanelSection from "./PanelSection.vue";
 import ScriptTypeForm from "./ScriptTypeForm.vue";
 import type { Editor } from "./use-editor.ts";
 
@@ -65,9 +66,8 @@ const leave = () => editor.changeType(node.id, scriptName, settingsOfOwnScript(c
 </script>
 
 <template>
-  <section v-if="version || editor.mayEdit.value" aria-label="Script type">
+  <PanelSection v-if="version || editor.mayEdit.value" title="Script type">
     <template v-if="version">
-      <h2>Script type</h2>
       <div class="row">
         <button type="button" class="quiet name" :disabled="!type" title="Its name and category, and where it is used" @click="types.shown.value = version.slug">{{ type?.name ?? version.slug }}</button>
         <label :for="`version-${node.id}`">Version</label>
@@ -97,17 +97,10 @@ const leave = () => editor.changeType(node.id, scriptName, settingsOfOwnScript(c
       </template>
       <button v-else-if="!version" type="button" class="make" :disabled="!canEdit" title="The script can then be put in every flow, and be changed in all those places from one of them" @click="asking = 'name'">Make it a type …</button>
     </template>
-  </section>
+  </PanelSection>
 </template>
 
 <style scoped>
-section {
-  display: grid;
-  gap: 0.4rem;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-h2,
 p {
   margin: 0;
 }

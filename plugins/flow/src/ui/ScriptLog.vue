@@ -2,6 +2,7 @@
 /** What a script writes with `log`, from when it was selected. */
 import { ref } from "vue";
 import { useF1 } from "@f1/sdk/vue";
+import PanelSection from "./PanelSection.vue";
 
 const { address } = defineProps<{ address: string }>();
 /** How many lines are kept. */
@@ -16,13 +17,12 @@ useF1()
 </script>
 
 <template>
-  <section aria-label="Log">
-    <h2>Log</h2>
+  <PanelSection title="Log">
     <p v-if="lines.length === 0">What the script writes with <code>log(…)</code> comes here, for as long as it is selected.</p>
     <ol v-else>
       <li v-for="{ key, time, text } in lines" :key="key"><time>{{ time }}</time> {{ text }}</li>
     </ol>
-  </section>
+  </PanelSection>
 </template>
 
 <style scoped>
@@ -33,7 +33,7 @@ p {
 }
 
 ol {
-  background: var(--f1-card);
+  background: var(--f1-surface);
   border-radius: var(--f1-radius);
   font: 0.78rem/1.5 ui-monospace, Consolas, monospace;
   list-style: none;

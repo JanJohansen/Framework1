@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /** The panel on the left, with a tab for the flows and one each for the blocks and the objects that can be put in the open flow. Each has its own search. */
-import { computed, nextTick, reactive } from "vue";
+import { computed, reactive } from "vue";
 import type { Scope } from "@f1/sdk";
+import { TabsControl } from "@f1/sdk/vue";
 import type { ExportChoice } from "../types/export-file.ts";
 import { blockTypes } from "../types/block-types.ts";
 import FlowTree from "./FlowTree.vue";
@@ -20,26 +21,12 @@ const chosen = defineModel<Tab>("tab", { required: true });
 /** Whoever can only look has nothing to put in the drawing. */
 const tab = computed<Tab>(() => (mayEdit ? chosen.value : "flows"));
 const searches = reactive<Record<Tab, string>>({ flows: "", blocks: "", objects: "" });
-
-/** The arrow keys go from tab to tab, as everywhere. */
-async function step(event: KeyboardEvent) {
-  const distance = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-  if (distance === undefined) return;
-  event.stopPropagation();
-  const all = Object.keys(tabs) as Tab[];
-  chosen.value = all[(all.indexOf(tab.value) + distance + all.length) % all.length]!;
-  const list = event.currentTarget as HTMLElement;
-  await nextTick();
-  list.querySelector<HTMLElement>("[aria-selected=true]")?.focus();
-}
 </script>
 
 <template>
   <div class="left-panel">
     <div class="top">
-      <div v-if="mayEdit" class="tabs" role="tablist" aria-label="What is listed" @keydown="step">
-        <button v-for="(title, name) in tabs" :key="name" type="button" role="tab" class="quiet" :aria-selected="tab === name" :tabindex="tab === name ? 0 : -1" @click="chosen = name">{{ title }}</button>
-      </div>
+      <TabsControl v-if="mayEdit" v-model="chosen" label="What is listed" :tabs="Object.entries(tabs).map(([value, name]) => ({ value, name }))" />
       <input v-model="searches[tab]" type="search" :placeholder="`Search ${tab}`" :aria-label="`Search ${tab}`" />
     </div>
     <div class="list" role="tabpanel" :aria-label="tabs[tab]">
@@ -72,25 +59,6 @@ async function step(event: KeyboardEvent) {
   position: sticky;
   top: -0.75rem;
   z-index: 1;
-}
-
-.tabs {
-  border-bottom: 1px solid var(--f1-line);
-  display: flex;
-}
-
-.tabs button {
-  border-radius: var(--f1-radius) var(--f1-radius) 0 0;
-  box-shadow: none;
-  color: var(--f1-quiet);
-  flex: 1;
-  padding: 0.2rem 0.3rem;
-}
-
-.tabs [aria-selected="true"] {
-  box-shadow: inset 0 -2px var(--f1-accent);
-  color: var(--f1-text);
-  font-weight: 600;
 }
 
 input {

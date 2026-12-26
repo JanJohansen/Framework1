@@ -52,7 +52,7 @@ async function collapse(side: Side) {
   <div class="view" data-frame>
     <template v-if="isLeftOpen && isFilled($slots.left)">
       <aside class="panel left" :aria-label="leftTitle ?? 'Left panel'" :style="{ width: `${leftSize}px` }">
-        <header>
+        <header v-if="leftTitle || isNarrow">
           <span>{{ leftTitle }}</span>
           <PanelButton v-if="isNarrow" :model-value="true" side="left" @update:model-value="collapse('left')" />
         </header>
@@ -64,7 +64,7 @@ async function collapse(side: Side) {
     <template v-if="isRightOpen && isFilled($slots.right)">
       <PanelEdge v-if="!isNarrow" v-model="rightSize" side="right" @collapse="collapse('right')" />
       <aside class="panel right" :aria-label="rightTitle ?? 'Right panel'" :style="{ width: `${rightSize}px` }">
-        <header>
+        <header v-if="rightTitle || isNarrow">
           <span>{{ rightTitle }}</span>
           <PanelButton v-if="isNarrow" :model-value="true" side="right" @update:model-value="collapse('right')" />
         </header>

@@ -10,6 +10,10 @@
     /* Behind what belongs together, which lies on the surface. */
     --f1-card: light-dark(#ffffff, #171a20);
     --f1-raised: light-dark(#e4e8ef, #242932);
+    /* A button is filled. A field is a hole in what it lies on, with an edge. */
+    --f1-button: light-dark(#d5dbe6, #303744);
+    --f1-button-over: light-dark(#c5cddb, #3d4657);
+    --f1-field: light-dark(#ffffff, #08090c);
     /* Around what can be used, which must be easy to see. */
     --f1-border: light-dark(#848d9c, #6f798a);
     /* Between rows and around cards, which only divide. */
@@ -68,7 +72,7 @@
     select,
     textarea,
     input:not([type="checkbox"], [type="radio"], [type="range"]) {
-      background: var(--f1-surface);
+      background: var(--f1-field);
       border: 1px solid var(--f1-border);
       border-radius: var(--f1-radius);
       box-sizing: border-box;
@@ -84,8 +88,18 @@
       cursor: pointer;
     }
 
-    button:hover,
-    select:hover {
+    button {
+      background: var(--f1-button);
+      border-color: transparent;
+      font-weight: 550;
+      padding-inline: 0.8rem;
+    }
+
+    button:hover:enabled {
+      background: var(--f1-button-over);
+    }
+
+    select:hover:enabled {
       background: var(--f1-raised);
     }
 
@@ -96,7 +110,7 @@
       color: var(--f1-on-accent);
     }
 
-    button.primary:hover {
+    button.primary:hover:enabled {
       background: color-mix(in srgb, var(--f1-accent), var(--f1-text) 15%);
     }
 
@@ -107,19 +121,46 @@
     /* One that looks like text until the mouse is over it. */
     button.quiet {
       background: none;
-      border-color: transparent;
+      font-weight: inherit;
+      padding-inline: 0.65rem;
     }
 
-    button.quiet:hover {
+    button.quiet:hover:enabled {
       background: var(--f1-raised);
+    }
+
+    /* One that removes something. */
+    button.danger {
+      background: color-mix(in srgb, var(--f1-bad) 14%, transparent);
+      color: var(--f1-bad);
+    }
+
+    button.danger:hover:enabled {
+      background: color-mix(in srgb, var(--f1-bad) 24%, transparent);
     }
 
     /* What belongs together, such as a list or a group of settings. */
     .card {
       background: var(--f1-card);
       border: 1px solid var(--f1-line);
-      border-radius: 0.8rem;
+      border-radius: 0.7rem;
       box-sizing: border-box;
+    }
+
+    /* The title of a card, from edge to edge. The card has no space of its own around it. */
+    .card-heading {
+      align-items: center;
+      background: var(--f1-raised);
+      border-radius: calc(0.7rem - 1px) calc(0.7rem - 1px) 0 0;
+      box-sizing: border-box;
+      color: var(--f1-text);
+      display: flex;
+      font-size: 0.9rem;
+      font-weight: 650;
+      gap: 0.5rem;
+      margin: 0;
+      min-height: 2.5rem;
+      padding: 0.2rem 1rem;
     }
 
     :disabled {
@@ -269,14 +310,14 @@
       font-weight: 500;
     }
 
-    h2 {
-      color: var(--f1-quiet);
-      font-size: 0.8rem;
-      font-weight: 600;
+    h2:not(.card-heading) {
+      color: var(--f1-text);
+      font-size: 0.9rem;
+      font-weight: 650;
       margin: 1.25rem 0 0.35rem;
     }
 
-    h2:first-child {
+    h2:not(.card-heading):first-child {
       margin-top: 0;
     }
   }

@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { light, switchable, type Client, type Subscription } from "@f1/sdk";
 import type { Page } from "./browser.ts";
-import { openPanelPart, startTestHome, type TestHome } from "./home.ts";
+import { openTab, startTestHome, type TestHome } from "./home.ts";
 
-// A client that subscribes to an object is one of its subscribers, and the Explorer lists them under "Subscribers" in the panel of the object. The
+// A client that subscribes to an object is one of its subscribers, and the Explorer lists them under "Subscribers" in the tab "Links" of the object. The
 // page marks its own client as "This browser", and lists no parts for it, since its panel subscribes to the whole object too.
 // What a client asks for is not listed here.
 let home: TestHome;
@@ -34,7 +34,7 @@ test("the panel lists the client that subscribes to the object, and marks this b
   await page.waitFor(".object h2", "Desk lamp");
   // It costs something at every client, so it is asked for only when it is seen.
   expect(await page.evaluate(`document.querySelector(".object .used-by")`)).toBeNull();
-  await openPanelPart(page, "Subscribers");
+  await openTab(page, "Links");
   await page.waitFor(".object .used-by", "client/watcher");
   await page.waitFor(".object .used-by", "This browser");
   expect(await page.evaluate(`document.querySelector(".object .used-by").textContent`)).toContain("subscribes to everything");

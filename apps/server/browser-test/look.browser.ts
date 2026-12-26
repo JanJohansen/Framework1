@@ -17,7 +17,8 @@ import { ViewTemplate } from "@f1/sdk/vue";
 <template>
   <ViewTemplate title="Plain">
     <h2>Heading</h2>
-    <button class="usual">Button</button> <button class="primary">Primary</button> <button class="quiet">Quiet</button>
+    <button class="usual">Button</button> <button class="primary">Primary</button> <button class="quiet">Quiet</button> <button class="danger">Danger</button>
+    <section class="card"><h2 class="card-heading">In a card</h2>Content</section>
     <select><option>Select</option></select>
     <input class="text" type="text" value="Text" />
     <textarea>Longer text</textarea>
@@ -45,7 +46,9 @@ import { ViewTemplate } from "@f1/sdk/vue";
 /** Its styles are for everything on the page, as far as it knows. */
 const careless = `<script setup lang="ts">
 import { ref } from "vue";
-import { ChoiceControl, ColorControl, SliderControl, SwitchControl, ValueControl, ViewTemplate } from "@f1/sdk/vue";
+import { ChoiceControl, ColorControl, SliderControl, SwitchControl, TabsControl, ValueControl, ViewTemplate } from "@f1/sdk/vue";
+const tab = ref("one");
+const tabs = [{ value: "one", name: "First" }, { value: "two", name: "Second" }];
 const values = ref<{ isOn?: boolean; level: number; mode?: string; color?: { red: number; green: number; blue: number }; text: unknown }>({ level: 20, text: "" });
 const choices = [{ value: "eco", name: "Low" }, { value: "comfort" }];
 </script>
@@ -59,6 +62,7 @@ const choices = [{ value: "eco", name: "Low" }, { value: "comfort" }];
       <ColorControl v-model="values.color" label="Glow" />
       <ValueControl v-model="values.text" label="Note" value-type="string@1" />
     </section>
+    <TabsControl v-model="tab" label="Parts" :tabs="tabs"><p class="shown">{{ tab }}</p></TabsControl>
     <output>{{ JSON.stringify(values) }}</output>
   </ViewTemplate>
 </template>
@@ -95,7 +99,15 @@ test("plain elements get the common look without a class", async () => {
   await page.click("nav a", "plain");
   await page.waitFor("button.usual");
   expect(await style("button.usual", "borderRadius")).toBe("8px");
-  expect(await style("button.usual", "borderTopColor")).toBe(await colourOf("border"));
+  // A button is filled and a field is a hole with an edge, so that nobody takes one for the other.
+  expect(await style("button.usual", "backgroundColor")).toBe(await colourOf("button"));
+  expect(await style("button.usual", "borderTopColor")).toBe("rgba(0, 0, 0, 0)");
+  expect(await style("button.danger", "color")).toBe(await colourOf("bad"));
+  expect(await style(".card-heading", "backgroundColor")).toBe(await colourOf("raised"));
+  for (const field of ["select", ".text", "textarea"]) {
+    expect(await style(field, "backgroundColor")).toBe(await colourOf("field"));
+    expect(await style(field, "borderTopColor")).toBe(await colourOf("border"));
+  }
   for (const field of ["select", ".text", "textarea"]) {
     expect(await style(field, "borderRadius")).toBe("8px");
     expect(await style(field, "color")).toBe(await colourOf("text"));
@@ -124,7 +136,7 @@ test("the styles of a plugin win over the common look, and it can leave it", asy
   await page.waitFor("button.changed");
   expect(await style("button.changed", "borderRadius")).toBe("11px");
   // The rest is still the common look.
-  expect(await style("button.changed", "borderTopColor")).toBe(await colourOf("border"));
+  expect(await style("button.changed", "backgroundColor")).toBe(await colourOf("button"));
   const untouched = await page.evaluate(`(() => { const frame = document.body.appendChild(document.createElement("iframe")); const button = frame.contentDocument.body.appendChild(document.createElement("button")); const { borderTopStyle, paddingLeft } = frame.contentWindow.getComputedStyle(button); frame.remove(); return { borderTopStyle, paddingLeft }; })()`);
   expect({ borderTopStyle: await style("button.own", "borderTopStyle"), paddingLeft: await style("button.own", "paddingLeft") }).toEqual(untouched);
 });
@@ -159,6 +171,18 @@ test("any plugin can use the controls of the common look, and its styles do not 
   expect(JSON.parse(await page.evaluate(`document.querySelector("output").textContent`))).toEqual({ isOn: true, level: 50, mode: "eco", color: { red: 255, green: 59, blue: 48 }, text: "Hi" });
   expect(await page.evaluate(`document.querySelectorAll("section [data-frame]").length`)).toBe(5);
   expect(await page.evaluate(`[...document.querySelectorAll("section [data-frame], section [data-frame] *")].filter((element) => getComputedStyle(element).backgroundColor === "rgb(1, 2, 3)").map(({ outerHTML }) => outerHTML.slice(0, 100))`)).toEqual([]);
+  await page.click("nav a", "plain");
+  await page.waitFor("button.usual");
+});
+
+test("tabs are chosen with the mouse and the arrow keys", async () => {
+  await page.click("nav a", "careless");
+  await page.waitFor('[role=tablist][aria-label=Parts] [aria-selected=true]', "First");
+  await page.click("[role=tab]", "Second");
+  await page.waitFor("[role=tabpanel][aria-label=Second] .shown", "two");
+  await page.press("ArrowRight");
+  await page.waitFor("[role=tabpanel][aria-label=First] .shown", "one");
+  expect(await page.evaluate("document.activeElement.textContent")).toBe("First");
   await page.click("nav a", "plain");
   await page.waitFor("button.usual");
 });

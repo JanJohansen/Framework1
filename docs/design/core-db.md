@@ -70,8 +70,20 @@ A type is an object too. The object for `lamp@1` has the ID `type/lamp@1` and th
 
 - **Any client can define a type**, by sending a `set` for its object. The owner is `f1` whoever sent it.
 - **When a type exists already**, the plugin whose name it begins with can change it freely, and so can F1. Others can add ports and configuration fields, but get `conflict` if they describe an existing port as something else, and cannot change a field, such as whether it is secret. The names and descriptions of a shared type can be improved by everybody, and the latest count. An object can have names of its own for the ports of its types. Two plugins can therefore have different versions of a shared type, and none of them can break it for the other.
-- **An object is refused with `conflict` if two of its definitions of a port differ.** The error names the port and both sources. A different description counts as a difference. Types that nobody has defined are allowed, and nothing is known about their ports.
+- **An object is refused with `conflict` if two of its definitions of a port differ.** The error names the port and both sources. Another name, description or [group](#settings-and-measurements) is not a difference, and neither is another suggestion for recording. Types that nobody has defined are allowed, and nothing is known about their ports.
 - **The standard value types**, such as `number@1`, have no objects, because everyone knows them.
+
+### Settings and measurements
+
+A definition can say that a port is a setting, such as the brightness of a lamp after a power cut, or a measurement, such as its signal strength:
+
+```ts
+outputs: { signal: { portType: "state", valueType: { type: "number@1", unit: "dBm" }, group: "measurement" } }
+```
+
+- **`group` is `setting` or `measurement`,** on an input, an output or a call. It is left out for what the object is for.
+- **It only decides where the port is listed.** The Explorer has a heading for each, below the other ports. A program can use the port as any other.
+- **Two types can have the same port with different groups,** as with its name and description. The first type counts.
 
 ## Operations
 

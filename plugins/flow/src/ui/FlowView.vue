@@ -86,7 +86,7 @@ const title = computed(() => (exists.value ? editor.value!.name.value : "Flows")
 </script>
 
 <template>
-  <ViewTemplate :title="title" right-title="Properties" edge-to-edge :left-open="isNarrow ? isLeftOpen : undefined" @update:left-open="(open) => (isLeftOpen = open)">
+  <ViewTemplate :title="title" edge-to-edge :left-open="isNarrow ? isLeftOpen : undefined" @update:left-open="(open) => (isLeftOpen = open)">
     <template v-if="editor && exists && mayEdit" #toolbar>
       <DeployStatus :editor="editor" />
       <button type="button" class="quiet icon" title="Undo (Ctrl+Z)" aria-label="Undo" :disabled="!editor.canEdit.value || !editor.steps.canUndo" @click="editor.undo()">

@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { light, type Client } from "@f1/sdk";
 import type { Page } from "./browser.ts";
-import { startTestHome, type TestHome } from "./home.ts";
+import { openTab, startTestHome, type TestHome } from "./home.ts";
 
-// The debug ports of an object are read only, and their section is closed at first. Its values are followed only while it is open.
+// The debug ports of an object are read only, and are in a tab of their own. Their values are followed only while it is open.
 let home: TestHome;
 let page: Page;
 let owner: Client;
@@ -29,15 +29,17 @@ afterAll(async () => {
   await home.stop();
 });
 
-test("the debug section is closed at first, and no control in it changes a port", async () => {
-  expect(await page.evaluate(`document.querySelector(".object details.debug").open`)).toBe(false);
-  expect(await page.evaluate(`document.querySelectorAll(".object details.debug input, .object details.debug select, .object details.debug textarea").length`)).toBe(0);
+test("the debug ports have a tab of their own, and no control in it changes a port", async () => {
+  expect(await page.evaluate(`document.querySelector(".object [role=tabpanel]").textContent.includes("_temperature")`)).toBe(false);
+  await openTab(page, "Debug");
+  await page.waitFor(".object .port", "_temperature");
+  await page.waitFor(".object .port", "21");
+  expect(await page.evaluate(`document.querySelectorAll(".object [role=tabpanel] :is(input, select, textarea, button)").length`)).toBe(0);
 });
 
-test("the section opens to show the value, and closes again", async () => {
-  await page.click(".object details.debug summary", "Debug");
-  await page.waitFor(".object details.debug", "_temperature");
-  expect(await page.evaluate(`document.querySelector(".object details.debug").open`)).toBe(true);
-  await page.click(".object details.debug summary", "Debug");
-  expect(await page.evaluate(`document.querySelector(".object details.debug").open`)).toBe(false);
+test("an object without debug ports has no such tab, and shows its first one instead", async () => {
+  await page.click(".objects button", "Reading lamp");
+  await page.waitFor(".object h2", "Reading lamp");
+  await page.waitFor(".object [role=tab][aria-selected=true]", "Control");
+  expect(await page.evaluate(`[...document.querySelectorAll(".object [role=tab]")].map((tab) => tab.textContent)`)).toEqual(["Control", "Configuration", "Links", "About"]);
 });

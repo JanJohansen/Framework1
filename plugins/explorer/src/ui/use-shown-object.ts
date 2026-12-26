@@ -10,8 +10,11 @@ import { labelOf, type Described, type LiveObject, type OutputState, type Subscr
 import { useF1 } from "@f1/sdk/vue";
 import { endsOf, factsOf, linksTo, type LinkGroup } from "./links.ts";
 import { errorsOf, isDebugName, latestEventCount, outputsByPortType, portsOf, presentFirst, type FollowedPort } from "./object-details.ts";
-import type { ObjectRow } from "./objects.ts";
+import { summaryOf, type ObjectRow } from "./objects.ts";
 import { callControlsOf, inputControlsOf, type CallPanel } from "./port-controls.ts";
+
+/** `control` is what can be controlled and measured, and `about` is everything else. The panel of another plugin has a tab for each. */
+export type ObjectPartName = "control" | "about";
 
 /** Where the user can go from the object. */
 export interface WaysFromObject {
@@ -34,19 +37,19 @@ export function useShownObject(): ShownObject {
 }
 
 /** For the page of the object, whose rows of all objects are what the links are worked out from. Call it in `setup`. */
-export function provideShownObject(id: string, rows: () => readonly ObjectRow[], ways: WaysFromObject): ShallowUnwrapRef<Made> {
-  const made = proxyRefs(makeShownObject(id, rows, ways));
+export function provideShownObject(id: string, part: ObjectPartName | undefined, rows: () => readonly ObjectRow[], ways: WaysFromObject): ShallowUnwrapRef<Made> {
+  const made = proxyRefs(makeShownObject(id, part, rows, ways));
   provide(shownObjectKey, made as unknown as ShownObject);
   return made;
 }
 
-function makeShownObject(id: string, rows: () => readonly ObjectRow[], ways: WaysFromObject) {
+function makeShownObject(id: string, part: ObjectPartName | undefined, rows: () => readonly ObjectRow[], ways: WaysFromObject) {
   const f1 = useF1();
   const subscription = f1.subscribe(id) as Subscription<LiveObject | undefined>;
   const isLoaded = ref(false);
   subscription.ready.then(() => (isLoaded.value = true));
   const described = shallowRef<Described>();
-  // What the types say. An object that does not exist has nothing described, and the page says so from the subscription.
+  /** Whether it is known what the types say, or that they cannot be asked. The tabs of the object follow from it, so none of them is shown before. */
   const isDescribed = ref(false);
   const object = computed(() => subscription.data);
   // Again when the object appears, and when it is announced in another way, such as by a new version of its plugin.
@@ -55,6 +58,8 @@ function makeShownObject(id: string, rows: () => readonly ObjectRow[], ways: Way
     async (_now, _before, onCleanup) => {
       let isLatest = true;
       onCleanup(() => (isLatest = false));
+      // Such as for an object that has just appeared. One that is described already goes on showing that until there is something newer.
+      if (described.value === undefined) isDescribed.value = false;
       const result = await f1.describe(id).catch(() => undefined);
       if (!isLatest) return;
       if (result) described.value = result;
@@ -86,6 +91,7 @@ function makeShownObject(id: string, rows: () => readonly ObjectRow[], ways: Way
           name,
           label: definition.name ?? labelOf(name),
           description: definition.description,
+          group: definition.group,
           isPresent: object.value?.calls?.[name] !== undefined,
           controls: callControlsOf(definition),
         })),
@@ -143,6 +149,8 @@ function makeShownObject(id: string, rows: () => readonly ObjectRow[], ways: Way
 
   return {
     id,
+    /** Which part of the object is shown. The whole of it when it is left out. */
+    part,
     object,
     isLoaded,
     isDescribed,
@@ -168,6 +176,8 @@ function makeShownObject(id: string, rows: () => readonly ObjectRow[], ways: Way
     /** Whether something can be chosen: for its outputs, or for those of every object with this type. */
     canBeRecorded: computed(() => id.startsWith("type/") || outputs.value.values.length + outputs.value.events.length > 0),
     labelOfOutput: (name: string) => ports.value.outputs.find((port) => port.name === name)?.label ?? labelOf(name),
+    /** What it is and where, in a few words. */
+    summary: computed(() => (self.value ? summaryOf(self.value) : "")),
     facts: computed(() => (self.value === undefined ? [] : [...endsOf(object.value ?? {}, rowsById.value), ...factsOf(self.value, rowsById.value)])),
     linkGroups: computed<LinkGroup[]>(() => (self.value === undefined ? [] : linksTo(self.value, rows()))),
     nameOf: (linked: string) => rowsById.value.get(linked)?.name ?? linked,

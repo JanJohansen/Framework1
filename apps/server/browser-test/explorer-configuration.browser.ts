@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { defineType, light, type Client } from "@f1/sdk";
 import type { Page } from "./browser.ts";
-import { openPanelPart, startTestHome, type TestHome } from "./home.ts";
+import { openTab, startTestHome, type TestHome } from "./home.ts";
 
 // The panel of an object shows its configuration with a control for each field. The administrator changes it there, and a value that
 // does not fit its type is refused next to its field, without being sent. A secret text shows only that it is set.
@@ -28,7 +28,7 @@ beforeAll(async () => {
   await page.click("nav a", "Explorer");
   await page.waitFor(".objects", "Desk lamp");
   await page.click(".objects button", "Desk lamp");
-  await openPanelPart(page, "Configuration");
+  await openTab(page, "Configuration");
 });
 
 afterAll(async () => {
@@ -84,7 +84,7 @@ test("what is set can be taken away, so that the default is used again, and also
 });
 
 test("an administrator adds a user tag, which is shown apart from the owner's tags and found by the search, and removes it again", async () => {
-  await openPanelPart(page, "User tags");
+  await openTab(page, "About");
   await page.type('input[aria-label="Tag name"]', "zone");
   await page.type('input[aria-label="Tag value"]', "upstairs");
   await page.click("button", "Add user tag");
@@ -126,10 +126,12 @@ test("what the owner refuses is said next to the input and next to the configura
   });
   await page.waitFor(".objects button", "Fussy fan");
   await page.click(".objects button", "Fussy fan");
+  await openTab(page, "Control");
   await page.waitFor("#input-speed");
   await administrator.patch("test-administrator/fussy", { inputs: { speed: { value: 7 } } });
-  await page.waitFor('[aria-label="Inputs"] [role=alert]', "Not faster than 5");
-  await openPanelPart(page, "Configuration");
+  await page.waitFor('.object .port [role=alert]', "Not faster than 5");
+  await openTab(page, "Configuration");
+  await page.waitFor("[data-field=limit]");
   await typeInto("limit", "9");
   await page.click("button", "Save configuration");
   await page.waitFor("form [role=alert]", "The motor stops at 8");
@@ -137,7 +139,8 @@ test("what the owner refuses is said next to the input and next to the configura
   await page.click("button", "Save configuration");
   await page.waitUntilGone("form [role=alert]");
   await administrator.patch("test-administrator/fussy", { inputs: { speed: { value: 7 } } });
-  await page.waitUntilGone('[aria-label="Inputs"] [role=alert]');
+  await openTab(page, "Control");
+  await page.waitUntilGone('.object .port [role=alert]');
 });
 
 test("somebody who is not an administrator sees the configuration and the user tags, and cannot change them", async () => {
@@ -149,11 +152,14 @@ test("somebody who is not an administrator sees the configuration and the user t
   await visitor.click("nav a", "Explorer");
   await visitor.waitFor(".objects button", "Desk lamp");
   await visitor.click(".objects button", "Desk lamp");
-  await openPanelPart(visitor, "Configuration");
+  await openTab(visitor, "Configuration");
   await visitor.waitFor('.object [aria-label="Configuration"]', "3 s");
-  await openPanelPart(visitor, "User tags");
+  const controls = (part: string) => `document.querySelectorAll('.object section[aria-label="${part}"] :is(input, select, button, form)').length`;
+  expect(await visitor.evaluate(controls("Configuration"))).toBe(0);
+  await openTab(visitor, "About");
   await visitor.waitFor('.object [aria-label="User tags"]', "upstairs");
-  const controls = `[...document.querySelectorAll('.object [aria-label="Configuration"], .object [aria-label="User tags"]')].flatMap((part) => [...part.querySelectorAll("input, select, button, form")]).length`;
-  expect(await visitor.evaluate(controls)).toBe(0);
-  expect(await page.evaluate(`document.querySelectorAll('.object [aria-label="Configuration"] form').length`)).toBe(1);
+  expect(await visitor.evaluate(controls("User tags"))).toBe(0);
+  await openTab(page, "Configuration");
+  await page.waitFor('.object section[aria-label="Configuration"] form');
+  expect(await page.evaluate(controls("Configuration"))).toBeGreaterThan(0);
 });

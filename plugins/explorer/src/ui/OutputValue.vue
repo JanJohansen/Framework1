@@ -1,0 +1,80 @@
+<script setup lang="ts">
+/**
+ * What an output, an event or a debug port of the selected object says. A click on it opens its history. Events and on-demand values are followed while the
+ * object is open, so they have nothing to show until the first one comes.
+ */
+import { shortened, type PortLine } from "./object-details.ts";
+import { exactly, since, useNow } from "./time.ts";
+import { useReading } from "./use-reading.ts";
+import { useShownObject } from "./use-shown-object.ts";
+
+const { port } = defineProps<{ port: PortLine; /** One that is not recorded, such as a debug port, has no history to open. */ isDebug?: boolean }>();
+const shown = useShownObject();
+const now = useNow();
+const { reading } = useReading(() => port);
+const titleOf = (time: number | undefined) => [time !== undefined && `${port.isEvent ? "Happened" : "Measured"} ${since(time, now.value)}, ${exactly(time)}`, "Click for its history"].filter(Boolean).join(". ");
+</script>
+
+<template>
+  <small v-if="!port.isPresent">not there right now</small>
+  <template v-else-if="reading.text !== undefined && shortened(reading.text).isLong">
+    <details class="reading">
+      <summary>{{ shortened(reading.text).short }}</summary>
+      {{ reading.text }}
+    </details>
+    <button v-if="!isDebug" type="button" class="quiet value-button" title="Click for its history" @click="shown.showHistory(port.name)">History</button>
+  </template>
+  <component :is="isDebug ? 'span' : 'button'" v-else :type="isDebug ? undefined : 'button'" :class="{ 'quiet value-button': !isDebug }" :title="isDebug ? undefined : titleOf(reading.time)" @click="!isDebug && shown.showHistory(port.name)">
+    <small v-if="reading.text === undefined">{{ port.isEvent ? "nothing since you opened it" : "no value yet" }}</small>
+    <span v-else class="reading"><span v-if="port.color" class="swatch" :style="{ background: port.color }" aria-hidden="true" />{{ reading.text }}<small v-if="port.unit" class="unit">{{ port.unit }}</small></span>
+  </component>
+</template>
+
+<style scoped>
+small {
+  color: var(--f1-quiet);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+/* The text is where it would be without the button. */
+.value-button {
+  font-variant-numeric: tabular-nums;
+  margin-inline: -0.4rem;
+  max-width: calc(100% + 0.8rem);
+  overflow-wrap: anywhere;
+  padding: 0 0.4rem;
+  text-align: inherit;
+  white-space: pre-line;
+}
+
+.unit {
+  font-size: 0.8em;
+  margin-left: 0.25rem;
+}
+
+.swatch {
+  border: 1px solid var(--f1-border);
+  border-radius: 0.3rem;
+  display: inline-block;
+  height: 1em;
+  margin-right: 0.4rem;
+  vertical-align: -0.15em;
+  width: 1.3em;
+}
+
+summary {
+  cursor: pointer;
+}
+
+@media (max-width: 700px), (pointer: coarse) {
+  summary {
+    align-content: center;
+    min-height: var(--f1-control);
+  }
+
+  .value-button {
+    min-width: var(--f1-control);
+  }
+}
+</style>

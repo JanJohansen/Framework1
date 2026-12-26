@@ -5,7 +5,7 @@ one is refused. It shows that the editor knows the properties and slots of a tem
 <script setup lang="ts">
 import { ref } from "vue";
 import { switchable } from "@f1/sdk";
-import { ChoiceControl, defineTemplate, NavigationTemplate, SliderControl, StatusTemplate, SwitchControl, TemplateSlot, ToolTemplate, ValueControl, ViewTemplate } from "@f1/sdk/vue";
+import { ChoiceControl, defineTemplate, NavigationTemplate, SliderControl, StatusTemplate, SwitchControl, TabsControl, TemplateSlot, ToolTemplate, ValueControl, ViewTemplate } from "@f1/sdk/vue";
 
 const NodeTemplate = defineTemplate<{ title?: string; isWide?: boolean }, { heading: { selected: boolean }; default: {} }>("flow.node@1");
 const rightOpen = ref(false);
@@ -42,8 +42,12 @@ const expectText = (text: string) => text;
   <ChoiceControl label="Mode" :choices="[{ value: 'eco', name: 'Low' }]" @update:model-value="(mode) => mode.length" />
   <ValueControl label="On" :value-type="switchable.outputs.on.valueType" />
 
+  <TabsControl label="Parts" :tabs="[{ value: 'control', name: 'Control' }]" model-value="control" @update:model-value="expectText">Ports</TabsControl>
+
   <!-- @vue-expect-error: the label is missing -->
   <SwitchControl v-model="isOn" />
+  <!-- @vue-expect-error: a tab needs a name -->
+  <TabsControl label="Parts" :tabs="[{ value: 'control' }]" />
   <!-- @vue-expect-error: a number is not on or off -->
   <SwitchControl v-model="level" label="Pump" />
   <!-- @vue-expect-error: a slider needs a highest value -->

@@ -80,7 +80,7 @@ Each entity of a device that has a state gives its ports. Those of the main enti
 - **The output of an update is "Update available",** with the name in front where the integration has one for it: "Zigbee firmware update available".
 - **The ports come in order of importance,** and the Explorer shows them in that order. First what the device is for, with lights and switches before sensors, then its settings (`config`), then what is for finding faults (`diagnostic`), and `available` last. A light has `on` first, then brightness, colour temperature and colour.
 - **The output `available`** of a device is `false` when Home Assistant cannot reach it, which is when every one of its entities is unavailable or the connection is down. A device without entities has no `available` output.
-- **Settings and diagnostics are ports like the others.** They have no group of their own, and only come later in the order.
+- **Settings and diagnostics are ports like the others,** and have [headings of their own](core-db.md#settings-and-measurements). What Home Assistant calls `config` is a setting, and an output that it calls `diagnostic` is a measurement, as is `available`.
 
 ### Buttons and other events
 

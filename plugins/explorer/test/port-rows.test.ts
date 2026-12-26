@@ -1,0 +1,28 @@
+import { expect, test } from "bun:test";
+import { groupsOf, rowsOf } from "../src/ui/port-rows.ts";
+
+const port = (name: string, given: { label?: string; isPresent?: boolean; isEvent?: boolean; group?: string } = {}) => ({ name, label: name, isPresent: true, isEvent: false, ...given }) as never;
+const shown = (ports: Partial<Record<"inputs" | "outputs" | "calls" | "events", unknown[]>>) =>
+  rowsOf({ inputs: [], outputs: [], calls: [], events: [], ...ports } as never).map(({ label, input, output, call }) => [label, ...[input && "input", output && "output", call && "call"].filter(Boolean)].join(" "));
+
+test("an input and an output with the same name share a row, and every other port has its own", () => {
+  expect(shown({ inputs: [port("on"), port("effect")], outputs: [port("on"), port("signal")], calls: [port("identify")], events: [port("pressed")] })).toEqual(["on input output", "effect input", "signal output", "identify call", "pressed output"]);
+});
+
+test("ports with the same ID that the object calls something else do not share a row", () => {
+  expect(shown({ inputs: [port("on", { label: "Turn on" })], outputs: [port("on", { label: "Is on" })] })).toEqual(["Turn on input", "Is on output"]);
+});
+
+test("a call has a row of its own, also when an output has its name", () => {
+  expect(shown({ outputs: [port("reset")], calls: [port("reset")] })).toEqual(["reset output", "reset call"]);
+});
+
+test("settings and measurements have headings of their own, after the rest", () => {
+  const groups = groupsOf(rowsOf({ inputs: [port("fade", { group: "setting" }), port("on")], outputs: [port("on"), port("signal", { group: "measurement" })], calls: [port("restart", { group: "setting" })], events: [] } as never));
+  expect(groups.map(({ title, rows }) => [title, ...rows.map(({ label }) => label)])).toEqual([[undefined, "on"], ["Measurements", "signal"], ["Settings", "fade", "restart"]]);
+  expect(groupsOf([])).toEqual([]);
+});
+
+test("what the object does not have right now is last", () => {
+  expect(shown({ inputs: [port("on", { isPresent: false }), port("level", { isPresent: false })], outputs: [port("on", { isPresent: false }), port("level")], calls: [port("find")] })).toEqual(["level input output", "find call", "on input output"]);
+});

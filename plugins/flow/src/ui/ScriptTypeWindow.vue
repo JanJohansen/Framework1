@@ -111,7 +111,7 @@ const remove = () =>
         <button type="button" @click="isRemoving = false">Keep it</button>
       </template>
       <template v-else>
-        <button type="button" :disabled="uses.length > 0" @click="isRemoving = true">Remove the type …</button>
+        <button type="button" class="danger" :disabled="uses.length > 0" @click="isRemoving = true">Remove the type …</button>
         <small v-if="uses.length > 0">Only when no flow has it</small>
         <button type="button" class="export" title="Saves its latest version as a file" @click="emit('export')">Export …</button>
       </template>
@@ -221,10 +221,5 @@ footer {
 
 footer p {
   flex-basis: 100%;
-}
-
-.danger {
-  border-color: var(--f1-bad);
-  color: var(--f1-bad);
 }
 </style>

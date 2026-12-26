@@ -22,11 +22,12 @@ async function open(name: string) {
 }
 const isThere = (selector: string): Promise<boolean> => page.evaluate(`document.querySelector(${JSON.stringify(selector)}) !== null`);
 
-test("the heat pump has parts that are added, replaced and removed", async () => {
+test("the heat pump has a tab that is its own, made with the parts of F1, and one that is removed", async () => {
   await page.waitFor(".house", "Inside");
-  await page.waitFor("[aria-label=Outputs] .scale");
-  await page.waitFor("[aria-label=Outputs] meter");
+  await page.waitFor(".object .port", "Wanted temperature");
   expect(await page.text()).not.toContain("Service code");
+  // A whole tab is taken away.
+  expect(await page.evaluate(`[...document.querySelectorAll(".object [role=tab]")].map((tab) => tab.textContent)`)).toEqual(["Control", "Configuration", "About"]);
   // A day has been made up, so there is a graph at once.
   await page.waitFor('[aria-label="Inside, the last day"] svg');
   await page.click(".boosts button", "15 min");
@@ -53,8 +54,9 @@ test("a value that is refused does not stay in the control, and the reason is sh
 
 test("the generic look has everything", async () => {
   await page.choose(".look select", "Generic");
-  await page.waitFor("[aria-label=Outputs]", "Service code");
-  await page.waitFor("[aria-label=Calls]", "Full power");
+  await page.waitFor(".object .port", "Service code");
+  await page.waitFor(".object .port", "Full power");
+  expect(await page.evaluate(`[...document.querySelectorAll(".object [role=table] .group")].map((heading) => heading.textContent)`)).toEqual(["Measurements", "Settings"]);
 });
 
 test("the doorbell rings, and its visitors are listed", async () => {
@@ -64,7 +66,7 @@ test("the doorbell rings, and its visitors are listed", async () => {
   await page.waitFor(".bell.ringing", "Ringing");
   // The four that were made up, and this one.
   await page.waitUntil("the new visitor is in the list", `document.querySelectorAll('[aria-label^="Visitors"] tbody tr').length === 5`);
-  expect(await isThere("[aria-label=Calls]")).toBe(false);
+  expect(await page.evaluate(`document.querySelectorAll(".object .port").length`)).toBe(1);
 });
 
 test("in a flow, the heat pump has a node of its own, and the wanted temperature is changed in it", async () => {
@@ -80,5 +82,5 @@ test("in a flow, the heat pump has a node of its own, and the wanted temperature
   await page.waitFor(".node .climate", "21°");
   await page.click(".node [aria-label=Warmer]");
   await page.waitFor(".node .climate", "22°");
-  await page.waitFor(".details .port .value", "22 °C");
+  await page.waitFor(".details .port .out", "22");
 });

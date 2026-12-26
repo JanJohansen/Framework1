@@ -11,7 +11,7 @@ export function findUnreadable(page: Page): Promise<string[]> {
       const { parts, alpha } = parse(getComputedStyle(element).backgroundColor);
       return alpha === 1 ? parts : mix(parts, behind(element.parentElement), alpha);
     };
-    const seen = [...document.body.querySelectorAll("*")].filter((element) => element.checkVisibility() && !element.disabled && [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.data.trim()));
+    const seen = [...document.body.querySelectorAll("*")].filter((element) => element.checkVisibility() && !element.closest(":disabled") && [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.data.trim()));
     return seen.flatMap((element) => {
       const back = behind(element);
       let alpha = parse(getComputedStyle(element).color).alpha;
@@ -31,7 +31,7 @@ export function findTooSmall(page: Page): Promise<string[]> {
 /** What can be used on the page but sticks out of the row or the bar that it is in, where it is cut off or lies over something else. */
 export function findStickingOut(page: Page): Promise<string[]> {
   return page.evaluate(`[...document.querySelectorAll("button, select, input, label")].filter((element) => element.checkVisibility()).flatMap((element) => {
-    const around = element.closest(".port .value, body > * header");
+    const around = element.closest(".port :is(.value, .in), body > * header");
     if (!around) return [];
     const [inner, outer] = [element, around].map((part) => part.getBoundingClientRect());
     const isInside = inner.left >= outer.left - 1 && inner.right <= outer.right + 1 && inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1;

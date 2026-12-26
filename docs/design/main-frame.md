@@ -102,6 +102,7 @@ A plugin fills up to four templates. It can leave out any of them, so a plugin w
 | --- | --- |
 | Uses the common look | Writes plain elements, and the colours and spacing as variables, such as `var(--f1-accent)` |
 | Needs a switch, a slider, a choice, a colour, or whatever fits a value type | Uses `SwitchControl`, `SliderControl`, `ChoiceControl`, `ColorControl` or `ValueControl` from `@f1/sdk/vue`, with `label`, `v-model` and `disabled`. The page provides them, so a change reaches every plugin at once, and the styles of a plugin do not change them |
+| Divides something into tabs | Uses `TabsControl` from `@f1/sdk/vue`, with `label`, `tabs` and `v-model` |
 | Lets the user configure an object | Uses `ConfigurationEditor` from `@f1/sdk/vue`, with `object`, the ID. It has a control for each field, the checks, and the button that saves |
 | Changes something | Writes its own style, which always wins. The common look is in a cascade layer (`@layer`), which loses to everything outside it, however simple the selector |
 | Wants nothing of it | Puts `data-own-look` on an element. The common look stops there |
@@ -113,7 +114,9 @@ Components are needed only for what plain elements cannot do.
 As built:
 
 - **The look covers** buttons, selects, text fields, checkboxes, radio buttons, switches, sliders, tables and `<h2>`. A switch is `<input type="checkbox" role="switch">`.
-- **Three classes are there for those who want them:** `primary` for the most important button, `quiet` for one that looks like text, and `card` for a box around what belongs together.
+- **A button is filled, and a field has a border and a dark inside,** or a white one in light, so that they cannot be mistaken for each other. The owner found them too alike until 2026-12-26.
+- **Five classes are there for those who want them:** `primary` for the most important button, `danger` for one that removes something, `quiet` for one that looks like text, `card` for a box around what belongs together, and `card-heading` for its filled heading.
+- **What is important is seen at once:** the headline is the largest, the heading of a section is bold on a filled background, the name of a field is small and quiet, and a hint is small, quiet and thin.
 - **Two colours are for lines:** `--f1-border` is around what can be used and is easy to see, and `--f1-line` only divides, such as rows and cards.
 - **Each port type has a colour,** such as `--f1-event`, wherever ports are drawn. They are those of the [architecture](../architecture.md#flows).
 - **Eight colours are for things in a graph that must be told apart,** `--f1-series-1` to `--f1-series-8`, always in that order. Each can be told from the next also by those who do not see all colours. Four of them are hard to see on white, so the names are also written.

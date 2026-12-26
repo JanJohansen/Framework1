@@ -98,6 +98,7 @@ label {
   display: grid;
   flex: 1 1 8rem;
   font-size: 0.8rem;
+  grid-template-columns: minmax(0, 1fr);
   max-width: 16rem;
   min-width: 0;
 }

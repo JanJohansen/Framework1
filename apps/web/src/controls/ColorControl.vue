@@ -111,7 +111,7 @@ function choose(color: string) {
 
 summary {
   align-items: center;
-  background: var(--f1-surface);
+  background: var(--f1-field);
   border: 1px solid var(--f1-border);
   border-radius: var(--f1-radius);
   box-sizing: border-box;

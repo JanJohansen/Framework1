@@ -220,7 +220,7 @@ test("a flow with the earlier block for all, any or none has And and Or instead,
   expect(await results()).toEqual([true, true, false]);
   flows.home.switch.patch({ outputs: { on: { value: false } } });
   await flows.untilIs(`${flow}/none:outputs.result.value`, true);
-  expect(await flows.read(`${flow}/any:outputs.result.value`)).toBe(false);
+  await flows.untilIs(`${flow}/any:outputs.result.value`, false);
 });
 
 test("an input has its default value when the flow starts, and a link decides while there is one", async () => {

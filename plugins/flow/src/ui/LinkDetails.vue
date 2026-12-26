@@ -27,44 +27,73 @@ const carried = computed(() => {
 </script>
 
 <template>
-  <dl>
+  <dl class="card">
     <template v-for="end in ends" :key="end.word">
       <dt>{{ end.word }}</dt>
-      <dd><button type="button" class="quiet" @click="editor.select([end.node])">{{ end.title }}</button> {{ end.port }}<small v-if="end.portType">{{ end.portType }}</small>
+      <dd>
+        <button type="button" class="quiet" title="Selects it" @click="editor.select([end.node])">{{ end.title }}</button>
+        <span>{{ end.port }}<small v-if="end.portType">{{ end.portType }}</small></span>
         <small v-if="end.others.length > 0">Move it to another port</small>
         <ChoiceControl v-if="end.others.length > 0" :label="`Another port on ${end.title}`" :choices="end.others" :model-value="undefined" @update:model-value="(address) => editor.moveLinkEnd(link.id, end.which, String(address))" />
       </dd>
     </template>
     <dt>Carried last</dt>
-    <dd v-if="carried">{{ carried.text }}<small>{{ carried.time }}</small></dd>
-    <dd v-else>Nothing yet</dd>
+    <dd v-if="carried"><span>{{ carried.text }}</span><small>{{ carried.time }}</small></dd>
+    <dd v-else><small>Nothing yet</small></dd>
   </dl>
 </template>
 
 <style scoped>
+/* What it is at the left, and the answer at the right, with a line between the rows. */
 dl {
   display: grid;
-  gap: 0.4rem;
+  grid-template-columns: auto minmax(0, 1fr);
   margin: 0;
+}
+
+dt,
+dd {
+  border-top: 1px solid var(--f1-line);
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+}
+
+:is(dt, dd):nth-of-type(1) {
+  border-top: 0;
 }
 
 dt {
   color: var(--f1-quiet);
   font-size: 0.8rem;
+  font-weight: 550;
+  line-height: 1.5rem;
 }
 
 dd {
-  margin: 0;
+  display: grid;
+  gap: 0.2rem;
+  justify-items: start;
   overflow-wrap: anywhere;
 }
 
 small {
   color: var(--f1-quiet);
-  display: block;
 }
 
+span > small {
+  margin-left: 0.4rem;
+}
+
+/* The name is where it would be without the button. */
 button {
   color: var(--f1-accent);
   margin-left: -0.65rem;
+  min-height: 1.5rem;
+}
+
+@media (max-width: 700px), (pointer: coarse) {
+  button {
+    min-height: var(--f1-control);
+  }
 }
 </style>

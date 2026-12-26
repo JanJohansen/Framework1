@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { light, type Client, type OwnedObject } from "@f1/sdk";
 import type { Page } from "./browser.ts";
-import { startTestHome, type TestHome } from "./home.ts";
+import { openTab, startTestHome, type TestHome } from "./home.ts";
 
 // The owner is in this process, so the test can count what F1 asks of it. Each count is how often the owner started or stopped
 // an on-demand value, and how many times F1 asked for one.
@@ -81,7 +81,7 @@ async function emitUntilShown(data: string) {
 }
 
 const choose = (name: string) => page.click(".objects button", name);
-/** The row of a port in a card, as a JavaScript expression for the page. */
+/** The row of a port in the table, as a JavaScript expression for the page. */
 const row = (name: string) => `[...document.querySelectorAll(".object .port")].find((port) => port.querySelector(".name").textContent === ${JSON.stringify(name)})`;
 /** The latest event that is shown, and those before it. */
 const eventsShown = (): Promise<string[]> => page.evaluate(`(() => { const port = ${row("Pressed")}; return [port.querySelector(".reading")?.textContent, ...[...port.querySelectorAll(".earlier .data")].map((value) => value.textContent)].filter(Boolean); })()`);
@@ -101,7 +101,7 @@ test("an object that is opened shows its on-demand values as they change, withou
 test("an event says that nothing has happened, and then shows the latest one with how long ago it was", async () => {
   await page.waitFor(".object .port", "nothing since you opened it");
   await emitUntilShown("one");
-  expect(await page.evaluate(`${row("Pressed")}.querySelector(".value small").textContent`)).toBe("just now");
+  expect(await page.evaluate(`${row("Pressed")}.querySelector(".time").textContent`)).toBe("just now");
   expect(await page.evaluate(`${row("Pressed")}.querySelector(".earlier")`)).toBeNull();
 });
 
@@ -120,13 +120,12 @@ test("the events before the latest one can be opened, the newest first, and the 
   expect((await eventsShown()).length).toBe(100);
 });
 
-test("the debug ports are in a part that is closed at first, and are followed only while it is open", async () => {
-  expect(await page.evaluate(`document.querySelector(".object details.debug").open`)).toBe(false);
-  expect(await page.evaluate(`[...document.querySelectorAll(".object section.card .name")].map((name) => name.textContent).includes("_pulse")`)).toBe(false);
-  await page.click(".object details.debug summary", "Debug");
-  await page.waitFor(".object details.debug", "_pulse");
+test("the debug ports are in a tab of their own, and are followed only while it is open", async () => {
+  expect(await page.evaluate(`[...document.querySelectorAll(".object .port .name")].map((name) => name.textContent).includes("_pulse")`)).toBe(false);
+  await openTab(page, "Debug");
+  await page.waitFor(".object .port", "_pulse");
   await until(() => pulseStarts === 1, "the owner to start the debug port");
-  await page.click(".object details.debug summary", "Debug");
+  await openTab(page, "Control");
   await until(() => pulseStops === 1, "the owner to stop the debug port");
   expect(trafficStops).toBe(0);
 });
@@ -134,8 +133,6 @@ test("the debug ports are in a part that is closed at first, and are followed on
 test("choosing another object ends what was followed at the owner", async () => {
   await choose("Spare lamp");
   await page.waitFor(".object h2", "Spare lamp");
-  // Without any debug port there is no Debug part at all.
-  expect(await page.evaluate(`document.querySelector(".object details.debug")`)).toBeNull();
   await until(() => trafficStops === 1, "the owner to stop traffic after another object was chosen");
 });
 

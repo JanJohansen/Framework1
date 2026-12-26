@@ -229,9 +229,20 @@ The browser remembers how the objects are divided, and which folders and groups 
 - **Live values are shown** beside the ports, for what runs. A link lights up when it carries something, and is red when it cannot, with the reason.
 - **A node of an existing object** shows its main ports, those that are linked, and those that the user has chosen. The main ports are those that its shared types describe, or the first three of each side when there are none. A button shows the rest.
 - **Any port can be hidden,** also a main one, and on a block as well as on a device, so that a flow looks simpler. The panel on the right has all of them to choose from. One with a link cannot be hidden, since the link must end somewhere. What the user has hidden is not counted in "10 more". One button hides all without a link, and another brings back those that the node shows by itself.
-- **On the right is what is selected.** It begins with the name of the node, which can be changed there, and then what the node is, such as "Toggle", "Room light, version 2" or "Light, Kitchen". After that come the settings of a block and its ports with their values, the ports of an object with the choice of which are shown, or what a link carried last. While nothing is selected, it is the flow: its name, whether it runs, and a list of all that is wrong in it.
-- **Below what is about the node is the object itself,** when it is a device. It is [the object as the Explorer shows it](explorer.md#in-other-plugins), so a lamp can be turned on to try a flow, and its configuration changed. What is done there happens at once and is not a part of the drawing. It is folded together until it is opened, and so can the choice of ports be. The browser remembers both. A block shows its settings, and a button leads to its object in the Explorer.
-- **The log of a script** is shown while the script is selected, from then on. What `setup` writes when the flow is deployed or started again is in it too.
+- **On the right is what is selected.** Its name is the headline, and a small pencil beside it turns it into a field. Below it is what the node is, such as "Room light, version 2" or "Light, Kitchen". The rest is in tabs, as the owner decided 2026-12-26:
+
+  | Selected | Tabs |
+  | --- | --- |
+  | A device | **Control** has its ports, **Node** what the node shows, and **About** the rest of the object: facts, tags, links, configuration and recording |
+  | A block | **Settings** has the settings and the default values of its inputs, and **Node** what the node shows |
+  | A script | **Script** has its ports, default values and code, and then there are **Node** and **Log** |
+
+- **The tab "Node" has a table of the ports,** with a checkbox to the left that shows the input on the node, and one to the right for the output. An input and an output with the same name share a row. Its heading has the buttons that hide all without a link and that go back to the usual ones. The look is a section below it.
+- **What removes or replaces the node is at the bottom,** apart from everything else, with the button that leads to the Explorer.
+- **Control and About are [the object as the Explorer shows it](explorer.md#in-other-plugins),** so a lamp can be turned on to try a flow, and its configuration changed. What is done there happens at once and is not a part of the drawing. A click on a value opens its history.
+- **For a link, the panel says** where it goes from and to, and what it carried last. While nothing is selected, it is the flow: its name, whether it runs, and a list of all that is wrong in it.
+- **The settings of a block are arranged by what they mean.** `width` of a setting is `half` or `third` when it is to be beside others, such as the lowest value, the highest value and the step of a slider.
+- **The log of a script** is in its tab, from when the script was selected. What `setup` writes when the flow is deployed or started again is in it too.
 - **On a phone, or without being an administrator,** one can look and move around, but not change anything. The left panel then has only the flows.
 - **The editor is made without a graph library.** Links are drawn with SVG, below nodes that are ordinary HTML.
 

@@ -5,6 +5,7 @@ import { standardTypeOf, type AnyValueType } from "@f1/sdk";
 import { ChoiceControl } from "@f1/sdk/vue";
 import type { BlockNode } from "../types/drawing.ts";
 import { linkedPorts, type PortView } from "./node-view.ts";
+import PanelSection from "./PanelSection.vue";
 import type { Editor } from "./use-editor.ts";
 import { defaultValueFrom, defaultValueText } from "./value-text.ts";
 
@@ -29,8 +30,7 @@ function write(name: string, type: string, text: string) {
 </script>
 
 <template>
-  <section v-if="inputs.length > 0" aria-label="Default values">
-    <h2>Default values</h2>
+  <PanelSection v-if="inputs.length > 0" title="Default values">
     <p>Used while nothing is linked to the input. Leave a field empty for none</p>
     <div v-for="{ name, label, type, isLinked } in inputs" :key="name" class="input">
       <label :for="`default-${node.id}-${name}`">{{ label }}</label>
@@ -50,17 +50,10 @@ function write(name: string, type: string, text: string) {
       <small v-if="wrong[name]" class="problem" role="alert">{{ wrong[name].problem }}</small>
       <small v-if="isLinked">It has a link, which decides</small>
     </div>
-  </section>
+  </PanelSection>
 </template>
 
 <style scoped>
-section {
-  display: grid;
-  gap: 0.35rem;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-h2,
 p {
   margin: 0;
 }
@@ -76,8 +69,7 @@ small {
   display: grid;
   font-size: 0.85rem;
   gap: 0 0.5rem;
-  /* The list of a boolean has a lowest width of its own. */
-  grid-template-columns: minmax(0, 1fr) 9rem;
+  grid-template-columns: minmax(0, 1fr) minmax(5.5rem, 40%);
 }
 
 label {

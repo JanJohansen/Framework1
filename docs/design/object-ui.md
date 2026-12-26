@@ -2,22 +2,23 @@
 
 How a plugin decides what its own objects look like in the Explorer. The owner has decided [the rules](../../plan/5.4-object-ui-from-plugins/spec.md#decisions). The names and details here were chosen by the assistant while the owner was away, 2026-12-24. Terms are defined in the [glossary](../../GLOSSARY.md).
 
-A plugin that does nothing gets the [generic look](explorer.md#the-selected-object). One that wants something else fills a [template](framework-sdk.md#templates), as little or as much of it as it likes:
+A plugin that does nothing gets the [generic look](explorer.md#the-selected-object). One that wants something else fills a [template](framework-sdk.md#templates), one tab at a time:
 
 ```vue
 <!-- HeatPump.vue -->
 <script setup lang="ts">
-import { HistoryGraph, ObjectTemplate, Row } from "@f1/explorer-sdk";
+import { Card, HistoryGraph, ObjectTemplate, PortTable } from "@f1/explorer-sdk";
 defineProps<{ id: string }>();
 </script>
 
 <template>
   <ObjectTemplate>
-    <template #output:outdoor="{ object, port }">
-      <Row :name="port.label"><strong>{{ object.outputs.outdoor?.value }} °C</strong></Row>
+    <template #control="{ object }">
+      <p>{{ object.outputs.outdoor?.value }} °C outside</p>
+      <PortTable :ports="['on', 'target', 'mode']" />
+      <Card title="Inside, the last day" spaced><HistoryGraph output="indoor" /></Card>
     </template>
-    <template #belowOutputs><HistoryGraph output="indoor" /></template>
-    <template #calls />
+    <template #links />
   </ObjectTemplate>
 </template>
 ```
@@ -27,26 +28,24 @@ defineProps<{ id: string }>();
 export default definePluginUi({ fills: [fillTemplate(ObjectTemplate, { type: heatPump, title: "Heat pump", component: HeatPump })] });
 ```
 
-This shows one output differently, adds a graph below the outputs, and removes the calls. Everything else is generic.
+This has a tab "Control" of its own, with three of the ports in the usual table, and removes the tab "Links". The other tabs are generic.
 
 ## The slots of `explorer.object@1`
 
-| Slot | Is | Left out |
-| --- | --- | --- |
-| `object` | Everything | Generic |
-| `header` | The name, the description, the facts and the errors | Generic |
-| `inputs`, `outputs`, `calls`, `events` | The whole card | Generic |
-| `input:<name>`, `output:<name>`, `call:<name>` | One row. An event is an output | Generic |
-| `links`, `subscribers`, `userTags`, `configuration`, `recording`, `debug` | A part below the cards | Generic |
-| `top` | Between the header and the cards | Nothing |
-| `belowInputs`, `belowOutputs`, `belowCalls`, `belowEvents` | Below the card | Nothing |
-| `besidePort` | At the right of the value or control of each port | Nothing |
-| `belowPort` | Below each port, with the whole width of the row | Nothing |
-| `bottom` | After everything else | Nothing |
+**A plugin replaces a whole tab, and nothing smaller.** The owner decided that 2026-12-26, to keep it simple. Until then, each card and each row had a slot.
 
-- **A slot that is filled with nothing removes what is there.** So `<template #calls />` hides the calls, and a `v-if` in it can do so for a while.
-- **Every slot gets `object`,** which is the object as it is now. Those of a port get `port` too, with its `role` (`input`, `output` or `call`), `name`, `label`, `description` and whether it is there right now.
-- **`besidePort` and `belowPort` are asked about every port,** and usually fill only some: `<template #belowPort="{ port }"><Graph v-if="port.name === 'indoor'" /></template>`.
+| Slot | Is the tab |
+| --- | --- |
+| `control` | Control: the ports |
+| `configuration` | Configuration, with what is recorded |
+| `links` | Links, with the subscribers |
+| `about` | About: the facts and the user tags |
+| `debug` | Debug |
+
+- **A slot that is left out is the generic tab.** One that is filled with nothing removes the tab, so `<template #links />` hides the links, and a `v-if` in it can do so for a while.
+- **A slot can add a tab that the generic look leaves out,** such as Configuration on an object that has none.
+- **The top with the name is always generic,** and so are the messages about an object that is offline or gone.
+- **Every slot gets `object`,** which is the object as it is now.
 - **The component gets the `id` of the object,** and can also use the object as any other program does, with `useF1`.
 
 ## Which one is shown
@@ -69,16 +68,16 @@ This shows one output differently, adds a graph below the outputs, and removes t
 | | `ChoiceControl` | One of several values |
 | | `ColorControl` | A colour |
 | | `ValueControl` | The control that fits a value type, also for a number or a text |
+| | `TabsControl` | Tabs, of which one is open |
 | | `ConfigurationEditor` | The configuration of an object, with all that is needed to change it |
-| `@f1/explorer-sdk` | `ObjectPort` | The generic row of one port of the object, with its control or value |
-| | `Card` | The box around the ports, with a title. `count` tells how many things are in it, and `spaced` puts space around what is not a row |
+| `@f1/explorer-sdk` | `PortTable` | The table of the generic tab "Control", with the controls, values and history. `ports` has the names of those to show, in that order |
+| | `Card` | A box with a title. `count` tells how many things are in it, and `spaced` puts space around what is not a row |
 | | `Row` | A row with a name, a description and anything at its right edge. The slot `below` has the whole width, and `dimmed` is for what cannot be used |
 | | `HistoryGraph` | The history of an output: a graph, a band or a list, as in the history window. `range` is an hour, a day, a week, a month or a year, up to now, and `object` is for the output of another object |
 
 - **All controls work the same way:** `label`, `v-model` and `disabled`. A slider tells the value when the user lets go, and not all the way.
 - **A control shows what it is given,** and cannot know that a value was refused. Give it what the user asked for until the object has it or has refused it, as `use-inputs.ts` in the demo plugin does.
 - **Those of the Explorer work only inside an object that the Explorer shows,** which can also be [in another plugin](explorer.md#in-other-plugins). Elsewhere, there is a short text in their place.
-- **In a slot of a port, `ObjectPort` is the generic row,** so that a plugin can put something around it. What the plugin adds with `besidePort` and `belowPort` is not in a row that it places itself.
 
 ## How it is connected
 
@@ -92,8 +91,8 @@ This shows one output differently, adds a graph below the outputs, and removes t
 
 | Object | Look | Shows |
 | --- | --- | --- |
-| Made-up heat pump | "Heat pump" | The generic look with parts that are added, replaced and removed |
+| Made-up heat pump | "Heat pump" | A tab "Control" of its own with some of the ports in the usual table, no tab "Links", and the rest generic. Its ports also show the headings for [measurements and settings](core-db.md#settings-and-measurements) in the generic look |
 | | "Control panel" | A look that is entirely its own, with the controls of F1 and a history graph. It shows what the owner refuses, such as another mode while the pump is at full power |
-| Made-up doorbell | "Doorbell" | A large button at the top, a list of visitors instead of the events, and configuration with a value that it refuses: an empty greeting |
+| Made-up doorbell | "Doorbell" | A large button and a list of visitors in the tab "Control", and a generic tab "Configuration" with a value that it refuses: an empty greeting |
 
 The first time, it makes up a day of history, so that the graphs have something to show.

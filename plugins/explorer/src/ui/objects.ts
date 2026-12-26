@@ -46,6 +46,11 @@ export function placeOf({ types, tags, userTags }: Pick<ObjectRow, "types" | "ta
   return rooms.length > 0 ? rooms.join(", ") : types[0] === undefined ? "" : titleOfType(types[0]);
 }
 
+/** What the top of the selected object says below its name, such as "Light · Living room". */
+export function summaryOf({ types, tags, userTags }: Pick<ObjectRow, "types" | "tags" | "userTags">): string {
+  return [...types.slice(0, 1).map(titleOfType), ...(userTags.room ?? tags.room ?? [])].join(" · ");
+}
+
 /** The name of a type as the page shows it, in words, such as "Dimmable light" for `dimmable-light@1`, and "Heat pump" for `acme.heat-pump@1`. */
 export function titleOfType(name: string): string {
   // The names in code are in American English, and the texts of F1 are not.

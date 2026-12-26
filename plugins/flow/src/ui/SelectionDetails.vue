@@ -1,18 +1,23 @@
 <script setup lang="ts">
-/** What is selected, described and changed in the panel on the right. While nothing is, it is the flow itself. */
+/**
+ * What is selected, described and changed in the panel on the right. While nothing is, it is the flow itself. A node has its name at the top, tabs for its
+ * parts, and at the bottom what is done with it as a whole. A device has the tabs of its object, which the Explorer offers, and any node has "Node", with
+ * what it shows in the drawing.
+ */
 import { computed, ref, watch } from "vue";
 import { ObjectProperties } from "@f1/explorer-sdk";
-import { ChoiceControl, genericLook, useIsOffered, useOpenView } from "@f1/sdk/vue";
+import { ChoiceControl, genericLook, TabsControl, useIsOffered, useOpenView } from "@f1/sdk/vue";
 import { isBlock, objectIdOf } from "../types/drawing.ts";
-import { isChangedFrom, readVersionName } from "../types/script-types.ts";
-import { detailOf, roomsOf } from "./candidates.ts";
-import FlowDetails from "./FlowDetails.vue";
-import FoldedPart from "./FoldedPart.vue";
-import LinkDetails from "./LinkDetails.vue";
+import { isChangedFrom, isScript, readVersionName } from "../types/script-types.ts";
 import BlockDetails from "./BlockDetails.vue";
+import { detailOf, roomsOf } from "./candidates.ts";
+import EditableTitle from "./EditableTitle.vue";
+import FlowDetails from "./FlowDetails.vue";
+import LinkDetails from "./LinkDetails.vue";
+import NodeIcon from "./NodeIcon.vue";
+import PanelSection from "./PanelSection.vue";
 import ReplaceWindow from "./ReplaceWindow.vue";
 import ShownPorts from "./ShownPorts.vue";
-import NodeIcon from "./NodeIcon.vue";
 import type { Editor } from "./use-editor.ts";
 import type { Flows } from "./use-flows.ts";
 
@@ -27,6 +32,18 @@ const link = computed(() => editor.selectedLink.value);
 const view = computed(() => node.value && editor.views.value.get(node.value.id));
 const problem = computed(() => (node.value ? editor.problemOf(node.value) : link.value ? editor.linkState(link.value).problem : undefined));
 const isInExplorer = computed(() => node.value !== undefined && (isBlock(node.value) ? editor.madeObject(node.value.id) : editor.known.get(node.value.object)?.object) !== undefined);
+
+const tabNames = { control: "Control", settings: "Settings", script: "Script", node: "Node", log: "Log", about: "About" } as const;
+type Tab = keyof typeof tabNames;
+const tabs = computed((): Tab[] => {
+  const shown = node.value;
+  if (!shown) return [];
+  if (!isBlock(shown)) return hasProperties.value && isInExplorer.value ? ["control", "node", "about"] : ["node"];
+  return isScript(shown.type) ? ["script", "node", "log"] : ["settings", "node"];
+});
+/** What the user has chosen, which another node may not have. It is kept, so that "Node" stays open while several nodes are gone through. */
+const chosenTab = ref<string>();
+const tab = computed(() => tabs.value.find((each) => each === chosenTab.value) ?? tabs.value[0]);
 
 /** What the node can look like, when a plugin has made something for it. */
 const looks = computed(() => (node.value ? editor.looksOf(node.value) : []));
@@ -52,12 +69,8 @@ const what = computed(() => {
 });
 
 /** Without a name of its own, a node is called what it is. */
-function rename(event: Event) {
-  const box = event.target as HTMLInputElement;
-  const name = box.value.trim();
-  const { id } = node.value!;
-  editor.changeNode(id, ({ name: _, ...rest }) => ({ ...rest, ...(name !== "" && name !== typeTitle.value && { name }) }), "name");
-  box.value = editor.views.value.get(id)!.title;
+function rename(name: string) {
+  editor.changeNode(node.value!.id, ({ name: _, ...rest }) => ({ ...rest, ...(name !== "" && name !== typeTitle.value && { name }) }), "name");
 }
 </script>
 
@@ -65,33 +78,36 @@ function rename(event: Event) {
   <div class="details">
     <FlowDetails v-if="editor.selection.value.size === 0" :editor="editor" @remove="emit('remove')" />
     <template v-else>
-      <div v-if="node" class="title">
-        <input type="text" aria-label="Name of the node" :disabled="!editor.canEdit.value" :value="view!.title" @change="rename" />
-        <p v-if="what" class="type"><NodeIcon :type="isBlock(node) ? node.type : undefined" /> {{ what }}</p>
-      </div>
+      <header v-if="node">
+        <EditableTitle :key="node.id" :title="view!.title" what="node" :can-edit="editor.canEdit.value" @rename="rename" />
+        <p v-if="what && what !== view!.title" class="type"><NodeIcon :type="isBlock(node) ? node.type : undefined" /> {{ what }}</p>
+      </header>
       <h2 v-else-if="link">Link</h2>
       <h2 v-else>{{ editor.selection.value.size }} selected</h2>
       <p v-if="problem" class="problem" role="status">{{ problem }}</p>
+      <p v-if="node && editor.lookProblemOf(node)" class="problem" role="alert">{{ editor.lookProblemOf(node) }}</p>
       <template v-if="node">
-        <BlockDetails v-if="isBlock(node)" :key="node.id" :node="node" :editor="editor" />
-        <FoldedPart v-else name="ports" title="Shown ports" starts-open><ShownPorts :key="`object ${node.id}`" :node="node" :editor="editor" /></FoldedPart>
-        <div v-if="looks.length > 0" class="look">
-          <label for="node-look">Look</label>
-          <ChoiceControl id="node-look" label="Look" :choices="lookChoices" :model-value="chosenKey" :disabled="!editor.canEdit.value" @update:model-value="(key) => editor.chooseLook(node!.id, key)" />
-          <small v-if="editor.lookProblemOf(node)" class="problem" role="alert">{{ editor.lookProblemOf(node) }}</small>
+        <TabsControl v-if="tabs.length > 1" :label="`Parts of ${view!.title}`" :tabs="tabs.map((each) => ({ value: each, name: tabNames[each] }))" :model-value="tab" @update:model-value="(chosen: string) => (chosenTab = chosen)" />
+        <!-- It is there also while another tab is open, so that the cursor, what can be undone and the lines of the log are kept. -->
+        <BlockDetails v-if="isBlock(node)" :key="node.id" :node="node" :editor="editor" :tab="tab" />
+        <div v-if="tab === 'node'" class="part" role="tabpanel" aria-label="Node">
+          <ShownPorts :key="node.id" :node="node" :editor="editor" :is-described="isBlock(node) || !tabs.includes('control')" />
+          <PanelSection v-if="looks.length > 0" title="Look">
+            <ChoiceControl id="node-look" label="Look" :choices="lookChoices" :model-value="chosenKey" :disabled="!editor.canEdit.value" @update:model-value="(key) => editor.chooseLook(node!.id, key)" />
+          </PanelSection>
+        </div>
+        <!-- The keys of the drawing would otherwise remove or move the node while something in here is used. -->
+        <div v-else-if="!isBlock(node) && (tab === 'control' || tab === 'about')" class="part" role="tabpanel" :aria-label="tabNames[tab]" data-own-keys>
+          <ObjectProperties :id="node.object" :part="tab" />
+          <p class="hint">What you do here happens at once, and is not a part of the drawing.</p>
         </div>
       </template>
       <LinkDetails v-else-if="link" :link="link" :editor="editor" />
-      <div class="choices">
+      <footer v-if="editor.mayEdit.value || (node && isInExplorer)">
         <button v-if="node && isInExplorer" type="button" @click="openView('explorer', objectIdOf(editor.flowId, node))">Show in the Explorer</button>
         <button v-if="node && !isBlock(node) && editor.mayEdit.value" type="button" :disabled="!editor.canEdit.value" title="Shows another object here, and moves the links to it" @click="isReplacing = true">Replace …</button>
-        <button v-if="editor.mayEdit.value" type="button" :disabled="!editor.canEdit.value" @click="editor.removeSelected()">Remove</button>
-      </div>
-      <!-- The keys of the drawing would otherwise remove or move the node while something in here is used. -->
-      <FoldedPart v-if="node && !isBlock(node) && isInExplorer && hasProperties" name="object" title="The object itself" data-own-keys>
-        <p class="hint">What you do here happens at once, and is not a part of the drawing.</p>
-        <ObjectProperties :id="node.object" />
-      </FoldedPart>
+        <button v-if="editor.mayEdit.value" type="button" class="danger" :disabled="!editor.canEdit.value" @click="editor.removeSelected()">Remove</button>
+      </footer>
       <ReplaceWindow v-if="isReplacing && node && !isBlock(node)" :node="node" :editor="editor" :flows="flows" @close="isReplacing = false" />
     </template>
   </div>
@@ -99,7 +115,14 @@ function rename(event: Event) {
 
 <style scoped>
 .details {
-  align-content: start;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 100%;
+}
+
+.part {
   display: grid;
   gap: 0.75rem;
   /* A long word in a column would otherwise make it wider than the panel. */
@@ -107,31 +130,15 @@ function rename(event: Event) {
 }
 
 h2 {
-  color: var(--f1-text);
-  font-size: 1rem;
+  font-size: 1.25rem;
+  font-weight: 700;
   margin: 0;
-}
-
-.title input {
-  font-weight: 600;
-  width: 100%;
-}
-
-.title {
-  display: grid;
-  gap: 0.3rem;
 }
 
 .hint {
   color: var(--f1-quiet);
   font-size: 0.8rem;
   margin: 0;
-}
-
-.look {
-  display: grid;
-  font-size: 0.85rem;
-  gap: 0.2rem;
 }
 
 .type {
@@ -152,9 +159,22 @@ h2 {
   overflow-wrap: anywhere;
 }
 
-.choices {
+/* What is done with the node as a whole is at the bottom, away from everything about its parts. */
+footer {
+  border-top: 1px solid var(--f1-border);
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.4rem;
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+
+footer button {
+  font-size: 0.8rem;
+  padding-inline: 0.6rem;
+}
+
+footer .danger {
+  margin-left: auto;
 }
 </style>

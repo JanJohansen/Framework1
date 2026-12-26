@@ -25,7 +25,7 @@ const chosen = computed(() => choices.findIndex(({ value }) => value === modelVa
 /* One with long texts does not take the room of its name. */
 select {
   max-width: 15rem;
-  min-width: 9rem;
+  min-width: min(9rem, 100%);
   width: 100%;
 }
 </style>

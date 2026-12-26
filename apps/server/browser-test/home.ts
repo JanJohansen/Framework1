@@ -145,14 +145,13 @@ function homeEntity(entityId: string, areaId: string, deviceId: string) {
   return { entity_id: entityId, area_id: areaId, device_id: deviceId, platform: "test", entity_category: null };
 }
 
-/**
- * Opens a part of the selected object that is closed, such as Details, and does nothing when it is open already, since a click would close it.
- * Those parts are closed at first, so a test that uses one of them opens it first.
- */
-export async function openPanelPart(page: Page, summary: string): Promise<void> {
-  await page.waitFor(".object summary", summary);
-  const isOpen = await page.evaluate(`[...document.querySelectorAll(".object details")].find((part) => part.querySelector("summary")?.textContent.trim().startsWith(${JSON.stringify(summary)}))?.open === true`);
-  if (!isOpen) await page.click(".object summary", summary);
+/** Opens a tab of the selected object, such as Configuration. The one that was open stays so when another object is selected. */
+export async function openTab(page: Page, name: string): Promise<void> {
+  // The tabs move while an object that has just come is still being filled in, and the mouse would then hit what is beside the tab.
+  const place = `(() => { const tab = [...document.querySelectorAll(".object [role=tab]")].find((each) => each.textContent.includes(${JSON.stringify(name)})); const box = tab?.getBoundingClientRect(); return box ? box.x + "," + box.y : ""; })()`;
+  await page.waitUntil(`the tab ${name} to stand still`, `new Promise((done) => { const before = ${place}; setTimeout(() => done(before !== "" && before === ${place}), 100); })`);
+  await page.click(".object [role=tab]", name);
+  await page.waitFor('.object [role=tab][aria-selected="true"]', name);
 }
 
 /** Until all plugins have come, the entries in the navigation can still move, and a click can hit the one next to it. */

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { dimmableLight, light, switchable, type Client, type OwnedObject } from "@f1/sdk";
 import type { Page } from "./browser.ts";
-import { startTestHome, type TestHome } from "./home.ts";
+import { openTab, startTestHome, type TestHome } from "./home.ts";
 
 let home: TestHome;
 let page: Page;
@@ -47,11 +47,13 @@ test("choosing an object in the list shows it, with its description, ID, types a
   await choose("Desk lamp");
   await page.waitFor(".object h2", "Desk lamp");
   expect(await page.evaluate(`location.hash`)).toBe("#/explorer/test-administrator/desk");
+  await page.waitFor(".object", "Brightness");
+  expect(await panelText()).toContain("40%");
+  await openTab(page, "About");
   expect(await page.evaluate(`document.querySelector(".object code").textContent`)).toBe("test-administrator/desk");
   expect(await panelText()).toContain("Under the window");
   expect(await panelText()).toContain("Dimmable light");
-  await page.waitFor(".object", "Brightness");
-  expect(await panelText()).toContain("40%");
+  await openTab(page, "Control");
 });
 
 test("the values are live, and change on the screen by themselves", async () => {
@@ -63,28 +65,33 @@ test("a value that its type describes, but that the object does not have, is dim
   await choose("Bare lamp");
   await page.waitFor(".object h2", "Bare lamp");
   await page.waitFor(".object", "not there right now");
-  expect(await page.evaluate(`document.querySelector('.object [aria-label="Outputs"] .port.dimmed .name').textContent`)).toBe("Brightness");
+  expect(await page.evaluate(`document.querySelector('.object .port.dimmed .name').textContent`)).toBe("Brightness");
 });
 
 test("a long value is shortened, and can be opened", async () => {
   await choose("Notes");
   await page.waitFor(".object h2", "Notes");
-  await page.waitFor(".object li details summary", "x");
-  expect(await page.evaluate(`document.querySelector(".object li details summary").textContent.length`)).toBe(121);
-  expect(await page.evaluate(`document.querySelector(".object li details").open`)).toBe(false);
-  await page.click(".object li details summary", "x");
-  expect(await page.evaluate(`document.querySelector(".object li details").textContent.includes("x".repeat(300))`)).toBe(true);
+  await page.waitFor(".object .out details summary", "x");
+  expect(await page.evaluate(`document.querySelector(".object .out details summary").textContent.length`)).toBe(121);
+  expect(await page.evaluate(`document.querySelector(".object .out details").open`)).toBe(false);
+  await page.click(".object .out details summary", "x");
+  expect(await page.evaluate(`document.querySelector(".object .out details").textContent.includes("x".repeat(300))`)).toBe(true);
 });
 
 test("an object that does not exist is said so, and is filled in by itself when it appears", async () => {
   await page.goTo(`${home.address}#/explorer/test-administrator/ghost`);
   await page.waitFor(".object", "There is no object with the ID “test-administrator/ghost” right now");
+  // Its ports come a little after it, and another tab must not open until then.
+  await page.evaluate(`new MutationObserver(() => { window.hasOpenedLinks ||= document.querySelector(".object .used-by") !== null; }).observe(document.querySelector(".object"), { childList: true, subtree: true })`);
   const ghost = other.announce("ghost", { type: [switchable], name: "Ghost lamp", onInput: { on: () => {} } });
   await page.waitFor(".object h2", "Ghost lamp");
   // With its controls, which come from its types.
   await page.waitUntil("the switch of the lamp", `document.querySelector(".object #input-on") !== null`);
+  expect(await page.evaluate("window.hasOpenedLinks ?? false")).toBe(false);
   ghost.patch({ definition: { config: { transition: { valueType: "number@1", name: "Fade" } } } });
-  await page.waitFor('.object [aria-label="Configuration"]', "Fade");
+  await openTab(page, "Configuration");
+  await page.waitFor(".object", "Fade");
+  await openTab(page, "Control");
 });
 
 test("the back button returns to the object before", async () => {
@@ -96,12 +103,13 @@ test("the back button returns to the object before", async () => {
   await page.waitFor(".object h2", "Desk lamp");
 });
 
-test("only the sections that change something have controls; everything else is read only, with links and Show in Architecture as buttons", async () => {
-  // The configuration, the inputs, the calls and the user tags are the sections where a change is made. Nothing else has a control.
-  const changing = "[aria-label='Inputs'], [aria-label='Calls'], [aria-label='Configuration'], [aria-label='User tags']";
-  expect(await page.evaluate(`[...document.querySelectorAll(".object input, .object select, .object textarea")].filter((control) => !control.closest(${JSON.stringify(changing)})).length`)).toBe(0);
-  // Links lead to other objects, and the others only change what is seen, so none changes anything.
-  expect(await page.evaluate(`[...document.querySelectorAll(".object button")].filter((button) => !button.closest(".facts, .links, .choice, ${changing}") && !button.classList.contains("back") && !button.matches(".architecture-link, .clock")).length`)).toBe(0);
+test("nothing can be changed in the tabs that only say something, except the user tags", async () => {
+  for (const tab of ["Links", "About"]) {
+    await openTab(page, tab);
+    await page.waitFor(`.object [role=tabpanel][aria-label=${tab}] .card`);
+    expect(await page.evaluate(`[...document.querySelectorAll(".object :is(input, select, textarea)")].filter((control) => !control.closest('[aria-label="User tags"]')).length`)).toBe(0);
+  }
+  await openTab(page, "Control");
 });
 
 test("an offline object keeps its last values, dimmed, and says that they may be outdated", async () => {

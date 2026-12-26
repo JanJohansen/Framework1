@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { node, pasteCode, port, shownCode, startFlowHome, waitForCode, writeCode, type FlowHome } from "./flow-home.ts";
+import { node, openPanelTab, pasteCode, port, shownCode, startFlowHome, waitForCode, writeCode, type FlowHome } from "./flow-home.ts";
 import { findUnreadable } from "./usable.ts";
 
 // The code of a script is written in an editor that knows its ports. There is a flow with a lamp and two scripts.
@@ -35,7 +35,7 @@ afterAll(async () => {
 test("the editor is loaded when a script is selected, and not before", async () => {
   const { page, count } = flows;
   await page.click(`${node("Desk lamp")} .head`);
-  await page.waitUntil("the lamp on the right", `document.querySelector('[aria-label="Name of the node"]')?.value === "Desk lamp"`);
+  await page.waitUntil("the lamp on the right", `document.querySelector(".details h2")?.textContent === "Desk lamp"`);
   expect(await page.evaluate(loaded)).toEqual([]);
   await page.click(`${node("Counter")} .head`);
   await waitForCode(page, "outputs.total.value = 1;");
@@ -120,7 +120,7 @@ test("the large window has the ports, the code and the log, and the same editor 
   await page.waitFor(`${large} .monaco-editor`);
   await waitForCode(page, "let kept;");
   // The three are beside each other, and fill the window.
-  const [ports, code, log] = [await placeOf(`${large} [aria-label="Name of total"]`), await placeOf(`${large} .monaco-editor`), await placeOf(`${large} [aria-label="Log"]`)];
+  const [ports, code, log] = [await placeOf(`${large} [aria-label="Name of total"]`), await placeOf(`${large} section[aria-label="Code"]`), await placeOf(`${large} [aria-label="Log"]`)];
   expect(ports.x).toBeLessThan(code.x);
   expect(code.x).toBeLessThan(log.x);
   expect(Math.abs(code.y - log.y)).toBeLessThan(40);
@@ -141,7 +141,9 @@ test("the large window has the ports, the code and the log, and the same editor 
   await page.press("Escape");
   await page.waitUntilGone(large);
   await waitForCode(page, "outputs.");
-  await page.waitFor('.right [aria-label="Log"] li, .details [aria-label="Log"] li', "Began");
+  await openPanelTab(page, "Log");
+  await page.waitFor('.details [aria-label="Log"] li', "Began");
+  await openPanelTab(page, "Script");
   await writeCode(page, 'function setup() {\n  inputs.step.onSet(() => { throw new Error("Too much"); });\n}\n');
   await page.click(".details button", "Large window");
   await page.click(`${large} button`, "Deploy");

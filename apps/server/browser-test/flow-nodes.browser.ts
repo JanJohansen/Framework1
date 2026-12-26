@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { node, port, startFlowHome, type FlowHome } from "./flow-home.ts";
+import { node, openPanelTab, port, startFlowHome, type FlowHome } from "./flow-home.ts";
 
 // What nodes look like: their size, a button, a slider and a graph. The tests build on each other, as a user does.
 let flows: FlowHome;
@@ -85,11 +85,12 @@ test("dragging the button moves it and does not press it, and a click also selec
   expect([after.x - before.x, after.y - before.y]).toEqual([-100, -60]);
   await wall.get("wall/lamp");
   expect(asked).toEqual([true]);
-  await page.waitFor(".details .type", "Button");
+  await page.waitFor(".details h2", "Button");
 });
 
 test("with the generic look, the input that the button hides is there, and it is saved", async () => {
   const { page, count } = flows;
+  await openPanelTab(page, "Node");
   await page.choose("#node-look", "Generic");
   await page.waitFor(port("Button", "calls.press"));
   await page.waitFor(`${node("Button")} .head`);

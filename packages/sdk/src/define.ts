@@ -119,6 +119,8 @@ export interface StateDefinition {
   /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
+  /** Whether it is a setting, such as a brightness after a power cut, or a measurement, such as the signal strength. Such ports are listed under a heading of their own. Left out for what the object is for. */
+  readonly group?: "setting" | "measurement";
   /** The policy that you suggest for recording it: `measurement`, `on-off` or `log`. Without one, it is not recorded unless an administrator chooses so. Only for outputs. */
   readonly recording?: string;
 }
@@ -130,6 +132,8 @@ export interface EventDefinition {
   /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
+  /** Whether it is a setting, such as a brightness after a power cut, or a measurement, such as the signal strength. Such ports are listed under a heading of their own. Left out for what the object is for. */
+  readonly group?: "setting" | "measurement";
   /** The policy that you suggest for recording it: `measurement`, `on-off` or `log`. Without one, it is not recorded unless an administrator chooses so. Only for outputs. */
   readonly recording?: string;
 }
@@ -140,6 +144,8 @@ export interface StreamDefinition {
   /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
+  /** Whether it is a setting, such as a brightness after a power cut, or a measurement, such as the signal strength. Such ports are listed under a heading of their own. Left out for what the object is for. */
+  readonly group?: "setting" | "measurement";
 }
 
 /** Every object already has the output `error`, so a type cannot define it. */
@@ -161,6 +167,8 @@ export interface CallDefinition {
   /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
+  /** Whether it is a setting, such as a brightness after a power cut, or a measurement, such as the signal strength. Such ports are listed under a heading of their own. Left out for what the object is for. */
+  readonly group?: "setting" | "measurement";
   /** Names that begin with `f1` are reserved, such as `f1Timeout`. */
   readonly arguments?: { readonly [name: string]: ArgumentDefinition } & { readonly [name: `f1${string}`]: never };
   /** The value type of what the caller gets. Left out when there is nothing to get. */

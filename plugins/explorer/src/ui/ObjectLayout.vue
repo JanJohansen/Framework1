@@ -1,73 +1,94 @@
 <script setup lang="ts">
 /**
- * How an object looks: its header, a card for each port type, and the parts below them. This is what `ObjectTemplate` shows, and a plugin can fill any of
- * its slots. Without slots, it is the generic look.
+ * How an object looks: its header, and tabs for what can be controlled, its configuration, what is linked to it, what is known of it, and its debug ports.
+ * This is what `ObjectTemplate` shows, and a plugin can fill a slot with something else for a whole tab. Without slots, it is the generic look.
+ *
+ * In the panel of another plugin, which has tabs of its own, it is either the ports alone, or everything else below each other.
  */
 import { useSlots } from "vue";
-import { ConfigurationEditor, TemplateSlot } from "@f1/sdk/vue";
+import { ConfigurationEditor, isFilled, TabsControl, TemplateSlot } from "@f1/sdk/vue";
+import Card from "./building-blocks/Card.vue";
+import { chosenTab } from "./chosen-tab.ts";
+import DebugPorts from "./DebugPorts.vue";
+import ObjectFacts from "./ObjectFacts.vue";
 import ObjectHeader from "./ObjectHeader.vue";
 import ObjectLinks from "./ObjectLinks.vue";
-import ObjectPart from "./ObjectPart.vue";
-import ObjectPorts from "./ObjectPorts.vue";
-import { provideObjectSlots } from "./object-slots.ts";
-import OutputPort from "./OutputPort.vue";
+import ObjectNotices from "./ObjectNotices.vue";
+import PortTable from "./PortTable.vue";
 import RecordingEditor from "./RecordingEditor.vue";
 import UsedBy from "./UsedBy.vue";
-import { useShownObject } from "./use-shown-object.ts";
 import UserTagEditor from "./UserTagEditor.vue";
+import { useShownObject } from "./use-shown-object.ts";
 
 const slots = useSlots();
 const shown = useShownObject();
-provideObjectSlots(slots);
+
+const names = { control: "Control", configuration: "Configuration", links: "Links", about: "About", debug: "Debug" } as const;
+type Tab = keyof typeof names;
+
+/** Whether the object has anything for the tab. */
+const hasContent: Readonly<Record<Tab, () => boolean>> = {
+  control: () => shown.inputs.length + shown.outputs.length + shown.calls.length + shown.events.length > 0,
+  configuration: () => shown.hasConfiguration || shown.canBeRecorded,
+  links: () => true,
+  about: () => true,
+  debug: () => shown.debug.length > 0,
+};
+const data = () => ({ object: shown.object });
+/** Called while it is drawn, since only then is it known what a plugin has put in the slots. A slot that is filled with nothing removes the tab. */
+function tabs() {
+  const isShown = (tab: Tab) => (slots[tab] ? isFilled(slots[tab], data()) : hasContent[tab]());
+  const isInPart = (tab: Tab) => shown.part === undefined || (shown.part === "control") === (tab === "control");
+  // Below each other, what it is comes before what leads to it.
+  const inOrder: Tab[] = shown.part === undefined ? (Object.keys(names) as Tab[]) : ["control", "about", "links", "configuration", "debug"];
+  return inOrder.filter((tab) => isInPart(tab) && isShown(tab));
+}
+/** The user has chosen a tab that this object may not have. */
+const openOf = (all: readonly Tab[]) => (shown.part !== undefined ? all : all.filter((tab) => tab === (all.includes(chosenTab.value as Tab) ? chosenTab.value : all[0])));
 </script>
 
 <template>
-  <TemplateSlot :content="slots.object" :data="{ object: shown.object }">
-    <TemplateSlot :content="slots.header" :data="{ object: shown.object }">
-      <ObjectHeader :object="shown.object" :facts="shown.facts" :errors="shown.errors" @select="shown.select" @show-in-architecture="shown.showInArchitecture" />
-    </TemplateSlot>
-    <TemplateSlot :content="slots.top" :data="{ object: shown.object }" />
-    <ObjectPorts />
-    <TemplateSlot :content="slots.links" :data="{ object: shown.object }">
-      <ObjectPart v-if="shown.linkGroups.length > 0" title="Links to it" :count="shown.linkGroups.reduce((sum, { ids }) => sum + ids.length, 0)">
-        <ObjectLinks :groups="shown.linkGroups" :name-of="shown.nameOf" @select="shown.select" @show-all="shown.showAll" />
-      </ObjectPart>
-    </TemplateSlot>
-    <TemplateSlot :content="slots.subscribers" :data="{ object: shown.object }">
-      <ObjectPart v-slot="{ isOpen }" title="Subscribers">
-        <UsedBy v-if="isOpen" :id="shown.id" :name-of="shown.nameOf" />
-      </ObjectPart>
-    </TemplateSlot>
-    <TemplateSlot :content="slots.userTags" :data="{ object: shown.object }">
-      <ObjectPart v-if="shown.canChange || Object.keys(shown.userTags).length > 0" title="User tags" :count="Object.keys(shown.userTags).length">
-        <UserTagEditor :user-tags="shown.userTags" :can-change="shown.canChange" :change="shown.changeUserTags" />
-      </ObjectPart>
-    </TemplateSlot>
-    <TemplateSlot :content="slots.configuration" :data="{ object: shown.object }">
-      <ObjectPart v-if="shown.hasConfiguration" title="Configuration">
-        <ConfigurationEditor :object="shown.id" />
-      </ObjectPart>
-    </TemplateSlot>
-    <TemplateSlot :content="slots.recording" :data="{ object: shown.object }">
-      <ObjectPart v-if="shown.canBeRecorded" v-slot="{ isOpen }" title="Recording" :count="Object.keys(shown.recordingChoices).length">
-        <RecordingEditor v-if="isOpen" :id="shown.id" :choices="shown.recordingChoices" :label-of="shown.labelOfOutput" :can-change="shown.canChange" />
-      </ObjectPart>
-    </TemplateSlot>
-    <TemplateSlot :content="slots.debug" :data="{ object: shown.object }">
-      <ObjectPart v-if="shown.debug.length > 0" v-model:open="shown.isDebugOpen" class="debug" title="Debug">
-        <ul class="ports">
-          <li v-for="port in shown.debug" :key="`${port.role}-${port.name}`"><OutputPort :port="port" is-debug /></li>
-        </ul>
-      </ObjectPart>
-    </TemplateSlot>
-    <TemplateSlot :content="slots.bottom" :data="{ object: shown.object }" />
-  </TemplateSlot>
+  <ObjectHeader v-if="shown.part === undefined" />
+  <ObjectNotices v-if="shown.part !== 'about'" />
+  <template v-for="all in [tabs()]" :key="0">
+    <TabsControl v-if="shown.part === undefined" :label="`Parts of ${shown.object.name ?? shown.id}`" :tabs="all.map((tab) => ({ value: tab, name: names[tab] }))" :model-value="openOf(all)[0]" @update:model-value="(tab: string) => (chosenTab = tab)" />
+    <p v-if="all.length === 0">It has no ports.</p>
+    <div v-for="tab in openOf(all)" :key="tab" class="part" role="tabpanel" :aria-label="names[tab]">
+      <TemplateSlot :content="slots[tab]" :data="data()">
+        <PortTable v-if="tab === 'control'" />
+        <template v-else-if="tab === 'configuration'">
+          <Card v-if="shown.hasConfiguration" title="Configuration"><ConfigurationEditor :object="shown.id" /></Card>
+          <Card v-if="shown.canBeRecorded" title="Recording">
+            <RecordingEditor :id="shown.id" :choices="shown.recordingChoices" :label-of="shown.labelOfOutput" :can-change="shown.canChange" />
+          </Card>
+        </template>
+        <template v-else-if="tab === 'links'">
+          <Card v-if="shown.linkGroups.length > 0" title="Links to it" :count="shown.linkGroups.reduce((sum, { ids }) => sum + ids.length, 0)">
+            <ObjectLinks :groups="shown.linkGroups" :name-of="shown.nameOf" @select="shown.select" @show-all="shown.showAll" />
+          </Card>
+          <Card title="Subscribers"><UsedBy :id="shown.id" :name-of="shown.nameOf" /></Card>
+        </template>
+        <template v-else-if="tab === 'about'">
+          <Card title="Facts" spaced><ObjectFacts /></Card>
+          <Card v-if="shown.canChange || Object.keys(shown.userTags).length > 0" title="User tags">
+            <UserTagEditor :user-tags="shown.userTags" :can-change="shown.canChange" :change="shown.changeUserTags" />
+          </Card>
+        </template>
+        <Card v-else title="Debug"><DebugPorts /></Card>
+      </TemplateSlot>
+    </div>
+  </template>
 </template>
 
 <style scoped>
-.ports {
-  list-style: none;
+.part {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+p {
+  color: var(--f1-quiet);
   margin: 0;
-  padding: 0;
 }
 </style>

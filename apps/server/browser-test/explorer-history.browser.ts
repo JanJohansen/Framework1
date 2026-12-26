@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { defineType, type Client, type OwnedObject } from "@f1/sdk";
 import type { Page } from "./browser.ts";
-import { openPanelPart, startTestHome, type TestHome } from "./home.ts";
+import { openTab, startTestHome, type TestHome } from "./home.ts";
 import { findTooSmall, findUnreadable } from "./usable.ts";
 
 // The clock of an output, and the window that it opens.
@@ -219,24 +219,28 @@ test("the window leads to the policy, whose ages are changed as any other config
   await page.click("dialog button", "Change it for everything");
   await page.waitFor(".object h2", "Measurement");
   await page.waitUntilGone("dialog");
-  await openPanelPart(page, "Configuration");
+  await openTab(page, "Configuration");
   await page.click("[data-field=everyEntry] input");
   await page.evaluate(`document.querySelector("[data-field=everyEntry] input").select()`);
   await page.type("[data-field=everyEntry] input", "10");
   await page.click("button", "Save configuration");
   await page.goTo(`${home.address}${objectAddress}`);
+  await openTab(page, "Control");
   await open("Temperature");
   await page.waitFor("dialog footer .kept", "Every entry is kept for 10 days");
 });
 
 test("an administrator chooses how everything on an object, or with a type, is recorded", async () => {
   const administrator = await home.connectAdministrator("another-administrator");
-  await openPanelPart(page, "Recording");
+  await openTab(page, "Configuration");
+  await page.waitFor('[aria-label="Everything on this object"] option', "Log");
   await page.choose('[aria-label="Everything on this object"]', "Log");
+  await openTab(page, "Control");
   await open("Humidity");
   await page.waitFor("dialog footer", "As the rest of the object: Log");
   await page.goTo(`${home.address}${objectAddress}`);
   await page.waitUntilGone("dialog");
+  await openTab(page, "Configuration");
   // One with a choice of its own is listed, and it can be taken away.
   await administrator.patch("test-administrator/pump", { recording: { "outputs.free": "off" } });
   await page.waitFor('.object [aria-label="Recording"] .port', "Humidity");
@@ -244,7 +248,7 @@ test("an administrator chooses how everything on an object, or with a type, is r
   await page.waitUntilGone('.object [aria-label="Recording"] .port', "Humidity");
   await page.choose('[aria-label="Everything on this object"]', "As its types");
   await page.goTo(`${home.address}/#/explorer/type/light@1`);
-  await openPanelPart(page, "Recording");
+  await openTab(page, "Configuration");
   await page.choose('[aria-label="Everything with this type"]', "Not recorded");
   while ((await administrator.get("type/light@1:recording.all").catch(() => undefined)) !== "off") await Bun.sleep(5);
   await page.choose('[aria-label="Everything with this type"]', "As the plugins suggest");
@@ -264,8 +268,11 @@ test("a browser that is no administrator sees the history and how it is recorded
 });
 
 test("on a phone, the window has the whole screen, and nothing sticks out", async () => {
+  await openTab(page, "Control");
   await page.resize(390, 844);
-  await open("Temperature");
+  // There is no room for the last day, so the value itself opens it.
+  await page.click(".object .out button", "°C");
+  await page.waitFor("dialog h2", "Temperature");
   await page.waitFor("dialog dl", "Lowest");
   expect(await page.evaluate(`document.querySelector("dialog").getBoundingClientRect().width`)).toBe(390);
   expect(await page.evaluate(`document.querySelector("dialog").scrollWidth <= document.querySelector("dialog").clientWidth`)).toBe(true);

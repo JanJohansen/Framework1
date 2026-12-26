@@ -1,8 +1,10 @@
 import { problemWithValue, type Choice, type ConfigFieldDefinition, type ObjectDefinition, type ValueTypeReference } from "@f1/sdk";
 
 export type Settings = Readonly<Record<string, unknown>>;
-/** What can be set, described like the configuration of an object. */
-export type SettingFields = Readonly<Record<string, ConfigFieldDefinition>>;
+/** A setting, described like the configuration of an object. `width` is how much of a row in the panel it needs, so that those that belong together are beside each other. */
+export type SettingField = ConfigFieldDefinition & { readonly width?: "half" | "third" };
+/** What can be set. */
+export type SettingFields = Readonly<Record<string, SettingField>>;
 
 /**
  * A type of block, such as a toggle. It says what can be set and which ports that gives, so that the editor can draw the node before
@@ -44,8 +46,11 @@ const choice = (names: Readonly<Record<string, string>>) => ({ type: "enum@1", c
 /** The types of value that a user can choose for a port. */
 export const simpleValueTypes = { "boolean@1": "Boolean", "number@1": "Number", "string@1": "Text" } as const;
 export type SimpleValueType = keyof typeof simpleValueTypes;
-const valueTypeField = { name: "Type of value", valueType: choice(simpleValueTypes), default: "number@1" } as const;
+const valueTypeField = { name: "Type of value", valueType: choice(simpleValueTypes), default: "number@1", width: "half" } as const;
 const firstValues: Readonly<Record<string, unknown>> = { "boolean@1": true, "number@1": 0, "string@1": "" };
+
+/** A text can be long, so it has a row of its own. */
+const widthOfValue = (valueType: unknown) => (typeName(valueType) === "string@1" ? {} : ({ width: "half" } as const));
 
 const on = { portType: "state", valueType: "boolean@1", name: "On" } as const;
 /** An event that also says whether something is true, so that it can turn a lamp on or off as well as start something. */
@@ -81,7 +86,7 @@ const setValue: BlockType = {
   description: "Sends a value that you choose, each time something happens",
   settings: ({ valueType }) => ({
     valueType: valueTypeField,
-    value: { name: "Value", valueType: typeName(valueType), default: firstValues[typeName(valueType)] },
+    value: { name: "Value", valueType: typeName(valueType), default: firstValues[typeName(valueType)], ...widthOfValue(valueType) },
   }),
   ports: ({ valueType, value }) => ({
     calls: { send: { name: "Send", description: "Sends the value" } },
@@ -105,9 +110,9 @@ const compare: BlockType = {
   category: "Logic",
   description: "Finds out whether a value is what you say, such as whether it is above 25",
   settings: ({ valueType }) => ({
-    valueType: valueTypeField,
-    how: { name: "The value", valueType: choice(typeName(valueType) === "number@1" ? comparisons : equality), default: typeName(valueType) === "number@1" ? "above" : "equal" },
-    with: { name: "This", valueType: typeName(valueType), default: firstValues[typeName(valueType)] },
+    valueType: { ...valueTypeField, width: undefined },
+    how: { name: "The value", valueType: choice(typeName(valueType) === "number@1" ? comparisons : equality), default: typeName(valueType) === "number@1" ? "above" : "equal", ...widthOfValue(valueType) },
+    with: { name: "This", valueType: typeName(valueType), default: firstValues[typeName(valueType)], ...widthOfValue(valueType) },
   }),
   ports: ({ valueType }) => ({
     inputs: { value: { portType: "state", valueType: typeName(valueType), name: "Value", description: "What is compared" } },
@@ -160,8 +165,8 @@ const schedule: BlockType = {
   category: "Time",
   description: "Is true between two times of day, on the days that you choose. The time is that of the computer that runs F1",
   settings: () => ({
-    from: { name: "From", valueType: "time@1", default: "08:00" },
-    to: { name: "To", description: "When it is earlier than the start, it is the day after", valueType: "time@1", default: "22:00" },
+    from: { name: "From", valueType: "time@1", default: "08:00", width: "half" },
+    to: { name: "To", description: "When it is earlier than the start, it is the day after", valueType: "time@1", default: "22:00", width: "half" },
     days: { name: "Days on which it begins", valueType: { type: "list@1", items: choice(days) }, default: Object.keys(days) },
   }),
   ports: () => ({ outputs: { on: { ...on, description: "Whether it is between the two times" }, started: event("Started", "Carries true"), ended: event("Ended", "Carries false") } }),
@@ -186,10 +191,10 @@ const slider: BlockType = {
   category: "Controls",
   description: "A slider in the flow, whose value is the output",
   settings: () => ({
-    min: { name: "Lowest value", valueType: "number@1", default: 0 },
-    max: { name: "Highest value", valueType: "number@1", default: 100 },
-    step: { name: "Step", valueType: "number@1", default: 1 },
-    unit: { name: "Unit", description: "Such as % or °C. An input with another unit cannot be linked", valueType: "string@1", default: "" },
+    min: { name: "Lowest value", valueType: "number@1", default: 0, width: "third" },
+    max: { name: "Highest value", valueType: "number@1", default: 100, width: "third" },
+    step: { name: "Step", valueType: "number@1", default: 1, width: "third" },
+    unit: { name: "Unit", description: "Such as % or °C. An input with another unit cannot be linked", valueType: "string@1", default: "", width: "third" },
   }),
   ports({ min, max, step, unit }) {
     const valueType = { type: "number@1", min: min as number, max: max as number, step: step as number, ...(unit !== "" && { unit: unit as string }) } as const;

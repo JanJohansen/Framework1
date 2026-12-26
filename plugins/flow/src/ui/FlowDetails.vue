@@ -1,6 +1,8 @@
 <script setup lang="ts">
 /** The flow itself, which is shown while nothing in it is selected: its name, how it goes, everything that is wrong in it, and what the keys do. */
 import { computed, ref } from "vue";
+import EditableTitle from "./EditableTitle.vue";
+import PanelSection from "./PanelSection.vue";
 import type { Editor } from "./use-editor.ts";
 
 const { editor } = defineProps<{ editor: Editor }>();
@@ -29,32 +31,24 @@ const keys = [
   ["F", "Show all"],
 ] as const;
 
-function rename(event: Event) {
-  const box = event.target as HTMLInputElement;
-  const name = box.value.trim();
-  if (name !== "" && name !== editor.name.value) void editor.rename(name);
-  else box.value = editor.name.value;
+function rename(name: string) {
+  if (name !== "") void editor.rename(name);
 }
 </script>
 
 <template>
-  <div class="field">
-    <label for="flow-name">Name</label>
-    <input id="flow-name" type="text" :disabled="!editor.canEdit.value" :value="editor.name.value" @change="rename" />
-  </div>
+  <EditableTitle :title="editor.name.value" what="flow" :can-edit="editor.canEdit.value" @rename="rename" />
   <p class="status" :class="{ stopped: editor.isDeployed.value && !editor.isRunning.value && !editor.isDisabled.value }">{{ status }}</p>
   <p v-for="text in editor.errors.value" :key="text" class="problem">{{ text }}</p>
-  <section v-if="problems.length > 0" aria-label="Problems">
-    <h2>Problems</h2>
+  <PanelSection v-if="problems.length > 0" title="Problems">
     <button v-for="{ id, title, text, isMistake } in problems" :key="`${id} ${isMistake}`" type="button" class="quiet found" @click="editor.select([id])"><strong>{{ title }}</strong><span :class="isMistake ? 'mistake' : 'problem'">{{ text }}</span></button>
-  </section>
-  <section v-if="editor.mayEdit.value" class="keys" aria-label="Keys and mouse">
-    <h2>Keys and mouse</h2>
+  </PanelSection>
+  <PanelSection v-if="editor.mayEdit.value" title="Keys and mouse">
     <dl>
       <template v-for="[key, does] in keys" :key="key"><dt>{{ key }}</dt><dd>{{ does }}</dd></template>
     </dl>
-  </section>
-  <div v-if="editor.mayEdit.value" class="choices">
+  </PanelSection>
+  <footer v-if="editor.mayEdit.value">
     <template v-if="isAsking">
       <p>Remove the flow and everything that it makes? This cannot be undone.</p>
       <button type="button" class="danger" :disabled="!editor.canEdit.value || editor.isBusy.value" @click="emit('remove')">Remove it</button>
@@ -63,22 +57,12 @@ function rename(event: Event) {
     <template v-else>
       <button v-if="editor.isDisabled.value" type="button" :disabled="!editor.canEdit.value || editor.isBusy.value" @click="editor.enable()">Enable</button>
       <button v-else-if="editor.isDeployed.value" type="button" :disabled="!editor.canEdit.value || editor.isBusy.value" title="Starts the nodes again, such as after a script has stopped the flow" @click="editor.restart()">Start again</button>
-      <button type="button" :disabled="!editor.canEdit.value" @click="isAsking = true">Remove …</button>
+      <button type="button" class="danger" :disabled="!editor.canEdit.value" @click="isAsking = true">Remove …</button>
     </template>
-  </div>
+  </footer>
 </template>
 
 <style scoped>
-.field {
-  display: grid;
-  gap: 0.2rem;
-}
-
-.field label {
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-
 p {
   margin: 0;
 }
@@ -121,15 +105,20 @@ dd {
   margin: 0;
 }
 
-.choices {
+footer {
+  border-top: 1px solid var(--f1-border);
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
+  gap: 0.4rem;
+  margin-top: auto;
+  padding-top: 0.75rem;
 }
 
-.danger {
-  border-color: var(--f1-bad);
-  color: var(--f1-bad);
+footer button {
+  font-size: 0.8rem;
+}
+
+footer .danger {
+  margin-left: auto;
 }
 </style>

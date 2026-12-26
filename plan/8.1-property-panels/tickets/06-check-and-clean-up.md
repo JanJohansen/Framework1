@@ -4,6 +4,6 @@
 
 **Blocked by:** 05
 
-- [ ] Each line of what the owner finds wrong today, in the [spec](../spec.md#decisions), has been looked at in pictures
-- [ ] Links, flows and Admin also look right with the new buttons and fields
-- [ ] The design documents say what F1 does now
+- [x] Each line of what the owner finds wrong today, in the [spec](../spec.md#decisions), has been looked at in pictures
+- [x] Links, flows and Admin also look right with the new buttons and fields
+- [x] The design documents say what F1 does now

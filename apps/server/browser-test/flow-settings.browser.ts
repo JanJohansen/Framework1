@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { node, port, startFlowHome, waitForCode, writeCode, type FlowHome } from "./flow-home.ts";
+import { node, openPanelTab, port, renameSelected, shownBox, startFlowHome, waitForCode, writeCode, type FlowHome } from "./flow-home.ts";
 import { findTooSmall, findUnreadable } from "./usable.ts";
 
 // What is selected in a flow is described and changed on the right. The flow is there already: a button on the wall switches a lamp, through a toggle.
@@ -30,14 +30,14 @@ afterAll(async () => {
 test("the ports of a toggle are listed on the right, and their values when it runs", async () => {
   const { page, wall, asked } = flows;
   await page.click(`${node("Toggle")} .head`);
-  await page.waitFor('.details section[aria-label="Inputs"]', "Is on");
-  await page.waitFor('.details section[aria-label="Inputs"]', "Tells the toggle how it really is");
-  await page.waitFor('.details section[aria-label="Calls"]', "Turn off");
-  await page.waitFor('.details section[aria-label="Outputs"]', "On");
+  await openPanelTab(page, "Node");
+  await page.waitFor(".details .port", "Is on");
+  await page.waitFor(".details .port", "Tells the toggle how it really is");
+  await page.waitFor(".details .port", "Turn off");
   await wall.call("flow/hall-light/n2:calls.turnOn");
-  await page.waitFor('.details section[aria-label="Outputs"] .value', "true");
+  await page.waitFor('.details .port .value', "true");
   await wall.call("flow/hall-light/n2:calls.turnOff");
-  await page.waitFor('.details section[aria-label="Outputs"] .value', "false");
+  await page.waitFor('.details .port .value', "false");
   // The tests after this one count from the beginning.
   asked.length = 0;
 });
@@ -45,6 +45,7 @@ test("the ports of a toggle are listed on the right, and their values when it ru
 test("an input has a default value while nothing is linked to it, and the node shows it", async () => {
   const { page, drawing, untilSaved, untilDeployed, add } = flows;
   await add("Blocks", "Compare");
+  await openPanelTab(page, "Settings");
   await page.type('[aria-label="Default value of Value"]', "7");
   await page.press("Enter");
   await page.waitFor(`${node("Compare")} .input .value`, "= 7");
@@ -64,7 +65,9 @@ test("settings are changed on the right, and what is wrong is said in words", as
   await add("Blocks", "Compare");
   await page.waitFor('[aria-label="This"]');
   // It has not been deployed yet.
-  await page.waitFor('.details section[aria-label="Outputs"]', "Became true");
+  await openPanelTab(page, "Node");
+  await page.waitFor(".details .port", "Became true");
+  await openPanelTab(page, "Settings");
   await page.type('[aria-label="This"]', "25");
   await page.press("Enter");
   await page.choose('select[aria-label="Type of value"]', "Text");
@@ -72,8 +75,7 @@ test("settings are changed on the right, and what is wrong is said in words", as
   await page.type('[aria-label="This"]', "party");
   await untilSaved();
   expect((await drawing("draft")).nodes.at(-1)!.settings).toEqual({ valueType: "string@1", with: "party" });
-  await page.type('[aria-label="Name of the node"]', "Is it a party?");
-  await page.press("Enter");
+  await renameSelected(page, "node", "Is it a party?");
   await page.waitFor(node("Is it a party?"));
   await add("Blocks", "Script");
   // It begins with a template that can be edited, and an example comes where it belongs.
@@ -123,7 +125,7 @@ test("a script has ports and code, writes in its log, and says on which line it 
   await waitForCode(page, script("ring"));
   await page.click(".toolbar button", "Deploy");
   await untilDeployed();
-  await page.waitFor('[aria-label="Log"]');
+  await openPanelTab(page, "Log");
   button.emit("pressed");
   await page.waitFor('[aria-label="Log"] li', "Called");
   await page.waitFor(".details .problem", "missing is not defined");
@@ -139,7 +141,8 @@ test("an object shows its main ports and those with a link, a button shows the r
   await page.waitFor(port("Desk lamp", "inputs.b"));
   await page.click(`${node("Desk lamp")} button`, "Show fewer ports");
   await page.waitUntilGone(port("Desk lamp", "inputs.b"));
-  await page.click('.details [aria-label="Inputs"] label', "B");
+  await openPanelTab(page, "Node");
+  await page.click(shownBox("B, input"));
   await page.waitFor(port("Desk lamp", "inputs.b"));
   await untilSaved();
   expect((await drawing("draft")).nodes.find(({ name }) => name === "Desk lamp")).toMatchObject({ shown: ["inputs.b"] });
@@ -149,30 +152,30 @@ test("any port can be hidden, also of a block, but not one with a link", async (
   const { page, count, drawing, untilSaved } = flows;
   const ofLamp = async () => (await drawing("draft")).nodes.find(({ name }) => name === "Desk lamp");
   expect(await count(port("Desk lamp", "outputs.on"))).toBe(1);
-  await page.click('.details [aria-label="Outputs"] label', "On");
+  await page.click(shownBox("On, output"));
   await page.waitUntilGone(port("Desk lamp", "outputs.on"));
   await untilSaved();
   while (!(await ofLamp())?.hidden) await Bun.sleep(10);
   expect(await ofLamp()).toMatchObject({ hidden: ["outputs.on"], shown: ["inputs.b"] });
-  await page.click('.details [aria-label="Outputs"] label', "On");
+  await page.click(shownBox("On, output"));
   await page.waitFor(port("Desk lamp", "outputs.on"));
   await page.click(`${node("Toggle")} .head`);
-  await page.waitFor('.details [aria-label="Calls"] input[title^="It has a link"]:disabled:checked');
-  await page.click('.details [aria-label="Calls"] label', "Turn off");
+  await page.waitFor('.details label[title^="It has a link"] input[aria-label="Toggle, call"]:disabled:checked');
+  await page.click(shownBox("Turn off, call"));
   await page.waitUntilGone(port("Toggle", "calls.turnOff"));
   // It can still be chosen again.
-  await page.click('.details [aria-label="Calls"] label', "Turn off");
+  await page.click(shownBox("Turn off, call"));
   await page.waitFor(port("Toggle", "calls.turnOff"));
 });
 
 test("one button hides all ports without a link, and another brings back the usual ones", async () => {
   const { page, count } = flows;
   await page.click(`${node("Toggle")} .head`);
-  await page.click(".details button", "Hide all without a link");
+  await page.click(".details button", "Hide unlinked");
   await page.waitUntilGone(port("Toggle", "calls.turnOff"));
   expect(await count(`${node("Toggle")} [data-port]`)).toBeGreaterThan(0);
   expect(await count(`${node("Toggle")} .more`)).toBe(0);
-  await page.click(".details button", "Show the usual ones");
+  await page.click(".details button", "Show the usual");
   await page.waitFor(port("Toggle", "calls.turnOff"));
   await page.click(`${node("Desk lamp")} .head`);
 });
@@ -236,7 +239,7 @@ test("somebody who is not an administrator can look at everything, and change no
   await page.waitUntilGone(".toolbar button", "Deploy");
   await page.click(`${node("Script")} .head`);
   await page.waitFor("textarea");
-  expect(await count(".details input:enabled, .details textarea:enabled, .details select:enabled, [role=tab], .tree .icon, .tree summary, .tree .new, button[data-port]")).toBe(0);
+  expect(await count(".details input:enabled, .details textarea:enabled, .details select:enabled, .left-panel [role=tab], .tree .icon, .tree summary, .tree .new, button[data-port]")).toBe(0);
   await page.press("Delete");
   await page.press("ArrowRight");
   expect(await count(node("Script"))).toBe(1);

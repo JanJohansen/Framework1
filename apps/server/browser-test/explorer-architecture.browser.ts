@@ -112,7 +112,7 @@ test("a program can be opened to show what is inside it, and an object inside ca
   await page.evaluate(
     `document.querySelector('[aria-label="test-administrator/desk, inside test-administrator"]').dispatchEvent(new MouseEvent("click", { bubbles: true }))`,
   );
-  await page.waitFor("aside.right", "test-administrator/desk");
+  await page.waitFor("aside.right h2", "Desk lamp");
   expect(await page.evaluate(`decodeURIComponent(location.hash)`)).toBe("#/explorer/architecture:item:test-administrator/desk");
   expect(await page.evaluate(`document.querySelectorAll("main svg .line.related").length`)).toBeGreaterThan(0);
 });
@@ -124,7 +124,7 @@ test("Close all closes the programs that were opened", async () => {
 
 test("an object found in Objects is shown in Architecture with its path lit and its ports written on the lines", async () => {
   await page.evaluate(`location.hash = "#/explorer/test-administrator/desk"`);
-  await page.waitFor(".object code", "test-administrator/desk");
+  await page.waitFor(".object h2", "Desk lamp");
   await page.click(".object button", "Show in Architecture");
   await page.waitFor("main svg", "everything");
   expect(await page.evaluate(`decodeURIComponent(location.hash)`)).toBe("#/explorer/architecture:item:test-administrator/desk");

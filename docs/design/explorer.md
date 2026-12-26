@@ -25,22 +25,32 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
 
 - **This is the generic look.** A plugin can change, replace or add to it for its own types, as the [object UI design](object-ui.md) describes. The user can always see the generic look instead.
 - **It has the rest of the page**, beside the list. On a phone, one sees either the list or the object. In Architecture it is in the right panel, so that the drawing stays visible.
-- **Its top says what is known of it:** the name, whether it is online, its description, its tags, types, owner and ID, and a small button that shows it in Architecture. What is an object itself is a link.
-- **Each port type has a card,** with its shape and colour. What goes into the object is on the left, inputs and then calls. What comes out of it is on the right, outputs and then events. A [node in a flow](../architecture.md#flows) has the same sides. With little room there is one column: inputs, outputs, calls, events. Buttons above the cards show one of them alone. Streams and call-outs get their cards when they are built.
-- **A row has the name at the left, and the value or control at the right edge.** Below a value is how long ago it was measured. Neither the value type nor the range is shown. A port that the object does not have right now is last in its card.
-- **Below the cards** are the links, subscribers, user tags, configuration, recording and debug ports, closed until they are opened, so that the object is not crowded.
-- **The ports are in the order in which the object describes its outputs.** An input that has an output with the same name has the same place, so that the two sides match. The Explorer has no rule for what matters most, since only the owner of the object knows it.
+- **Its top says what it is:** the name, whether it is online, its description, and a small button that shows it in Architecture.
+- **Below that are tabs,** as the owner decided 2026-12-26. The one that was open stays open when another object is selected. A tab with nothing in it is left out.
+
+  | Tab | Has |
+  | --- | --- |
+  | Control | The ports, with their values and controls |
+  | Configuration | The configuration, and [how the object is recorded](#the-history-of-an-output) |
+  | Links | The links to it, and "Subscribers" |
+  | About | Its types, tags, owner and ID, and the tags that users have given it. What is an object itself is a link |
+  | Debug | The [debug ports](../architecture.md#debug-ports), when it has any |
+
+- **The ports are one table,** with the headings Property, Inputs, Outputs, Last day and Measured. Inputs are to the left of outputs, as on a [node in a flow](../architecture.md#flows). Calls are among the inputs, and events among the outputs. Until 2026-12-26 each port type had a card of its own.
+- **An input and an output with the same name share a row.** They are still two ports. While the object has not done what it was asked for, "asked for" and the value are below the control. Any other port has a row of its own.
+- **"Last day" is a small graph,** or a small clock for what cannot be drawn so small. It is there only when the object has the width for it, as "Measured" is. Otherwise a pointer over a value says how old it is. A click on the value opens its history.
+- **The ports are in the order in which the object describes its outputs.** The Explorer has no rule for what matters most, since only the owner of the object knows it.
+- **Measurements and settings have headings of their own** below the other ports, when the plugin has [said which they are](core-db.md#settings-and-measurements).
 - **A port has the name that its description gives it,** or otherwise one made from the last part of its ID.
 - **The control of an input shows how the object is.** An input holds what was last asked for, and the output with the same name how it is. The later of the two is shown, so the control follows a lamp that is switched on the wall, and is right when nobody has asked for anything. If a request is refused, the control goes on showing what was asked for until the output changes, and the error is shown below the control. "not set yet" is shown only when neither is known.
-- **An input or call that the object does not have right now** cannot be used, such as those of a lamp without contact.
+- **An input or call that the object does not have right now** cannot be used, such as those of a lamp without contact. A port that is not there right now is last.
 - **A boolean is shown as `true` or `false`** everywhere.
 - **A type and a choice are shown with the name that they have,** such as "Colour light" and "Pressed twice". The name in the protocol, such as `color-light@1`, is shown on hover.
 - **Descriptions are shown on hover:** of a port on its name, and of an object on its name in the list. The configuration has room for them, so there they are below the names.
 - **"Subscribers"** lists the clients that subscribe to the object. It was called "Used by", and also listed who had set an input or made a call. Programs and Architecture still show those.
-- **Events and on-demand values are followed while the object is open,** and end when something else is selected. Until 2026-12-24 each had a "Follow" button. An event shows the latest one, and those before it can be opened. Those from before the object was opened are in its [history](#the-history-of-an-output). Debug ports are followed only while their part is open.
+- **Events and on-demand values are followed while the object is open,** and end when something else is selected. Until 2026-12-24 each had a "Follow" button. An event shows the latest one, and those before it can be opened. Those from before the object was opened are in its [history](#the-history-of-an-output). Debug ports are followed only while their tab is open.
 - **A colour is chosen without its brightness,** which is an input of its own. A lamp that has a colour and no brightness cannot be made darker.
 - **An object that goes offline** keeps its last values, dimmed and marked as possibly outdated. When it disappears, the panel says that it does not exist right now, and is filled in again by itself if the object returns. A link to an object that is missing works the same way.
-- **[Debug ports](../architecture.md#debug-ports)** are in a section called "Debug", which is closed until the user opens it.
 - **Everything that leads to an object is a link:** a type, an owner, or the value of a tag that is the ID of an object. It works backwards too: a type lists its objects, a client what it owns, and a device its child devices. The Explorer knows nothing about Home Assistant for this.
 
 ### In other plugins
@@ -51,15 +61,16 @@ A plugin can show an object in its own view just as the Explorer does, with `Obj
 <ObjectProperties v-if="isOffered" id="hue/lamp-3" />
 ```
 
+- **It has the tabs of the Explorer.** A panel that has tabs of its own puts one `part` in each: `control` is the ports, and `about` is everything else, below each other.
 - **It is all of the object,** also the [look that a plugin has made](object-ui.md) for it, and the choice between looks. Whoever can control the object in the Explorer can do it here.
 - **The history opens over the page,** without changing the web address, which belongs to the other plugin.
 - **What leads to something else opens the Explorer there,** such as a type or an owner.
-- **The object is followed as long as this is on the page,** so what is folded together should not contain it.
+- **The object is followed as long as this is on the page,** so a tab that is not open should not contain it.
 - **It is [offered](framework-sdk.md#what-a-plugin-offers) by the Explorer,** so it is gone when the Explorer is disabled. `useIsOffered(ObjectProperties)` tells.
 
 ### The history of an output
 
-Each output and event has a small clock at the end of its row, which opens the [history](core-db.md#history) in a wide window over the page.
+A click on the value of an output or an event, or on what is under "Last day", opens the [history](core-db.md#history) in a wide window over the page.
 
 - **It shows an hour, a day, a week, a month or a year.** Arrows go one such period back and forward, and "Now" returns to what happens now, which the window follows by itself. A month is 30 days and a year 365.
 - **It has a web address of its own,** such as `hue/lamp-3:history:on:day`, with the time when the period ends if that is not now. The back button closes the window.
@@ -69,7 +80,7 @@ Each output and event has a small clock at the end of its row, which opens the [
 - **What is not known is hatched,** such as when F1 was not running.
 - **The mouse, a finger or the arrow keys** read the values.
 - **An administrator chooses there how the output is recorded,** starts and stops it, and deletes what has been recorded. The list says what the plugin suggests. Everybody else sees how it is recorded.
-- **How everything on an object is recorded** is chosen in the part "Recording" below its cards, and on a type for all objects with it. The part lists the outputs that have a choice of their own.
+- **How everything on an object is recorded** is chosen under "Recording" in the tab Configuration, and on a type for all objects with it. It lists the outputs that have a choice of their own.
 - **At most 500 entries are fetched,** about one for every other pixel. F1 compacts the rest.
 - **It is drawn as SVG,** with `d3-scale` for the axes. A more detailed history browser is a [later task](../../plan/README.md#next).
 

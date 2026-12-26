@@ -1,21 +1,20 @@
 <script setup lang="ts">
 /**
- * One input of the selected object: its name, and at the right edge the control that sets it. The control shows
- * how the object is, or what was asked for last, so the row does not repeat it. A switch, a slider, a number, a choice or a colour is sent as
+ * The cell of an input of the selected object, with the control that sets it. The control shows how the object is, or what was asked for last. While the
+ * object has not done what it was asked for, that is said below the control. A switch, a slider, a number, a choice or a colour is sent as
  * soon as the user has changed it, so there is no button to press. A text, which is typed in, is sent with its Set button. Anybody may set
  * an input, not only an administrator. A value that does not fit its type is not sent, and the row says why, as it does with what the owner
  * refuses. Debug ports are not here, since they are read only.
  */
 import { computed, ref, watch } from "vue";
-import { problemWithValue } from "@f1/sdk";
+import { colorText, problemWithValue } from "@f1/sdk";
 import FieldControl from "./FieldControl.vue";
-import { errorsAbout, messageOf } from "./object-details.ts";
-import { portInfoOf } from "./object-slots.ts";
+import { choiceNamesOf, errorsAbout, messageOf, shortened, textOf } from "./object-details.ts";
 import type { InputRow } from "./port-controls.ts";
-import PortRow from "./PortRow.vue";
 import { useShownObject } from "./use-shown-object.ts";
 
-const { input } = defineProps<{ input: InputRow }>();
+defineOptions({ inheritAttrs: false });
+const { input } = defineProps<{ input: InputRow; /** Whether the output with the same name is beside it, and shows the value. */ hasOutput: boolean }>();
 const shown = useShownObject();
 
 /** The value that the user has set, until the object has it too. The control shows it, so that it does not jump back in between. */
@@ -53,6 +52,12 @@ async function send() {
   }
 }
 
+const askedText = computed(() => {
+  const { asked, valueType } = input;
+  const unit = typeof valueType === "object" && "unit" in valueType ? ` ${valueType.unit}` : "";
+  return (valueType === "rgb-color@1" ? colorText(asked) : undefined) ?? choiceNamesOf(valueType).get(asked) ?? shortened(textOf(asked) + unit, 30).short;
+});
+
 /** When the object changes the input, the value that was set is no longer needed: the object has its own now. */
 watch(
   () => JSON.stringify(input.value),
@@ -63,32 +68,57 @@ watch(
 </script>
 
 <template>
-  <PortRow :name="input.label" :description="input.description" :dimmed="!input.isPresent" :port="portInfoOf('input', input)">
+  <div class="input" role="cell" :class="{ 'has-output': hasOutput }" v-bind="$attrs">
     <span class="entry">
       <FieldControl :id="`input-${input.name}`" :row="input" :disabled="!input.isPresent" :model-value="draft ?? input.value" @update:model-value="changed" />
       <button v-if="!sendsAtOnce" type="button" :aria-label="`Set ${input.label}`" :disabled="!input.isPresent || draft === undefined || isSending" @click="send">Set</button>
     </span>
     <small v-if="!input.isPresent">not there right now</small>
-    <template v-if="problems.length > 0" #below><p v-for="problem in problems" :key="problem" class="problem" role="alert">{{ problem }}</p></template>
-  </PortRow>
+    <small v-else-if="input.asked !== undefined" class="asked">asked for {{ askedText }}</small>
+  </div>
+  <div v-if="problems.length > 0" class="below"><p v-for="problem in problems" :key="problem" class="problem" role="alert">{{ problem }}</p></div>
 </template>
 
 <style scoped>
+.input {
+  /* The slider needs all the width there is, and its number is in the column beside it. */
+  --f1-slider-columns: minmax(0, 1fr) auto;
+}
+
+.has-output {
+  --f1-slider-columns: minmax(0, 1fr);
+  --f1-slider-number: none;
+  --f1-switch-text: none;
+}
+
 .entry {
   align-items: center;
   display: flex;
   gap: 0.5rem;
-  justify-content: flex-end;
-  max-width: 100%;
 }
 
 small {
   color: var(--f1-quiet);
+  display: block;
   font-size: 0.75rem;
+}
+
+/* A lamp usually answers at once, and then this would only flicker. */
+.asked {
+  animation: appear 0s 1s backwards;
+  color: var(--f1-accent);
+  line-height: 1.2;
+}
+
+@keyframes appear {
+  from {
+    display: none;
+  }
 }
 
 .problem {
   color: var(--f1-bad);
   margin: 0;
+  overflow-wrap: anywhere;
 }
 </style>

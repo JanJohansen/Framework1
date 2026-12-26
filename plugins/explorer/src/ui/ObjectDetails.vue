@@ -17,18 +17,20 @@ import LookChoice from "./LookChoice.vue";
 import { chooseLook, lookFor } from "./chosen-looks.ts";
 import type { ObjectRow } from "./objects.ts";
 import ObjectLayout from "./ObjectLayout.vue";
-import { provideShownObject } from "./use-shown-object.ts";
+import { provideShownObject, type ObjectPartName } from "./use-shown-object.ts";
 
-const { id, rows, history, isInside = false } = defineProps<{
+const { id, rows, history, isInside = false, part } = defineProps<{
   id: string;
   /** The rows of all objects, which the links are worked out from. */
   rows: readonly ObjectRow[];
   history?: HistoryPlace;
   /** Whether it is a part of another plugin, where there is no list to go back to. */
   isInside?: boolean;
+  /** Only a part of the object, for a panel that has tabs of its own. */
+  part?: ObjectPartName;
 }>();
 const emit = defineEmits<{ changeHistory: [place: HistoryPlace | undefined]; select: [id: string]; showAll: [group: LinkGroup]; showInArchitecture: [id: string]; back: [] }>();
-const shown = provideShownObject(id, () => rows, {
+const shown = provideShownObject(id, part, () => rows, {
   select: (selected) => emit("select", selected),
   showAll: (group) => emit("showAll", group),
   showInArchitecture: () => emit("showInArchitecture", id),
@@ -38,7 +40,8 @@ const shown = provideShownObject(id, () => rows, {
 provideBuildingBlocks();
 const fills = useFills(ObjectTemplate);
 const types = computed(() => shown.object?.type ?? []);
-const uis = computed(() => looksFor(types.value, id.slice(0, id.indexOf("/")), fills.value));
+/** A look is about the ports. One that uses no template would otherwise also be there instead of everything else about the object. */
+const uis = computed(() => (part === "about" ? [] : looksFor(types.value, id.slice(0, id.indexOf("/")), fills.value)));
 const chosen = computed(() => lookFor(types.value, uis.value));
 /** Why a look could not be shown, by its key. Choosing it again is another attempt. */
 const problems = ref<Record<string, string>>({});
@@ -59,7 +62,7 @@ const historyPort = computed(() => {
 <template>
   <article class="object">
     <button v-if="!isInside" type="button" class="quiet back" @click="emit('back')">← Objects</button>
-    <p v-if="!shown.isLoaded">Loading …</p>
+    <p v-if="!shown.isLoaded || (shown.object && !shown.isDescribed)">Loading …</p>
     <p v-else-if="shown.object === undefined">There is no object with the ID “{{ id }}” right now. It is filled in by itself when it appears.</p>
     <template v-else>
       <LookChoice v-if="uis.length > 0" :uis="uis" :chosen="chosen" :problem="problem" @choose="choose" />

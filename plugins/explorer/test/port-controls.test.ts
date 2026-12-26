@@ -24,6 +24,17 @@ test("an input that was set shows what was asked for, until the object has chang
   expect(shown({ value: true, ts: 10 }, { ts: 15 })).toBe(true);
 });
 
+test("what was asked for is told apart from how the object is, until the object has answered", () => {
+  const asked = (input: object, output?: object) => inputControlsOf({ level: { valueType: { type: "number@1", min: 0, max: 255 } } }, { level: input }, output && { level: output })[0]!.asked;
+  expect(asked({ value: 200, ts: 10 }, { value: 50, ts: 5 })).toBe(200);
+  expect(asked({ value: 200, ts: 10 }, { value: 50, ts: 15 })).toBeUndefined();
+  expect(asked({ value: 200, ts: 10 }, { value: 200, ts: 5 })).toBeUndefined();
+  // A lamp that has only 255 levels comes as near as it can.
+  expect(asked({ value: 200, ts: 10 }, { value: 199.2, ts: 5 })).toBeUndefined();
+  expect(asked({ value: 200, ts: 10 })).toBeUndefined();
+  expect(asked({}, { value: 50, ts: 5 })).toBeUndefined();
+});
+
 test("an output with the same name that has values of another type says nothing about the input", () => {
   expect(shown({}, { value: "bright", ts: 5 })).toBeUndefined();
 });

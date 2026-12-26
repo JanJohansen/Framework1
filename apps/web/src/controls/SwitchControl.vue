@@ -2,7 +2,7 @@
 /**
  * An on-off switch for a yes-or-no value. It is a button that shows its state as `true` or `false` to the left of its track, so that
  * switches above each other line up at the right. Without a value it says so, instead of claiming that it is `false`. A click asks for the
- * other value, and the parent decides what to do with it.
+ * other value, and the parent decides what to do with it. Where the state is already said beside it, `--f1-switch-text: none` leaves it out.
  */
 const { id, label, modelValue = undefined, disabled = false } = defineProps<{ id?: string; label: string; modelValue?: boolean; disabled?: boolean }>();
 const emit = defineEmits<{ "update:modelValue": [value: boolean] }>();
@@ -10,7 +10,7 @@ const emit = defineEmits<{ "update:modelValue": [value: boolean] }>();
 
 <template>
   <button :id="id" data-frame type="button" role="switch" class="switch" :class="{ unset: modelValue === undefined }" :aria-checked="modelValue === true" :aria-label="label" :disabled="disabled" @click="emit('update:modelValue', !modelValue)">
-    {{ modelValue ?? "not set yet" }}<span class="track"><span class="thumb" /></span>
+    <span class="text">{{ modelValue ?? "not set yet" }}</span><span class="track"><span class="thumb" /></span>
   </button>
 </template>
 
@@ -33,6 +33,10 @@ const emit = defineEmits<{ "update:modelValue": [value: boolean] }>();
 
 .switch:focus-visible {
   outline-offset: 2px;
+}
+
+.text {
+  display: var(--f1-switch-text, inline);
 }
 
 .track {

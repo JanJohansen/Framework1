@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { node, port, startFlowHome, type FlowHome } from "./flow-home.ts";
+import { node, port, renameSelected, startFlowHome, type FlowHome } from "./flow-home.ts";
 
 // A user makes a flow from nothing: a button on the wall switches a lamp, through a toggle. The tests build on each other, as a user does.
 let flows: FlowHome;
@@ -24,12 +24,12 @@ test("blocks and objects are found by searching, and come into the drawing with 
   const { page, placeOf, add } = flows;
   await page.click("[role=tab]", "Blocks");
   await page.waitFor(".group", "Logic");
-  await page.click(".entry", "Toggle");
+  await page.click(".left-panel .entry", "Toggle");
   await page.waitFor(node("Toggle"));
   await add("Objects", "Wall button");
   await add("Objects", "Desk lamp");
   await page.waitFor(port("Desk lamp", "inputs.on"));
-  await page.waitUntilGone(".entry");
+  await page.waitUntilGone(".left-panel .entry");
   await page.click("[role=tab]", "Blocks");
   // They are not on top of each other.
   const places = await Promise.all(["Toggle", "Wall button", "Desk lamp"].map((title) => placeOf(node(title))));
@@ -41,7 +41,7 @@ test("an object can also be dragged to where it shall be", async () => {
   // The browser gives a test no way to drag with the mouse from one element to another, so the page is told that it has happened.
   await page.evaluate(`(() => {
     const data = new DataTransfer();
-    [...document.querySelectorAll(".entry")].find((entry) => entry.textContent.includes("Delay")).dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer: data }));
+    [...document.querySelectorAll(".left-panel .entry")].find((entry) => entry.textContent.includes("Delay")).dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer: data }));
     const { left, top } = document.querySelector(".canvas").getBoundingClientRect();
     document.querySelector(".canvas").dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: data, clientX: left + 200, clientY: top + 600 }));
   })()`);
@@ -191,8 +191,7 @@ test("a flow is renamed, and removed after a question", async () => {
   const { page, wall } = flows;
   await page.click(`${node("Toggle")} .head`);
   await page.press("Escape");
-  await page.type("#flow-name", "Hall");
-  await page.press("Enter");
+  await renameSelected(page, "flow", "Hall");
   await page.waitFor("header h1, header .title, header", "Hall");
   await page.click(".details button", "Remove");
   await page.click(".details button", "Keep it");

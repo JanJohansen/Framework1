@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Client } from "@f1/sdk";
 import type { Page } from "./browser.ts";
-import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
+import { openTab, startTestHome, waitForEntries, type TestHome } from "./home.ts";
 import { findStickingOut, findTooSmall } from "./usable.ts";
 
-// The selected object has a card for each port type: what goes in is on the left, and what comes out on the right. The rest is closed until it
-// is opened, so that it is not crowded. Show in Architecture is a small button in the header.
+// The selected object has tabs. The first has its ports in one table: what goes in is on the left, and what comes out on the right. Show in
+// Architecture is a small button in the header.
 let home: TestHome;
 let page: Page;
 let owner: Client;
@@ -29,37 +29,71 @@ afterAll(async () => {
   await home.stop();
 });
 
-const panel = ".object";
-/** What the parts of the object are, from the top: the header, then the cards by their titles, and each part that can be opened by its summary. */
-const partsOfPanel = (): Promise<string[]> =>
-  page.evaluate(`[...document.querySelectorAll("${panel} > :not(.back)")].map((part) => part.tagName === "DETAILS" ? "details:" + part.querySelector("summary").textContent.trim() : part.tagName === "HEADER" ? "header" : part.classList.contains("columns") ? "cards" : part.getAttribute("aria-label"))`);
+const speed = { portType: "state", valueType: { type: "number@1", min: 0, max: 100, unit: "%" }, name: "Speed" };
+/** What each row of the table has, from the top: its name, and what is in the columns for inputs and outputs. */
+const rows = (): Promise<{ name: string; in: string | undefined; out: string | undefined }[]> =>
+  page.evaluate(`[...document.querySelectorAll(".object .port")].map((row) => { const labelled = row.querySelector(".in [aria-label]"); return { name: row.querySelector(".name").textContent, in: labelled?.ariaLabel, out: row.querySelector(".out")?.textContent.trim() }; })`);
 
-/** The cards in the order they are seen, with where each begins on the page. */
-const cardsOnScreen = (): Promise<{ title: string; x: number; y: number }[]> =>
-  page.evaluate(`[...document.querySelectorAll(".object .columns .card")].map((card) => { const { x, y } = card.getBoundingClientRect(); return { title: card.ariaLabel, x, y }; }).sort((first, second) => first.y - second.y || first.x - second.x)`);
-
-test("the cards come first, with what goes in on the left and what comes out on the right, and everything else is below them", async () => {
+test("the ports are in one table with headings, and an input and an output with the same name share a row", async () => {
   await page.resize(1440, 900);
-  await page.waitFor('.object [aria-label="Inputs"] .name', "Brightness");
-  const parts = await partsOfPanel();
-  expect(parts.slice(0, 3)).toEqual(["header", "Show", "cards"]);
-  const [inputs, outputs] = await cardsOnScreen();
-  expect([inputs!.title, outputs!.title]).toEqual(["Inputs", "Outputs"]);
-  expect(inputs!.y).toBe(outputs!.y);
-  expect(inputs!.x).toBeLessThan(outputs!.x);
-  expect(parts.slice(3).every((part) => part?.startsWith("details:"))).toBe(true);
-  expect(parts).toContain("details:Subscribers");
+  await page.waitFor(".object .port .name", "Brightness");
+  expect(await page.evaluate(`[...document.querySelectorAll(".object [role=columnheader]")].filter((heading) => heading.checkVisibility()).map((heading) => heading.textContent)`)).toEqual(["Property", "Inputs", "Outputs", "Last day", "Measured"]);
+  expect(await rows()).toEqual([{ name: "On", in: "On", out: "false" }, { name: "Brightness", in: "Brightness", out: "no value yet" }, { name: "Available", out: "true" } as never]);
+  expect(await page.evaluate(`[...document.querySelectorAll(".object [role=tab]")].map((tab) => tab.textContent)`)).toEqual(["Control", "Configuration", "Links", "About"]);
   expect(await page.evaluate(`document.querySelector("main .content .object") !== null`)).toBe(true);
 });
 
-test("the header has the name, whether it is online, what is known of it, and a small button to show it in Architecture, which is an icon", async () => {
+test("each value and control is under its heading", async () => {
+  const lefts = (selector: string): Promise<number[]> => page.evaluate(`[...new Set([...document.querySelectorAll(".object " + ${JSON.stringify(selector)})].map((cell) => Math.round(cell.getBoundingClientRect().left)))]`);
+  for (const [heading, cell] of [[2, ".in"], [3, ".out"], [5, ".time"]] as const) expect(await lefts(`.port ${cell}`)).toEqual(await lefts(`[role=columnheader]:nth-child(${heading})`));
+});
+
+test("the header has the name, whether it is online, what it is, and a small button to show it in Architecture, which is an icon", async () => {
   expect(await page.evaluate(`document.querySelector(".object header h2").textContent`)).toBe("Reading lamp");
-  expect(await page.evaluate(`document.querySelector(".object header code").textContent`)).toBe("home-assistant/device/reading-lamp");
-  expect(await page.evaluate(`document.querySelector(".object header .online").textContent`)).toBe("Online");
-  const facts = await page.evaluate(`[...document.querySelectorAll(".object .facts > div")].map((fact) => fact.querySelector("dt").textContent + ": " + [...fact.querySelectorAll("dd > *")].map((value) => value.textContent).join(", "))`);
-  expect(facts).toEqual(["Room: Living room", "Type: Light, Switchable, Dimmable light, Device", "Owner: Home Assistant", "ID: home-assistant/device/reading-lamp"]);
+  expect(await page.evaluate(`document.querySelector(".object header .dot").ariaLabel`)).toBe("Online");
+  expect(await page.evaluate(`document.querySelector(".object header p").textContent`)).toBe("Light · Living room");
   const button = await page.evaluate(`(() => { const found = document.querySelector('.object header button[aria-label="Show in Architecture"]'); return found && { text: found.textContent.trim(), title: found.title }; })()`);
   expect(button).toEqual({ text: "", title: "Show in Architecture" });
+});
+
+test("what is known of the object is in the tab About, which stays open for the next object", async () => {
+  await openTab(page, "About");
+  await page.waitFor(".object .facts");
+  const facts = await page.evaluate(`[...document.querySelectorAll(".object .facts > div")].map((fact) => fact.querySelector("dt").textContent + ": " + [...fact.querySelectorAll("dd > *")].map((value) => value.textContent).join(", "))`);
+  expect(facts).toEqual(["Room: Living room", "Type: Light, Switchable, Dimmable light, Device", "Owner: Home Assistant", "ID: home-assistant/device/reading-lamp"]);
+  await page.click(".objects button", "Kettle");
+  await page.waitFor(".object code", "test-administrator/kettle");
+  await openTab(page, "Control");
+  await page.click(".objects button", "Reading lamp");
+  await page.waitFor(".object .port .name", "Brightness");
+});
+
+test("the arrow keys go from tab to tab", async () => {
+  await page.evaluate(`document.querySelector(".object [aria-selected=true]").focus()`);
+  await page.press("ArrowLeft");
+  await page.waitFor(".object [aria-selected=true]", "About");
+  await page.press("ArrowRight");
+  await page.waitFor(".object [aria-selected=true]", "Control");
+  expect(await page.evaluate("document.activeElement.textContent")).toBe("Control");
+});
+
+test("what was asked for is said for as long as the object has not done it", async () => {
+  const fan = owner.announce("fan", { type: ["fan@1"], name: "Slow fan", definition: { inputs: { speed }, outputs: { speed } }, outputs: { speed: { value: 20 } }, onInput: { speed: () => {} } } as never);
+  await page.click(".objects button", "Slow fan");
+  await page.waitFor(".object .port .out", "20");
+  expect(await page.evaluate(`document.querySelector(".object .asked")`)).toBeNull();
+  await owner.patch("test-administrator/fan", { inputs: { speed: { value: 70 } } });
+  await page.waitFor(".object .asked", "asked for 70 %");
+  await page.waitFor(".object .port .out", "20");
+  fan.patch({ outputs: { speed: { value: 70 } } } as never);
+  await page.waitUntilGone(".object .asked");
+});
+
+test("a click on a value opens its history", async () => {
+  await page.click(".object .port .out button", "70");
+  await page.waitFor("dialog h2", "Speed");
+  await page.press("Escape");
+  await page.waitUntilGone("dialog");
 });
 
 test("how values are sent is not shown in the panel", async () => {
@@ -67,60 +101,19 @@ test("how values are sent is not shown in the panel", async () => {
   expect(await page.evaluate(`document.querySelector(".object").textContent.includes("always sent")`)).toBe(false);
 });
 
-test("the sections that are not needed to use the object are closed until they are opened", async () => {
-  expect(await page.evaluate(`[...document.querySelectorAll(".object details")].some((part) => part.open)`)).toBe(false);
-  await page.click(".object summary", "Subscribers");
-  await page.waitFor(".object details[open]", "This browser");
-});
-
-test("an input shows what it is now, and has its own control and button, once", async () => {
-  const inputs = await page.evaluate(`document.querySelectorAll('.object [aria-label="Inputs"] li').length`);
-  expect(inputs).toBeGreaterThan(0);
-  const onRow = await page.evaluate(`[...document.querySelectorAll('.object [aria-label="Inputs"] .port')].find((row) => row.querySelector(".name")?.textContent.trim() === "On")?.textContent.replace(/\\s+/g, " ").trim()`);
-  expect(onRow).toContain("false");
-  expect(await page.evaluate(`document.querySelectorAll('.object [aria-label="Inputs"] button[role="switch"][aria-label="On"]').length`)).toBe(1);
-  expect(await page.evaluate(`document.querySelectorAll('.object [aria-label="Inputs"] input[type="range"][aria-label="Brightness"]').length`)).toBe(1);
-  expect(await page.evaluate(`document.querySelectorAll('.object [aria-label="Inputs"] button[aria-label^="Set "]').length`)).toBe(0);
-  await page.waitFor(`.object [aria-label="Inputs"] #input-on`);
-});
-
-test("a call is shown once, in its own section, with its button", async () => {
+test("a call is shown once, with its button where the inputs are", async () => {
   await page.click(".objects button", "Kettle");
-  await page.waitFor(".object header", "Kettle");
-  await page.waitFor('.object [aria-label="Calls"] button', "Run Boil");
-  expect((await cardsOnScreen()).map(({ title }) => title).sort()).toEqual(["Calls", "Outputs"]);
-  expect(await page.evaluate(`document.querySelectorAll('.object [aria-label="Calls"]').length`)).toBe(1);
-  expect(await page.evaluate(`document.querySelector('.object [aria-label="Calls"]').querySelector('button[aria-label="Run Boil"]') !== null`)).toBe(true);
+  await page.waitFor(".object .port .in button", "Run Boil");
+  expect(await rows()).toEqual([{ name: "Temperature", out: "20" }, { name: "Boil", in: "Run Boil" }] as never);
 });
 
-test("a button above the cards shows one of them alone, and All shows them again", async () => {
-  await page.click(".object .choice button", "Calls");
-  await page.waitUntil("one card", `document.querySelectorAll(".object .columns .card").length === 1`);
-  expect((await cardsOnScreen()).map(({ title }) => title)).toEqual(["Calls"]);
-  await page.click(".object .choice button", "All");
-  await page.waitUntil("both cards", `document.querySelectorAll(".object .columns .card").length === 2`);
-});
-
-test("the value or the control is at the right edge of its row, on the row of its name, also on a phone", async () => {
+test("a phone and a narrow panel have the same table without the last two columns", async () => {
   await page.click(".objects button", "Reading lamp");
-  await page.waitFor('.object [aria-label="Inputs"] .name', "Brightness");
-  // How far each value ends from the edge of its card, or from the clock at the end of an output, and how far its middle is from that of the name.
-  const places = () =>
-    page.evaluate(`[...document.querySelectorAll(".object .port")].map((port) => { const [row, name, value] = [port, port.querySelector(".name"), port.querySelector(".value")].map((part) => part.getBoundingClientRect()); const clock = port.querySelector(".clock")?.getBoundingClientRect(); return { hasClock: !!clock, fromEdge: Math.round((clock?.left ?? row.right) - value.right), apart: Math.round(Math.abs(name.y + name.height / 2 - value.y - value.height / 2)) }; })`);
-  for (const [width, fromEdge] of [[1440, 16], [390, 13]] as const) {
-    await page.resize(width, 900);
-    await page.waitUntil("the width", `innerWidth === ${width}`);
-    const found: { hasClock: boolean; fromEdge: number; apart: number }[] = await places();
-    expect(found.length).toBeGreaterThan(3);
-    for (const place of found) {
-      expect(place.fromEdge).toBe(place.hasClock ? 16 : fromEdge);
-      expect(place.apart).toBeLessThan(3);
-    }
-  }
-  // One column, with what is used most first.
-  const cards = await cardsOnScreen();
-  expect(cards.map(({ title }) => title)).toEqual(["Inputs", "Outputs"]);
-  expect(cards[0]!.x).toBe(cards[1]!.x);
+  await page.waitFor(".object .port .name", "Brightness");
+  await page.resize(390, 900);
+  await page.waitUntil("the width", "innerWidth === 390");
+  expect(await page.evaluate(`[...document.querySelectorAll(".object [role=columnheader]")].filter((heading) => heading.checkVisibility()).map((heading) => heading.textContent)`)).toEqual(["Property", "Inputs", "Outputs"]);
+  expect(await page.evaluate(`new Set([...document.querySelectorAll(".object [role=tab]")].map((tab) => tab.offsetTop)).size`)).toBe(1);
   expect(await findTooSmall(page)).toEqual([]);
   expect(await findStickingOut(page)).toEqual([]);
   expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(390);
@@ -129,7 +122,7 @@ test("the value or the control is at the right edge of its row, on the row of it
 test("a text and the button that sends it share the room there is, also on a phone", async () => {
   await page.click(".object .back", "Objects");
   await page.click(".objects button", "Door sign");
-  await page.waitFor('.object [aria-label="Inputs"] button', "Set Greeting");
+  await page.waitFor(".object .port button", "Set Greeting");
   // A small phone.
   await page.resize(360, 740);
   await page.waitUntil("the width", "innerWidth === 360");

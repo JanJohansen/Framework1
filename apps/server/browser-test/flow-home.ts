@@ -53,6 +53,18 @@ export async function pasteCode(page: Page, code: string): Promise<void> {
   await page.evaluate(`(() => { const clipboardData = new DataTransfer(); clipboardData.setData("text/plain", ${JSON.stringify(code)}); document.activeElement.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true })); })()`);
 }
 
+/** Opens a tab of the panel at the right, such as Node. It stays open when another node that has it is selected. */
+export const openPanelTab = (page: Page, name: string) => page.click(".details [role=tab]", name);
+/** The checkbox in the panel that says whether the node shows a port, such as `On, output`. */
+export const shownBox = (label: string) => `.details input[type=checkbox][aria-label="${label}"]`;
+
+/** Changes the name of what is selected, in the headline of the panel. */
+export async function renameSelected(page: Page, what: "node" | "flow", name: string): Promise<void> {
+  await page.click(`[aria-label="Change the name of the ${what}"]`);
+  await page.type(`[aria-label="Name of the ${what}"]`, name);
+  await page.press("Enter");
+}
+
 export const port = (title: string, address: string) => `${node(title)} [data-port="${address}"]`;
 
 export async function startFlowHome(options?: TestHomeOptions): Promise<FlowHome> {

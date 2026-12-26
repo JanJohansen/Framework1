@@ -5,6 +5,7 @@ import type { History } from "@f1/sdk";
 import { useOpenView } from "@f1/sdk/vue";
 import { objectIdOf, type BlockNode } from "../types/drawing.ts";
 import { portOf } from "./node-view.ts";
+import PanelSection from "./PanelSection.vue";
 import type { Editor } from "./use-editor.ts";
 
 const { node, editor } = defineProps<{ node: BlockNode; editor: Editor }>();
@@ -38,8 +39,7 @@ watch(
 </script>
 
 <template>
-  <section aria-label="What it shows">
-    <h2>What it shows</h2>
+  <PanelSection title="What it shows">
     <p v-if="sources.length === 0">Nothing yet. Link a number or a boolean to one of its inputs</p>
     <div v-for="{ id, address, name } in sources" :key="address" class="source">
       <span>{{ name }}</span>
@@ -49,18 +49,10 @@ watch(
         <button type="button" class="quiet" @click="openView('explorer', id)">Show in the Explorer</button>
       </template>
     </div>
-  </section>
+  </PanelSection>
 </template>
 
 <style scoped>
-section {
-  display: grid;
-  font-size: 0.85rem;
-  gap: 0.5rem;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-h2,
 p {
   margin: 0;
 }

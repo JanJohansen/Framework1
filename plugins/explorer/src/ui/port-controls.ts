@@ -4,6 +4,7 @@
  * whole call, with the problem named by its field. The rules are plain functions, tested without the page.
  */
 import { configRowOf, configRowsOf, problemWithValue, type ConfigDefinition, type ConfigRow, type InputState, type OutputState } from "@f1/sdk";
+import type { PortGroup } from "./object-details.ts";
 
 /** What a call takes: a row for each argument, and the names of those that can be left out. */
 export interface CallControls {
@@ -15,6 +16,9 @@ export interface CallControls {
 export interface InputRow extends ConfigRow {
   /** Whether the object has the input right now. If not, such as for a lamp without contact, it cannot be used. */
   readonly isPresent: boolean;
+  /** What was asked for last, while the output with the same name says something else and has not changed since. */
+  readonly asked?: unknown;
+  readonly group?: PortGroup;
 }
 
 /** A call of the object, with its description and the fields of its arguments. */
@@ -25,6 +29,7 @@ export interface CallPanel {
   /** Whether the object has the call right now. If not, it cannot be run. */
   readonly isPresent: boolean;
   readonly description?: string;
+  readonly group?: PortGroup;
   readonly controls: CallControls;
 }
 
@@ -33,6 +38,7 @@ interface FieldDescription {
   readonly valueType: ConfigDefinition["valueType"];
   readonly name?: string;
   readonly description?: string;
+  readonly group?: PortGroup;
   readonly optional?: boolean;
 }
 
@@ -42,10 +48,26 @@ export function inputControlsOf(
   current: Readonly<Record<string, InputState>>,
   outputs: Readonly<Record<string, OutputState>> = {},
 ): InputRow[] {
-  return Object.entries(inputs).map(([name, input]) => ({
-    ...configRowOf(name, asField(input), latestOf(input, current[name], outputs[name])),
-    isPresent: Object.hasOwn(current, name),
-  }));
+  return Object.entries(inputs).map(([name, input]) => {
+    const asked = askedFor(input, current[name], outputs[name]);
+    return {
+      ...configRowOf(name, asField(input), latestOf(input, current[name], outputs[name])),
+      isPresent: Object.hasOwn(current, name),
+      ...(asked !== undefined && { asked }),
+      ...(input.group !== undefined && { group: input.group }),
+    };
+  });
+}
+
+/** What the object has not answered yet. Numbers that are nearly the same count as the same, since a lamp comes only as near as it can. */
+function askedFor(input: FieldDescription, asked: InputState | undefined, actual: OutputState | undefined): unknown {
+  if (asked?.value === undefined || actual?.value === undefined || latestOf(input, asked, actual) !== asked.value) return undefined;
+  const [wanted, now] = [asked.value, actual.value];
+  if (typeof wanted === "number" && typeof now === "number") {
+    const { min = 0, max = 0 } = typeof input.valueType === "object" ? (input.valueType as { min?: number; max?: number }) : {};
+    return Math.abs(wanted - now) <= Math.abs(max - min) / 100 ? undefined : wanted;
+  }
+  return JSON.stringify(wanted) === JSON.stringify(now) ? undefined : wanted;
 }
 
 /**

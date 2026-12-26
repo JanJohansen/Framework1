@@ -15,25 +15,13 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 The owner decided the order 2026-12-26: the property panels, TeamSpeak 3, a history browser, and history from Home Assistant. Backup and Docker come later.
 
-#### 8.1 The property panels
-
-What is decided is in the [spec](8.1-property-panels/spec.md). The questions are about `property-tabs.html` on the branch `prototype/property-panels`, which has the feedback of the owner in it.
-
-| Question | Suggested answer |
-| --- | --- |
-| Are sections cards with a filled heading (A), or divided by lines (B)? | **A, cards.** It separates them more clearly, which was the largest complaint |
-| Do the new buttons, fields and headings apply to all of F1? | Yes. Otherwise the panels look as if they belong to another program |
-| Does the column "Last day" stay? The answer of the owner stopped after these words | Yes, in the Explorer. The panel of a flow is too narrow for it, and there a click on the value opens the history |
-| Which tabs does an object have? | In the Explorer: Control, Configuration (with recording), Links (with subscribers) and About (facts and user tags), and Debug when it has debug ports. In the panel: Control, Node and About, which has the rest |
-| Which tabs does a script have? | Script (its code, ports and default values), Node and Log. The large window stays as it is |
-| What can a plugin change, when there are no cards for inputs and outputs any more? Only the demo plugin does so today | A whole tab, a row, or the input or output in a row. The slots for the cards are removed |
-
 #### 8.6 TeamSpeak 3
 
-| Question | Suggested answer |
+The owner decided 2026-12-26: it is the owner's own server, so there can be a login for ServerQuery, but the plugin should also work as a guest if that is good enough. The objects are the server and each channel, with how many are there and their names. People are not objects at first, since they come and go.
+
+| Question | How it is answered |
 | --- | --- |
-| Is it your own server, so that there can be a login for ServerQuery? | Without one, a plugin sees only what guests may see |
-| What is an object: the server, each channel, each person? | The server and each channel, with how many are there and their names. People are not objects at first, since they come and go |
+| What does a guest see of the channels and of who is in them? Is a login needed at all? | Investigated first, in the documentation and then on the owner's server |
 
 ### Step 9, F1 on the home server
 

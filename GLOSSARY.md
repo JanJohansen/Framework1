@@ -255,8 +255,12 @@ _Avoid_: Superuser, root
 A code that approves a waiting client and makes it an administrator. It is made with a command on the computer where Framework1 runs, and works once.
 _Avoid_: Password, PIN, token
 
+**Backup**:
+A file with what Framework1 has saved at a certain time, either everything but history, or the history. It can be put back.
+_Avoid_: Snapshot, dump, export
+
 **Admin plugin**:
-The plugin in which an administrator approves, disables and withdraws clients, and disables plugins.
+The plugin in which an administrator approves, disables and withdraws clients, disables plugins, and handles backups.
 _Avoid_: Management view
 
 **Plugin**:

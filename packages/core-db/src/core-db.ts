@@ -21,6 +21,7 @@ import {
   type PlainRecord,
 } from "@f1/protocol";
 import { changedParts } from "./changes.ts";
+import { copyDatabase, type SavedPart } from "./copies/copies.ts";
 import { describedPorts, portParts, readDefinition, singular, withStandardTypes, type PortPart } from "./definitions.ts";
 import { splitOnDemand } from "./on-demand.ts";
 import { isLink, readLink, requireLinkChange } from "./links.ts";
@@ -147,6 +148,11 @@ export interface CoreDb {
   getPrivate(name: string): Promise<unknown>;
   /** Saved when it is finished. `null` removes it. Another program that has the same file open can read it at once. */
   savePrivate(name: string, data: unknown): Promise<void>;
+  /**
+   * Copies one part of what is saved to a file that must not exist, as it is now. It can take seconds, and nobody waits for that. Fails if there is
+   * nothing saved, such as when no output has been recorded.
+   */
+  copySaved(part: SavedPart, to: string): Promise<void>;
   /** Nothing else can be called afterwards. */
   close(): Promise<void>;
 }
@@ -328,6 +334,15 @@ export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb 
 
     async savePrivate(name, data) {
       saved.savePrivate(name, data);
+    },
+
+    async copySaved(part, to) {
+      const from = part === "framework1" ? file : historyFile;
+      if (from === undefined) throw new F1Error("not-found", "Nothing is saved in a file");
+      if (part === "framework1") lateSaving.finish();
+      // The answer comes when everything before it has been saved.
+      else if ((await keeper.size()).ports === 0) throw new F1Error("not-found", "No history has been recorded yet");
+      await copyDatabase(from, to);
     },
 
     async close() {

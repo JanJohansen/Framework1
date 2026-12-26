@@ -3,13 +3,13 @@
  * Otherwise the finished page is served, after it and the UI of the plugins have been built if their source code has changed.
  * `--demo` adds a plugin with made-up objects.
  */
-import { usualDataFolder } from "./data-folder.ts";
+import { chosenBackupFolder, usualDataFolder } from "./data-folder.ts";
 import { startForDevelopment } from "./development.ts";
 import { finishFiles } from "./finished-files.ts";
 import { pluginsFor } from "./installed-plugins.ts";
 import { startServer } from "./server.ts";
 
-const usual = { port: Number(process.env.F1_PORT || 4100), dataFolder: usualDataFolder };
+const usual = { port: Number(process.env.F1_PORT || 4100), dataFolder: usualDataFolder, backupFolder: chosenBackupFolder };
 const isDevelopment = process.argv.includes("--development");
 const plugins = pluginsFor(process.argv);
 const server = isDevelopment ? await startForDevelopment({ ...usual, plugins }) : await startServer({ ...usual, ...(await finishFiles(plugins)) });

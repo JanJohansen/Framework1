@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /** Where one sees what is recorded and what it costs, and an administrator chooses. The search, the filters and the object that is open are in the web address. */
 import { computed, ref, watch } from "vue";
-import type { LiveObject, Subscription } from "@f1/sdk";
+import { sizeText, type LiveObject, type Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import type { Order, OutputPlace, RecordingPlace, Which } from "./address.ts";
 import EarlierHistory from "./EarlierHistory.vue";
 import ObjectRecording from "./ObjectRecording.vue";
-import { choicesIn, listedFor, roomOf, sizeText, type HistoryObject } from "./overview.ts";
+import { choicesIn, listedFor, roomOf, type HistoryObject } from "./overview.ts";
 import PolicyList from "./PolicyList.vue";
 import TypeList from "./TypeList.vue";
 import type { Descriptions } from "./use-descriptions.ts";

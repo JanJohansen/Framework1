@@ -1,0 +1,64 @@
+<script setup lang="ts">
+/** Asks before a backup is put back, and says what is lost. */
+import { onBeforeUnmount, onMounted, useTemplateRef } from "vue";
+import { momentText } from "@f1/sdk";
+import type { ShownBackup } from "./backups.ts";
+
+defineProps<{ backup: ShownBackup }>();
+const emit = defineEmits<{ close: []; restore: [] }>();
+
+const window = useTemplateRef("window");
+onMounted(() => window.value!.showModal());
+// Then the focus returns to the button that opened it.
+onBeforeUnmount(() => window.value?.close());
+</script>
+
+<template>
+  <dialog ref="window" class="card" aria-label="Put back a backup" @close="emit('close')" @click.self="window!.close()">
+    <h2>Put back {{ backup.part === "history" ? "the history" : "everything but history" }} from {{ momentText(backup.ts, "minutes") }}?</h2>
+    <template v-if="backup.part === 'framework1'">
+      <p>Flows, script types, configuration, tags and approved clients become as they were then. What has changed since is lost.</p>
+      <p>Browsers and devices that were approved later must be approved again. That can also be this browser, and then you need an administrator code from the computer where F1 runs.</p>
+    </template>
+    <p v-else>What has been recorded since is lost, except for what plugins can tell F1 again. Nothing else is changed.</p>
+    <p>F1 first saves how it is now as a backup, and then restarts. Flows do not run meanwhile.</p>
+    <footer>
+      <button type="button" autofocus @click="window!.close()">Cancel</button>
+      <button type="button" class="primary" @click="emit('restore')">Put back and restart</button>
+    </footer>
+  </dialog>
+</template>
+
+<style scoped>
+dialog {
+  box-shadow: 0 1rem 4rem #0009;
+  box-sizing: border-box;
+  color: var(--f1-text);
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1rem;
+  width: min(34rem, 100vw - 2rem);
+}
+
+dialog::backdrop {
+  background: #0008;
+}
+
+h2 {
+  color: var(--f1-text);
+  font-size: 1.15rem;
+  margin: 0;
+}
+
+p {
+  margin: 0.75rem 0 0;
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  margin-top: 1.25rem;
+}
+</style>

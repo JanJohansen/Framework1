@@ -36,13 +36,13 @@ export function definitionOf(calls: OwnCalls): Record<string, CallDefinition> {
 }
 
 /**
- * Answers a call on an object of F1 by the same rules as the SDK does for other owners. `callsByPrefix` has the calls
- * by what the IDs begin with, such as `client`. All of them are for administrators. Returns what is to be done
+ * Answers a call on an object of F1 by the same rules as the SDK does for other owners. `ownCalls` has the calls
+ * by the ID of the object, or by what the IDs begin with, such as `client`. All of them are for administrators. Returns what is to be done
  * after the answer, if there is anything.
  */
-export async function answerOwnCall(callsByPrefix: ReadonlyMap<string, OwnCalls>, { id, call, given, isAdministrator, change }: AskedCall): Promise<void | (() => Promise<void>)> {
+export async function answerOwnCall(ownCalls: ReadonlyMap<string, OwnCalls>, { id, call, given, isAdministrator, change }: AskedCall): Promise<void | (() => Promise<void>)> {
   const prefix = prefixOf(id);
-  const found = callsByPrefix.get(prefix)?.[call];
+  const found = (ownCalls.get(id) ?? ownCalls.get(prefix))?.[call];
   if (!found) throw new F1Error("not-found", `"${id}" has no call "${call}" right now`);
   if (!isAdministrator) throw new F1Error("not-allowed", "Only an administrator can do this");
   const problem = problemWithArguments(found.definition, given);

@@ -134,6 +134,7 @@ Every client must be approved by a user before it can do anything, from the firs
 - **A client cannot have a name that F1 uses for its own objects:** `f1`, `type`, `value-type`, `client`, `plugin`, `policy` and `IDX`.
 - An approved client may do everything else, except act as the owner of someone else's objects. Finer permissions come later.
 - **A page from another website cannot connect.** A browser lets any website open a WebSocket to F1, but tells where the page came from. The hub lets in only the page that F1 serves itself. Its address must be an IP address, `localhost`, or the name of the computer that F1 runs on, alone or with `.local`. The owner of a website can make any other name lead to F1.
+- **Large files go over HTTP and not through the protocol.** Only [backups](backup.md#files-to-and-from-the-browser) do. An administrator first makes a call with a random key, and the key is then a part of the address, works once, and only for a minute.
 - **The server accepts connections from the home network.** Only the computer itself can use the page of `bun run dev`.
 - Encryption is optional, because it takes a large part of the memory of a small device. Without it, someone listening on the network could copy a secret.
 

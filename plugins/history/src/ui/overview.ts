@@ -113,11 +113,3 @@ export function titleOfType(name: string): string {
   const words = name.replace(/@\d+$/, "").replace(/^.*\./, "").replace(/\bcolor\b/g, "colour").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[-_]/g, " ").toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
-
-/** An estimate, so there are never more than two digits that say something. */
-export function sizeText(bytes: number): string {
-  if (bytes === 0) return "nothing";
-  if (bytes < 1000) return "under 1 KB";
-  const [unit, size] = bytes < 999_500 ? ["KB", bytes / 1e3] : bytes < 999.5e6 ? ["MB", bytes / 1e6] : ["GB", bytes / 1e9];
-  return `${size < 10 ? Math.round(size * 10) / 10 : Math.round(size)} ${unit}`;
-}

@@ -1,6 +1,8 @@
 import { networkInterfaces } from "node:os";
-import { startHub, startPlugins, type HubTimes, type InstalledPlugin, type PluginTimes } from "@f1/core";
-import { openCoreDb } from "./data-folder.ts";
+import { resolve } from "node:path";
+import { startBackups, startHub, startPlugins, type Backup, type Backups, type BackupsOptions, type BackupTimes, type HubOptions, type HubTimes, type InstalledPlugin, type PluginTimes, type RestoreOutcome } from "@f1/core";
+import { replaceSaved } from "@f1/core-db";
+import { openCoreDb, savedFile } from "./data-folder.ts";
 import { servePageFiles } from "./page-files.ts";
 
 export interface ServerOptions {
@@ -9,15 +11,17 @@ export interface ServerOptions {
   plugins: readonly InstalledPlugin[];
   /** The folder with what must survive a restart, such as which clients are approved. It is made if it does not exist. */
   dataFolder: string;
+  /** The folder with the backups. Without it, they are in `backups` in the data folder. */
+  backupFolder?: string;
   /** The folder with the finished web page. Without it, the page comes from somewhere else, such as Vite. */
   pageFolder?: string;
   /** The folder with the finished UI of the plugins, which `ui` of each of them leads to. */
   uiFolder?: string;
   /** Shorter times than in daily use, so that a test does not have to wait for the real ones. */
-  times?: Partial<HubTimes & PluginTimes>;
+  times?: Partial<HubTimes & PluginTimes & BackupTimes>;
 }
 
-/** Everything that F1 consists of on this computer: the Core DB, the hub, the plugins and the page. */
+/** Everything that F1 consists of on this computer: the Core DB, the hub, the plugins, the backups and the page. */
 export interface Server {
   /** Where to open the page on this computer. */
   readonly address: string;
@@ -29,17 +33,54 @@ export interface Server {
   stop(): Promise<void>;
 }
 
-export async function startServer({ port, plugins, dataFolder, pageFolder, uiFolder, times }: ServerOptions): Promise<Server> {
+export async function startServer(options: ServerOptions): Promise<Server> {
+  let running = await startParts(options, options.port, restartWith);
+  const { port } = running;
+  let hasStopped = false;
+  /** Putting back a backup, one after the other. */
+  let restarting: Promise<void> = Promise.resolve();
+
+  /** Everything is stopped while the file is replaced. The address is the same afterwards, so pages and other clients connect again by themselves. */
+  function restartWith(copy: string, backup: Backup) {
+    restarting = restarting.then(async () => {
+      if (hasStopped) return;
+      await running.stop();
+      let outcome: RestoreOutcome = { restored: backup };
+      try {
+        replaceSaved(savedFile(options.dataFolder, backup.part), copy);
+      } catch (error) {
+        outcome = { problem: `The backup could not be put back, and nothing has been changed. ${error instanceof Error ? error.message : error}` };
+      }
+      running = await startParts(options, port, restartWith, outcome);
+    });
+  }
+
+  return {
+    address: `http://localhost:${port}`,
+    networkAddresses: ownNetworkAddresses().map((address) => `http://${address}:${port}`),
+    hubUrl: running.hubUrl,
+    async stop() {
+      hasStopped = true;
+      await restarting;
+      await running.stop();
+    },
+  };
+}
+
+/** What is stopped and started again when a backup is put back. */
+async function startParts({ plugins, dataFolder, backupFolder, pageFolder, uiFolder, times }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
   const coreDb = openCoreDb(dataFolder, { withHistory: true });
-  const respond = pageFolder || uiFolder ? servePageFiles({ pageFolder, uiFolder }) : undefined;
+  const respondWithPage = pageFolder || uiFolder ? servePageFiles({ pageFolder, uiFolder }) : undefined;
+  let backups: Backups | undefined;
+  const respond: HubOptions["respond"] = (request, keepOpen) => backups?.respond(request, keepOpen) ?? respondWithPage?.(request);
   const hub = startHub({ coreDb, isOpenToNetwork: true, port, respond, times });
   const processes = await startPlugins(hub, plugins, times);
-  const usedPort = new URL(hub.url).port;
+  backups = await startBackups({ hub, coreDb, folder: resolve(backupFolder ?? `${dataFolder}/backups`), temporaryFolder: `${dataFolder}/temporary`, restartWith, outcome, times });
   return {
-    address: `http://localhost:${usedPort}`,
-    networkAddresses: ownNetworkAddresses().map((address) => `http://${address}:${usedPort}`),
+    port: Number(new URL(hub.url).port),
     hubUrl: hub.url,
     async stop() {
+      await backups.stop();
       await processes.stop();
       await hub.stop();
       await coreDb.close();

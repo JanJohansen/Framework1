@@ -1,6 +1,7 @@
 <script setup lang="ts">
-/** Where the owner lets in new devices, and decides what the others and the plugins may do. Everyone else can only read it. */
+/** Where the owner lets in new devices, and decides what the others and the plugins may do, and handles backups. Everyone else can only read it. */
 import { ViewTemplate } from "@f1/sdk/vue";
+import BackupPart from "./BackupPart.vue";
 import ClientRow from "./ClientRow.vue";
 import { isLastAdministrator } from "./clients.ts";
 import PluginRow from "./PluginRow.vue";
@@ -47,6 +48,7 @@ const { ownName, isLoaded, waiting, approved, plugins, isAdministrator, canChang
           </tbody>
         </table>
       </section>
+      <BackupPart class="backup" :can-change="canChange" />
     </template>
   </ViewTemplate>
 </template>
@@ -57,11 +59,11 @@ section {
   max-width: 60rem;
 }
 
-section > :not(h2) {
+section:not(.backup) > :not(h2) {
   margin-inline: 1rem;
 }
 
-section > :is(p, ul) {
+section:not(.backup) > :is(p, ul) {
   margin-block: 0.75rem;
 }
 

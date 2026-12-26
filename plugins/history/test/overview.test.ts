@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { RecordedOutput } from "@f1/sdk";
 import { usualRecording } from "../src/ui/address.ts";
-import { choicesIn, kindsIn, listedFor, objectsOf, ofKind, roomOf, sizeText, titleOfType, type ListedObject } from "../src/ui/overview.ts";
+import { choicesIn, kindsIn, listedFor, objectsOf, ofKind, roomOf, titleOfType, type ListedObject } from "../src/ui/overview.ts";
 
 const object = (id: string, name: string, more: object = {}) => ({ id, name, type: ["lamp@1"], owner: "hue", online: true, ...more }) as unknown as ListedObject;
 const recorded = (address: string, bytes: number, more: Partial<RecordedOutput> = {}): RecordedOutput => ({ address, kind: "boolean", policy: "choices", entries: 1, bytes, ...more });
@@ -53,7 +53,6 @@ test("the room of several outputs says of how many nobody can tell, and what is 
   expect(roomOf(objects.flatMap(({ outputs }) => outputs))).toEqual({ recorded: 3, bytes: 1120, expectedBytes: 6050, unknown: 1 });
 });
 
-test("a size and a type are in words", () => {
-  expect([0, 200, 1500, 45_600, 999_600, 12_340_000, 2.5e9].map(sizeText)).toEqual(["nothing", "under 1 KB", "1.5 KB", "46 KB", "1 MB", "12 MB", "2.5 GB"]);
+test("a type is in words", () => {
   expect(titleOfType("acme.heat-pump@1")).toBe("Heat pump");
 });

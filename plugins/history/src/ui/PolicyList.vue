@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /** The recording policies: what each does with the entries as they get older, how much is recorded with it, and its ages, which an administrator can change. */
 import { ref } from "vue";
-import { keptText, type RecordedOutput } from "@f1/sdk";
+import { keptText, sizeText, type RecordedOutput } from "@f1/sdk";
 import { ConfigurationEditor } from "@f1/sdk/vue";
-import { roomOf, sizeText } from "./overview.ts";
+import { roomOf } from "./overview.ts";
 import type { Policies } from "./use-home.ts";
 
 const { outputs } = defineProps<{ policies: Policies; outputs: readonly RecordedOutput[]; canChange: boolean }>();

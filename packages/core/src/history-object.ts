@@ -4,7 +4,7 @@ import { createHistoryFetcher } from "./history-fetcher.ts";
 import { callsOn, definitionOf, type OwnCalls } from "./own-calls.ts";
 
 /** The object that tells how history is doing. */
-const historyId = "f1/history";
+export const historyId = "f1/history";
 
 /** How often its size is read. */
 const updateEvery = 60_000;

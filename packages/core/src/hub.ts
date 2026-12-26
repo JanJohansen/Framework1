@@ -25,7 +25,7 @@ import {
   type Reply,
 } from "@f1/protocol";
 import { createClients } from "./clients.ts";
-import { createHistoryObject } from "./history-object.ts";
+import { createHistoryObject, historyId } from "./history-object.ts";
 import { createLinks, linkTypeObject } from "./links.ts";
 import { createOfflineObjects } from "./offline-objects.ts";
 import { isFromOwnPage } from "./origin.ts";
@@ -63,8 +63,11 @@ export interface HubOptions {
   isOpenToNetwork?: boolean;
   /** 0 picks a free port. */
   port: number;
-  /** Answers requests that are not for a WebSocket, so that the web page can have the same address as the hub. */
-  respond?(request: Request): Response | Promise<Response>;
+  /**
+   * Answers requests that are not for a WebSocket, so that the web page can have the same address as the hub. `undefined` when there is nothing at the address.
+   * A connection without any traffic is closed after some seconds, unless `keepOpen` has been called for it.
+   */
+  respond?(request: Request, keepOpen: () => void): Response | Promise<Response> | undefined;
   /** Lets in every client under any name. Only for tests. */
   approveAll?: boolean;
   times?: Partial<HubTimes>;
@@ -91,8 +94,8 @@ export interface Hub {
   patch(id: string, data: object): Promise<void>;
   /** Reads an object, or a part of it, as `get` of a client does. `undefined` if there is none. */
   get(address: string): Promise<unknown>;
-  /** Answers the calls on objects that F1 itself owns, whose IDs begin with `prefix`, such as `plugin`. */
-  answerCalls(prefix: string, calls: OwnCalls): void;
+  /** Answers the calls on an object that F1 itself owns, or on all whose IDs begin with a prefix, such as `plugin`. */
+  answerCalls(idOrPrefix: string, calls: OwnCalls): void;
   /** Lets in an installed plugin with this name and secret. To be called at once, before a client can ask for the name. */
   admitPlugin(name: string, secret: string, contact?: PluginContact): void;
   /**
@@ -131,7 +134,7 @@ interface Connection {
 
 type Socket = Bun.ServerWebSocket<Connection>;
 
-export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expectWebSocket, approveAll = false, times }: HubOptions): Hub {
+export function startHub({ coreDb, isOpenToNetwork = false, port, respond, approveAll = false, times }: HubOptions): Hub {
   const { offlineAfter, removedAfter, pingEvery, historyAfter } = { ...usualTimes, ...times };
   const sockets = new Set<Socket>();
   /** For each client that owns objects, the only one of its connections that does. */
@@ -217,7 +220,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
 
   const ownCalls = new Map([
     ["client", clients.calls],
-    [frameworkName, historyObject.calls],
+    [historyId, historyObject.calls],
   ]);
 
   // Messages from all clients are handled one at a time. A subscriber then never misses a change
@@ -256,8 +259,10 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
   const server = Bun.serve<Connection>({
     hostname: isOpenToNetwork ? "0.0.0.0" : "127.0.0.1",
     port,
+    // A backup of the history can be large. Nothing of what is sent is read unless somebody has asked for it.
+    maxRequestBodySize: Number.MAX_SAFE_INTEGER,
     fetch(request, server) {
-      if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return respond(request);
+      if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return respond?.(request, () => server.timeout(request, 0)) ?? expectWebSocket();
       if (!isFromOwnPage(request.headers)) return new Response("Only the page of Framework1 can connect", { status: 403 });
       const fromBrowser = request.headers.get("origin") !== null;
       if (server.upgrade(request, { data: { protocol: 0, isEnded: false, silentPings: 0, fromBrowser } })) return;
@@ -727,7 +732,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     announce: (id, data) => write("set", id, data),
     patch: (id, data) => write("patch", id, data),
     get: (address) => coreDb.get(address),
-    answerCalls: (prefix, calls) => void ownCalls.set(prefix, calls),
+    answerCalls: (idOrPrefix, calls) => void ownCalls.set(idOrPrefix, calls),
     admitPlugin(name, secret, contact) {
       clients.admitPlugin(name, secret, contact?.connectionsChanged);
       if (contact) pluginContacts.set(name, contact);

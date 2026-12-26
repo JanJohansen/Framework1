@@ -2,10 +2,10 @@
 /** An object that is open in the list: whether each of its outputs is recorded and who has decided it, how much room it takes, and what an administrator can do about it. */
 import { computed, ref, watch } from "vue";
 import { ObjectProperties } from "@f1/explorer-sdk";
-import { decisionText, notRecorded, recordingDecision, type LiveObject, type RecordedOutput, type RecordingChoices, type Subscription } from "@f1/sdk";
+import { decisionText, notRecorded, recordingDecision, sizeText, type LiveObject, type RecordedOutput, type RecordingChoices, type Subscription } from "@f1/sdk";
 import { useF1, useIsOffered, useOpenView } from "@f1/sdk/vue";
 import type { OutputPlace } from "./address.ts";
-import { roomOf, sizeText, titleOfType, type HistoryObject } from "./overview.ts";
+import { roomOf, titleOfType, type HistoryObject } from "./overview.ts";
 import RecordingChoice from "./RecordingChoice.vue";
 import type { Descriptions } from "./use-descriptions.ts";
 import { useChoosing } from "./use-choosing.ts";

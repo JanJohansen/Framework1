@@ -21,7 +21,7 @@ export interface DevelopmentPageOptions {
 
 /**
  * Serves the page with Vite, which updates it while its source code is edited. The page finds F1 in the
- * same place as in daily use, because Vite passes that connection on to the hub.
+ * same place as in daily use, because Vite passes that connection on to the hub, and also the requests for backups.
  *
  * A test that runs at the same time as `bun run dev` needs both options:
  * - `preparedFolder` is where Vite keeps what it has prepared, such as Vue. Two programs that share it can throw away what the other one uses.
@@ -33,7 +33,7 @@ export async function startDevelopmentPage(hubUrl: string, { plugins = [], prepa
     ...viteConfig,
     plugins: [...viteConfig.plugins!, limitStyles(await findOwners(plugins))],
     ...(preparedFolder !== undefined && { cacheDir: preparedFolder }),
-    server: { host: "localhost", ...(pagePort !== undefined && { port: pagePort }), proxy: { "/f1": { target: hubUrl, ws: true } } },
+    server: { host: "localhost", ...(pagePort !== undefined && { port: pagePort }), proxy: { "/f1": { target: hubUrl, ws: true }, "/backups": { target: hubUrl.replace(/^ws/, "http") } } },
   });
   await server.listen();
   return {

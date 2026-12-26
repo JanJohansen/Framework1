@@ -129,7 +129,7 @@ test("a plugin that crashes again and again is restarted after 1, 2 and 4 second
   const pauses: number[] = [];
   const realSetTimeout = globalThis.setTimeout;
   // Timers that have nothing to do with the restarts. They are known by lengths that nothing else has.
-  const others = { connectWithin: 12_345, historyAfter: 54_321 };
+  const others = { connectWithin: 12_345, historyAfter: 54_321, backupAfter: 65_432 };
   const waiting = spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void, pause: number) => {
     if (Object.values(others).includes(pause)) return realSetTimeout(run, pause);
     pauses.push(pause);

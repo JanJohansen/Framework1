@@ -183,7 +183,7 @@ Each open query is an **index object** with a name made from its conditions, suc
 - **What a crash may lose.** Five seconds of the values of objects that a client owns, which are saved together to spare the disk. Everything else is saved at once: what a user has set, the objects of F1 itself, and which persistent objects there are and what they have.
 - **An owner reads what was saved for it** before it announces its objects again, since an announcement replaces everything that the owner decides. A persistent object that it does not announce stays, offline.
 - **Private data.** F1 keeps some data for itself, which is not part of any object and which no client can read: the hashes of the clients' secrets and of the administrator code. It is saved in the same file.
-- **Where it is.** In `data/framework1.sqlite` in the folder of F1, which Git ignores. `F1_DATA_FOLDER` in `.env` chooses another folder. The command that prints an administrator code opens the same file while the server is running.
+- **Where it is.** In `data/framework1.sqlite` in the folder of F1, which Git ignores. `F1_DATA_FOLDER` in `.env` chooses another folder. The command that prints an administrator code opens the same file while the server is running. [Backups](backup.md) are copies of it and of the history.
 
 ### How long things exist
 

@@ -33,7 +33,7 @@ export interface RunningPlugin {
 }
 
 /** Short enough to wait for. */
-export const shortTimes: Partial<PluginTimes> = { retryAfter: 2, rereadAfter: 20 };
+export const shortTimes: Partial<PluginTimes> = { retryAfter: 2, rereadAfter: 20, historyPause: 0 };
 
 /**
  * Gives each entity of the made-up home that has no registry entry a device of its own. An entity without a
@@ -76,7 +76,7 @@ export function deviceOfEntity(entityId: string) {
 
 /** Finished when the objects of the home are there. */
 export async function runPlugin(madeUp: FakeHome, times: Partial<PluginTimes> = {}): Promise<RunningPlugin> {
-  const hub = await startTestHub({ plugins: ["home-assistant"] });
+  const hub = await startTestHub({ plugins: ["home-assistant"], times: { historyAfter: 20 } });
   const browser = await hub.connect("browser-1");
   const home = startFakeHomeAssistant(madeUp);
   let f1: Client;

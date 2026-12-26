@@ -104,6 +104,22 @@ The plugin [suggests](core-db.md#choosing-what-is-recorded) which outputs are re
 - **The main entity is recorded by the shared types,** which suggest the same for `on`, `brightness` and `colorTemperature`.
 - **The owner's home records 381 of its 916 outputs,** which is about 480,000 entries and 11 MB a day. Nearly all of them come from 11 Shelly devices, whose power, voltage and current change every few seconds. The others change about 5,000 times a day together. An administrator who wants a smaller file turns those off, or lowers `everyEntry` of `policy/numbers`.
 
+### Earlier history
+
+Home Assistant has recorded the home since before F1, and the plugin gives F1 [what it knows](core-db.md#earlier-history) of each output that is recorded.
+
+| | The last 10 days | Before that |
+| --- | --- | --- |
+| Numbers with statistics | Every change | One entry for each hour, with the average, the lowest and the highest |
+| Everything else | Every change | Nothing, since Home Assistant has nothing |
+
+- **The values are made by the same code as the live ones,** so an earlier value has the same form and unit. `unavailable` and `unknown` mean that nothing was known.
+- **A meter that only counts** has just its reading at the end of each hour. The reading before is the lowest, the reading after is the highest, and the middle is the average. When it has begun again from zero, only the new reading counts. The owner decided it, 2026-12-26.
+- **It asks for a little at a time,** since [a large question holds up Home Assistant](../research/home-assistant.md#trial-of-the-history) for everybody: 6 hours of one entity, more when the answers are small and less when they are large, with a pause of 0.1 seconds before each question. Statistics are asked for a year at a time.
+- **It takes for granted that every change is kept for 10 days,** as Home Assistant does unless it is told otherwise. If it has been told to keep them longer, F1 gets the averages for what is older than 11 days. If they are kept for a shorter time, the averages are used from there.
+- **A lamp that was off does not say which colour it had.** That is known from the last time it was on, in what has been asked about.
+- **What a lamp can do is taken from how it is now,** since Home Assistant does not record it.
+
 ### Entities without a device
 
 They get no object and no port. The owner decided this on 2026-12-24. Most of them are automations, scripts, the sun, the weather and groups.
@@ -184,7 +200,7 @@ The short names are those of the [main entity](../decisions/0009-shared-types-fo
 
 - The address and the token are `HOME_ASSISTANT_ADDRESS` and `HOME_ASSISTANT_TOKEN` in `.env`. That they become configuration of the plugin is a [later task](../../plan/README.md#next), since it first has to be decided how secrets are kept.
 - **A user of its own in Home Assistant**, without administrator rights, is recommended. The plugin can then be shut out without affecting anything else.
-- **The plugin itself limits what it can do**, because Home Assistant cannot limit a token. The code that sends commands has a fixed list: the read commands, and the services that [control devices](#controlling-devices).
+- **The plugin itself limits what it can do**, because Home Assistant cannot limit a token. The code that sends commands has a fixed list: the commands that read, two of them for [earlier history](#earlier-history), and the services that [control devices](#controlling-devices).
 - When the connection is lost, the plugin tries again after 1, 2 and 4 seconds and so on, up to once a minute. It keeps running, and F1 does not have to restart it.
 - **A connection can be lost without a word**, such as when the network fails. The plugin therefore sends a ping every 30 seconds, and gives up the connection if nothing has been heard since the one before.
 - **Wrong settings are not tried again.** Home Assistant can shut out a computer that fails to log in several times. The plugin's own object says what is wrong with the address or the token, and F1 must be restarted after `.env` has been changed.

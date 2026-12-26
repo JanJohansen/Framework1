@@ -47,6 +47,8 @@ export type HubMessage =
   | { op: "unsubscribe"; address: string }
   /** That client calls an object of the owner, who replies with the result. */
   | { op: "call"; request: number; address: string; data: PlainRecord; from: string }
+  /** Asks the owner what it knows of an output from a time in which F1 did not record it. The reply is an `EarlierHistory`. */
+  | { op: "history"; request: number; address: string; from: number; to: number }
   /** With `from`, it is what that client asks the owner of the object to do. Without it, it is a change to follow. */
   | { op: "patch"; address: string; data: unknown; from?: string }
   | { op: "emit"; address: string; data?: unknown; ts: number; from: string }

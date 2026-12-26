@@ -1,4 +1,4 @@
-import { F1Error, type History, type LiveObject, type ObjectPatch } from "@f1/protocol";
+import { F1Error, type EarlierHistory, type History, type HistoryPeriod, type LiveObject, type ObjectPatch } from "@f1/protocol";
 import type { ConnectionState, ErrorSource } from "./connection.ts";
 import type { AnnouncedOutputs, CallListeners, ChangedCalls, ChangedInputs, ChangedOutputs, Configuration, EventData, EventName, InputListeners, ObjectDefinition, OutputName, TypeReference } from "./define.ts";
 import type { Described } from "./describe.ts";
@@ -56,6 +56,12 @@ export interface Announcement<Types extends readonly TypeReference[] = readonly 
    * for an object without configuration. When it throws, the text is in the output `error` until a later configuration succeeds.
    */
   onConfig?: NoInfer<(config: Configuration<Types, Own>) => unknown>;
+  /**
+   * For an owner that knows how its outputs were before F1 recorded them, such as from another system. Called with the name of an output that is recorded and a time in
+   * which F1 knows nothing of it, one at a time. The answer can stop before the end of that time, with `to`, and F1 then asks about the rest. Throw an `F1Error` with
+   * the code `not-found` when there is nothing to know of that output. After any other error, F1 asks again later.
+   */
+  onHistory?(output: string, period: HistoryPeriod): EarlierHistory | Promise<EarlierHistory>;
   /** Only for what is special from the start: `null` for an input that cannot be used yet, or the value that it has. */
   inputs?: NoInfer<ChangedInputs<Types, Own>>;
   /** Only for a call that cannot be made yet, with `null`. */

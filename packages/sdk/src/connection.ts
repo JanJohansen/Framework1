@@ -1,4 +1,4 @@
-import { F1Error, protocolVersions, type ClientMessage, type ErrorData, type HubMessage, type PlainRecord } from "@f1/protocol";
+import { F1Error, protocolVersions, type ClientMessage, type EarlierHistory, type ErrorData, type HistoryPeriod, type HubMessage, type PlainRecord } from "@f1/protocol";
 import type { ClientSettings } from "./client-settings.ts";
 
 type Unnumbered<Message> = Message extends { op: "reply" } ? never : Message extends { request?: number } ? Omit<Message, "request"> : never;
@@ -67,6 +67,8 @@ export interface ConnectionEvents {
   onRequest(id: string, data: unknown): void;
   /** Another client calls an object that this client owns. Returns the result, or fails with what the caller is told. */
   onCall(address: string, given: PlainRecord): Promise<unknown>;
+  /** F1 asks what is known of an output that this client owns, from a time in which F1 did not record it. */
+  onHistory(address: string, period: HistoryPeriod): Promise<EarlierHistory>;
   onEmit(address: string, event: OutputEvent): void;
   /** The hub has dropped this many events, because the program read too slowly. They would have come before the next one. */
   onEventsLost(address: string, count: number): void;
@@ -286,7 +288,9 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
         if (message.from !== undefined) return events.onRequest(message.address, message.data);
         return events.onPatch(message.address, message.data);
       case "call":
-        return void answerCall(message.request, message.address, message.data);
+        return void answerLater(message.request, () => events.onCall(message.address, message.data));
+      case "history":
+        return void answerLater(message.request, () => events.onHistory(message.address, { from: message.from, to: message.to }));
       case "emit":
         return events.onEmit(message.address, { data: message.data, ts: message.ts, from: message.from });
       case "lost":
@@ -320,7 +324,7 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
     }
   }
 
-  async function answerCall(request: number, address: string, given: PlainRecord) {
+  async function answerLater(request: number, carryOut: () => Promise<unknown>) {
     const asked = socket;
     /** After the connection has been lost, the number can mean something else, and nobody waits for the answer. */
     const reply = (answer: { data: unknown } | { error: ErrorData }) => {
@@ -328,7 +332,7 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
     };
     try {
       // Fails here too when the result cannot be sent as JSON.
-      reply({ data: (await events.onCall(address, given)) ?? null });
+      reply({ data: (await carryOut()) ?? null });
     } catch (error) {
       reply({ error: errorData(error) });
     }

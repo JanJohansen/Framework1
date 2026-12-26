@@ -22,8 +22,38 @@ export interface FakeLists {
   areas?: Record<string, unknown>[];
 }
 
+/** A state from before. Times are in seconds since 1970. */
+export interface FakePast {
+  state: string;
+  attributes?: Record<string, unknown>;
+  changed: number;
+  updated?: number;
+}
+
+/** What Home Assistant has summed up for an hour: an average, or only the reading at the end. */
+export interface FakeHour {
+  /** In milliseconds since 1970, unlike most other times. */
+  start: number;
+  mean?: number;
+  min?: number;
+  max?: number;
+  state?: number;
+}
+
 export interface FakeHome extends FakeLists {
   entities: Record<string, FakeEntity>;
+  /** Every change that is still kept of an entity, in the order of time. */
+  past?: Record<string, FakePast[]>;
+  statistics?: Record<string, FakeHour[]>;
+}
+
+/** A question about history. */
+export interface FakeHistoryQuestion {
+  type: string;
+  entityId: string;
+  /** Milliseconds since 1970. */
+  from: number;
+  to: number;
 }
 
 /** A command that asks for something to be done. */
@@ -46,6 +76,7 @@ export interface FakeHomeAssistant {
   readonly received: string[];
   /** Every command that asks for something to be done. */
   readonly calls: FakeCall[];
+  readonly historyQuestions: FakeHistoryQuestion[];
   /** The lamps still take commands, but from now on they change only when the test says so. */
   holdLamps(): void;
   /** The next one that subscribes to the entities is told nothing about them. */
@@ -82,10 +113,11 @@ const knownServices = ["light.turn_on", "light.turn_off", "switch.turn_on", "swi
 /** The events that a user who is not an administrator may subscribe to, among those used here. */
 const allowedEvents = ["entity_registry_updated", "device_registry_updated", "area_registry_updated", "core_config_updated"];
 
-export function startFakeHomeAssistant({ entities: given, registry = [], devices = [], areas = [] }: FakeHome): FakeHomeAssistant {
+export function startFakeHomeAssistant({ entities: given, registry = [], devices = [], areas = [], past = {}, statistics = {} }: FakeHome): FakeHomeAssistant {
   const token = "made-up-token-5f2a";
   const received: string[] = [];
   const calls: FakeCall[] = [];
+  const historyQuestions: FakeHistoryQuestion[] = [];
   let areLampsHeld = false;
   let areFirstStatesHeld = false;
   let entities = { ...given };
@@ -137,6 +169,30 @@ export function startFakeHomeAssistant({ entities: given, registry = [], devices
     else change(String(entityId), { state: "off", removedAttributes: ["brightness"], changed });
   }
 
+  /** The states in the period, and first the one that held when it began, with that time. Home Assistant leaves out what it is asked to leave out, and what never is saved. */
+  function pastOf({ entity_ids: [entityId], start_time, end_time, no_attributes, minimal_response }: Record<string, any>): object {
+    const [from, to] = [Date.parse(start_time) / 1000, Date.parse(end_time) / 1000];
+    historyQuestions.push({ type: "changes", entityId, from: from * 1000, to: to * 1000 });
+    const all = past[entityId] ?? [];
+    const timeOf = ({ changed, updated = changed }: FakePast) => updated;
+    const held = all.findLast((each) => timeOf(each) < from);
+    const rows = [...(held ? [{ ...held, changed: from, updated: from }] : []), ...all.filter((each) => timeOf(each) >= from && timeOf(each) < to)];
+    const answered = rows
+      .filter(({ state }, index) => !minimal_response || state !== rows[index - 1]?.state)
+      .map(({ state, attributes = {}, changed, updated = changed }) => {
+        const { supported_color_modes: _, event_types: __, ...saved } = attributes;
+        return { s: state, ...(!minimal_response && { a: no_attributes ? {} : saved }), lu: updated, ...(changed !== updated && { lc: changed }) };
+      });
+    return answered.length > 0 ? { [entityId]: answered } : {};
+  }
+
+  function statisticsOf({ statistic_ids: [entityId], start_time, end_time }: Record<string, any>): object {
+    const [from, to] = [Date.parse(start_time), Date.parse(end_time)];
+    historyQuestions.push({ type: "statistics", entityId, from, to });
+    const rows = (statistics[entityId] ?? []).filter(({ start }) => start >= from && start < to);
+    return rows.length > 0 ? { [entityId]: rows.map(({ start, mean = null, min = null, max = null, state = null }) => ({ start, end: start + 3_600_000, mean, min, max, state })) } : {};
+  }
+
   function disconnect() {
     for (const socket of sockets) socket.close();
   }
@@ -159,7 +215,8 @@ export function startFakeHomeAssistant({ entities: given, registry = [], devices
         sockets.delete(socket);
       },
       message(socket, text) {
-        const { id, type, access_token, event_type, domain, service, target, service_data } = JSON.parse(String(text));
+        const message = JSON.parse(String(text));
+        const { id, type, access_token, event_type, domain, service, target, service_data } = message;
         received.push(type);
         const call: FakeCall = { service: `${domain}.${service}`, entityId: target?.entity_id, ...(service_data && { data: service_data }) };
         if (type === "call_service") calls.push(call);
@@ -174,6 +231,8 @@ export function startFakeHomeAssistant({ entities: given, registry = [], devices
           return socket.close();
         }
         if (type === "ping") return answer({ id, type: "pong" });
+        const historyAnswer = { "history/history_during_period": pastOf, "recorder/statistics_during_period": statisticsOf }[type as string];
+        if (historyAnswer && failure === undefined) return answer({ id, type: "result", success: true, result: historyAnswer(message) });
         const isKnown = type === "call_service" ? knownServices.includes(call.service) : Object.hasOwn(results, type) && (type !== "subscribe_events" || allowedEvents.includes(event_type));
         if (failure !== undefined || !isKnown) {
           return answer({ id, type: "result", success: false, error: { code: "unknown_error", message: failure ?? "Unknown command" } });
@@ -196,6 +255,7 @@ export function startFakeHomeAssistant({ entities: given, registry = [], devices
     token,
     received,
     calls,
+    historyQuestions,
     holdLamps() {
       areLampsHeld = true;
     },

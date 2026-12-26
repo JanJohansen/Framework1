@@ -11,6 +11,7 @@ const ownerParts: Record<string, { isValid(value: unknown): boolean; form: strin
   description: { isValid: isRemovableText, form: "a text" },
   tags: { isValid: isTags, form: "a list of texts for each tag" },
   persist: { isValid: (value) => value === null || typeof value === "boolean", form: "true or false" },
+  givesHistory: { isValid: (value) => value === null || typeof value === "boolean", form: "true or false" },
   inputs: { isValid: isInputs, form: "an object for each input, and its value cannot be null" },
   calls: { isValid: isCalls, form: "an empty object for each call" },
   outputs: { isValid: isOutputs, form: "an object for each output, with a number as ts" },

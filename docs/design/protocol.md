@@ -32,6 +32,7 @@ Messages are JSON over WebSocket. Each one is an object with the operation in `o
 | `patch` | Both | `address`, `data`, `from` | If asked for |
 | `emit` | Both | `address`, `data`, `ts` or `age`, `from` | If asked for |
 | `call` | Client, and hub to owner | `address`, `data`, `from` | The result |
+| `history` | Hub to owner | `address`, `from`, `to` | What the owner knows of the output in that time. See [earlier history](#earlier-history) |
 | `open` | Client, and hub to owner | `address`, `formats`, `stream` | The format, and where to connect. See [streams](#streams) |
 | `ping` | Client | | Nothing, only that the hub is there |
 | `reply` | Both | `request`, and `data` or `error` | |
@@ -63,6 +64,22 @@ Messages are JSON over WebSocket. Each one is an object with the operation in `o
 - `history` holds `entries`, `seconds` or `from`, and also `to` and `maxEntries` if they are wanted. All of them are numbers, and an empty object asks for everything there is.
 - **Everything the hub has handled before the question is in the answer.** The answer can come after messages that were sent later, since reading does not hold up others.
 - **A client that wants history and then live entries** sends `subscribe` first, and then `get`. What arrives between the two can also be in the answer. The client library sorts that out, by comparing the time and the value.
+
+### Earlier history
+
+The hub asks the owner of an output about a time that F1 [knows nothing of](core-db.md#earlier-history). It asks only about objects that have `"givesHistory": true`, which the owner sends together with the rest of the object.
+
+```json
+{ "op": "history", "request": 7, "address": "hue/lamp-3:outputs.on", "from": 1798034701000, "to": 1798121101000 }
+{ "op": "reply", "request": 7, "data": { "entries": [{ "ts": 1798034701000, "value": true }, { "ts": 1798040000000, "missing": true }], "to": 1798077901000 } }
+```
+
+- **The entries are those that a [question about history](core-db.md#asking-for-history) is answered with,** in the order of time: `{ ts, value }`, `{ ts, missing: true }`, or a compacted one with `ts`, `until`, `known`, `count` and `average`, `min` and `max`, or `durations`. A missing one can have `until`, when what comes after it is known.
+- **A state holds until the next entry.** The first entry therefore says what it was at `from`, if that is known. What is before the first entry is not known.
+- **For an event, no entry means that nothing happened.** The owner says with `missing` and `until` where it does not know.
+- **`to` in the answer is how far it goes,** when that is not all the way. The hub then asks from there on, so the owner decides how much it finds at a time. It must be after `from`.
+- **The error `not-found`** says that the owner has nothing about the output, and it is not asked about that time again. After any other error, the hub asks again later.
+- An answer with the wrong form is not used at all, and what is wrong is told in `notFetched` of `f1/history`.
 
 ### Errors
 

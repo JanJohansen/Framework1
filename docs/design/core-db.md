@@ -281,6 +281,20 @@ f1.patch("heating/pump", { recording: { all: true, "outputs.log": false } });
 - **If the clock of the server is set back,** changes get the time of the latest entry until the clock has passed it, so that they stay in their order.
 - F1 writes once a minute that it is running, so after a power failure the gap begins up to a minute early.
 
+### Earlier history
+
+Some owners know what an output was before F1 recorded it, or while F1 was not running. Home Assistant does, since it has recorded the home for years. F1 asks them for it, and puts it in where it knows nothing itself.
+
+- **An owner says that it can,** for each object, with [`onHistory`](framework-sdk.md#telling-what-was-before) in the SDK. It only answers. F1 knows what is recorded, what is missing and how long it is kept, so no plugin has to.
+- **F1 asks by itself,** once a minute, about every output that is recorded: the time before its first entry, as far back as its policy keeps anything, and each gap that has ended. What ended less than a minute ago waits, since it can still be on its way to where the owner has its history from.
+- **What F1 has recorded itself is never changed.** From an answer, it uses only what lies in a time that it knows nothing of. What the answer does not know either stays unknown.
+- **F1 remembers what it has asked about,** also after a restart, and does not ask again. That goes for what the owner did not know too.
+- **What has been deleted is not fetched again by itself.** The call `fetchAgain` of `f1/history` asks once more about everything that is not known, and that brings back what was deleted too. It is for administrators.
+- **An owner is asked about one output at a time.** When it fails, the output is tried again in the next round, after the others. After three failures in a row, the rest of that owner waits for the next round. Other owners are not held up.
+- **`f1/history` tells how far it is:** `toFetch` is how many outputs are left, and `notFetched` has the outputs that could not be fetched, and why. An owner that is not connected is not a failure. It is asked when it is back.
+- **An answer can have compacted entries,** for numbers and choices, when the owner has nothing finer. Their `count` is 0, which means that nobody knows how often the value changed. They are compacted further with age as if F1 had made them.
+- **It is only history.** No subscription, link or flow hears about an event from before.
+
 ### Compacted entries
 
 | Value | A compacted entry holds |
@@ -321,7 +335,7 @@ f1.get("hue/sensor-1:outputs.temperature",
 
 ### Deleting it
 
-The object `f1/history` tells how much space history takes and what is wrong with it, such as a full disk. Its call `delete` removes the history of a port, or of everything on an object, and is for administrators. What is recorded goes on being recorded.
+The object `f1/history` tells how much space history takes and what is wrong with it, such as a full disk. It also tells how far the fetching of [earlier history](#earlier-history) is. Its call `delete` removes the history of a port, or of everything on an object, and is for administrators. What is recorded goes on being recorded.
 
 What cannot be saved is kept in memory and tried again. After 100,000 changes, only the latest value of each port is left, with a gap before it.
 
@@ -331,6 +345,8 @@ What cannot be saved is kept in memory and tried again. After 100,000 changes, o
 - Entries are sent to the thread a few times a second, so a power failure can lose the last second.
 - Once an hour, the thread goes through the ports and compacts and deletes what is old enough, one port at a time. Saving and reading go on [in between](../research/core-db-performance.md#compacting-while-saving).
 - The storage has its own interface inside the Core DB, so a time-series database could replace it.
+- **Compacted entries can lie in a gap.** The entries that F1 has recorded still say that nothing was known, and the compacted ones from an owner are put between them when they are read.
+- The times that nobody has to be asked about have a table of their own, and so does the beginning of the history of each event, since "nothing happened" is no entry.
 - History is stored under the ID and stays when the object is gone, until its policy deletes it. The object has it again when it returns. An object with a new ID starts with none.
 
 ## Performance

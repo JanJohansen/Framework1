@@ -1,4 +1,4 @@
-import type { Changes, Client, OwnedObject, TypeDefinition } from "@f1/sdk";
+import { F1Error, type Changes, type Client, type EarlierHistory, type HistoryPeriod, type OwnedObject, type TypeDefinition } from "@f1/sdk";
 import { asBrightnessSetting, isBrightnessSetting } from "./brightness-settings.ts";
 import { asHeldDown, besideButtons, isHeldDown } from "./buttons.ts";
 import { descriptionOf } from "./device-description.ts";
@@ -24,6 +24,16 @@ export interface Devices {
   setPorts(entityId: string, ports: PortsOfEntity | undefined): void;
   /** What is wrong with all devices, or `undefined` when nothing is. It is an error of each device, without a port. */
   setTrouble(trouble: string | undefined): void;
+}
+
+/** A question about what an output of a device was before. */
+export interface HistoryQuestion {
+  entityId: string;
+  /** The name of the output on the device. */
+  output: string;
+  /** Turns the ports of the entity into those that its device shows, which can have other names and values. */
+  asShown(ports: PortsOfEntity): PortsOfEntity;
+  period: HistoryPeriod;
 }
 
 type DeviceObject = OwnedObject;
@@ -85,7 +95,8 @@ interface DeviceState {
   sent?: Snapshot;
 }
 
-export function createDevices(f1: Client): Devices {
+/** `giveHistory` finds out what an output was before. */
+export function createDevices(f1: Client, giveHistory: (question: HistoryQuestion) => Promise<EarlierHistory>): Devices {
   const devices = new Map<string, DeviceState>();
   /** Every entity that has a device, according to the registry. */
   let registered = new Map<string, EntityOnDevice>();
@@ -234,6 +245,11 @@ export function createDevices(f1: Client): Devices {
       calls: next.calls,
       onCall: next.onCall,
       outputs: next.outputs,
+      onHistory(output: string, period: HistoryPeriod) {
+        const entityId = now().sources[output];
+        if (entityId === undefined) throw new F1Error("not-found", `Home Assistant has no history of "${output}"`);
+        return giveHistory({ entityId, output, period, asShown: (ports) => asShown(ports, registered.get(entityId)) });
+      },
     } as never) as DeviceObject;
   }
 }
@@ -276,7 +292,7 @@ function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: st
     Object.assign(calls, entityPorts.calls);
     Object.assign(onCall, entityPorts.onCall);
     Object.assign(outputs, entityPorts.outputs);
-    for (const port of Object.keys(entityPorts.outputs)) sources[port] = entityId;
+    for (const port of Object.keys(entityPorts.definition.outputs)) sources[port] = entityId;
   }
   // Without a connection, no input or call can be used, whichever entity it belongs to.
   if (trouble !== undefined) for (const usable of [inputs, calls]) for (const port of Object.keys(usable)) usable[port] = null;

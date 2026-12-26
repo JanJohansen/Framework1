@@ -128,14 +128,15 @@ test("a plugin that never connects is stopped too", async () => {
 test("a plugin that crashes again and again is restarted after 1, 2 and 4 seconds and so on, up to once a minute", async () => {
   const pauses: number[] = [];
   const realSetTimeout = globalThis.setTimeout;
-  const connectWithin = 12_345;
+  // Timers that have nothing to do with the restarts. They are known by lengths that nothing else has.
+  const others = { connectWithin: 12_345, historyAfter: 54_321 };
   const waiting = spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void, pause: number) => {
-    if (pause === connectWithin) return realSetTimeout(run, pause);
+    if (Object.values(others).includes(pause)) return realSetTimeout(run, pause);
     pauses.push(pause);
     return realSetTimeout(run, 0);
   }) as typeof setTimeout);
   try {
-    await start("crashing-plugin.ts", { connectWithin });
+    await start("crashing-plugin.ts", others);
     await until(() => pauses.length >= 9);
     expect(pauses.slice(0, 9)).toEqual([0, 1000, 2000, 4000, 8000, 16_000, 32_000, 60_000, 60_000]);
   } finally {

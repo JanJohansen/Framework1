@@ -10,7 +10,7 @@ In the suggested order. Everything that is put off until later is added here at 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | [Part 8.4](8.4-history-from-home-assistant/spec.md), history from Home Assistant, which is the rest of [step 8](#steps-and-parts) | The answers of the owner to the [questions about the design](questions.md#84-history-from-home-assistant) |
+| 1 | [Part 8.4](8.4-history-from-home-assistant/spec.md), history from Home Assistant, which is the rest of [step 8](#steps-and-parts) | Nothing. The owner agreed to the design, 2026-12-26 |
 
 ### Later
 

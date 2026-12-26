@@ -1,7 +1,7 @@
 import { F1Error, type History, type HistoryRequest } from "@f1/protocol";
 import type { HistoryAnswer, HistoryQuestion } from "./history-thread.ts";
 import type { PortSize } from "./port-size.ts";
-import { openHistoryStorage, type HistoryChange, type HistorySize, type HistoryStorage } from "./storage.ts";
+import { openHistoryStorage, type HistoryChange, type HistorySize, type HistoryStorage, type MissingPeriod, type ToldHistory } from "./storage.ts";
 
 /**
  * Saves and reads history without holding up the server. `createHistoryKeeper` makes it. What is saved is collected and handed over a few
@@ -13,6 +13,12 @@ export interface HistoryKeeper {
   read(address: string, request: HistoryRequest): Promise<Omit<History, "recording">>;
   /** Deletes the history of a port, or of all ports of an object. */
   remove(target: string): Promise<void>;
+  /** The times that ended before `end` in which nothing is known of these ports, and that nobody has been asked about. */
+  missing(addresses: readonly string[], end: number): Promise<MissingPeriod[]>;
+  /** Puts in what somebody has told about a time afterwards, where nothing is known. */
+  fill(address: string, told: ToldHistory): Promise<void>;
+  /** Forgets what somebody has been asked about. */
+  askAgain(): Promise<void>;
   size(): Promise<HistorySize>;
   /** How much there is of each port. It can take a while when there is much, and saving and reading go on meanwhile. */
   sizes(): Promise<PortSize[]>;
@@ -104,6 +110,9 @@ export function createHistoryKeeper({ file, onProblem }: HistoryKeeperOptions): 
     },
     read: (address, request) => ask({ op: "read", address, request }, (storage) => storage.read(address, request, Date.now())),
     remove: (target) => ask({ op: "remove", target }, (storage) => storage.remove(target, Date.now())),
+    missing: (addresses, end) => ask({ op: "missing", addresses, end }, (storage) => storage.missing(addresses, end, Date.now())),
+    fill: (address, told) => ask({ op: "fill", address, told }, (storage) => storage.fill(address, told)),
+    askAgain: () => ask({ op: "askAgain" }, (storage) => storage.askAgain()),
     size: () => ask({ op: "size" }, (storage) => storage.size()),
     sizes: () => ask({ op: "sizes" }, (storage) => storage.sizes(Date.now())!),
     close: () => (closing ??= close()),

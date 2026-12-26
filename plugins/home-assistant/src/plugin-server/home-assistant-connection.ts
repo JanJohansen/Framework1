@@ -9,7 +9,10 @@ const readCommands: ReadonlySet<string> = new Set([
   "config/device_registry/list",
   "config/area_registry/list",
   "get_config",
+  "history/history_during_period",
   "ping",
+  // Others with the same beginning change or delete statistics.
+  "recorder/statistics_during_period",
   "subscribe_entities",
   "subscribe_events",
 ]);

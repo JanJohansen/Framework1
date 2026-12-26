@@ -1,5 +1,6 @@
 import type { Client } from "@f1/sdk";
 import { createDevices } from "./devices.ts";
+import { createEarlierHistory } from "./earlier-history.ts";
 import { createEntityPorts, noContact, type EntityPorts, type KnownAboutEntity } from "./entity-ports.ts";
 import type { EntityState } from "./entity-states.ts";
 import type { CallService } from "./entity-parts.ts";
@@ -14,6 +15,8 @@ export interface PluginTimes extends ConnectionTimes {
   retryAfter: number;
   /** The shortest time between two readings of the lists of entities, devices and areas. */
   rereadAfter: number;
+  /** The pause before each question about history, so that Home Assistant has time for others. */
+  historyPause: number;
 }
 
 const longestPause = 60_000;
@@ -37,13 +40,23 @@ export interface PluginServer {
 }
 
 export function startPluginServer({ f1, address, token, times = {} }: PluginServerOptions): PluginServer {
-  const { retryAfter = 1000, rereadAfter = 1000, ...connectionTimes } = times;
+  const { retryAfter = 1000, rereadAfter = 1000, historyPause = 100, ...connectionTimes } = times;
   /**
    * Every entity that Home Assistant has told about, with what it has as ports. Only an entity that belongs to
    * a device is shown, on that device, so an entity without one has nothing to show and no object.
    */
   const entities = new Map<string, EntityPorts>();
-  const devices = createDevices(f1);
+  const devices = createDevices(
+    f1,
+    createEarlierHistory({
+      command(...asked) {
+        if (!connection) throw new Error(noConnection);
+        return connection.command(...asked);
+      },
+      stateOf: (entityId) => entities.get(entityId)?.state,
+      pause: historyPause,
+    }),
+  );
   const ready = Promise.withResolvers<void>();
   let registry: Registry;
   let connection: HomeAssistantConnection | undefined;

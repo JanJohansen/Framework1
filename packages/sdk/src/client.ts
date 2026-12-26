@@ -52,6 +52,7 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
       if (isRecord(config)) owned.configure(id, config);
     },
     onCall: owned.call,
+    onHistory: owned.history,
     onEmit: (address, event) => subscriptions.receiveEvent(address, event),
     onEventsLost: (address, count) => subscriptions.receiveLost(address, count),
     onSubscribe: owned.start,
@@ -160,9 +161,10 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
   return createScope(
     {
       name,
-      announce(objectName, { whileNeeded = {}, onInput = {}, onCall = {}, onConfig, ...object }) {
+      announce(objectName, { whileNeeded = {}, onInput = {}, onCall = {}, onConfig, onHistory, ...given }) {
         const id = `${name}/${objectName}`;
-        connection.send({ op: "set", address: id, data: owned.announce(id, withTypeNames(object), object, { whileNeeded, onInput, onCall, onConfig }) });
+        const object = { ...given, ...(onHistory && { givesHistory: true }) };
+        connection.send({ op: "set", address: id, data: owned.announce(id, withTypeNames(object), object, { whileNeeded, onInput, onCall, onConfig, onHistory }) });
         connection.decideLater(() => owned.startNeeded(id));
         return {
           id,

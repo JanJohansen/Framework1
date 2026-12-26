@@ -15,17 +15,6 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 The owner decided the order 2026-12-26: the property panels, TeamSpeak 3, a history browser, and history from Home Assistant. Backup and Docker come later.
 
-#### 8.4 History from Home Assistant
-
-About the [proposal](8.4-history-from-home-assistant/spec.md#proposal), after the [trial](../docs/research/home-assistant.md#trial-of-the-history).
-
-| Question | Suggested answer |
-| --- | --- |
-| Who starts the fetching? F1 knows what is recorded, what is missing and how long it is kept, and the plugin knows Home Assistant. Either F1 asks the plugin for one output and one time, or the plugin finds out for itself what is missing and sends it | F1 asks. A plugin then only has to answer, and another plugin can later give its history in the same way. It is one new message in the protocol |
-| Eleven Shelly devices change every few seconds. Should their last 10 days be fetched with every change? That is most of about 100 MB, and about as much as F1 records of them itself in 10 days. The other choice is only the average, lowest and highest of each hour | Yes, every change. It is what the policy for numbers says, and it is summed up after 30 days as the rest |
-| A meter, such as for energy, has only its reading at the end of each hour in the old history, and no average, lowest or highest. What should F1 write for such an hour? | The reading before as the lowest, the reading after as the highest, and the middle as the average. When the meter has begun again from zero, only the new reading counts |
-| Should one see in a graph what came from Home Assistant, and not from F1? | No, since it is the same value from the same place. Recording says how far the fetching is, and what could not be fetched |
-
 ### Step 9, F1 on the home server
 
 #### 8.2 Backup

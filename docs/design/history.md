@@ -35,6 +35,7 @@ Two pages about what F1 has recorded: **Browse**, where several values are seen 
 - **Policies** lists the three [policies](core-db.md#policies) with what a compacted entry has, how much is recorded with each, and their ages, which are changed there.
 - **Whole types** has a choice for all objects with a type: recorded or not.
 - **Objects** has a search and filters, and can be sorted by what takes the most now or in the end. An object that is opened has the choice for the whole object and for each output, with who has decided it and the policy that it is kept by. Its history can be deleted, also when the object is gone.
+- **Earlier history** says how many outputs F1 is still to [ask a plugin about](core-db.md#earlier-history), which could not be fetched, and why. An administrator can have everything that F1 does not know fetched again. A graph does not show what came from a plugin, since it is the same value from the same place.
 - **Only administrators choose.** Everybody else sees the same without the controls.
 
 ## The address

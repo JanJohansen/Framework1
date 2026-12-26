@@ -1,14 +1,12 @@
 import { Database } from "bun:sqlite";
 import type { CompactedEntry, History, HistoryEntry, HistoryRequest } from "@f1/protocol";
-import { kindOf, sizeOf, type PortCount, type PortSize } from "./port-size.ts";
 import { compact, dayLength, days, equalPeriods, hours, joined, type HistoryForm, type Part, type Periods } from "./compacting.ts";
+import { createEarlierHistory, type ToldHistory } from "./earlier-history.ts";
+import type { Period } from "./periods.ts";
+import { kindOf, sizeOf, type PortCount, type PortSize } from "./port-size.ts";
+import { heardAgain, isSameValue, savedOf, valueOf, type PolicyAges, type Row, type Saved, type Series } from "./saved-entries.ts";
 
-/** The ages in days up to which every entry is kept, then one for each hour, and then one for each day. An age that is not higher than the one before it means nothing. */
-export interface PolicyAges {
-  readonly everyEntry: number;
-  readonly eachHour: number;
-  readonly eachDay: number;
-}
+export type { PolicyAges, ToldHistory };
 
 /** Something to save. The address is that of an output. Nothing is saved of an address before `record` has been given for it. */
 export type HistoryChange =
@@ -38,6 +36,15 @@ export interface HistoryStorage {
   compactNext(now: number): boolean;
   /** Deletes the history of a port, or of all ports of an object. What holds now is kept as the first entry of the new history. */
   remove(target: string, now: number): void;
+  /**
+   * The times in which nothing is known of these ports, that ended before `end`, and that nobody has been asked about. Those of a port come together, in the
+   * order of time, and go no further back than its ages keep anything.
+   */
+  missing(addresses: readonly string[], end: number, now: number): MissingPeriod[];
+  /** Puts in what somebody has told about a time afterwards. What is known already stays as it is, and nobody is asked about that time again. */
+  fill(address: string, told: ToldHistory): void;
+  /** Forgets what somebody has been asked about, so that it is asked again. */
+  askAgain(): void;
   /** Notes that F1 is running. When the file is opened again, everything after the last time is unknown. */
   running(now: number): void;
   size(): HistorySize;
@@ -55,29 +62,9 @@ export interface HistorySize {
   readonly ports: number;
 }
 
-/** A port as it is saved. */
-interface Series {
-  readonly id: number;
-  form: HistoryForm;
-  ages: PolicyAges;
-  /** The time from which nothing is known, or `null` while F1 can hear the port. */
-  gap: number | null;
-  /** The latest value of a state that is known, as it is saved. `undefined` if there has been none. */
-  last?: { readonly ts: number; readonly saved: Saved };
-}
-
-/**
- * A value in the file. A number is saved as it is, and everything else as JSON. Two things are no values: `null` is the start of a gap,
- * and the text `+` says that F1 hears an event again.
- */
-type Saved = number | string | null;
-const heardAgain = "+";
-
-interface Row {
-  readonly ts: number;
-  /** Tells entries with the same time apart. It is -1 for what still held when the entries before it were compacted. */
-  readonly seq: number;
-  readonly value: Saved;
+/** A time in which nothing is known of a port. */
+export interface MissingPeriod extends Period {
+  readonly address: string;
 }
 
 interface CompactedRow {
@@ -110,12 +97,15 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
   database.run("PRAGMA synchronous = NORMAL");
   // In KiB. The entries of each port are together, so saving touches as many places as there are ports.
   database.run("PRAGMA cache_size = -32768");
-  database.run("CREATE TABLE IF NOT EXISTS series (id INTEGER PRIMARY KEY, address TEXT NOT NULL UNIQUE, form TEXT NOT NULL, ages TEXT NOT NULL, gap INTEGER)");
+  database.run("CREATE TABLE IF NOT EXISTS series (id INTEGER PRIMARY KEY, address TEXT NOT NULL UNIQUE, form TEXT NOT NULL, ages TEXT NOT NULL, gap INTEGER, since INTEGER)");
   database.run("CREATE TABLE IF NOT EXISTS entries (series INTEGER, ts INTEGER, seq INTEGER, value, PRIMARY KEY (series, ts, seq)) WITHOUT ROWID");
   database.run(
     `CREATE TABLE IF NOT EXISTS compacted (series INTEGER, ts INTEGER, until INTEGER, known INTEGER, count INTEGER, average REAL, min REAL, max REAL, durations TEXT,
      PRIMARY KEY (series, ts)) WITHOUT ROWID`,
   );
+  const hasSince = database.query("SELECT 1 FROM pragma_table_info('series') WHERE name = 'since'").get() !== null;
+  // A file from before F1 could fetch earlier history.
+  if (!hasSince) database.run("ALTER TABLE series ADD COLUMN since INTEGER");
   database.run("CREATE TABLE IF NOT EXISTS running (id INTEGER PRIMARY KEY CHECK (id = 1), ts INTEGER NOT NULL)");
 
   const compactedFields = "ts, until, known, count, average, min, max, durations";
@@ -123,6 +113,7 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
     addSeries: database.query<{ id: number }, [string, string, string]>("INSERT INTO series (address, form, ages) VALUES (?, ?, ?) RETURNING id"),
     changeSeries: database.query("UPDATE series SET form = ?, ages = ? WHERE id = ?"),
     setGap: database.query("UPDATE series SET gap = ? WHERE id = ?"),
+    setSince: database.query("UPDATE series SET since = ? WHERE id = ?"),
     add: database.query("INSERT INTO entries (series, ts, seq, value) VALUES (?1, ?2, coalesce((SELECT max(seq) FROM entries WHERE series = ?1 AND ts = ?2), -1) + 1, ?3)"),
     keep: database.query("INSERT OR REPLACE INTO entries (series, ts, seq, value) VALUES (?, ?, -1, ?)"),
     remove: database.query("DELETE FROM entries WHERE series = ? AND ts = ? AND seq = ?"),
@@ -130,11 +121,12 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
     lastBefore: database.query<Row, [number, number]>("SELECT ts, seq, value FROM entries WHERE series = ? AND ts < ? ORDER BY ts DESC, seq DESC LIMIT 1"),
     between: database.query<Row, [number, number, number, number]>("SELECT ts, seq, value FROM entries WHERE series = ? AND ts >= ? AND ts < ? ORDER BY ts, seq LIMIT ?"),
     countBetween: database.query<{ count: number }, [number, number, number]>("SELECT count(*) AS count FROM entries WHERE series = ? AND ts >= ? AND ts < ?"),
-    fromLatest: database.query<{ ts: number }, [number, number, number]>("SELECT ts FROM entries WHERE series = ? AND ts < ? ORDER BY ts DESC, seq DESC LIMIT 1 OFFSET ?"),
+    fromLatest: database.query<{ ts: number }, [number, number, number]>(
+      "SELECT ts FROM entries WHERE series = ?1 AND ts < ?2 UNION ALL SELECT ts FROM compacted WHERE series = ?1 AND ts < ?2 ORDER BY ts DESC LIMIT 1 OFFSET ?3",
+    ),
     removeBefore: database.query("DELETE FROM entries WHERE series = ? AND ts < ?"),
     compactedBetween: database.query<CompactedRow, [number, number, number]>(`SELECT ${compactedFields} FROM compacted WHERE series = ? AND until > ? AND ts < ? ORDER BY ts`),
-    compactedFromLatest: database.query<{ ts: number }, [number, number, number]>("SELECT ts FROM compacted WHERE series = ? AND ts < ? ORDER BY ts DESC LIMIT 1 OFFSET ?"),
-    lastCompacted: database.query<CompactedRow, [number]>(`SELECT ${compactedFields} FROM compacted WHERE series = ? ORDER BY ts DESC LIMIT 1`),
+    lastCompacted: database.query<CompactedRow, [number, number]>(`SELECT ${compactedFields} FROM compacted WHERE series = ? AND ts < ? ORDER BY ts DESC LIMIT 1`),
     firstShort: database.query<{ ts: number | null }, [number, number, number]>("SELECT min(ts) AS ts FROM compacted WHERE series = ? AND until <= ? AND until - ts < ?"),
     saveCompacted: database.query(`INSERT OR REPLACE INTO compacted (series, ${compactedFields}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`),
     removeCompacted: database.query("DELETE FROM compacted WHERE series = ? AND ts = ?"),
@@ -163,12 +155,13 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
     toCount = undefined;
     known.clear();
     left = [];
-    for (const { address, ages, ...series } of database.query<{ id: number; address: string; form: HistoryForm; ages: string; gap: number | null }, []>("SELECT * FROM series").all()) {
+    for (const { address, ages, ...series } of database.query<{ id: number; address: string; form: HistoryForm; ages: string; gap: number | null; since: number | null }, []>("SELECT * FROM series").all()) {
       const last = series.form === "event" ? undefined : sql.lastKnown.get(series.id);
       known.set(address, { ...series, ages: JSON.parse(ages), ...(last && { last: { ts: last.ts, saved: last.value } }) });
     }
   }
   readKnown();
+  const earlier = createEarlierHistory({ database, add: (series, ts, value) => void sql.add.run(series, ts, value), addCompacted, setSince });
   const lastRunning = database.query<{ ts: number }, []>("SELECT ts FROM running").get()?.ts;
 
   /** Carries out all of it or nothing, also in what is remembered here. A port would otherwise go on with a number that the file gives to another one. */
@@ -188,9 +181,13 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
     for (const change of changes) {
       const series = known.get(change.address);
       if (series !== undefined) changed.add(series.id);
-      if (change.op === "record") record(series, change);
-      else if (series === undefined) continue;
-      else if (change.op === "state") saveState(series, change);
+      if (change.op === "record") {
+        record(series, change);
+        continue;
+      }
+      if (series === undefined) continue;
+      if (series.form === "event" && series.since === null) setSince(series, change.ts);
+      if (change.op === "state") saveState(series, change);
       else if (change.op === "event") sql.add.run(series.id, change.ts, JSON.stringify(change.data ?? null));
       else if (change.op === "unknown") beginGap(series, change.ts);
       else if (series.gap !== null) {
@@ -200,13 +197,15 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
     }
   });
   database.transaction(() => {
+    // It is not known since when F1 has heard an event that is from before F1 noted that, so what is before the first entry counts as unknown.
+    if (!hasSince) for (const series of known.values()) if (series.form === "event") setSince(series, firstOf(series.id) ?? lastRunning ?? now);
     if (lastRunning !== undefined) for (const series of known.values()) beginGap(series, lastRunning);
     sql.setRunning.run(now);
   })();
 
   function record(series: Series | undefined, { address, form, ages }: Extract<HistoryChange, { op: "record" }>) {
     if (series === undefined) {
-      known.set(address, { id: sql.addSeries.get(address, form, JSON.stringify(ages))!.id, form, ages, gap: null });
+      known.set(address, { id: sql.addSeries.get(address, form, JSON.stringify(ages))!.id, form, ages, gap: null, since: null });
     } else if (series.form !== form || !Bun.deepEquals(series.ages, ages)) {
       Object.assign(series, { form, ages });
       sql.changeSeries.run(form, JSON.stringify(ages), series.id);
@@ -216,7 +215,7 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
   function saveState(series: Series, { ts, value, now }: Extract<HistoryChange, { op: "state" }>) {
     if (value === undefined || value === null) return beginGap(series, ts);
     const { last, gap } = series;
-    const saved = typeof value === "number" ? value : JSON.stringify(value);
+    const saved = savedOf(value);
     const isSame = last !== undefined && isSameValue(last.saved, saved);
     if (gap !== null) {
       setGap(series, null);
@@ -261,6 +260,11 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
     sql.setGap.run(gap, series.id);
   }
 
+  function setSince(series: Series, since: number) {
+    series.since = since;
+    sql.setSince.run(since, series.id);
+  }
+
   /** What the rows say, in the form that can be compacted. The last of them holds until `to`. */
   function* partsOf(rows: Iterable<Row>, form: HistoryForm, from: number, to: number): Generator<Part> {
     let since = from;
@@ -298,8 +302,11 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
       border = Math.max(periods.startOf(rows.at(-1)!.ts), firstEnd);
       rows = border === firstEnd ? sql.between.all(id, -Infinity, border, -1) : rows.filter(({ ts }) => ts < border);
     }
-    const from = form === "event" ? periods.startOf(first.ts) : first.ts;
-    addCompacted(id, compact(partsOf(rows, form, from, border), form, periods));
+    const start = periods.startOf(first.ts);
+    // There are some when they were told about afterwards, or when the ages of the policy have been changed.
+    const between = sql.compactedBetween.all(id, start, border).map(entryOf);
+    for (const { ts } of between) sql.removeCompacted.run(id, ts);
+    addCompacted(id, compact(merged(partsOf(rows, form, form === "event" ? start : first.ts, border), between), form, periods));
     sql.removeBefore.run(id, border);
     const held = rows.at(-1)!.value;
     if (form !== "event" || held === null) keepAt(id, border, held);
@@ -311,11 +318,14 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
     sql.keep.run(id, ts, value);
   }
 
-  /** Saves entries that come after all that are there. One that only goes on like the one before becomes a part of it. */
+  /** Saves entries for a time that has none. One that only goes on like the one before becomes a part of it. */
   function addCompacted(id: number, entries: Iterable<CompactedEntry>) {
-    const row = sql.lastCompacted.get(id);
-    let last = row ? entryOf(row) : undefined;
+    let last: CompactedEntry | undefined;
     for (const entry of entries) {
+      if (last === undefined) {
+        const row = sql.lastCompacted.get(id, entry.ts);
+        last = row ? entryOf(row) : undefined;
+      }
       const both = last && joined(last, entry);
       if (last && !both) saveCompacted(id, last);
       last = both ?? entry;
@@ -391,21 +401,15 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
       yield* held;
       yield* sql.between.iterate(id, from, before, -1);
     };
-    const parts = function* (): Generator<Part> {
-      yield* compacted;
-      // What is compacted ends where the other entries begin. Before the first of an event, F1 has heard that it has not happened.
-      const end = compacted.at(-1)?.until ?? from;
-      yield* partsOf(rows(), form, form === "event" ? Math.max(from, end) : Math.max(from, Math.min(firstEntry, to), end), to);
-    };
-    return { from, to, portType, entries: withGaps([...compact(parts(), form, periods, to)], form) };
+    // What is compacted usually ends where the other entries begin. Before the first of an event, F1 has heard that it has not happened.
+    const end = compacted.findLast(({ until }) => until <= firstEntry)?.until ?? from;
+    const parts = partsOf(rows(), form, form === "event" ? Math.max(from, end) : Math.max(from, Math.min(firstEntry, to), end), to);
+    return { from, to, portType, entries: withGaps([...compact(merged(parts, compacted), form, periods, to)], form) };
   }
 
   /** The time of the entry that is as many back from `to`. */
   function startOfLatest(id: number, to: number, count: number): number {
-    const row = sql.fromLatest.get(id, to, count - 1);
-    if (row) return row.ts;
-    const others = sql.countBetween.get(id, -Infinity, to)!.count;
-    return sql.compactedFromLatest.get(id, to, count - others - 1)?.ts ?? firstOf(id) ?? to;
+    return sql.fromLatest.get(id, to, count - 1)?.ts ?? firstOf(id) ?? to;
   }
 
   function firstOf(id: number): number | undefined {
@@ -436,10 +440,24 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
           sql.add.run(series.id, now, series.last.saved);
           series.last = { ...series.last, ts: now };
         }
+        if (series.since !== null) setSince(series, now);
+        // It would otherwise come back by itself.
+        earlier.settle(series, now);
       }
       // Some of the space goes back to the disk at once, and the rest is used again.
       database.run("PRAGMA incremental_vacuum(5000)");
     }),
+    missing: (addresses, end, now) => addresses.flatMap((address) => {
+      const series = known.get(address);
+      return series ? earlier.missing(series, end, now).map((period) => ({ address, ...period })) : [];
+    }),
+    fill: atomic((address: string, told: ToldHistory) => {
+      const series = known.get(address);
+      if (series === undefined) return;
+      changed.add(series.id);
+      earlier.fill(series, told);
+    }),
+    askAgain: () => earlier.askAgain(),
     running: (now) => void sql.setRunning.run(now),
     size() {
       const { bytes } = database.query<{ bytes: number }, []>("SELECT (page_count - freelist_count) * page_size AS bytes FROM pragma_page_count(), pragma_freelist_count(), pragma_page_size()").get()!;
@@ -473,33 +491,62 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
   };
 }
 
-function valueOf(saved: number | string): unknown {
-  return typeof saved === "number" ? saved : JSON.parse(saved);
-}
-
-/** The text of a record can have its fields in another order. */
-function isSameValue(first: Saved, second: Saved): boolean {
-  if (first === second) return true;
-  return typeof first === "string" && typeof second === "string" && first.startsWith("{") && second.startsWith("{") && Bun.deepEquals(JSON.parse(first), JSON.parse(second));
-}
-
 function entryOf({ average, min, max, durations, ...period }: CompactedRow): CompactedEntry {
   return { ...period, ...(average !== null && { average, min: min!, max: max! }), ...(durations !== null && { durations: JSON.parse(durations) }) };
 }
 
-/** The entries as they are read, with what is compacted first, since it is the oldest. */
+/** Puts the parts of what is compacted between the others, in the order of time. The two never say something about the same time. */
+function* merged(parts: Iterable<Part>, compacted: readonly CompactedEntry[]): Generator<Part> {
+  let next = 0;
+  for (const part of parts) {
+    const from = "at" in part ? part.at : "from" in part ? part.from : part.ts;
+    while (next < compacted.length && compacted[next]!.ts <= from) yield compacted[next++]!;
+    yield part;
+  }
+  yield* compacted.slice(next);
+}
+
+/** The entries as they are read. A gap between those that are not compacted is known where a compacted one is. */
 function listOf(rows: readonly Row[], compacted: readonly CompactedEntry[], form: HistoryForm): HistoryEntry[] {
+  if (form === "event") return [...compacted, ...eventsOf(rows)];
+  const entries: HistoryEntry[] = [];
+  /** Since when nothing is known. */
+  let gap: number | undefined;
+  let next = 0;
+  const addCompactedTo = (end: number) => {
+    for (; next < compacted.length && compacted[next]!.ts <= end; next++) {
+      const entry = compacted[next]!;
+      if (gap !== undefined && gap < entry.ts) entries.push({ ts: gap, missing: true });
+      entries.push(entry);
+      gap = entry.until;
+    }
+  };
+  for (const { ts, value } of rows) {
+    addCompactedTo(value === null ? ts - 1 : ts);
+    if (value === null) {
+      gap ??= ts;
+      continue;
+    }
+    // Where a compacted entry ends and this one begins, there is nothing in between.
+    if (gap !== undefined && (gap < ts || entries.length === 0 || !("until" in entries.at(-1)!))) entries.push({ ts: gap, missing: true });
+    entries.push({ ts, value: valueOf(value) });
+    gap = undefined;
+  }
+  const isMarked = rows.at(-1)?.value === null;
+  addCompactedTo(Infinity);
+  if (gap !== undefined && isMarked) entries.push({ ts: gap, missing: true });
+  return entries;
+}
+
+function eventsOf(rows: readonly Row[]): HistoryEntry[] {
   const entries: HistoryEntry[] = [];
   let gap: { ts: number; missing: true; until?: number } | undefined;
   for (const { ts, value } of rows) {
     if (value === null) entries.push((gap = { ts, missing: true }));
-    else if (form !== "event" || value !== heardAgain) entries.push({ ts, value: valueOf(value) });
+    else if (value !== heardAgain) entries.push({ ts, value: valueOf(value) });
     else if (gap) gap.until = ts;
   }
-  const first = entries[0];
-  const last = compacted.at(-1);
-  const isApart = form !== "event" && first !== undefined && last !== undefined && first.ts > last.until;
-  return [...withGaps(compacted, form), ...(isApart ? [{ ts: last.until, missing: true } as const] : []), ...entries];
+  return entries;
 }
 
 /** Says where nothing is known between compacted entries. Of an event, a period without an entry only means that it did not happen. */

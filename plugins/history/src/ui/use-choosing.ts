@@ -26,5 +26,7 @@ export function useChoosing() {
     choose: (id: string, port: string, isRecorded: boolean | null) => carryOut(() => f1.patch(id, { recording: { [port]: isRecorded } })),
     /** Deletes what has been recorded of an object, or of one output of it. */
     remove: (target: string) => carryOut(() => f1.call("f1/history:calls.delete", { target })),
+    /** Asks the plugins once more for the history that F1 does not have. */
+    fetchAgain: () => carryOut(() => f1.call("f1/history:calls.fetchAgain", {})),
   };
 }

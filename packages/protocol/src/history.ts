@@ -35,7 +35,7 @@ export interface CompactedEntry {
   readonly until: number;
   /** For how many milliseconds of the period the value is known. */
   readonly known: number;
-  /** How many times the state changed, or the event happened. */
+  /** How many times the state changed, or the event happened. 0 when a plugin has told about the period afterwards and does not know. */
   readonly count: number;
   /** Only of numbers. The average is weighted by time. */
   readonly average?: number;
@@ -66,6 +66,23 @@ export interface RecordedOutput {
   readonly expectedBytes?: number;
   /** The time of the first entry, in milliseconds since 1970 in UTC. */
   readonly since?: number;
+}
+
+/** A time that the owner of an output is asked about, because F1 knows nothing of it. Milliseconds since 1970 in UTC. */
+export interface HistoryPeriod {
+  readonly from: number;
+  readonly to: number;
+}
+
+/** What an owner knows of the history of an output from before. */
+export interface EarlierHistory {
+  /**
+   * In the order of time. The first can be from before the period, since it says how a state was when it began. A state is not known before its first entry. An
+   * event has happened as the entries say and no more, except where one of them is `missing`.
+   */
+  readonly entries: readonly HistoryEntry[];
+  /** How far the answer goes, when it is not about the whole period. F1 then asks about the rest. */
+  readonly to?: number;
 }
 
 /** The answer to a question about history. */

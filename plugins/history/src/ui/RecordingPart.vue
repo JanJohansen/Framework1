@@ -4,6 +4,7 @@ import { computed, ref, watch } from "vue";
 import type { LiveObject, Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import type { Order, OutputPlace, RecordingPlace, Which } from "./address.ts";
+import EarlierHistory from "./EarlierHistory.vue";
 import ObjectRecording from "./ObjectRecording.vue";
 import { choicesIn, listedFor, roomOf, sizeText, type HistoryObject } from "./overview.ts";
 import PolicyList from "./PolicyList.vue";
@@ -68,6 +69,7 @@ const inTheEnd = (object: HistoryObject) => {
       </section>
       <PolicyList :policies="policies" :outputs="outputs" :can-change="canChange" />
       <TypeList :objects="objects" :can-change="canChange" />
+      <EarlierHistory :status="status.data" :objects="objects" :descriptions="descriptions" :can-change="canChange" />
 
       <section class="card" aria-label="Objects">
         <h2 class="card-heading">Objects</h2>

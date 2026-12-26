@@ -1,4 +1,4 @@
-import { addressOfOutput, applyPatch, callIn, describedConfig, F1Error, isOlder, isRecord, outputIn, parseAddress, problemWithArguments, problemWithValue, readPath, type ClientMessage, type Definition, type PlainRecord } from "@f1/protocol";
+import { addressOfOutput, applyPatch, callIn, describedConfig, F1Error, isOlder, isRecord, outputIn, parseAddress, problemWithArguments, problemWithValue, readPath, type ClientMessage, type Definition, type EarlierHistory, type HistoryPeriod, type PlainRecord } from "@f1/protocol";
 import type { InputListener, ObjectDefinition, TypeReference } from "./define.ts";
 import { createOwnedInputs, type InputFunctions, type OwnedInputs } from "./owned-inputs.ts";
 import { isSameData } from "./same-data.ts";
@@ -10,6 +10,9 @@ export type WhileNeeded = () => (() => void) | void;
 /** A function for each call. What it accepts has been checked in the editor. */
 export type CallFunctions = Record<string, ((given: never) => unknown) | undefined>;
 
+/** Tells what the author knows of an output from before F1 recorded it. */
+export type HistoryFunction = (output: string, period: HistoryPeriod) => EarlierHistory | Promise<EarlierHistory>;
+
 /** What comes before the text about a configuration that could not be used. */
 const configurationInErrors = "Configuration";
 
@@ -20,6 +23,7 @@ interface Owned {
   whileNeeded: Record<string, WhileNeeded | undefined>;
   onInput: InputFunctions;
   onCall: CallFunctions;
+  onHistory: HistoryFunction | undefined;
   /** The same as `described` was given, with all changes. */
   described: Described;
   /** Stays when the object is announced again. */
@@ -57,6 +61,8 @@ export interface OwnedObjects {
   configOf(id: string): PlainRecord;
   /** Runs the function of the call that the address leads to. Calls do not wait for each other. Fails with what the caller is to be told. */
   call(address: string, given: PlainRecord): Promise<unknown>;
+  /** Asks the author about the history of an output from before. Fails with what F1 is to be told. */
+  history(address: string, period: HistoryPeriod): Promise<EarlierHistory>;
   /** What the hub already needs from an object with this ID is still needed when it is announced again. */
   announce<Data extends object>(id: string, object: Data, described: Described, functions: AuthorFunctions): Data;
   /** To be called after `announce`, when the author has got the object that `whileNeeded` may use. */
@@ -94,6 +100,7 @@ export interface AuthorFunctions {
   onInput: InputFunctions;
   onCall: CallFunctions;
   onConfig: ((config: never) => unknown) | undefined;
+  onHistory: HistoryFunction | undefined;
 }
 
 /** What says which values the ports have. In what is sent to F1, there are only names instead of definitions. */
@@ -196,7 +203,7 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
   }
 
   return {
-    announce(id, given, described, { whileNeeded, onInput, onCall, onConfig }) {
+    announce(id, given, described, { whileNeeded, onInput, onCall, onConfig, onHistory }) {
       const inputs = { ...availableIn(onInput), ...namesIn(given, "inputs") };
       const calls = { ...availableIn(onCall), ...namesIn(given, "calls") };
       requireFunctions(id, { inputs, calls }, { onInput, onCall });
@@ -208,6 +215,7 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
         whileNeeded,
         onInput,
         onCall,
+        onHistory,
         described,
         inputs: previous?.inputs ?? createOwnedInputs(() => showProblems(id)),
         configuring: previous?.configuring ?? createOwnedInputs(() => showProblems(id)),
@@ -260,6 +268,13 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
         // Also for an F1Error. That something else was offline does not mean that nothing has happened here.
         throw new F1Error("failed", error instanceof Error ? error.message : String(error));
       }
+    },
+    async history(address, period) {
+      const { id, path } = parseAddress(address);
+      const output = outputIn(path);
+      const { onHistory } = objects.get(id) ?? {};
+      if (onHistory === undefined || output === undefined) throw new F1Error("not-found", `"${address}" has no history from before`);
+      return onHistory(output, period);
     },
     startNeeded(id) {
       const owned = objects.get(id);

@@ -4,7 +4,7 @@
  */
 import type { HistoryRequest } from "@f1/protocol";
 import type { PortSize } from "./port-size.ts";
-import { openHistoryStorage, type HistoryChange, type HistoryStorage } from "./storage.ts";
+import { openHistoryStorage, type HistoryChange, type HistoryStorage, type ToldHistory } from "./storage.ts";
 import { createUnsavedChanges } from "./unsaved-changes.ts";
 
 declare const self: Worker;
@@ -15,6 +15,9 @@ export type HistoryQuestion =
   | { op: "save"; changes: readonly HistoryChange[] }
   | { op: "read"; question: number; address: string; request: HistoryRequest }
   | { op: "remove"; question: number; target: string }
+  | { op: "missing"; question: number; addresses: readonly string[]; end: number }
+  | { op: "fill"; question: number; address: string; told: ToldHistory }
+  | { op: "askAgain"; question: number }
   | { op: "size"; question: number }
   | { op: "sizes"; question: number }
   | { op: "close"; question: number };
@@ -63,6 +66,12 @@ function carryOut(asked: Exclude<HistoryQuestion, { op: "open" | "save" | "sizes
       return opened().read(asked.address, asked.request, Date.now());
     case "remove":
       return opened().remove(asked.target, Date.now());
+    case "missing":
+      return opened().missing(asked.addresses, asked.end, Date.now());
+    case "fill":
+      return opened().fill(asked.address, asked.told);
+    case "askAgain":
+      return opened().askAgain();
     case "size":
       return opened().size();
     case "close":

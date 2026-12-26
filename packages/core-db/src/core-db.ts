@@ -30,7 +30,7 @@ import { withInputTimestamps, withKnownInputs, withKnownTimestamps, withTimestam
 import { createLateSaving } from "./late-saving.ts";
 import { openSavedData, type KeptParts } from "./saved-data.ts";
 import { createHistoryKeeper } from "./history/history-keeper.ts";
-import type { HistorySize } from "./history/storage.ts";
+import type { HistorySize, MissingPeriod, ToldHistory } from "./history/storage.ts";
 import type { PortSize } from "./history/port-size.ts";
 import { createRecorder, notRecorded } from "./history/recorder.ts";
 import { isTypeId, readTypeObject } from "./type-objects.ts";
@@ -120,6 +120,15 @@ export interface CoreDb {
   history(address: string, request: HistoryRequest): Promise<History>;
   /** Deletes the history of an output, or of a whole object. It goes on from how things are now. */
   deleteHistory(target: string): Promise<void>;
+  /**
+   * The times that ended before `end` in which nothing is known of an output, and that its owner can be asked about: the output is recorded, the object is there and
+   * says that it gives history, and the owner has not been asked about it before.
+   */
+  missingHistory(end: number): Promise<MissingPeriod[]>;
+  /** Puts what an owner has told into the history of an output, where nothing is known. The owner is not asked about that time again. */
+  fillHistory(address: string, told: ToldHistory): Promise<void>;
+  /** Forgets what owners have been asked about, so that they are asked again. */
+  askForHistoryAgain(): Promise<void>;
   historyStatus(): Promise<HistoryStatus>;
   /** Every output that is recorded, and those that there is history of. The policies are those of now, and the sizes can be half a minute old. */
   recordedOutputs(): Promise<RecordedOutput[]>;
@@ -436,6 +445,19 @@ export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb 
       await keeper.remove(target);
       sizes = undefined;
     },
+
+    async missingHistory(end) {
+      const canBeAsked = ({ online, givesHistory }: LiveObject) => online && givesHistory === true;
+      const addresses = [...recorder.policies().keys()].filter((address) => canBeAsked(objects.get(parseAddress(address).id)!));
+      return addresses.length === 0 ? [] : keeper.missing(addresses, end);
+    },
+
+    async fillHistory(address, told) {
+      await keeper.fill(address, told);
+      sizes = undefined;
+    },
+
+    askForHistoryAgain: () => keeper.askAgain(),
 
     async historyStatus() {
       const size = await keeper.size().catch(() => ({ bytes: 0, ports: 0 }));

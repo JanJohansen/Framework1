@@ -60,6 +60,7 @@ A plugin has a plugin server, UI or both, and leaves out the folders that it doe
 - **It does not try again with a wrong login,** since many systems shut out an address that does.
 - **While there is no contact,** the objects stay, and `f1.plugin` says why. A value that would mislead is removed, such as who is on a server. One that is still the best that is known can stay, such as a temperature, and then the output `error` of the object says that there is no contact.
 - **What happened while there was no contact is not told as if it happened now.** If the other system knows when it was, send it with `emitAt`. Otherwise, leave it out.
+- **If the other system has a history of its own,** give it to F1 with [`onHistory`](design/framework-sdk.md#telling-what-was-before). F1 then also has the time before the plugin was installed and when F1 was not running. Take a little at a time, so that the other system is not held up, and make the values with the same code as the live ones.
 - **It asks no more often than the other system allows,** and listens instead of asking when that is possible.
 - **The program ends only when F1 has closed the connection for good,** and then says why. See `main.ts` of the TeamSpeak plugin.
 

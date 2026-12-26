@@ -16,6 +16,7 @@ import {
   type ClientMessage,
   type CloseReason,
   type ErrorData,
+  type HistoryPeriod,
   type HistoryRequest,
   type HubMessage,
   type LiveObject,
@@ -49,9 +50,11 @@ export interface HubTimes {
   removedAfter: number;
   /** The time between two pings. A client that has not answered three of them is disconnected at the next. */
   pingEvery: number;
+  /** How long F1 waits before it asks an owner about earlier history, and between two times that it looks for something to ask about. */
+  historyAfter: number;
 }
 
-const usualTimes: HubTimes = { offlineAfter: 2000, removedAfter: 5 * 60_000, pingEvery: 10_000 };
+const usualTimes: HubTimes = { offlineAfter: 2000, removedAfter: 5 * 60_000, pingEvery: 10_000, historyAfter: 60_000 };
 const allowedSilentPings = 3;
 
 export interface HubOptions {
@@ -129,7 +132,7 @@ interface Connection {
 type Socket = Bun.ServerWebSocket<Connection>;
 
 export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expectWebSocket, approveAll = false, times }: HubOptions): Hub {
-  const { offlineAfter, removedAfter, pingEvery } = { ...usualTimes, ...times };
+  const { offlineAfter, removedAfter, pingEvery, historyAfter } = { ...usualTimes, ...times };
   const sockets = new Set<Socket>();
   /** For each client that owns objects, the only one of its connections that does. */
   const owningConnections = new Map<string, Socket>();
@@ -208,6 +211,8 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     set: async (id, data) => applied(id, await coreDb.set({ id, data, from: frameworkName })),
     patchLater: (id, data) => void write("patch", id, data).catch(console.error),
     listIsReady: () => ownOnDemand.refresh(),
+    askForHistory,
+    fetchAfter: historyAfter,
   });
 
   const ownCalls = new Map([
@@ -484,6 +489,17 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     const request = nextRequest();
     pendingCalls.add(request, { owner, caller, address, answer });
     send(owner, { op: "call", request, address, data, from });
+  }
+
+  /** Asks the owner of an output about the time in which F1 did not record it. The messages of others do not wait for that. */
+  function askForHistory(address: string, { from, to }: HistoryPeriod): Promise<unknown> {
+    const owner = ownerRequests.ownerOf(parseAddress(address).id);
+    if (!owner) return Promise.reject(new F1Error("offline", `"${ownerOf(address)}" is not connected`));
+    const { promise, resolve, reject } = Promise.withResolvers<unknown>();
+    const request = nextRequest();
+    pendingCalls.add(request, { owner, caller: undefined, address, answer: (reply) => ("error" in reply ? reject(new F1Error(reply.error.code, reply.error.message)) : resolve(reply.data)) });
+    send(owner, { op: "history", request, address, from, to });
+    return promise;
   }
 
   async function receiveReply(socket: Socket, reply: Reply) {

@@ -20,7 +20,7 @@ interface EntitiesEvent {
 }
 
 /** Times are in seconds since 1970. `lu` is left out when it is the same as `lc`. */
-interface CompressedState {
+export interface CompressedState {
   s: string;
   a?: Record<string, unknown>;
   lc: number;
@@ -72,6 +72,6 @@ function withChange(current: EntityState, { s, a, lc, lu = lc }: Partial<Compres
   };
 }
 
-function milliseconds(seconds: number): number {
+export function milliseconds(seconds: number): number {
   return Math.round(seconds * 1000);
 }

@@ -107,6 +107,27 @@ const lamp = f1.announce("lamp-3", {
   - `lamp.config` holds what F1 last told, and is empty until then.
 - `f1.plugin` is the handle of the [plugin's own object](protocol.md#inputs-calls-and-errors-on-objects). It has no configuration yet. The plugin sets the outputs there with `f1.plugin.patch({ outputs: { error: { value: ["No answer from 10.0.0.5"] } } })`, and they are sent again after a lost connection.
 
+### Telling what was before
+
+An owner that knows what its outputs were before F1 recorded them says so with `onHistory`:
+
+```ts
+f1.announce("meter", {
+  type: [meter],
+  outputs: { used: { value: 812 } },
+  onHistory: async (output, { from, to }) => {
+    const end = Math.min(to, from + day);
+    const readings = await archive.read(output, from, end);
+    return { entries: readings.map(({ time, reading }) => ({ ts: time, value: reading })), to: end };
+  },
+});
+```
+
+- **F1 calls it by itself,** only for outputs that are recorded, about one output and one time after another. It uses [only what it does not know](core-db.md#earlier-history).
+- **The answer can stop before `to`** and say so with a `to` of its own. F1 then asks about the rest. That is how an owner takes a little at a time.
+- **What an entry is,** and how to say that something is not known, is in [the message](protocol.md#earlier-history).
+- **If there is nothing to know of the output,** throw an `F1Error` with the code `not-found`. After any other error, F1 asks again a minute later, and its text is seen in Recording in the History plugin.
+
 ### Events and on-demand values
 
 ```ts

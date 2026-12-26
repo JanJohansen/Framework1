@@ -77,6 +77,10 @@ _Avoid_: Sample, data point, record
 A period in the history of a port in which F1 could not know the value.
 _Avoid_: Hole, missing data
 
+**Earlier history**:
+What the owner of an output knows of it from a time that F1 has not recorded. F1 asks for it and fills its own history with it.
+_Avoid_: Import, backfill
+
 **Recording policy**:
 How recorded entries of one type of value, such as numbers, are compacted and deleted as they get older.
 _Avoid_: Retention rule, profile

@@ -70,6 +70,8 @@ export interface PortsOfEntity {
  * what is known, and `ports` is what the entity has now.
  */
 export interface EntityPorts {
+  /** The latest that Home Assistant has said. */
+  readonly state: EntityState;
   readonly ports: PortsOfEntity;
   update(changes: Partial<KnownAboutEntity>): void;
 }
@@ -78,6 +80,9 @@ export function createEntityPorts(entityId: string, first: KnownAboutEntity, cal
   let known = first;
   let ports = show(entityId, known, callService);
   return {
+    get state() {
+      return known.state;
+    },
     get ports() {
       return ports;
     },

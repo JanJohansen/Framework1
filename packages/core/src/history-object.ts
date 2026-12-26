@@ -1,5 +1,6 @@
 import type { CoreDb } from "@f1/core-db";
-import type { RecordedOutput } from "@f1/protocol";
+import type { HistoryPeriod, RecordedOutput } from "@f1/protocol";
+import { createHistoryFetcher } from "./history-fetcher.ts";
 import { callsOn, definitionOf, type OwnCalls } from "./own-calls.ts";
 
 /** The object that tells how history is doing. */
@@ -7,6 +8,8 @@ const historyId = "f1/history";
 
 /** How often its size is read. */
 const updateEvery = 60_000;
+/** How often it is told how far the fetching of earlier history is. */
+const tellEvery = 1000;
 /** How often the list of what is recorded is read, while somebody follows it. */
 const listEvery = 1000;
 
@@ -34,11 +37,15 @@ export interface HistoryObjectOptions {
   patchLater(id: string, data: object): void;
   /** Called when `list` has something to give after it has been `null`, so that nobody has to wait for the next second. */
   listIsReady(): void;
+  /** Asks the owner of an output about its history in a time that F1 knows nothing of. */
+  askForHistory(address: string, period: HistoryPeriod): Promise<unknown>;
+  /** See `after` of the history fetcher. */
+  fetchAfter: number;
 }
 
 /**
  * The objects of F1 that are about history: the recording policies, such as `policy/numbers`, whose ages an administrator can change as
- * configuration, and `f1/history`, which tells how much is recorded and can delete.
+ * configuration, and `f1/history`, which tells how much is recorded and how far the fetching of earlier history is, and can delete and fetch again.
  */
 export interface HistoryObject {
   /** Makes the objects. To be called before anything can be recorded. */
@@ -51,7 +58,7 @@ export interface HistoryObject {
   stop(): void;
 }
 
-export function createHistoryObject({ coreDb, set, patchLater, listIsReady }: HistoryObjectOptions): HistoryObject {
+export function createHistoryObject({ coreDb, set, patchLater, listIsReady, askForHistory, fetchAfter }: HistoryObjectOptions): HistoryObject {
   let timer: ReturnType<typeof setInterval> | undefined;
   let list: readonly RecordedOutput[] | null = null;
   let listTimer: ReturnType<typeof setTimeout> | undefined;
@@ -73,7 +80,30 @@ export function createHistoryObject({ coreDb, set, patchLater, listIsReady }: Hi
     list = null;
   }
 
+  const fetcher = createHistoryFetcher({
+    coreDb,
+    ask: askForHistory,
+    after: fetchAfter,
+    // It can change many times a second.
+    changed: () =>
+      (tellTimer ??= setTimeout(() => {
+        tellTimer = undefined;
+        patchLater(historyId, { outputs: fetchingOutputs() });
+      }, Math.min(tellEvery, fetchAfter))),
+  });
+  let tellTimer: ReturnType<typeof setTimeout> | undefined;
+  function fetchingOutputs() {
+    const { left, notFetched } = fetcher.status();
+    return { toFetch: { value: left }, notFetched: { value: notFetched } };
+  }
+
   const calls: OwnCalls = {
+    fetchAgain: {
+      definition: {
+        description: "Asks plugins once more for the history from before F1 recorded their outputs, and from when it was not running. Only what F1 does not know is filled, also what has been deleted",
+      },
+      carryOut: () => fetcher.again(),
+    },
     delete: {
       definition: {
         description: "Deletes the history of an output, or of a whole object. What is recorded goes on being recorded",
@@ -110,6 +140,13 @@ export function createHistoryObject({ coreDb, set, patchLater, listIsReady }: Hi
           outputs: {
             size: { portType: "state", valueType: { type: "number@1", unit: "MB" }, name: "Size", description: "How much space the history takes" },
             ports: { portType: "state", valueType: "number@1", name: "Outputs with history", description: "How many outputs there is history of" },
+            toFetch: { portType: "state", valueType: "number@1", name: "Outputs to fetch", description: "How many outputs a plugin is still to be asked about the earlier history of" },
+            notFetched: {
+              portType: "state",
+              valueType: { type: "list@1", items: { type: "record@1", fields: { address: "string@1", reason: "string@1" } } },
+              name: "Not fetched",
+              description: "The outputs whose earlier history could not be fetched, and why. F1 tries again each minute",
+            },
             _recorded: {
               portType: "state",
               valueType: { type: "list@1", items: { type: "record@1", fields: { address: "string@1", kind: "string@1", policy: "string@1", entries: "number@1", bytes: "number@1", expectedBytes: "number@1", since: "number@1" } } },
@@ -119,11 +156,14 @@ export function createHistoryObject({ coreDb, set, patchLater, listIsReady }: Hi
           calls: definitionOf(calls),
         },
       });
-      await set(historyId, { type: ["history@1"], name: "History", outputs: { ...(await outputs()), _recorded: { onDemand: true } }, calls: callsOn(calls) });
+      await set(historyId, { type: ["history@1"], name: "History", outputs: { ...(await outputs()), ...fetchingOutputs(), _recorded: { onDemand: true } }, calls: callsOn(calls) });
       timer = setInterval(async () => patchLater(historyId, { outputs: await outputs() }), updateEvery);
+      fetcher.start();
     },
     stop() {
       clearInterval(timer);
+      clearTimeout(tellTimer);
+      fetcher.stop();
       stopList();
     },
   };

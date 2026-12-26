@@ -2,22 +2,9 @@
 
 Home Assistant has recorded the home since before F1 did. This part fetches that history, so that F1 also has the time before it was installed, and the time when it was not running.
 
-[History in the Core DB](../../docs/design/core-db.md#history) · [The Home Assistant plugin](../../docs/design/home-assistant.md)
+[How F1 fetches earlier history](../../docs/design/core-db.md#earlier-history) · [The messages](../../docs/design/protocol.md#earlier-history) · [What the Home Assistant plugin gives](../../docs/design/home-assistant.md#earlier-history) · [The facts behind it](../../docs/research/home-assistant.md#history)
 
-## Decisions
-
-The owner agreed to these, 2026-12-26:
-
-- **Every output of Home Assistant that F1 records gets it,** without marking them one by one. What is not recorded gets nothing.
-- **It is fetched by itself,** when an output begins to be recorded, and after F1 has not been running. There is also a button in Recording for fetching it again.
-- **As far back as Home Assistant has it,** but no longer than the policy of the output keeps it.
-- **What F1 has recorded itself is kept,** and only what F1 does not know is filled.
-
-## Proposal
-
-Not agreed yet. The [questions](../questions.md#84-history-from-home-assistant) are what the owner has to decide. The facts behind it are in the [research](../../docs/research/home-assistant.md#history).
-
-**What F1 will have afterwards**
+## What it does
 
 | | The last 10 days | Before that |
 | --- | --- | --- |
@@ -26,25 +13,33 @@ Not agreed yet. The [questions](../questions.md#84-history-from-home-assistant) 
 
 It is estimated to take about 170 MB: 100 for the last 10 days, nearly all from the Shelly devices, and at most 70 for what is older. F1 records 11 MB a day by itself.
 
-**How it works**
+## Decisions
 
-1. A plugin says that it can give history from before.
-2. F1 goes through its outputs that are recorded, and finds the times in which it knows nothing, but no further back than the policy keeps.
-3. F1 asks the plugin for one output and one of these times. The plugin asks Home Assistant in pieces of 6 hours with a pause between them, and answers with entries as they are in the history of F1. What F1 knows itself is never replaced.
-4. F1 remembers what it has asked for, also when there was nothing, so that it does not ask again after each start. The button in Recording makes it ask again.
+The owner agreed to all of these, 2026-12-26:
 
-- **It goes on where it was** after a restart of F1 or of Home Assistant.
+- **Every output of Home Assistant that F1 records gets it,** without marking them one by one. What is not recorded gets nothing.
+- **It is fetched by itself,** when an output begins to be recorded, and after F1 has not been running. There is also a button in Recording for fetching it again.
+- **As far back as Home Assistant has it,** but no longer than the policy of the output keeps it.
+- **What F1 has recorded itself is kept,** and only what F1 does not know is filled.
+- **F1 asks the plugin,** and the plugin only answers. F1 knows what is recorded, what is missing and how long it is kept. Another plugin can give its history in the same way.
+- **The Shelly devices are fetched with every change too,** as the policy for numbers says.
+- **A meter has only its reading at the end of each hour** in the old history. For such an hour, the reading before is the lowest, the reading after is the highest, and the middle is the average. When the meter has begun again from zero, only the new reading counts.
+- **A graph does not show what came from Home Assistant,** since it is the same value from the same place. Recording says how far the fetching is, and what could not be fetched.
 - **It starts nothing.** An event from before goes only into the history, and no flow hears it.
-- **When F1 has been off for more than 10 days,** the oldest part of the gap has numbers for each hour, and nothing for the rest.
-- **What Home Assistant did not know either** stays unknown.
-- **The plugin may send three more commands to Home Assistant,** and all of them only read.
+- **The plugin may send more commands to Home Assistant** that only read history.
 
-**What is difficult:** the history of F1 is made for adding at the end, and what is summed up is always before the rest. Both must change so that something can be put in between. It is built and tested first, without Home Assistant.
+## Out of scope
+
+- Statistics of Home Assistant that belong to no entity
+- Fetching for one object alone. The button is for everything
 
 ## Tickets
 
-The rest are written when the proposal is agreed.
-
 | Ticket | Status |
 | --- | --- |
-| [01 What Home Assistant can give](tickets/01-what-home-assistant-can-give.md) | In progress, waits for the [answers of the owner](../questions.md#84-history-from-home-assistant) |
+| [01 What Home Assistant can give](tickets/01-what-home-assistant-can-give.md) | Done |
+| [02 Putting something in between](tickets/02-putting-something-in-between.md) | Done |
+| [03 F1 asks a plugin](tickets/03-f1-asks-a-plugin.md) | Done |
+| [04 The plugin answers](tickets/04-the-plugin-answers.md) | Done |
+| [05 How far the fetching is](tickets/05-how-far-the-fetching-is.md) | Done |
+| [06 On the real home](tickets/06-on-the-real-home.md) | In progress |

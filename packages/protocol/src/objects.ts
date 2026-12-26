@@ -26,6 +26,8 @@ export interface LiveObject {
   online: boolean;
   /** Whether the object is saved, and exists again after a restart of F1. */
   persist?: boolean;
+  /** Whether F1 can ask the owner about the history of the outputs from before F1 recorded them. */
+  givesHistory?: boolean;
   /** Ports that this object has in addition to those of its types. */
   definition?: Definition;
   /** Only on a link, with the type `link@1`: the addresses of the output that it begins at, and of the input or call that it ends at. */

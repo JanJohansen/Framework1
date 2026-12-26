@@ -256,6 +256,34 @@ test("the history of an object that is gone is deleted after a question", async 
   await page.waitUntilGone(".recording .object", "test-administrator/gone");
 });
 
+test("it says what a plugin could not give of its earlier history, and an administrator has it fetched again", async () => {
+  let isWorking = false;
+  const early = Date.now() - 50 * minute;
+  const meter = other.announce("meter", {
+    name: "Water meter",
+    type: ["sensor@1"],
+    definition: { outputs: { level: state("Water used", "number@1", true) } },
+    // F1 waits a minute before it asks about something new.
+    outputs: { level: { value: 9, ts: early + 10 * minute } },
+    onHistory: () => {
+      if (!isWorking) throw new Error("The meter does not answer");
+      return { entries: [{ ts: early, value: 7 }] };
+    },
+  } as never);
+  await goTo("/recording");
+  await page.click('[aria-label="Earlier history"] button', "Fetch again");
+  await page.waitFor('[aria-label="Not fetched"]', "Water meter, Water used");
+  await page.waitFor('[aria-label="Not fetched"]', "The meter does not answer");
+  expect(await findUnreadable(page)).toEqual([]);
+  isWorking = true;
+  await page.waitFor('[aria-label="Earlier history"] [role=status]', "Nothing is being fetched now");
+  await page.click('[aria-label="Earlier history"] button', "Fetch again");
+  await page.waitUntilGone('[aria-label="Earlier history"]', "could not be fetched");
+  const { entries } = await other.get("test-administrator/meter:outputs.level", { history: {} });
+  expect(entries).toContainEqual({ ts: early, value: 7 });
+  meter.remove();
+});
+
 test("a browser that is no administrator sees it all, and can change nothing", async () => {
   const visitor = await home.openPage();
   await visitor.waitFor("h1", "Waiting for approval");
@@ -265,7 +293,7 @@ test("a browser that is no administrator sees it all, and can change nothing", a
   await visitor.click(".recording .object", "Heat pump");
   await visitor.waitFor('[data-output="temperature"]', "As the plugin suggests: Recorded");
   await visitor.waitFor('[aria-label="Who decides"]', "An administrator can choose");
-  expect(await visitor.evaluate(`document.querySelectorAll(".opened select, .delete, [aria-label=Policies] button, [aria-label='Whole types'] select").length`)).toBe(0);
+  expect(await visitor.evaluate(`document.querySelectorAll(".opened select, .delete, [aria-label=Policies] button, [aria-label='Whole types'] select, [aria-label='Earlier history'] button").length`)).toBe(0);
 });
 
 test("on a phone nothing sticks out, and everything can be read and hit", async () => {

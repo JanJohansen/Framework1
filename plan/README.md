@@ -8,8 +8,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 In the suggested order. Everything that is put off until later is added here at once.
 
-1. [Saved views of history](8.8-saved-views/spec.md), part 8.8. It is designed, and waits for the owner's answers to the [questions](questions.md#to-decide) about it.
-2. [Dashboards](10.1-dashboards/spec.md), step 10. They need a design discussion first.
+1. [Dashboards](10.1-dashboards/spec.md), step 10. They need a design discussion first, with the [questions](questions.md#to-decide) about them. The owner tries [saved views of history](8.8-saved-views/spec.md) meanwhile, which were built last.
 
 ### Later
 
@@ -67,7 +66,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | | [8.6 TeamSpeak 3](8.6-teamspeak/spec.md): a plugin of its own that reads a server, with its channels, who is in them, and above all how many, and a guide for plugin developers | Done |
 | | [8.5 A history plugin](8.5-history-plugin/spec.md): choosing what is recorded and seeing how much room it takes, and a browser with several values in one drawing, events beside them, and zoom | Done |
 | | [8.4 History from Home Assistant](8.4-history-from-home-assistant/spec.md), for every output that F1 records. It fills the time before F1 recorded, and the gaps when F1 was not running | Done |
-| | [8.8 Saved views of history](8.8-saved-views/spec.md): what is seen in Browse is saved under a name, and is found again in a tree with folders | Designed, not confirmed |
+| | [8.8 Saved views of history](8.8-saved-views/spec.md): what is seen in Browse is saved under a name, and is found again in a tree with folders | Done |
 | **9. F1 on the home server** | [8.2 Backup](8.2-backup/spec.md): what F1 has saved in a file each night, and back again | Done |
 | | [8.7 Settings of plugins in the UI](8.7-plugin-settings/spec.md): the addresses, the token and the login of Home Assistant and TeamSpeak are set in Admin and not in `.env` | Done |
 | | [8.3 Docker](8.3-docker/spec.md): F1 in a container on the home server of the owner, where it starts by itself. The server is x64. F1 is opened by IP address, or by a name that the router of the owner gives it, so the names that F1 accepts must be a setting. A domain may come later, and is undecided | Put off |

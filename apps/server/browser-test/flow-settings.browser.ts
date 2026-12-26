@@ -276,8 +276,7 @@ test("on a phone, a flow can be looked at and moved around, but not changed", as
 
 test("somebody who is not an administrator can look at everything, and change nothing", async () => {
   const { page, wall, count } = flows;
-  const clients = Object.entries(await wall.get({ type: "client@1" })).map(([id]) => id);
-  const own = clients.find((id) => !["client/wall", "client/home-assistant", "client/flow"].includes(id))!;
+  const own = `client/${await page.evaluate(`localStorage.getItem("f1.name")`)}`;
   await wall.call(`${own}:calls.setAdministrator`, { value: false });
   await page.waitUntilGone(".toolbar button", "Deploy");
   await page.click(`${node("Script")} .head`);

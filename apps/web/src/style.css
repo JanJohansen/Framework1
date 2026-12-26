@@ -205,7 +205,8 @@
         width: 1.1rem;
       }
 
-      &:is(:checked, :indeterminate)::before {
+      /* A radio button is indeterminate while nothing in its group is chosen, and must then look like that. */
+      &:is(:checked, :where([type="checkbox"]:indeterminate))::before {
         background: var(--f1-accent);
         border-color: var(--f1-accent);
       }

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mostShown, pathOf, placeIn, usualRecording, type HistoryPlace } from "../src/ui/address.ts";
+import { listOf, mostShown, pathOf, placeIn, usualRecording, type BrowsePlace, type HistoryPlace } from "../src/ui/address.ts";
 import { namedLengths } from "../src/ui/period.ts";
 
 test("nothing in the address is the browser with nothing in it, for a day that ends now", () => {
@@ -12,6 +12,10 @@ test("every place comes back from its address", () => {
     { part: "browse", shown: [{ object: "hue/lamp-3", output: "on" }, { object: "a/b.c:d,e=f%", output: "temperature" }], period: { length: namedLengths.week } },
     { part: "browse", shown: [], period: { length: 5_400_000, to: 1_700_000_000_000 } },
     { part: "browse", shown: [], period: { length: namedLengths.day }, logsNumbers: true },
+    { part: "browse", shown: [], period: { length: namedLengths.day }, view: "history/view-3" },
+    { part: "browse", shown: [], period: { length: namedLengths.day }, view: "history/view-3", list: "build" },
+    { part: "browse", shown: [], period: { length: namedLengths.day }, view: "history/view-3", isChanged: true },
+    { part: "browse", shown: [{ object: "hue/lamp-3", output: "on" }], period: { length: namedLengths.week }, list: "saved" },
     { part: "recording", open: "hue/lamp-3", search: "bed room, 50%", room: "Living: room", type: "lamp@1", which: "gone", order: "end" },
     usualRecording,
     { part: "policies" },
@@ -29,4 +33,18 @@ test("what cannot be understood is ignored, and so is what is there twice or is 
   expect(placeIn("recording:which=x:order=y")).toEqual(usualRecording);
   const many = Array.from({ length: 12 }, (_, index) => `hue/lamp-${index}.on`).join(",");
   expect(placeIn(`browse:show=${many}`)).toMatchObject({ shown: { length: mostShown } });
+});
+
+test("the address of a saved view has only the view, until what one sees differs from it", () => {
+  const seen = { part: "browse", shown: [{ object: "hue/lamp-3", output: "on" }], period: { length: namedLengths.week }, view: "history/view-3" } as const;
+  expect(pathOf(seen)).toBe("browse:view=history/view-3");
+  expect(pathOf({ ...seen, isChanged: true })).toBe("browse:view=history/view-3:changed=yes:show=hue/lamp-3.on:last=week");
+  // Somebody has written something that does not belong there.
+  expect(placeIn("browse:view=history/view-3:last=week")).toEqual(placeIn("browse:view=history/view-3"));
+  expect(placeIn("browse:changed=yes:list=other")).toEqual(placeIn("browse"));
+});
+
+test("the saved views are listed when one of them is open, unless the address says something else", () => {
+  const listAt = (path: string) => listOf(placeIn(path) as BrowsePlace);
+  expect(["browse", "browse:list=saved", "browse:view=history/view-3", "browse:view=history/view-3:list=build"].map(listAt)).toEqual(["build", "saved", "saved", "build"]);
 });

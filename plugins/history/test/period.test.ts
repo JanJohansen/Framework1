@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { marked, moved, rangeOf, zoomed } from "../src/ui/period.ts";
+import { lastText, marked, moved, rangeOf, zoomed } from "../src/ui/period.ts";
 
 const minute = 60_000;
 const hour = 60 * minute;
@@ -28,4 +28,9 @@ test("moving goes back, and forward until now", () => {
   expect(before).toEqual({ length: hour, to: now - hour });
   expect(moved(before, 0.5, now)).toEqual({ length: hour, to: now - hour / 2 });
   expect(moved(before, 1, now)).toEqual({ length: hour });
+});
+
+test("the length of a period is said in words", () => {
+  expect([hour, 24 * hour, 7 * 24 * hour].map(lastText)).toEqual(["the last hour", "the last day", "the last week"]);
+  expect(lastText(5 * hour)).toStartWith("the last 5 h");
 });

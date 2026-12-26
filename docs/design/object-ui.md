@@ -69,6 +69,7 @@ This has a tab "Control" of its own, with three of the ports in the usual table,
 | | `ColorControl` | A colour |
 | | `ValueControl` | The control that fits a value type, also for a number or a text |
 | | `TabsControl` | Tabs, of which one is open |
+| | `TreeControl` | A tree of folders that the user organises |
 | | `ConfigurationEditor` | The configuration of an object, with all that is needed to change it |
 | `@f1/explorer-sdk` | `PortTable` | The table of the generic tab "Control", with the controls, values and history. `ports` has the names of those to show, in that order |
 | | `Card` | A box with a title. `count` tells how many things are in it, and `spaced` puts space around what is not a row |

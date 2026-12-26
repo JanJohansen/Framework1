@@ -5,12 +5,13 @@ one is refused. It shows that the editor knows the properties and slots of a tem
 <script setup lang="ts">
 import { ref } from "vue";
 import { switchable } from "@f1/sdk";
-import { ChoiceControl, defineTemplate, NavigationTemplate, SliderControl, StatusTemplate, SwitchControl, TabsControl, TemplateSlot, ToolTemplate, ValueControl, ViewTemplate } from "@f1/sdk/vue";
+import { ChoiceControl, defineTemplate, NavigationTemplate, SliderControl, StatusTemplate, SwitchControl, TabsControl, TemplateSlot, ToolTemplate, TreeControl, ValueControl, type TreeActions, ViewTemplate } from "@f1/sdk/vue";
 
 const NodeTemplate = defineTemplate<{ title?: string; isWide?: boolean }, { heading: { selected: boolean }; default: {} }>("flow.node@1");
 const rightOpen = ref(false);
 const isOn = ref<boolean>();
 const level = ref(5);
+declare const actions: TreeActions;
 const expectText = (text: string) => text;
 </script>
 
@@ -43,6 +44,13 @@ const expectText = (text: string) => text;
   <ValueControl label="On" :value-type="switchable.outputs.on.valueType" />
 
   <TabsControl label="Parts" :tabs="[{ value: 'control', name: 'Control' }]" model-value="control" @update:model-value="expectText">Ports</TabsControl>
+
+  <TreeControl label="Flows" leaf="flow" :entries="[{ key: 'h1', name: 'Home', items: [{ key: 'flow/lights', name: 'Lights' }] }]" :actions="actions" remove-question="Remove it?" empty-text="None yet" @open="expectText">
+    <template #mark="{ key }">{{ key.length }}</template>
+    <template #menu="{ isFolder, open }"><button v-if="isFolder" @click="open">Open</button></template>
+  </TreeControl>
+  <!-- @vue-expect-error: an entry needs a name -->
+  <TreeControl label="Flows" leaf="flow" :entries="[{ key: 'h1' }]" :actions="actions" remove-question="Remove it?" empty-text="None yet" />
 
   <!-- @vue-expect-error: the label is missing -->
   <SwitchControl v-model="isOn" />

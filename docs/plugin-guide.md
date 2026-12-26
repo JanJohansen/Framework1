@@ -49,7 +49,7 @@ A plugin has a plugin server, UI or both, and leaves out the folders that it doe
 - **What is not known has no value.** Remove it with `{ value: null }` instead of a guess, a 0 or an old value.
 - **A setting that is seldom changed** has `group: "setting"`.
 - **Suggest `recording: true` only for what somebody would want to look back at,** and agree on it with the owner. Names of people are not recorded unless the owner chooses it. An administrator can choose any other output later. How long it is kept follows from the value type. See [choosing what is recorded](design/core-db.md#choosing-what-is-recorded).
-- **Patch only what has changed.**
+- **Patch only what has changed.** A patch changes only what is in it, also inside a value that is an object. A property that the value is not to have any more must therefore be `null`. A list is replaced as a whole.
 
 ## A connection to something outside
 
@@ -70,6 +70,7 @@ Every object has a page in the Explorer and a node in a flow without any UI of i
 
 - **A view, a tool or a status** in the frame is exported from `src/ui/index.ts`. See [the UI of a plugin](design/framework-sdk.md#the-ui-of-a-plugin).
 - **The look of an object** in the Explorer replaces [a whole tab](design/object-ui.md), and [the look of a node](design/node-ui.md) replaces what is in the node.
+- **Something that users organise in folders,** such as flows or saved views, uses the tree of the SDK: `treeCalls` and `keepTree` in the plugin server, and `TreeControl` from `@f1/sdk/vue` on the page. See [a tree of folders](design/framework-sdk.md#a-tree-of-folders).
 - **Use the [common look](design/main-frame.md#common-look):** the controls of `@f1/sdk/vue` and the variables for colours, so that it fits both dark and light. The styles are `scoped`.
 - **What is seen is in the [address](design/main-frame.md#the-address-shows-the-same-view),** so that it can be copied and followed later.
 - **The Explorer and the flow editor know no plugin.** What is special about yours stays in yours.

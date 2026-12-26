@@ -4,7 +4,7 @@ import { computed, ref, useId } from "vue";
 import type { Scope } from "@f1/sdk";
 import { ChoiceControl } from "@f1/sdk/vue";
 import type { ExportFile } from "../types/export-file.ts";
-import { isFolder, type FlowTree } from "../types/flow-tree.ts";
+import { flowTree, type FlowTree } from "../types/flow-tree.ts";
 import { freeTypeName, type PlannedType, type TypeChoice } from "../types/import-plan.ts";
 import { latestOf } from "../types/script-types.ts";
 import { detailOf } from "./candidates.ts";
@@ -22,7 +22,7 @@ const { planned, typeChoices, isDecided, missing, missingTypes, replacements, in
 const names = new Map(file.flows.map((flow) => [flow.id, flow.name]));
 /** The flows and folders, each with how far in it is. */
 const listed = (items: FlowTree, depth = 0): { key: string; name: string; isFolder: boolean; depth: number }[] =>
-  items.flatMap((item) => (isFolder(item) ? [{ key: item.folder, name: item.name, isFolder: true, depth }, ...listed(item.items, depth + 1)] : [{ key: item.flow, name: names.get(item.flow)!, isFolder: false, depth }]));
+  items.flatMap((item) => (flowTree.isFolder(item) ? [{ key: item.folder, name: item.name, isFolder: true, depth }, ...listed(item.items, depth + 1)] : [{ key: item.flow, name: names.get(item.flow)!, isFolder: false, depth }]));
 const tree = listed(file.tree);
 
 function choicesFor({ type, here }: PlannedType) {

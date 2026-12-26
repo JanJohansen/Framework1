@@ -69,6 +69,7 @@ const names = Object.entries(namedLengths).map(([name, length]) => ({ name: name
         <button type="button" aria-label="Zoom out" title="Zoom out" @click="setPeriod(zoomed(place.period, 2, center(), now))"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10" /></svg></button>
         <button type="button" aria-label="Zoom in" title="Zoom in. One can also drag over a part of the drawing" @click="setPeriod(zoomed(place.period, 0.5, center(), now))"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10M8 3v10" /></svg></button>
       </div>
+      <slot name="actions" />
       <p class="period">{{ pointed === undefined ? periodText(range.from, range.to) : momentText(pointed) }}</p>
     </div>
 

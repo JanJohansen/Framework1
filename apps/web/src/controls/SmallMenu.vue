@@ -57,7 +57,7 @@ summary:hover,
   z-index: 2;
 }
 
-.menu :slotted(button) {
+.menu :deep(button) {
   text-align: left;
 }
 </style>

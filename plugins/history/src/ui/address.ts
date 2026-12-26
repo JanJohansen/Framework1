@@ -3,20 +3,22 @@
  * `browse:show=hue/lamp-3.on,hue/sensor.temperature:last=week` `recording:search=kitchen:open=hue/lamp-3` or `policies`. What is as usual is left out, and what cannot be
  * understood is ignored.
  */
+import { mostShown, type OutputPlace, type SeenHistory } from "../types/saved-view.ts";
 import { namedLengths, usualPeriod, type ShownPeriod } from "./period.ts";
 
-/** An output of an object. */
-export interface OutputPlace {
-  readonly object: string;
-  readonly output: string;
-}
+export { mostShown, type OutputPlace };
 
-export interface BrowsePlace {
+/** The tabs in the left panel of Browse: the outputs that one chooses from, and the saved views. */
+export type BrowseList = "build" | "saved";
+
+export interface BrowsePlace extends SeenHistory {
   readonly part: "browse";
-  readonly shown: readonly OutputPlace[];
-  readonly period: ShownPeriod;
-  /** Whether the log has numbers too. */
-  readonly logsNumbers?: true;
+  /** The ID of the saved view that is open. What it shows is not in the address, so that the address always leads to what is saved. */
+  readonly view?: string;
+  /** What one sees differs from what the open view has, so it is in the address. */
+  readonly isChanged?: true;
+  /** The tab, when it is not the usual one, see `listOf`. */
+  readonly list?: BrowseList;
 }
 
 /** Which objects the list has: those that are recorded, those that are not, those that are gone but have left history, or all. */
@@ -41,8 +43,15 @@ export interface PoliciesPlace {
 
 export type HistoryPlace = BrowsePlace | RecordingPlace | PoliciesPlace;
 
-/** There are as many colours. */
-export const mostShown = 8;
+const usualList = ({ view }: BrowsePlace): BrowseList => (view === undefined ? "build" : "saved");
+/** The tab that is open. As usual, that is where the user has come from: the saved views when one of them is open. */
+export const listOf = (place: BrowsePlace): BrowseList => place.list ?? usualList(place);
+/** The same place with another tab. */
+export function withList({ list: _before, ...place }: BrowsePlace, list: BrowseList): BrowsePlace {
+  return list === usualList(place) ? place : { ...place, list };
+}
+/** The browser with nothing in it. */
+export const emptyBrowse: BrowsePlace = { part: "browse", shown: [], period: usualPeriod };
 
 export const usualRecording: RecordingPlace = { part: "recording", search: "", room: "", type: "", which: "recorded", order: "name" };
 
@@ -81,9 +90,15 @@ export function placeIn(path: string | undefined): HistoryPlace {
       order: oneOf("order", ["name", "now", "end"]),
     };
   }
+  const view = textOf("view");
+  const isChanged = view !== "" && values.get("changed") === "yes";
+  const list = values.get("list");
+  const place: BrowsePlace = { ...emptyBrowse, ...(view !== "" && { view }), ...(isChanged && { isChanged: true }) };
+  const placed = list === "build" || list === "saved" ? withList(place, list) : place;
+  if (view !== "" && !isChanged) return placed;
   const shown = (values.get("show") ?? "").split(",").flatMap((text) => outputIn(decoded(text)));
   const unique = [...new Map(shown.map((each) => [textOfOutput(each), each])).values()];
-  return { part: "browse", shown: unique.slice(0, mostShown), period: periodIn(values.get("last"), values.get("to")), ...(values.get("log") === "numbers" && { logsNumbers: true }) };
+  return { ...placed, shown: unique.slice(0, mostShown), period: periodIn(values.get("last"), values.get("to")), ...(values.get("log") === "numbers" && { logsNumbers: true }) };
 }
 
 function periodIn(last: string | undefined, end: string | undefined): ShownPeriod {
@@ -97,13 +112,17 @@ export function pathOf(place: HistoryPlace): string {
   return [place.part, ...parts.map(([name, value]) => `${name}=${value}`)].join(":");
 }
 
-function browseParts({ shown, period, logsNumbers }: BrowsePlace): [string, string][] {
+function browseParts({ shown, period, logsNumbers, view, isChanged, list }: BrowsePlace): [string, string][] {
+  const listed: [string, string][] = list === undefined ? [] : [["list", list]];
+  if (view !== undefined && !isChanged) return [["view", encoded(view)], ...listed];
   const name = Object.entries(namedLengths).find(([, length]) => length === period.length)?.[0];
   return [
+    ...(view !== undefined ? [["view", encoded(view)], ["changed", "yes"]] as [string, string][] : []),
     ...(shown.length > 0 ? [["show", shown.map((each) => encoded(textOfOutput(each))).join(",")] as [string, string]] : []),
     ...(period.length !== usualPeriod.length ? [["last", name ?? String(period.length)] as [string, string]] : []),
     ...(period.to !== undefined ? [["to", String(period.to)] as [string, string]] : []),
     ...(logsNumbers ? [["log", "numbers"] as [string, string]] : []),
+    ...listed,
   ];
 }
 

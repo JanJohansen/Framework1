@@ -1,4 +1,4 @@
-import { F1Error, linkType, problemWithValue, defineType, type Announcement, type LiveObject, type ObjectDefinition, type OwnedObject, type Scope } from "@f1/sdk";
+import { F1Error, linkType, nameFrom, problemWithValue, defineType, type Announcement, type LiveObject, type ObjectDefinition, type OwnedObject, type Scope } from "@f1/sdk";
 import { emptyDrawing, endsOfLink, isBlock, isSameData, isSameFlow, problemWithLinks, readDrawing, type Drawing, type BlockNode } from "../types/drawing.ts";
 import { presentTypeOf, withPresentBlocks } from "../types/earlier-blocks.ts";
 import { changeType } from "../types/change-type.ts";
@@ -9,7 +9,6 @@ import { completeSettings, problemWithSettings, type BlockType, type FindBlockTy
 import { isScript, missingTypeText, readVersionName } from "../types/script-types.ts";
 import type { DrawnFlow } from "../types/type-uses.ts";
 import type { StartedNode } from "./thread-messages.ts";
-import { nameFrom } from "./names.ts";
 import { startThread, type FlowThread, type ThreadTimes } from "./thread.ts";
 
 /** Everybody can see a flow, but a script can do whatever the computer lets it, so only an administrator can change one. */

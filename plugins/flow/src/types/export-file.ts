@@ -1,9 +1,11 @@
 import { F1Error, problemWithValue } from "@f1/sdk";
 import { emptyDrawing, isBlock, isRecord, readDrawing, type Drawing } from "./drawing.ts";
 import { withPresentBlocks } from "./earlier-blocks.ts";
-import { findItem, isFolder, withFlows, type FlowTree, type TreeItem } from "./flow-tree.ts";
+import { flowTree, type FlowTree, type FlowTreeItem } from "./flow-tree.ts";
 import { readDescription, type ObjectDescription } from "./object-description.ts";
 import { latestOf, portLists, readContent, readVersionName, slugOf, type ScriptContent, type ScriptType, type ScriptVersion } from "./script-types.ts";
+
+const { findItem, isFolder, withLeaves } = flowTree;
 
 /** What is known about an object that the flows of a file use, and that exists without them. */
 export interface ExportedObject extends ObjectDescription {
@@ -119,7 +121,7 @@ export function readExportFile(value: unknown): ExportFile {
     format: "f1.export",
     version: 1,
     madeAt: typeof madeAt === "number" ? madeAt : 0,
-    tree: withFlows(readTree(tree), readFlows.map(({ id }) => id)),
+    tree: withLeaves(readTree(tree), readFlows.map(({ id }) => id)),
     flows: readFlows,
     scriptTypes: readTypes,
     objects: Object.fromEntries(
@@ -187,7 +189,7 @@ function readVersions(value: unknown): ScriptVersion[] {
 
 function readTree(value: unknown): FlowTree {
   if (!Array.isArray(value)) throw invalid("The folders in the file cannot be read");
-  return value.map((item): TreeItem => {
+  return value.map((item): FlowTreeItem => {
     if (isRecord(item) && typeof item.flow === "string") return { flow: item.flow };
     if (!isRecord(item) || typeof item.folder !== "string") throw invalid("The folders in the file cannot be read");
     return { folder: item.folder, name: nameIn(item, "A folder"), items: readTree(item.items) };

@@ -1,30 +1,48 @@
 <script setup lang="ts">
-/** All flows, in a tree of folders that the user makes. Something new comes at the top level here, and in a folder from its menu. */
-import { useTemplateRef } from "vue";
-import type { Scope } from "@f1/sdk";
+/** All flows, in the tree of folders that the user has made. The engine has the tree, so that all browsers show the same one. */
+import { computed, useTemplateRef } from "vue";
+import type { LiveObject, Scope, Subscription } from "@f1/sdk";
+import { TreeControl, type TreeActions, type TreeEntry } from "@f1/sdk/vue";
 import type { ExportChoice } from "../types/export-file.ts";
-import FlowTreeItems from "./FlowTreeItems.vue";
-import SmallMenu from "./SmallMenu.vue";
-import TreeNameField from "./TreeNameField.vue";
-import { useFlowTree } from "./use-flow-tree.ts";
+import { flowTree, type FlowTree } from "../types/flow-tree.ts";
+import { engineId } from "../types/flow-types.ts";
 import type { Flows } from "./use-flows.ts";
 
-const { f1, flows, search } = defineProps<{ f1: Scope; flows: Flows; search: string; selected: string | undefined; mayEdit: boolean }>();
+const { f1, flows } = defineProps<{ f1: Scope; flows: Flows; search: string; selected: string | undefined; mayEdit: boolean }>();
 const emit = defineEmits<{ open: [flow: string]; removed: [flow: string]; export: [choice: ExportChoice]; /** What is in the file that the user has chosen, and the folder that it is for. */ import: [text: string, inside?: string] }>();
-const tree = useFlowTree(f1, flows, () => search);
-const { shown, isEmpty, state } = tree;
 
-async function add(what: "flow" | "folder", name: string, inside?: string) {
-  const made = await tree.add(what, name, inside);
-  if (what === "flow" && made !== undefined) emit("open", made);
-}
+const engine = f1.subscribe(engineId) as Subscription<LiveObject | undefined>;
+const entries = computed(() => {
+  const entriesOf = (items: FlowTree): TreeEntry[] =>
+    items.map((item) => {
+      if (flowTree.isFolder(item)) return { key: item.folder, name: item.name, items: entriesOf(item.items) };
+      const { name, status, problem, hasDraft, isDisabled } = flows.byId.value.get(item.flow)!;
+      return { key: item.flow, name, isDisabled, hint: [`${name}: ${status}`, problem, hasDraft && "Has changes that are not deployed"].filter(Boolean).join("\n") };
+    });
+  return entriesOf(flowTree.withLeaves((engine.data?.outputs.tree?.value ?? []) as FlowTree, [...flows.byId.value.keys()]));
+});
+const flowOf = (key: string) => flows.byId.value.get(key);
+
+const askEngine = (call: string, given: Record<string, unknown>) => f1.call(`${engineId}:calls.${call}`, given);
+const inFolder = (inside: string | undefined) => (inside === undefined ? {} : { inside });
+const actions: TreeActions = {
+  add: async (name, inside) => emit("open", (await askEngine("create", { name, ...inFolder(inside) })) as string),
+  rename: (flow, name) => f1.call(`${flow}:calls.rename`, { name }),
+  async remove(flow) {
+    await f1.call(`${flow}:calls.remove`);
+    emit("removed", flow);
+  },
+  addFolder: (name, inside) => askEngine("addFolder", { name, ...inFolder(inside) }),
+  renameFolder: (folder, name) => askEngine("renameFolder", { folder, name }),
+  removeFolder: (folder) => askEngine("removeFolder", { folder }),
+  move: (item, place) => askEngine("moveInTree", { item, ...place }),
+};
+const setDisabled = (flow: string, value: boolean) => f1.call(`${flow}:calls.setDisabled`, { value });
 
 const files = useTemplateRef("files");
 let importInside: string | undefined;
-/** Lets the user choose a file. The folder is opened, so that what comes in it is seen. */
 function chooseFile(inside?: string) {
   importInside = inside;
-  if (inside !== undefined) tree.setOpen(inside, true);
   files.value!.click();
 }
 async function read() {
@@ -38,54 +56,84 @@ async function read() {
 </script>
 
 <template>
-  <!-- The keys of the drawing, such as Delete, are not for what is selected here. -->
-  <div class="tree" data-own-keys @dragend="state.dragged = state.mark = undefined">
-    <div v-if="mayEdit" class="new">
-      <button type="button" class="quiet" @click="tree.begin({ do: 'add', what: 'flow' })">+ Flow</button>
-      <button type="button" class="quiet" @click="tree.begin({ do: 'add', what: 'folder' })">+ Folder</button>
-      <SmallMenu label="More for all flows">
-        <button type="button" class="quiet" @click="chooseFile()">Import …</button>
-        <button type="button" class="quiet" @click="emit('export', { what: 'everything' })">Export everything …</button>
-      </SmallMenu>
-      <input ref="files" type="file" accept=".json,application/json" hidden aria-label="File to import" @change="read" />
-    </div>
-    <TreeNameField v-if="state.action?.do === 'add' && state.action.inside === undefined" :key="state.action.what" :label="state.action.what === 'flow' ? 'Name of the new flow' : 'Name of the new folder'" button="Create" :is-busy="state.isBusy" @done="(name) => add((state.action as { what: 'flow' | 'folder' }).what, name)" @cancel="tree.begin(undefined)" />
-    <p v-if="state.problem" class="problem" role="alert">{{ state.problem }}</p>
-    <p v-if="!flows.isLoaded.value">Loading …</p>
-    <p v-else-if="isEmpty">There are no flows yet. A flow links the things in your home, such as a switch to a lamp, and decides what happens in between.</p>
-    <p v-else-if="shown.length === 0">None found</p>
-    <FlowTreeItems v-else :items="shown" :tree="tree" :selected="selected" :may-edit="mayEdit" :depth="0" @open="(flow) => emit('open', flow)" @removed="(flow) => emit('removed', flow)" @add="add" @export="(choice) => emit('export', choice)" @import="chooseFile" />
-  </div>
+  <TreeControl
+    label="Flows"
+    leaf="flow"
+    :entries="entries"
+    :actions="actions"
+    :is-loaded="flows.isLoaded.value"
+    :search="search"
+    :selected="selected"
+    :may-edit="mayEdit"
+    remove-question="Remove the flow and everything that it makes? This cannot be undone."
+    empty-text="There are no flows yet. A flow links the things in your home, such as a switch to a lamp, and decides what happens in between."
+    @open="(flow: string) => emit('open', flow)"
+  >
+    <template #more>
+      <button type="button" class="quiet" @click="chooseFile()">Import …</button>
+      <button type="button" class="quiet" @click="emit('export', { what: 'everything' })">Export everything …</button>
+    </template>
+    <template #mark="{ key }"><span class="dot" :class="flowOf(key)?.status.toLowerCase().replace(' ', '-')" role="img" :aria-label="flowOf(key)?.status"></span></template>
+    <template #badges="{ key }">
+      <small v-if="flowOf(key)?.isDisabled">Disabled</small>
+      <small v-else-if="flowOf(key)?.hasDraft" class="changed">Changed</small>
+    </template>
+    <template #buttons="{ key, isBusy, run }">
+      <button v-if="flowOf(key) && flowOf(key)!.status !== 'Not deployed'" type="button" class="quiet icon" :disabled="isBusy" :aria-label="`${flowOf(key)!.isDisabled ? 'Enable' : 'Disable'} ${flowOf(key)!.name}`" :title="flowOf(key)!.isDisabled ? 'Enable the flow' : 'Disable the flow, so that it does nothing until it is enabled again'" @click="run(() => setDisabled(key, !flowOf(key)!.isDisabled))">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="flowOf(key)!.isDisabled ? 'M7 5l12 7-12 7z' : 'M8 5v14M16 5v14'" /></svg>
+      </button>
+    </template>
+    <template #menu="{ key, isFolder, open }">
+      <!-- The folder is expanded, so that what comes in it is seen. -->
+      <button v-if="isFolder" type="button" class="quiet" title="Puts what is in a file in this folder" @click="open(), chooseFile(key)">Import …</button>
+      <button type="button" class="quiet" @click="emit('export', isFolder ? { what: 'folder', folder: key } : { what: 'flow', flow: key })">Export …</button>
+    </template>
+  </TreeControl>
+  <input ref="files" type="file" accept=".json,application/json" hidden aria-label="File to import" @change="read" />
 </template>
 
 <style scoped>
-.tree {
-  display: grid;
-  gap: 0.3rem;
-  grid-template-columns: minmax(0, 1fr);
+.dot {
+  border: 1.5px solid var(--f1-quiet);
+  border-radius: 50%;
+  box-sizing: border-box;
+  flex: none;
+  height: 0.55rem;
+  margin: 0 0.125rem;
+  width: 0.55rem;
 }
 
-.new {
-  display: flex;
-  gap: 0.25rem;
-  position: relative;
+.runs {
+  background: var(--f1-good);
+  border-color: var(--f1-good);
 }
 
-.new > details {
-  margin-left: auto;
+.stopped {
+  background: var(--f1-bad);
+  border-color: var(--f1-bad);
 }
 
-.new > button {
-  color: var(--f1-accent);
-}
-
-p {
+small {
   color: var(--f1-quiet);
-  font-size: 0.85rem;
-  margin: 0.2rem 0.4rem;
+  flex: none;
+  font-size: 0.75rem;
 }
 
-.problem {
-  color: var(--f1-bad);
+.changed {
+  color: var(--f1-warning);
+}
+
+.icon {
+  align-items: center;
+  color: var(--f1-quiet);
+  display: flex;
+  flex: none;
+  justify-content: center;
+  min-width: var(--f1-control);
+  padding: 0;
+}
+
+.icon:hover {
+  color: var(--f1-text);
 }
 </style>

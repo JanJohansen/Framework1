@@ -3,7 +3,7 @@
 import { computed, onScopeDispose, ref } from "vue";
 import type { LiveObject, Scope, Subscription } from "@f1/sdk";
 import { exportedParts, linkedObjects, usedVersions, type ExportChoice, type ExportedObject, type ExportFile } from "../types/export-file.ts";
-import { findItem, isFolder, withFlows, type FlowTree } from "../types/flow-tree.ts";
+import { flowTree, type FlowTree } from "../types/flow-tree.ts";
 import { engineId } from "../types/flow-types.ts";
 import { portsAmong } from "../types/object-description.ts";
 import { roomsOf } from "./candidates.ts";
@@ -25,7 +25,7 @@ const everything = computed(() => {
   // What was changed just now is perhaps not saved yet.
   const open = editor?.hasDraft.value ? all.get(editor.flowId) : undefined;
   if (open) all.set(open.id, { ...open, draft: editor!.drawing.value });
-  return { tree: withFlows((engine.data?.outputs.tree?.value ?? []) as FlowTree, [...all.keys()]), flows: all, types: types.bySlug.value };
+  return { tree: flowTree.withLeaves((engine.data?.outputs.tree?.value ?? []) as FlowTree, [...all.keys()]), flows: all, types: types.bySlug.value };
 });
 const withTypes = ref(true);
 const parts = computed(() => exportedParts(choice, everything.value, withTypes.value));
@@ -36,8 +36,8 @@ const name = computed(() => {
   if (choice.what === "everything") return "Everything";
   if (choice.what === "type") return types.bySlug.value.get(choice.slug)?.name ?? choice.slug;
   if (choice.what === "flow") return flows.byId.value.get(choice.flow)?.name ?? choice.flow;
-  const folder = findItem(everything.value.tree, choice.folder);
-  return folder && isFolder(folder) ? folder.name : choice.folder;
+  const folder = flowTree.findItem(everything.value.tree, choice.folder);
+  return folder && flowTree.isFolder(folder) ? folder.name : choice.folder;
 });
 const content = computed(() => {
   const { flows: exported, scriptTypes } = parts.value;

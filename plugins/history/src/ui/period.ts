@@ -1,11 +1,8 @@
 /** The time that the browser shows, and how one moves in it. All of it is in milliseconds. */
-import type { Period } from "@f1/sdk";
+import { durationText, type Period } from "@f1/sdk";
+import type { ShownPeriod } from "../types/saved-view.ts";
 
-export interface ShownPeriod {
-  readonly length: number;
-  /** When it ends, since 1970 in UTC. Without it, it is now, and the browser follows what happens. */
-  readonly to?: number;
-}
+export type { ShownPeriod };
 
 const hour = 3_600_000;
 const day = 24 * hour;
@@ -18,6 +15,12 @@ export const usualPeriod: ShownPeriod = { length: day };
 /** Closer than this, there is nothing more to see, since F1 seldom hears of something more often than each second. */
 const shortest = 10_000;
 const longest = 20 * 365 * day;
+
+/** Such as "the last week". */
+export function lastText(length: number): string {
+  const name = Object.entries(namedLengths).find(([, named]) => named === length)?.[0];
+  return `the last ${name ?? durationText(length)}`;
+}
 
 export function rangeOf({ length, to }: ShownPeriod, now: number): Period {
   const end = to ?? now;

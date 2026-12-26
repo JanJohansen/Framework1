@@ -4,6 +4,6 @@
 
 **Blocked by:** None
 
-- [ ] The tree in the flow editor looks and works as before: folders, dragging, moving step by step, the menus and the search
-- [ ] The tree that the owner has already saved is kept
-- [ ] The guide for plugin developers says how a plugin gets such a tree
+- [x] The tree in the flow editor looks and works as before: folders, dragging, moving step by step, the menus and the search
+- [x] The tree that the owner has already saved is kept
+- [x] The guide for plugin developers says how a plugin gets such a tree

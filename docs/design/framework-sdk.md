@@ -312,6 +312,21 @@ provideTemplate(app, NodeTemplate, FlowNode);
 - **The editor knows the slots and properties.** What it must refuse is in `apps/web/test/TemplatesCheck.vue`, which `bun run check` checks.
 - **A view gets [its part of the web address](#the-ui-of-a-plugin)** as a property. The address is `#/<plugin>/<rest>`, and the rest can be the ID of an object, slashes included.
 
+### A tree of folders
+
+Flows and saved views are organised by the user in a tree of folders. The plugin has the tree, and the SDK has everything that such trees have in common:
+
+| From | What | For |
+| --- | --- | --- |
+| `@f1/sdk` | `defineTree("flow")` | The functions for a tree whose leaves are `{ flow: "flow/lights" }`, such as finding, moving and filtering |
+| | `treeCalls()` | The definitions of `addFolder`, `renameFolder`, `removeFolder` and `moveInTree`. With `{ forAdministrators: true }`, only they can make them |
+| | `keepTree({ shape, saved, leaves, show })` | Keeps the tree in the plugin server, answers those calls, and refuses in words what cannot be done. The tree always has exactly the `leaves` that there are |
+| `@f1/sdk/vue` | `TreeControl` | Shows the tree, or what is in it with the text in `search`, with dragging and a menu for each entry. It gets the `entries` with their names, and asks for each change through `actions` |
+
+- **The slots of `TreeControl` are for what is special:** `mark` before the name, `badges` after it, `buttons` beside the menu, `menu` for more in the menu of an entry, and `more` for a menu above the tree.
+- **Without `add` in `actions`,** there is no button for a new one. Saved views are made in Browse, and not in the tree.
+- **The browser remembers which folders are closed,** for each plugin.
+
 ### The UI of a plugin
 
 ```ts

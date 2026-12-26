@@ -1,7 +1,7 @@
 import { F1Error } from "@f1/sdk";
 import { isBlock, type Drawing, type DrawnNode } from "../types/drawing.ts";
 import type { ExportFile } from "../types/export-file.ts";
-import { freeFolder, insertItem, isFolder, type FlowTree } from "../types/flow-tree.ts";
+import { flowTree, type FlowTree } from "../types/flow-tree.ts";
 import { planScriptTypes, type TypeChoice } from "../types/import-plan.ts";
 import type { ScriptTypes } from "./script-types.ts";
 
@@ -44,6 +44,7 @@ export function importFile({ file, inside, choices, scriptTypes, tree, reserveFl
   }
   for (const { id, name, drawing } of file.flows) startFlow(ids.get(id)!, name, { ...drawing, nodes: drawing.nodes.map(nodeHere) });
 
+  const { freeFolder, insertItem, isFolder } = flowTree;
   let result = tree;
   const place = (items: FlowTree, folder: string | undefined) => {
     for (const item of items) {

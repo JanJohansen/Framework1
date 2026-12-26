@@ -9,6 +9,7 @@ import ConfigurationEditor from "./controls/ConfigurationEditor.vue";
 import SliderControl from "./controls/SliderControl.vue";
 import SwitchControl from "./controls/SwitchControl.vue";
 import TabsControl from "./controls/TabsControl.vue";
+import TreeControl from "./controls/TreeControl.vue";
 import ValueControl from "./controls/ValueControl.vue";
 import NavigationEntry from "./NavigationEntry.vue";
 import PluginView from "./PluginView.vue";
@@ -48,6 +49,7 @@ function showPlugins(f1: Client) {
   sdk.provideTemplate(app, sdk.ChoiceControl, ChoiceControl);
   sdk.provideTemplate(app, sdk.ColorControl, ColorControl);
   sdk.provideTemplate(app, sdk.TabsControl, TabsControl);
+  sdk.provideTemplate(app, sdk.TreeControl, TreeControl);
   sdk.provideTemplate(app, sdk.ValueControl, ValueControl);
   sdk.provideTemplate(app, sdk.ConfigurationEditor, ConfigurationEditor);
   show(app);

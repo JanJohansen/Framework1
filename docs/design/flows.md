@@ -75,6 +75,7 @@ The user organises the flows in a tree: folders such as Home, with flows and oth
 - **The tree is the output `tree` of `flow/engine`,** which is persistent. Every browser therefore shows the same one.
 - **Every flow is in it.** One that is made without a folder comes last at the top level.
 - **Removing a folder** leaves what is in it, in the place where the folder was.
+- **The tree is made with [that of the SDK](framework-sdk.md#a-tree-of-folders),** which saved views of history use too.
 
 ```ts
 type TreeItem =

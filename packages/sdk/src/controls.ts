@@ -1,5 +1,6 @@
 import type { Choice } from "./define.ts";
 import { defineTemplate } from "./templates.ts";
+import type { TreePlace } from "./tree.ts";
 import type { AnyValueType, RgbColor } from "./value-types.ts";
 
 /**
@@ -40,6 +41,64 @@ export const ValueControl = defineTemplate<Control<unknown> & { valueType: AnyVa
  *     <TabsControl v-model="tab" label="Parts of the lamp" :tabs="[{ value: 'control', name: 'Control' }]">…</TabsControl>
  */
 export const TabsControl = defineTemplate<{ label: string; tabs: readonly { value: string; name: string }[]; modelValue?: string; "onUpdate:modelValue"?: (value: string) => void }, { default: {} }>("f1.tabs@1");
+
+/** What a tree shows: a folder, which has `items`, or something in one. */
+export interface TreeEntry {
+  /** The key of the folder, or the ID of the object. */
+  readonly key: string;
+  readonly name: string;
+  readonly items?: readonly TreeEntry[];
+  /** What is said when the mouse rests on it. Without it, that is the name. */
+  readonly hint?: string;
+  readonly isDisabled?: boolean;
+}
+
+/** What a tree asks for. Each of them can fail, and the tree says why. */
+export interface TreeActions {
+  /** Left out when new ones are made in another way. */
+  add?(name: string, inside?: string): Promise<unknown>;
+  rename(key: string, name: string): Promise<unknown>;
+  remove(key: string): Promise<unknown>;
+  addFolder(name: string, inside?: string): Promise<unknown>;
+  renameFolder(folder: string, name: string): Promise<unknown>;
+  removeFolder(folder: string): Promise<unknown>;
+  move(key: string, place: TreePlace): Promise<unknown>;
+}
+
+/**
+ * A tree of folders that the user organises, by dragging or from the menu of each entry. The plugin has the tree, such as with `keepTree`, and the control asks for
+ * each change. `label` is what they are together, such as "Flows", and `leaf` what one is, such as "flow". The browser remembers which folders are closed.
+ */
+export const TreeControl = defineTemplate<
+  {
+    label: string;
+    leaf: string;
+    entries: readonly TreeEntry[];
+    actions: TreeActions;
+    /** What is asked before something other than a folder is removed. */
+    removeQuestion: string;
+    /** Instead of the tree, when there is nothing in it. */
+    emptyText: string;
+    isLoaded?: boolean;
+    search?: string;
+    /** The key of the one that is open. */
+    selected?: string;
+    mayEdit?: boolean;
+    onOpen?: (key: string) => void;
+  },
+  {
+    /** Before the name of one that is not a folder, such as a dot that says how it is. */
+    mark: { key: string };
+    /** After the name. */
+    badges: { key: string };
+    /** Beside the menu. `run` does something that can fail, and the tree then says why. */
+    buttons: { key: string; isBusy: boolean; run: (what: () => Promise<unknown>) => Promise<boolean> };
+    /** More buttons in the menu of an entry. `open` expands the folder. */
+    menu: { key: string; isFolder: boolean; open: () => void };
+    /** Buttons in a menu for all of it. */
+    more: {};
+  }
+>("f1.tree@1");
 
 /**
  * The configuration of an object, with a control for each field, the checks of the value types, and a button that saves. It follows the object by itself, and

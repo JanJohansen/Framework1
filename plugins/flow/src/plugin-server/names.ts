@@ -1,12 +1,3 @@
-import { F1Error } from "@f1/sdk";
-
-/** The name that a user has given something, without spaces around it. An empty one is refused. `what` begins the reason, such as "A flow". */
-export function nameFrom(given: string, what: string): string {
-  const name = given.trim();
-  if (name === "") throw new F1Error("invalid", `${what} must have a name`);
-  return name;
-}
-
 /**
  * What the ID of something new is made of, such as `evening-lights` for "Evening lights". It stays when that is renamed. `otherwise` is for a name
  * without a letter or a digit that an ID can have.

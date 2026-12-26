@@ -20,7 +20,7 @@ async function choose(file: unknown) {
   await flows.page.evaluate(`(() => {
     const files = new DataTransfer();
     files.items.add(new File([${JSON.stringify(typeof file === "string" ? file : JSON.stringify(file))}], "x.f1.json"));
-    const input = document.querySelector(".tree input[type=file]");
+    const input = document.querySelector('input[aria-label="File to import"]');
     input.files = files.files;
     input.dispatchEvent(new Event("change"));
   })()`);

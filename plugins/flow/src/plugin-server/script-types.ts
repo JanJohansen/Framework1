@@ -1,4 +1,4 @@
-import { defineType, F1Error, type OwnedObject, type Scope } from "@f1/sdk";
+import { defineType, F1Error, nameFrom, type OwnedObject, type Scope } from "@f1/sdk";
 import type { FindBlockType } from "../types/block-types.ts";
 import { isBlock } from "../types/drawing.ts";
 import { flowTypes } from "../types/flow-types.ts";
@@ -6,7 +6,7 @@ import { freeTypeName, type PlannedType, type TypeChoice } from "../types/import
 import { findBlockTypeIn, latestOf, nameOfVersion, nextVersion, readContent, readVersionName, slugOf, typeFolder, type ScriptContent, type ScriptType, type ScriptVersion } from "../types/script-types.ts";
 import { usesOf } from "../types/type-uses.ts";
 import type { Flow, SavedObjects } from "./flow.ts";
-import { freeSlug, nameFrom } from "./names.ts";
+import { freeSlug } from "./names.ts";
 
 /** Everybody can see a script type. Only an administrator can change one, since a script can do whatever the computer lets it. */
 export const scriptType = defineType({

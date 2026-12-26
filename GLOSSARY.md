@@ -174,7 +174,7 @@ How the user has organised the flows: folders with flows and other folders in th
 _Avoid_: List of flows, flow library
 
 **Folder**:
-A place in the tree of flows with flows and other folders in it. It only organises, and does nothing to the flows in it.
+A place in a tree that the user organises, such as the [tree of flows](#flows) or that of the saved views, with flows or views and other folders in it. It only organises, and does nothing to what is in it.
 _Avoid_: Heading, group, category
 
 **Category**:

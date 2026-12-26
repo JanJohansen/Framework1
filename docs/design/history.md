@@ -8,7 +8,7 @@ Three pages about what F1 has recorded: **Browse**, where several values are see
 | --- | --- |
 | **Core** | Deciding whether each output is recorded and which policy applies, recording it, storing it, compacting and deleting it with age, the policies with their ages, answering questions about it, deleting it, and saying [how much room each output takes](core-db.md#how-much-room-it-takes) |
 | **Framework SDK** | Asking for history, turning entries into what is drawn, and the common words and colours |
-| **History plugin** | The three pages. It has no plugin server and stores nothing |
+| **History plugin** | The three pages, and a plugin server that keeps the [saved views](#saved-views) |
 | **Explorer** | The clock at each output and the [window](explorer.md#the-history-of-an-output) for that one output, with how it is recorded |
 | **Flow plugin** | The node that shows a graph |
 
@@ -30,34 +30,34 @@ Three pages about what F1 has recorded: **Browse**, where several values are see
 
 ## Saved views
 
-**Proposed.** How far it is built is in the [plan](../../plan/README.md).
-
 What is seen in Browse can be saved under a name: the outputs, the period, and whether the log has numbers. Everyone sees the same saved views.
 
-### On the page
-
-- **The left panel has two tabs:** "Outputs", with the list of everything that there is history of, and "Saved views", with a tree of views and folders that works as the [tree of flows](flows.md#the-tree-of-flows).
-- **"Save view" asks for a name, a folder and the period:** either "The last 24 hours", with the length that is shown, or exactly the period that is shown. The first is chosen from the start.
-- **Looking does not change a view.** When one zooms or chooses other outputs in an open view, the page says that it differs from what is saved, and has "Save", "Save as new" and "Go back".
-- **An output that is gone** is shown as Browse shows it otherwise, with the history that is left. If there is none, the page says so, and the rest of the view is shown.
-
-### The address of a view
-
-An open view is `#/history/browse:view=history/view-3`, which always shows what is saved, also after somebody has changed the view. When what is seen differs, the address also has `changed=yes` and all of what is seen, as without a view.
+- **The left panel has two tabs.** "Build" has the list of everything that there is history of, and a button "New view" that begins with nothing chosen. "Saved views" has them in [a tree of folders](framework-sdk.md#a-tree-of-folders).
+- **"Save view" asks for a name, a folder and the period:** either the latest time with the length that is shown, such as "The last week", or exactly the period that is shown. The first is chosen from the start.
+- **Looking does not change a view.** When one zooms or chooses other outputs in an open view, the page says that it differs from what is saved, and has "Save", "Save as new" and "Go back". "Save" asks about the period only when another moment is seen than the view has, and chooses the exact one from the start if the view had one already.
+- **An output that is gone** is shown as Browse shows it otherwise, with the history that is left, and the rest of the view is shown.
+- **Removing the view that is open** leaves what one sees, which is then not saved.
 
 ### The objects
 
-The plugin gets a plugin server, which keeps the views. They are [persistent](core-db.md#what-is-held-and-saved), so they are in the backup of F1.
+The plugin server keeps the views. They are [persistent](core-db.md#what-is-held-and-saved), so they are in the backup of F1, and can be looked at also while the plugin server does not run.
 
 | Object | Outputs | Calls |
 | --- | --- | --- |
-| `history/views` | `tree`, the folders with the views in them | `create`, `addFolder`, `renameFolder`, `removeFolder`, `moveInTree` |
+| `history/views` | `tree`, the folders with the views in them, and `made`, how many have ever been made | `create`, `addFolder`, `renameFolder`, `removeFolder`, `moveInTree` |
 | A view, such as `history/view-3`, with the type `history.view@1` | `view`, what is saved | `save`, `rename`, `remove` |
 
-- **Each view is an object,** so that others can refer to it as to anything else. A dashboard can show one without knowing the History plugin, which gives the [object UI](object-ui.md) for the type.
+```ts
+interface SeenHistory {
+  shown: { object: string; output: string }[]; // up to eight, in the order of their colours
+  period: { length: number; to?: number };     // in milliseconds. Without `to`, it always ends now
+  logsNumbers?: true;
+}
+```
+
+- **Each view is an object,** so that others can refer to it as to anything else. A dashboard can then show one without knowing the History plugin.
+- **The number of a view that is removed is not used again,** since an address that somebody has kept would otherwise lead to another view.
 - **Every approved client may make the calls,** since a view changes nothing in the home or in what is recorded.
-- **The tree is a part of the SDK,** with its functions and its components, and the flow editor uses the same. A plugin cannot use a part of another plugin.
-- **The recording does not depend on the plugin server.** Without it, only the saved views are missing.
 
 ## Recording
 
@@ -79,8 +79,12 @@ What is seen is in the [address](main-frame.md#the-address-shows-the-same-view),
 
 ```
 #/history/browse:show=hue/lamp-3.on,hue/sensor.temperature:last=week:to=1798272673071
+#/history/browse:view=history/view-3
+#/history/browse:view=history/view-3:changed=yes:show=hue/lamp-3.on
 #/history/recording:search=kitchen:which=not:order=end:open=hue/lamp-3
 #/history/policies
 ```
 
 `log=numbers` is there when the log has numbers. `last` is a name such as `hour`, or a number of milliseconds, and `to` is when the period ends if that is not now. Another part, and opening an output from elsewhere, is a step for the back button. Zooming, searching and choosing outputs are not.
+
+The address of a saved view has only its ID, so it always leads to what is saved, also after somebody has changed the view. When what one sees differs from that, `changed=yes` and all of what is seen are there too. `list` is the tab in the left panel, `build` or `saved`, when it is not the usual one: the saved views while one of them is open, and otherwise Build.

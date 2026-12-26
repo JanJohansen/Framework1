@@ -1,6 +1,6 @@
 # Spec: saved views of history
 
-What one sees in Browse is saved under a name and found again, so that the same outputs do not have to be chosen each time. The owner asked for it, and chose that it comes before dashboards, 2026-12-26.
+What one sees in Browse is saved under a name and found again, so that the same outputs do not have to be chosen each time. The owner asked for it, and chose that it comes before dashboards, 2026-12-26. The design was approved the same day.
 
 [Design](../../docs/design/history.md#saved-views)
 
@@ -19,7 +19,9 @@ By the owner, 2026-12-26:
 - **A tree with folders,** as for flows.
 - **A view shows either the last hours or days, or a fixed period.** It is chosen when the view is saved, and "the last ..." is the default.
 
-What is proposed and not yet confirmed is in the [questions](../questions.md#to-decide).
+- **The tabs are called "Build" and "Saved views".** Build has the list of outputs, both for a new view and for adding to one that is saved. A button "New view" begins with nothing chosen.
+- **Every approved client may save, change and remove views,** since a view changes nothing in the home or in what is recorded.
+- **Looking does not change a view.** The page says that what is seen differs from what is saved, and has "Save", "Save as new" and "Go back".
 
 ## Out of scope
 
@@ -31,8 +33,8 @@ What is proposed and not yet confirmed is in the [questions](../questions.md#to-
 
 | Ticket | Status |
 | --- | --- |
-| [01 A tree that plugins share](tickets/01-a-tree-that-plugins-share.md) | Not started |
-| [02 Saving and opening a view](tickets/02-saving-and-opening-a-view.md) | Not started |
-| [03 Changing a view](tickets/03-changing-a-view.md) | Not started |
-| [04 Folders](tickets/04-folders.md) | Not started |
-| [05 Check and clean up](tickets/05-check-and-clean-up.md) | Not started |
+| [01 A tree that plugins share](tickets/01-a-tree-that-plugins-share.md) | Done |
+| [02 Saving and opening a view](tickets/02-saving-and-opening-a-view.md) | Done |
+| [03 Changing a view](tickets/03-changing-a-view.md) | Done |
+| [04 Folders](tickets/04-folders.md) | Done |
+| [05 Check and clean up](tickets/05-check-and-clean-up.md) | Done |

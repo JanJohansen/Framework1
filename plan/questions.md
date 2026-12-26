@@ -6,9 +6,6 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
-| What is the first of the two tabs in the left panel of Browse called? The owner suggested "New". The same list is also needed for adding an output to a view that is saved already | Saved views, 8.8 | "Outputs" and "Saved views", with a button "New view" that begins with nothing chosen |
-| Who may save, change and remove saved views? | Saved views, 8.8 | Every approved client, since a view changes nothing in the home or in what is recorded |
-| Is an open view changed when one zooms or chooses another output? | Saved views, 8.8 | No. The page says that it differs from what is saved, with "Save", "Save as new" and "Go back" |
 | How are the cards of a dashboard placed, and how are they laid out again on a narrow screen? | Dashboards, 10.1 | A grid that is arranged on a computer, and becomes one column on a phone. To be tried with a prototype |
 | Who may see and change which dashboards? | After the first dashboards | Together with the next question |
 | Who may set which inputs? Is a protected object marked with a tag? | Other people than the owner use F1 | A design discussion of its own |

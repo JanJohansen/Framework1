@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-- [ ] Folders are made, renamed and removed. Removing one leaves what is in it
-- [ ] Views and folders are moved by dragging, or step by step from their menus
-- [ ] The folder can be chosen when a view is saved
-- [ ] A search finds views and folders by name
+- [x] Folders are made, renamed and removed. Removing one leaves what is in it
+- [x] Views and folders are moved by dragging, or step by step from their menus
+- [x] The folder can be chosen when a view is saved
+- [x] A search finds views and folders by name

@@ -3,7 +3,7 @@ import type { LiveObject, Scope, Subscription } from "@f1/sdk";
 import { completeSettings } from "../types/block-types.ts";
 import { isBlock, type DrawnNode } from "../types/drawing.ts";
 import { linkedObjects, type ExportFile } from "../types/export-file.ts";
-import { isFolder, type FlowTree } from "../types/flow-tree.ts";
+import { flowTree, type FlowTree } from "../types/flow-tree.ts";
 import { engineId } from "../types/flow-types.ts";
 import { missingVersions, planScriptTypes, type TypeChoice } from "../types/import-plan.ts";
 import type { Ports } from "../types/object-description.ts";
@@ -82,10 +82,7 @@ export function useImport(file: ExportFile, f1: Scope, types: ScriptTypes, start
 
   const inside = ref(startInside);
   /** The folders that there are, each after the ones that it is in. */
-  const folders = computed(() => {
-    const listed = (items: FlowTree, path: string): { value: string; name: string }[] => items.flatMap((item) => (isFolder(item) ? [{ value: item.folder, name: path + item.name }, ...listed(item.items, `${path}${item.name} / `)] : []));
-    return [{ value: "", name: "At the top" }, ...listed((engine.data?.outputs.tree?.value ?? []) as FlowTree, "")];
-  });
+  const folders = computed(() => [{ value: "", name: "At the top" }, ...flowTree.foldersIn((engine.data?.outputs.tree?.value ?? []) as FlowTree).map(({ key, path }) => ({ value: key, name: path }))]);
 
   return {
     objects,

@@ -23,6 +23,10 @@ Use English everywhere: chat replies, code, comments, docs and commit messages.
 
 Never commit passwords or access tokens, such as the one for Home Assistant. Keep them in `.env`, which Git ignores, and never print them.
 
+## Addresses
+
+As far as possible and practical, the address that the browser shows leads to the same view when somebody copies it and follows it later. A new view, tab or window therefore has its place in the address from the start. See [the main frame](docs/design/main-frame.md#the-address-shows-the-same-view).
+
 ## Module borders
 
 - Packages and plugins import each other only through their public entry point, never through internal files.

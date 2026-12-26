@@ -14,6 +14,13 @@ export interface Camera extends Place {
   readonly zoom: number;
 }
 
+/** The same without the size of the window: the place in the drawing that is in the middle of it. */
+export interface Seen extends Place {
+  readonly zoom: number;
+}
+
+type Size = Pick<Box, "width" | "height">;
+
 export const smallestZoom = 0.2;
 export const largestZoom = 2;
 /** What one press on a button does. */
@@ -28,8 +35,18 @@ export function zoomed(camera: Camera, wanted: number, fixed: Place): Camera {
   return { zoom, x: fixed.x - x * zoom, y: fixed.y - y * zoom };
 }
 
+export function seenIn(camera: Camera, { width, height }: Size): Seen {
+  return { ...toDrawing(camera, { x: width / 2, y: height / 2 }), zoom: camera.zoom };
+}
+
+/** The opposite of `seenIn`, as far as the zoom is one that can be chosen. */
+export function cameraAt({ x, y, zoom: wanted }: Seen, { width, height }: Size): Camera {
+  const zoom = Math.min(largestZoom, Math.max(smallestZoom, wanted));
+  return { zoom, x: width / 2 - x * zoom, y: height / 2 - y * zoom };
+}
+
 /** Shows all of the boxes in the middle of the window, with some space around. It never makes them larger than they are. */
-export function showingAll(boxes: readonly Box[], window: Pick<Box, "width" | "height">, space = 40): Camera {
+export function showingAll(boxes: readonly Box[], window: Size, space = 40): Camera {
   if (boxes.length === 0 || window.width === 0) return { x: 0, y: 0, zoom: 1 };
   const left = Math.min(...boxes.map(({ x }) => x));
   const top = Math.min(...boxes.map(({ y }) => y));

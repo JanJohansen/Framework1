@@ -51,6 +51,16 @@ The top bar has the logo, the title and toolbar of the open view, and the icons 
 - **Withdrawing an approval** disconnects the client at once and forgets it. It has to ask again like a new one. An installed plugin cannot be withdrawn.
 - **An administrator can make another client an administrator**, when approving it or later, and can take it away again. The last administrator cannot be removed from the page. The administrator code remains the way back in.
 
+### The address shows the same view
+
+The owner decided 2026-12-26, as a rule for all of F1: as far as possible and practical, the address that the browser shows leads to the same view when it is copied and followed later.
+
+- **In the address** is what decides what one looks at: what is open, what is selected in it, which tab, and which part of a drawing.
+- **Not in it** is what belongs to the browser or the person, such as the colours and the width of the panels, and what is not finished, such as a text that is being written.
+- **What is as usual is left out,** so that an address is short until there is something to say. It can be read by a person, such as `#/flow/kitchen:selected=n1:tab=about`.
+- **A step for the back button is going somewhere,** such as opening another object or following a link. Changing how one sees the same thing, such as a tab or the zoom, changes the address without a step.
+- **What cannot be understood in an address is ignored,** and the rest of it works.
+
 ## Disabling and withdrawing
 
 Agreed with the owner, 2026-12-23. A client can be withdrawn only when it is disabled already, because withdrawing cannot be undone.

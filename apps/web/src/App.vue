@@ -42,7 +42,7 @@ const placeBeforeTitle = useTemplateRef("before-title");
 const placeAfterTitle = useTemplateRef("after-title");
 const placeInFooter = useTemplateRef("in-footer");
 provide(frameKey, { current, showsNames, navigationTitles, viewTitles, placeBeforeTitle, placeAfterTitle, placeInFooter });
-provideViewPath((path) => current.value !== undefined && open(current.value, path));
+provideViewPath((path, { replaces = false } = {}) => current.value !== undefined && (replaces ? replace : open)(current.value, path));
 provideOpenView((plugin, path) => open(plugin, path));
 provideFills(() => uis.value.flatMap(({ fills }) => fills));
 provideOffers(() => uis.value.flatMap(({ offers }) => offers));

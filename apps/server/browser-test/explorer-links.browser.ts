@@ -62,7 +62,7 @@ test("the owner leads to the client object, and that lists what it owns", async 
 test("the link leads to the other object, which lists the object with that tag, and the back button returns", async () => {
   await page.click(".object .facts button", "Meter");
   await page.waitFor(".object h2", "Meter");
-  expect(await page.evaluate(`location.hash`)).toBe("#/explorer/test-administrator/meter");
+  expect(await page.evaluate(`location.hash`)).toBe("#/explorer/test-administrator/meter:tab:about");
   await openTab(page, "Links");
   await page.waitFor(".object .links", "Objects with it in a tag");
   expect(await linksOf("Objects with it in a tag")).toEqual(["Desk lamp"]);
@@ -70,6 +70,7 @@ test("the link leads to the other object, which lists the object with that tag, 
   await page.waitFor(".object h2", "Desk lamp");
   await page.goBack();
   await page.waitFor(".object h2", "Meter");
+  await page.waitFor(".object [aria-selected=true]", "Links");
 });
 
 test("a type leads to its type object, which lists the objects of that type", async () => {

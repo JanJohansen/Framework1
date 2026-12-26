@@ -14,6 +14,17 @@ test("the part is in the address, and so is what is selected in it", () => {
   expect(locationOf("programs:")).toEqual({ part: "programs" });
 });
 
+test("the open tab of an object is in the address, before the history, but not the first tab", () => {
+  const selection = "hue/lamp-3";
+  expect(locationOf(`${selection}:tab:links`)).toEqual({ part: "objects", selection, tab: "links" });
+  expect(locationOf(`architecture:item:${selection}:tab:about`)).toEqual({ part: "architecture", selection: `item:${selection}`, tab: "about" });
+  for (const path of [`${selection}:tab:links`, `${selection}:tab:about:history:on:day`, `architecture:item:${selection}:tab:about`]) expect(pathOf(locationOf(path))).toBe(path);
+  expect(pathOf({ part: "objects", selection, tab: "control" })).toBe(selection);
+  // Nothing else has tabs.
+  expect(pathOf({ part: "programs", selection: "client/kitchen", tab: "links" })).toBe("programs:client/kitchen");
+  expect(pathOf({ part: "objects", tab: "links" })).toBeUndefined();
+});
+
 test("Objects can show what an owner owns", () => {
   expect(locationOf("owned:kitchen")).toEqual({ part: "objects", ownedBy: "kitchen" });
 });

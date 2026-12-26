@@ -15,19 +15,18 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 The owner decided the order 2026-12-26: the property panels, TeamSpeak 3, a history browser, and history from Home Assistant. Backup and Docker come later.
 
-#### 8.1 The property panels
-
-| Question | Suggested answer |
-| --- | --- |
-| How does one get back to the flow, after a link in About has shown another flow? By the back button of the browser, a button in the page, or a window that shows the other flow over the one that is open | The back button of the browser, with a small "Back to Kitchen" at the drawing that does the same. The address then says what is selected too. A window that only looks can come later |
-
 #### 8.6 TeamSpeak 3
 
 The owner decided 2026-12-26: it is the owner's own server, so there can be a login for ServerQuery, but the plugin should also work as a guest if that is good enough. The objects are the server and each channel, with how many are there and their names. People are not objects at first, since they come and go.
 
-| Question | How it is answered |
+The [trial](../docs/research/teamspeak.md#the-trial) showed that a guest is refused everything as the server is set up, and that the name and password in `.env` are no login for ServerQuery.
+
+| Question | Suggested answer |
 | --- | --- |
-| What does a guest see of the channels and of who is in them? Is a login needed at all? | By trying it on the owner's server, only reading. The [documentation](../docs/research/teamspeak.md) does not say it. The address and an optional login are in `.env`, as the `TEAMSPEAK_` keys |
+| A login for ServerQuery, or more rights for guests? | A login, in `TEAMSPEAK_QUERY_NAME` and `TEAMSPEAK_QUERY_PASSWORD` in `.env`. With more rights for guests, anybody who can reach the port can see who is there. The plugin works without a login too, for a server that allows it |
+| What are the ports of the server and of a channel? | The server: how many people, their names, and whether it answers. A channel: how many, and their names. The numbers are recorded, and the names are not |
+| Are there events, such as "Somebody came"? | Yes, on the server and on each channel: "Came" and "Left", with the name. A flow can then turn on a lamp |
+| Are empty channels and spacers shown? | Channels, also when empty, since a flow must be able to use them. Spacers, which are only lines in the list, are not |
 
 #### 8.5 A history plugin
 

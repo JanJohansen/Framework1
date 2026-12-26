@@ -85,8 +85,11 @@ export const ToolTemplate = defineTemplate<
   }
 >("f1.tool@1");
 
-/** Changes the part of the web address that belongs to the view. Without a path, the view is shown as when it was chosen in the navigation. */
-export type ChangeViewPath = (path?: string) => void;
+/**
+ * Changes the part of the web address that belongs to the view. Without a path, the view is shown as when it was chosen in the navigation. Each change is
+ * a step that the back button undoes, unless it `replaces` the address that is there.
+ */
+export type ChangeViewPath = (path?: string, options?: { readonly replaces?: boolean }) => void;
 
 /** Where the page puts it. As with the connection, a plugin finds it by this name, since it has its own copy of this code. */
 const viewPathPlace = "f1:view-path@1";
@@ -118,12 +121,13 @@ export function provideViewPath(change: ChangeViewPath): void {
 }
 
 /**
- * Gives a view the function that changes its part of the web address. What the user has selected belongs there, so that a
- * link can lead to it, and the back button leaves it. The view gets the new path in its property `path`:
+ * Gives a view the function that changes its part of the web address. As far as it is practical, the address should lead to the same view when
+ * somebody copies it and follows it later, so what is selected and which tab is open belong there. The view gets the new path in its property `path`:
  *
  *     const { path } = defineProps<{ path?: string }>();
  *     const changePath = useViewPath();
- *     changePath("hue/lamp-3");        // #/lamps/hue/lamp-3
+ *     changePath("hue/lamp-3");                                // #/lamps/hue/lamp-3
+ *     changePath("hue/lamp-3:tab=about", { replaces: true });  // The back button does not return to the tab before.
  *
  * Any text can be a path. Call `useViewPath` directly in `setup`.
  */

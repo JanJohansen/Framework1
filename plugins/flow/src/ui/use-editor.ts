@@ -7,7 +7,7 @@ import { changeType } from "../types/change-type.ts";
 import { emptyDrawing, isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing } from "../types/drawing.ts";
 import { contentOf, isScript } from "../types/script-types.ts";
 import { addLink, addNode, changeNode, changeSetting, changeValue, copyParts, grid, hideAllUnlinked, moveNodes, pasteParts, removeParts, resizeNode, type NewNode } from "./edit-drawing.ts";
-import { freePlace, showingAll, toDrawing, zoomed, type Camera, type Place } from "./geometry.ts";
+import { cameraAt, freePlace, seenIn, showingAll, toDrawing, zoomed, type Camera, type Place, type Seen } from "./geometry.ts";
 import { portOf, viewOf, type NodeLayout, type NodeView, type PortView } from "./node-view.ts";
 import { definitionAt, fittingPorts, replaceObject, type Ports, type Replacement } from "./replace-object.ts";
 import { createScriptMistakes, type Mistake } from "./script-mistakes.ts";
@@ -222,6 +222,26 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
   const camera = shallowRef<Camera>({ x: 0, y: 0, zoom: 1 });
   /** Of the part of the page where the drawing is. */
   const windowSize = shallowRef({ width: 0, height: 0 });
+  /** The camera that shows the whole flow, for as long as the user has not moved it. */
+  const showingWhole = shallowRef<Camera>();
+  function showAll() {
+    camera.value = showingWhole.value = showingAll([...views.value.values()], windowSize.value);
+  }
+  /** What is to be seen first. Without it, that is the whole flow. */
+  let first: Seen | undefined;
+  /** Whether the drawing has been shown, which it is as soon as it is known what there is and how large the window is. */
+  const isShown = ref(false);
+  const canShow = computed(() => isLoaded.value && windowSize.value.width > 0);
+  watch(canShow, (can) => {
+    if (!can || isShown.value) return;
+    isShown.value = true;
+    see(first);
+  });
+  function see(place: Seen | undefined) {
+    if (!isShown.value) first = place;
+    else if (place) camera.value = cameraAt(place, windowSize.value);
+    else showAll();
+  }
   /** The node or link that is to be brought into view, a link with both of its nodes. */
   const wanted = shallowRef<string>();
   const wantedNodes = computed(() => {
@@ -347,7 +367,24 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
     selectedNode: computed(() => (selection.value.size === 1 ? shown.value.nodes.find(({ id }) => selection.value.has(id)) : undefined)),
     selectedLink: computed(() => (selection.value.size === 1 ? shown.value.links.find(({ id }) => selection.value.has(id)) : undefined)),
     camera,
-    windowSize,
+    /** Of the part of the page where the drawing is. What is in the middle stays there, such as when a phone is turned. */
+    setWindowSize(size: { width: number; height: number }) {
+      const before = windowSize.value;
+      const isWhole = camera.value === showingWhole.value;
+      if (before.width > 0) camera.value = cameraAt(seenIn(camera.value, before), size);
+      if (isWhole) showingWhole.value = camera.value;
+      windowSize.value = size;
+    },
+    isShown,
+    /** Which part of the drawing is seen, or `undefined` for the whole flow. */
+    seen: computed(() => (camera.value === showingWhole.value ? undefined : seenIn(camera.value, windowSize.value))),
+    /** Shows what an address says: what is selected, and which part of the drawing is seen. */
+    goTo(selected: Iterable<string>, place: Seen | undefined) {
+      wanted.value = undefined;
+      select(selected);
+      if (isShown.value) show(drawing.value);
+      see(place);
+    },
     linking,
     linkingReasons,
     known,
@@ -507,7 +544,7 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
     zoomTo: (zoom: number) => (camera.value = zoomed(camera.value, zoom, middle())),
     /** Selects a node or a link and brings it into view, as soon as that is possible. */
     reveal: (id: string) => void (wanted.value = id),
-    showAll: () => (camera.value = showingAll([...views.value.values()], windowSize.value)),
+    showAll,
   };
   return editor;
 }

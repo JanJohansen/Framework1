@@ -5,11 +5,13 @@ export interface ViewAddress {
   readonly path?: string;
 }
 
-/** Such as `#/lamps/hue/lamp-3`. Slashes stay as they are, so that the address can be read. */
+/** Such as `#/lamps/hue/lamp-3`. Slashes stay as they are, and so do the marks that views put between what they say, so that the address can be read. */
 export function addressOf(plugin: string, path?: string): string {
   const parts = path ? [plugin, ...path.split("/")] : [plugin];
-  return `#/${parts.map(encodeURIComponent).join("/")}`;
+  return `#/${parts.map(encoded).join("/")}`;
 }
+
+const encoded = (part: string) => encodeURIComponent(part).replace(/%3A|%2C|%3D/g, decodeURIComponent);
 
 /** `undefined` if the address says nothing about what to show. */
 export function readAddress(hash: string): ViewAddress | undefined {

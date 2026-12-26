@@ -14,7 +14,8 @@ import ObjectList from "./ObjectList.vue";
 import ProgramCards from "./ProgramCards.vue";
 import ProgramDetails from "./ProgramDetails.vue";
 import { frameworkOwnerId, type ArchitectureLine } from "./architecture.ts";
-import { inPart, itemIn, itemOf, locationOf, pathOf, type Location, type Part } from "./location.ts";
+import { chosenTab } from "./chosen-tab.ts";
+import { firstTab, inPart, itemIn, itemOf, locationOf, pathOf, showsObject, type Location, type Part } from "./location.ts";
 import type { HistoryPlace } from "./history.ts";
 import type { Program } from "./programs.ts";
 import { useArchitecture } from "./use-architecture.ts";
@@ -34,10 +35,17 @@ const showsDetails = ref(true);
 // Also when the user has closed the panel, since an object is selected in order to see it.
 watch(() => path, () => (showsDetails.value = true));
 
+// The open tab is in the address, and changing it is no step for the back button.
+watch(location, (now) => showsObject(now) && (chosenTab.value = now.tab ?? firstTab), { immediate: true });
+watch(chosenTab, (tab) => {
+  const here = pathOf({ ...location.value, tab });
+  if (showsObject(location.value) && here !== path) changePath(here, { replaces: true });
+});
+
 /** Goes to a location, and opens the panel, also when it is there already, since the user then wants to see it again. */
 function go(next: Location) {
   showsDetails.value = true;
-  changePath(pathOf(next));
+  changePath(pathOf({ ...next, tab: chosenTab.value }));
 }
 function setPart(next: Part) {
   go(inPart(location.value, next));

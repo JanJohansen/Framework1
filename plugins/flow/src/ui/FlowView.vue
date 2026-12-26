@@ -1,14 +1,15 @@
 <script setup lang="ts">
 /**
  * The view of the plugin: the flows and what can be put in them on the left, the open flow in the middle, and what is selected in it on the right. The
- * web address says which flow is open. Without one, it is the one that was open last.
+ * web address says which flow is open and what is seen of it, see `flow-address.ts`. Without a flow, it is the one that was open last.
  */
-import { computed, effectScope, onScopeDispose, ref, shallowRef, watch, type EffectScope } from "vue";
+import { computed, effectScope, nextTick, onScopeDispose, ref, shallowRef, watch, type EffectScope } from "vue";
 import { NodeTemplate } from "@f1/flow-sdk";
 import { useF1, useFills, useViewPath, ViewTemplate } from "@f1/sdk/vue";
 import type { ExportChoice } from "../types/export-file.ts";
 import DeployButton from "./DeployButton.vue";
 import DeployStatus from "./DeployStatus.vue";
+import { pathOf, placeIn } from "./flow-address.ts";
 import ExportWindow from "./ExportWindow.vue";
 import FlowCanvas from "./FlowCanvas.vue";
 import FlowTree from "./FlowTree.vue";
@@ -32,8 +33,10 @@ const shownType = computed(() => (types.shown.value === undefined ? undefined : 
 const { mayEdit, isNarrow } = useRights(f1);
 const tab = ref<"flows" | "blocks" | "objects">("flows");
 
+const shortIdOf = (id: string) => id.slice(id.indexOf("/") + 1);
 const last = useRemembered<string>("last", "");
-const flowId = computed(() => (path ? `flow/${path}` : flows.byId.value.has(last.value) ? last.value : undefined));
+const place = computed(() => (path ? placeIn(path) : undefined));
+const flowId = computed(() => (place.value ? `flow/${place.value.flow}` : flows.byId.value.has(last.value) ? last.value : undefined));
 watch(flowId, (id) => id !== undefined && (last.value = id), { immediate: true });
 
 /** What is to be shown in another flow, which is opened first. */
@@ -42,12 +45,19 @@ const fills = useFills(NodeTemplate);
 // What is on the left stays as it is when another flow is opened, so the editor of a flow is not a component of its own.
 const editor = shallowRef<Editor>();
 let opened: EffectScope | undefined;
+/** The tab of the panel that the user has chosen. */
+const nodeTab = ref<string>();
+function goToPlace() {
+  nodeTab.value = place.value?.tab;
+  editor.value?.goTo(place.value?.selected ?? [], place.value?.seen);
+}
 watch(
   flowId,
   (id) => {
     opened?.stop();
     opened = effectScope(true);
     editor.value = id === undefined ? undefined : opened.run(() => useEditor(id, f1, types, () => fills.value));
+    goToPlace();
     if (wanted && wanted.flow === id) editor.value?.reveal(wanted.part);
     wanted = undefined;
   },
@@ -55,20 +65,66 @@ watch(
 );
 onScopeDispose(() => opened?.stop());
 
+// The address follows what the user does, and the user follows the address, such as with the back button.
+/** The address of what is seen now, once the flow is shown. A tab says nothing while there is no node that it is a part of. */
+const seenPath = computed(() => {
+  const shown = editor.value;
+  if (!shown?.isShown.value) return undefined;
+  return pathOf({ flow: shortIdOf(shown.flowId), selected: [...shown.selection.value], ...(shown.selectedNode.value && { tab: nodeTab.value }), seen: shown.seen.value });
+});
+/** In milliseconds. While the drawing is moved, the address waits until it stands still, since a browser allows only so many changes. */
+const addressPause = 200;
+let waiting: ReturnType<typeof setTimeout> | undefined;
+/** What this view has put in the address itself and has not got back yet. The user can have moved on meanwhile, and must not be taken back to it. */
+let noted: string | undefined;
+/** Says in the address what is seen, without a new step for the back button. */
+function noteAddress() {
+  clearTimeout(waiting);
+  if (seenPath.value === undefined || seenPath.value === path || editor.value!.flowId !== flowId.value) return;
+  noted = seenPath.value;
+  changePath(noted, { replaces: true });
+  // It has come back by then, if it was a change at all.
+  void nextTick(() => (noted = undefined));
+}
+watch(seenPath, () => {
+  clearTimeout(waiting);
+  waiting = setTimeout(noteAddress, addressPause);
+});
+// At once, since the next thing that the user does can lead away from here.
+watch([() => editor.value?.selection.value, nodeTab], noteAddress);
+watch(
+  () => path,
+  (now, before) => {
+    const isNoted = now === noted;
+    noted = undefined;
+    if (isNoted) return;
+    clearTimeout(waiting);
+    // Another flow has got an editor of its own above.
+    if (now === seenPath.value || (now !== undefined && before !== undefined && placeIn(now).flow !== placeIn(before).flow)) return;
+    if (now === undefined) noteAddress();
+    else goToPlace();
+  },
+);
+onScopeDispose(() => clearTimeout(waiting));
+
 /** On a phone, a panel covers the flow, so it is closed when something in the flow is chosen. Elsewhere, the page remembers whether it is open. */
 const isLeftOpen = ref(false);
 const isRightOpen = ref(false);
-function open(id: string) {
+function open(id: string, part?: string) {
   types.shown.value = undefined;
   isLeftOpen.value = false;
-  changePath(id.slice(id.indexOf("/") + 1));
+  // The one that is open stays as the user sees it.
+  if (id === flowId.value && part === undefined) return;
+  noteAddress();
+  changePath(pathOf({ flow: shortIdOf(id), selected: part === undefined ? [] : [part] }));
 }
-/** Shows a node or a link where it is drawn, in whichever flow that is. */
+/** Shows a node or a link where it is drawn, in whichever flow that is. The back button returns to what was seen before. */
 function reveal(place: { flow: string; part: string }) {
   isRightOpen.value = false;
-  if (place.flow === flowId.value) return editor.value!.reveal(place.part);
-  wanted = place;
-  open(place.flow);
+  const isHere = place.flow === flowId.value;
+  if (!isHere) wanted = place;
+  open(place.flow, place.part);
+  if (isHere) editor.value!.reveal(place.part);
 }
 const exporting = shallowRef<ExportChoice>();
 /** What is in the file that the user has chosen, and the folder that it was chosen for. */
@@ -85,7 +141,9 @@ function imported([first]: readonly string[]) {
 }
 /** The address would otherwise lead to something that is gone. */
 function removed(id: string) {
-  if (id === flowId.value) changePath();
+  if (id !== flowId.value) return;
+  last.value = "";
+  changePath();
 }
 /** Done here and not in the panel, which is gone as soon as the flow is. */
 async function remove() {
@@ -123,7 +181,7 @@ const title = computed(() => (exists.value ? editor.value!.name.value : "Flows")
       <ViewButtons :editor="editor" />
       <p v-if="editor.notice.value" class="notice" role="alert">{{ editor.notice.value }} <button type="button" class="quiet" aria-label="Close the message" @click="editor.notice.value = ''">✕</button></p>
     </div>
-    <template v-if="editor && exists" #right><SelectionDetails :key="editor.flowId" :editor="editor" :flows="flows" @remove="remove" @reveal="reveal" /></template>
+    <template v-if="editor && exists" #right><SelectionDetails :key="editor.flowId" v-model:tab="nodeTab" :editor="editor" :flows="flows" @remove="remove" @reveal="reveal" /></template>
     <ScriptTypeWindow v-if="shownType" :key="shownType.id" :slug="types.shown.value!" :type="shownType" :types="types" :editor="exists ? editor : undefined" :may-edit="mayEdit" @close="types.shown.value = undefined" @open="open" @export="exportType" />
     <ExportWindow v-if="exporting" :choice="exporting" :f1="f1" :flows="flows" :types="types" :editor="exists ? editor : undefined" @close="exporting = undefined" />
     <ImportWindow v-if="importing" :text="importing.text" :inside="importing.inside" :f1="f1" :types="types" @close="importing = undefined" @done="imported" />

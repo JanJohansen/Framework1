@@ -18,7 +18,7 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
 - **One list in the left panel,** with the name of each object, whether it is online, and its room, or its type when it has none. It lists everything, also types, clients and plugins. It was a wide table until 2026-12-24, when the owner wanted the selected object to have the room.
 - **The search looks in name, ID, types, tags and owner.** Every word must be found somewhere, so "kitchen light" finds the lights in the kitchen, and matches in the name come first. Words in "double quotes" are found only as whole words next to each other. It does not look in values or descriptions, because the page does not have them for every object. The icon in the top bar and the field above the list search in the same way.
 - **What is chosen in a filter is always shown,** also when no object has it any more. The user could otherwise not see what hides the others.
-- **The filters start empty each time the view is opened.** A forgotten filter would make it look as if objects were missing. The web address holds the selected object, and whether the architecture view is open.
+- **The filters start empty each time the view is opened.** A forgotten filter would make it look as if objects were missing. The web address holds the selected object and its open tab, such as `hue/lamp-3:tab:links`, and whether the architecture view is open.
 - **The list shows no values**, only what an object is and whether it is online. The page would otherwise subscribe to values from every object in the home.
 
 ### The selected object

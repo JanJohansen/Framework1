@@ -42,7 +42,7 @@ const tabs = computed((): Tab[] => {
   return isScript(shown.type) ? ["script", "node", "log"] : ["settings", "node"];
 });
 /** What the user has chosen, which another node may not have. It is kept, so that "Node" stays open while several nodes are gone through. */
-const chosenTab = ref<string>();
+const chosenTab = defineModel<string>("tab");
 const tab = computed(() => tabs.value.find((each) => each === chosenTab.value) ?? tabs.value[0]);
 
 /** What the node can look like, when a plugin has made something for it. */

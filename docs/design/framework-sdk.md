@@ -313,7 +313,7 @@ const changePath = useViewPath();
 changePath("hue/lamp-3");   // #/lamps/hue/lamp-3
 ```
 
-- **`path` is the part of the web address that belongs to the view**, and `useViewPath` gives the function that changes it. Any text can be a path. Each change can be undone with the back button.
+- **`path` is the part of the web address that belongs to the view**, and `useViewPath` gives the function that changes it. Any text can be a path. Each change is a step for the back button, unless it is made with `{ replaces: true }`. [What belongs in it](main-frame.md#the-address-shows-the-same-view) is a rule for all of F1.
 - **A tool or a view can open another view** with `useOpenView`, which gives `open(plugin, path?)`, the same function the navigation uses. The search in the top bar uses it to open the Explorer at a chosen object.
 
 ### What a plugin offers

@@ -1,6 +1,6 @@
 # TeamSpeak 3
 
-What the plugin of part 8.6 can read from a TeamSpeak 3 server. Begun 2026-12-26 from the web, and not tried on a server yet. The official ServerQuery manual could not be opened, so what is below about events comes from [YaTQA](https://yat.qa/ressourcen/server-query-notify/), which is made by somebody else and is some years old.
+What the plugin of part 8.6 can read from a TeamSpeak 3 server. From the web and a trial on the server of the owner, 2026-12-26, which only read. The official ServerQuery manual could not be opened, so what is below about events comes from [YaTQA](https://yat.qa/ressourcen/server-query-notify/), which is made by somebody else and is some years old.
 
 ## ServerQuery
 
@@ -10,12 +10,22 @@ ServerQuery is the text interface of the server for programs. The [default ports
 - **One connection can follow only one channel, or all of them.** The subscription is lost when the connection logs in or chooses another server, and must then be made again.
 - **It limits how fast one can ask.** An address can be excepted from that on the server.
 
-## Not known yet
+## The trial
 
-The trial answers these. It only reads.
+The server has version 3.13.8 and runs on Linux. The connection used port 10011.
+
+- **A guest, which is a connection without a login, sees nothing useful as the server is set up now.** It can choose the server and see its own connection. Each of the others is refused with "insufficient client permissions": the facts of the server, the list of channels, the list of people, and following what happens.
+- **The password of the server was not asked for.**
+- **The name and password in `.env` are no login for ServerQuery.** The answer is "invalid loginname or password". It was tried once, since the server can shut out an address that fails too often. A user in the TeamSpeak program is something else than a login for ServerQuery, which is made in the program and gets a password from the server.
+
+There are two ways on, and either is enough:
+
+1. **A login for ServerQuery,** made by a user who may read the server. It has the rights of that user.
+2. **More rights for the guests of ServerQuery,** in the group "Guest Server Query": `b_virtualserver_info_view`, `b_virtualserver_channel_list`, `b_virtualserver_client_list` and `b_virtualserver_notify_register`. Anybody who can reach the port can then see who is there.
+
+## Not known yet
 
 | Question | Why |
 | --- | --- |
-| Can a connection without a login list the channels and the people, and follow what happens? | It decides whether a login is needed. The server has a group of rights for such guests, and its owner can change them |
-| Does the password of the server matter for ServerQuery? | It would need a key of its own in `.env` |
+| Do the lists and the events have all that the plugin needs? | It needs one of the two ways above |
 | How fast may the plugin ask, and when is a quiet connection closed? | The plugin must stay below the first, and send something before the second |

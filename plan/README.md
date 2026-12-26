@@ -26,6 +26,7 @@ The owner wants these after step 8, 2026-12-26. Their order is not decided.
 
 Small things that can be done at any time:
 
+- What the [address](../docs/design/main-frame.md#the-address-shows-the-same-view) does not say yet: the filters and the search in the Explorer, what is open and drawn in Architecture, whether Programs shows those that are not connected, the window of a script type, and the history that is opened from a flow
 - Going through which ports the Home Assistant plugin gives as settings, which is the only heading that F1 has for ports. The owner asked for it, 2026-12-26
 - Filters below the search in the flow editor, such as the flows that have stopped, or the objects of one room. The owner suggested it as something to consider. The objects are already divided by room or type, so it can be seen first whether more is needed
 - What the two values of a boolean mean, such as "true (open)" for a door
@@ -62,7 +63,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | **7. Custom node UI** | [7.1 The code editor](7.1-code-editor/spec.md): suggestions and mistakes in scripts, and a large window | Done |
 | | [7.2 The look of nodes](7.2-the-look-of-nodes/spec.md): a plugin decides what its nodes look like, all nodes can be resized, and there is a graph, a button and a slider | Done |
 | | [7.3 The object in the flow editor](7.3-the-object-in-the-flow-editor/spec.md): the property editor of the Explorer beside the flow, for the selected device | Done |
-| **8. F1 every day** | [8.1 The property panels](8.1-property-panels/spec.md): a better layout of the panel in the flow editor and of the object in the Explorer | In progress |
+| **8. F1 every day** | [8.1 The property panels](8.1-property-panels/spec.md): a better layout of the panel in the flow editor and of the object in the Explorer | Done |
 | | 8.6 TeamSpeak 3: a plugin of its own that reads a server, with its channels, who is in them, and above all how many | Not started |
 | | 8.5 A history plugin, with two things: choosing what is recorded and the recording policies, and a history browser that shows history in much more detail, such as several values in one graph, events beside them, and zoom | Not started |
 | | 8.4 History from Home Assistant, for the ports that the owner has marked. It fills the time before F1 recorded, and the gaps when F1 was not running | Not started |

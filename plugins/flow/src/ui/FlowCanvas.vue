@@ -3,7 +3,7 @@
  * Where the flow is drawn. The background is dragged to move the view, and the wheel or two fingers zoom. Nodes are dragged to move them, by their edges to
  * change their size, and with Shift the background selects what it is dragged over. A link is drawn from a port to another one, by dragging or with a click on each.
  */
-import { computed, onMounted, onScopeDispose, ref, useTemplateRef, watch } from "vue";
+import { computed, onMounted, onScopeDispose, ref, useTemplateRef } from "vue";
 import type { DrawnEnd } from "../types/drawing.ts";
 import FlowLink from "./FlowLink.vue";
 import FlowNode from "./FlowNode.vue";
@@ -41,13 +41,8 @@ const hasLeft = (start: Place, { x, y }: Place) => Math.hypot(x - start.x, y - s
 const closest = (event: PointerEvent, name: string): HTMLElement | undefined => (event.target as Element).closest<HTMLElement>(`[data-${name}]`) ?? undefined;
 
 const resizing = new ResizeObserver(([entry]) => {
-  const before = editor.windowSize.value;
   const { width, height } = entry!.contentRect;
-  editor.windowSize.value = { width, height };
-  if (before.width === 0) return showAtFirst();
-  // What is in the middle stays there, such as when a phone is turned.
-  const { x, y, zoom } = camera.value;
-  camera.value = { x: x + (width - before.width) / 2, y: y + (height - before.height) / 2, zoom };
+  editor.setWindowSize({ width, height });
 });
 onMounted(() => {
   resizing.observe(canvas.value!);
@@ -57,15 +52,6 @@ onScopeDispose(() => {
   resizing.disconnect();
   window.removeEventListener("keydown", key);
 });
-/** Shows everything as soon as it is known what there is and how large the window is. */
-let hasBeenShown = false;
-function showAtFirst() {
-  if (hasBeenShown || !editor.isLoaded.value || editor.windowSize.value.width === 0) return;
-  hasBeenShown = true;
-  editor.showAll();
-}
-watch(editor.isLoaded, showAtFirst, { immediate: true });
-
 function begin(event: PointerEvent) {
   if (event.button > 1) return;
   const place = placeOf(event);

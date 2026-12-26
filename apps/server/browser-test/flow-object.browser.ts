@@ -148,7 +148,7 @@ test("a link leads to where it is drawn, in another flow, and the link is select
   await page.click(`${node("Desk lamp")} .head`);
   await openPanelTab(page, "About");
   await page.click(`${part} section[aria-label="Links to it"] button`, "At night → Desk lamp");
-  await page.waitUntil("the other flow", `location.hash === "#/flow/night"`);
+  await page.waitUntil("the other flow", `location.hash.startsWith("#/flow/night:selected=l1")`);
   await page.waitFor(".details h2", "Link");
   await page.waitFor("[data-link=l1].selected");
   const isSeen = (title: string) => page.evaluate(`(() => { const box = document.querySelector(${JSON.stringify(node(title))}).getBoundingClientRect(); const around = document.querySelector("main .content").getBoundingClientRect(); return box.left >= around.left && box.right <= around.right && box.top >= around.top && box.bottom <= around.bottom; })()`);
@@ -160,8 +160,53 @@ test("a link leads to where it is drawn, in another flow, and the link is select
   await page.click(`${part} section[aria-label="Links to it"] button`, "At night → Desk lamp");
   await page.waitFor("[data-link=l1].selected");
   expect(await isSeen("Toggle")).toBe(false);
-  await page.click(".tree .name", "Hall light");
+});
+
+const address = () => flows.page.evaluate("decodeURIComponent(location.hash)");
+const drawingPlace = () => flows.page.evaluate(`document.querySelector(".drawing").style.transform`);
+
+test("the back button returns to the same node, tab and part of the drawing, first in that flow and then in the one before", async () => {
+  const { page } = flows;
+  // The second link was a step too, although it is in the same flow.
+  await page.goBack();
+  await page.waitFor(".details h2", "Desk lamp");
+  await page.waitFor(".details [aria-selected=true]", "About");
+  await page.waitFor(node("At night"));
+  await page.goBack();
   await page.waitFor(node("Thermometer"));
+  await page.waitFor(".details h2", "Desk lamp");
+  await page.waitFor(".details [aria-selected=true]", "About");
+  expect(await address()).toBe("#/flow/hall-light:selected=n1:tab=about");
+});
+
+test("the address has what is selected and seen, and shows the same when it is followed in a new page", async () => {
+  const { page, home } = flows;
+  const steps = await page.evaluate("history.length");
+  await page.click(`${node("Thermometer")} .head`);
+  await page.waitUntil("the node in the address", `location.hash.includes("selected=n2")`);
+  await page.click('[aria-label="Back to 100 %"]');
+  await page.click('[aria-label="Zoom out"]');
+  await page.waitUntil("the part of the drawing in the address", `location.hash.includes("seen=")`);
+  expect(await page.evaluate("history.length")).toBe(steps);
+  const [copied, place] = [await address(), await drawingPlace()];
+  await page.goTo("about:blank");
+  await page.goTo(`${home.address}${copied}`);
+  await page.waitFor(".details h2", "Thermometer");
+  await page.waitFor(".details [aria-selected=true]", "About");
+  const numbers = (text: string) => text.match(/-?[\d.]+/g)!.map(Number);
+  const [before, after] = [numbers(place), numbers(await drawingPlace())];
+  before.forEach((each, index) => expect(Math.abs(each - after[index]!)).toBeLessThan(2));
+  expect(await address()).toBe(copied);
+});
+
+test("the address without a flow becomes that of the flow that was open last", async () => {
+  const { page } = flows;
+  await page.goTo("about:blank");
+  await page.goTo(`${flows.home.address}#/flow`);
+  await page.waitFor(node("Thermometer"));
+  await page.waitUntil("the address of the flow", `location.hash === "#/flow/hall-light"`);
+  await page.click(`${node("Desk lamp")} .head`);
+  await page.waitFor(".details h2", "Desk lamp");
 });
 
 test("what leads to another object opens the Explorer there", async () => {
@@ -172,7 +217,7 @@ test("what leads to another object opens the Explorer there", async () => {
   await page.waitUntil("the Explorer", `location.hash === "#/explorer/wall/lamp"`);
   await page.waitFor(".object h2", "Desk lamp");
   await page.goBack();
-  await page.waitFor(node("Desk lamp"));
+  await page.waitFor(".details h2", "Thermometer");
 });
 
 test("without the Explorer, the rest of the panel works as before", async () => {

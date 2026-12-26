@@ -6,6 +6,8 @@
  * such as `values:client/hue>client/kitchen`, F1 itself as `f1`, and an object inside a program as `item:` and its ID. Object IDs have no colon, so they
  * never collide.
  *
+ * The open tab of the selected object comes after it, such as `hue/lamp-3:tab:links`, unless it is the first one.
+ *
  * The history of an output of the selected object comes last, such as `hue/lamp-3:history:on:day`. When it does not end now, the time when it
  * ends comes after it.
  */
@@ -20,12 +22,17 @@ export interface Location {
   readonly selection?: string;
   /** The name of an owner, when Objects shows what it owns. */
   readonly ownedBy?: string;
+  /** The tab of the selected object. Missing for the first one. */
+  readonly tab?: string;
   /** The history that is open over the selected object. */
   readonly history?: HistoryPlace;
 }
 
 const ownedPrefix = "owned:";
 const historyMark = ":history:";
+const tabMark = ":tab:";
+/** The tab that an object opens with, if it has it. */
+export const firstTab = "control";
 const itemPrefix = "item:";
 const programPrefix = "client/";
 
@@ -37,6 +44,11 @@ export function locationOf(path: string | undefined): Location {
     const history = historyIn(path.slice(place + historyMark.length));
     return { ...locationOf(path.slice(0, place)), ...(history && { history }) };
   }
+  const tabPlace = path.indexOf(tabMark);
+  if (tabPlace !== -1) {
+    const tab = path.slice(tabPlace + tabMark.length);
+    return { ...locationOf(path.slice(0, tabPlace)), ...(tab && { tab }) };
+  }
   if (path.startsWith(ownedPrefix)) return { part: "objects", ownedBy: path.slice(ownedPrefix.length) };
   if (path === "programs") return { part: "programs" };
   if (path === "architecture") return { part: "architecture" };
@@ -44,6 +56,11 @@ export function locationOf(path: string | undefined): Location {
   if (path.startsWith("programs:")) return { part: "programs", selection: path.slice("programs:".length) || undefined };
   // Somebody can have written anything by hand, and only the ID of an object can be looked up.
   return /^[^:/]+\/[^:]+$/.test(path) ? { part: "objects", selection: path } : { part: "objects" };
+}
+
+/** Whether an object is shown, which has tabs. */
+export function showsObject(location: Location): boolean {
+  return itemIn(location) !== undefined || (location.part === "objects" && location.ownedBy === undefined && location.selection !== undefined);
 }
 
 /** The object that is selected inside a program in Architecture, or `undefined` when something else is, or nothing. */
@@ -77,13 +94,14 @@ function historyIn(text: string): HistoryPlace | undefined {
 
 /** The text of the web address for a location. Objects is written as the plain ID of what is selected, as before the parts. */
 export function pathOf({ history, ...location }: Location): string | undefined {
-  const path = pathWithoutHistory(location);
+  const plain = pathOfSelection(location);
+  const path = location.tab && location.tab !== firstTab && showsObject(location) ? `${plain}${tabMark}${location.tab}` : plain;
   if (history === undefined || path === undefined) return path;
   const { port, range, to } = history;
   return `${path}${historyMark}${port}:${range}${to === undefined ? "" : `:${to}`}`;
 }
 
-function pathWithoutHistory(location: Omit<Location, "history">): string | undefined {
+function pathOfSelection(location: Omit<Location, "history" | "tab">): string | undefined {
   if (location.part === "programs") return location.selection === undefined ? "programs" : `programs:${location.selection}`;
   if (location.part === "architecture") return location.selection === undefined ? "architecture" : `architecture:${location.selection}`;
   if (location.ownedBy !== undefined) return `${ownedPrefix}${location.ownedBy}`;

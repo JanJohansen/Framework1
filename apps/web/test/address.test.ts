@@ -8,8 +8,12 @@ test("the address of a view has the plugin, and the rest as it is, slashes inclu
   expect(readAddress("#/lamps/home-assistant/light.reading_lamp")).toEqual({ plugin: "lamps", path: "home-assistant/light.reading_lamp" });
 });
 
+test("the marks that views put between the parts of a path can be read in the address", () => {
+  expect(addressOf("flow", "kitchen:selected=n1,n2:seen=10,-20,75")).toBe("#/flow/kitchen:selected=n1,n2:seen=10,-20,75");
+});
+
 test("everything that is put in an address comes out again", () => {
-  for (const path of ["a b", "50% off", "#1?x=y&z", "stue/lampe æøå", "a//b", "/a/", "%2F", "/"]) {
+  for (const path of ["a b", "50% off", "#1?x=y&z", "stue/lampe æøå", "a//b", "/a/", "%2F", "%3A", "a:b=c,d", "/"]) {
     expect(readAddress(addressOf("lamps", path))).toEqual({ plugin: "lamps", path });
   }
 });

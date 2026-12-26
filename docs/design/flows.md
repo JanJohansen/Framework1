@@ -192,7 +192,7 @@ Every port is an object that is found by its name:
 
 ## The flow editor
 
-The editor is the view of the plugin. Each flow has a web address of its own, such as `#/flow/evening-lights`, and without one the flow that was open last in the browser opens. The entry in the [navigation](main-frame.md) has the number of flows that have stopped.
+The editor is the view of the plugin. Each flow has a web address of its own, such as `#/flow/evening-lights`, and without one the flow that was open last in the browser opens. After the flow comes what is seen of it, such as `#/flow/kitchen:selected=n1,l2:tab=about:seen=120,-80,75`: the selected nodes and links, the open tab of the panel, and the place in the drawing that is in the middle, with the zoom in percent. The back button returns to all of it after a link in About has led to another place. The entry in the [navigation](main-frame.md) has the number of flows that have stopped.
 
 ```
 +----------------------+--------------------------------------+-----------+

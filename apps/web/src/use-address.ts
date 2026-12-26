@@ -7,8 +7,8 @@ export interface PageAddress {
   readonly address: Readonly<ShallowRef<ViewAddress | undefined>>;
   /** As when the user follows a link, so the back button returns to where they were. */
   open(plugin: string, path?: string): void;
-  /** For what the page decides itself, which the back button must not return to. */
-  replace(plugin: string): void;
+  /** Without a step for the back button: what the page decides itself, and what a view says about how it is seen. */
+  replace(plugin: string, path?: string): void;
 }
 
 /** Follows the address, also when the user edits it or goes back. Call it in `setup`. */
@@ -19,9 +19,13 @@ export function useAddress(): PageAddress {
   onScopeDispose(() => removeEventListener("hashchange", read));
   return {
     address,
-    open: (plugin, path) => void (location.hash = addressOf(plugin, path)),
-    replace(plugin) {
-      history.replaceState(null, "", addressOf(plugin));
+    open(plugin, path) {
+      location.hash = addressOf(plugin, path);
+      // The browser tells about it a little later, and a view could until then change the address that it has just left.
+      read();
+    },
+    replace(plugin, path) {
+      history.replaceState(null, "", addressOf(plugin, path));
       // The browser does not tell about this one.
       read();
     },

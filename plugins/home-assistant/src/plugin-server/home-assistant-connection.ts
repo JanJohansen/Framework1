@@ -172,7 +172,7 @@ export async function connectToHomeAssistant({ address, token, onEnd, times }: C
         pinging = setInterval(ping, pingEvery);
         return accepted.resolve(connection);
       case "auth_invalid":
-        accepted.reject(new WrongSettingsError("Home Assistant did not accept the token in HOME_ASSISTANT_TOKEN"));
+        accepted.reject(new WrongSettingsError("Home Assistant did not accept the token"));
         return end();
       case "event":
         return listeners.get(message.id!)?.(message.event);
@@ -195,7 +195,7 @@ export async function connectToHomeAssistant({ address, token, onEnd, times }: C
 function webSocketAddress(address: string): URL {
   const url = URL.canParse(address) ? new URL(address) : undefined;
   if (url?.protocol !== "http:" && url?.protocol !== "https:") {
-    throw new WrongSettingsError('HOME_ASSISTANT_ADDRESS is not an address. It looks like "http://homeassistant.local:8123"');
+    throw new WrongSettingsError('The address of Home Assistant is not an address. It looks like "http://homeassistant.local:8123"');
   }
   const { pathname, host, protocol } = url;
   return new URL(`${protocol === "https:" ? "wss" : "ws"}://${host}${pathname.replace(/\/+$/, "")}/api/websocket`);

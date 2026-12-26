@@ -69,7 +69,7 @@ test("an entity without a device has no port, and an entity with one is a port o
   running = await runPlugin(home);
   // sensor.alone has no device, so it is on no device and has no object of its own.
   const owned = Object.keys(await running.browser.get({ owner: "home-assistant" }));
-  expect(owned.sort()).toEqual(["home-assistant/device/4f1c", "home-assistant/device/child", "home-assistant/device/strip"]);
+  expect(owned.sort()).toEqual(["home-assistant/connection", "home-assistant/device/4f1c", "home-assistant/device/child", "home-assistant/device/strip"]);
   expect(Object.keys((await running.read("device/4f1c")).outputs)).not.toContain("sensor-alone");
   expect((await running.read("device/child")).outputs["sensor-outlet"]).toEqual({ value: "20", ts: 1700000000000 });
 });

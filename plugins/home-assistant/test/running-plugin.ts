@@ -85,7 +85,8 @@ export async function runPlugin(madeUp: FakeHome, times: Partial<PluginTimes> = 
   const deviceIdOf = (entityId: string) => madeUp.registry?.find(({ entity_id }) => entity_id === entityId)?.device_id as string;
   async function start() {
     f1 = await hub.connect("home-assistant");
-    plugin = startPluginServer({ f1, address: home.address, token: home.token, times: { ...shortTimes, ...times } });
+    await hub.configure("home-assistant/connection", { address: home.address, token: home.token });
+    plugin = startPluginServer({ f1, times: { ...shortTimes, ...times } });
     await plugin.ready;
     // The hub answers in order, so it has handled what was sent before.
     await f1.get("nobody/nothing").catch(() => {});

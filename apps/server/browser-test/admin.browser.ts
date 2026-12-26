@@ -152,8 +152,8 @@ test("a plugin is disabled and enabled, except for the admin plugin itself", asy
 
 test("the configuration of a plugin is shown and changed in a window, and only a plugin that has some has a button for it", async () => {
   const buttons: string[] = await page.evaluate(`[...document.querySelectorAll("${pluginRows} button")].map(({ ariaLabel }) => ariaLabel).filter((label) => label?.startsWith("Configuration"))`);
-  expect(buttons).toEqual(["Configuration of Flows"]);
-  await page.click(`${pluginRows} button`, "Configuration");
+  expect(buttons).toEqual(["Configuration of Flows", "Configuration of Home Assistant"]);
+  await page.click(`${pluginRows} button`, "Configuration of Flows");
   await page.waitFor("dialog[open]", "When the versions that no flow has are removed");
   expect(await findUnreadable(page)).toEqual([]);
   await page.choose('dialog select[aria-label="Remove old versions of script types"]', "At once");
@@ -164,6 +164,21 @@ test("the configuration of a plugin is shown and changed in a window, and only a
   // It is taken away again, so that the default is used.
   await page.click('dialog button[aria-label^="Clear"]');
   while ((await configured()) !== "onStart") await Bun.sleep(5);
+  await page.press("Escape");
+  await page.waitUntilGone("dialog");
+});
+
+test("the settings of Home Assistant are corrected in the window, which says what is wrong and never shows the token", async () => {
+  await page.click(`${pluginRows} button`, "Configuration of Home Assistant");
+  await page.waitFor("dialog[open]", "Address");
+  await page.type('dialog input[aria-label="Token"]', "wrong-token");
+  await page.click("dialog button", "Save configuration");
+  await page.waitFor("dialog [role=alert]", "did not accept the token");
+  expect(await findUnreadable(page)).toEqual([]);
+  await page.type('dialog input[aria-label="Token"]', home.homeAssistant.token);
+  await page.click("dialog button", "Save configuration");
+  await page.waitUntilGone("dialog [role=alert]");
+  expect(await page.evaluate("document.documentElement.outerHTML")).not.toContain(home.homeAssistant.token);
   await page.press("Escape");
   await page.waitUntilGone("dialog");
 });

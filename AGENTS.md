@@ -21,7 +21,7 @@ Use English everywhere: chat replies, code, comments, docs and commit messages.
 
 ## Secrets
 
-Never commit passwords or access tokens, such as the one for Home Assistant. Keep them in `.env`, which Git ignores, and never print them.
+Never commit passwords or access tokens, such as the one for Home Assistant. Those of plugins are set in Admin and are in `data`, and others are in `.env`. Git ignores both. Never print them.
 
 ## Addresses
 

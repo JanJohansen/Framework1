@@ -40,21 +40,22 @@ async function messageOf(failing: Promise<unknown>): Promise<string> {
 }
 
 /** Starts the plugin, and returns how to wait for what it says on its own object. */
-async function start(settings: { address?: string; token?: string; times?: Partial<PluginTimes> } = {}) {
+async function start({ times = shortTimes, ...settings }: { address?: string; token?: string; times?: Partial<PluginTimes> } = {}) {
   plugin?.stop();
-  plugin = startPluginServer({ f1, address: home.address, token: home.token, times: shortTimes, ...settings });
+  await hub.configure("home-assistant/connection", { address: home.address, token: home.token, ...settings });
+  plugin = startPluginServer({ f1, times });
   const browser = await hub.connect("browser-1");
   const error = browser.subscribe("plugin/home-assistant:outputs.error.value");
   await error.ready;
   return (condition: (text: string) => boolean) => waitUntil(() => condition(String(error.data)));
 }
 
-test("the address and the token come from the environment, and the plugin says which of them is missing", () => {
+test("the plugin says which of the address and the token is missing", () => {
   const address = "http://homeassistant.local:8123";
-  expect(readSettings({ HOME_ASSISTANT_ADDRESS: address, HOME_ASSISTANT_TOKEN: "secret" })).toEqual({ address, token: "secret" });
-  expect(() => readSettings({ HOME_ASSISTANT_TOKEN: "secret" })).toThrow(/^HOME_ASSISTANT_ADDRESS is missing/);
-  expect(() => readSettings({ HOME_ASSISTANT_ADDRESS: address, HOME_ASSISTANT_TOKEN: "" })).toThrow(/^HOME_ASSISTANT_TOKEN is missing/);
-  expect(() => readSettings({})).toThrow(/^HOME_ASSISTANT_ADDRESS and HOME_ASSISTANT_TOKEN are missing/);
+  expect(readSettings({ address: ` ${address} `, token: "secret\n" })).toEqual({ address, token: "secret" });
+  expect(() => readSettings({ token: "secret" })).toThrow(/^The address of Home Assistant is missing/);
+  expect(() => readSettings({ address, token: "" })).toThrow(/^The token of Home Assistant is missing/);
+  expect(() => readSettings({})).toThrow(/^The address and the token of Home Assistant are missing/);
 });
 
 test("every command and service that is not on the list is refused, and never sent", async () => {
@@ -96,10 +97,46 @@ test("the plugin says on its own object why it cannot connect, and keeps trying"
 });
 
 test("settings that cannot work are not tried again, since Home Assistant can shut out who fails to log in", async () => {
-  await (await start({ token: "wrong" }))((text) => text.includes("HOME_ASSISTANT_TOKEN"));
+  await (await start({ token: "wrong" }))((text) => text.includes("did not accept the token"));
   await Bun.sleep(30);
   expect(home.received).toEqual(["auth"]);
-  await (await start({ address: "homeassistant" }))((text) => text.includes("HOME_ASSISTANT_ADDRESS"));
+  await (await start({ address: "homeassistant" }))((text) => text.includes("is not an address"));
+});
+
+test("the plugin connects again as soon as its settings are changed, and stops when they are taken away", async () => {
+  const lamp = `home-assistant/device/${deviceIdFor("light.reading_lamp")}` as const;
+  const pluginSays = await start({ token: "wrong" });
+  await pluginSays((text) => text.includes("did not accept the token"));
+  await hub.configure("home-assistant/connection", { token: home.token });
+  await plugin!.ready;
+  await pluginSays((text) => text === "");
+  await hub.configure("home-assistant/connection", { token: null });
+  await pluginSays((text) => text.startsWith("The token of Home Assistant is missing"));
+  // The device stays, and says that nobody knows how it is.
+  expect(String(await f1.get(`${lamp}:outputs.error.value`))).toContain("No connection");
+  const asked = home.received.length;
+  await Bun.sleep(30);
+  expect(home.received).toHaveLength(asked);
+});
+
+test("another Home Assistant takes the place of the one before, whose devices are removed", async () => {
+  const other = startFakeHomeAssistant(withDeviceForEachEntity({ entities: { "light.ceiling": { state: "on", attributes: {}, changed: 1700000000 } } }));
+  try {
+    await start();
+    await plugin!.ready;
+    const devices = (await hub.connect("browser-3")).subscribe({ type: "device@1" });
+    await waitUntil(() => Object.keys(devices.data ?? {}).length === 1);
+    await hub.configure("home-assistant/connection", { address: other.address, token: other.token });
+    const ceiling = `home-assistant/device/${deviceIdFor("light.ceiling")}`;
+    await waitUntil(() => Bun.deepEquals(Object.keys(devices.data ?? {}), [ceiling]));
+    // The one before is not listened to any longer.
+    home.disconnect();
+    await Bun.sleep(30);
+    expect(home.received.filter((type) => type === "auth")).toHaveLength(1);
+    expect(await f1.get("plugin/home-assistant:outputs.error.value")).toEqual([]);
+  } finally {
+    await other.stop();
+  }
 });
 
 test("the plugin tries again after 1, 2 and 4 seconds and so on, up to once a minute", async () => {

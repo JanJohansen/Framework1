@@ -18,7 +18,8 @@ async function run(options: FakeTeamSpeakOptions = {}, times: Partial<PluginTime
   hub = await startTestHub({ plugins: ["teamspeak"] });
   browser = await hub.connect("browser-1");
   fake = await startFakeTeamSpeak({ people: [anna, bo, { id: 13, name: "F1", channel: 1, isQuery: true }], channels, ...options });
-  plugin = startPluginServer({ f1: await hub.connect("teamspeak"), address: "127.0.0.1", serverPort: 9987, queryPort: fake.port, login, times: { ...shortTimes, ...times } });
+  await hub.configure("teamspeak/connection", { address: "127.0.0.1", queryPort: fake.port, ...(login && { queryName: login.name, queryPassword: login.password }) });
+  plugin = startPluginServer({ f1: await hub.connect("teamspeak"), times: { ...shortTimes, ...times } });
 }
 
 afterEach(async () => {
@@ -161,14 +162,52 @@ test("a wrong login is tried only once, and the password is not shown", async ()
   await Bun.sleep(60);
   expect(fake.commands).toEqual(["login"]);
   const [problem] = await pluginError();
-  expect(problem).toContain("TEAMSPEAK_QUERY_NAME");
+  expect(problem).toContain("query name");
   expect(problem).not.toContain("wrong-one");
 });
 
 test("a guest who may not read is told what to do", async () => {
   await run({ allowsGuests: false });
   while ((await pluginError()).length === 0) await Bun.sleep(1);
-  expect((await pluginError())[0]).toMatch(/may not read.*TEAMSPEAK_QUERY_NAME/);
+  expect((await pluginError())[0]).toMatch(/may not read.*query name/);
+});
+
+test("a login that is corrected is used at once, and then nobody has come", async () => {
+  const login = { name: "f1", password: "right" };
+  await run({ allowsGuests: false, login }, {}, { ...login, password: "wrong-one" });
+  const server = await follow("server");
+  while ((await pluginError()).length === 0) await Bun.sleep(1);
+  const happened = await eventsOf("server");
+  await hub.configure("teamspeak/connection", { queryPassword: "right" });
+  await waitUntil(() => server.values().people === 2);
+  while ((await pluginError()).length > 0) await Bun.sleep(1);
+  expect(happened).toEqual([]);
+});
+
+test("another server takes the place of the one before, and nobody has come or left", async () => {
+  const other = await startFakeTeamSpeak({ name: "Other", people: [{ id: 21, name: "Cleo", channel: 4 }], channels: [{ id: 4, name: "Hall" }] });
+  try {
+    await run();
+    const server = await follow("server");
+    await waitUntil(() => server.values().people === 2);
+    const happened = await eventsOf("server");
+    await hub.configure("teamspeak/connection", { queryPort: other.port });
+    await server.until({ connected: true, people: 1, guests: ["Cleo"], channels: ["Hall"] });
+    await waitUntil(() => fake.connections === 0);
+    expect((await follow("channel/1")).data).toBeUndefined();
+    expect(happened).toEqual([]);
+  } finally {
+    await other.stop();
+  }
+});
+
+test("without an address there is no server, and when it is taken away, nobody knows who is there", async () => {
+  await run();
+  const server = await follow("server");
+  await waitUntil(() => server.values().people === 2);
+  await hub.configure("teamspeak/connection", { address: null });
+  await server.until({ connected: false, channels: ["Lobby", "Chess", "Fast chess"] });
+  while (!(await pluginError())[0]?.startsWith("The address of the TeamSpeak server is missing")) await Bun.sleep(1);
 });
 
 test("it sends only what reads, and not faster than it may", async () => {

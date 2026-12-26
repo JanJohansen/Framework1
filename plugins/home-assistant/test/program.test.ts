@@ -20,9 +20,10 @@ afterEach(async () => {
   await hub.stop();
 });
 
-/** Runs the plugin server as F1 does. The folder has no `.env`, so nothing real can be reached. */
-function run(settings: Record<string, string>) {
-  const environment = { F1_ADDRESS: hub.url, F1_NAME: "home-assistant", F1_SECRET: "made-up", ...settings };
+/** Runs the plugin server as F1 does, with these settings. */
+async function run(settings: Record<string, string>) {
+  await hub.configure("home-assistant/connection", settings);
+  const environment = { F1_ADDRESS: hub.url, F1_NAME: "home-assistant", F1_SECRET: "made-up" };
   const program = Bun.fileURLToPath(import.meta.resolve("@f1/home-assistant/plugin-server"));
   return Bun.spawn([process.execPath, program], { cwd: import.meta.dir, env: environment, stdout: "pipe", stderr: "pipe" });
 }
@@ -34,7 +35,7 @@ async function untilPluginSays(browser: Client, start: string) {
 }
 
 test("the plugin server runs as a program, and goes on when Home Assistant is gone", async () => {
-  const program = run({ HOME_ASSISTANT_ADDRESS: home.address, HOME_ASSISTANT_TOKEN: home.token });
+  const program = await run({ address: home.address, token: home.token });
   const browser = await hub.connect("browser-1");
   const devices = browser.subscribe({ type: "device@1" }, ["outputs"]);
   await waitUntil(() => devices.data?.[device]?.outputs.on?.value === true);
@@ -47,16 +48,16 @@ test("the plugin server runs as a program, and goes on when Home Assistant is go
 });
 
 test("the program says which setting is missing, and does not end, since a restart would not help", async () => {
-  const program = run({ HOME_ASSISTANT_ADDRESS: home.address });
-  await untilPluginSays(await hub.connect("browser-1"), "HOME_ASSISTANT_TOKEN is missing");
+  const program = await run({ address: home.address });
+  await untilPluginSays(await hub.connect("browser-1"), "The token of Home Assistant is missing");
   expect(program.exitCode).toBeNull();
   program.kill();
   await program.exited;
-  expect(await program.stderr.text()).toStartWith("Home Assistant plugin: HOME_ASSISTANT_TOKEN is missing");
+  expect(await program.stderr.text()).toStartWith("Home Assistant plugin: The token of Home Assistant is missing");
 });
 
 test("the program ends when another one with the same name has taken over", async () => {
-  const program = run({ HOME_ASSISTANT_ADDRESS: home.address, HOME_ASSISTANT_TOKEN: home.token });
+  const program = await run({ address: home.address, token: home.token });
   const browser = await hub.connect("browser-1");
   const lamp = browser.subscribe(`${device}:online`);
   await waitUntil(() => lamp.data === true);

@@ -15,6 +15,11 @@ export interface TestHub {
   connect(name: string, options?: Partial<ConnectOptions>): Promise<Client>;
   /** Makes the code that approves a waiting client, as the command on the computer of the server does. */
   createAdministratorCode(): Promise<string>;
+  /**
+   * Sets the configuration of an object as an administrator does, such as the settings of a plugin. It can also be done before the owner has announced the
+   * object, as when F1 has it from the last time that the owner ran.
+   */
+  configure(id: string, config: Record<string, unknown>): Promise<void>;
   /** How many clients subscribe to the address, and whether the owner has been asked for it. */
   subscriptions(address: string): SubscriptionCount;
   /** The IDs of the index objects that exist, one for each query that somebody subscribes to. */
@@ -47,6 +52,17 @@ export async function startTestHub({ approveAll = true, file, plugins, pluginSec
   if (pluginSecret !== undefined) for (const { name } of described ?? []) hub.admitPlugin(name, pluginSecret);
   if (described) await announcePlugins(hub, described);
   const clients: Client[] = [];
+  /** Connected when it is needed the first time. */
+  let administrator: Promise<Client> | undefined;
+
+  async function connectAdministrator(): Promise<Client> {
+    const name = "test-administrator";
+    const client = await connect({ url: hub.url, name, secret: "made-up", onWaiting: async (_, enter) => enter(await createAdministratorCode(coreDb)) });
+    clients.push(client);
+    // Whoever is approved without asking is no administrator.
+    if (approveAll) await coreDb.patch({ id: `client/${name}`, data: { outputs: { waiting: { value: false }, administrator: { value: true } } }, from: "f1" });
+    return client;
+  }
 
   return {
     url: hub.url,
@@ -56,6 +72,12 @@ export async function startTestHub({ approveAll = true, file, plugins, pluginSec
       return client;
     },
     createAdministratorCode: () => createAdministratorCode(coreDb),
+    async configure(id, config) {
+      const client = await (administrator ??= connectAdministrator());
+      // The owner takes it over when it announces it.
+      if ((await coreDb.get(id)) === undefined) await coreDb.set({ id, data: { type: ["plugin-configuration@1"] }, from: id.slice(0, id.indexOf("/")) });
+      await client.patch(id, { config });
+    },
     subscriptions: hub.subscriptions,
     queries: coreDb.openQueries,
     async stop() {

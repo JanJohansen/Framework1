@@ -32,7 +32,7 @@ test("the state of an entity is an output of its device, named after the entity"
 
 test("an entity has no object of its own, only its device", async () => {
   await startWith("21.5");
-  expect(Object.keys(await running.browser.get({ owner: "home-assistant" }))).toEqual(["home-assistant/device/outside"]);
+  expect(Object.keys(await running.browser.get({ owner: "home-assistant" })).sort()).toEqual(["home-assistant/connection", "home-assistant/device/outside"]);
 });
 
 test("a value that does not fit is an error of the device, with the name of its port", async () => {

@@ -345,6 +345,8 @@ What is configured for a plugin as a whole, such as when the flow engine removes
 - **The configuration of a single thing,** such as a lamp, does not have the type, and is only in the Explorer.
 - **It is the same in Admin and in the Explorer.** Both show `ConfigurationEditor`, which the [page provides](design/main-frame.md#common-look).
 - **It can be changed while the plugin is not running,** since the Core DB keeps it.
+- **What a plugin needs to connect to something outside** is configuration too, such as an address and a token. The window in Admin also shows what is wrong with the plugin, so that a wrong token is seen where it is typed in. [Secrets](decisions/0017-secrets-are-readable-in-the-database.md) are never shown.
+- **`.env` is only for what F1 needs before it can start,** such as `F1_PORT` and `F1_DATA_FOLDER`.
 
 ### Disabling a plugin
 

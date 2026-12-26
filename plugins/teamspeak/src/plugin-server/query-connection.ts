@@ -95,9 +95,9 @@ export async function connectToQuery({ address, queryPort, serverPort, login, ti
     else answered.resolve(answered.items);
   }
   function errorFor({ id, text: said }: { id: number; text: string }): Error {
-    if (id === wrongLogin) return new WrongSettingsError("The TeamSpeak server did not accept TEAMSPEAK_QUERY_NAME and TEAMSPEAK_QUERY_PASSWORD. They must be a login for ServerQuery");
-    if (id === unknownServer) return new WrongSettingsError("There is no TeamSpeak server at the port in TEAMSPEAK_SERVER_PORT");
-    if (id === noRights) return new Error(login ? "The login in TEAMSPEAK_QUERY_NAME may not read the TeamSpeak server" : "A guest may not read the TeamSpeak server. Give its guests the right, or make a login and write it in TEAMSPEAK_QUERY_NAME and TEAMSPEAK_QUERY_PASSWORD");
+    if (id === wrongLogin) return new WrongSettingsError("The TeamSpeak server did not accept the query name and the query password. They must be a login for ServerQuery");
+    if (id === unknownServer) return new WrongSettingsError("There is no TeamSpeak server at the server port");
+    if (id === noRights) return new Error(login ? "The login may not read the TeamSpeak server" : "A guest may not read the TeamSpeak server. Give its guests the right, or make a login and set its query name and query password");
     return new Error(`The TeamSpeak server refused a command: ${said}`);
   }
 

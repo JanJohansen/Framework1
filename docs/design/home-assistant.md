@@ -198,12 +198,12 @@ The short names are those of the [main entity](../decisions/0009-shared-types-fo
 
 ## Connecting
 
-- The address and the token are `HOME_ASSISTANT_ADDRESS` and `HOME_ASSISTANT_TOKEN` in `.env`. That they become configuration of the plugin is [planned](../../plan/README.md#next).
+- **The address and the token are configuration** of the object `home-assistant/connection`, which an administrator sets in [Admin](../architecture.md#configuration-of-a-plugin). The token is [secret](../decisions/0017-secrets-are-readable-in-the-database.md). When they are changed, the plugin connects again at once. With another Home Assistant, the devices of the one before are removed.
 - **A user of its own in Home Assistant**, without administrator rights, is recommended. The plugin can then be shut out without affecting anything else.
 - **The plugin itself limits what it can do**, because Home Assistant cannot limit a token. The code that sends commands has a fixed list: the commands that read, two of them for [earlier history](#earlier-history), and the services that [control devices](#controlling-devices).
 - When the connection is lost, the plugin tries again after 1, 2 and 4 seconds and so on, up to once a minute. It keeps running, and F1 does not have to restart it.
 - **A connection can be lost without a word**, such as when the network fails. The plugin therefore sends a ping every 30 seconds, and gives up the connection if nothing has been heard since the one before.
-- **Wrong settings are not tried again.** Home Assistant can shut out a computer that fails to log in several times. The plugin's own object says what is wrong with the address or the token, and F1 must be restarted after `.env` has been changed.
+- **Wrong settings are not tried again.** Home Assistant can shut out a computer that fails to log in several times. The plugin's own object says what is wrong with the address or the token, and the plugin tries again when they have been changed.
 - **How it knows that Home Assistant has finished starting:** `get_config` says `RUNNING`. The plugin asks again each time it gets the event `core_config_updated`, because only an administrator may subscribe to the event `homeassistant_started`.
 - When entities, devices or areas change in Home Assistant, the plugin reads the three lists again, at most once a second, and sends only what is different.
 

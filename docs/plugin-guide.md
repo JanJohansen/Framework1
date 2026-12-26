@@ -54,7 +54,7 @@ A plugin has a plugin server, UI or both, and leaves out the folders that it doe
 ## A connection to something outside
 
 - **One module sends everything,** and it has a fixed list of what may be sent. A login or a token can often do far more than the plugin should.
-- **Secrets are in `.env`,** with names that begin with the plugin, such as `TEAMSPEAK_QUERY_PASSWORD`. They are never in an error, a log, a test or the design. Other [configuration](architecture.md#configuration-of-a-plugin) is on an object with the type `pluginConfiguration`, so that it can be changed in Admin.
+- **Settings are [configuration](architecture.md#configuration-of-a-plugin)** of an object with the type `pluginConfiguration`, so that they are set in Admin and are in the backups. A plugin does not read `.env`. A password or a token has `secret: true`, and is never in an error, a log, a test or the design. `onConfig` gives the settings at the start and each time they change, and the plugin then ends its connection and makes a new one. See `settings.ts` of the TeamSpeak plugin.
 - **The program goes on when a setting is missing,** since F1 would otherwise start it again and again. It says which one in the output `error` of its own object, `f1.plugin`.
 - **It tries again by itself** after 1, 2 and 4 seconds and so on, up to a minute. Each attempt and each question has a limit in time, so that something that has gone silent is discovered.
 - **It does not try again with a wrong login,** since many systems shut out an address that does.
@@ -80,7 +80,7 @@ Every object has a page in the Explorer and a node in a flow without any UI of i
 - **The plugin runs against the real hub,** from `@f1/test-hub`, and the test looks at the objects as a browser would. See [the test hub](design/framework-sdk.md#test-hub).
 - **At least these are tested:** the objects and their values, what follows when something changes, that only what is on the list is sent, a lost connection that comes back, a silent one, a wrong login without the secret in the text, a missing setting, and `main.ts` as a program.
 - **Times are given to the plugin,** so that a test does not have to wait for a minute.
-- **The home for browser tests must not reach anything real either.** It gives the plugins made-up settings, since the program would otherwise read `.env`. See `apps/server/browser-test/home.ts`.
+- **The home for browser tests must not reach anything real either.** It saves made-up settings for the plugins before F1 starts. See `apps/server/browser-test/home.ts`.
 
 ## When it is finished
 

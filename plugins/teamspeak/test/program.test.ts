@@ -18,9 +18,10 @@ afterEach(async () => {
   await hub.stop();
 });
 
-/** Runs the plugin server as F1 does. The folder has no `.env`, so nothing real can be reached. */
-function run(settings: Record<string, string>) {
-  const environment = { F1_ADDRESS: hub.url, F1_NAME: "teamspeak", F1_SECRET: "made-up", ...settings };
+/** Runs the plugin server as F1 does, with these settings. */
+async function run(settings: Record<string, string | number>) {
+  await hub.configure("teamspeak/connection", settings);
+  const environment = { F1_ADDRESS: hub.url, F1_NAME: "teamspeak", F1_SECRET: "made-up" };
   const program = Bun.fileURLToPath(import.meta.resolve("@f1/teamspeak/plugin-server"));
   return Bun.spawn([process.execPath, program], { cwd: import.meta.dir, env: environment, stdout: "pipe", stderr: "pipe" });
 }
@@ -31,7 +32,7 @@ async function until(address: string, isRight: (data: unknown) => boolean) {
 }
 
 test("the plugin server runs as a program", async () => {
-  const program = run({ TEAMSPEAK_ADDRESS: "127.0.0.1", TEAMSPEAK_QUERY_PORT: String(fake.port) });
+  const program = await run({ address: "127.0.0.1", queryPort: fake.port });
   await until("teamspeak/server:outputs.connected.value", (connected) => connected === true);
   expect(program.exitCode).toBeNull();
   program.kill();
@@ -40,8 +41,9 @@ test("the plugin server runs as a program", async () => {
 });
 
 test("the program says which setting is missing, and does not end, since a restart would not help", async () => {
-  const program = run({});
-  await until("plugin/teamspeak:outputs.error.value", (error) => (error as string[] | undefined)?.[0]?.startsWith("TEAMSPEAK_ADDRESS is missing") ?? false);
+  const program = await run({});
+  await until("plugin/teamspeak:outputs.error.value", (error) => (error as string[] | undefined)?.[0]?.startsWith("The address of the TeamSpeak server is missing") ?? false);
+  expect(await browser.get("teamspeak/server").catch(() => undefined)).toBeUndefined();
   expect(program.exitCode).toBeNull();
   program.kill();
   await program.exited;

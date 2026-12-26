@@ -10,8 +10,7 @@ In the suggested order. Everything that is put off until later is added here at 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | Settings of plugins in the UI, part 8.7: Home Assistant and TeamSpeak are set up in Admin instead of in `.env`, with the addresses, the token, the query name and the password. The owner wants it before Docker, 2026-12-26 | The answers of the owner to the [questions](questions.md#87-settings-of-plugins-in-the-ui) |
-| 2 | [Docker](8.3-docker/spec.md), part 8.3 | Part 8.7, and what the owner says after having tried [backup](8.2-backup/spec.md) |
+| 1 | [Docker](8.3-docker/spec.md), part 8.3. Its questions are answered | What the owner says after having tried [the settings in Admin](8.7-plugin-settings/spec.md) and [backup](8.2-backup/spec.md) |
 
 ### Later
 
@@ -70,7 +69,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | | [8.5 A history plugin](8.5-history-plugin/spec.md): choosing what is recorded and seeing how much room it takes, and a browser with several values in one drawing, events beside them, and zoom | Done |
 | | [8.4 History from Home Assistant](8.4-history-from-home-assistant/spec.md), for every output that F1 records. It fills the time before F1 recorded, and the gaps when F1 was not running | Done |
 | **9. F1 on the home server** | [8.2 Backup](8.2-backup/spec.md): what F1 has saved in a file each night, and back again | Done |
-| | 8.7 Settings of plugins in the UI: what is in `.env` for a plugin today is set in Admin | Not started |
+| | [8.7 Settings of plugins in the UI](8.7-plugin-settings/spec.md): the addresses, the token and the login of Home Assistant and TeamSpeak are set in Admin and not in `.env` | Done |
 | | [8.3 Docker](8.3-docker/spec.md): F1 in a container on the home server of the owner, where it starts by itself. The server is x64. F1 is opened by IP address, or by a name that the router of the owner gives it, so the names that F1 accepts must be a setting. A domain may come later, and is undecided | Not started |
 
 ## Open questions

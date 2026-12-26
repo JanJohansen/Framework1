@@ -380,7 +380,8 @@ await hub.stop();
 - `startTestHub` takes options: `approveAll: false` makes clients wait for approval, and `file` is a SQLite file with the saved data, which a later test hub can continue from. `times` gives shorter times than in daily use, so that a test does not wait 30 seconds for a client that hangs.
 - `plugins: ["hue"]` makes the object `plugin/hue`, as if the plugin were installed. The test runs the plugin itself. With `approveAll: false`, `pluginSecret` is the secret that it connects with.
 - `hub.connect` takes the options of `connect` as its second argument, and `hub.createAdministratorCode()` makes a code as the command does.
-- `hub.url` is the address, for a test that connects in its own way.
+- `hub.configure(id, config)` sets the configuration of an object as an administrator does, such as the settings of a plugin. It can also be done before the plugin has announced the object.
+- `hub.url` is the address, for
 - `hub.subscriptions(address)` gives `{ clients, ownerAsked }`: how many clients subscribe to exactly that address, where each connection counts as one, and whether the owner has been asked for the output. This is what the [log example](../architecture.md#subscriptions-and-fan-out) checks.
 
 ## Checked so far

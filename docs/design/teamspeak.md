@@ -26,10 +26,10 @@ The plugin shows a TeamSpeak 3 server: who is there, in which channel, and above
 
 ## Connecting
 
-- **The settings are in `.env`:** `TEAMSPEAK_ADDRESS`, and if they are not the usual ones `TEAMSPEAK_SERVER_PORT` (9987) and `TEAMSPEAK_QUERY_PORT` (10011). `TEAMSPEAK_QUERY_NAME` and `TEAMSPEAK_QUERY_PASSWORD` are a login for ServerQuery. Without them, the plugin is a guest, which is enough on a server that allows guests to read it.
+- **The settings are configuration** of the object `teamspeak/connection`, which an administrator sets in [Admin](../architecture.md#configuration-of-a-plugin): `address`, `serverPort` (9987) and `queryPort` (10011), and `queryName` and `queryPassword`, which are a login for ServerQuery. The password is [secret](../decisions/0017-secrets-are-readable-in-the-database.md). Without a login, the plugin is a guest, which is enough on a server that allows guests to read it. Until there is an address, there is no server object. When something is changed, the plugin connects again at once, and nobody is said to have come or left because of it.
 - **The plugin itself limits what it can do,** since the login may do much more. The code that sends commands has a fixed list of those that read.
 - **The server tells when something happens,** and the plugin then reads the list again. It finds who came and who left by comparing the two, so that what it shows is always what the server says. It also reads the list every minute, since the server does not tell about everything, such as a new name.
 - **It sends at most three commands a second,** since the server shuts out an address that asks too fast. Somebody who comes and goes again within a second may therefore not be seen.
 - **When the connection is lost,** the plugin tries again after 1, 2 and 4 seconds and so on, up to once a minute. It is lost also when the server does not answer within 10 seconds.
-- **A wrong login is not tried again,** since the server shuts out an address that fails too often. The plugin's own object says what is wrong, and F1 must be restarted after `.env` has been changed.
+- **A wrong login is not tried again,** since the server shuts out an address that fails too often. The plugin's own object says what is wrong, and the plugin tries again when the settings have been changed.
 - **The connection is not encrypted,** so the login can be read by others on the same network. That is fine at home, and not across the internet.

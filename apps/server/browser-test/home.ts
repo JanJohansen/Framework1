@@ -70,18 +70,9 @@ export async function startTestHome({ teamSpeak, plugins = [], isDevelopment = f
       "sensor.hall_plug_power": { state: "12", attributes: { friendly_name: "Hall plug power", unit_of_measurement: "W", device_class: "power" }, changed: 1700000000 },
     },
   });
-  // The plugin server gets these from F1, and they win over what is in the file .env.
-  process.env.HOME_ASSISTANT_ADDRESS = homeAssistant.address;
-  process.env.HOME_ASSISTANT_TOKEN = homeAssistant.token;
-
-  // Without a made-up server, the plugin would read the file .env and contact a real one.
-  if (teamSpeak) {
-    process.env.TEAMSPEAK_ADDRESS = "127.0.0.1";
-    process.env.TEAMSPEAK_SERVER_PORT = "9987";
-    process.env.TEAMSPEAK_QUERY_PORT = String(teamSpeak.port);
-    process.env.TEAMSPEAK_QUERY_NAME = "made-up";
-    process.env.TEAMSPEAK_QUERY_PASSWORD = "made-up";
-  }
+  // As if somebody had set them in Admin before F1 was stopped.
+  await saveConfiguration(dataFolder, "home-assistant", { address: homeAssistant.address, token: homeAssistant.token });
+  if (teamSpeak) await saveConfiguration(dataFolder, "teamspeak", { address: "127.0.0.1", queryPort: teamSpeak.port, queryName: "made-up", queryPassword: "made-up" });
   const all = [...installedPlugins.filter(({ name }) => name !== "teamspeak" || teamSpeak), ...plugins];
   // Next to the one of `bun run dev`, which a developer may have running. The page needs a port of its own for the same reason.
   const preparedFolder = `${import.meta.dir}/../../web/node_modules/.vite-browser-test`;
@@ -144,6 +135,15 @@ export async function startTestHome({ teamSpeak, plugins = [], isDevelopment = f
       if (problems.length > 0) throw new Error(`The console of a page is not empty:\n${problems.join("\n")}`);
     },
   };
+}
+
+/** Saves the settings of a plugin in the data folder. The object itself is not saved, and the plugin announces it when it starts. */
+async function saveConfiguration(dataFolder: string, plugin: string, config: Record<string, string | number>) {
+  const coreDb = openCoreDb(dataFolder);
+  const id = `${plugin}/connection`;
+  await coreDb.set({ id, data: { type: ["plugin-configuration@1"] }, from: plugin });
+  await coreDb.configure({ id, data: config });
+  await coreDb.close();
 }
 
 /** A device of the made-up Home Assistant, in the room with the given area. */

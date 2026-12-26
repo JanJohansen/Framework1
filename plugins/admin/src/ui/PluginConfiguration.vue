@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The configuration of a plugin, in a window over the page. A plugin can have it on several objects, and each then has a heading. */
+/** The configuration of a plugin, in a window over the page, with what is wrong with the plugin, such as a login that is not accepted. A plugin can have it on several objects, and each then has a heading. */
 import { onBeforeUnmount, onMounted, useTemplateRef } from "vue";
 import { ConfigurationEditor } from "@f1/sdk/vue";
 import type { ShownPlugin } from "./clients.ts";
@@ -21,6 +21,7 @@ onBeforeUnmount(() => window.value?.close());
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" /></svg>
       </button>
     </header>
+    <p v-for="text in plugin.problems" :key="text" class="problem" role="alert">{{ text }}</p>
     <section v-for="{ id, name } in plugin.configured" :key="id">
       <h3 v-if="plugin.configured.length > 1">{{ name }}</h3>
       <ConfigurationEditor :object="id" />
@@ -67,6 +68,13 @@ h3 {
   font-size: 0.95rem;
   margin: 0;
   padding: 0.65rem 1rem;
+}
+
+.problem {
+  color: var(--f1-bad);
+  margin: 0;
+  overflow-wrap: anywhere;
+  padding: 0 1rem 1rem;
 }
 
 .close {

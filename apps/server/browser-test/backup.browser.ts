@@ -44,7 +44,7 @@ const upload = (file: string) =>
   })()`);
 
 test("the card says what is in a backup, what is not, and where they are", async () => {
-  await page.waitFor(card, "What is in the file .env is not in it");
+  await page.waitFor(card, "The settings of the plugins are in it too");
   await page.waitFor(`${card} code`, "backups");
   await page.waitFor(`${card} .configuration`, "Backups that are kept");
 });

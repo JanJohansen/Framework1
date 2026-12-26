@@ -1,11 +1,12 @@
 <script setup lang="ts">
-/** A card with one output in large text, and its last day below it. A click opens its history. */
+/** A card with one output in large text and its last day below it, or as a gauge. A click opens its history. */
 import { computed, onScopeDispose, ref } from "vue";
 import { HistoryLink, historyPath } from "@f1/history-sdk";
 import { labelOf, spansOf, valueText } from "@f1/sdk";
 import { useIsOffered, useOpenView } from "@f1/sdk/vue";
 import type { Card, ValueCard } from "../types/layout.ts";
 import DayGraph from "./DayGraph.vue";
+import GaugeDrawing from "./GaugeDrawing.vue";
 import { useObject } from "./use-object.ts";
 import { useLastDay, useOutputNow, whenText } from "./use-output.ts";
 
@@ -41,7 +42,9 @@ const note = computed(() => {
   if (isEvent.value && lastEvent.value?.value !== undefined && lastEvent.value.value !== null && lastEvent.value.value !== true) return valueText(lastEvent.value.value, valueType.value);
   return "";
 });
-const showsGraph = computed(() => !card.hidesGraph && !isEvent.value && day.history.value !== undefined && spansOf(day.history.value.entries, day.from.value, day.now.value).length > 0);
+/** What is no number, such as when the object is gone, is written instead. */
+const gauged = computed(() => (card.gauge && !isGone.value && !isEvent.value && (now.value?.value === undefined || typeof now.value.value === "number") ? card.gauge : undefined));
+const showsGraph = computed(() => !card.hidesGraph && !card.gauge && !isEvent.value && day.history.value !== undefined && spansOf(day.history.value.entries, day.from.value, day.now.value).length > 0);
 
 const open = () => (hasHistory.value ? openView("history", historyPath(card.object, card.output)) : openView("explorer", card.object));
 const title = computed(() => card.name ?? objectName.value);
@@ -57,7 +60,8 @@ onScopeDispose(() => clearTimeout(timer));
   <button type="button" class="value-card" :title="`${objectName}: ${label}. Click for its history`" @click="open">
     <span class="name">{{ title }}</span>
     <small v-if="card.name === undefined" class="label">{{ label }}</small>
-    <strong class="value" :class="{ long: length > 7, gone: isGone }">
+    <span v-if="gauged" class="gauged"><GaugeDrawing :value="now?.value as number | undefined" :limits="gauged" :value-type="valueType" :label="`${objectName}, ${label}`" /></span>
+    <strong class="value" :class="{ 'instead-of-gauge': gauged, long: length > 7, gone: isGone }">
       <template v-if="unit">{{ unit[1] }}<small>{{ unit[2] }}</small></template>
       <template v-else-if="text !== '–' || isLate">{{ text }}</template>
     </strong>
@@ -136,14 +140,31 @@ strong small {
   margin-left: 0.25em;
 }
 
+.gauged {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
 .graph {
   flex: 1 1 0;
   max-height: 60%;
   min-height: 0;
 }
 
+.instead-of-gauge {
+  display: none;
+}
+
 /* In a card that is a single row, the value is what matters. */
 @container (max-height: 4rem) {
+  .instead-of-gauge {
+    display: block;
+  }
+
+  .gauged {
+    display: none;
+  }
+
   .value {
     font-size: 1.15rem;
     line-height: 1.1;

@@ -4,7 +4,7 @@ import type { Card, HeadingCard, Layout, ObjectCard, ValueCard } from "../types/
 
 export type CardContent = ObjectCard | ValueCard | HeadingCard;
 /** What can be changed about a card without moving it. A property that is `undefined` is removed. */
-export type CardChange = { readonly [Name in "name" | "ports" | "look" | "output" | "hidesGraph" | "text"]?: unknown };
+export type CardChange = { readonly [Name in "name" | "ports" | "look" | "output" | "hidesGraph" | "gauge" | "text"]?: unknown };
 
 /** How large a card is when it is new. One with a look of its own is seldom only a few rows. */
 export function usualSize(content: CardContent, screen: Screen, hasLook = false): Pick<Box, "width" | "height"> {

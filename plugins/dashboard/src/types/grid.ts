@@ -28,6 +28,35 @@ export function columnsFor(screen: Screen, width: number): number {
   return possible ?? columnsOf.phone;
 }
 
+/** In pixels. What a view has around its content, also when it fills the screen. */
+export const fullScreenEdge = 12;
+
+/** Where a screen ends, in pixels from the top of the grid. */
+export interface ScreenEnd {
+  readonly name: string;
+  readonly y: number;
+  /** It is the one that the user sits at. */
+  readonly isOwn?: true;
+}
+
+/** Screens that are common, each with the size that a page has on it. An upright tablet still has room for all 8 columns. */
+const usualScreens: Readonly<Record<Screen, readonly (readonly [format: string, width: number, height: number])[]>> = {
+  phone: [["16:9", 360, 640], ["19.5:9", 390, 844]],
+  tablet: [["16:9", 1280, 720], ["3:4", 768, 1024]],
+  computer: [["16:9", 1920, 1080], ["16:10", 1920, 1200]],
+};
+
+/**
+ * How much of a dashboard is seen without scrolling when it fills a screen. The rows have the same height everywhere, so it is right also while the grid is narrower
+ * than that, such as between the panels. `own` is the screen of the user, which only tells something about a dashboard for a computer.
+ */
+export function screenEnds(screen: Screen, own?: { readonly width: number; readonly height: number }): ScreenEnd[] {
+  const end = (name: string, width: number, height: number): ScreenEnd => ({ name: `${name}, ${width} × ${height}`, y: height - fullScreenEdge });
+  const usual = usualScreens[screen];
+  const isNew = own !== undefined && screen === "computer" && !usual.some(([, width, height]) => width === own.width && height === own.height);
+  return [...usual.map((each) => end(...each)), ...(isNew ? [{ ...end("This screen", own.width, own.height), isOwn: true as const }] : [])];
+}
+
 export function overlaps(first: Box, second: Box): boolean {
   return first.x < second.x + second.width && second.x < first.x + first.width && first.y < second.y + second.height && second.y < first.y + first.height;
 }

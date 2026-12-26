@@ -95,6 +95,7 @@ test("somebody else can only read, and everything can be used on a phone and in 
   const other = await home.openPage();
   await other.waitFor("h1", "Waiting for approval");
   await page.click("[aria-label='Waiting for approval'] li button.primary", "Approve");
+  await waitForEntries(other, 5);
   await other.click("nav a", "Admin");
   await other.waitFor(rows, made);
   expect(await other.evaluate(`document.querySelectorAll("${card} :is(.actions, li) :is(button, input):enabled").length`)).toBe(0);

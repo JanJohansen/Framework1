@@ -8,9 +8,46 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 In the suggested order. Everything that is put off until later is added here at once.
 
-1. The owner tries the [dashboards](10.1-dashboards/spec.md), step 10, and says what is to be different. What comes after that is chosen from the lists below.
+1. The owner tries what came of the [feedback on the dashboards](10.1-dashboards/tickets/09-feedback-on-the-first-dashboards.md), step 10. What comes after that is chosen from the list below: pages that fill themselves would follow naturally.
 
-### Later
+## Steps and parts
+
+A **step** is a large piece of F1. It is divided into **parts**, and each part has a folder here with a spec and its tickets. The number of a part is its name and not its place in the order. The newest step is at the top.
+
+| Step | Part | Status |
+| --- | --- | --- |
+| **10. Dashboards** | [10.1 Dashboards](10.1-dashboards/spec.md): pages that a user puts together from cards, such as a device, a value or a saved view of history | Done |
+| **9. F1 on the home server** | [8.2 Backup](8.2-backup/spec.md): what F1 has saved in a file each night, and back again | Done |
+| | [8.7 Settings of plugins in the UI](8.7-plugin-settings/spec.md): the addresses, the token and the login of Home Assistant and TeamSpeak are set in Admin and not in `.env` | Done |
+| | [8.3 Docker](8.3-docker/spec.md): F1 in a container on the home server of the owner, where it starts by itself. The server is x64. F1 is opened by IP address, or by a name that the router of the owner gives it, so the names that F1 accepts must be a setting. A domain may come later, and is undecided | Put off |
+| **8. F1 every day** | [8.1 The property panels](8.1-property-panels/spec.md): a better layout of the panel in the flow editor and of the object in the Explorer | Done |
+| | [8.6 TeamSpeak 3](8.6-teamspeak/spec.md): a plugin of its own that reads a server, with its channels, who is in them, and above all how many, and a guide for plugin developers | Done |
+| | [8.5 A history plugin](8.5-history-plugin/spec.md): choosing what is recorded and seeing how much room it takes, and a browser with several values in one drawing, events beside them, and zoom | Done |
+| | [8.4 History from Home Assistant](8.4-history-from-home-assistant/spec.md), for every output that F1 records. It fills the time before F1 recorded, and the gaps when F1 was not running | Done |
+| | [8.8 Saved views of history](8.8-saved-views/spec.md): what is seen in Browse is saved under a name, and is found again in a tree with folders | Done |
+| **7. Custom node UI** | [7.1 The code editor](7.1-code-editor/spec.md): suggestions and mistakes in scripts, and a large window | Done |
+| | [7.2 The look of nodes](7.2-the-look-of-nodes/spec.md): a plugin decides what its nodes look like, all nodes can be resized, and there is a graph, a button and a slider | Done |
+| | [7.3 The object in the flow editor](7.3-the-object-in-the-flow-editor/spec.md): the property editor of the Explorer beside the flow, for the selected device | Done |
+| **6. Flows** | [6.1 Links](6.1-links/spec.md): F1 carries data from an output to an input | Done |
+| | [6.2 The flow engine](6.2-flow-engine/spec.md): flows that run on the server | Done |
+| | [6.3 The flow editor](6.3-flow-editor/spec.md): drawing them, with the generic node look and property editor | Done |
+| | [6.4 Script types](6.4-script-types/spec.md): a script that is made once and used in many flows, in versions, and default values for inputs | Done |
+| | [6.5 Export and import](6.5-export-and-import/spec.md): flows and script types as files, and replacing a device with all its links | Done |
+| **5. The page** | [5.1 Main frame and admin plugin](5.1-main-frame-and-admin/spec.md) | Done |
+| | [5.2 The Explorer](5.2-explorer/spec.md): everything that exists, and how it is connected | Done |
+| | [5.3 The property editor](5.3-property-editor/spec.md): configuration, tags, inputs and calls | Done |
+| | [5.4 Object UI from plugins](5.4-object-ui-from-plugins/spec.md): a plugin decides how its own objects look | Done |
+| | [5.5 The look of the UI](5.5-the-look-of-the-ui/spec.md). It comes before 5.4 | Done |
+| | [5.6 History](5.6-history/spec.md): what is recorded, and seeing it on each output. It comes before 5.4 | Done |
+| **4. Home Assistant** | [4.1 First working slice](4.1-first-working-slice/spec.md): a server, the Core DB, the Home Assistant plugin and a page, which only read | Done |
+| | [4.2 Switching lamps](4.2-switching-lamps/spec.md): the first way to change something | Done |
+| | [4.3 Devices as the objects](4.3-devices-as-objects/spec.md): one object for each device, with the entities as its ports | Done |
+| | [4.4 Controlling devices](4.4-controlling-devices/spec.md): lamps, switches, settings and buttons | Done |
+| **3. Protocol** | Messages, fan-out and reconnecting. Result: the [design](../docs/design/protocol.md) | Done |
+| **2. Core DB** | Its interface, performance, live queries, saving and history. Result: the [design](../docs/design/core-db.md) | Done |
+| **1. Object model** | Objects, types and ports. Result: the [glossary](../GLOSSARY.md) and the first [decisions](../docs/decisions/) | Done |
+
+## Later
 
 The owner wants these later, 2026-12-26. Their order is not decided.
 
@@ -22,7 +59,7 @@ The owner wants these later, 2026-12-26. Their order is not decided.
 | 4 | Access rules for dashboards: who may see and change which. The owner wants them, but not at first, 2026-12-26 | Dashboards, and together with 1 |
 | 5 | [Docker](8.3-docker/spec.md), part 8.3. Its questions are answered. Put off by the owner, 2026-12-26 | The owner wants it |
 | 6 | Pages that fill themselves: all lamps with their states and controls on one page, or the rooms, where one chooses what to see of each, such as its lamps. Perhaps scriptable. The owner's idea, 2026-12-26 | The first dashboards have been used, and a design discussion |
-| 7 | More kinds of cards for dashboards, such as pictures and cameras | The owner chooses which |
+| 7 | More kinds of cards for dashboards, such as pictures and cameras, and a gauge as a block in flows | The owner chooses which |
 
 Small things that can be done at any time:
 
@@ -36,43 +73,6 @@ Small things that can be done at any time:
 - Compressing the files of the page on their way to the browser. The code editor is 12 MB, and would be 2.8 MB. It matters only on a slow network, since the browser keeps them
 - A way for a type to say that a text cannot be empty, such as an address in the configuration. The Explorer then refuses it
 - Recording policies that users add themselves, such as one that keeps everything for ever. Each is made for a type of value, and can only be chosen where it fits, as the owner agreed 2026-12-26. Until then, the ages of the three can be changed. It needs a call that makes the object, and a place in the Explorer
-
-## Steps and parts
-
-A **step** is a large piece of F1. It is divided into **parts**, and each part has a folder here with a spec and its tickets. The number of a part is its name and not its place in the order.
-
-| Step | Part | Status |
-| --- | --- | --- |
-| **1. Object model** | Objects, types and ports. Result: the [glossary](../GLOSSARY.md) and the first [decisions](../docs/decisions/) | Done |
-| **2. Core DB** | Its interface, performance, live queries, saving and history. Result: the [design](../docs/design/core-db.md) | Done |
-| **3. Protocol** | Messages, fan-out and reconnecting. Result: the [design](../docs/design/protocol.md) | Done |
-| **4. Home Assistant** | [4.1 First working slice](4.1-first-working-slice/spec.md): a server, the Core DB, the Home Assistant plugin and a page, which only read | Done |
-| | [4.2 Switching lamps](4.2-switching-lamps/spec.md): the first way to change something | Done |
-| | [4.3 Devices as the objects](4.3-devices-as-objects/spec.md): one object for each device, with the entities as its ports | Done |
-| | [4.4 Controlling devices](4.4-controlling-devices/spec.md): lamps, switches, settings and buttons | Done |
-| **5. The page** | [5.1 Main frame and admin plugin](5.1-main-frame-and-admin/spec.md) | Done |
-| | [5.2 The Explorer](5.2-explorer/spec.md): everything that exists, and how it is connected | Done |
-| | [5.3 The property editor](5.3-property-editor/spec.md): configuration, tags, inputs and calls | Done |
-| | [5.4 Object UI from plugins](5.4-object-ui-from-plugins/spec.md): a plugin decides how its own objects look | Done |
-| | [5.5 The look of the UI](5.5-the-look-of-the-ui/spec.md). It comes before 5.4 | Done |
-| | [5.6 History](5.6-history/spec.md): what is recorded, and seeing it on each output. It comes before 5.4 | Done |
-| **6. Flows** | [6.1 Links](6.1-links/spec.md): F1 carries data from an output to an input | Done |
-| | [6.2 The flow engine](6.2-flow-engine/spec.md): flows that run on the server | Done |
-| | [6.3 The flow editor](6.3-flow-editor/spec.md): drawing them, with the generic node look and property editor | Done |
-| | [6.4 Script types](6.4-script-types/spec.md): a script that is made once and used in many flows, in versions, and default values for inputs | Done |
-| | [6.5 Export and import](6.5-export-and-import/spec.md): flows and script types as files, and replacing a device with all its links | Done |
-| **7. Custom node UI** | [7.1 The code editor](7.1-code-editor/spec.md): suggestions and mistakes in scripts, and a large window | Done |
-| | [7.2 The look of nodes](7.2-the-look-of-nodes/spec.md): a plugin decides what its nodes look like, all nodes can be resized, and there is a graph, a button and a slider | Done |
-| | [7.3 The object in the flow editor](7.3-the-object-in-the-flow-editor/spec.md): the property editor of the Explorer beside the flow, for the selected device | Done |
-| **8. F1 every day** | [8.1 The property panels](8.1-property-panels/spec.md): a better layout of the panel in the flow editor and of the object in the Explorer | Done |
-| | [8.6 TeamSpeak 3](8.6-teamspeak/spec.md): a plugin of its own that reads a server, with its channels, who is in them, and above all how many, and a guide for plugin developers | Done |
-| | [8.5 A history plugin](8.5-history-plugin/spec.md): choosing what is recorded and seeing how much room it takes, and a browser with several values in one drawing, events beside them, and zoom | Done |
-| | [8.4 History from Home Assistant](8.4-history-from-home-assistant/spec.md), for every output that F1 records. It fills the time before F1 recorded, and the gaps when F1 was not running | Done |
-| | [8.8 Saved views of history](8.8-saved-views/spec.md): what is seen in Browse is saved under a name, and is found again in a tree with folders | Done |
-| **9. F1 on the home server** | [8.2 Backup](8.2-backup/spec.md): what F1 has saved in a file each night, and back again | Done |
-| | [8.7 Settings of plugins in the UI](8.7-plugin-settings/spec.md): the addresses, the token and the login of Home Assistant and TeamSpeak are set in Admin and not in `.env` | Done |
-| | [8.3 Docker](8.3-docker/spec.md): F1 in a container on the home server of the owner, where it starts by itself. The server is x64. F1 is opened by IP address, or by a name that the router of the owner gives it, so the names that F1 accepts must be a setting. A domain may come later, and is undecided | Put off |
-| **10. Dashboards** | [10.1 Dashboards](10.1-dashboards/spec.md): pages that a user puts together from cards, such as a device, a value or a saved view of history | Done |
 
 ## Open questions
 

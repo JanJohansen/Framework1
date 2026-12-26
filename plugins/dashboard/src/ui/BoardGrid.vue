@@ -3,10 +3,10 @@
  * The cards of a dashboard in their grid. With too little room for all the columns, they are placed again in the order that they are read, and on a phone below each other.
  *
  * While the dashboard is edited, the cards cannot be used. One is selected with a click, moved by dragging it and resized by its corner, or with the arrow keys, and with Alt
- * for the size. The others are always where they would be if the card was let go where it is.
+ * for the size. The others are always where they would be if the card was let go where it is. Lines show where common screens end.
  */
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
-import { columnsFor, columnsOf, gap, inOrder, laidOut, rowHeight, type Box } from "../types/grid.ts";
+import { columnsFor, columnsOf, gap, inOrder, laidOut, rowHeight, screenEnds, type Box } from "../types/grid.ts";
 import type { Card, Layout } from "../types/layout.ts";
 import BoardCard from "./BoardCard.vue";
 import { moveCard, removeCard } from "./edit-layout.ts";
@@ -35,7 +35,12 @@ function styleOf({ x, y, width: across, height }: Box) {
 }
 /** There is always somewhere to put a card below the others. */
 const emptyRows = 4;
-const height = computed(() => (isStacked.value ? undefined : `${sizeOf(Math.max(1, ...cards.value.map((card) => card.y + card.height)) + (isEditing ? emptyRows : 0), rowHeight)}px`));
+const ends = computed(() => (isEditing ? screenEnds(layout.screen, screen) : []));
+const height = computed(() => {
+  if (isStacked.value) return undefined;
+  const rows = Math.max(1, ...cards.value.map((card) => card.y + card.height)) + (isEditing ? emptyRows : 0);
+  return `${Math.max(sizeOf(rows, rowHeight), ...ends.value.map(({ y }) => y + rowHeight))}px`;
+});
 
 interface Drag {
   readonly key: string;
@@ -102,6 +107,7 @@ function press(event: KeyboardEvent, card: Card) {
     :style="{ height, '--column': `${columnWidth + gap}px`, '--row': `${rowHeight + gap}px`, '--gap': `${gap}px` }"
     @pointerdown.self="selected = undefined"
   >
+    <div v-for="{ name, y, isOwn } in ends" :key="name" class="end" :class="{ own: isOwn }" :style="{ top: `${y}px` }"><span>{{ name }}</span></div>
     <template v-if="width > 0">
       <div
         v-for="card in cards"
@@ -184,6 +190,33 @@ function press(event: KeyboardEvent, card: Card) {
   background-image: linear-gradient(var(--f1-line) 1px, transparent 1px), linear-gradient(90deg, var(--f1-line) 1px, transparent 1px);
   background-position: calc(var(--gap) / -2) calc(var(--gap) / -2);
   background-size: var(--column) var(--row);
+}
+
+/* Where a screen ends. It is dimmed, and over the cards, since a full dashboard would otherwise hide it. */
+.end {
+  border-top: 2px dashed var(--f1-border);
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  z-index: 2;
+}
+
+.end span {
+  background: var(--f1-surface);
+  border-radius: 0.25rem;
+  color: var(--f1-quiet);
+  font-size: 0.75rem;
+  position: absolute;
+  padding: 0 0.35rem;
+  right: 0.25rem;
+  top: 0.15rem;
+}
+
+/* It can be close to one of the others, whose name is at the right. */
+.end.own span {
+  left: 0.25rem;
+  right: auto;
 }
 
 .editing .place {

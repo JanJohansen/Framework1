@@ -183,7 +183,7 @@ test("one chooses what a card shows, and what is not saved is still there after 
   await page.type(".right .field input", "Corner");
   await page.waitFor(card("c1", ".name"), "Corner");
   await page.click(card("c2"));
-  await page.click('.right [role="switch"]');
+  await page.choose('.right [aria-label="Shown as"]', "Only the value");
   await page.waitUntilGone(card("c2", ".graph"));
   await page.click("nav a", "Explorer");
   await page.waitUntilGone(".grid");
@@ -227,22 +227,38 @@ test("on a phone, the cards are below each other as they are read, and nothing i
   expect(await page.evaluate("document.documentElement.scrollWidth - innerWidth")).toBeLessThanOrEqual(0);
 });
 
-test("F11 and a button show only the dashboard, and the address says so", async () => {
+test("F11 and the button show only what is on the dashboard, do the same each time, and leave the browser alone", async () => {
   await goTo("/board-1");
   await page.waitFor(card("c1"));
+  await page.evaluate(`(() => { window.asked = 0; Element.prototype.requestFullscreen = async () => void window.asked++; })()`);
+  const isAlone = `!["header", "nav", "footer", ".tree"].some((each) => document.querySelector(each)?.checkVisibility()) && !document.querySelector("h1")?.checkVisibility()`;
+  const seen = (what: boolean) => page.waitUntil(what ? "only the dashboard" : "the frame", `(${isAlone}) === ${what}`);
   await page.press("F11");
   await untilHash("#/dashboard/board-1:full");
-  await page.waitUntil("the frame to be gone", `!document.querySelector("nav").checkVisibility() && !document.querySelector(".tree")`);
-  await page.waitFor(".bar h1", "Living room");
+  await seen(true);
   await page.click('[aria-label="Leave full screen"]');
   await untilHash("#/dashboard/board-1");
-  await page.waitFor("nav a", "Dashboards");
+  await seen(false);
   await page.click('[aria-label="Full screen"]');
-  await untilHash("#/dashboard/board-1:full");
+  await seen(true);
   await page.press("F11");
-  await untilHash("#/dashboard/board-1");
+  await seen(false);
+  // Also while it is edited, which then goes on.
+  await page.click(".toolbar button", "Edit");
+  await page.press("F11");
+  await seen(true);
+  await page.waitUntilGone(".grid.editing");
+  await page.press("Escape");
+  await seen(false);
+  await page.waitFor(".grid.editing");
+  await page.click(".toolbar button", "Cancel");
+  expect(await page.evaluate("window.asked")).toBe(0);
   await goTo("/board-1:full");
-  await page.waitFor(".bar h1", "Living room");
+  await seen(true);
+  // The button goes away when nobody moves, and comes back.
+  await page.waitFor(".back.hidden");
+  await page.dragFinger(card("c1"), { x: 0, y: 0 });
+  await page.waitUntilGone(".back.hidden");
   await page.press("Escape");
   await page.waitFor(".tree");
 });

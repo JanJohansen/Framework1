@@ -14,11 +14,10 @@ export function useObjectList(f1: Scope) {
   const nameOf = (id: string) => (all.data[id] as ObjectSummary | undefined)?.name ?? id.slice(id.lastIndexOf("/") + 1);
   return {
     isLoaded,
+    /** Everything that F1 has, also what cannot be on a card, such as links. */
+    all: computed(() => Object.values(all.data) as ObjectSummary[]),
     nameOf,
     listed: computed(() => (Object.values(all.data) as ObjectSummary[]).filter(({ type }) => !type.some((name) => notListed.includes(name))).sort((first, second) => compare(nameOf(first.id), nameOf(second.id)))),
   };
 }
 export type ObjectList = ReturnType<typeof useObjectList>;
-
-/** The rooms of an object, those that a user has given it too. */
-export const roomsOf = ({ tags, userTags }: Pick<ObjectSummary, "tags" | "userTags">) => [...new Set([...(tags?.room ?? []), ...(userTags?.room ?? [])])];

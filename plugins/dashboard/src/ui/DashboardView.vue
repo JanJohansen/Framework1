@@ -64,7 +64,8 @@ function open(wanted: string) {
 
 const draft = useDraft(() => id.value, () => board.value?.layout);
 const isEditing = computed(() => mayEdit.value && board.value !== undefined && draft.layout.value !== undefined && !isFull.value);
-const layout = computed(() => (isEditing.value ? draft.layout.value! : board.value?.layout));
+/** What is being edited can fill the screen too, to see how it will be. */
+const layout = computed(() => (mayEdit.value && draft.layout.value !== undefined ? draft.layout.value : board.value?.layout));
 const selected = ref<string>();
 const selectedCard = computed(() => layout.value?.cards.find(({ key }) => key === selected.value));
 const problem = ref("");
@@ -123,44 +124,42 @@ async function save() {
   }
 }
 /** The browser asks before the page is closed with something that is not saved. */
-const warn = (event: BeforeUnloadEvent) => isEditing.value && draft.isChanged.value && event.preventDefault();
+const warn = (event: BeforeUnloadEvent) => mayEdit.value && draft.isChanged.value && event.preventDefault();
 
 const isFull = computed(() => place.value.isFull === true && board.value !== undefined);
-/** The page changes at once. A browser can refuse to hide its own menus, such as when nobody has touched the page yet, and then they stay. */
-function setFull(wanted: boolean) {
-  changePath(pathOf({ ...place.value, isFull: wanted ? true : undefined }), { replaces: true });
-  if (wanted) void document.documentElement.requestFullscreen?.().catch(() => {});
-  else if (document.fullscreenElement) {
-    isLeaving = true;
-    void document.exitFullscreen().catch(() => (isLeaving = false));
-  }
+/** Only the page changes, and never the browser or the window that it is in, so it is the same everywhere: in a tab, in an app and inside another program. */
+const setFull = (wanted: boolean) => changePath(pathOf({ ...place.value, isFull: wanted ? true : undefined }), { replaces: true });
+/** In milliseconds. How long the button that leads back is seen after somebody has moved. */
+const buttonTime = 3000;
+const showsBack = ref(false);
+let hiding: ReturnType<typeof setTimeout> | undefined;
+function showBack() {
+  if (!isFull.value) return;
+  showsBack.value = true;
+  clearTimeout(hiding);
+  hiding = setTimeout(() => (showsBack.value = false), buttonTime);
 }
-/** The page itself has asked the browser to leave the full screen, which the browser tells about later. By then, somebody may already want it again. */
-let isLeaving = false;
+watch(isFull, showBack, { immediate: true });
 function pressed(event: KeyboardEvent) {
-  if (board.value === undefined || isEditing.value) return;
+  if (board.value === undefined) return;
   if (event.key === "F11") {
-    // The browser would otherwise hide only its own menus.
+    // The browser would otherwise fill the screen with itself.
     event.preventDefault();
     if (!event.repeat) setFull(!isFull.value);
   } else if (event.key === "Escape" && isFull.value && !event.defaultPrevented) setFull(false);
 }
-/** Escape is not told to the page when the browser fills the screen, and neither is what the browser does by itself. */
-function fullChanged() {
-  if (document.fullscreenElement) return;
-  if (!isLeaving && isFull.value) setFull(false);
-  isLeaving = false;
-}
 onMounted(() => {
   addEventListener("keydown", pressed);
+  addEventListener("pointermove", showBack);
+  addEventListener("pointerdown", showBack);
   addEventListener("beforeunload", warn);
-  document.addEventListener("fullscreenchange", fullChanged);
 });
 onBeforeUnmount(() => {
   removeEventListener("keydown", pressed);
+  removeEventListener("pointermove", showBack);
+  removeEventListener("pointerdown", showBack);
   removeEventListener("beforeunload", warn);
-  document.removeEventListener("fullscreenchange", fullChanged);
-  if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+  clearTimeout(hiding);
 });
 </script>
 
@@ -175,21 +174,18 @@ onBeforeUnmount(() => {
         <button type="button" class="primary" :disabled="isSaving" @click="save">Save</button>
         <button type="button" :disabled="isSaving" @click="stopEditing()">Cancel</button>
       </template>
-      <template v-else>
-        <button v-if="mayEdit" type="button" @click="edit">Edit</button>
-        <button type="button" class="icon" aria-label="Full screen" title="Full screen (F11)" @click="setFull(true)">
-          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" /></svg>
-        </button>
-      </template>
+      <button v-else-if="mayEdit" type="button" @click="edit">Edit</button>
+      <button type="button" class="icon" aria-label="Full screen" title="Full screen (F11)" @click="setFull(true)">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" /></svg>
+      </button>
     </template>
     <div class="board" :class="{ full: isFull }">
-      <div v-if="isFull" class="bar">
-        <h1>{{ board!.name }}</h1>
-        <span v-if="f1.connection !== 'connected'" role="status">No connection to F1. Trying again …</span>
-        <button type="button" class="icon quiet" aria-label="Leave full screen" title="Leave full screen (F11)" @click="setFull(false)">
+      <template v-if="isFull">
+        <span v-if="f1.connection !== 'connected'" class="lost" role="status">No connection to F1. Trying again …</span>
+        <button type="button" class="icon back" :class="{ hidden: !showsBack }" aria-label="Leave full screen" title="Leave full screen (F11)" @click="setFull(false)">
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4" /></svg>
         </button>
-      </div>
+      </template>
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <p v-if="isEditing && draft.isOvertaken.value" class="notice" role="status">Somebody else has changed this dashboard since you began. Save replaces it with yours, and Cancel shows theirs.</p>
       <p v-if="!isLoaded">Loading …</p>
@@ -241,33 +237,37 @@ path {
   stroke-width: 1.6;
 }
 
-.bar {
-  align-items: center;
-  display: flex;
-  gap: 1rem;
-  margin-bottom: 0.4rem;
+/* Over the cards, since only they have room of their own. */
+.back,
+.lost {
+  box-shadow: 0 2px 10px rgb(0 0 0 / 35%);
+  position: fixed;
+  top: 0.75rem;
+  z-index: 2;
 }
 
-h1 {
-  font-size: 1.05rem;
-  font-weight: 600;
-  margin: 0;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.back {
+  height: var(--f1-control);
+  right: 0.75rem;
+  transition: opacity 0.3s;
 }
 
-.bar span {
+/* It is still there for the keyboard. */
+.back.hidden:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lost {
+  background: var(--f1-raised);
+  border-radius: 0.5rem;
   color: var(--f1-warning);
+  left: 50%;
+  padding: 0.5rem 0.9rem;
+  translate: -50%;
 }
 
-.bar button {
-  color: var(--f1-quiet);
-  margin-left: auto;
-}
-
-/* The place of the button is always the same, and a dashboard for a small screen is in the middle of a large one. */
+/* A dashboard for a small screen is in the middle of a large one. */
 .full :deep(.grid) {
   margin-inline: auto;
 }

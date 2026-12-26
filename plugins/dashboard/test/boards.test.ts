@@ -8,7 +8,7 @@ import { boardTree, type BoardTree, type Layout } from "../src/types/layout.ts";
 const lamp = { key: "c1", x: 0, y: 0, width: 3, height: 2, kind: "object", object: "hue/lamp-3", ports: ["on"] } as const;
 const kitchen: Layout = {
   screen: "computer",
-  cards: [lamp, { key: "c2", x: 3, y: 0, width: 2, height: 2, kind: "value", object: "hue/sensor", output: "temperature", hidesGraph: true }, { key: "c3", x: 0, y: 2, width: 12, height: 1, kind: "heading", text: "Upstairs" }],
+  cards: [lamp, { key: "c2", x: 3, y: 0, width: 2, height: 2, kind: "value", object: "hue/sensor", output: "temperature", hidesGraph: true }, { key: "c4", x: 5, y: 0, width: 2, height: 2, kind: "value", object: "hue/plug", output: "power", gauge: { min: 0, max: 2000 } }, { key: "c3", x: 0, y: 2, width: 12, height: 1, kind: "heading", text: "Upstairs" }],
 };
 
 let hub: TestHub;
@@ -82,6 +82,7 @@ test("what is no dashboard is refused in words, and changes nothing", async () =
   expect(await withCard({ object: "" })).toContain("object");
   expect(await withCard({ ports: [1] })).toContain("ports");
   expect(await withCard({ kind: "value" })).toContain("output");
+  expect(await withCard({ kind: "value", output: "power", gauge: { min: 5, max: 5 } })).toContain("gauge");
   expect(await withCard({ kind: "heading" })).toContain("text");
   expect(await withCard({ name: 5 })).toContain("name");
   expect((await boardOf(board)).outputs.layout!.value).toEqual(kitchen);

@@ -31,7 +31,7 @@ interface Layout {
 }
 type Card = { key: string; x: number; y: number; width: number; height: number } & (
   | { kind: "object"; object: string; name?: string; ports?: string[]; look?: string }
-  | { kind: "value"; object: string; output: string; name?: string; hidesGraph?: true }
+  | { kind: "value"; object: string; output: string; name?: string; hidesGraph?: true; gauge?: { min: number; max: number } }
   | { kind: "heading"; text: string }
 );
 ```
@@ -57,12 +57,23 @@ type Card = { key: string; x: number; y: number; width: number; height: number }
 - **An object** has its name and the ports that are chosen, each with its control or its value. Without a choice, it has the first three that the object describes, which are what [matters most](core-db.md), without settings and without whether it can be reached. A call without arguments is a button.
 - **A plugin can give a type a look of its own,** with [the SDK](#a-look-for-a-type). History does so for its saved views.
 - **A value** is one output in large text. Below it is its last day, as a line for a number and a band for true, false and choices. An event shows when it last happened during the last day. A click leads to the output in Browse, with `historyPath` from `@f1/history-sdk`.
+- **A number can also be a gauge,** from a lowest to a highest value. These are the limits of its value type from the start, or else a round number above what the value is, and can be changed.
+- **What is in a flow can be on a dashboard,** since its blocks are objects like everything else. A slider and a button have their controls, and a graph is drawn as in the flow, for which the flow plugin has [a look](#a-look-for-a-type). Any other plugin can do the same for its blocks.
 - **A heading** is a text without a box.
 - **What a card shows is said when it cannot be used:** that the object is offline, or gone.
 
 ## Editing
 
 - **"Edit" shows a list of what can be added at the left, and what can be changed about the selected card at the right.** Without a selected card, that is the dashboard itself. The controls on the cards do nothing meanwhile.
+- **The list has a search, and filters for the kind, the room and the flow.** With a flow, it has the blocks of the flow and the objects that its links join, which are found by the tags `flow` and `links`, so the dashboards do not know the flow plugin. A flow is there when it has been deployed. "Values" beside an object lists its single values.
+- **Dimmed lines show where a screen ends** when the dashboard fills it. A row is equally high everywhere, so a line is right also while the panels make the grid narrower.
+
+  | Made for | Lines |
+  | --- | --- |
+  | Phone | 16:9 with 360 × 640, 19.5:9 with 390 × 844 |
+  | Tablet | 16:9 with 1280 × 720, upright 3:4 with 768 × 1024 |
+  | Computer | 16:9 with 1920 × 1080, 16:10 with 1920 × 1200, and the screen that one sits at, when it is another one |
+
 - **Dragging a card moves it, and dragging its corner resizes it.** With the keyboard, the arrow keys move the card, Alt and the arrow keys resize it, and Delete removes it.
 - **Nothing changes for others before "Save".** What is not saved is kept as long as the page is not loaded again, so one can look something up elsewhere in F1. The browser asks before the page is closed while the dashboard is being edited, and not when one has gone elsewhere in F1.
 - **If somebody else has saved meanwhile,** the page says so, and Save replaces it.
@@ -71,8 +82,10 @@ type Card = { key: string; x: number; y: number; width: number; height: number }
 
 ## Full screen
 
-- **F11 shows only the dashboard,** without the menus of F1 and those of the browser, and so does the button. F11, Escape or the button in the corner lead back.
-- **It is in the address,** `#/dashboard/board-3:full`. A browser does not let a page hide the menus of the browser before somebody has touched it, so a tablet that opens such an address shows them until then, unless the page is installed as an app.
+- **F11 and the button show only the cards,** without the top bar, the navigation, the panels, the footer and the name of the dashboard. F11, Escape or the button in the corner lead back. The button is seen for three seconds after somebody has moved the mouse or touched the screen.
+- **Only the page changes, and never the browser or its window,** as the owner decided 2026-12-26. It first also filled the screen with the browser, which made F11 and the button do different things in different places. Whoever wants the menus of the browser gone too, such as on a tablet on the wall, installs the page as an app or uses the menu of the browser.
+- **A dashboard that is being edited can fill the screen too,** to see how it will be. The editing goes on afterwards.
+- **It is in the address,** `#/dashboard/board-3:full`, so a tablet can open it that way.
 - **The frame has it as `full-screen`** of [`ViewTemplate`](main-frame.md#four-templates), so any view can use it.
 
 ## A look for a type

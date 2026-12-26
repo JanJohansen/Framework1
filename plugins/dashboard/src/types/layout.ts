@@ -33,6 +33,13 @@ export interface ValueCard {
   readonly name?: string;
   /** The last day is not shown. */
   readonly hidesGraph?: true;
+  /** A number is shown as a gauge that goes from the lowest to the highest of these, instead of with its last day. */
+  readonly gauge?: GaugeLimits;
+}
+
+export interface GaugeLimits {
+  readonly min: number;
+  readonly max: number;
 }
 
 /** A text that divides the dashboard. */
@@ -83,7 +90,7 @@ function readCard(value: unknown, columns: number): Card {
 }
 
 function contentOf(value: Record<string, unknown>, key: string): ObjectCard | ValueCard | HeadingCard {
-  const { kind, object, name, ports, look, output, hidesGraph, text } = value;
+  const { kind, object, name, ports, look, output, hidesGraph, gauge, text } = value;
   if (kind === "heading") {
     if (typeof text !== "string" || text.length > longestName) throw invalid(`The heading "${key}" must have a text of at most ${longestName} letters`);
     return { kind, text };
@@ -94,7 +101,9 @@ function contentOf(value: Record<string, unknown>, key: string): ObjectCard | Va
   const named = { object, ...(isText(name) && { name }) };
   if (kind === "value") {
     if (!isText(output)) throw invalid(`The card "${key}" must have the name of an output`);
-    return { kind, ...named, output, ...(hidesGraph === true && { hidesGraph: true as const }) };
+    if (gauge !== undefined && !(isRecord(gauge) && Number.isFinite(gauge.min) && Number.isFinite(gauge.max) && (gauge.min as number) < (gauge.max as number))) throw invalid(`The gauge of the card "${key}" must have a lowest value and a higher highest one`);
+    const limits = gauge as unknown as GaugeLimits | undefined;
+    return { kind, ...named, output, ...(hidesGraph === true && { hidesGraph: true as const }), ...(limits && { gauge: { min: limits.min, max: limits.max } }) };
   }
   if (ports !== undefined && !(Array.isArray(ports) && ports.every(isText))) throw invalid(`The ports of the card "${key}" must be a list of names`);
   return { kind, ...named, ...(ports !== undefined && { ports: ports as string[] }), ...(isText(look) && { look }) };

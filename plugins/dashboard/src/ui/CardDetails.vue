@@ -1,16 +1,17 @@
 <script setup lang="ts">
 /** What can be changed about the selected card: its name, which ports or which value it shows, and its look when a plugin has made one. */
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import { CardTemplate } from "@f1/dashboard-sdk";
-import { ChoiceControl, genericLook, looksFor, SwitchControl, useFills } from "@f1/sdk/vue";
+import { ChoiceControl, genericLook, looksFor, useFills } from "@f1/sdk/vue";
 import { longestName, type Card, type ObjectCard, type ValueCard } from "../types/layout.ts";
 import type { CardChange } from "./edit-layout.ts";
+import { canBeGauge, usualLimits } from "./gauge.ts";
 import { shownPorts } from "./ports.ts";
 import { useObject } from "./use-object.ts";
 
 const { card } = defineProps<{ card: Card & (ObjectCard | ValueCard) }>();
 const emit = defineEmits<{ change: [change: CardChange]; remove: [] }>();
-const { object, ports, isGone } = useObject(card.object);
+const { object, ports, isGone, valueOf } = useObject(card.object);
 const fills = useFills(CardTemplate);
 
 const usualName = computed(() => object.value?.name ?? card.object);
@@ -26,6 +27,33 @@ function choose(name: string, isShown: boolean) {
   emit("change", { ports: ports.value.map((port) => port.name).filter((each) => wanted.has(each)) });
 }
 const outputs = computed(() => ports.value.filter(({ output }) => output !== undefined).map(({ name, label }) => ({ value: name, name: label })));
+/** How a value is shown. */
+const shapes = computed(() => {
+  const isNumber = card.kind === "value" && canBeGauge(ports.value.find(({ name }) => name === card.output)?.output?.valueType);
+  return [{ value: "graph", name: "With its last day" }, { value: "plain", name: "Only the value" }, ...(isNumber || gauge.value ? [{ value: "gauge", name: "A gauge" }] : [])];
+});
+const gauge = computed(() => (card.kind === "value" ? card.gauge : undefined));
+const shape = computed(() => (gauge.value ? "gauge" : card.kind === "value" && card.hidesGraph ? "plain" : "graph"));
+function chooseShape(wanted: string) {
+  if (card.kind !== "value") return;
+  const { valueType } = ports.value.find(({ name }) => name === card.output)?.output ?? {};
+  emit("change", { hidesGraph: wanted === "plain" ? true : undefined, gauge: wanted === "gauge" ? usualLimits(valueType, valueOf(card.output)) : undefined });
+}
+/** What is written in the fields of the gauge, which can be wrong until both have been changed. */
+const written = ref<{ min: string; max: string }>();
+const limitsProblem = computed(() => (written.value && readLimits(written.value) === undefined ? "The highest value must be above the lowest" : ""));
+function readLimits({ min, max }: { min: string; max: string }) {
+  const limits = { min: Number(min), max: Number(max) };
+  return min !== "" && max !== "" && limits.min < limits.max ? limits : undefined;
+}
+function writeLimit(which: "min" | "max", event: Event) {
+  const now = written.value ?? { min: String(gauge.value!.min), max: String(gauge.value!.max) };
+  written.value = { ...now, [which]: (event.target as HTMLInputElement).value };
+  const limits = readLimits(written.value);
+  if (limits) emit("change", { gauge: limits });
+}
+watch(shape, () => (written.value = undefined));
+
 const nameFrom = (event: Event) => (event.target as HTMLInputElement).value.trim() || undefined;
 </script>
 
@@ -40,8 +68,13 @@ const nameFrom = (event: Event) => (event.target as HTMLInputElement).value.trim
       <button v-if="card.kind === 'object' && card.ports !== undefined" type="button" title="Shows those that matter most" @click="emit('change', { ports: undefined })">Choose for me</button>
     </fieldset>
     <template v-if="card.kind === 'value'">
-      <label class="field">Value <ChoiceControl label="Value" :choices="outputs" :model-value="card.output" @update:model-value="(output) => emit('change', { output })" /></label>
-      <div class="switched"><span>The last day as a graph</span><SwitchControl label="The last day as a graph" :model-value="!card.hidesGraph" @update:model-value="(isOn) => emit('change', { hidesGraph: isOn ? undefined : true })" /></div>
+      <label class="field">Value <ChoiceControl label="Value" :choices="outputs" :model-value="card.output" @update:model-value="(output) => emit('change', { output, gauge: undefined })" /></label>
+      <label class="field">Shown as <ChoiceControl label="Shown as" :choices="shapes" :model-value="shape" @update:model-value="chooseShape" /></label>
+      <div v-if="gauge" class="limits">
+        <label class="field">From <input type="number" step="any" :value="written?.min ?? gauge.min" @input="(event) => writeLimit('min', event)" /></label>
+        <label class="field">To <input type="number" step="any" :value="written?.max ?? gauge.max" @input="(event) => writeLimit('max', event)" /></label>
+      </div>
+      <p v-if="limitsProblem" role="alert">{{ limitsProblem }}</p>
     </template>
     <button type="button" class="danger" @click="emit('remove')">Remove the card</button>
   </div>
@@ -86,11 +119,16 @@ fieldset label {
   }
 }
 
-.switched {
-  --f1-switch-text: none;
-  align-items: center;
-  display: flex;
-  justify-content: space-between;
+.limits {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: 1fr 1fr;
+}
+
+.limits input {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
 }
 
 p {

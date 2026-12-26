@@ -23,7 +23,7 @@ By the owner, 2026-12-26:
 - **The cards are laid out again by themselves when the screen is too narrow,** if it can be done, such as when a wide dashboard is opened on a phone.
 - **Everyone sees the same dashboards at first.** Later there are to be access rules for them.
 - **Only administrators make and change them,** for now.
-- **F11 fills the whole screen with the dashboard,** without the menus of F1. There is also a button for it, for tablets.
+- **F11 and a button show only what is on the dashboard,** without the menus, the panels, the header and the footer of F1. They leave the browser and its window alone. The button is for tablets.
 - **The rest is as the assistant proposed,** and is built without stopping between the tickets: the grid, what the cards show, "Edit" with "Save" and "Cancel", and that one cannot edit on a phone.
 
 ## Out of scope
@@ -45,3 +45,4 @@ By the owner, 2026-12-26:
 | [06 The tree of dashboards](tickets/06-the-tree-of-dashboards.md) | Done |
 | [07 Full screen, and headings](tickets/07-full-screen-and-headings.md) | Done |
 | [08 Check and clean up](tickets/08-check-and-clean-up.md) | Done |
+| [09 Feedback on the first dashboards](tickets/09-feedback-on-the-first-dashboards.md) | Done |

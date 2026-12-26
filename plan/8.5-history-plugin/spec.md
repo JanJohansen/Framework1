@@ -1,0 +1,45 @@
+# Spec: a history plugin
+
+A page of its own for history, with two parts: one where an administrator decides what is recorded and sees how much room it takes, and one for looking at what has been recorded, with several values in one drawing, events beside them, and zoom. The owner asked for it, and for it to be built before the details are discussed, 2026-12-26.
+
+[Design](../../docs/design/history.md) · [History in the Core DB](../../docs/design/core-db.md#history)
+
+## What it does
+
+- **Browse** shows up to eight outputs of any objects below the same axis of time. Numbers with the same unit share a graph, true and false and choices are bands, and events are marks. One zooms by dragging over a part of it.
+- **Recording** lists every object with what is recorded of it, how much room that takes, and how much it is expected to take. The policy is chosen there for an object, for one output of it, or for a whole type, and the ages of the policies are changed there.
+- The history window of the Explorer leads to the browser.
+
+## Decisions
+
+By the owner, 2026-12-26:
+
+- **At least two parts,** one for configuring what is recorded, and one for browsing it. They could be tabs.
+- **How much room it takes,** and an estimate of how much it will take, are in the part for configuring.
+- **It is built first and adapted afterwards.** What the assistant chose is under "Chosen by the assistant".
+- **The switches in Admin say "Enabled"** and are on from the start, instead of "Disabled".
+
+## Chosen by the assistant
+
+To be looked at by the owner:
+
+- **The core keeps the recording, the storage, the policies and the answers.** The plugin is only pages. What was missing in the core is an overview of everything that is recorded, with its size, which is new. See [the split](../../docs/design/history.md#what-is-where).
+- **The Explorer keeps its clock and the window** for one output, also with how that output is recorded, since one wants it where the value is. The card "Recording" in its tab Configuration has moved to the plugin.
+- **The switches of the clients in Admin** are reversed too, so that the two tables work alike.
+
+## Out of scope
+
+- Policies that users add themselves, and deleting only a period.
+- Saving a selection of outputs under a name. The address can be kept as a bookmark until then.
+- History from Home Assistant, which is part 8.4.
+
+## Tickets
+
+| Ticket | Status |
+| --- | --- |
+| [01 Enabled instead of disabled](tickets/01-enabled-instead-of-disabled.md) | Done |
+| [02 What is recorded, and its size](tickets/02-what-is-recorded-and-its-size.md) | Done |
+| [03 Choosing what is recorded](tickets/03-choosing-what-is-recorded.md) | Done |
+| [04 Browsing what is recorded](tickets/04-browsing-what-is-recorded.md) | Done |
+| [05 From the Explorer to the browser](tickets/05-from-the-explorer.md) | Done |
+| [06 Check and clean up](tickets/06-check-and-clean-up.md) | Done |

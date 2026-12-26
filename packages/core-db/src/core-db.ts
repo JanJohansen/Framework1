@@ -12,6 +12,7 @@ import {
   replacingPatch,
   type History,
   type HistoryRequest,
+  type RecordedOutput,
   type LiveObject,
   type ObjectChange,
   type ConfigDefinition,
@@ -30,7 +31,8 @@ import { createLateSaving } from "./late-saving.ts";
 import { openSavedData, type KeptParts } from "./saved-data.ts";
 import { createHistoryKeeper } from "./history/history-keeper.ts";
 import type { HistorySize } from "./history/storage.ts";
-import { createRecorder } from "./history/recorder.ts";
+import type { PortSize } from "./history/port-size.ts";
+import { createRecorder, notRecorded } from "./history/recorder.ts";
 import { isTypeId, readTypeObject } from "./type-objects.ts";
 import { unusedTypesOf } from "./unused-types.ts";
 
@@ -119,6 +121,8 @@ export interface CoreDb {
   /** Deletes the history of an output, or of a whole object. It goes on from how things are now. */
   deleteHistory(target: string): Promise<void>;
   historyStatus(): Promise<HistoryStatus>;
+  /** Every output that is recorded, and those that there is history of. The policies are those of now, and the sizes can be half a minute old. */
+  recordedOutputs(): Promise<RecordedOutput[]>;
   /** Creates the index object if it does not exist. What `set` and `patch` return then includes changes to it. */
   openQuery(id: string): Promise<void>;
   /** Nobody needs the index object any longer. */
@@ -138,6 +142,9 @@ export interface CoreDb {
   close(): Promise<void>;
 }
 
+/** In milliseconds. Counting everything again each second would keep the disk busy. */
+const sizesHoldFor = 30_000;
+
 export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb {
   const saved = openSavedData(file);
   // Those of a client are offline until it has announced them again.
@@ -154,6 +161,9 @@ export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb 
   let historyProblem: string | undefined;
   const keeper = createHistoryKeeper({ file: historyFile, onProblem: (problem) => (historyProblem = problem) });
   const recorder = createRecorder(objects, keeper);
+  /** How much history there is of each output, as it was counted last. */
+  let sizes: Promise<PortSize[]> | undefined;
+  let sizesFrom = 0;
 
   /**
    * Applies a checked patch, and returns only what it changed, also in index objects. On-demand values are
@@ -424,11 +434,26 @@ export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb 
       const { path } = parseAddress(target);
       if (path.length > 0 && (path.length !== 2 || path[0] !== "outputs")) throw new F1Error("invalid", `"${target}" has no history. Give the ID of an object, or the address of an output`);
       await keeper.remove(target);
+      sizes = undefined;
     },
 
     async historyStatus() {
       const size = await keeper.size().catch(() => ({ bytes: 0, ports: 0 }));
       return { ...size, ...(historyProblem !== undefined && { problem: historyProblem }) };
+    },
+
+    async recordedOutputs() {
+      if (sizes === undefined || Date.now() - sizesFrom > sizesHoldFor) {
+        sizesFrom = Date.now();
+        sizes = keeper.sizes().catch(() => []);
+      }
+      const measured = new Map((await sizes).map((size) => [size.address, size]));
+      const policies = recorder.policies();
+      return [...new Set([...policies.keys(), ...measured.keys()])].sort().map((address): RecordedOutput => {
+        const { expectedBytes, ...size } = measured.get(address) ?? { address, entries: 0, bytes: 0 };
+        const policy = policies.get(address);
+        return { ...size, policy: policy ?? notRecorded, ...(policy !== undefined && expectedBytes !== undefined && { expectedBytes }) };
+      });
     },
 
     async markOffline(id) {

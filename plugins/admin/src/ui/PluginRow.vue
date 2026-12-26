@@ -23,7 +23,7 @@ const isConfiguring = ref(false);
       <p v-if="problem" role="alert">{{ problem }}</p>
     </td>
     <td :title="plugin.canBeDisabled ? undefined : 'It is needed, and cannot be disabled'">
-      <AskingSwitch :is-on="plugin.isDisabled" :label="`${plugin.title} is disabled`" :disabled="!canChange || !plugin.canBeDisabled" @ask="(value) => call('setDisabled', { value })" />
+      <AskingSwitch :is-on="!plugin.isDisabled" :label="`${plugin.title} is enabled`" :disabled="!canChange || !plugin.canBeDisabled" @ask="(value) => call('setDisabled', { value: !value })" />
     </td>
   </tr>
 </template>

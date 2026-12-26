@@ -3,6 +3,7 @@
  * time, and compacts what is old in between.
  */
 import type { HistoryRequest } from "@f1/protocol";
+import type { PortSize } from "./port-size.ts";
 import { openHistoryStorage, type HistoryChange, type HistoryStorage } from "./storage.ts";
 import { createUnsavedChanges } from "./unsaved-changes.ts";
 
@@ -15,6 +16,7 @@ export type HistoryQuestion =
   | { op: "read"; question: number; address: string; request: HistoryRequest }
   | { op: "remove"; question: number; target: string }
   | { op: "size"; question: number }
+  | { op: "sizes"; question: number }
   | { op: "close"; question: number };
 
 export type HistoryAnswer =
@@ -26,6 +28,8 @@ const minute = 60_000;
 const compactEvery = 60 * minute;
 /** The pause between two ports, in milliseconds, so that the thread is mostly free while it compacts. */
 const pause = 5;
+/** How long it counts at a time, in milliseconds, when it is asked how much there is of each port. */
+const countedFor = 50;
 
 const answer = (message: HistoryAnswer) => self.postMessage(message);
 let file: string | undefined;
@@ -53,7 +57,7 @@ function saving(carryOut: () => void) {
   }
 }
 
-function carryOut(asked: Exclude<HistoryQuestion, { op: "open" | "save" }>): unknown {
+function carryOut(asked: Exclude<HistoryQuestion, { op: "open" | "save" | "sizes" }>): unknown {
   switch (asked.op) {
     case "read":
       return opened().read(asked.address, asked.request, Date.now());
@@ -73,12 +77,26 @@ self.onmessage = ({ data }: MessageEvent<HistoryQuestion>) => {
   // Also before a question, so that what could not be saved before is in the answer.
   saving(saveWaiting);
   if (data.op === "save") return;
+  if (data.op === "sizes") return countPorts(data.question);
   try {
     answer({ op: "answer", question: data.question, data: carryOut(data) });
   } catch (error) {
     answer({ op: "answer", question: data.question, error: textOf(error) });
   }
 };
+
+/** Counts a little at a time, so that what is saved and asked for meanwhile does not wait. */
+function countPorts(question: number) {
+  let sizes: PortSize[] | undefined;
+  try {
+    // While it is being closed, there is no file to count in.
+    sizes = isClosed ? [] : opened().sizes(Date.now(), countedFor);
+  } catch (error) {
+    return answer({ op: "answer", question, error: textOf(error) });
+  }
+  if (sizes === undefined) setTimeout(countPorts, pause, question);
+  else answer({ op: "answer", question, data: sizes });
+}
 
 function compactNext() {
   if (isClosed) return;

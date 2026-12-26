@@ -20,6 +20,7 @@
         "@f1/demo": "workspace:*",
         "@f1/explorer": "workspace:*",
         "@f1/flow": "workspace:*",
+        "@f1/history": "workspace:*",
         "@f1/home-assistant": "workspace:*",
         "@f1/teamspeak": "workspace:*",
         "@f1/web": "workspace:*",
@@ -121,6 +122,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@f1/explorer-sdk": "workspace:*",
+        "@f1/history-sdk": "workspace:*",
         "@f1/sdk": "workspace:*",
         "d3-scale": "^4.0.3",
       },
@@ -179,6 +181,38 @@
         "vue": "^3.5.0",
       },
     },
+    "plugins/history": {
+      "name": "@f1/history",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/explorer-sdk": "workspace:*",
+        "@f1/history-sdk": "workspace:*",
+        "@f1/sdk": "workspace:*",
+        "d3-scale": "^4.0.3",
+        "d3-shape": "^3.2.1",
+      },
+      "devDependencies": {
+        "@types/d3-scale": "^4.0.9",
+        "@types/d3-shape": "^3.1.7",
+        "vue": "3.5.48",
+      },
+      "peerDependencies": {
+        "vue": "^3.5.0",
+      },
+    },
+    "plugins/history/sdk": {
+      "name": "@f1/history-sdk",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "vue": "3.5.48",
+      },
+      "peerDependencies": {
+        "vue": "^3.5.0",
+      },
+    },
     "plugins/home-assistant": {
       "name": "@f1/home-assistant",
       "version": "0.0.0",
@@ -224,6 +258,10 @@
     "@f1/flow": ["@f1/flow@workspace:plugins/flow"],
 
     "@f1/flow-sdk": ["@f1/flow-sdk@workspace:plugins/flow/sdk"],
+
+    "@f1/history": ["@f1/history@workspace:plugins/history"],
+
+    "@f1/history-sdk": ["@f1/history-sdk@workspace:plugins/history/sdk"],
 
     "@f1/home-assistant": ["@f1/home-assistant@workspace:plugins/home-assistant"],
 

@@ -152,7 +152,7 @@ test("a plugin replaces a tab and removes another, and the rest is generic", asy
   await page.waitFor(".object [role=switch]");
   // Only the ports that it has chosen, in its order.
   expect(await page.evaluate(`[...document.querySelectorAll(".object .port .name")].map((name) => name.textContent)`)).toEqual(["On", "Indoor"]);
-  expect(await tabs()).toEqual(["Control", "Configuration", "About"]);
+  expect(await tabs()).toEqual(["Control", "About"]);
   await openTab(page, "About");
   await page.waitFor(".object code", "test-administrator/pump");
   expect(await isThere(".outdoor")).toBe(false);

@@ -18,7 +18,7 @@ let otherName: string;
 beforeAll(async () => {
   home = await startTestHome({ plugins: [await writePlugin(folder, "broken", { "View.vue": "<template><p><b></p></template>\n" })] });
   page = await home.openAsAdministrator();
-  await waitForEntries(page, 3);
+  await waitForEntries(page, 4);
   await page.click("nav a", "Admin");
   await page.waitFor("main", "Nobody is waiting");
   ownName = await nameOf(page);
@@ -92,19 +92,19 @@ test("a client can be approved as an administrator at once", async () => {
 });
 
 test("the last administrator cannot be disabled or stop being one, and the hub refuses it too", async () => {
-  for (const label of [`${ownName} is an administrator`, `${ownName} is disabled`]) expect((await switchCalled(page, label))!.disabled).toBe(true);
+  for (const label of [`${ownName} is an administrator`, `${ownName} is enabled`]) expect((await switchCalled(page, label))!.disabled).toBe(true);
   // As in a page that does not know it yet.
-  await page.evaluate(`[...document.querySelectorAll("main [role=switch]")].find(({ ariaLabel }) => ariaLabel === ${JSON.stringify(`${ownName} is disabled`)}).disabled = false`);
-  await page.click("main [role=switch]", `${ownName} is disabled`);
+  await page.evaluate(`[...document.querySelectorAll("main [role=switch]")].find(({ ariaLabel }) => ariaLabel === ${JSON.stringify(`${ownName} is enabled`)}).disabled = false`);
+  await page.click("main [role=switch]", `${ownName} is enabled`);
   await page.waitFor(`${clientRows} [role=alert]`, "is the last administrator");
-  expect((await switchCalled(page, `${ownName} is disabled`))!.checked).toBe(false);
+  expect((await switchCalled(page, `${ownName} is enabled`))!.checked).toBe(true);
 
   await page.click("main [role=switch]", `${otherName} is an administrator`);
   await waitForSwitch(page, `${otherName} is an administrator`, "checked");
   // Both may change things now, at once.
   await other.waitUntilGone("main", "This browser is not an administrator");
-  expect((await switchCalled(page, `${ownName} is disabled`))!.disabled).toBe(false);
-  expect((await switchCalled(other, `${ownName} is disabled`))!.disabled).toBe(false);
+  expect((await switchCalled(page, `${ownName} is enabled`))!.disabled).toBe(false);
+  expect((await switchCalled(other, `${ownName} is enabled`))!.disabled).toBe(false);
   await page.click("main [role=switch]", `${otherName} is an administrator`);
   await other.waitFor("main", "This browser is not an administrator");
   // A switch asks for the opposite of what it shows, so the next test must not begin before this browser shows it too.
@@ -123,14 +123,14 @@ test("a switch is used with the keyboard several times in a row", async () => {
 
 test("a client is disabled, enabled and withdrawn, and only a disabled one can be withdrawn", async () => {
   expect(await page.evaluate(`document.querySelectorAll("${clientRows} button").length`)).toBe(0);
-  await page.click("main [role=switch]", `${otherName} is disabled`);
+  await page.click("main [role=switch]", `${otherName} is enabled`);
   await other.waitFor("h1", "This browser is disabled");
   await page.waitFor(`${clientRows} button`, `Withdraw the approval of ${otherName}`);
-  await page.click("main [role=switch]", `${otherName} is disabled`);
+  await page.click("main [role=switch]", `${otherName} is enabled`);
   await other.waitFor("main", "This browser is not an administrator");
   await page.waitUntilGone(`${clientRows} button`);
 
-  await page.click("main [role=switch]", `${otherName} is disabled`);
+  await page.click("main [role=switch]", `${otherName} is enabled`);
   await page.click(`${clientRows} button`, "Withdraw");
   await other.waitFor("h1", "Waiting for approval");
   await page.waitUntilGone(clientRows, otherName);
@@ -140,12 +140,14 @@ test("a client is disabled, enabled and withdrawn, and only a disabled one can b
 
 test("a plugin is disabled and enabled, except for the admin plugin itself", async () => {
   await page.waitFor("nav a", "Explorer");
-  await page.click("main [role=switch]", "Explorer is disabled");
+  // On from the start.
+  await waitForSwitch(page, "Explorer is enabled", "checked");
+  await page.click("main [role=switch]", "Explorer is enabled");
   await page.waitUntilGone("nav a", "Explorer");
-  await waitForSwitch(page, "Explorer is disabled", "checked");
-  await page.click("main [role=switch]", "Explorer is disabled");
+  await waitForSwitch(page, "Explorer is enabled", "unchecked");
+  await page.click("main [role=switch]", "Explorer is enabled");
   await page.waitFor("nav a", "Explorer");
-  expect(await switchCalled(page, "Admin is disabled")).toEqual({ checked: false, disabled: true });
+  expect(await switchCalled(page, "Admin is enabled")).toEqual({ checked: true, disabled: true });
 });
 
 test("the configuration of a plugin is shown and changed in a window, and only a plugin that has some has a button for it", async () => {
@@ -172,8 +174,8 @@ test("the list of plugins says what is wrong with each", async () => {
 });
 
 test("everything can be read in light too, and used on a phone", async () => {
-  await page.click("main [role=switch]", "Explorer is disabled");
-  await waitForSwitch(page, "Explorer is disabled", "checked");
+  await page.click("main [role=switch]", "Explorer is enabled");
+  await waitForSwitch(page, "Explorer is enabled", "unchecked");
   expect(await findUnreadable(page)).toEqual([]);
   await page.click("header button", "Colours");
   await page.click("label", "Light");

@@ -32,7 +32,7 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
   | Tab | Has |
   | --- | --- |
   | Control | The ports, with their values and controls |
-  | Configuration | The configuration, and [how the object is recorded](#the-history-of-an-output) |
+  | Configuration | The configuration |
   | Links | The links to it, and "Subscribers" |
   | About | Its types, tags, owner and ID, and the tags that users have given it. What is an object itself is a link |
   | Debug | The [debug ports](../architecture.md#debug-ports), when it has any |
@@ -62,7 +62,7 @@ A plugin can show an object in its own view just as the Explorer does, with `Obj
 <ObjectProperties v-if="isOffered" id="hue/lamp-3" />
 ```
 
-- **It has the tabs of the Explorer.** A panel that has tabs of its own puts one `part` in each: `control` is the ports, and `about` is the rest, below each other. The subscribers and the recording are only in the Explorer itself, as the owner decided 2026-12-26.
+- **It has the tabs of the Explorer.** A panel that has tabs of its own puts one `part` in each: `control` is the ports, and `about` is the rest, below each other. The subscribers are only in the Explorer itself, as the owner decided 2026-12-26.
 - **It is all of the object,** also the [look that a plugin has made](object-ui.md) for it, and the choice between looks. Whoever can control the object in the Explorer can do it here.
 - **The history opens over the page,** without changing the web address, which belongs to the other plugin.
 - **What leads to something else opens the Explorer there,** such as a type or an owner. A view that can show some objects itself gives `openObject`, which gets the ID of what was clicked, and says whether it has shown it. The flow editor does so for links.
@@ -81,9 +81,9 @@ A click on the value of an output or an event, or on what is under "Last day", o
 - **What is not known is hatched,** such as when F1 was not running.
 - **The mouse, a finger or the arrow keys** read the values.
 - **An administrator chooses there how the output is recorded,** starts and stops it, and deletes what has been recorded. The list says what the plugin suggests. Everybody else sees how it is recorded.
-- **How everything on an object is recorded** is chosen under "Recording" in the tab Configuration, and on a type for all objects with it. It lists the outputs that have a choice of their own.
+- **How everything on an object or with a type is recorded** is chosen in the [History plugin](history.md#recording). "Open in History" shows the output in its [browser](history.md#browse), with the same period.
 - **At most 500 entries are fetched,** about one for every other pixel. F1 compacts the rest.
-- **It is drawn as SVG,** with `d3-scale` for the axes. A more detailed history browser is a [later task](../../plan/README.md#next).
+- **It is drawn as SVG,** with `d3-scale` for the axes.
 
 ### Programs and architecture
 

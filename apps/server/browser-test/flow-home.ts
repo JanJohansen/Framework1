@@ -80,7 +80,7 @@ export async function startFlowHome(options?: TestHomeOptions): Promise<FlowHome
     onInput: { on: (value: boolean) => (asked.push(value), lamp.patch({ outputs: { on: { value } } })) },
   } as never) as { patch(change: object): void };
   const page = await home.openAsAdministrator();
-  await waitForEntries(page, 3);
+  await waitForEntries(page, 4);
   await page.resize(1440, 860);
   await page.click("nav a", "Flows");
   const untilStatus = (what: string) => page.waitUntil(`the flow to be "${what}"`, `document.querySelector(".toolbar .status")?.textContent === ${JSON.stringify(what)}`);

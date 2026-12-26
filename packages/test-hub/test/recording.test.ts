@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { defineType, type Client, type HistoryEntry } from "@f1/sdk";
+import { defineType, type Client, type HistoryEntry, type RecordedOutput, type Subscription } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { connectAdministrator, secretOf, startWaiting } from "./approving.ts";
 import { expectError, settle } from "./helpers.ts";
@@ -197,6 +197,30 @@ test("an administrator deletes the history of a port or of an object, and F1 say
   expect(await valuesOf("temperature")).toEqual([22]);
   const { outputs } = await administrator.get("f1/history");
   expect(outputs).toMatchObject({ error: { value: [] }, ports: { value: 2 }, size: { value: expect.any(Number) } });
+});
+
+test("F1 lists what is recorded with its policy and its size, only while somebody follows it", async () => {
+  const a = acme.announce("a", { type: [thermometer], outputs: { temperature: { value: 20 }, note: { value: "x" } } });
+  a.patch({ outputs: { temperature: { value: 21 } } });
+  await settle(acme);
+  // Also somebody who is not an administrator.
+  const list = acme.subscribe("f1/history:outputs._recorded.value") as Subscription<RecordedOutput[] | null>;
+  await list.ready;
+  while (!list.data) await Bun.sleep(1);
+  expect(list.data).toEqual([
+    { address: "acme/a:outputs.pressed", policy: "log", entries: 0, bytes: 0 },
+    { address: "acme/a:outputs.temperature", policy: "measurement", entries: 2, bytes: expect.any(Number), since: expect.any(Number) },
+  ]);
+  // A choice is seen soon, and what was recorded before is still there.
+  await administrator.patch("acme/a", { recording: { "outputs.temperature": "off", "outputs.note": "log" } });
+  while (list.data!.length < 3) await Bun.sleep(5);
+  expect(list.data!.map(({ address, policy }) => [address.split(".")[1], policy])).toEqual([["note", "log"], ["pressed", "log"], ["temperature", "off"]]);
+  a.remove();
+  while (list.data!.length > 1) await Bun.sleep(5);
+  expect(list.data![0]).toMatchObject({ address: "acme/a:outputs.temperature", policy: "off" });
+  list.cancel();
+  await settle(acme);
+  expect(await administrator.get("f1/history:outputs._recorded")).toEqual({ onDemand: true });
 });
 
 test("history can be read of an object that is gone, and not of something that is no output", async () => {

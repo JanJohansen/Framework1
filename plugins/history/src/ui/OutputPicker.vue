@@ -1,0 +1,132 @@
+<script setup lang="ts">
+/** The list at the left of the browser: every object that there is history of, and inside each the outputs that can be shown. */
+import { computed, reactive, ref, watch } from "vue";
+import { mostShown, textOfOutput, type OutputPlace } from "./address.ts";
+import { choicesIn, matches, type HistoryObject } from "./overview.ts";
+import type { Descriptions } from "./use-descriptions.ts";
+
+const { objects, shown, descriptions } = defineProps<{ objects: readonly HistoryObject[]; isLoaded: boolean; shown: readonly OutputPlace[]; descriptions: Descriptions }>();
+const emit = defineEmits<{ toggle: [output: OutputPlace] }>();
+
+/** Drawing thousands for each letter that is typed would be slow. */
+const drawnAtOnce = 200;
+
+const search = ref("");
+const room = ref("");
+// What is recorded from now on has no entries at first, and can be chosen anyway.
+const withHistory = computed(() => objects.filter(({ outputs }) => outputs.length > 0));
+const rooms = computed(() => choicesIn(withHistory.value).rooms);
+const found = computed(() => withHistory.value.filter((object) => (room.value === "" || object.rooms.includes(room.value)) && matches(object, search.value)));
+
+const opened = reactive(new Set<string>());
+const isOpen = (id: string) => opened.has(id) || found.value.length === 1;
+watch(
+  () => found.value.filter(({ id }) => isOpen(id)).map(({ id }) => id),
+  (ids) => ids.forEach(descriptions.ask),
+  { immediate: true },
+);
+const chosen = computed(() => new Set(shown.map(textOfOutput)));
+const chosenIn = (id: string) => shown.filter(({ object }) => object === id).length;
+</script>
+
+<template>
+  <div class="picker">
+    <input v-model="search" type="search" aria-label="Search what has been recorded" placeholder="Search" />
+    <select v-if="rooms.length > 0" v-model="room" aria-label="Room">
+      <option value="">All rooms</option>
+      <option v-for="name in rooms" :key="name">{{ name }}</option>
+    </select>
+    <p v-if="!isLoaded">Loading …</p>
+    <p v-else-if="withHistory.length === 0">Nothing is recorded yet. An administrator chooses it under “Recording”.</p>
+    <p v-else-if="found.length === 0">Nothing matches.</p>
+    <p v-if="shown.length >= mostShown">{{ mostShown }} can be shown at a time. Remove one to choose another.</p>
+    <ul>
+      <li v-for="{ id, name, rooms: places, isGone, outputs } in found.slice(0, drawnAtOnce)" :key="id">
+        <button type="button" class="quiet object" :aria-expanded="isOpen(id)" @click="opened.has(id) ? opened.delete(id) : opened.add(id)">
+          <span class="arrow" aria-hidden="true">{{ isOpen(id) ? "▾" : "▸" }}</span>
+          <span class="name">{{ name }}<small v-if="isGone || places.length > 0">{{ isGone ? "Is gone" : places.join(", ") }}</small></span>
+          <span v-if="chosenIn(id) > 0" class="count" :aria-label="`${chosenIn(id)} shown`">{{ chosenIn(id) }}</span>
+        </button>
+        <div v-if="isOpen(id)" class="choices">
+          <label v-for="{ output } in outputs" :key="output">
+            <input type="checkbox" :checked="chosen.has(textOfOutput({ object: id, output }))" :disabled="shown.length >= mostShown && !chosen.has(textOfOutput({ object: id, output }))" @change="emit('toggle', { object: id, output })" />
+            {{ descriptions.factsOf(id, output).label }}
+          </label>
+        </div>
+      </li>
+    </ul>
+    <p v-if="found.length > drawnAtOnce">{{ drawnAtOnce }} of {{ found.length }} are listed. Search to find the others.</p>
+  </div>
+</template>
+
+<style scoped>
+.picker {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+p {
+  color: var(--f1-quiet);
+  margin: 0;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.object {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.25rem 0.4rem;
+  text-align: left;
+  width: 100%;
+}
+
+.arrow {
+  color: var(--f1-quiet);
+  flex: none;
+  width: 0.8rem;
+}
+
+.name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+small {
+  color: var(--f1-quiet);
+  font-size: 0.75rem;
+}
+
+.count {
+  background: var(--f1-selected);
+  border-radius: 1rem;
+  font-size: 0.75rem;
+  min-width: 1.3rem;
+  text-align: center;
+}
+
+.choices {
+  padding-left: 1.6rem;
+}
+
+label {
+  align-items: center;
+  border-radius: 0.35rem;
+  cursor: pointer;
+  display: flex;
+  gap: 0.55rem;
+  min-height: var(--f1-control);
+  overflow-wrap: anywhere;
+}
+
+label:hover {
+  background: var(--f1-raised);
+}
+</style>

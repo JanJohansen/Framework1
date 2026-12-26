@@ -1,5 +1,6 @@
 import { F1Error, type History, type HistoryRequest } from "@f1/protocol";
 import type { HistoryAnswer, HistoryQuestion } from "./history-thread.ts";
+import type { PortSize } from "./port-size.ts";
 import { openHistoryStorage, type HistoryChange, type HistorySize, type HistoryStorage } from "./storage.ts";
 
 /**
@@ -13,6 +14,8 @@ export interface HistoryKeeper {
   /** Deletes the history of a port, or of all ports of an object. */
   remove(target: string): Promise<void>;
   size(): Promise<HistorySize>;
+  /** How much there is of each port. It can take a while when there is much, and saving and reading go on meanwhile. */
+  sizes(): Promise<PortSize[]>;
   /** Everything is saved when it is finished. Nothing else can be called afterwards. */
   close(): Promise<void>;
 }
@@ -102,6 +105,7 @@ export function createHistoryKeeper({ file, onProblem }: HistoryKeeperOptions): 
     read: (address, request) => ask({ op: "read", address, request }, (storage) => storage.read(address, request, Date.now())),
     remove: (target) => ask({ op: "remove", target }, (storage) => storage.remove(target, Date.now())),
     size: () => ask({ op: "size" }, (storage) => storage.size()),
+    sizes: () => ask({ op: "sizes" }, (storage) => storage.sizes(Date.now())!),
     close: () => (closing ??= close()),
   };
 }

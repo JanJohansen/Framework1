@@ -150,11 +150,18 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
           return isConnected(clientNameOf(id)) ? (rate ?? null) : null;
         },
       },
+      [frameworkName]: { _recorded: () => historyObject.list() },
     },
     publish: (id, output, value) => subscriptions.distributeOnDemand(id, output, value, sendPatch(id)),
-    // Counting costs something, so it runs only while somebody follows the traffic of the client.
-    started: (id, output) => output === "_traffic" && traffic.start(clientNameOf(id)),
-    stopped: (id, output) => output === "_traffic" && traffic.stop(clientNameOf(id)),
+    // Both cost something, so they run only while somebody follows them.
+    started(id, output) {
+      if (output === "_traffic") traffic.start(clientNameOf(id));
+      if (output === "_recorded") historyObject.startList();
+    },
+    stopped(id, output) {
+      if (output === "_traffic") traffic.stop(clientNameOf(id));
+      if (output === "_recorded") historyObject.stopList();
+    },
   });
   /** The inputs and calls that each client has used. They are noted all the time, also while nobody looks. */
   const requestLog = createRequestLog();
@@ -200,6 +207,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond = expe
     coreDb,
     set: async (id, data) => applied(id, await coreDb.set({ id, data, from: frameworkName })),
     patchLater: (id, data) => void write("patch", id, data).catch(console.error),
+    listIsReady: () => ownOnDemand.refresh(),
   });
 
   const ownCalls = new Map([

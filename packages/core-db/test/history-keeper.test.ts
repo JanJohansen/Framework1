@@ -40,6 +40,7 @@ for (const place of ["memory", "a file"] as const) {
     saveTwo();
     expect((await keeper.read(address, {})).entries).toEqual(both);
     expect(await keeper.size()).toEqual({ bytes: expect.any(Number), ports: 1 });
+    expect(await keeper.sizes()).toMatchObject([{ address, entries: 2, since: 1000 }]);
     await keeper.remove("hue/lamp");
     expect((await keeper.read(address, {})).entries).toEqual([{ ts: expect.any(Number), value: false }]);
     expect(problems.filter((problem) => problem !== undefined)).toEqual([]);

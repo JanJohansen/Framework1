@@ -23,7 +23,7 @@ export const ObjectTemplate = defineTemplate<
   {
     /** The ports, with their values and controls. */
     control: ObjectSlot;
-    /** The configuration, and what is recorded. */
+    /** The configuration. */
     configuration: ObjectSlot;
     /** What leads to the object, and who subscribes to it. */
     links: ObjectSlot;
@@ -40,7 +40,7 @@ export const ObjectTemplate = defineTemplate<
  *
  *     <ObjectProperties v-if="isOffered" id="hue/lamp-3" />
  *
- * It has the tabs of the Explorer. A panel with tabs of its own uses one `part` in each: `control` is the ports, and `about` is the rest, without the subscribers and the recording, which are only in the Explorer itself.
+ * It has the tabs of the Explorer. A panel with tabs of its own uses one `part` in each: `control` is the ports, and `about` is the rest, without the subscribers, which are only in the Explorer itself.
  *
  * What leads to another object opens the Explorer there. A view that can show some objects itself gives `openObject`, which gets the ID of what was clicked
  * and says whether it has shown it.

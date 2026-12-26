@@ -40,7 +40,7 @@ beforeAll(async () => {
   const plugins = [await writePlugin(folder, "edited", { "View.vue": view("Seen"), "greeting.ts": greeting("devices"), ...laterFiles }), await writePlugin(folder, "other", { "View.vue": madeUpView("Other"), "index.ts": 'import View from "./View.vue";\nexport default { navigation: View, view: View };\n' })];
   home = await startTestHome({ plugins, isDevelopment: true });
   page = await home.openAsAdministrator();
-  await waitForEntries(page, 4);
+  await waitForEntries(page, 5);
   await page.waitFor(".made-up", "Other 0");
   await page.click("nav a", "edited");
   await page.waitFor(".edited", "Seen devices 0 of 3");

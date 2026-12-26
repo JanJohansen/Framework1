@@ -230,29 +230,24 @@ test("the window leads to the policy, whose ages are changed as any other config
   await page.waitFor("dialog footer .kept", "Every entry is kept for 10 days");
 });
 
-test("an administrator chooses how everything on an object, or with a type, is recorded", async () => {
-  const administrator = await home.connectAdministrator("another-administrator");
-  await openTab(page, "Configuration");
-  await page.waitFor('[aria-label="Everything on this object"] option', "Log");
-  await page.choose('[aria-label="Everything on this object"]', "Log");
-  await openTab(page, "Control");
-  await open("Humidity");
-  await page.waitFor("dialog footer", "As the rest of the object: Log");
-  await page.goTo(`${home.address}${objectAddress}`);
-  await page.waitUntilGone("dialog");
-  await openTab(page, "Configuration");
-  // One with a choice of its own is listed, and it can be taken away.
-  await administrator.patch("test-administrator/pump", { recording: { "outputs.free": "off" } });
-  await page.waitFor('.object [aria-label="Recording"] .port', "Humidity");
-  await page.click(".object button", "Remove the choice for Humidity");
-  await page.waitUntilGone('.object [aria-label="Recording"] .port', "Humidity");
-  await page.choose('[aria-label="Everything on this object"]', "As its types");
-  await page.goTo(`${home.address}/#/explorer/type/light@1`);
-  await openTab(page, "Configuration");
-  await page.choose('[aria-label="Everything with this type"]', "Not recorded");
-  while ((await administrator.get("type/light@1:recording.all").catch(() => undefined)) !== "off") await Bun.sleep(5);
-  await page.choose('[aria-label="Everything with this type"]', "As the plugins suggest");
-  await page.waitUntil("the choice is gone", `document.querySelector('.object [aria-label="Recording"] .count') === null`);
+test("a link opens the output in the History plugin with the same period, and the back button returns", async () => {
+  await open("Temperature");
+  await page.click("dialog button", "Hour");
+  await page.waitUntil("the address", `decodeURIComponent(location.hash).endsWith(":history:temperature:hour")`);
+  await page.click("dialog button", "Open in History");
+  await page.waitFor(".outputs .reading", "°C");
+  expect(await page.evaluate(`document.querySelector('[aria-label="How much"] [aria-pressed=true]').textContent`)).toBe("Hour");
+  await page.goBack();
+  await page.waitFor("dialog h2", "Temperature");
+});
+
+test("the link is gone when the History plugin is disabled", async () => {
+  await open("Temperature");
+  await page.waitFor("dialog button", "Open in History");
+  await other.call("plugin/history:calls.setDisabled", { value: true });
+  await page.waitUntilGone("dialog button", "Open in History");
+  await other.call("plugin/history:calls.setDisabled", { value: false });
+  await page.waitFor("dialog button", "Open in History");
 });
 
 test("a browser that is no administrator sees the history and how it is recorded, and nothing that it cannot do", async () => {

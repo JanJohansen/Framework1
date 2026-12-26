@@ -3,7 +3,7 @@
  * How an object looks: its header, and tabs for what can be controlled, its configuration, what is linked to it, what is known of it, and its debug ports.
  * This is what `ObjectTemplate` shows, and a plugin can fill a slot with something else for a whole tab. Without slots, it is the generic look.
  *
- * In the panel of another plugin, which has tabs of its own, it is either the ports alone, or the rest below each other. The subscribers and the recording
+ * In the panel of another plugin, which has tabs of its own, it is either the ports alone, or the rest below each other. The subscribers
  * are left out there, since they are about F1 and not about what the user does in that plugin.
  */
 import { useSlots } from "vue";
@@ -16,7 +16,6 @@ import ObjectHeader from "./ObjectHeader.vue";
 import ObjectLinks from "./ObjectLinks.vue";
 import ObjectNotices from "./ObjectNotices.vue";
 import PortTable from "./PortTable.vue";
-import RecordingEditor from "./RecordingEditor.vue";
 import UsedBy from "./UsedBy.vue";
 import UserTagEditor from "./UserTagEditor.vue";
 import { useShownObject } from "./use-shown-object.ts";
@@ -31,7 +30,7 @@ type Tab = keyof typeof names;
 /** Whether the object has anything for the tab. */
 const hasContent: Readonly<Record<Tab, () => boolean>> = {
   control: () => shown.inputs.length + shown.outputs.length + shown.calls.length + shown.events.length > 0,
-  configuration: () => shown.hasConfiguration || (isWhole && shown.canBeRecorded),
+  configuration: () => shown.hasConfiguration,
   links: () => isWhole || shown.linkGroups.length > 0,
   about: () => true,
   debug: () => shown.debug.length > 0,
@@ -58,12 +57,7 @@ const openOf = (all: readonly Tab[]) => (shown.part !== undefined ? all : all.fi
     <div v-for="tab in openOf(all)" :key="tab" class="part" role="tabpanel" :aria-label="names[tab]">
       <TemplateSlot :content="slots[tab]" :data="data()">
         <PortTable v-if="tab === 'control'" />
-        <template v-else-if="tab === 'configuration'">
-          <Card v-if="shown.hasConfiguration" title="Configuration"><ConfigurationEditor :object="shown.id" /></Card>
-          <Card v-if="isWhole && shown.canBeRecorded" title="Recording">
-            <RecordingEditor :id="shown.id" :choices="shown.recordingChoices" :label-of="shown.labelOfOutput" :can-change="shown.canChange" />
-          </Card>
-        </template>
+        <Card v-else-if="tab === 'configuration'" title="Configuration"><ConfigurationEditor :object="shown.id" /></Card>
         <template v-else-if="tab === 'links'">
           <Card v-if="shown.linkGroups.length > 0" title="Links to it" :count="shown.linkGroups.reduce((sum, { ids }) => sum + ids.length, 0)">
             <ObjectLinks :groups="shown.linkGroups" :name-of="shown.nameOf" @select="shown.select" @show-all="shown.showAll" />

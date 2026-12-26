@@ -29,7 +29,7 @@ const { ownName, isLoaded, waiting, approved, plugins, isAdministrator, canChang
         <h2 class="card-heading">Clients</h2>
         <table>
           <thead>
-            <tr><th>Name</th><th>Connections</th><th>Administrator</th><th>Disabled</th></tr>
+            <tr><th>Name</th><th>Connections</th><th>Administrator</th><th>Enabled</th></tr>
           </thead>
           <tbody>
             <ClientRow v-for="client in approved" :key="client.id" :client="client" :can-change="canChange" :is-own="client.name === ownName" :is-last="isLastAdministrator(client, approved)" />
@@ -40,7 +40,7 @@ const { ownName, isLoaded, waiting, approved, plugins, isAdministrator, canChang
         <h2 class="card-heading">Plugins</h2>
         <table>
           <thead>
-            <tr><th>Name</th><th>Disabled</th></tr>
+            <tr><th>Name</th><th>Enabled</th></tr>
           </thead>
           <tbody>
             <PluginRow v-for="plugin in plugins" :key="plugin.id" :plugin="plugin" :can-change="canChange" />

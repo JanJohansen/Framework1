@@ -582,6 +582,8 @@ plugins/
   demo/           Made-up objects that show what a plugin can do, only with `--demo`
   explorer/       Browse all objects, and configure them in the property editor
     sdk/          The Explorer SDK: what other plugins need to provide object UI
+  history/        Browse what has been recorded, and choose what is
+    sdk/          The history SDK: what other plugins need to lead to it
   home-assistant/ Everything in Home Assistant as objects
   teamspeak/      A TeamSpeak 3 server, its channels and who is there
 ```

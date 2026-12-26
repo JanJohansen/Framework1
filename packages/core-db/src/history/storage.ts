@@ -1,5 +1,6 @@
 import { Database } from "bun:sqlite";
 import type { CompactedEntry, History, HistoryEntry, HistoryRequest } from "@f1/protocol";
+import { sizeOf, type PortCount, type PortSize } from "./port-size.ts";
 import { compact, dayLength, days, equalPeriods, hours, joined, type HistoryForm, type Part, type Periods } from "./compacting.ts";
 
 /** The ages in days up to which every entry is kept, then one for each hour, and then one for each day. An age that is not higher than the one before it means nothing. */
@@ -40,6 +41,11 @@ export interface HistoryStorage {
   /** Notes that F1 is running. When the file is opened again, everything after the last time is unknown. */
   running(now: number): void;
   size(): HistorySize;
+  /**
+   * How much there is of each port. Only what has changed since the last time is counted again, and that can take a while the first time. It stops after
+   * `mostMs`, and is to be called again when it returns `undefined`.
+   */
+  sizes(now: number, mostMs?: number): PortSize[] | undefined;
   close(now: number): void;
 }
 
@@ -133,14 +139,28 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
     saveCompacted: database.query(`INSERT OR REPLACE INTO compacted (series, ${compactedFields}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`),
     removeCompacted: database.query("DELETE FROM compacted WHERE series = ? AND ts = ?"),
     removeCompactedBefore: database.query("DELETE FROM compacted WHERE series = ? AND until <= ?"),
+    countEntries: database.query<{ entries: number; first: number | null; valueBytes: number | null }, [number]>(
+      "SELECT count(*) AS entries, min(ts) AS first, sum(CASE typeof(value) WHEN 'text' THEN length(CAST(value AS BLOB)) ELSE 8 END) AS valueBytes FROM entries WHERE series = ?",
+    ),
+    countCompacted: database.query<{ compacted: number; firstCompacted: number | null; durationBytes: number | null }, [number]>(
+      "SELECT count(*) AS compacted, min(ts) AS firstCompacted, sum(length(durations)) AS durationBytes FROM compacted WHERE series = ?",
+    ),
     setRunning: database.query("INSERT OR REPLACE INTO running (id, ts) VALUES (1, ?)"),
   };
 
   const known = new Map<string, Series>();
   /** The ports that are left to compact. */
   let left: Series[] = [];
+  /** What was counted of each port, by its number, and which have changed since then. */
+  const counted = new Map<number, PortCount>();
+  const changed = new Set<number>();
+  /** The ports that are left to count. One that changes meanwhile waits for the next time, since counting could otherwise go on for ever. */
+  let toCount: number[] | undefined;
   /** Finds out from the file how everything is. */
   function readKnown() {
+    counted.clear();
+    changed.clear();
+    toCount = undefined;
     known.clear();
     left = [];
     for (const { address, ages, ...series } of database.query<{ id: number; address: string; form: HistoryForm; ages: string; gap: number | null }, []>("SELECT * FROM series").all()) {
@@ -167,6 +187,7 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
   const save = atomic((changes: readonly HistoryChange[]) => {
     for (const change of changes) {
       const series = known.get(change.address);
+      if (series !== undefined) changed.add(series.id);
       if (change.op === "record") record(series, change);
       else if (series === undefined) continue;
       else if (change.op === "state") saveState(series, change);
@@ -325,6 +346,7 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
   }
 
   const compactPort = database.transaction((series: Series, now: number): boolean => {
+    changed.add(series.id);
     const { everyEntry, eachHour, eachDay } = series.ages;
     const ageOf = (age: number) => now - age * dayLength;
     const periods = eachHour > everyEntry ? hours : eachDay > everyEntry ? days : undefined;
@@ -404,6 +426,7 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
     remove: atomic((target: string, now: number) => {
       for (const [address, series] of known) {
         if (address !== target && !address.startsWith(`${target}:`)) continue;
+        changed.add(series.id);
         sql.removeBefore.run(series.id, Infinity);
         sql.removeCompactedBefore.run(series.id, Infinity);
         if (series.gap !== null) {
@@ -421,6 +444,25 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
     size() {
       const { bytes } = database.query<{ bytes: number }, []>("SELECT (page_count - freelist_count) * page_size AS bytes FROM pragma_page_count(), pragma_freelist_count(), pragma_page_size()").get()!;
       return { bytes, ports: known.size };
+    },
+    sizes(now, mostMs = Infinity) {
+      const until = performance.now() + mostMs;
+      if (toCount === undefined) {
+        toCount = [...known.values()].map(({ id }) => id).filter((id) => changed.has(id) || !counted.has(id));
+        changed.clear();
+      }
+      for (let id = toCount.pop(); id !== undefined; id = toCount.pop()) {
+        const { entries, first, valueBytes } = sql.countEntries.get(id)!;
+        const { compacted, firstCompacted, durationBytes } = sql.countCompacted.get(id)!;
+        counted.set(id, { entries, valueBytes: valueBytes ?? 0, compacted, durationBytes: durationBytes ?? 0, ...(first !== null && { first }), ...(firstCompacted !== null && { firstCompacted }) });
+        if (toCount.length > 0 && performance.now() > until) return undefined;
+      }
+      toCount = undefined;
+      return [...known].flatMap(([address, { id, form, ages }]) => {
+        const count = counted.get(id);
+        // One that is new since the counting began is not counted yet.
+        return count === undefined || count.entries + count.compacted === 0 ? [] : [sizeOf(address, form, ages, count, now)];
+      });
     },
     close(now) {
       sql.setRunning.run(now);

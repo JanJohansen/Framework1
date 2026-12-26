@@ -15,7 +15,7 @@ beforeAll(async () => {
   page = await home.openAsAdministrator();
   other = await home.connectAdministrator();
   desk = other.announce("desk", { type: ["light@1"], name: "Desk lamp" });
-  await waitForEntries(page, 3);
+  await waitForEntries(page, 4);
 });
 
 afterAll(async () => {
@@ -30,7 +30,7 @@ const rowNamed = async (name: string): Promise<string[] | undefined> => (await r
 const isSeen = (selector: string): Promise<boolean> => page.evaluate(`(() => { const { x, y, width, height } = document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect() ?? {}; return !!width && document.querySelector(${JSON.stringify(selector)}).contains(document.elementFromPoint(x + width / 2, y + Math.min(height / 2, 200))); })()`);
 
 test("the Explorer is at the bottom of the navigation, next to Admin", async () => {
-  expect(await page.evaluate(`[...document.querySelectorAll("nav a .name")].map((name) => name.textContent)`)).toEqual(["Flows", "Admin", "Explorer"]);
+  expect(await page.evaluate(`[...document.querySelectorAll("nav a .name")].map((name) => name.textContent)`)).toEqual(["Flows", "History", "Admin", "Explorer"]);
 });
 
 test("the list has every object with its name, and its room or else its type, and types, clients and plugins too", async () => {

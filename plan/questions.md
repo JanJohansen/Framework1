@@ -15,14 +15,16 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 The owner decided the order 2026-12-26: the property panels, TeamSpeak 3, a history browser, and history from Home Assistant. Backup and Docker come later.
 
-#### 8.5 A history plugin
+#### 8.4 History from Home Assistant
 
-The owner decided 2026-12-26 that it is a plugin with two things: choosing what is recorded, with the recording policies, and browsing what has been recorded. The tab Configuration in the Explorer keeps "Recording" until then.
+Home Assistant has recorded the home since before F1 did. The part fetches that history for some outputs, so that F1 also has the time before it was installed, and the time when it was not running.
 
 | Question | Suggested answer |
 | --- | --- |
-| What stays in the core? | The recording itself, since it must go on when a plugin has stopped. The plugin is only pages |
-| What does the page for choosing show? | A list of all that is recorded, with its policy and how much room it takes, and filters as in the Explorer |
+| Which outputs get it? | Every output of Home Assistant that F1 records, without marking them one by one. What is not recorded gets nothing |
+| When is it fetched? | By itself, when an output begins to be recorded, and after F1 has not been running. There is also a button in Recording, for fetching it again |
+| How far back? | As far as Home Assistant has it, but no longer than the policy of the output keeps it |
+| What happens where F1 has entries of its own? | They are kept, and only what F1 does not know is filled |
 
 ### Step 9, F1 on the home server
 
@@ -46,6 +48,7 @@ The owner decided 2026-12-26 that it is a plugin with two things: choosing what 
 | --- | --- | --- |
 | What is done about nodes that are linked in a loop, beyond stopping one that never comes to rest? And about a script that uses up the memory? | Nothing. Put off by the owner, 2026-12-25 | Look at what happens when flows are used |
 | Does the common look work in Firefox and Safari? | Somebody uses them | Trial |
+| What does Home Assistant keep, how long, and how is it asked for? Can many outputs be fetched without disturbing it? | 8.4, history from Home Assistant | Its documentation, and then a trial with a few outputs |
 | How does the history do on a slow disk? | F1 runs on a computer with one | Measurement |
 | What do plugin processes cost on Linux, and on a slower computer? | F1 runs there | Measurement |
 | Can a real ESP32 use the protocol as well as the research says? | The first small device | Trial |

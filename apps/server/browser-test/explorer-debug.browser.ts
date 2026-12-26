@@ -41,5 +41,5 @@ test("an object without debug ports has no such tab, and shows its first one ins
   await page.click(".objects button", "Reading lamp");
   await page.waitFor(".object h2", "Reading lamp");
   await page.waitFor(".object [role=tab][aria-selected=true]", "Control");
-  expect(await page.evaluate(`[...document.querySelectorAll(".object [role=tab]")].map((tab) => tab.textContent)`)).toEqual(["Control", "Configuration", "Links", "About"]);
+  expect(await page.evaluate(`[...document.querySelectorAll(".object [role=tab]")].map((tab) => tab.textContent)`)).toEqual(["Control", "Links", "About"]);
 });

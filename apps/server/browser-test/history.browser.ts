@@ -1,0 +1,224 @@
+import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
+import type { Client, LiveObject, OwnedObject } from "@f1/sdk";
+import type { Page } from "./browser.ts";
+import { startTestHome, type TestHome } from "./home.ts";
+import { findTooSmall, findUnreadable } from "./usable.ts";
+
+// The History plugin: browsing several outputs, and choosing what is recorded.
+let home: TestHome;
+let page: Page;
+let other: Client;
+let pump: OwnedObject;
+
+const minute = 60_000;
+const state = (name: string, valueType: unknown, recording?: string) => ({ portType: "state", valueType, name, ...(recording && { recording }) });
+
+beforeAll(async () => {
+  home = await startTestHome();
+  other = await home.connectAdministrator();
+  const now = Date.now();
+  pump = other.announce("pump", {
+    name: "Heat pump",
+    type: ["pump@1"],
+    definition: {
+      outputs: {
+        temperature: state("Temperature", { type: "number@1", unit: "°C" }, "measurement"),
+        outside: state("Outside", { type: "number@1", unit: "°C" }, "measurement"),
+        power: state("Power", { type: "number@1", unit: "W" }, "measurement"),
+        running: state("Running", "boolean@1", "on-off"),
+        free: state("Humidity", { type: "number@1", unit: "%" }),
+        pressed: { portType: "event", valueType: { type: "enum@1", choices: [{ value: "single", name: "Pressed once" }] }, name: "Button", recording: "log" },
+      },
+    },
+    outputs: Object.fromEntries(Object.entries({ temperature: 20, outside: 5, power: 900, running: true, free: 48 }).map(([name, value]) => [name, { value, ts: now - 50 * minute }])),
+  } as never);
+  const gone = other.announce("gone", { name: "Old sensor", type: ["sensor@1"], definition: { outputs: { level: state("Level", "number@1", "measurement") } }, outputs: { level: { value: 1, ts: now - 40 * minute } } } as never);
+  await Bun.sleep(200);
+  pump.patch({ outputs: { temperature: { value: 24, ts: now - 30 * minute }, running: { value: false, ts: now - 30 * minute } } });
+  pump.emitAt(now - 5 * minute, "pressed", "single");
+  gone.remove();
+  page = await home.openAsAdministrator();
+});
+
+afterAll(async () => {
+  await home.stop();
+});
+
+/** Every test begins with an address of its own, and with nothing left of the one before. */
+async function goTo(path: string) {
+  await page.goTo(`${home.address}/#/history${path}`);
+  await page.reload();
+}
+const hash = (): Promise<string> => page.evaluate("decodeURIComponent(location.hash)");
+const count = (selector: string): Promise<number> => page.evaluate(`document.querySelectorAll(${JSON.stringify(selector)}).length`);
+const choose = (label: string) => page.click(".picker label", label);
+beforeEach(() => page.resize(1280, 900));
+
+test("outputs are chosen in the list, and those with the same unit share a graph", async () => {
+  await goTo("");
+  await page.waitFor("main", "Choose what to look at");
+  await page.click(".picker button", "Heat pump");
+  await page.waitFor(".picker label", "Temperature");
+  for (const label of ["Temperature", "Outside", "Power", "Running", "Button"]) await choose(label);
+  await page.waitFor(".outputs", "Button");
+  await page.waitUntil("all of them", `document.querySelectorAll(".drawn .graph").length === 2 && document.querySelectorAll(".drawn .row").length === 2`);
+  expect(await count('.drawn .graph[data-unit="°C"] path.line')).toBe(2);
+  await page.waitUntil("the event", `document.querySelectorAll(".drawn .row .mark").length === 1`);
+  // What is not recorded and has no history is not in the list.
+  expect(await page.evaluate(`document.querySelector(".picker").innerText.includes("Humidity")`)).toBe(false);
+  // The address leads to the same.
+  const address = await hash();
+  await page.reload();
+  await page.waitUntil("the same", `document.querySelectorAll(".drawn .graph").length === 2 && document.querySelectorAll(".drawn .row").length === 2`);
+  expect(await hash()).toBe(address);
+});
+
+const all = `Array.from(document.querySelectorAll(".outputs li"))`;
+const openAll = async () => {
+  await goTo("");
+  await page.click(".picker button", "Heat pump");
+  await page.waitFor(".picker label", "Temperature");
+  for (const label of ["Temperature", "Running", "Button"]) await choose(label);
+  await page.click(".controls button", "Hour");
+  await page.waitUntil("the history", `document.querySelectorAll(".drawn path.line").length === 1 && document.querySelectorAll(".drawn .part").length > 1`);
+};
+
+test("pointing at a moment says what each of them was then, also with the keys", async () => {
+  await openAll();
+  const svg = `document.querySelector(".drawn svg")`;
+  const box = await page.evaluate(`(({ x, y, width, height }) => ({ x, y, width, height }))(${svg}.getBoundingClientRect())`);
+  // 45 of 60 minutes ago.
+  await page.evaluate(`${svg}.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: ${box.x + box.width * 0.28}, clientY: ${box.y + 40} }))`);
+  await page.waitFor(".outputs", "20 °C");
+  expect(await page.evaluate(`${all}[1].querySelector(".reading").textContent`)).toBe("true");
+  await page.evaluate(`${svg}.dispatchEvent(new PointerEvent("pointerleave"))`);
+  await page.evaluate(`${svg}.focus()`);
+  await page.press("ArrowLeft");
+  await page.waitUntil("another moment", `${all}[1].querySelector(".reading").textContent === "false"`);
+});
+
+test("dragging zooms to a part, the buttons move and zoom, and Now follows again", async () => {
+  await openAll();
+  await page.drag(".drawn svg", 200);
+  await page.waitUntil("no usual length", `document.querySelector('[aria-label="How much"] [aria-pressed=true]') === null`);
+  const marked = await hash();
+  await page.click('.controls [aria-label="Zoom out"]');
+  await page.waitUntil("another period", `decodeURIComponent(location.hash) !== ${JSON.stringify(marked)}`);
+  await page.click('.controls [aria-label="Back"]');
+  await page.click(".controls button", "Now");
+  await page.waitUntil("it ends now", `document.querySelector('.controls [aria-label="Forward"]').disabled`);
+});
+
+test("what happens now is there by itself, in the drawing and in the list", async () => {
+  await openAll();
+  await page.waitFor(".drawn + section table", "Pressed once");
+  const before = await count(".drawn .row .mark");
+  pump.emit("pressed", "single");
+  await page.waitUntil("the new one", `document.querySelectorAll(".drawn .row .mark").length === ${before + 1}`);
+  pump.patch({ outputs: { temperature: { value: 31.5 } } });
+  await page.waitFor(".outputs", "31.5 °C");
+});
+
+test("an output is removed again, and the history of an object that is gone can be seen", async () => {
+  await openAll();
+  await page.click('.outputs [aria-label="Remove Temperature of Heat pump"]');
+  await page.waitUntilGone(".outputs", "Temperature");
+  await goTo("");
+  await page.waitFor(".picker", "Is gone");
+});
+
+test("the recording part says how much room it takes, and lists what is recorded", async () => {
+  await goTo("");
+  await page.click(".parts button", "Recording");
+  await page.waitFor("dl", "Takes now");
+  await page.waitFor(".recording li[data-object]", "Heat pump");
+  await page.waitFor('[aria-label="Policies"]', "Every entry is kept for 30 days");
+  await page.type('[aria-label="Find an object"]', "heat");
+  await page.waitUntil("one object", `document.querySelectorAll(".recording li[data-object]").length === 1`);
+  await page.click(".recording .object", "Heat pump");
+  await page.waitFor('[data-output="free"]', "Humidity");
+  await page.reload();
+  await page.waitFor('[data-output="temperature"]', "Temperature");
+  expect(await page.evaluate(`document.querySelector('[aria-label="Find an object"]').value`)).toBe("heat");
+});
+
+const openPump = async () => {
+  await goTo("/recording");
+  await page.click(".recording .object", "Heat pump");
+  await page.waitFor('[data-output="free"] select option', "Measurement");
+};
+const recordingOf = async (id: string) => ((await other.get(id)) as LiveObject).recording ?? {};
+
+test("an administrator chooses for one output, for the whole object and for a whole type", async () => {
+  await openPump();
+  await page.choose('[aria-label="Recording of Humidity"]', "Measurement");
+  await page.waitFor('[data-output="free"]', "In the end");
+  expect(await recordingOf("test-administrator/pump")).toEqual({ "outputs.free": "measurement" });
+  await page.choose('[aria-label="Recording of Humidity"]', "As suggested");
+  await page.choose('[aria-label="Everything on Heat pump"]', "Log");
+  await page.waitFor('[data-output="free"] option', "As the whole object: Log");
+  await page.choose('[aria-label="Everything on Heat pump"]', "As suggested");
+  await page.waitFor('[data-output="free"] option', "As suggested: Not recorded");
+  await page.click("summary", "Whole types");
+  await page.choose('[aria-label="Everything with the type Light"]', "Not recorded");
+  await page.waitFor("summary", "1 with a choice");
+  expect(await recordingOf("type/light@1")).toEqual({ all: "off" });
+  await page.choose('[aria-label="Everything with the type Light"]', "As the plugins suggest");
+  await page.waitFor("summary", "Nothing is chosen");
+});
+
+test("Browse opens the output in the other part, and the back button returns", async () => {
+  await openPump();
+  await page.click('[aria-label="Browse Running"]');
+  await page.waitFor(".outputs", "Running");
+  await page.goBack();
+  await page.waitFor('[data-output="running"]', "Running");
+});
+
+test("the ages of a policy are changed there", async () => {
+  await openPump();
+  await page.click('[aria-label="Change Measurement"]');
+  await page.waitFor("[data-field=everyEntry] input");
+  await page.evaluate(`document.querySelector("[data-field=everyEntry] input").select()`);
+  await page.type("[data-field=everyEntry] input", "10");
+  await page.click("button", "Save configuration");
+  await page.waitFor('[aria-label="Policies"]', "Every entry is kept for 10 days");
+});
+
+test("the history of an object that is gone is deleted after a question", async () => {
+  await goTo("/recording");
+  await page.choose('[aria-label="Which"]', "Gone, with history left");
+  await page.click(".recording .object", "test-administrator/gone");
+  await page.click("button", "Delete its history");
+  await page.click("button", "Keep it");
+  await page.click("button", "Delete its history");
+  await page.click("button", "Delete it");
+  await page.waitUntilGone(".recording .object", "test-administrator/gone");
+});
+
+test("a browser that is no administrator sees it all, and can change nothing", async () => {
+  const visitor = await home.openPage();
+  await visitor.waitFor("h1", "Waiting for approval");
+  await other.call(`client/${await visitor.evaluate(`localStorage.getItem("f1.name")`)}:calls.approve`, {});
+  await visitor.waitFor("nav", "History");
+  await visitor.goTo(`${home.address}/#/history/recording`);
+  await visitor.click(".recording .object", "Heat pump");
+  await visitor.waitFor('[data-output="temperature"]', "As suggested: Measurement");
+  await visitor.waitFor(".help", "An administrator can choose");
+  expect(await visitor.evaluate(`document.querySelectorAll(".opened select, .delete, [aria-label=Policies] button, [aria-label='Whole types'] select").length`)).toBe(0);
+});
+
+test("on a phone nothing sticks out, and everything can be read and hit", async () => {
+  await openAll();
+  await page.resize(390, 844);
+  const sideways = () => page.evaluate("document.documentElement.scrollWidth - innerWidth");
+  await page.reload();
+  await page.waitFor(".drawn path.line");
+  expect(await sideways()).toBe(0);
+  expect(await findTooSmall(page)).toEqual([]);
+  expect(await findUnreadable(page)).toEqual([]);
+  await openPump();
+  expect(await sideways()).toBe(0);
+  expect(await findTooSmall(page)).toEqual([]);
+  expect(await findUnreadable(page)).toEqual([]);
+});

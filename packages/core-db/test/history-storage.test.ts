@@ -388,3 +388,62 @@ test("the answer says whether it is about a state or an event, as soon as someth
   const portTypeOf = (address: string) => storage.read(address, {}, start).portType;
   expect([pressed, on, temperature].map(portTypeOf)).toEqual(["event", "state", undefined]);
 });
+
+test("the size of each port is close to what the file takes, and only what has changed is counted again", () => {
+  const all = Array.from({ length: 200 }, (_, port) => `hue/sensor-${port}:outputs.temperature`);
+  const before = storage.size().bytes;
+  for (const address of all) record(address, "number");
+  for (const address of all) measured(address, ...Array.from({ length: 500 }, (_, index): [number, number] => [index * hour, index / 7]));
+  const now = start + 500 * hour;
+  const sizes = storage.sizes(now)!;
+  expect(sizes).toHaveLength(200);
+  expect(sizes[0]).toMatchObject({ address: all[0], entries: 500, since: start });
+  const taken = storage.size().bytes - before;
+  const told = sizes.reduce((sum, { bytes }) => sum + bytes, 0);
+  expect(told / taken).toBeGreaterThan(0.8);
+  expect(told / taken).toBeLessThan(1.25);
+
+  measured(all[3]!, [500 * hour, -1]);
+  storage.remove("hue/sensor-4", now);
+  const after = new Map(storage.sizes(now)!.map((size) => [size.address, size.entries]));
+  expect([after.get(all[2]!), after.get(all[3]!), after.get(all[4]!)]).toEqual([500, 501, 1]);
+});
+
+test("counting stops when its time is over, and goes on the next time", () => {
+  for (const port of [1, 2, 3]) {
+    record(`hue/sensor-${port}:outputs.temperature`, "number");
+    measured(`hue/sensor-${port}:outputs.temperature`, [0, 20]);
+  }
+  expect(storage.sizes(start, -1)).toBeUndefined();
+  // What changes all the time does not make it go on for ever.
+  measured("hue/sensor-3:outputs.temperature", [hour, 21]);
+  expect(storage.sizes(start, -1)).toBeUndefined();
+  expect(storage.sizes(start, -1)).toHaveLength(3);
+});
+
+test("what a port will take is close to what it takes when it has been recorded for as long as its policy says", () => {
+  const forms = [["hue/number:outputs.a", "number", (index: number) => index % 97], ["hue/choice:outputs.a", "choice", (index: number) => index % 2 === 0], ["hue/text:outputs.a", "other", (index: number) => `line ${index}`]] as const;
+  const ages = { everyEntry: 4, eachHour: 8, eachDay: 20 };
+  const fill = (days: number, from: number) => {
+    for (let index = from * 48; index < days * 48; index++) for (const [address, , valueAt] of forms) measured(address, [index * (hour / 2), valueAt(index)]);
+  };
+  for (const [address, form] of forms) record(address, form, ages);
+  fill(2, 0);
+  const expected = storage.sizes(start + 2 * day)!.map(({ expectedBytes }) => expectedBytes!);
+  for (let days = 3; days <= 25; days++) {
+    fill(days, days - 1);
+    compact(start + days * day);
+  }
+  const taken = storage.sizes(start + 25 * day)!.map(({ bytes }) => bytes);
+  expected.forEach((bytes, index) => {
+    expect(bytes / taken[index]!).toBeGreaterThan(0.7);
+    expect(bytes / taken[index]!).toBeLessThan(1.4);
+  });
+});
+
+test("nothing is expected of a port that has been recorded for less than an hour", () => {
+  record(temperature, "number");
+  measured(temperature, [0, 20], [hour / 4, 21]);
+  expect(storage.sizes(start + hour / 2)![0]).not.toHaveProperty("expectedBytes");
+  expect(storage.sizes(start + hour)![0]).toHaveProperty("expectedBytes");
+});

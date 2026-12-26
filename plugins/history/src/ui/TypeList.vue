@@ -1,0 +1,90 @@
+<script setup lang="ts">
+/** How everything with a type is recorded, such as all thermometers. It is closed at first, since the suggestions of the plugins are usually right. */
+import { computed } from "vue";
+import type { LiveObject, Subscription } from "@f1/sdk";
+import { useF1 } from "@f1/sdk/vue";
+import { choicesIn, type HistoryObject } from "./overview.ts";
+import PolicyChoice from "./PolicyChoice.vue";
+import { useChoosing } from "./use-choosing.ts";
+import type { Policies } from "./use-home.ts";
+
+const { objects } = defineProps<{ objects: readonly HistoryObject[]; policies: Policies; canChange: boolean }>();
+const described = useF1().subscribe({ type: "type@1" }, ["recording"]) as unknown as Subscription<Record<string, Pick<LiveObject, "recording">>>;
+const { choose, failure, isBusy } = useChoosing();
+
+const types = computed(() => {
+  const counts = new Map<string, number>();
+  for (const { types } of objects) for (const type of types) counts.set(type, (counts.get(type) ?? 0) + 1);
+  return choicesIn(objects)
+    .types.filter(({ value }) => described.data?.[`type/${value}`] !== undefined)
+    .map((type) => ({ ...type, id: `type/${type.value}`, count: counts.get(type.value)!, choices: described.data?.[`type/${type.value}`]?.recording ?? {} }));
+});
+const chosenCount = computed(() => types.value.filter(({ choices }) => Object.keys(choices).length > 0).length);
+/** A choice for one output of a type cannot be made here, but it must be seen. */
+const ownChoices = (choices: Readonly<Record<string, string>>) => Object.keys(choices).filter((port) => port !== "all").length;
+</script>
+
+<template>
+  <details class="card" aria-label="Whole types">
+    <summary class="card-heading">Whole types <small>{{ chosenCount === 0 ? "Nothing is chosen, so all are as the plugins suggest" : `${chosenCount} with a choice` }}</small></summary>
+    <ul>
+      <li v-for="{ id, name, value, count, choices } in types" :key="id">
+        <span class="what" :title="value">{{ name }} <small>{{ count }} {{ count === 1 ? "object" : "objects" }}<template v-if="ownChoices(choices) > 0">, and {{ ownChoices(choices) }} of its outputs with a choice of its own</template></small></span>
+        <PolicyChoice :label="`Everything with the type ${name}`" :chosen="choices.all" otherwise="As the plugins suggest" :policies="policies" :can-change="canChange" :is-busy="isBusy" @choose="(policy) => choose(id, 'all', policy)" />
+      </li>
+    </ul>
+    <p v-if="failure" role="alert">{{ failure }}</p>
+  </details>
+</template>
+
+<style scoped>
+summary {
+  cursor: pointer;
+  flex-wrap: wrap;
+}
+
+summary::before {
+  content: "▸";
+}
+
+details[open] summary::before {
+  content: "▾";
+}
+
+details:not([open]) summary {
+  border-radius: calc(0.7rem - 1px);
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+li {
+  align-items: center;
+  border-top: 1px solid var(--f1-line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  justify-content: space-between;
+  min-height: 2.75rem;
+  padding: 0.3rem 1rem;
+}
+
+.what {
+  overflow-wrap: anywhere;
+}
+
+small {
+  color: var(--f1-quiet);
+  font-size: 0.8rem;
+  font-weight: normal;
+}
+
+p {
+  color: var(--f1-bad);
+  margin: 0;
+  padding: 0.5rem 1rem;
+}
+</style>

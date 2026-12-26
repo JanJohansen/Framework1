@@ -310,6 +310,14 @@ f1.get("hue/sensor-1:outputs.temperature",
 - **Every approved client can read all history,** also of objects that are gone.
 - In the protocol, only `get` has `history`, and the client library puts it together with the live entries. See [the messages](protocol.md#history-in-a-message).
 
+### How much room it takes
+
+`f1/history` has the [debug output](../architecture.md#debug-ports) `_recorded`: a list of every output that is recorded or has history left, with its policy, how many entries it has, about how many bytes they take, since when, and `expectedBytes`, which is about what they will take when it has been recorded for as long as the policy keeps it. The [History plugin](history.md) shows it.
+
+- **The sizes are estimates,** from the number of entries and the length of their values, and are close to what the file takes. The file also has room that is used again later.
+- **What is expected is calculated from how often it has changed until now.** Nothing is expected before there is history of an hour.
+- **It is only counted while somebody looks,** and is up to 30 seconds old. The thread of the history counts in short turns, so that saving does not wait for it.
+
 ### Deleting it
 
 The object `f1/history` tells how much space history takes and what is wrong with it, such as a full disk. Its call `delete` removes the history of a port, or of everything on an object, and is for administrators. What is recorded goes on being recorded.

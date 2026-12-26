@@ -45,7 +45,7 @@ The top bar has the logo, the title and toolbar of the open view, and the icons 
 - **The colours are dark.** The top bar, the navigation and the footer are one connected area without lines between them. The view lies in it with rounded corners on the left. The panels and the content have the same colour, which is the darkest, with a thin line between them.
 - **Dark is what everyone gets.** A user can choose light, or the setting of the device. The light colours are those of version D, except for a few that were too weak to be read easily.
 - **A place in the top bar that is always there**, whichever view is open. Each plugin that uses it shows an icon. For the Explorer it is a search.
-- **Clients and plugins can be disabled**, with a switch in the admin plugin like the one for administrators.
+- **Clients and plugins can be disabled**, with a switch in the admin plugin like the one for administrators. It says "Enabled" and is on from the start, as the owner decided 2026-12-26.
 - **The navigation is in alphabetical order**, with Admin and the Explorer at the bottom. A new browser opens the first entry, and the Explorer would otherwise come before the lamps. The user can change the order later, when there are enough plugins to need it.
 - **Each browser remembers** the last view and the size of the panels for each view. What is selected is a part of the web address, so that a link can open a certain lamp. An address that leads to a plugin that is not installed is replaced by the last view.
 - **Withdrawing an approval** disconnects the client at once and forgets it. It has to ask again like a new one. An installed plugin cannot be withdrawn.

@@ -18,7 +18,7 @@ beforeAll(async () => {
   const greeting = { portType: "state", valueType: "string@1", name: "Greeting" };
   owner.announce("sign", { type: ["sign@1"], name: "Door sign", definition: { inputs: { greeting } }, onInput: { greeting: () => {} } } as never);
   page = await home.openAsAdministrator();
-  await waitForEntries(page, 3);
+  await waitForEntries(page, 4);
   await page.click("nav a", "Explorer");
   await page.waitFor(".objects", "Reading lamp");
   await page.click(".objects button", "Reading lamp");
@@ -39,7 +39,7 @@ test("the ports are in one table with headings, and an input and an output with 
   await page.waitFor(".object .port .name", "Brightness");
   expect(await page.evaluate(`[...document.querySelectorAll(".object [role=columnheader]")].filter((heading) => heading.checkVisibility()).map((heading) => heading.textContent)`)).toEqual(["Property", "Inputs", "Outputs", "Last day", "Measured"]);
   expect(await rows()).toEqual([{ name: "On", in: "On", out: "false" }, { name: "Brightness", in: "Brightness", out: "0%" }, { name: "Available", out: "true" } as never]);
-  expect(await page.evaluate(`[...document.querySelectorAll(".object [role=tab]")].map((tab) => tab.textContent)`)).toEqual(["Control", "Configuration", "Links", "About"]);
+  expect(await page.evaluate(`[...document.querySelectorAll(".object [role=tab]")].map((tab) => tab.textContent)`)).toEqual(["Control", "Links", "About"]);
   expect(await page.evaluate(`document.querySelector("main .content .object") !== null`)).toBe(true);
 });
 

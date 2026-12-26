@@ -13,6 +13,8 @@ export interface OwnOnDemand {
   review(id: string, wanted: ReadonlySet<string>): void;
   /** The latest value with its time, as an on-demand value is sent, while F1 computes it. `undefined` otherwise. */
   held(id: string, output: string): PlainRecord | undefined;
+  /** Computes everything that is wanted now, and not first when the second has passed. */
+  refresh(): void;
   /** Stops all computing. */
   stop(): void;
 }
@@ -95,6 +97,8 @@ export function createOwnOnDemand({ computations, publish, everyMs = 1000, start
       else computing.delete(id);
       updateTimer();
     },
+
+    refresh: tick,
 
     held: (id, output) => computing.get(id)?.get(output)?.held,
 

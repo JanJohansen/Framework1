@@ -1,0 +1,170 @@
+<script setup lang="ts">
+/** An object that is open in the list: how each of its outputs is recorded, how much room it takes, and what an administrator can do about it. */
+import { computed, ref, watch } from "vue";
+import { ObjectProperties } from "@f1/explorer-sdk";
+import { notRecorded, type LiveObject, type RecordedOutput, type Subscription } from "@f1/sdk";
+import { useF1, useIsOffered, useOpenView } from "@f1/sdk/vue";
+import type { OutputPlace } from "./address.ts";
+import { roomOf, sizeText, type HistoryObject } from "./overview.ts";
+import PolicyChoice from "./PolicyChoice.vue";
+import type { Descriptions } from "./use-descriptions.ts";
+import { useChoosing } from "./use-choosing.ts";
+import type { Policies } from "./use-home.ts";
+
+const { object, policies, descriptions } = defineProps<{ object: HistoryObject; policies: Policies; descriptions: Descriptions; canChange: boolean }>();
+const emit = defineEmits<{ browse: [output: OutputPlace] }>();
+
+const live = useF1().subscribe(object.id) as Subscription<LiveObject | undefined>;
+const choices = computed<Readonly<Record<string, string>>>(() => live.data?.recording ?? {});
+const { choose, remove, failure, isBusy } = useChoosing();
+const openView = useOpenView();
+const isInExplorer = useIsOffered(ObjectProperties);
+const isAsking = ref(false);
+watch(() => object.id, descriptions.ask, { immediate: true });
+
+const lines = computed(() => {
+  const recorded = new Map(object.outputs.map((line): [string, RecordedOutput] => [line.output, line]));
+  const described = Object.keys(descriptions.of(object.id)?.outputs ?? {});
+  // An output that nobody has described can be recorded too. Debug ports cannot, and errors are seen in the object itself.
+  const names = [...new Set([...described, ...Object.keys(live.data?.outputs ?? {}).filter((name) => name !== "error"), ...recorded.keys()])].filter((name) => !name.startsWith("_"));
+  return names.map((name) => {
+    const { label } = descriptions.factsOf(object.id, name);
+    const line = recorded.get(name);
+    return { name, label, description: descriptions.of(object.id)?.outputs[name]?.description, line, policy: line?.policy ?? notRecorded };
+  });
+});
+/** What applies when nothing is chosen for the output. When something is, F1 has not said what it would otherwise be. */
+function otherwiseFor(name: string, policy: string): string {
+  if (choices.value.all !== undefined) return `As the whole object: ${policies.titleOf(choices.value.all)}`;
+  return choices.value[`outputs.${name}`] === undefined ? `As suggested: ${policies.titleOf(policy)}` : "As suggested";
+}
+const inTheEnd = ({ policy, expectedBytes }: RecordedOutput) => (policy === notRecorded ? "nothing" : expectedBytes === undefined ? "not known yet" : sizeText(expectedBytes));
+
+async function removeAll() {
+  await remove(object.id);
+  isAsking.value = false;
+}
+</script>
+
+<template>
+  <div class="opened">
+    <div class="whole">
+      <template v-if="object.isGone">The object is gone, and its history is deleted by itself when it is old enough.</template>
+      <label v-else>Everything on this object <PolicyChoice :label="`Everything on ${object.name}`" :chosen="choices.all" otherwise="As suggested" :policies="policies" :can-change="canChange" :is-busy="isBusy" @choose="(policy) => choose(object.id, 'all', policy)" /></label>
+      <button v-if="!object.isGone && isInExplorer" type="button" class="quiet" @click="openView('explorer', object.id)">Show in the Explorer</button>
+    </div>
+    <p v-if="!live.data && !object.isGone">Loading …</p>
+    <ul v-else :aria-label="`Outputs of ${object.name}`">
+      <li v-for="{ name, label, description, line, policy } in lines" :key="name" :data-output="name">
+        <span class="what" :title="description">{{ label }}</span>
+        <span class="how">
+          <template v-if="object.isGone">Not recorded</template>
+          <PolicyChoice v-else :label="`Recording of ${label}`" :chosen="choices[`outputs.${name}`]" :otherwise="otherwiseFor(name, policy)" :policies="policies" :can-change="canChange" :is-busy="isBusy" @choose="(chosen) => choose(object.id, `outputs.${name}`, chosen)" />
+        </span>
+        <span class="size" :title="line && `${line.entries} ${line.entries === 1 ? 'entry' : 'entries'}`">{{ line ? sizeText(line.bytes) : "" }}<small v-if="line">In the end: {{ inTheEnd(line) }}</small></span>
+        <button v-if="line" type="button" :aria-label="`Browse ${label}`" @click="emit('browse', { object: object.id, output: name })">Browse</button>
+        <span v-else />
+      </li>
+    </ul>
+    <p v-if="failure" class="failure" role="alert">{{ failure }}</p>
+    <div v-if="canChange && roomOf(object.outputs).bytes > 0" class="delete">
+      <button v-if="!isAsking" type="button" @click="isAsking = true">Delete its history …</button>
+      <template v-else>
+        Delete everything that is recorded of {{ object.name }}? It cannot be brought back.
+        <button type="button" class="danger" :disabled="isBusy" @click="removeAll">Delete it</button>
+        <button type="button" @click="isAsking = false">Keep it</button>
+      </template>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.opened {
+  background: var(--f1-surface);
+  border-radius: var(--f1-radius);
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.75rem 1rem;
+}
+
+.whole,
+.delete {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.whole {
+  justify-content: space-between;
+}
+
+label {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+li {
+  align-items: center;
+  border-top: 1px solid var(--f1-line);
+  display: grid;
+  gap: 0.25rem 1rem;
+  grid-template-columns: minmax(6rem, 1fr) minmax(0, 17rem) 9rem 5.5rem;
+  min-height: 3rem;
+}
+
+.what {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.size {
+  display: grid;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+small {
+  color: var(--f1-quiet);
+  font-size: 0.75rem;
+}
+
+p {
+  margin: 0;
+}
+
+.failure {
+  color: var(--f1-bad);
+}
+
+@media (max-width: 700px) {
+  .opened {
+    margin-inline: -0.35rem;
+    padding-inline: 0.6rem;
+  }
+
+  li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 0.5rem;
+  }
+
+  .size {
+    text-align: left;
+  }
+
+  .how {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+</style>

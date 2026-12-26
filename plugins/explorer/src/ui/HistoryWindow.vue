@@ -5,7 +5,8 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 import { addressOfOutput } from "@f1/sdk";
-import { useF1 } from "@f1/sdk/vue";
+import { HistoryLink } from "@f1/history-sdk";
+import { useF1, useIsOffered } from "@f1/sdk/vue";
 import HistoryPicture from "./HistoryPicture.vue";
 import HistoryRecording from "./HistoryRecording.vue";
 import { earlierThan, laterThan, periodOf, pictureOf, rangeLengths, type HistoryPlace, type HistoryPort, type HistoryRange } from "./history.ts";
@@ -30,6 +31,8 @@ const { shown, isLoading, failure, reload } = useHistory(useF1(), () => addressO
 const picture = computed(() => pictureOf(port, shown.value));
 
 const showsTable = ref(false);
+/** The browser of the History plugin, if there is one. */
+const hasBrowser = useIsOffered(HistoryLink);
 const ranges = Object.keys(rangeLengths) as HistoryRange[];
 const nameOfRange = (range: HistoryRange) => range.charAt(0).toUpperCase() + range.slice(1);
 /** What the arrows count from. The clock of the server is known when the first history is there. */
@@ -65,6 +68,7 @@ onBeforeUnmount(() => window.value?.close());
           <button type="button" :aria-pressed="place.to === undefined" @click="emit('change', { port: place.port, range: place.range })">Now</button>
         </div>
         <button v-if="picture.look !== 'list'" type="button" class="as-table" :aria-pressed="showsTable" @click="showsTable = !showsTable">Table</button>
+        <div v-if="hasBrowser" class="to-browser"><HistoryLink :object="id" :output="port.name" :length="rangeLengths[place.range]" :to="place.to" /></div>
       </div>
       <p class="period">{{ periodText(period.from, period.to) }}</p>
 
@@ -173,7 +177,8 @@ path {
   border-color: transparent;
 }
 
-.as-table {
+.as-table,
+.controls > .to-browser:nth-child(3) {
   margin-left: auto;
 }
 

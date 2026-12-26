@@ -10,7 +10,8 @@ In the suggested order. Everything that is put off until later is added here at 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | Part 8.5, a history plugin, and then the rest of step 8 in the order [below](#steps-and-parts), as the owner decided 2026-12-26 | Nothing |
+| 1 | The owner tries [part 8.5](8.5-history-plugin/spec.md), a history plugin, and says what is to be different | Nothing |
+| 2 | Part 8.4, history from Home Assistant, which is the rest of [step 8](#steps-and-parts) | Nothing |
 
 ### Later
 
@@ -20,7 +21,7 @@ The owner wants these after step 8, 2026-12-26. Their order is not decided.
 | --- | --- | --- |
 | 1 | Backup and Docker, [step 9](#steps-and-parts) | Step 8 |
 | 2 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | Other people than the owner use F1. Until then the owner accepts the risk, 2026-12-25 |
-| 3 | The token of Home Assistant in the configuration of the plugin instead of in `.env`. It would then be saved in the database of F1 as readable text, and be changed from a page, so it first needs a decision about how secrets are kept. [Admin can show it](../docs/architecture.md#configuration-of-a-plugin) already | A discussion of security. The owner keeps it in `.env` for now, 2026-12-25 |
+| 3 | Setting up Home Assistant and TeamSpeak in the UI, instead of in `.env`: the addresses, and also the token, the query name and the password. The owner asked for it as a later task, 2026-12-26. The secrets would then be saved in the database of F1 as readable text, and be changed from a page, so it first needs a decision about how secrets are kept. [Admin can show it](../docs/architecture.md#configuration-of-a-plugin) already | A discussion of how secrets are kept |
 | 4 | A faulty node: what a thread for each flow does not solve. See the [questions](questions.md#to-investigate) | An investigation |
 | 5 | A first small device, such as an ESP32, and streams | Step 8 |
 
@@ -66,7 +67,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | | [7.3 The object in the flow editor](7.3-the-object-in-the-flow-editor/spec.md): the property editor of the Explorer beside the flow, for the selected device | Done |
 | **8. F1 every day** | [8.1 The property panels](8.1-property-panels/spec.md): a better layout of the panel in the flow editor and of the object in the Explorer | Done |
 | | [8.6 TeamSpeak 3](8.6-teamspeak/spec.md): a plugin of its own that reads a server, with its channels, who is in them, and above all how many, and a guide for plugin developers | Done |
-| | 8.5 A history plugin, with two things: choosing what is recorded and the recording policies, and a history browser that shows history in much more detail, such as several values in one graph, events beside them, and zoom | Not started |
+| | [8.5 A history plugin](8.5-history-plugin/spec.md): choosing what is recorded and seeing how much room it takes, and a browser with several values in one drawing, events beside them, and zoom | Done |
 | | 8.4 History from Home Assistant, for the ports that the owner has marked. It fills the time before F1 recorded, and the gaps when F1 was not running | Not started |
 | **9. F1 on the home server** | 8.2 Backup: the complete configuration of F1 in a file, and back again | Not started |
 | | 8.3 Docker: F1 in a container on the home server of the owner, where it starts by itself. The server is x64. F1 is opened by IP address, or by a name that the router of the owner gives it, so the names that F1 accepts must be a setting. A domain may come later, and is undecided | Not started |

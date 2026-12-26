@@ -1,4 +1,5 @@
 import type { CoreDb } from "@f1/core-db";
+import type { RecordedOutput } from "@f1/protocol";
 import { callsOn, definitionOf, type OwnCalls } from "./own-calls.ts";
 
 /** The object that tells how history is doing. */
@@ -6,6 +7,8 @@ const historyId = "f1/history";
 
 /** How often its size is read. */
 const updateEvery = 60_000;
+/** How often the list of what is recorded is read, while somebody follows it. */
+const listEvery = 1000;
 
 const day = { type: "number@1", min: 0, step: 1, unit: "days" };
 
@@ -27,6 +30,8 @@ export interface HistoryObjectOptions {
   set(id: string, data: object): Promise<void>;
   /** Changes an object that F1 owns, when it is its turn among the messages. */
   patchLater(id: string, data: object): void;
+  /** Called when `list` has something to give after it has been `null`, so that nobody has to wait for the next second. */
+  listIsReady(): void;
 }
 
 /**
@@ -37,11 +42,34 @@ export interface HistoryObject {
   /** Makes the objects. To be called before anything can be recorded. */
   prepare(): Promise<void>;
   readonly calls: OwnCalls;
+  /** What the debug output `_recorded` is now. It is read only between `startList` and `stopList`, and is `null` before the first time. */
+  list(): readonly RecordedOutput[] | null;
+  startList(): void;
+  stopList(): void;
   stop(): void;
 }
 
-export function createHistoryObject({ coreDb, set, patchLater }: HistoryObjectOptions): HistoryObject {
+export function createHistoryObject({ coreDb, set, patchLater, listIsReady }: HistoryObjectOptions): HistoryObject {
   let timer: ReturnType<typeof setInterval> | undefined;
+  let list: readonly RecordedOutput[] | null = null;
+  let listTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Goes up each time somebody begins or ends, so that an answer that comes too late is not used. */
+  let round = 0;
+
+  /** Reads the list again a second after each answer, and not each second, since it can take longer than that the first time. */
+  async function readList(asked: number) {
+    const read = await coreDb.recordedOutputs().catch(() => list);
+    if (asked !== round) return;
+    const isFirst = list === null;
+    list = read;
+    if (isFirst) listIsReady();
+    listTimer = setTimeout(readList, listEvery, asked);
+  }
+  function stopList() {
+    round++;
+    clearTimeout(listTimer);
+    list = null;
+  }
 
   const calls: OwnCalls = {
     delete: {
@@ -64,6 +92,9 @@ export function createHistoryObject({ coreDb, set, patchLater }: HistoryObjectOp
 
   return {
     calls,
+    list: () => list,
+    startList: () => void readList(++round),
+    stopList,
     async prepare() {
       await set("type/recording-policy@1", { type: ["type@1"], description: "How entries in the history are compacted and deleted as they get older" });
       for (const [name, { name: title, description, ages }] of Object.entries(policies)) {
@@ -77,13 +108,21 @@ export function createHistoryObject({ coreDb, set, patchLater }: HistoryObjectOp
           outputs: {
             size: { portType: "state", valueType: { type: "number@1", unit: "MB" }, name: "Size", description: "How much space the history takes" },
             ports: { portType: "state", valueType: "number@1", name: "Outputs with history", description: "How many outputs there is history of" },
+            _recorded: {
+              portType: "state",
+              valueType: { type: "list@1", items: { type: "record@1", fields: { address: "string@1", policy: "string@1", entries: "number@1", bytes: "number@1", expectedBytes: "number@1", since: "number@1" } } },
+              description: "Each output that is recorded or that there is history of, with its policy and about how much room it takes",
+            },
           },
           calls: definitionOf(calls),
         },
       });
-      await set(historyId, { type: ["history@1"], name: "History", outputs: await outputs(), calls: callsOn(calls) });
+      await set(historyId, { type: ["history@1"], name: "History", outputs: { ...(await outputs()), _recorded: { onDemand: true } }, calls: callsOn(calls) });
       timer = setInterval(async () => patchLater(historyId, { outputs: await outputs() }), updateEvery);
     },
-    stop: () => clearInterval(timer),
+    stop() {
+      clearInterval(timer);
+      stopList();
+    },
   };
 }

@@ -5,7 +5,7 @@ import type { HistoryKeeper } from "./history-keeper.ts";
 import type { PolicyAges } from "./storage.ts";
 
 /** What is chosen for a port that is not recorded, instead of a policy. */
-const notRecorded = "off";
+export const notRecorded = "off";
 
 /** How an output is recorded. */
 interface Recorded {
@@ -30,6 +30,8 @@ export interface Recorder {
   happened(id: string, output: string, ts: number, data: unknown): void;
   /** The events and on-demand states of the object that are recorded, so that the owner has to send them all the time. */
   askedFor(id: string): string[];
+  /** The policy of each output that is recorded now, by its address. */
+  policies(): Map<string, string>;
   /** Fails if something is chosen that does not exist. */
   checkChoices(id: string, choices: unknown): void;
   read(address: string, request: HistoryRequest): Promise<History>;
@@ -169,6 +171,8 @@ export function createRecorder(objects: ReadonlyMap<string, LiveObject>, keeper:
     },
 
     askedFor: (id) => namesAskedFor(recorded.get(id)),
+
+    policies: () => new Map([...recorded].flatMap(([id, outputs]) => [...outputs].map(([output, { policy }]): [string, string] => [addressOfOutput(id, output), policy]))),
 
     checkChoices(id, choices) {
       if (!isRecord(choices)) throw new F1Error("invalid", `"recording" of "${id}" must be an object with a policy for "all" or for an output, such as "outputs.on"`);

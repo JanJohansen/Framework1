@@ -1,0 +1,46 @@
+# The History plugin
+
+Two pages about what F1 has recorded: **Browse**, where several values are seen below the same axis of time, and **Recording**, where an administrator decides what is recorded and sees how much room it takes. What a history consists of, and how it is stored, is in the [Core DB](core-db.md#history). The words are in the [glossary](../../GLOSSARY.md).
+
+## What is where
+
+| Where | What |
+| --- | --- |
+| **Core** | Deciding which policy applies to each output, recording it, storing it, compacting and deleting it with age, the policies with their ages, answering questions about it, deleting it, and saying [how much room each output takes](core-db.md#how-much-room-it-takes) |
+| **Framework SDK** | Asking for history, turning entries into what is drawn, and the common words and colours |
+| **History plugin** | The two pages. It has no plugin server and stores nothing |
+| **Explorer** | The clock at each output and the [window](explorer.md#the-history-of-an-output) for that one output, with how it is recorded |
+| **Flow plugin** | The node that shows a graph |
+
+- **The core records, because it must go on whatever happens to a plugin.** When a plugin is disabled, edited or fails, nobody should lose what happens in the home meanwhile. The recorder is also on the way of every change, where only the core is.
+- **Everything that has to do with looking at it is in plugins,** so another plugin can show history in its own way. It uses the same requests as this one, and has no advantage or disadvantage.
+- **The Explorer keeps its window,** since one wants to see what a value has been where the value is. "Open in History" in it leads to the browser. The Explorer does not know the plugin: the button is the [template](object-ui.md) `HistoryLink` from `@f1/history-sdk`, and it is gone when the plugin is disabled.
+
+## Browse
+
+- **The list at the left has every output that there is history of,** also of objects that are gone. Up to eight are shown at a time, as there are that many colours that can be told apart.
+- **Numbers with the same unit share a graph.** Everything else has a row of its own: true and false, choices and texts are bands, and events are marks. A number that is compacted has a pale area from the lowest to the highest.
+- **Above the drawing is each output,** with a summary of the period, or what it was at the moment that is pointed at with the mouse, a finger or the arrow keys.
+- **Dragging with the mouse zooms to a part.** There are also buttons, the wheel with Ctrl held, which is what two fingers on a touchpad do, and the keys plus and minus. The wheel alone scrolls the page.
+- **When the period ends now, it follows what happens.** Going back stops that, and "Now" starts it again.
+- **"What happened" lists the events, and the changes of what is not a number,** the latest first.
+- About 800 entries are fetched for each output, and F1 compacts the rest. Zooming in fetches the details.
+
+## Recording
+
+- **The top says how many outputs are recorded, how much room they take, and about how much they will take in the end.** What nobody can tell yet counts as what it takes now, and the page says for how many that is.
+- **Policies** lists the three policies with what they do, how much is recorded with each, and their ages, which are changed there.
+- **Whole types** has a choice for all objects with a type.
+- **Objects** has a search and filters, and can be sorted by what takes the most now or in the end. An object that is opened has the choice for the whole object and for each output, and its history can be deleted, also when the object is gone.
+- **Only administrators choose.** Everybody else sees the same without the controls.
+
+## The address
+
+What is seen is in the [address](main-frame.md#the-address-shows-the-same-view), as names with values. What is as usual is left out:
+
+```
+#/history/browse:show=hue/lamp-3.on,hue/sensor.temperature:last=week:to=1798272673071
+#/history/recording:search=kitchen:which=not:order=end:open=hue/lamp-3
+```
+
+`last` is a name such as `hour`, or a number of milliseconds, and `to` is when the period ends if that is not now. Another part, and opening an output from elsewhere, is a step for the back button. Zooming, searching and choosing outputs are not.

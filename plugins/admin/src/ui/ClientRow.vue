@@ -28,7 +28,7 @@ const { call, problem } = useCalls(() => client.id);
       <AskingSwitch :is-on="client.isAdministrator" :label="`${client.name} is an administrator`" :disabled="!canChange || isLast" @ask="(value) => call('setAdministrator', { value })" />
     </td>
     <td :title="isLast ? 'The last administrator cannot be disabled' : undefined">
-      <AskingSwitch :is-on="client.isDisabled" :label="`${client.name} is disabled`" :disabled="!canChange || isLast" @ask="(value) => call('setDisabled', { value })" />
+      <AskingSwitch :is-on="!client.isDisabled" :label="`${client.name} is enabled`" :disabled="!canChange || isLast" @ask="(value) => call('setDisabled', { value: !value })" />
     </td>
   </tr>
   <!-- In a row of its own, since there is little room for a text under the name on a phone. -->

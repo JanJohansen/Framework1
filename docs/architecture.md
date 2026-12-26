@@ -316,6 +316,8 @@ The protocol has a [design document of its own](design/protocol.md). Messages ar
 
 ## Plugins
 
+How to make one is in the [guide for plugin developers](plugin-guide.md).
+
 **From the project owner.** A plugin can provide any modular part that the framework can take in:
 
 - Object types and value types
@@ -581,6 +583,7 @@ plugins/
   explorer/       Browse all objects, and configure them in the property editor
     sdk/          The Explorer SDK: what other plugins need to provide object UI
   home-assistant/ Everything in Home Assistant as objects
+  teamspeak/      A TeamSpeak 3 server, its channels and who is there
 ```
 
 `server` and `web` are separate folders because one runs in Bun and the other in the browser, but they are started together. During development, `bun run dev` also starts Vite, which updates the page while the code is being edited. An edit in a component of a plugin is shown at once, and the rest of the page keeps its state. Only an edit in the entry point of its UI loads the page again. In daily use, `bun start` serves the finished page, and Vite is not running. It first builds the page, and the UI of each plugin, if their source code has changed. The page and the hub have the same address, `http://localhost:4100`, and `F1_PORT` in `.env` changes the port. Other devices in the home use the IP address of the computer instead of `localhost`, and `bun start` prints it. `bun run administrator-code` prints the code that [approves a new browser](design/protocol.md#who-may-connect). During development, the page has the address that Vite prints.

@@ -21,7 +21,8 @@ docs/                                  plan/
 | --- | --- |
 | **How far are we, and what is next?** | The [plan](plan/README.md). It is the only place that says so |
 | **How does F1 hang together?** | The [architecture](docs/architecture.md) |
-| **How does one part of it work?** | Its design: [Core DB](docs/design/core-db.md), [protocol](docs/design/protocol.md), [SDK](docs/design/framework-sdk.md), [main frame](docs/design/main-frame.md), [Explorer](docs/design/explorer.md), [object UI](docs/design/object-ui.md), [flows](docs/design/flows.md), [script types](docs/design/script-types.md), [code editor](docs/design/code-editor.md), [node UI](docs/design/node-ui.md), [export and import](docs/design/export-and-import.md), [Home Assistant](docs/design/home-assistant.md) |
+| **How does one part of it work?** | Its design: [Core DB](docs/design/core-db.md), [protocol](docs/design/protocol.md), [SDK](docs/design/framework-sdk.md), [main frame](docs/design/main-frame.md), [Explorer](docs/design/explorer.md), [object UI](docs/design/object-ui.md), [flows](docs/design/flows.md), [script types](docs/design/script-types.md), [code editor](docs/design/code-editor.md), [node UI](docs/design/node-ui.md), [export and import](docs/design/export-and-import.md), [Home Assistant](docs/design/home-assistant.md), [TeamSpeak](docs/design/teamspeak.md) |
+| **How do I make a plugin?** | The [guide for plugin developers](docs/plugin-guide.md) |
 | **Why was it decided like this?** | The [decisions](docs/decisions/), and the [research](docs/research/README.md) behind them |
 | **What does a word mean?** | The [glossary](GLOSSARY.md) |
 | **What is still undecided?** | The [open questions](plan/questions.md) |

@@ -21,6 +21,7 @@
         "@f1/explorer": "workspace:*",
         "@f1/flow": "workspace:*",
         "@f1/home-assistant": "workspace:*",
+        "@f1/teamspeak": "workspace:*",
         "@f1/web": "workspace:*",
       },
       "devDependencies": {
@@ -188,6 +189,16 @@
         "@f1/test-hub": "workspace:*",
       },
     },
+    "plugins/teamspeak": {
+      "name": "@f1/teamspeak",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "@f1/test-hub": "workspace:*",
+      },
+    },
   },
   "packages": {
     "@babel/helper-string-parser": ["@babel/helper-string-parser@7.29.20", "", {}, "sha512-sPRQqeKNPZPktD7DhGmytVyH0Ay2SSAMww5db18ElaHSYjeQAJU6sDteBQSNRK9lJyOMPReVD5AzsFDAE2vhew=="],
@@ -221,6 +232,8 @@
     "@f1/sdk": ["@f1/sdk@workspace:packages/sdk"],
 
     "@f1/server": ["@f1/server@workspace:apps/server"],
+
+    "@f1/teamspeak": ["@f1/teamspeak@workspace:plugins/teamspeak"],
 
     "@f1/test-hub": ["@f1/test-hub@workspace:packages/test-hub"],
 

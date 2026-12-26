@@ -12,6 +12,7 @@ In short: **the owner makes the decisions, and the assistant runs the process.**
 | --- | --- | --- |
 | How the whole hangs together | [Architecture](architecture.md) | The design of the whole changes |
 | How one part works | `docs/design/`, one document for each part. It describes what F1 **is**, and is corrected when F1 changes | The part changes |
+| How a plugin is made | `docs/plugin-guide.md`. It is followed, and corrected when a plugin shows that it is wrong | A plugin shows that something is missing |
 | Why something hard to change was decided | `docs/decisions/`, numbered. Not changed later, except to point to what replaced it | Never |
 | Facts and measurements | `docs/research/` | Never |
 | Terms | [Glossary](../GLOSSARY.md) | A term is agreed |

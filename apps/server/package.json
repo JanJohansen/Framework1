@@ -14,6 +14,7 @@
     "@f1/explorer": "workspace:*",
     "@f1/flow": "workspace:*",
     "@f1/home-assistant": "workspace:*",
+    "@f1/teamspeak": "workspace:*",
     "@f1/web": "workspace:*"
   },
   "devDependencies": {

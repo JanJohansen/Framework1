@@ -1,0 +1,90 @@
+# Guide for plugin developers
+
+How to make a plugin for F1, from an empty folder to one that is installed and tested, and the rules that every plugin follows. It is for people and AI assistants alike. The owner asked for it 2026-12-26.
+
+The guide says what to do, and the design documents say how F1 works. It is followed when a plugin is made or changed. **When a plugin shows that something here is missing or wrong, the guide is corrected in the same piece of work.**
+
+The [TeamSpeak plugin](../plugins/teamspeak/) is a small example of a plugin that connects to something outside F1, and the [demo plugin](../plugins/demo/) of one with UI.
+
+## Before the code
+
+1. **Look at what there is outside.** Read the documentation, and then try it by only reading. What was found goes in `docs/research/`, without addresses, names of people or passwords.
+2. **Agree with the owner on the objects:** what becomes an object, which ports it has, what they are called, what is recorded, and what the plugin may change.
+3. **Write a design** in `docs/design/<plugin>.md`, and a spec with tickets in `plan/`, as in [how we work](how-we-work.md).
+
+## The package
+
+```
+plugins/teamspeak/
+  package.json
+  src/
+    plugin-server/   A program of its own that owns objects. main.ts is what F1 starts
+    ui/              Vue components. index.ts is the entry point
+    types/           What both of them use
+  test/
+```
+
+A plugin has a plugin server, UI or both, and leaves out the folders that it does not need.
+
+1. **`package.json`** has the name `@f1/<plugin>` and the entry points in `exports`: `./plugin-server` for `main.ts` and `./ui` for `index.ts`. Copy that of the TeamSpeak plugin, or of the demo plugin when there is UI.
+2. **It depends only on SDKs:** `@f1/sdk`, and `@f1/explorer-sdk` or `@f1/flow-sdk` when it puts something in the UI of those. Never on the core or on another plugin. `@f1/test-hub` is a development dependency. A dependency from outside needs a yes from the owner.
+3. **Install it** with a line in `apps/server/src/installed-plugins.ts`, `"@f1/<plugin>": "workspace:*"` in `apps/server/package.json`, and `bun install`. Nothing else in F1 knows its name.
+
+## Objects
+
+- **An object is a thing that somebody would look for,** such as a lamp, a server or a channel. What comes and goes all the time is a value of another object. A thing with many values is one object with many ports.
+- **The ID is what the thing keeps for ever,** such as its ID in the other system, and not its name. F1 puts the name of the plugin before it. It has no dot, colon or slash that was not put there on purpose. See [IDs](design/core-db.md#ids).
+- **The name is what people call the thing,** and is patched when it changes.
+- **A type of the plugin begins with its name:** `teamspeak.channel@1`. Use a [shared type](architecture.md#shared-types) when one fits, since others then know the object. Use both when a type of your own adds something.
+- **A tag is for finding or linking,** such as `room`. The ID of another object in a tag, such as `part-of`, becomes a link both ways in the Explorer.
+- **An object that is gone is removed.** One that cannot be reached for a while stays.
+
+## Ports
+
+- **Every port has a `name` and a `description`.** The name is one or two words, and is what the thing itself calls it. The description is a short sentence, which is shown as help.
+- **Choose the port type by what it is.** Something that has a value right now is a [state](architecture.md#ports), something that happens is an event, and something that others can ask for is an input or a call.
+- **Say as much as is known of the value:** the unit, the limits and the choices. A list is `list@1` with `items`.
+- **An output is how it is, and an input is what was asked for.** The output changes only when the thing says so, never because somebody asked.
+- **What is not known has no value.** Remove it with `{ value: null }` instead of a guess, a 0 or an old value.
+- **A setting that is seldom changed** has `group: "setting"`.
+- **Suggest `recording` only for what somebody would want to look back at,** and agree on it with the owner. Names of people are not recorded unless the owner chooses it. An administrator can choose any other output later. See [choosing what is recorded](design/core-db.md#choosing-what-is-recorded).
+- **Patch only what has changed.**
+
+## A connection to something outside
+
+- **One module sends everything,** and it has a fixed list of what may be sent. A login or a token can often do far more than the plugin should.
+- **Secrets are in `.env`,** with names that begin with the plugin, such as `TEAMSPEAK_QUERY_PASSWORD`. They are never in an error, a log, a test or the design. Other [configuration](architecture.md#configuration-of-a-plugin) is on an object with the type `pluginConfiguration`, so that it can be changed in Admin.
+- **The program goes on when a setting is missing,** since F1 would otherwise start it again and again. It says which one in the output `error` of its own object, `f1.plugin`.
+- **It tries again by itself** after 1, 2 and 4 seconds and so on, up to a minute. Each attempt and each question has a limit in time, so that something that has gone silent is discovered.
+- **It does not try again with a wrong login,** since many systems shut out an address that does.
+- **While there is no contact,** the objects stay, and `f1.plugin` says why. A value that would mislead is removed, such as who is on a server. One that is still the best that is known can stay, such as a temperature, and then the output `error` of the object says that there is no contact.
+- **What happened while there was no contact is not told as if it happened now.** If the other system knows when it was, send it with `emitAt`. Otherwise, leave it out.
+- **It asks no more often than the other system allows,** and listens instead of asking when that is possible.
+- **The program ends only when F1 has closed the connection for good,** and then says why. See `main.ts` of the TeamSpeak plugin.
+
+## UI
+
+Every object has a page in the Explorer and a node in a flow without any UI of its own. Make some only when it is better than that.
+
+- **A view, a tool or a status** in the frame is exported from `src/ui/index.ts`. See [the UI of a plugin](design/framework-sdk.md#the-ui-of-a-plugin).
+- **The look of an object** in the Explorer replaces [a whole tab](design/object-ui.md), and [the look of a node](design/node-ui.md) replaces what is in the node.
+- **Use the [common look](design/main-frame.md#common-look):** the controls of `@f1/sdk/vue` and the variables for colours, so that it fits both dark and light. The styles are `scoped`.
+- **What is seen is in the [address](design/main-frame.md#the-address-shows-the-same-view),** so that it can be copied and followed later.
+- **The Explorer and the flow editor know no plugin.** What is special about yours stays in yours.
+
+## Tests
+
+- **The other system is made up,** in `test/fake-<system>.ts`. It answers as the real one was seen to do, and remembers what it was asked. **No test contacts anything real.**
+- **The plugin runs against the real hub,** from `@f1/test-hub`, and the test looks at the objects as a browser would. See [the test hub](design/framework-sdk.md#test-hub).
+- **At least these are tested:** the objects and their values, what follows when something changes, that only what is on the list is sent, a lost connection that comes back, a silent one, a wrong login without the secret in the text, a missing setting, and `main.ts` as a program.
+- **Times are given to the plugin,** so that a test does not have to wait for a minute.
+- **The home for browser tests must not reach anything real either.** It gives the plugins made-up settings, since the program would otherwise read `.env`. See `apps/server/browser-test/home.ts`.
+
+## When it is finished
+
+- [ ] It has been tried on the real system, first by only reading
+- [ ] The objects have been looked at in the Explorer and in a flow, on a picture or in the browser
+- [ ] `bun test`, `bun run check` and `bun run test:browser` pass
+- [ ] The design says what the plugin does, and the names of its settings
+- [ ] No address, name of a person or secret is in the repo
+- [ ] This guide has been corrected where the work showed that it was wrong

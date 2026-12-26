@@ -16,16 +16,15 @@ The server has version 3.13.8 and runs on Linux. The connection used port 10011.
 
 - **A guest, which is a connection without a login, sees nothing useful as the server is set up now.** It can choose the server and see its own connection. Each of the others is refused with "insufficient client permissions": the facts of the server, the list of channels, the list of people, and following what happens.
 - **The password of the server was not asked for.**
-- **The name and password in `.env` are no login for ServerQuery.** The answer is "invalid loginname or password". It was tried once with each of two names, and not more, since the server can shut out an address that fails too often. A user in the TeamSpeak program is something else than a login for ServerQuery, which is made in the program and gets a password from the server.
+- **The name of a user in the TeamSpeak program is no login for ServerQuery.** The answer is "invalid loginname or password". A login for ServerQuery is made on its own, and gets its own password.
+- **With such a login, everything can be read:** the facts of the server, the channels, the people, and following what happens. The owner chose this.
+- **The plugin has shown the same as the server has,** 2026-12-26: one person and two channels, one of them empty. The program itself is in the list of people, with `client_type=1`.
 
-There are two ways on, and either is enough:
-
-1. **A login for ServerQuery,** made by a user who may read the server. It has the rights of that user.
-2. **More rights for the guests of ServerQuery,** in the group "Guest Server Query": `b_virtualserver_info_view`, `b_virtualserver_channel_list`, `b_virtualserver_client_list` and `b_virtualserver_notify_register`. Anybody who can reach the port can then see who is there.
+A guest can be given the rights `b_virtualserver_info_view`, `b_virtualserver_channel_list`, `b_virtualserver_client_list` and `b_virtualserver_notify_register`, in the group "Guest Server Query". Anybody who can reach the port can then see who is there.
 
 ## Not known yet
 
 | Question | Why |
 | --- | --- |
-| Do the lists and the events have all that the plugin needs? | It needs one of the two ways above |
-| How fast may the plugin ask, and when is a quiet connection closed? | The plugin must stay below the first, and send something before the second |
+| Does the server tell about everybody who comes, moves and leaves? | It accepted to do so, but nobody came during the trial. The plugin reads the list every minute anyway |
+| How fast may the plugin ask, and when is a quiet connection closed? | The plugin sends at most three commands a second, and at least three a minute. Neither has been a problem so far |

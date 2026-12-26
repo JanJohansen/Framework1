@@ -15,23 +15,6 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 The owner decided the order 2026-12-26: the property panels, TeamSpeak 3, a history browser, and history from Home Assistant. Backup and Docker come later.
 
-#### 8.6 TeamSpeak 3
-
-The owner decided 2026-12-26:
-
-- It is the owner's own server. The plugin tries it as a guest first, and can also use a login for ServerQuery when there is one.
-- The objects are the server and each channel. People are not objects at first, since they come and go. Empty channels are objects too, and spacers, which are only lines in the list, are not.
-- The outputs of the server are how many people are there, "Guests" with their names, "Channels" with the names of all channels, and "Connected", which is whether the server answers.
-- The server and each channel have the events "Came" and "Left", with the name of the person.
-
-The [trial](../docs/research/teamspeak.md#the-trial) showed that a guest is refused everything as the server is set up.
-
-| Question | Suggested answer |
-| --- | --- |
-| How does the plugin get to read the server? The owner must either give the group "Guest Server Query" four rights, or make a login for ServerQuery | The rights, since the owner wants to try it as a guest first. The port for ServerQuery should then not be open to the internet, since anybody who reaches it can see who is there |
-| What are the outputs of a channel? | How many people are in it, and "Guests" with their names, as on the server |
-| What is recorded? | How many people are there and "Connected". Not the names |
-
 #### 8.5 A history plugin
 
 The owner decided 2026-12-26 that it is a plugin with two things: choosing what is recorded, with the recording policies, and browsing what has been recorded. The tab Configuration in the Explorer keeps "Recording" until then.

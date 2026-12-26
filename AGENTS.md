@@ -33,6 +33,10 @@ As far as possible and practical, the address that the browser shows leads to th
 - Core never depends on a plugin.
 - A plugin depends only on SDK packages, never on the core or on another plugin.
 
+## Plugins
+
+Follow the [guide for plugin developers](docs/plugin-guide.md) when you make or change a plugin, instead of what another plugin happens to do. Correct the guide in the same piece of work when it is missing something or is wrong.
+
 ## Ways of working
 
 ### Lead the work

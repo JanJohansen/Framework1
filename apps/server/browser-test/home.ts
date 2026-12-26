@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createAdministratorCode } from "@f1/core";
 import { connect, type Client } from "@f1/sdk";
+import type { FakeTeamSpeak } from "@f1/teamspeak/fake-teamspeak";
 import { startFakeHomeAssistant, type FakeHomeAssistant } from "@f1/home-assistant/fake-home-assistant";
 import { openCoreDb } from "../src/data-folder.ts";
 import { startForDevelopment } from "../src/development.ts";
@@ -38,11 +39,13 @@ export interface TestHome {
 export interface TestHomeOptions {
   /** In addition to the usual ones. */
   plugins?: readonly PluginPackage[];
+  /** A made-up TeamSpeak server that accepts the login `made-up`. Without it, F1 does not have the TeamSpeak plugin. */
+  teamSpeak?: FakeTeamSpeak;
   /** Serves the page with Vite, as `bun run dev` does, instead of the finished one. */
   isDevelopment?: boolean;
 }
 
-export async function startTestHome({ plugins = [], isDevelopment = false }: TestHomeOptions = {}): Promise<TestHome> {
+export async function startTestHome({ teamSpeak, plugins = [], isDevelopment = false }: TestHomeOptions = {}): Promise<TestHome> {
   const folder = givenFolder ?? (await mkdtemp(`${tmpdir()}/f1-browser-test-`));
   const dataFolder = `${folder}/data`;
   await mkdir(dataFolder, { recursive: true });
@@ -71,7 +74,15 @@ export async function startTestHome({ plugins = [], isDevelopment = false }: Tes
   process.env.HOME_ASSISTANT_ADDRESS = homeAssistant.address;
   process.env.HOME_ASSISTANT_TOKEN = homeAssistant.token;
 
-  const all = [...installedPlugins, ...plugins];
+  // Without a made-up server, the plugin would read the file .env and contact a real one.
+  if (teamSpeak) {
+    process.env.TEAMSPEAK_ADDRESS = "127.0.0.1";
+    process.env.TEAMSPEAK_SERVER_PORT = "9987";
+    process.env.TEAMSPEAK_QUERY_PORT = String(teamSpeak.port);
+    process.env.TEAMSPEAK_QUERY_NAME = "made-up";
+    process.env.TEAMSPEAK_QUERY_PASSWORD = "made-up";
+  }
+  const all = [...installedPlugins.filter(({ name }) => name !== "teamspeak" || teamSpeak), ...plugins];
   // Next to the one of `bun run dev`, which a developer may have running. The page needs a port of its own for the same reason.
   const preparedFolder = `${import.meta.dir}/../../web/node_modules/.vite-browser-test`;
   const uiFolder = plugins.length > 0 ? `${folder}/plugins` : undefined;

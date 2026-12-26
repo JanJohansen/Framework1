@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import type { LiveObject } from "@f1/sdk";
 import { problemWithPortName } from "../src/types/block-types.ts";
+import { changeType } from "../src/types/change-type.ts";
+import { replaceObject } from "../src/ui/replace-object.ts";
 import { isSameFlow, readDrawing, type DrawnNode, type Drawing } from "../src/types/drawing.ts";
 import { addLink, addNode, grid, changeSetting, changeValue, copyParts, freeId, moveNodes, pasteParts, removeParts, resizeNode, showPort, hideUnlinked } from "../src/ui/edit-drawing.ts";
 import { boxBetween, freePlace, overlaps, showingAll, toDrawing, zoomed } from "../src/ui/geometry.ts";
@@ -168,9 +170,20 @@ test("any port of a block or a device can be hidden, unless it has a link", () =
 });
 
 test("a flow can hide every port without a link, whatever its nodes show, and then no node says that there are more", () => {
-  const hiding = (each: DrawnNode, links: Drawing, object?: KnownObject) => viewOf(each, links, object, false, undefined, undefined, true);
+  const hiding = (each: DrawnNode, links: Drawing, object?: KnownObject) => viewOf(each, { ...links, hidesUnlinked: true }, object, false);
   expect(hiding(node("n1"), drawing)).toMatchObject({ inputs: [], outputs: [{ address: "outputs.on" }], hidden: 0 });
   expect(hiding(lamp({ shown: ["outputs.power"] }), { nodes: [], links: [] }, known(["on", "power", "energy"], ["inputs.on", "outputs.on"]))).toMatchObject({ inputs: [], outputs: [], hidden: 0 });
+});
+
+test("that a flow hides them is saved with it, is kept by every change, and does not start it again", () => {
+  const hiding = { ...drawing, hidesUnlinked: true as const };
+  expect(readDrawing(hiding)).toEqual(hiding);
+  expect(readDrawing({ ...drawing, hidesUnlinked: false })).toEqual(drawing);
+  expect(() => readDrawing({ ...drawing, hidesUnlinked: "yes" })).toThrow("true or false");
+  expect(isSameFlow(drawing, hiding)).toBe(true);
+  const script: Drawing = { ...hiding, nodes: [...hiding.nodes, { id: "s", x: 0, y: 0, type: "flow.script@1", settings: {} }] };
+  const changed = [removeParts(hiding, new Set(["n2"])), changeSetting(script, "s", "code", "1"), moveNodes(hiding, new Set(["n1"]), 20, 0), changeType(script, "s", "flow.script@1", {}, findBlockTypeIn(new Map())).drawing, replaceObject(hiding, new Set(["lamp"]), { object: "home/other", definition: {} }, () => undefined, () => undefined).drawing];
+  expect(changed.map(({ hidesUnlinked }) => hidesUnlinked)).toEqual([true, true, true, true, true]);
 });
 
 test("choosing which ports are shown says only what differs from what the node shows by itself", () => {

@@ -11,6 +11,8 @@ export { isRecord, isSameData } from "./plain-data.ts";
 export interface Drawing {
   readonly nodes: readonly DrawnNode[];
   readonly links: readonly DrawnLink[];
+  /** No node shows a port without a link, whatever has been chosen for it. Left out when each node shows its own choice. */
+  readonly hidesUnlinked?: true;
 }
 
 interface Placed {
@@ -78,6 +80,7 @@ export function endsOfLink(flowId: string, { nodes }: Drawing, { from, to }: Dra
 /** Reads a drawing that somebody has sent, and refuses one that cannot be drawn. What it means is checked when it is deployed. */
 export function readDrawing(value: unknown): Drawing {
   if (!isRecord(value) || !Array.isArray(value.nodes) || !Array.isArray(value.links)) throw invalid('A drawing has "nodes" and "links"');
+  if (value.hidesUnlinked !== undefined && typeof value.hidesUnlinked !== "boolean") throw invalid("Whether a drawing hides the ports without a link is true or false");
   const taken = new Set<string>();
   const idOf = (part: unknown): string => {
     const id = isRecord(part) ? part.id : undefined;
@@ -120,7 +123,7 @@ export function readDrawing(value: unknown): Drawing {
     };
     return { id, from: readEnd(link.from), to: readEnd(link.to) };
   });
-  return { nodes, links };
+  return { nodes, links, ...(value.hidesUnlinked === true && { hidesUnlinked: true }) };
 }
 
 /** What is wrong with the links of a drawing, in words. Whether their ports match is something that F1 finds out, since the objects can change. */

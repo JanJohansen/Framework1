@@ -4,7 +4,7 @@ import { colorText, labelOf, type Described, type LiveObject, type OutputState, 
 export type PortRole = "output" | "input" | "call";
 
 /** What a port is, besides what the object is for, which has a heading of its own. */
-export type PortGroup = "setting" | "measurement";
+export type PortGroup = "setting";
 
 /** One output, input or call, as the page of the selected object shows it. */
 export interface PortLine {

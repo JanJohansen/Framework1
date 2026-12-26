@@ -50,14 +50,14 @@ test("a port can be a setting or a measurement, and nothing else", async () => {
   hue.announce("reading", {
     type: ["lamp@1"],
     definition: {
-      outputs: { signal: { portType: state, valueType: number, group: "measurement" }, level: { portType: state, valueType: number } },
+      outputs: { signal: { portType: state, valueType: number, group: "setting" }, level: { portType: state, valueType: number } },
       inputs: { fade: { portType: state, valueType: number, group: "setting" } },
       calls: { restart: { group: "setting" } },
     },
   });
   await settle(hue);
   const { outputs, inputs, calls } = await browser.describe("hue/reading");
-  expect([outputs.signal?.group, outputs.level?.group, inputs.fade?.group, calls.restart?.group]).toEqual(["measurement", undefined, "setting", "setting"]);
+  expect([outputs.signal?.group, outputs.level?.group, inputs.fade?.group, calls.restart?.group]).toEqual(["setting", undefined, "setting", "setting"]);
   for (const definition of [{ outputs: { signal: { portType: state, valueType: number, group: "other" } } }, { calls: { restart: { group: 1 } } }]) await expectError(hue.patch("hue/reading", { definition } as never), "invalid");
 });
 

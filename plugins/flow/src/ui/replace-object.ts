@@ -91,6 +91,7 @@ export function replaceObject(drawing: Drawing, ids: ReadonlySet<string>, { obje
   const addresses = new Set(ports.map(({ address }) => address));
   return {
     drawing: {
+      ...drawing,
       nodes: drawing.nodes.map((node) => {
         if (!ids.has(node.id) || isBlock(node)) return node;
         const kept = (ports: readonly string[] | undefined) => ports?.filter((address) => addresses.has(address));

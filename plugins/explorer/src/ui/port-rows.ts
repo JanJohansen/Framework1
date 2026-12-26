@@ -44,7 +44,7 @@ export function rowsOf({ inputs, outputs, calls, events }: PortLists): PortRow[]
 
 /** The rows under their headings: first what the object is for, which needs none. A group without rows is left out. */
 export function groupsOf(rows: readonly PortRow[]): { title: string | undefined; rows: PortRow[] }[] {
-  return ([[undefined, undefined], ["measurement", "Measurements"], ["setting", "Settings"]] as const)
+  return ([[undefined, undefined], ["setting", "Settings"]] as const)
     .map(([group, title]) => ({ title, rows: rows.filter((row) => row.group === group) }))
     .filter((group) => group.rows.length > 0);
 }

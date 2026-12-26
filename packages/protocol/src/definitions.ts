@@ -9,7 +9,7 @@ export function isTypeName(value: unknown): value is string {
 export type ValueType = string | { readonly type: string; readonly [option: string]: unknown };
 
 /** What a port can be, besides what the object is for. */
-export const portGroups = ["setting", "measurement"] as const;
+export const portGroups = ["setting"] as const;
 export type PortGroup = (typeof portGroups)[number];
 
 export interface OutputDefinition {
@@ -19,7 +19,7 @@ export interface OutputDefinition {
   /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
-  /** Whether it is a setting, such as a brightness after a power cut, or a measurement, such as the signal strength. Such ports are listed under a heading of their own. Left out for what the object is for. */
+  /** `setting` for a port that is a setting, such as a brightness after a power cut. Such ports are listed under a heading of their own. Left out for what the object is for. */
   readonly group?: PortGroup;
   /** The policy that the author suggests for recording it, such as `measurement`. An administrator can decide something else. */
   readonly recording?: string;
@@ -32,7 +32,7 @@ export interface InputDefinition {
   /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
-  /** Whether it is a setting, such as a brightness after a power cut, or a measurement, such as the signal strength. Such ports are listed under a heading of their own. Left out for what the object is for. */
+  /** `setting` for a port that is a setting, such as a brightness after a power cut. Such ports are listed under a heading of their own. Left out for what the object is for. */
   readonly group?: PortGroup;
 }
 
@@ -49,7 +49,7 @@ export interface CallDefinition {
   /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
-  /** Whether it is a setting, such as a brightness after a power cut, or a measurement, such as the signal strength. Such ports are listed under a heading of their own. Left out for what the object is for. */
+  /** `setting` for a port that is a setting, such as a brightness after a power cut. Such ports are listed under a heading of their own. Left out for what the object is for. */
   readonly group?: PortGroup;
   readonly arguments?: { readonly [name: string]: ArgumentDefinition };
   /** The value type of what the caller gets. Left out when there is nothing to get. */

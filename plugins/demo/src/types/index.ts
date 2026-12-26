@@ -22,9 +22,9 @@ export const heatPump = defineType({
     target: { portType: "state", valueType: { ...temperature, min: 15, max: 28 }, name: "Wanted temperature", description: "How warm it should be inside" },
     mode: { portType: "state", valueType: mode, name: "Mode", description: "What it does", recording: "on-off" },
     indoor: { portType: "state", valueType: temperature, name: "Inside", description: "How warm it is inside", recording: "measurement" },
-    outdoor: { portType: "state", valueType: temperature, name: "Outside", description: "How warm it is outside", group: "measurement", recording: "measurement" },
+    outdoor: { portType: "state", valueType: temperature, name: "Outside", description: "How warm it is outside", recording: "measurement" },
     running: { portType: "state", valueType: "boolean@1", name: "Working", description: "Whether it heats or cools right now", recording: "on-off" },
-    power: { portType: "state", valueType: { type: "number@1", unit: "W" }, name: "Power", description: "How much electricity it uses right now", group: "measurement", recording: "measurement" },
+    power: { portType: "state", valueType: { type: "number@1", unit: "W" }, name: "Power", description: "How much electricity it uses right now", recording: "measurement" },
     serviceCode: { portType: "state", valueType: "string@1", name: "Service code", description: "Only for the one who repairs it. Its look in the Explorer leaves it out", group: "setting" },
   },
   calls: {

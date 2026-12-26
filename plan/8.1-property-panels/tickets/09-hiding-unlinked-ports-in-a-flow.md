@@ -8,3 +8,5 @@
 - [x] While it is off, each node shows what has been chosen for it, exactly as before
 - [x] The tab "Node" says that the flow hides them now, so that its checkboxes are not a puzzle
 - [x] It can be used on a phone and by those who cannot change the flow
+
+**As built:** the last line was changed by [ticket 10](10-hiding-with-the-flow-and-only-settings.md), which saves it with the flow.

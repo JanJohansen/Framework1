@@ -122,18 +122,17 @@ test("a button that is known says what happens when it is pressed", async () => 
   expect(calls?.["button-odd"]?.description).toBe("Presses this button. Home Assistant does not say what it does");
 });
 
-test("what Home Assistant calls configuration is a setting, and what it measures for finding faults a measurement", async () => {
+test("what Home Assistant calls configuration is a setting, and nothing else is", async () => {
   const { inputs, outputs, calls } = await definitionWith({
     "switch.thing": {},
     "number.thing_fade": { ...level, original: "Fade" },
     "button.thing_calibrate": { category: "config", original: "Calibrate" },
     "sensor.thing_signal": { state: "-60", category: "diagnostic", original: "Signal strength" },
-    // It measures nothing, whatever Home Assistant says.
     "button.thing_identify": { category: "diagnostic", original: "Identify" },
     "sensor.thing_power": { state: "4", original: "Power" },
   });
   const groupOf = (ports: Record<string, { group?: string; name?: string }> | undefined, name: string) => Object.values(ports ?? {}).find((port) => port.name === name)?.group;
   expect([groupOf(inputs, "Fade"), groupOf(outputs, "Fade"), groupOf(calls, "Calibrate")]).toEqual(["setting", "setting", "setting"]);
-  expect([groupOf(outputs, "Signal strength"), groupOf(outputs, "Available")]).toEqual(["measurement", undefined]);
+  expect([groupOf(outputs, "Signal strength"), groupOf(outputs, "Available")]).toEqual([undefined, undefined]);
   expect([groupOf(calls, "Identify"), groupOf(outputs, "Power")]).toEqual([undefined, undefined]);
 });

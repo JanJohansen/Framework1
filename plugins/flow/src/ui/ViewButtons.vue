@@ -8,7 +8,7 @@ const { editor } = defineProps<{ editor: Editor }>();
 
 <template>
   <div class="corner">
-    <label class="box" title="Hides every port without a link, on all nodes. Turned off, each node shows what has been chosen for it"><input v-model="editor.hidesUnlinked.value" type="checkbox" /> Hide unlinked ports</label>
+    <label class="box" title="Hides every port without a link, on all nodes. Turned off, each node shows what has been chosen for it"><input type="checkbox" :checked="editor.hidesUnlinked.value" :disabled="!editor.canEdit.value" @change="(event) => editor.hideAllUnlinked((event.target as HTMLInputElement).checked)" /> Hide unlinked ports</label>
     <div class="box" role="group" aria-label="Zoom">
       <button type="button" class="quiet" title="Zoom out (−)" aria-label="Zoom out" @click="editor.zoomBy(1 / zoomStep)">−</button>
       <button type="button" class="quiet percent" title="Back to 100 % (0)" aria-label="Back to 100 %" @click="editor.zoomTo(1)">{{ Math.round(editor.camera.value.zoom * 100) }} %</button>

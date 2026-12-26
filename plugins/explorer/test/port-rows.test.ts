@@ -17,9 +17,9 @@ test("a call has a row of its own, also when an output has its name", () => {
   expect(shown({ outputs: [port("reset")], calls: [port("reset")] })).toEqual(["reset output", "reset call"]);
 });
 
-test("settings and measurements have headings of their own, after the rest", () => {
-  const groups = groupsOf(rowsOf({ inputs: [port("fade", { group: "setting" }), port("on")], outputs: [port("on"), port("signal", { group: "measurement" })], calls: [port("restart", { group: "setting" })], events: [] } as never));
-  expect(groups.map(({ title, rows }) => [title, ...rows.map(({ label }) => label)])).toEqual([[undefined, "on"], ["Measurements", "signal"], ["Settings", "fade", "restart"]]);
+test("settings have a heading of their own, after the rest", () => {
+  const groups = groupsOf(rowsOf({ inputs: [port("fade", { group: "setting" }), port("on")], outputs: [port("on"), port("signal")], calls: [port("restart", { group: "setting" })], events: [] } as never));
+  expect(groups.map(({ title, rows }) => [title, ...rows.map(({ label }) => label)])).toEqual([[undefined, "on", "signal"], ["Settings", "fade", "restart"]]);
   expect(groupsOf([])).toEqual([]);
 });
 

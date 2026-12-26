@@ -83,7 +83,7 @@ export function changeSetting(drawing: Drawing, id: string, name: string, value:
     const isGone = [link.from, link.to].some((end, place) => end.node === id && portsBefore.has(end.port) && !portsAfter.has([from, to][place]!.port));
     return isGone ? [] : [from === link.from && to === link.to ? link : { ...link, from, to }];
   });
-  return { nodes: drawing.nodes.map((each) => (each === node ? changed : each)), links };
+  return { ...drawing, nodes: drawing.nodes.map((each) => (each === node ? changed : each)), links };
 }
 
 /** Sets the default value of an input of a block, or takes it away with `undefined`. */
@@ -147,9 +147,16 @@ export function addLink(drawing: Drawing, from: DrawnEnd, to: DrawnEnd, isState:
   return { ...drawing, links: [...kept, { id: freeId(drawing, "l"), from, to }] };
 }
 
+/** Hides the ports without a link on all nodes, or lets each node show its own choice again. */
+export function hideAllUnlinked(drawing: Drawing, hides: boolean): Drawing {
+  const { hidesUnlinked: _, ...rest } = drawing;
+  return hides ? { ...rest, hidesUnlinked: true } : rest;
+}
+
 /** Removes nodes and links. The links of a node go with it. */
-export function removeParts({ nodes, links }: Drawing, ids: ReadonlySet<string>): Drawing {
-  return { nodes: nodes.filter(({ id }) => !ids.has(id)), links: links.filter(({ id, from, to }) => !ids.has(id) && !ids.has(from.node) && !ids.has(to.node)) };
+export function removeParts(drawing: Drawing, ids: ReadonlySet<string>): Drawing {
+  const { nodes, links } = drawing;
+  return { ...drawing, nodes: nodes.filter(({ id }) => !ids.has(id)), links: links.filter(({ id, from, to }) => !ids.has(id) && !ids.has(from.node) && !ids.has(to.node)) };
 }
 
 /** The chosen nodes, with the links between them, to be put in the same drawing or another one. */

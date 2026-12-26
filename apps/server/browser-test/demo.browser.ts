@@ -56,7 +56,7 @@ test("the generic look has everything", async () => {
   await page.choose(".look select", "Generic");
   await page.waitFor(".object .port", "Service code");
   await page.waitFor(".object .port", "Full power");
-  expect(await page.evaluate(`[...document.querySelectorAll(".object [role=table] .group")].map((heading) => heading.textContent)`)).toEqual(["Measurements", "Settings"]);
+  expect(await page.evaluate(`[...document.querySelectorAll(".object [role=table] .group")].map((heading) => heading.textContent)`)).toEqual(["Settings"]);
 });
 
 test("the doorbell rings, and its visitors are listed", async () => {

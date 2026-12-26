@@ -6,11 +6,10 @@ import type { Settings } from "../types/block-types.ts";
 import { changeType } from "../types/change-type.ts";
 import { emptyDrawing, isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing } from "../types/drawing.ts";
 import { contentOf, isScript } from "../types/script-types.ts";
-import { addLink, addNode, changeNode, changeSetting, changeValue, copyParts, grid, moveNodes, pasteParts, removeParts, resizeNode, type NewNode } from "./edit-drawing.ts";
+import { addLink, addNode, changeNode, changeSetting, changeValue, copyParts, grid, hideAllUnlinked, moveNodes, pasteParts, removeParts, resizeNode, type NewNode } from "./edit-drawing.ts";
 import { freePlace, showingAll, toDrawing, zoomed, type Camera, type Place } from "./geometry.ts";
 import { portOf, viewOf, type NodeLayout, type NodeView, type PortView } from "./node-view.ts";
 import { definitionAt, fittingPorts, replaceObject, type Ports, type Replacement } from "./replace-object.ts";
-import { useRemembered } from "./remembered.ts";
 import { createScriptMistakes, type Mistake } from "./script-mistakes.ts";
 import { createUndo } from "./undo.ts";
 import { useKnownObjects } from "./use-known-objects.ts";
@@ -176,11 +175,10 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
   const known = useKnownObjects(f1, () => drawing.value.nodes.flatMap((node) => (isBlock(node) ? [] : [node.object])));
   /** The nodes whose ports are all shown, until the flow is opened again. */
   const open = reactive(new Set<string>());
-  /** Whether no node shows a port without a link, whatever has been chosen for it. It is about what this browser shows, and not a part of the drawing. */
-  const hidesUnlinked = useRemembered(`hides-unlinked.${flowId}`, false);
+  const hidesUnlinked = computed(() => shown.value.hidesUnlinked === true);
   /** What the looks have done to their nodes, by the IDs of those. */
   const layouts = shallowReactive(new Map<string, NodeLayout>());
-  const views = computed(() => new Map(shown.value.nodes.map((node): [string, NodeView] => [node.id, viewOf(node, shown.value, isBlock(node) ? undefined : known.get(node.object), !hidesUnlinked.value && open.has(node.id), types.find, layouts.get(node.id), hidesUnlinked.value)])));
+  const views = computed(() => new Map(shown.value.nodes.map((node): [string, NodeView] => [node.id, viewOf(node, shown.value, isBlock(node) ? undefined : known.get(node.object), !hidesUnlinked.value && open.has(node.id), types.find, layouts.get(node.id))])));
 
   /** Why the two ports cannot be linked, in words, whichever of them is the output. */
   function whyNot(first: DrawnEnd, second: DrawnEnd): string | undefined {
@@ -355,6 +353,8 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
     known,
     open,
     hidesUnlinked,
+    /** For the whole flow. Off, each node shows what has been chosen for it. */
+    hideAllUnlinked: (hides: boolean) => change(hideAllUnlinked(drawing.value, hides)),
     whyNot,
     portTypeOf,
     linkState,

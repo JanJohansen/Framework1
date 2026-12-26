@@ -42,7 +42,7 @@ export function changeType(drawing: Drawing, id: string, typeName: string, setti
   const known = new Set(names.inputs.values());
   const added = Object.entries(type.startsWithValues ?? {}).filter(([input]) => !known.has(input));
   const changed: BlockNode = withValues({ ...node, type: typeName, settings, ...(hidden && { hidden }) }, fittingValues(Object.fromEntries([...added, ...values]), type.ports(completeSettings(type, settings))));
-  return { drawing: { nodes: drawing.nodes.map((each) => (each === node ? changed : each)), links }, lost };
+  return { drawing: { ...drawing, nodes: drawing.nodes.map((each) => (each === node ? changed : each)), links }, lost };
 }
 
 /** The new name of each port that is still there, by its old one. When the old ports are not known, those with the same name are taken to be the same. */

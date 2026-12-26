@@ -91,7 +91,7 @@ This has a tab "Control" of its own, with three of the ports in the usual table,
 
 | Object | Look | Shows |
 | --- | --- | --- |
-| Made-up heat pump | "Heat pump" | A tab "Control" of its own with some of the ports in the usual table, no tab "Links", and the rest generic. Its ports also show the headings for [measurements and settings](core-db.md#settings-and-measurements) in the generic look |
+| Made-up heat pump | "Heat pump" | A tab "Control" of its own with some of the ports in the usual table, no tab "Links", and the rest generic. Its ports also show the heading for [settings](core-db.md#settings) in the generic look |
 | | "Control panel" | A look that is entirely its own, with the controls of F1 and a history graph. It shows what the owner refuses, such as another mode while the pump is at full power |
 | Made-up doorbell | "Doorbell" | A large button and a list of visitors in the tab "Control", and a generic tab "Configuration" with a value that it refuses: an empty greeting |
 

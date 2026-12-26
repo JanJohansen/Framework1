@@ -13,6 +13,7 @@ Technical questions that have been investigated, with the answers. What is still
 | 7 | Small devices: can an ESP32 handle the protocol as planned, with JSON over WebSocket? | Protocol design is agreed | Research | Done, [yes, with small messages](small-devices.md). Remaining: a trial on a real device |
 | 9 | Home Assistant: how do its entities, devices and areas map to objects, types, ports and tags, and how are changes received? | First working slice | Research, then a trial against the real server, reading only | Done, [the rules fit a real installation](home-assistant.md#trial) |
 | 10 | Code editor: which library should show and check the code of a script, Monaco or CodeMirror? | Step 7 | Research and a trial | Done, [both work, and Monaco is recommended](code-editor.md) |
+| 11 | TeamSpeak 3: what can be read from a server, and is a login needed? | Part 8.6 | Research, then a trial on the server of the owner, reading only | [Begun](teamspeak.md). Remaining: the trial |
 
 ## 1. Vue versions across plugins
 

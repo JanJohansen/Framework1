@@ -196,6 +196,8 @@ test("on a phone everything is large enough for a finger, and can be read", asyn
   const tooSmall = async () => (await findTooSmall(page)).filter((found) => !found.startsWith("port "));
   expect(await tooSmall()).toEqual([]);
   await page.click("button", "Show all");
+  // The drawing moves, and a click would otherwise hit the node beside.
+  await page.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))");
   await page.click("[data-node] .head");
   await page.click("button", "Show the right panel");
   await page.waitFor(`${part} .name`);

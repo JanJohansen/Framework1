@@ -262,7 +262,7 @@ function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: st
       const undescribed = Object.entries(entityPorts.definition[part]).filter(([port]) => !isDescribed(types, part, port));
       const named = undescribed.map(([port, described]) => [
         port,
-        { ...described, name: names.get(port), ...groupOf(part, entity?.category), ...(text !== undefined && port === entityPorts.mainPort && { description: text }) },
+        { ...described, name: names.get(port), ...(entity?.category === "config" && { group: "setting" }), ...(text !== undefined && port === entityPorts.mainPort && { description: text }) },
       ]);
       Object.assign(definition[part], Object.fromEntries(named));
     }
@@ -303,12 +303,6 @@ function problemsOf(entities: readonly PortsOfEntity[], names: ReadonlyMap<strin
   const withPorts = entities.filter(({ mainPort }) => names.has(mainPort));
   if (problems.length > 0 && problems.length === withPorts.length && problems.every(({ problem }) => problem === noContact)) return [noContact];
   return problems.map(({ mainPort, problem }) => `${names.get(mainPort)}: ${problem}`);
-}
-
-/** What Home Assistant says of the entity. Something that can be done is no measurement, such as Identify, which it has among what is for finding faults. */
-function groupOf(part: "inputs" | "outputs" | "calls", category: EntityEntry["entity_category"] | undefined): { group?: "setting" | "measurement" } {
-  if (category === "config") return { group: "setting" };
-  return category === "diagnostic" && part === "outputs" ? { group: "measurement" } : {};
 }
 
 /** What the registry knows about what an entity is: that it is in the list of known ones, or that it is a setting although it looks like a switch. */

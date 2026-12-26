@@ -20,8 +20,8 @@ export interface PortDefinition {
   /** What it is called by itself, such as "Brightness". The device puts the name of the entity to it. */
   name: string;
   description: string;
-  /** Whether it is a setting or a measurement. The device adds it, from what Home Assistant says of the entity. */
-  group?: "setting" | "measurement";
+  /** Whether it is a setting. The device adds it, from what Home Assistant says of the entity. */
+  group?: "setting";
   /** The policy that is suggested for recording it. The device adds it to its outputs. */
   recording?: string;
 }

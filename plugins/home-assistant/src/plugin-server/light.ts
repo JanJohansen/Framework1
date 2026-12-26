@@ -2,19 +2,6 @@ import { colorLight, colorTemperatureLight, dimmableLight, type ValueOf } from "
 import type { CallService, EntityPart } from "./entity-parts.ts";
 import type { EntityState } from "./entity-states.ts";
 
-/** What Home Assistant says only while the lamp is on and uses it. It stays what it was last. */
-const keptParts = ["colorTemperature", "color"];
-
-/** Whether the output is one of those, by its name on the entity or on the device: `light-reading_lamp-color` or `color`. */
-export function isKept(entityId: string, output: string): boolean {
-  return entityId.startsWith("light.") && keptParts.includes(partOf(output));
-}
-
-/** The part of an entity that an output is about, such as `color`. */
-export function partOf(output: string): string {
-  return output.slice(output.lastIndexOf("-") + 1);
-}
-
 const colorModes = ["hs", "xy", "rgb", "rgbw", "rgbww"];
 
 /**
@@ -70,7 +57,7 @@ export function partsOfLight(entityId: string, state: EntityState, callService: 
     parts.push({
       part: "colorTemperature",
       name: "Colour temperature",
-      output: { valueType, description: "Actual colour temperature of the light", value: values.colorTemperature, staysWhenMissing: true },
+      output: { valueType, description: "Actual colour temperature of the light", value: values.colorTemperature },
       input: {
         valueType: { ...valueType, ...(typeof min === "number" && { min }), ...(typeof max === "number" && { max }) },
         description: "Sets how warm or cold the white is. A low number is warm",
@@ -83,7 +70,7 @@ export function partsOfLight(entityId: string, state: EntityState, callService: 
     parts.push({
       part: "color",
       name: "Colour",
-      output: { valueType, description: "Actual colour of the light", value: values.color, staysWhenMissing: true },
+      output: { valueType, description: "Actual colour of the light", value: values.color },
       input: {
         valueType,
         description: "Sets the desired colour of the light",

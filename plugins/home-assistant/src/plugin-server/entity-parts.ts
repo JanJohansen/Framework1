@@ -20,8 +20,8 @@ export interface EntityPart {
   part?: string;
   /** What the port is called when its entity has no name of its own. */
   name: string;
-  /** With `staysWhenMissing`, the output keeps its value while Home Assistant does not say it, such as the colour of a lamp that is off. */
-  output?: { valueType: ValueTypeReference; description: string; value: unknown; staysWhenMissing?: boolean };
+  /** Without a value, the output keeps the one it had, such as the colour of a lamp that is off. */
+  output?: { valueType: ValueTypeReference; description: string; value: unknown };
   input?: { valueType: ValueTypeReference; description: string; set(value: never): unknown };
   call?: { description: string; run(): unknown };
   /** Something that happens, and is not kept. `last` is the latest of them, or `undefined` when Home Assistant does not say, such as without contact. */

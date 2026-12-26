@@ -29,7 +29,6 @@ async function historyOf(entityId: string, output = entityId.replace(".", "-")):
   return (await running.browser.get(`home-assistant/device/${deviceIdFor(entityId)}:outputs.${output}`, { history: { from: now - 1000 * day, to: now, maxEntries: 10_000 } })).entries;
 }
 const valueAt = (ts: number, value: unknown) => ({ ts, value });
-const missingAt = (ts: number) => ({ ts, missing: true });
 
 const temperature = { attributes: { device_class: "temperature", state_class: "measurement", unit_of_measurement: "°C" } };
 
@@ -58,12 +57,13 @@ test("a number has every change of the last days, and before that the average of
   expect(await historyOf("sensor.inside")).toEqual([
     { ts: early, until: early + hour, known: hour, count: 0, average: 15, min: 14, max: 17 },
     { ts: early + hour, until: early + 2 * hour, known: hour, count: 0, average: 16, min: 15, max: 17 },
-    missingAt(early + 2 * hour),
+    // It stays what it was when nothing is said. All that is known of the hour before is its average.
+    { ts: early + 2 * hour, until: now - 11 * day, known: 389 * day - 2 * hour, count: 0, average: 16, min: 16, max: 16 },
+    valueAt(now - 11 * day, 16),
+    expect.objectContaining({ until: now - 5 * day - 2 * hour, average: 16, min: 16, max: 16 }),
     { ts: now - 5 * day - 2 * hour, until: now - 5 * day - hour, known: hour, count: 0, average: 17, min: 16, max: 18 },
-    missingAt(now - 5 * day - hour),
+    { ts: now - 5 * day - hour, until: now - 5 * day, known: hour, count: 0, average: 17, min: 17, max: 17 },
     valueAt(now - 5 * day, 18),
-    missingAt(now - 4 * day),
-    valueAt(now - 4 * day + 1000, 18),
     valueAt(now - 3 * day, 19.5),
     valueAt(now - 10_000, 21),
   ] as HistoryEntry[]);
@@ -76,7 +76,8 @@ test("an hour of a meter lies between two readings, and only the new one counts 
     statistics: { "sensor.energy": [100, 104, 3, 5, undefined, 8].map((state, index) => ({ start: early + index * hour, state })) },
   });
   const hours = (await historyOf("sensor.energy")).flatMap((entry) => ("known" in entry ? [[(entry.ts - early) / hour, entry.min, entry.average, entry.max]] : []));
-  expect(hours).toEqual([[0, 100, 100, 100], [1, 100, 102, 104], [2, 3, 3, 3], [3, 3, 4, 5], [5, 8, 8, 8]]);
+  // The fifth is missing in Home Assistant, so the reading stayed what it was.
+  expect(hours.slice(0, 6)).toEqual([[0, 100, 100, 100], [1, 100, 102, 104], [2, 3, 3, 3], [3, 3, 4, 5], [4, 5, 5, 5], [5, 8, 8, 8]]);
 });
 
 test("a boolean has only its changes, and nothing from before them", async () => {
@@ -107,7 +108,7 @@ test("a lamp has its brightness and its colour from the attributes, and keeps th
   expect((await historyOf("light.lamp", "colorTemperature")).slice(0, 2)).toEqual([valueAt(t, 3000), valueAt(t + 2 * day, 4000)]);
 });
 
-test("a lamp keeps its colour temperature while it cannot be reached", async () => {
+test("a lamp keeps its colour temperature and its brightness while it cannot be reached, and is dark when it is off", async () => {
   const modes = { supported_color_modes: ["color_temp"] };
   const [t, on] = [now - 3 * day, { ...modes, brightness: 255, color_temp_kelvin: 3000 }];
   await fetchAll({
@@ -123,6 +124,22 @@ test("a lamp keeps its colour temperature while it cannot be reached", async () 
   });
   // The last is about now, since the lamp has been off for as long as this F1 has run.
   expect((await historyOf("light.lamp", "colorTemperature")).slice(0, 2)).toEqual([valueAt(t, 3000), valueAt(t + 30 * hour, 4000)]);
+  expect((await historyOf("light.lamp", "brightness")).slice(0, 3)).toEqual([valueAt(t, 100), valueAt(t + 2 * hour, 0), valueAt(t + 30 * hour, 100)]);
+  expect((await historyOf("light.lamp", "on")).slice(0, 3)).toEqual([valueAt(t, true), valueAt(t + 2 * hour, false), valueAt(t + 30 * hour, true)]);
+});
+
+test("a boolean, a choice and a text stay what they were while Home Assistant does not say them", async () => {
+  const t = now - 3 * day;
+  const changes = (first: string, second: string) => [first, "unavailable", first, "unknown", second].map((state, index) => ({ state, changed: seconds(t + index * hour) }));
+  await fetchAll({
+    entities: {
+      "binary_sensor.door": { state: "on", attributes: { device_class: "door" }, changed: seconds(now - 10_000) },
+      "sensor.mode": { state: "eco", attributes: { device_class: "enum", options: ["eco", "fast"] }, changed: seconds(now - 10_000) },
+    },
+    past: { "binary_sensor.door": changes("off", "on"), "sensor.mode": changes("fast", "eco") },
+  });
+  expect(await historyOf("binary_sensor.door")).toEqual([valueAt(t, false), valueAt(t + 4 * hour, true)]);
+  expect((await historyOf("sensor.mode")).slice(0, 2)).toEqual([valueAt(t, "fast"), valueAt(t + 4 * hour, "eco")]);
 });
 
 test("a button has each press once, and a restart of Home Assistant is none", async () => {

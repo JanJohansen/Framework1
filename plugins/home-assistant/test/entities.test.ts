@@ -117,11 +117,12 @@ test("a value that does not fit gives no value, and the error of the device has 
   await sensor.until((object) => object?.outputs[portName("sensor.number")]?.value === 900);
   expect(sensor.data?.outputs.error?.value).toEqual([]);
   running.home.change("sensor.number", { state: "too much", changed: changed + 20 });
-  await sensor.until((object) => object?.outputs[portName("sensor.number")]?.value === undefined);
+  await sensor.until((object) => (object?.outputs.error?.value as string[]).length > 0);
   expect(sensor.data?.outputs.error?.value).toEqual([`Sensor: Home Assistant sent "too much", which is not a number`]);
+  expect(sensor.data?.outputs[portName("sensor.number")]?.value).toBe(900);
 });
 
-test("unknown removes the value, and unavailable keeps it", async () => {
+test("a value stays while Home Assistant does not say one, and there is none before the first", async () => {
   const attributes = { unit_of_measurement: "°C" };
   await start({ "sensor.outside": { state: "21.5", attributes, changed }, "sensor.new": { state: "unknown", attributes, changed } });
   const created = await running.readPorts("sensor.new");
@@ -135,8 +136,8 @@ test("unknown removes the value, and unavailable keeps it", async () => {
   expect(sensor.data?.outputs[name]).toEqual({ value: 21.5, ts: changed * 1000 });
   expect(sensor.data?.definition?.outputs?.[name]?.valueType).toEqual({ type: "number@1", unit: "°C" });
   running.home.change("sensor.outside", { state: "unknown", attributes, changed: changed + 20 });
-  await sensor.until((object) => object?.outputs[name]?.value === undefined);
-  expect(sensor.data?.outputs.error?.value).toEqual([]);
+  await sensor.until((object) => (object?.outputs.error?.value as string[]).length === 0);
+  expect(sensor.data?.outputs[name]).toEqual({ value: 21.5, ts: changed * 1000 });
 });
 
 test("the port follows when its unit or its choices change", async () => {

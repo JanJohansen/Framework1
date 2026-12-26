@@ -1,14 +1,13 @@
 import type { Client } from "@f1/sdk";
-import { createDevices, type HistoryQuestion } from "./devices.ts";
+import { createDevices, type ForgottenOutput } from "./devices.ts";
 import { createEarlierHistory } from "./earlier-history.ts";
-import { createEntityPorts, noContact, portName, type EntityPorts, type KnownAboutEntity } from "./entity-ports.ts";
+import { createEntityPorts, noContact, type EntityPorts, type KnownAboutEntity } from "./entity-ports.ts";
 import type { EntityState } from "./entity-states.ts";
 import type { CallService } from "./entity-parts.ts";
 import { followHome } from "./follow-home.ts";
 import { connectToHomeAssistant, WrongSettingsError, type ConnectionTimes, type HomeAssistantConnection } from "./home-assistant-connection.ts";
 import type { Registry } from "./registry.ts";
 import { lastKnown, type LastKnown } from "./last-known.ts";
-import { partOf } from "./light.ts";
 import { followSettings, readSettings, type Settings } from "./settings.ts";
 
 /** In milliseconds. Tests use shorter ones. */
@@ -17,8 +16,8 @@ export interface PluginTimes extends ConnectionTimes {
   retryAfter: number;
   /** The shortest time between two readings of the lists of entities, devices and areas. */
   rereadAfter: number;
-  /** The pause before each question about history, so that Home Assistant has time for others. */
-  historyPause: number;
+  /** How long Home Assistant is left alone after each answer about history, as a multiple of how long that took, so that it has time for others. */
+  historyRest: number;
 }
 
 const longestPause = 60_000;
@@ -30,9 +29,9 @@ export interface PluginServerOptions {
   times?: Partial<PluginTimes>;
 }
 
-/** What an output of a lamp was last, as F1 has recorded it. */
+/** What an output was last, as F1 has recorded it. */
 interface Remembered {
-  about: Omit<HistoryQuestion, "period">;
+  about: ForgottenOutput;
   last: LastKnown;
 }
 
@@ -57,7 +56,7 @@ export interface PluginServer {
 }
 
 export function startPluginServer({ f1, times = {} }: PluginServerOptions): PluginServer {
-  const { retryAfter = 1000, rereadAfter = 1000, historyPause = 100, ...connectionTimes } = times;
+  const { retryAfter = 1000, rereadAfter = 1000, historyRest = 1, ...connectionTimes } = times;
   /**
    * Every entity that Home Assistant has told about, with what it has as ports. Only an entity that belongs to
    * a device is shown, on that device, so an entity without one has nothing to show and no object.
@@ -71,7 +70,7 @@ export function startPluginServer({ f1, times = {} }: PluginServerOptions): Plug
       },
       stateOf: (entityId) => entities.get(entityId)?.state,
       lastKnown: (address, before) => lastKnown(f1, address, before),
-      pause: historyPause,
+      rest: historyRest,
     });
   const devices = createDevices(f1, earlierHistory());
   const ready = Promise.withResolvers<void>();
@@ -164,14 +163,14 @@ export function startPluginServer({ f1, times = {} }: PluginServerOptions): Plug
     }
     showConnection(undefined);
     ready.resolve();
-    // It is not worth a new connection when it fails. The lamps say it themselves when they are turned on.
-    rememberChanges(remembered, following).catch((error: Error) => console.error(`Home Assistant plugin: Whether the colours of the lamps have changed was not found: ${error.message}`));
+    // It is not worth a new connection when it fails. Home Assistant says it itself later.
+    rememberChanges(remembered, following).catch((error: Error) => console.error(`Home Assistant plugin: Whether the values that it does not say have changed was not found: ${error.message}`));
     return lost.promise;
   }
 
   /**
-   * A lamp that is off does not say its colour temperature, so a plugin that has just started does not know it. F1 has recorded what it was last, and gets it
-   * back with its own time, so that it sees that there was no gap. Returns what was found. The devices are held back until `showRegistry`.
+   * What Home Assistant does not say now, such as the colour temperature of a lamp that is off or a sensor without contact, is not known to a plugin that has just
+   * started. F1 has recorded what it was last, and gets it back with its own time, so that it sees that there was no gap. Returns what was found. The devices are held back until `showRegistry`.
    */
   async function rememberFromF1(registry: Registry): Promise<Remembered[]> {
     devices.prepare(registry);
@@ -200,10 +199,10 @@ export function startPluginServer({ f1, times = {} }: PluginServerOptions): Plug
     }
   }
 
-  function remember({ entityId, output }: Remembered["about"], { value, ts }: { value: unknown; ts: number }) {
+  function remember({ entityId, port }: Remembered["about"], { value, ts }: { value: unknown; ts: number }) {
     const entity = entities.get(entityId);
     if (!entity) return;
-    entity.remember(portName(entityId, partOf(output)), { value, ts });
+    entity.remember(port, { value, ts });
     devices.setPorts(entityId, entity.ports);
   }
 

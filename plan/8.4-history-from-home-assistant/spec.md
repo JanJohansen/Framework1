@@ -11,7 +11,7 @@ Home Assistant has recorded the home since before F1 did. This part fetches that
 | Numbers with statistics, 137 of 152 | Every change | One for each hour, and one for each day when it is older than a year. Back to April 2024 at the most |
 | Booleans, choices, lamps, events, and the other numbers | Every change | Nothing, since Home Assistant has nothing |
 
-[Tried on the real home](../../docs/research/home-assistant.md#fetching-all-of-it), it took 11 minutes and 159 MB, most of it for the last 10 days of the Shelly devices. F1 records 11 MB a day by itself.
+[Tried on the real home](../../docs/research/home-assistant.md#fetching-all-of-it), it took 11 minutes and 159 MB, and 2 minutes since ticket 10. Most of the room is for the last 10 days of the Shelly devices. F1 records 11 MB a day by itself.
 
 ## Decisions
 
@@ -45,3 +45,5 @@ The owner agreed to all of these, 2026-12-26:
 | [06 On the real home](tickets/06-on-the-real-home.md) | Done |
 | [07 A lamp keeps its colour temperature](tickets/07-a-lamp-keeps-its-colour-temperature.md) | Done |
 | [08 How far the fetching has come](tickets/08-how-far-the-fetching-has-come.md) | Done |
+| [09 Every output keeps its last value](tickets/09-every-output-keeps-its-last-value.md) | Done |
+| [10 As fast as Home Assistant allows](tickets/10-as-fast-as-home-assistant-allows.md) | Done |

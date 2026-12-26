@@ -113,11 +113,11 @@ Home Assistant has recorded the home since before F1, and the plugin gives F1 [w
 | Numbers with statistics | Every change | One entry for each hour, with the average, the lowest and the highest |
 | Everything else | Every change | Nothing, since Home Assistant has nothing |
 
-- **The values are made by the same code as the live ones,** so an earlier value has the same form and unit. `unavailable` and `unknown` mean that nothing was known.
+- **The values are made by the same code as the live ones,** so an earlier value has the same form and unit. While Home Assistant says `unavailable` or `unknown`, or nothing, the output stays what it was, as it [does live](#when-something-is-missing).
 - **A meter that only counts** has just its reading at the end of each hour. The reading before is the lowest, the reading after is the highest, and the middle is the average. When it has begun again from zero, only the new reading counts. The owner decided it, 2026-12-26.
-- **It asks for a little at a time,** since [a large question holds up Home Assistant](../research/home-assistant.md#trial-of-the-history) for everybody: 6 hours of one entity, more when the answers are small and less when they are large, with a pause of 0.1 seconds before each question. Statistics are asked for a year at a time. [All of the home of the owner](../research/home-assistant.md#fetching-all-of-it) took 11 minutes and 159 MB.
+- **It asks for a little at a time,** since [a large question holds up Home Assistant](../research/home-assistant.md#trial-of-the-history) for everybody: 6 hours of one entity, more when the answers are small and less when they are large. After each answer, it leaves Home Assistant alone for as long as the answer took, so that small questions come quickly and Home Assistant is never busy with it for more than half of the time. Statistics are asked for a year at a time. [All of the home of the owner](../research/home-assistant.md#fetching-all-of-it) took 2 minutes and 159 MB.
 - **It takes for granted that every change is kept for 10 days,** as Home Assistant does unless it is told otherwise. If it has been told to keep them longer, F1 gets the averages for what is older than 11 days. If they are kept for a shorter time, the averages are used from there.
-- **A lamp that was off, or could not be reached, does not say which colour it had.** It is what it was the last time that it is known, from the answers or from what F1 had recorded before. Other outputs have a gap while Home Assistant had no contact.
+- **An output has no gap after its first value that is known.** What it was when a gap began comes from the answers, or from what F1 had recorded before. In the hours, only the average is known, so an output with an average stays at that of the last hour. The owner decided it, 2026-12-26. An event is no state, so it is unknown whether it happened while there was no contact.
 - **What a lamp can do is taken from how it is now,** since Home Assistant does not record it.
 
 ### Entities without a device
@@ -153,7 +153,7 @@ A date and time is accepted only with a time zone, since it could otherwise mean
 Attributes are not shown. Home Assistant has many of them, most change often, and most are for its own screens. Only what F1 needs has a port, such as the brightness of a lamp. Since no attribute is an output, nothing in them can reach the Explorer, and that includes a token in the address of a camera's picture.
 
 - **Brightness is converted** from Home Assistant's 0 to 255 into 0 to 100 %, with one decimal. While a lamp is off, Home Assistant gives none, and it is 0.
-- **The colour temperature and the colour of a lamp stay what they were** while Home Assistant does not say them, such as when the lamp is off. When the plugin starts, a lamp that is off gets back what F1 has recorded as its last, with the time from then, so that a restart leaves no gap in a graph. The plugin then asks Home Assistant whether it was changed meanwhile. Only a lamp that F1 has never seen on has none.
+- **The colour temperature and the colour of a lamp stay what they were** while the lamp is off, since Home Assistant does not say them then. That is the same as for [everything that is missing](#when-something-is-missing).
 - **The brightness that a Matter lamp takes by itself is also in percent,** when it is turned on and when it gets power again. Home Assistant has it from 0 to 254, and 255 when nothing is set. That is a port of its own, "On level resume last", which is on or off, and the percentage is empty while it is on. Turning it off gives full brightness until another is chosen.
 - **Colour is RGB.** Home Assistant gives it for every lamp with a colour that is on, whichever mode the lamp uses.
 
@@ -161,13 +161,17 @@ Attributes are not shown. Home Assistant has many of them, most change often, an
 
 | Situation | What the device shows |
 | --- | --- |
-| `unknown` | The port has no value. The patch is `{ value: null }`, which removes it |
+| `unknown` | The last value stays. There is none when there has never been one |
 | `unavailable` | The last value stays, as for an offline object, and `error` says "Home Assistant has no contact with it", once if it is so for all entities of the device |
 | No connection to Home Assistant | The same on every device: "No connection to Home Assistant". The plugin's own object says why |
-| The value does not fit its value type | The port has no value, and `error` says what was received: `Temperature: Home Assistant sent "broken", which is not a number` |
+| The value does not fit its value type | The last value stays, and `error` says what was received: `Temperature: Home Assistant sent "broken", which is not a number` |
 | All entities of the device are removed | The device stays, without ports |
 | The device is removed or disabled | The object is removed |
 | Devices are missing after Home Assistant has restarted | They say "Home Assistant has no contact with it", and are removed when it says that it has finished starting, not before |
+
+**An output is a state, so it stays what it was last** until Home Assistant says another. The owner decided it, 2026-12-26. `available` and `error` say that the value can be old. It also goes for a moment, such as the next alarm of a phone: when none is set any more, the last one stays.
+
+When the plugin starts, an output without a value gets back what F1 has recorded as its last, with the time from then, so that a restart leaves no gap in a graph. The plugin then asks Home Assistant whether it was changed meanwhile. What is not recorded has none until Home Assistant says it. Neither have the brightness that a Matter lamp takes by itself and a button that is held down, whose values are made from those of Home Assistant.
 
 **The plugin's own object** is `plugin/home-assistant`, which F1 owns. The plugin must still be able to say "No answer from 10.0.0.5" there. It may therefore [set the outputs of its own plugin object](protocol.md#inputs-calls-and-errors-on-objects).
 

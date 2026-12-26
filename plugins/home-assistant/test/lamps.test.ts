@@ -198,6 +198,30 @@ describe("after a restart of the plugin, a lamp that is off", () => {
   });
 });
 
+test("after a restart of the plugin, a sensor and a lamp without contact have what F1 recorded last", async () => {
+  const since = Date.now() / 1000 - 5;
+  const temperature = { device_class: "temperature", state_class: "measurement", unit_of_measurement: "°C" };
+  await start({
+    entities: {
+      "light.reading_lamp": { state: "on", attributes: { ...dimmable, brightness: 51 }, changed: since },
+      "sensor.outside": { state: "21.5", attributes: temperature, changed: since },
+    },
+  });
+  const [lamp, sensor] = [await running.followPorts("light.reading_lamp"), await running.followPorts("sensor.outside")];
+  home.change("sensor.outside", { state: "22", changed: since + 1 });
+  await sensor.until((object) => object?.outputs["sensor-outside"]?.value === 22);
+  home.change("sensor.outside", { state: "unavailable", changed: since + 2 });
+  home.change("light.reading_lamp", { state: "unavailable", changed: since + 2 });
+  await lamp.until((object) => object?.outputs.available?.value === false);
+  await Bun.sleep(100);
+  const plugin = running.crash();
+  await Bun.sleep(100);
+  await plugin.start();
+  await sensor.until((object) => object?.outputs["sensor-outside"]?.value === 22);
+  await lamp.until((object) => object?.outputs.brightness?.value === 20 && object.outputs.on?.value === true);
+  expect(lamp.data?.outputs.available?.value).toBe(false);
+});
+
 test("a change that does not concern the lamp sends nothing", async () => {
   await start({ entities: { "light.reading_lamp": { state: "on", attributes: { ...dimmable, brightness: 51 }, changed: 1700000000 } } });
   const lamp = browser.subscribe(`home-assistant/device/${deviceOfEntity("light.reading_lamp").device.id}`);
@@ -244,14 +268,14 @@ test("a new lamp in Home Assistant appears on its device, and a removed one leav
   await waitUntil(() => devices.data?.[`home-assistant/device/${lightOnDevice.device.id}`]?.outputs[reading] === undefined);
 });
 
-test("unknown removes the value", async () => {
+test("the values stay while Home Assistant does not know the lamp", async () => {
   await start({ entities: { "light.reading_lamp": { state: "on", attributes: { ...dimmable, brightness: 51 }, changed: 1700000000 } } });
   const on = "on";
   const brightness = "brightness";
   const lamp = await running.followPorts("light.reading_lamp");
   home.change("light.reading_lamp", { state: "unknown", removedAttributes: ["brightness"], changed: 1700000010 });
-  await lamp.until((object) => object?.outputs[on]?.value === undefined);
-  expect(lamp.data?.outputs).toMatchObject({ [on]: { ts: 1700000010000 }, [brightness]: { ts: 1700000010000 }, error: { value: [] } });
+  await Bun.sleep(50);
+  expect(lamp.data?.outputs).toMatchObject({ [on]: { value: true, ts: 1700000000000 }, [brightness]: { value: 20, ts: 1700000000000 }, error: { value: [] } });
 
   home.change("light.reading_lamp", { state: "off", changed: 1700000010.001 });
   await lamp.until((object) => object?.outputs[on]?.value === false);

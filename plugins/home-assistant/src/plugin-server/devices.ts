@@ -3,8 +3,7 @@ import { asBrightnessSetting, isBrightnessSetting } from "./brightness-settings.
 import { asHeldDown, besideButtons, isHeldDown } from "./buttons.ts";
 import { descriptionOf } from "./device-description.ts";
 import { isDescribed, mainEntityOf, tellsTypeOfDevice, typesOfDevice, withSharedNames } from "./device-types.ts";
-import { noContact, type PortsOfEntity } from "./entity-ports.ts";
-import { isKept } from "./light.ts";
+import { noContact, ownPortOf, type PortsOfEntity } from "./entity-ports.ts";
 import { compareImportance } from "./importance.ts";
 import { replacingPatch, type PlainRecord } from "./patches.ts";
 import { namesOfPorts, ownNameOf } from "./port-names.ts";
@@ -30,8 +29,8 @@ export interface Devices {
   setPorts(entityId: string, ports: PortsOfEntity | undefined): void;
   /** What is wrong with all devices, or `undefined` when nothing is. It is an error of each device, without a port. */
   setTrouble(trouble: string | undefined): void;
-  /** The outputs of lamps that would keep their value, but have none, since the lamp has been off since the plugin started. */
-  forgotten(): Omit<HistoryQuestion, "period">[];
+  /** The outputs that would keep their value, but have none, since Home Assistant has not said one since the plugin started. */
+  forgotten(): ForgottenOutput[];
 }
 
 /** A question about what an output of a device was before. */
@@ -44,6 +43,11 @@ export interface HistoryQuestion {
   /** Turns the ports of the entity into those that its device shows, which can have other names and values. */
   asShown(ports: PortsOfEntity): PortsOfEntity;
   period: HistoryPeriod;
+}
+
+/** An output whose value is not known, and the name that it has on the entity itself. */
+export interface ForgottenOutput extends Omit<HistoryQuestion, "period"> {
+  port: string;
 }
 
 type DeviceObject = OwnedObject;
@@ -248,8 +252,14 @@ export function createDevices(f1: Client, giveHistory: (question: HistoryQuestio
       return [...devices].flatMap(([deviceId, device]) => {
         const { sources, outputs } = snapshotOf(device, trouble, registered);
         return Object.entries(sources)
-          .filter(([output, entityId]) => isKept(entityId, output) && outputs[output]?.value === undefined)
-          .map(([output, entityId]) => aboutOutput(deviceId, entityId, output));
+          .filter(([output]) => outputs[output]?.value === undefined)
+          .flatMap(([output, entityId]): ForgottenOutput[] => {
+            const { brightnessSummary, isHeldDown } = registered.get(entityId)!;
+            const port = ownPortOf(latest.get(entityId)!, output);
+            // What F1 has recorded of these two is not in the form that the entity has it.
+            if (port === undefined || brightnessSummary !== undefined || isHeldDown || latest.get(entityId)!.definition.outputs[port]?.portType === "event") return [];
+            return [{ ...aboutOutput(deviceId, entityId, output), port }];
+          });
       });
     },
   };

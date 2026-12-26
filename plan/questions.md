@@ -6,7 +6,6 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
-| Do brightness, sensors and the like keep their last value in the history that F1 fetches from Home Assistant, for the time when Home Assistant had no contact? Today only the colour of a lamp does, and the others have a gap | Nothing. It only changes graphs | Yes. What F1 records itself already does so, since an output keeps its last value |
 | Who may set which inputs? Is a protected object marked with a tag? | Other people than the owner use F1 | A design discussion of its own |
 | Can calls and streams be recorded too? | Nothing | Decide after states and events work |
 | Can two clients exchange stream data directly? | Nothing | Decide when the server becomes a bottleneck |

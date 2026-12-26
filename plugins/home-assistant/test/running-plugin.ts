@@ -33,7 +33,7 @@ export interface RunningPlugin {
 }
 
 /** Short enough to wait for. */
-export const shortTimes: Partial<PluginTimes> = { retryAfter: 2, rereadAfter: 20, historyPause: 0 };
+export const shortTimes: Partial<PluginTimes> = { retryAfter: 2, rereadAfter: 20, historyRest: 0 };
 
 /**
  * Gives each entity of the made-up home that has no registry entry a device of its own. An entity without a

@@ -183,3 +183,14 @@ A separate F1 with empty data fetched the history of all 381 recorded outputs of
 
 - **The long waits come when a sensor that was quiet gets busy.** The piece is then long, and has up to 44,000 changes. In pieces of 6 hours, with up to 12,000 changes, the longest wait was 142 ms. A year of statistics made nobody wait more than 17 ms.
 - **The averages are the same as those that F1 calculates.** For a day of 102 sensors, 2,277 hours were calculated from every change. The lowest and the highest were the same in all of them, and the average was within 1 % in all but one, which was 2.3 % off.
+
+Later the same day, the pause of 0.1 seconds was replaced by leaving Home Assistant alone for as long as each answer took. A separate F1 was used again, and it only read:
+
+| | Time | Waits over 0.3 seconds on another connection |
+| --- | --- | --- |
+| Everything, with empty data | 2 minutes | 8 of 3,700 questions, at most 0.8 seconds |
+| The same, with never more than 6 hours at a time | 3 minutes | 7, at most 0.55 seconds |
+| "Fetch again" with a copy of the history of the owner, which had 4,754 gaps | 80 seconds | None, at most 29 ms |
+
+- **Smaller questions do not prevent the long waits.** They come about as often either way, so their cause is something else than the size of one answer. It is not known what.
+- **After "Fetch again", 58 gaps of states are left.** 51 have no length, and 7 go on until now. The other 1,003 are of events, where a time without contact is unknown on purpose.

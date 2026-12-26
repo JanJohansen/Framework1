@@ -1,8 +1,7 @@
 import type { Client, HistoryEntry } from "@f1/sdk";
 
-const day = 86_400_000;
-/** It is nearly always found in the first. A longer time is a larger answer, in which F1 may have summed up the entries. */
-const lookedBack = [day, 30 * day, 2000 * day];
+/** More gaps than this in a row mean that something else is wrong. */
+const mostGaps = 10;
 
 /** The last value of an output that F1 has recorded. */
 export interface LastKnown {
@@ -13,15 +12,21 @@ export interface LastKnown {
   until?: number;
 }
 
-/** Finds what F1 has recorded as the last value of an output before a moment. `undefined` when it has recorded none. */
+/**
+ * Finds what F1 has recorded as the last value of an output before a moment. `undefined` when it has recorded none, or has only a summary of that time. It asks
+ * about a single millisecond, since the answer has what held then, however long ago that began. When it was a gap, it asks about the time before the gap.
+ */
 export async function lastKnown(f1: Client, address: string, before: number): Promise<LastKnown | undefined> {
-  for (const length of lookedBack) {
-    const { entries } = await f1.get(address as `${string}/${string}:outputs.${string}`, { history: { from: before - length, to: before } });
-    const index = entries.findLastIndex((entry) => valueIn(entry) !== undefined);
-    if (index === -1) continue;
-    const entry = entries[index]!;
-    const next = entries[index + 1];
-    return { value: valueIn(entry), ts: entry.ts, ...(next && { until: next.ts }) };
+  let until: number | undefined;
+  for (let count = 0; count < mostGaps; count++) {
+    const to = until ?? before;
+    const { entries } = await f1.get(address as `${string}/${string}:outputs.${string}`, { history: { from: to - 1, to } });
+    const held = entries.findLast(({ ts }) => ts < to);
+    if (!held) return undefined;
+    const value = valueIn(held);
+    if (value !== undefined) return { value, ts: held.ts, ...(until !== undefined && { until }) };
+    if (!("missing" in held)) return undefined;
+    until = held.ts;
   }
   return undefined;
 }

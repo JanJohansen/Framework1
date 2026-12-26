@@ -1,0 +1,46 @@
+# Spec: the property panels
+
+The object in the Explorer and the panel of the flow editor get a clear order: tabs, tables with headings, and sections that can be told apart. The owner chose the direction 2026-12-26, version B of the first prototype. What is still open is in the [questions](../questions.md#81-the-property-panels), and nothing is built before they are answered.
+
+[The Explorer](../../docs/design/explorer.md#the-selected-object) · [Flow design](../../docs/design/flows.md#the-flow-editor) · [Object UI design](../../docs/design/object-ui.md) · Prototypes on the branch `prototype/property-panels`, in `plugins/explorer/prototype`: `property-panels.html` was the first, and `property-tabs.html` is version B after the feedback
+
+## What it does
+
+- An object is divided into tabs, and its ports are one table with a heading for each column.
+- The panel of a node has the same table, a tab for what the node shows, and a name that is changed in the headline.
+- A button, a field and a heading can be told apart at a glance, everywhere in F1.
+
+## Decisions
+
+By the owner, 2026-12-26:
+
+- **Tabs,** both in the Explorer and in the panel.
+- **Tables have headings.** In the Explorer, what was "Set to" and "Is" in the prototype is called "Inputs" and "Outputs". Inputs are to the left, as on a node.
+- **An input and an output with the same name share a row.** They stay two ports. Any other port has a row of its own, such as Identify, which is only an input, and Signal strength, which is only an output.
+- **The tab "Node" is a table too,** with a checkbox to the left that shows the input on the node, and one to the right that shows the output.
+- **The name of a node is changed in the headline,** with a small pencil to the right of it. The field for the name goes away.
+- **The heading "Properties" above the panel goes away,** since it is obvious.
+- **A plugin can say that a port is a setting or a measurement,** and these have headings of their own.
+
+What the owner finds wrong today:
+
+- The typography is flat, and nothing clearly separates the sections.
+- Buttons look like text fields.
+- "Show in the Explorer", "Replace" and "Remove" come right after the outputs, as if they belonged to them.
+- The settings of a block, such as Slider, are plain fields below each other, and the unit has a whole line although it is usually one character.
+- The hint about ports, "Hide all without a link", the list of ports and the look follow each other without any structure.
+
+## Out of scope
+
+Going through which ports the Home Assistant plugin gives as settings. It is [put off](../README.md#next). Until then, F1 uses what Home Assistant says itself.
+
+## Tickets
+
+| Ticket | Status |
+| --- | --- |
+| [01 Buttons, fields and sections](tickets/01-buttons-fields-and-sections.md) | Not started |
+| [02 The object in tabs](tickets/02-the-object-in-tabs.md) | Not started |
+| [03 Settings and measurements](tickets/03-settings-and-measurements.md) | Not started |
+| [04 The panel of a node](tickets/04-the-panel-of-a-node.md) | Not started |
+| [05 The settings of blocks](tickets/05-the-settings-of-blocks.md) | Not started |
+| [06 Check and clean up](tickets/06-check-and-clean-up.md) | Not started |

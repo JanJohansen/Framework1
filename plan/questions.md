@@ -13,16 +13,29 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 ### Step 8, F1 every day
 
-The owner chose what is in it, 2026-12-25: a backup of the complete configuration, F1 in Docker on the home server, history from Home Assistant for marked ports, a history browser, a plugin for TeamSpeak 3, and first a better layout of the property panels.
+The owner decided the order 2026-12-26: the property panels, TeamSpeak 3, a history browser, and history from Home Assistant. Backup and Docker come later.
 
 #### 8.1 The property panels
 
+What is decided is in the [spec](8.1-property-panels/spec.md). The questions are about `property-tabs.html` on the branch `prototype/property-panels`, which has the feedback of the owner in it.
+
 | Question | Suggested answer |
 | --- | --- |
-| Which version of the prototype is best, or what of each? It is on the branch `prototype/property-panels`, and shows both the panel of the flow editor and the object in the Explorer | **A, one list** |
-| Can an input and the output with the same name be one row? Today "Brightness" is there twice in the Explorer, and three times in the panel of a flow. In F1 they stay two ports | Yes. The row has the control, and says when the value was measured. If what was asked for differs from what is, it shows both |
-| May a plugin say that a port is a setting or a measurement, so that these are under headings of their own? Home Assistant already tells which entities are settings and which are for diagnostics | Yes, as an optional word in the description of the port. Without it, a port is among the first ones |
-| What is the most annoying today? | |
+| Are sections cards with a filled heading (A), or divided by lines (B)? | **A, cards.** It separates them more clearly, which was the largest complaint |
+| Do the new buttons, fields and headings apply to all of F1? | Yes. Otherwise the panels look as if they belong to another program |
+| Does the column "Last day" stay? The answer of the owner stopped after these words | Yes, in the Explorer. The panel of a flow is too narrow for it, and there a click on the value opens the history |
+| Which tabs does an object have? | In the Explorer: Control, Configuration (with recording), Links (with subscribers) and About (facts and user tags), and Debug when it has debug ports. In the panel: Control, Node and About, which has the rest |
+| Which tabs does a script have? | Script (its code, ports and default values), Node and Log. The large window stays as it is |
+| What can a plugin change, when there are no cards for inputs and outputs any more? Only the demo plugin does so today | A whole tab, a row, or the input or output in a row. The slots for the cards are removed |
+
+#### 8.6 TeamSpeak 3
+
+| Question | Suggested answer |
+| --- | --- |
+| Is it your own server, so that there can be a login for ServerQuery? | Without one, a plugin sees only what guests may see |
+| What is an object: the server, each channel, each person? | The server and each channel, with how many are there and their names. People are not objects at first, since they come and go |
+
+### Step 9, F1 on the home server
 
 #### 8.2 Backup
 
@@ -34,20 +47,9 @@ The owner chose what is in it, 2026-12-25: a backup of the complete configuratio
 
 #### 8.3 Docker
 
-F1 accepts its page only from an IP address or from the name of the computer, so that a website cannot use F1 through the browser. In a container, that is the name of the container. The name of the server would therefore be refused.
-
 | Question | Suggested answer |
 | --- | --- |
-| How is F1 opened: with the address of the server, its name, or a domain through a reverse proxy? | A setting with the names that F1 accepts, which works for all three |
 | Where is the image made? | On the server, from the repo, with Docker Compose. Nothing is published. The data is a folder outside the container |
-| Does the server have an ordinary processor (x64), or is it such as a Raspberry Pi (ARM)? | |
-
-#### 8.6 TeamSpeak 3
-
-| Question | Suggested answer |
-| --- | --- |
-| Is it your own server, so that there can be a login for ServerQuery? | Without one, a plugin sees only what guests may see |
-| What is an object: the server, each channel, each person? | The server and each channel, with how many are there and their names. People are not objects at first, since they come and go |
 
 ## To investigate
 

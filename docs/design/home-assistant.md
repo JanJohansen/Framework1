@@ -198,7 +198,7 @@ The short names are those of the [main entity](../decisions/0009-shared-types-fo
 
 ## Connecting
 
-- The address and the token are `HOME_ASSISTANT_ADDRESS` and `HOME_ASSISTANT_TOKEN` in `.env`. That they become configuration of the plugin is a [later task](../../plan/README.md#next), since it first has to be decided how secrets are kept.
+- The address and the token are `HOME_ASSISTANT_ADDRESS` and `HOME_ASSISTANT_TOKEN` in `.env`. That they become configuration of the plugin is [planned](../../plan/README.md#next).
 - **A user of its own in Home Assistant**, without administrator rights, is recommended. The plugin can then be shut out without affecting anything else.
 - **The plugin itself limits what it can do**, because Home Assistant cannot limit a token. The code that sends commands has a fixed list: the commands that read, two of them for [earlier history](#earlier-history), and the services that [control devices](#controlling-devices).
 - When the connection is lost, the plugin tries again after 1, 2 and 4 seconds and so on, up to once a minute. It keeps running, and F1 does not have to restart it.

@@ -44,6 +44,7 @@ const descriptionsOf = (both: readonly PortView[]) => [...new Set(both.flatMap((
       <button v-if="isChosen" type="button" title="Shows the ports that a new node would show" :disabled="!editor.canEdit.value" @click="editor.changeNode(node.id, (now) => withChosenPorts(now, {}))">Show the usual</button>
       <button type="button" title="Hides every port without a link" :disabled="!editor.canEdit.value || !isAnyLeft" @click="hideAll">Hide unlinked</button>
     </template>
+    <p v-if="editor.hidesUnlinked.value" class="hint">The flow hides all ports without a link now, so what you choose here is seen when “Hide unlinked ports” is turned off below the drawing.</p>
     <div role="table" aria-label="Shown on the node">
       <div class="row head" role="row"><span role="columnheader">Inputs</span><span role="columnheader">Port</span><span role="columnheader">Outputs</span></div>
       <div v-for="{ label, input, output } in rows" :key="(input ?? output)!.address" class="row port" role="row" :class="{ off: ![input, output].some((port) => port && isShown(port)) }">
@@ -83,6 +84,13 @@ const descriptionsOf = (both: readonly PortView[]) => [...new Set(both.flatMap((
   min-height: 2.2rem;
   padding: 0 0.4rem;
   text-align: center;
+}
+
+.hint {
+  color: var(--f1-quiet);
+  font-size: 0.8rem;
+  margin: 0;
+  padding: 0.6rem 0.8rem;
 }
 
 .head {

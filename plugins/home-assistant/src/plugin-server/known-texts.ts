@@ -2,14 +2,14 @@ import { domainOf, type EntityEntry } from "./registry.ts";
 
 /** What a setting or a reading is, in words for somebody at home. */
 interface KnownText {
-  /** Only where the name that the integration gives it is hard to understand, or easy to confuse with another. */
-  name?: string;
+  /** In a few words, where the name that the integration gives it is hard to understand. It begins the help text, and the name of the port stays what the integration calls it. */
+  summary?: string;
   /** What it means or does. It is shown for the value, for what can be asked of it, and for what can be pressed. */
   text: string;
 }
 
 const whenPowerReturns: KnownText = {
-  name: "On or off when power returns",
+  summary: "On or off when power returns",
   text: "Whether the device is on or off when it gets power again, such as after a power cut. It can also go back to what it was",
 };
 const ringtone = (event: string): KnownText => ({ text: `The sound that the chime plays ${event}` });
@@ -29,20 +29,20 @@ const sunTime = (event: string): KnownText => ({ text: `The next time that ${eve
 const knownTexts: Record<string, KnownText> = {
   // Lamps and plugs
   "number.matter.on_level": {
-    name: "Brightness when turned on",
+    summary: "Brightness when turned on",
     text: "The brightness that the lamp takes each time it is turned on, such as from F1. It is empty while the lamp takes the one it had last",
   },
   "number.matter.power_on_level": {
-    name: "Brightness when power returns",
+    summary: "Brightness when power returns",
     text: "The brightness that the lamp takes when it gets power again, such as after a power cut or from a switch on the wall. It is seen only if the lamp also turns on then. It is empty while the lamp takes the one it had last",
   },
   "number.matter.power_on_color_temperature": {
-    name: "Colour temperature when power returns",
+    summary: "Colour temperature when power returns",
     text: "How warm or cold the white is when the lamp gets power again, such as after a power cut or from a switch on the wall",
   },
-  "number.matter.on_off_transition_time": { name: "Fade time", text: "How long the lamp takes to fade in when it is turned on, and to fade out when it is turned off" },
-  "number.matter.on_transition_time": { name: "Fade-in time", text: "How long the lamp takes to fade in when it is turned on" },
-  "number.matter.off_transition_time": { name: "Fade-out time", text: "How long the lamp takes to fade out when it is turned off" },
+  "number.matter.on_off_transition_time": { summary: "Fade time", text: "How long the lamp takes to fade in when it is turned on, and to fade out when it is turned off" },
+  "number.matter.on_transition_time": { summary: "Fade-in time", text: "How long the lamp takes to fade in when it is turned on" },
+  "number.matter.off_transition_time": { summary: "Fade-out time", text: "How long the lamp takes to fade out when it is turned off" },
   "select.matter.startup_on_off": whenPowerReturns,
   "select.mqtt.Power-on behavior": whenPowerReturns,
   "sensor.matter.battery_replacement_description": { text: "The kind of battery that the device uses" },
@@ -53,7 +53,7 @@ const knownTexts: Record<string, KnownText> = {
   "select.mqtt.Log level": { text: "How much Zigbee2MQTT writes in its log" },
   "switch.mqtt.Permit join": { text: "Lets new devices join the Zigbee network while it is on" },
   "switch.mqtt.Trigger indicator": { text: "Whether the device shows it when it detects something" },
-  "sensor.mqtt.Linkquality": { name: "Link quality", text: "How good the Zigbee signal of the device is. A higher number is better" },
+  "sensor.mqtt.Linkquality": { summary: "Link quality", text: "How good the Zigbee signal of the device is. A higher number is better" },
   "sensor.mqtt.Last seen": { text: "When the device was last heard from" },
 
   // Cameras, doorbells and chimes from Reolink
@@ -101,9 +101,9 @@ const knownTexts: Record<string, KnownText> = {
   "binary_sensor.roborock.mop_drying_status": { text: "Whether the dock is drying the mop" },
   "binary_sensor.roborock.water_box_attached": { text: "Whether the water box is attached" },
   "binary_sensor.roborock.water_shortage": { text: "Whether the water box is low on water" },
-  "binary_sensor.roborock.clean_box_empty": { name: "Clean water missing", text: "Whether the dock is out of clean water, or its box for clean water is not in place" },
-  "binary_sensor.roborock.dirty_box_full": { name: "Dirty water full", text: "Whether the box for dirty water in the dock is full or not in place" },
-  "binary_sensor.roborock.clean_fluid_empty": { name: "Cleaning fluid missing", text: "Whether the dock is low on cleaning fluid, or its container is not in place" },
+  "binary_sensor.roborock.clean_box_empty": { summary: "Clean water missing", text: "Whether the dock is out of clean water, or its box for clean water is not in place" },
+  "binary_sensor.roborock.dirty_box_full": { summary: "Dirty water full", text: "Whether the box for dirty water in the dock is full or not in place" },
+  "binary_sensor.roborock.clean_fluid_empty": { summary: "Cleaning fluid missing", text: "Whether the dock is low on cleaning fluid, or its container is not in place" },
   "number.roborock.volume": { text: "How loud the voice of the vacuum is" },
   "select.roborock.mop_intensity": { text: "How hard the vacuum mops" },
   "select.roborock.mop_mode": { text: "How the vacuum moves over the floor when it mops" },
@@ -176,8 +176,8 @@ const knownTexts: Record<string, KnownText> = {
   "sensor.smlight.device_mode": { text: "How the adapter is connected: by network cable, Wi-Fi or USB" },
   "sensor.smlight.firmware_channel": { text: "Whether the adapter gets finished firmware, or firmware that is still being developed" },
   "sensor.smlight.zigbee_type": { text: "What the Zigbee chip works as, such as the coordinator of the network or a router" },
-  "switch.smlight.disable_led": { name: "Lights off", text: "Turns off all the small lights on the adapter" },
-  "switch.smlight.night_mode": { name: "Lights off at night", text: "Turns off the small lights on the adapter at night, at the times that are set on its own web page" },
+  "switch.smlight.disable_led": { summary: "Lights off", text: "Turns off all the small lights on the adapter" },
+  "switch.smlight.night_mode": { summary: "Lights off at night", text: "Turns off the small lights on the adapter at night, at the times that are set on its own web page" },
   "switch.smlight.auto_zigbee_update": { text: "Installs new Zigbee firmware by itself when it is released" },
 
   // Home Assistant, its backups and the sun
@@ -213,7 +213,7 @@ const knownTexts: Record<string, KnownText> = {
   "sensor.upnp.download_speed": { text: "How fast data comes from the internet now" },
   "sensor.upnp.upload_speed": { text: "How fast data goes to the internet now" },
   "binary_sensor.sabnzbd.warnings": { text: "Whether SABnzbd has warnings to look at" },
-  "number.sabnzbd.speedlimit": { name: "Speed limit", text: "The fastest that SABnzbd may download, in percent of the highest speed that is set in it" },
+  "number.sabnzbd.speedlimit": { summary: "Speed limit", text: "The fastest that SABnzbd may download, in percent of the highest speed that is set in it" },
   "sensor.sabnzbd.status": { text: "What SABnzbd is doing" },
   "sensor.sabnzbd.speed": { text: "How fast SABnzbd downloads now" },
   "sensor.sabnzbd.queue": { text: "The size of everything in the download queue" },
@@ -225,6 +225,9 @@ const knownTexts: Record<string, KnownText> = {
   "button.sabnzbd.pause": { text: "Pauses all downloads" },
   "button.sabnzbd.resume": { text: "Continues the downloads after a pause" },
 };
+
+/** The whole help text. */
+export const helpTextOf = ({ summary, text }: KnownText): string => (summary === undefined ? text : `${summary}. ${text}`);
 
 /** What is known about what an entity is, or `undefined` when nobody has explained it here. */
 export function knownTextOf({ entity_id: entityId, platform, translation_key: key, original_name: originalName }: EntityEntry): KnownText | undefined {

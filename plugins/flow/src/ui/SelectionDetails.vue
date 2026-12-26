@@ -22,7 +22,7 @@ import type { Editor } from "./use-editor.ts";
 import type { Flows } from "./use-flows.ts";
 
 const { editor, flows } = defineProps<{ editor: Editor; flows: Flows }>();
-const emit = defineEmits<{ remove: [] }>();
+const emit = defineEmits<{ remove: []; /** A node or a link in this flow or another. */ reveal: [place: { flow: string; part: string }] }>();
 const openView = useOpenView();
 /** Not when the Explorer is disabled. The rest of the panel works without it. */
 const hasProperties = useIsOffered(ObjectProperties);
@@ -68,6 +68,13 @@ const what = computed(() => {
   return [typeTitle.value, version && `version ${version.number}`, isChangedFrom(shown, editor.types.find) && "changed"].filter(Boolean).join(", ");
 });
 
+/** Shows a link or a block where it is drawn. Anything else is opened in the Explorer. */
+function openObject(id: string): boolean {
+  const flow = [...flows.byId.value.keys()].find((each) => id.startsWith(`${each}/`));
+  if (flow !== undefined) emit("reveal", { flow, part: id.slice(flow.length + 1) });
+  return flow !== undefined;
+}
+
 /** Without a name of its own, a node is called what it is. */
 function rename(name: string) {
   editor.changeNode(node.value!.id, ({ name: _, ...rest }) => ({ ...rest, ...(name !== "" && name !== typeTitle.value && { name }) }), "name");
@@ -98,7 +105,7 @@ function rename(name: string) {
         </div>
         <!-- The keys of the drawing would otherwise remove or move the node while something in here is used. -->
         <div v-else-if="!isBlock(node) && (tab === 'control' || tab === 'about')" class="part" role="tabpanel" :aria-label="tabNames[tab]" data-own-keys>
-          <ObjectProperties :id="node.object" :part="tab" />
+          <ObjectProperties :id="node.object" :part="tab" :open-object="openObject" />
           <p class="hint">What you do here happens at once, and is not a part of the drawing.</p>
         </div>
       </template>

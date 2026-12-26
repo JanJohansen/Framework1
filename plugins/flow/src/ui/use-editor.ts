@@ -10,6 +10,7 @@ import { addLink, addNode, changeNode, changeSetting, changeValue, copyParts, gr
 import { freePlace, showingAll, toDrawing, zoomed, type Camera, type Place } from "./geometry.ts";
 import { portOf, viewOf, type NodeLayout, type NodeView, type PortView } from "./node-view.ts";
 import { definitionAt, fittingPorts, replaceObject, type Ports, type Replacement } from "./replace-object.ts";
+import { useRemembered } from "./remembered.ts";
 import { createScriptMistakes, type Mistake } from "./script-mistakes.ts";
 import { createUndo } from "./undo.ts";
 import { useKnownObjects } from "./use-known-objects.ts";
@@ -175,9 +176,11 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
   const known = useKnownObjects(f1, () => drawing.value.nodes.flatMap((node) => (isBlock(node) ? [] : [node.object])));
   /** The nodes whose ports are all shown, until the flow is opened again. */
   const open = reactive(new Set<string>());
+  /** Whether no node shows a port without a link, whatever has been chosen for it. It is about what this browser shows, and not a part of the drawing. */
+  const hidesUnlinked = useRemembered(`hides-unlinked.${flowId}`, false);
   /** What the looks have done to their nodes, by the IDs of those. */
   const layouts = shallowReactive(new Map<string, NodeLayout>());
-  const views = computed(() => new Map(shown.value.nodes.map((node): [string, NodeView] => [node.id, viewOf(node, shown.value, isBlock(node) ? undefined : known.get(node.object), open.has(node.id), types.find, layouts.get(node.id))])));
+  const views = computed(() => new Map(shown.value.nodes.map((node): [string, NodeView] => [node.id, viewOf(node, shown.value, isBlock(node) ? undefined : known.get(node.object), !hidesUnlinked.value && open.has(node.id), types.find, layouts.get(node.id), hidesUnlinked.value)])));
 
   /** Why the two ports cannot be linked, in words, whichever of them is the output. */
   function whyNot(first: DrawnEnd, second: DrawnEnd): string | undefined {
@@ -221,6 +224,28 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
   const camera = shallowRef<Camera>({ x: 0, y: 0, zoom: 1 });
   /** Of the part of the page where the drawing is. */
   const windowSize = shallowRef({ width: 0, height: 0 });
+  /** The node or link that is to be brought into view, a link with both of its nodes. */
+  const wanted = shallowRef<string>();
+  const wantedNodes = computed(() => {
+    const link = drawing.value.links.find(({ id }) => id === wanted.value);
+    return drawing.value.nodes.filter(({ id }) => (link ? id === link.from.node || id === link.to.node : id === wanted.value));
+  });
+  /** A node gets its size when it is known which ports its object has. */
+  const canReveal = computed(() => wanted.value !== undefined && isLoaded.value && windowSize.value.width > 0 && wantedNodes.value.every((node) => isBlock(node) || known.get(node.object)?.isLoaded === true));
+  watch(
+    canReveal,
+    (can) => {
+      if (!can) return;
+      if (wantedNodes.value.length === 0) notice.value = "It is in what runs, but it has been removed from the drawing";
+      else {
+        selection.value = new Set([wanted.value!]);
+        camera.value = showingAll(wantedNodes.value.map(({ id }) => views.value.get(id)!), windowSize.value);
+      }
+      wanted.value = undefined;
+    },
+    // After the drawing has been shown as a whole, which it is when it is opened.
+    { flush: "post" },
+  );
   const middle = () => ({ x: windowSize.value.width / 2, y: windowSize.value.height / 2 });
 
   // A link that is being drawn.
@@ -329,6 +354,7 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
     linkingReasons,
     known,
     open,
+    hidesUnlinked,
     whyNot,
     portTypeOf,
     linkState,
@@ -479,6 +505,8 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
 
     zoomBy: (factor: number, fixed = middle()) => (camera.value = zoomed(camera.value, camera.value.zoom * factor, fixed)),
     zoomTo: (zoom: number) => (camera.value = zoomed(camera.value, zoom, middle())),
+    /** Selects a node or a link and brings it into view, as soon as that is possible. */
+    reveal: (id: string) => void (wanted.value = id),
     showAll: () => (camera.value = showingAll([...views.value.values()], windowSize.value)),
   };
   return editor;

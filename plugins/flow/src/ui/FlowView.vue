@@ -21,7 +21,7 @@ import { useEditor, type Editor } from "./use-editor.ts";
 import { useFlows } from "./use-flows.ts";
 import { useRights } from "./use-rights.ts";
 import { useScriptTypes } from "./use-script-types.ts";
-import ZoomButtons from "./ZoomButtons.vue";
+import ViewButtons from "./ViewButtons.vue";
 
 const { path } = defineProps<{ path?: string }>();
 const changePath = useViewPath();
@@ -36,6 +36,8 @@ const last = useRemembered<string>("last", "");
 const flowId = computed(() => (path ? `flow/${path}` : flows.byId.value.has(last.value) ? last.value : undefined));
 watch(flowId, (id) => id !== undefined && (last.value = id), { immediate: true });
 
+/** What is to be shown in another flow, which is opened first. */
+let wanted: { flow: string; part: string } | undefined;
 const fills = useFills(NodeTemplate);
 // What is on the left stays as it is when another flow is opened, so the editor of a flow is not a component of its own.
 const editor = shallowRef<Editor>();
@@ -46,17 +48,27 @@ watch(
     opened?.stop();
     opened = effectScope(true);
     editor.value = id === undefined ? undefined : opened.run(() => useEditor(id, f1, types, () => fills.value));
+    if (wanted && wanted.flow === id) editor.value?.reveal(wanted.part);
+    wanted = undefined;
   },
   { immediate: true },
 );
 onScopeDispose(() => opened?.stop());
 
-/** On a phone, the panel covers the flow, so it is closed when one is chosen. Elsewhere, the page remembers whether it is open. */
+/** On a phone, a panel covers the flow, so it is closed when something in the flow is chosen. Elsewhere, the page remembers whether it is open. */
 const isLeftOpen = ref(false);
+const isRightOpen = ref(false);
 function open(id: string) {
   types.shown.value = undefined;
   isLeftOpen.value = false;
   changePath(id.slice(id.indexOf("/") + 1));
+}
+/** Shows a node or a link where it is drawn, in whichever flow that is. */
+function reveal(place: { flow: string; part: string }) {
+  isRightOpen.value = false;
+  if (place.flow === flowId.value) return editor.value!.reveal(place.part);
+  wanted = place;
+  open(place.flow);
 }
 const exporting = shallowRef<ExportChoice>();
 /** What is in the file that the user has chosen, and the folder that it was chosen for. */
@@ -86,7 +98,7 @@ const title = computed(() => (exists.value ? editor.value!.name.value : "Flows")
 </script>
 
 <template>
-  <ViewTemplate :title="title" edge-to-edge :left-open="isNarrow ? isLeftOpen : undefined" @update:left-open="(open) => (isLeftOpen = open)">
+  <ViewTemplate :title="title" edge-to-edge :left-open="isNarrow ? isLeftOpen : undefined" :right-open="isNarrow ? isRightOpen : undefined" @update:left-open="(open) => (isLeftOpen = open)" @update:right-open="(open) => (isRightOpen = open)">
     <template v-if="editor && exists && mayEdit" #toolbar>
       <DeployStatus :editor="editor" />
       <button type="button" class="quiet icon" title="Undo (Ctrl+Z)" aria-label="Undo" :disabled="!editor.canEdit.value || !editor.steps.canUndo" @click="editor.undo()">
@@ -108,10 +120,10 @@ const title = computed(() => (exists.value ? editor.value!.name.value : "Flows")
     <p v-else-if="!exists" class="message">There is no flow at this address. It may have been removed.</p>
     <div v-else class="middle">
       <FlowCanvas :key="editor.flowId" :editor="editor" />
-      <ZoomButtons :editor="editor" />
+      <ViewButtons :editor="editor" />
       <p v-if="editor.notice.value" class="notice" role="alert">{{ editor.notice.value }} <button type="button" class="quiet" aria-label="Close the message" @click="editor.notice.value = ''">✕</button></p>
     </div>
-    <template v-if="editor && exists" #right><SelectionDetails :key="editor.flowId" :editor="editor" :flows="flows" @remove="remove" /></template>
+    <template v-if="editor && exists" #right><SelectionDetails :key="editor.flowId" :editor="editor" :flows="flows" @remove="remove" @reveal="reveal" /></template>
     <ScriptTypeWindow v-if="shownType" :key="shownType.id" :slug="types.shown.value!" :type="shownType" :types="types" :editor="exists ? editor : undefined" :may-edit="mayEdit" @close="types.shown.value = undefined" @open="open" @export="exportType" />
     <ExportWindow v-if="exporting" :choice="exporting" :f1="f1" :flows="flows" :types="types" :editor="exists ? editor : undefined" @close="exporting = undefined" />
     <ImportWindow v-if="importing" :text="importing.text" :inside="importing.inside" :f1="f1" :types="types" @close="importing = undefined" @done="imported" />

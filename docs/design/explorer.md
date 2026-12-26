@@ -23,6 +23,7 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
 
 ### The selected object
 
+- **The Explorer knows nothing about where an object comes from,** such as Home Assistant. Names, order, headings and help texts come from the plugin that owns the object.
 - **This is the generic look.** A plugin can change, replace or add to it for its own types, as the [object UI design](object-ui.md) describes. The user can always see the generic look instead.
 - **It has the rest of the page**, beside the list. On a phone, one sees either the list or the object. In Architecture it is in the right panel, so that the drawing stays visible.
 - **Its top says what it is:** the name, whether it is online, its description, and a small button that shows it in Architecture.
@@ -37,7 +38,7 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
   | Debug | The [debug ports](../architecture.md#debug-ports), when it has any |
 
 - **The ports are one table,** with the headings Property, Inputs, Outputs, Last day and Measured. Inputs are to the left of outputs, as on a [node in a flow](../architecture.md#flows). Calls are among the inputs, and events among the outputs. Until 2026-12-26 each port type had a card of its own.
-- **An input and an output with the same name share a row.** They are still two ports. While the object has not done what it was asked for, "asked for" and the value are below the control. Any other port has a row of its own.
+- **An input and an output with the same name share a row.** They are still two ports. While the object has not done what it was asked for, "asked for" and the value are below the control. Any other port has a row of its own, with a minus where there is no input or no output.
 - **"Last day" is a small graph,** or a small clock for what cannot be drawn so small. It is there only when the object has the width for it, as "Measured" is. Otherwise a pointer over a value says how old it is. A click on the value opens its history.
 - **The ports are in the order in which the object describes its outputs.** The Explorer has no rule for what matters most, since only the owner of the object knows it.
 - **Measurements and settings have headings of their own** below the other ports, when the plugin has [said which they are](core-db.md#settings-and-measurements).
@@ -61,10 +62,10 @@ A plugin can show an object in its own view just as the Explorer does, with `Obj
 <ObjectProperties v-if="isOffered" id="hue/lamp-3" />
 ```
 
-- **It has the tabs of the Explorer.** A panel that has tabs of its own puts one `part` in each: `control` is the ports, and `about` is everything else, below each other.
+- **It has the tabs of the Explorer.** A panel that has tabs of its own puts one `part` in each: `control` is the ports, and `about` is the rest, below each other. The subscribers and the recording are only in the Explorer itself, as the owner decided 2026-12-26.
 - **It is all of the object,** also the [look that a plugin has made](object-ui.md) for it, and the choice between looks. Whoever can control the object in the Explorer can do it here.
 - **The history opens over the page,** without changing the web address, which belongs to the other plugin.
-- **What leads to something else opens the Explorer there,** such as a type or an owner.
+- **What leads to something else opens the Explorer there,** such as a type or an owner. A view that can show some objects itself gives `openObject`, which gets the ID of what was clicked, and says whether it has shown it. The flow editor does so for links.
 - **The object is followed as long as this is on the page,** so a tab that is not open should not contain it.
 - **It is [offered](framework-sdk.md#what-a-plugin-offers) by the Explorer,** so it is gone when the Explorer is disabled. `useIsOffered(ObjectProperties)` tells.
 

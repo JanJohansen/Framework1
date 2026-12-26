@@ -3,7 +3,8 @@
  * How an object looks: its header, and tabs for what can be controlled, its configuration, what is linked to it, what is known of it, and its debug ports.
  * This is what `ObjectTemplate` shows, and a plugin can fill a slot with something else for a whole tab. Without slots, it is the generic look.
  *
- * In the panel of another plugin, which has tabs of its own, it is either the ports alone, or everything else below each other.
+ * In the panel of another plugin, which has tabs of its own, it is either the ports alone, or the rest below each other. The subscribers and the recording
+ * are left out there, since they are about F1 and not about what the user does in that plugin.
  */
 import { useSlots } from "vue";
 import { ConfigurationEditor, isFilled, TabsControl, TemplateSlot } from "@f1/sdk/vue";
@@ -23,14 +24,15 @@ import { useShownObject } from "./use-shown-object.ts";
 const slots = useSlots();
 const shown = useShownObject();
 
+const isWhole = shown.part === undefined;
 const names = { control: "Control", configuration: "Configuration", links: "Links", about: "About", debug: "Debug" } as const;
 type Tab = keyof typeof names;
 
 /** Whether the object has anything for the tab. */
 const hasContent: Readonly<Record<Tab, () => boolean>> = {
   control: () => shown.inputs.length + shown.outputs.length + shown.calls.length + shown.events.length > 0,
-  configuration: () => shown.hasConfiguration || shown.canBeRecorded,
-  links: () => true,
+  configuration: () => shown.hasConfiguration || (isWhole && shown.canBeRecorded),
+  links: () => isWhole || shown.linkGroups.length > 0,
   about: () => true,
   debug: () => shown.debug.length > 0,
 };
@@ -58,7 +60,7 @@ const openOf = (all: readonly Tab[]) => (shown.part !== undefined ? all : all.fi
         <PortTable v-if="tab === 'control'" />
         <template v-else-if="tab === 'configuration'">
           <Card v-if="shown.hasConfiguration" title="Configuration"><ConfigurationEditor :object="shown.id" /></Card>
-          <Card v-if="shown.canBeRecorded" title="Recording">
+          <Card v-if="isWhole && shown.canBeRecorded" title="Recording">
             <RecordingEditor :id="shown.id" :choices="shown.recordingChoices" :label-of="shown.labelOfOutput" :can-change="shown.canChange" />
           </Card>
         </template>
@@ -66,7 +68,7 @@ const openOf = (all: readonly Tab[]) => (shown.part !== undefined ? all : all.fi
           <Card v-if="shown.linkGroups.length > 0" title="Links to it" :count="shown.linkGroups.reduce((sum, { ids }) => sum + ids.length, 0)">
             <ObjectLinks :groups="shown.linkGroups" :name-of="shown.nameOf" @select="shown.select" @show-all="shown.showAll" />
           </Card>
-          <Card title="Subscribers"><UsedBy :id="shown.id" :name-of="shown.nameOf" /></Card>
+          <Card v-if="isWhole" title="Subscribers"><UsedBy :id="shown.id" :name-of="shown.nameOf" /></Card>
         </template>
         <template v-else-if="tab === 'about'">
           <Card title="Facts" spaced><ObjectFacts /></Card>

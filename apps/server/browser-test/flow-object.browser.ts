@@ -36,6 +36,15 @@ export default definePluginUi({ fills: [fillTemplate(ObjectTemplate, { type: "th
   const flow = await flows.wall.call("flow/engine:calls.create", { name: "Hall light" });
   await flows.wall.call(`${flow}:calls.saveDraft`, { drawing: { nodes, links: [] } });
   await flows.wall.call(`${flow}:calls.deploy`);
+  // The lamp is also in another flow, with a link far from where the drawing begins.
+  const other = await flows.wall.call("flow/engine:calls.create", { name: "Night" });
+  const linked = [
+    { id: "far", x: 0, y: 0, type: "flow.toggle@1", settings: {} },
+    { id: "from", x: 3000, y: 2000, type: "flow.toggle@1", settings: {}, name: "At night" },
+    { id: "to", x: 3400, y: 2000, object: "wall/lamp", name: "Desk lamp" },
+  ];
+  await flows.wall.call(`${other}:calls.saveDraft`, { drawing: { nodes: linked, links: [{ id: "l1", from: { node: "from", port: "outputs.on" }, to: { node: "to", port: "inputs.b" } }] } });
+  await flows.wall.call(`${other}:calls.deploy`);
   await flows.page.click(".tree .name", "Hall light");
   await flows.page.waitFor(node("Thermometer"));
 });
@@ -59,7 +68,9 @@ test("a device has the ports of its object, as in the Explorer, and what the nod
   expect(await count("aside.right > header")).toBe(0);
   expect(await count(`${part} .back`)).toBe(0);
   await openPanelTab(page, "About");
-  for (const title of ["Facts", "User tags", "Links to it", "Subscribers"]) await page.waitFor(`${part} section[aria-label="${title}"]`);
+  for (const title of ["Facts", "User tags", "Links to it"]) await page.waitFor(`${part} section[aria-label="${title}"]`);
+  // They are about F1, and only in the Explorer itself.
+  for (const title of ["Subscribers", "Recording"]) expect(await count(`${part} section[aria-label="${title}"]`)).toBe(0);
   expect(await count(`${part} [role=table]`)).toBe(0);
   // It is no wider than the panel.
   const tooWide = () => page.evaluate(`(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth)(document.querySelector(".details").parentElement)`);
@@ -67,6 +78,12 @@ test("a device has the ports of its object, as in the Explorer, and what the nod
   await openPanelTab(page, "Control");
   await page.waitFor(`${part} .port [role=switch]`);
   expect(await tooWide()).toBe(0);
+});
+
+test("a minus shows that there is no input or no output", async () => {
+  const cells = await flows.page.evaluate(`[...document.querySelectorAll("${part} .port")].map((row) => [row.querySelector(".name").textContent, row.querySelector(".in").textContent.trim(), row.querySelector(".out").textContent.trim()])`);
+  expect(cells.find(([name]: string[]) => name === "On")).toEqual(["On", expect.not.stringContaining("−"), expect.not.stringContaining("−")]);
+  expect(cells.find(([name]: string[]) => name === "A")).toEqual(["A", expect.not.stringContaining("−"), "−"]);
 });
 
 test("a lamp is turned on from there at once, without changing the drawing", async () => {
@@ -124,6 +141,27 @@ test("a block has its settings, and the same tab for what the node shows, which 
   await page.waitFor(".details h2", "Toggle");
   await page.waitFor(".details [aria-selected=true]", "Node");
   expect(await page.evaluate(`[...document.querySelectorAll(".details [role=tab]")].map((tab) => tab.textContent)`)).toEqual(["Settings", "Node"]);
+});
+
+test("a link leads to where it is drawn, in another flow, and the link is selected and in view with both of its nodes", async () => {
+  const { page } = flows;
+  await page.click(`${node("Desk lamp")} .head`);
+  await openPanelTab(page, "About");
+  await page.click(`${part} section[aria-label="Links to it"] button`, "At night → Desk lamp");
+  await page.waitUntil("the other flow", `location.hash === "#/flow/night"`);
+  await page.waitFor(".details h2", "Link");
+  await page.waitFor("[data-link=l1].selected");
+  const isSeen = (title: string) => page.evaluate(`(() => { const box = document.querySelector(${JSON.stringify(node(title))}).getBoundingClientRect(); const around = document.querySelector("main .content").getBoundingClientRect(); return box.left >= around.left && box.right <= around.right && box.top >= around.top && box.bottom <= around.bottom; })()`);
+  expect([await isSeen("At night"), await isSeen("Desk lamp"), await isSeen("Toggle")]).toEqual([true, true, false]);
+  // The same from inside that flow, after the user has looked at something else.
+  await page.click(`${node("Desk lamp")} .head`);
+  await page.click('[aria-label="Show all"]');
+  await openPanelTab(page, "About");
+  await page.click(`${part} section[aria-label="Links to it"] button`, "At night → Desk lamp");
+  await page.waitFor("[data-link=l1].selected");
+  expect(await isSeen("Toggle")).toBe(false);
+  await page.click(".tree .name", "Hall light");
+  await page.waitFor(node("Thermometer"));
 });
 
 test("what leads to another object opens the Explorer there", async () => {

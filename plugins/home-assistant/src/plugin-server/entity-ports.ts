@@ -101,6 +101,8 @@ export function portName(entityId: string, part?: string): string {
 /** The part of the ports that comes from the state, before anything is kept from earlier. */
 interface Description extends Pick<PortsOfEntity, "mainPort" | "types" | "sharedNames" | "definition" | "isBattery" | "onInput" | "onCall"> {
   values: Record<string, unknown>;
+  /** The outputs that keep their value while Home Assistant does not say it. */
+  staying: Set<string>;
   events: PortsOfEntity["events"];
   problem?: string;
 }
@@ -148,6 +150,7 @@ function describe(entityId: string, state: EntityState, callService: CallService
     onInput: {},
     onCall: {},
     values: {},
+    staying: new Set(),
     events: {},
     problem,
   };
@@ -160,6 +163,7 @@ function describe(entityId: string, state: EntityState, callService: CallService
     if (output) {
       described.definition.outputs[port] = { portType: "state", valueType: output.valueType, name, description: output.description };
       described.values[port] = output.value;
+      if (output.staysWhenMissing) described.staying.add(port);
     }
     if (event) {
       described.definition.outputs[port] = { portType: "event", valueType: event.valueType, name, description: event.description };
@@ -177,11 +181,11 @@ function describe(entityId: string, state: EntityState, callService: CallService
  * Keeps the time of a value that has not changed, so that a later value is not taken for an older one. The main port has the
  * time when the state changed, and the others, which come from attributes, the time of the latest update.
  */
-function latestOutputs({ mainPort, values }: Description, { changedAt, updatedAt }: EntityState, previous: PortsOfEntity["outputs"] = {}): PortsOfEntity["outputs"] {
+function latestOutputs({ mainPort, values, staying }: Description, { changedAt, updatedAt }: EntityState, previous: PortsOfEntity["outputs"] = {}): PortsOfEntity["outputs"] {
   const outputs: PortsOfEntity["outputs"] = {};
   for (const [name, value] of Object.entries(values)) {
     const before = previous[name];
-    outputs[name] = before && Bun.deepEquals(before.value, value) ? before : { value, ts: name === mainPort ? changedAt : updatedAt };
+    outputs[name] = before && (Bun.deepEquals(before.value, value) || (value === undefined && staying.has(name))) ? before : { value, ts: name === mainPort ? changedAt : updatedAt };
   }
   return outputs;
 }

@@ -37,22 +37,24 @@ async function definitionWith(entities: Record<string, MadeUpEntity>) {
 
 const level = { state: "254", attributes: { min: 0, max: 255, step: 1 }, platform: "matter", category: "config" } as const;
 
-test("the two brightness settings of a lamp say what they do, and have names that tell them apart", async () => {
+test("the two brightness settings of a lamp have the names of Home Assistant, and say what they do", async () => {
   const { inputs, outputs } = await definitionWith({
     "number.lamp_on_level": { ...level, key: "on_level", original: "On level" },
     "number.lamp_power_on_level": { ...level, key: "power_on_level", original: "Power-on level" },
   });
-  expect(inputs?.["number-lamp_on_level"]?.name).toBe("Brightness when turned on");
-  expect(inputs?.["number-lamp_on_level"]?.description).toContain("each time it is turned on");
-  expect(outputs?.["number-lamp_power_on_level"]?.name).toBe("Brightness when power returns");
-  expect(outputs?.["number-lamp_power_on_level"]?.description).toContain("gets power again");
+  expect(inputs?.["number-lamp_on_level"]?.name).toBe("On level");
+  expect(inputs?.["number-lamp_on_level"]?.description).toStartWith("Brightness when turned on. The brightness that the lamp takes each time it is turned on");
+  expect(outputs?.["number-lamp_power_on_level"]?.name).toBe("Power-on level");
+  expect(outputs?.["number-lamp_power_on_level"]?.description).toStartWith("Brightness when power returns. The brightness that the lamp takes when it gets power again");
+  // The port that F1 has made for it.
+  expect(outputs?.["number-lamp_power_on_level-last"]).toMatchObject({ name: "Power-on level resume last", description: expect.stringMatching(/^Brightness when power returns is the one it had last\. Whether/) });
 });
 
 test("a setting is also known by its name, when the integration has no key for it", async () => {
   const { inputs } = await definitionWith({
     "select.plug_power_on_behavior": { state: "previous", attributes: { options: ["off", "previous", "on"] }, platform: "mqtt", category: "config", original: "Power-on behavior" },
   });
-  expect(inputs?.["select-plug_power_on_behavior"]).toMatchObject({ name: "On or off when power returns", description: expect.stringContaining("gets power again") });
+  expect(inputs?.["select-plug_power_on_behavior"]).toMatchObject({ name: "Power-on behavior", description: expect.stringMatching(/^On or off when power returns\. .*gets power again/) });
 });
 
 test("the name that the user has given counts before the one in the list, and the text stays", async () => {
@@ -132,6 +134,6 @@ test("what Home Assistant calls configuration is a setting, and what it measures
   });
   const groupOf = (ports: Record<string, { group?: string; name?: string }> | undefined, name: string) => Object.values(ports ?? {}).find((port) => port.name === name)?.group;
   expect([groupOf(inputs, "Fade"), groupOf(outputs, "Fade"), groupOf(calls, "Calibrate")]).toEqual(["setting", "setting", "setting"]);
-  expect([groupOf(outputs, "Signal strength"), groupOf(outputs, "Available")]).toEqual(["measurement", "measurement"]);
+  expect([groupOf(outputs, "Signal strength"), groupOf(outputs, "Available")]).toEqual(["measurement", undefined]);
   expect([groupOf(calls, "Identify"), groupOf(outputs, "Power")]).toEqual([undefined, undefined]);
 });

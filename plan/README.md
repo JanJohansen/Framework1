@@ -26,7 +26,7 @@ The owner wants these after step 8, 2026-12-26. Their order is not decided.
 
 Small things that can be done at any time:
 
-- Going through which ports the Home Assistant plugin gives as settings and measurements. The owner asked for it, 2026-12-26
+- Going through which ports the Home Assistant plugin gives as settings, after it is decided [which headings F1 has](questions.md#to-decide). The owner asked for it, 2026-12-26
 - Filters below the search in the flow editor, such as the flows that have stopped, or the objects of one room. The owner suggested it as something to consider. The objects are already divided by room or type, so it can be seen first whether more is needed
 - What the two values of a boolean mean, such as "true (open)" for a door
 - The ports of a script can be on or off, a number, a text or anything. A choice, such as the mode of a heat pump, would let its output go to such an input

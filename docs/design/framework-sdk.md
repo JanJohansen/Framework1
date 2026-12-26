@@ -322,7 +322,7 @@ A plugin can offer a finished part of its UI to all others, such as [an object a
 
 ```ts
 // In the SDK of the Explorer: only a name and the properties
-export const ObjectProperties = defineTemplate<{ id: string; part?: "control" | "about" }>("explorer.properties@1");
+export const ObjectProperties = defineTemplate<{ id: string; part?: "control" | "about"; openObject?: (id: string) => boolean }>("explorer.properties@1");
 
 // In the UI of the Explorer
 export default definePluginUi({ offers: [offerTemplate(ObjectProperties, Properties)] });

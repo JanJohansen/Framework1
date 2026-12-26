@@ -7,7 +7,7 @@ import { noContact, type PortsOfEntity } from "./entity-ports.ts";
 import { compareImportance } from "./importance.ts";
 import { replacingPatch, type PlainRecord } from "./patches.ts";
 import { namesOfPorts, ownNameOf } from "./port-names.ts";
-import { knownTextOf } from "./known-texts.ts";
+import { helpTextOf, knownTextOf } from "./known-texts.ts";
 import { notExplained } from "./reading-texts.ts";
 import { suggestedRecording } from "./recording.ts";
 import { domainOf, nameOfDevice, type DeviceEntry, type EntityEntry, type Registry, type Tags } from "./registry.ts";
@@ -65,8 +65,8 @@ interface EntityOnDevice {
   category: EntityEntry["entity_category"];
   /** Whether it only says that a button is held down, which Home Assistant has as a position. */
   isHeldDown: boolean;
-  /** Whether it is a brightness that the lamp takes by itself, which Home Assistant does not have in percent. */
-  isBrightnessSetting: boolean;
+  /** For the brightness that a Matter lamp takes by itself, which has ports of its own: which one it is, in a few words. */
+  brightnessSummary: string | undefined;
   /** What its most important port is, where more is known than its state tells. */
   texts: Partial<Record<PartOfDefinition, string>>;
 }
@@ -174,7 +174,7 @@ export function createDevices(f1: Client): Devices {
           const isMain = main.has(entity.entity_id);
           // The ports of the main entity have names that say what they are, and not which entity they belong to.
           const ownName = isMain ? undefined : ownNameOf(entity, registry.devices.get(deviceId)!);
-          return [entity.entity_id, { deviceId, place, ownName, tellsType: tellsTypeOfDevice(entity), isMain, category: entity.entity_category, isHeldDown: heldDown.has(entity.entity_id), isBrightnessSetting: isBrightnessSetting(entity), texts: textsOf(entity) }];
+          return [entity.entity_id, { deviceId, place, ownName, tellsType: tellsTypeOfDevice(entity), isMain, category: entity.entity_category, isHeldDown: heldDown.has(entity.entity_id), brightnessSummary: isBrightnessSetting(entity) ? (knownTextOf(entity)?.summary ?? "The brightness") : undefined, texts: textsOf(entity) }];
         }),
       );
 
@@ -283,7 +283,7 @@ function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: st
   // A device with entities is available when Home Assistant can reach one of them. One without any has nothing to say.
   // Its port is the last of the definition, so that the device lists what its entities have first.
   if (ports.size > 0) {
-    definition.outputs.available = { portType: "state", valueType: "boolean@1", name: "Available", description: "Whether Home Assistant can reach the device", group: "measurement" };
+    definition.outputs.available = { portType: "state", valueType: "boolean@1", name: "Available", description: "Whether Home Assistant can reach the device" };
     outputs.available = { value: trouble === undefined && [...ports.values()].some(({ reachable }) => reachable) };
   }
   outputs.error = { value: trouble === undefined ? problemsOf(inOrder.map(({ entityPorts }) => entityPorts), names) : [trouble] };
@@ -293,7 +293,7 @@ function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: st
 /** The ports of an entity as its device shows them, which depends on what else the device has. */
 function asShown(ports: PortsOfEntity, entity: EntityOnDevice | undefined): PortsOfEntity {
   if (entity?.isMain) return withSharedNames(ports);
-  if (entity?.isBrightnessSetting) return asBrightnessSetting(ports);
+  if (entity?.brightnessSummary !== undefined) return asBrightnessSetting(ports, entity.brightnessSummary);
   return entity?.isHeldDown ? asHeldDown(ports) : ports;
 }
 
@@ -313,8 +313,11 @@ function groupOf(part: "inputs" | "outputs" | "calls", category: EntityEntry["en
 
 /** What the registry knows about what an entity is: that it is in the list of known ones, or that it is a setting although it looks like a switch. */
 function textsOf(entity: EntityEntry): EntityOnDevice["texts"] {
-  const known = knownTextOf(entity)?.text;
-  if (known !== undefined) return { inputs: known, outputs: known, calls: known };
+  const known = knownTextOf(entity);
+  if (known !== undefined) {
+    const text = helpTextOf(known);
+    return { inputs: text, outputs: text, calls: text };
+  }
   if (domainOf(entity.entity_id) !== "switch" || entity.entity_category !== "config") return {};
   return { inputs: `Turns this setting on or off. ${notExplained}`, outputs: `Whether this setting is on. ${notExplained}` };
 }

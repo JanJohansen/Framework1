@@ -180,6 +180,23 @@ test("one button hides all ports without a link, and another brings back the usu
   await page.click(`${node("Desk lamp")} .head`);
 });
 
+test("a checkbox at the drawing hides the ports without a link on all nodes, whatever has been chosen for each", async () => {
+  const { page, count, drawing } = flows;
+  const before = await drawing("draft");
+  const hide = ".corner input[type=checkbox]";
+  const shown = await count("[data-port]");
+  await page.click(hide);
+  await page.waitUntil("only the ports with links", `document.querySelectorAll("[data-port]").length < ${shown}`);
+  expect(await count("[data-node] .more")).toBe(0);
+  expect(await count("[data-link]")).toBeGreaterThan(0);
+  // What is chosen for a node counts again afterwards, so it can be chosen meanwhile.
+  await page.waitFor(".details .hint", "Hide unlinked ports");
+  expect(await count(`${shownBox("On, output")}:checked`)).toBe(1);
+  await page.click(hide);
+  await page.waitUntil("all as before", `document.querySelectorAll("[data-port]").length === ${shown}`);
+  expect(await drawing("draft")).toEqual(before);
+});
+
 test("discarding goes back to what runs, and a change from another browser is noticed", async () => {
   const { page, wall, count, drawing, untilDeployed } = flows;
   await page.click(".toolbar button", "Discard");

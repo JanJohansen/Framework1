@@ -28,9 +28,9 @@ const set = (input: string, value: unknown) => running.browser.patch(id, { input
 
 test("a brightness that is set is in percent, and is not the last one", async () => {
   const lamp = await start("127");
-  expect(lamp().definition?.outputs?.[port]).toMatchObject({ name: "Brightness when turned on", valueType: { type: "number@1", min: 0, max: 100, unit: "%" } });
+  expect(lamp().definition?.outputs?.[port]).toMatchObject({ name: "On level", valueType: { type: "number@1", min: 0, max: 100, unit: "%" } });
   expect(lamp().definition?.inputs?.[port]?.valueType).toMatchObject({ min: 0, max: 100, unit: "%" });
-  expect(lamp().definition?.inputs?.[isLast]).toMatchObject({ name: "Brightness when turned on is the one it had last", valueType: "boolean@1" });
+  expect(lamp().definition?.inputs?.[isLast]).toMatchObject({ name: "On level resume last", valueType: "boolean@1" });
   expect(lamp().outputs[port]?.value).toBe(50);
   expect(lamp().outputs[isLast]?.value).toBe(false);
 });

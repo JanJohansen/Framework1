@@ -17,9 +17,9 @@ export function isBrightnessSetting({ platform, translation_key: key }: EntityEn
 
 /**
  * The ports of such an entity in percent, like the brightness of the lamp itself. A percentage cannot say that nothing is set, so that has a port of
- * its own, which is on or off. The percentage has no value while nothing is set.
+ * its own, which is on or off. The percentage has no value while nothing is set. `summary` says in a few words which brightness it is.
  */
-export function asBrightnessSetting(ports: PortsOfEntity): PortsOfEntity {
+export function asBrightnessSetting(ports: PortsOfEntity, summary: string): PortsOfEntity {
   const { mainPort, definition, inputs, onInput, outputs } = ports;
   const describedOutput = definition.outputs[mainPort];
   const describedInput = definition.inputs[mainPort];
@@ -30,18 +30,19 @@ export function asBrightnessSetting(ports: PortsOfEntity): PortsOfEntity {
   const last = `${mainPort}-last`;
   const { value, ...others } = output;
   const isLast = typeof value === "number" ? value === nothingSet : undefined;
-  const isLastPort = { portType: "state", valueType: "boolean@1", name: "Is the one it had last" } as const;
+  const isTheLast = `${summary} is the one it had last`;
+  const isLastPort = { portType: "state", valueType: "boolean@1", name: "Resume last" } as const;
   return {
     ...ports,
     definition: {
       ...definition,
       inputs: {
         [mainPort]: { ...describedInput, valueType: percent },
-        [last]: { ...isLastPort, description: "Turn it on to let the lamp take the brightness it had last. Turned off, it takes full brightness until you choose another" },
+        [last]: { ...isLastPort, description: `${isTheLast}. Turn it on to let the lamp take the brightness it had last. Turned off, it takes full brightness until you choose another` },
       },
       outputs: {
         [mainPort]: { ...describedOutput, valueType: percent },
-        [last]: { ...isLastPort, description: "Whether the lamp takes the brightness it had last, because no other has been chosen" },
+        [last]: { ...isLastPort, description: `${isTheLast}. Whether the lamp takes the brightness it had last, because no other has been chosen` },
       },
     },
     inputs: { ...inputs, [last]: inputs[mainPort]! },

@@ -40,11 +40,14 @@ export const ObjectTemplate = defineTemplate<
  *
  *     <ObjectProperties v-if="isOffered" id="hue/lamp-3" />
  *
- * It has the tabs of the Explorer. A panel with tabs of its own uses one `part` in each: `control` is the ports, and `about` is everything else.
+ * It has the tabs of the Explorer. A panel with tabs of its own uses one `part` in each: `control` is the ports, and `about` is the rest, without the subscribers and the recording, which are only in the Explorer itself.
+ *
+ * What leads to another object opens the Explorer there. A view that can show some objects itself gives `openObject`, which gets the ID of what was clicked
+ * and says whether it has shown it.
  *
  * `useIsOffered(ObjectProperties)` tells whether the Explorer is there. Everything about the object is followed as long as this is on the page.
  */
-export const ObjectProperties = defineTemplate<{ id: string; part?: "control" | "about" }>("explorer.properties@1");
+export const ObjectProperties = defineTemplate<{ id: string; part?: "control" | "about"; openObject?: (id: string) => boolean }>("explorer.properties@1");
 
 /**
  * The ports of the object in a table, as in the generic tab "Control": with their controls, buttons, values and history. `ports` are the names of those that

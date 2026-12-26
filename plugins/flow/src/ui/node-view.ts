@@ -120,12 +120,12 @@ export function linkedPorts({ links }: Drawing, id: string): Set<string> {
   return new Set(links.flatMap(({ from, to }) => [...(from.node === id ? [from.port] : []), ...(to.node === id ? [to.port] : [])]));
 }
 
-/** What a node looks like. `known` is about its object, for a node that the flow does not make, and `isOpen` says that the user wants to see all ports. */
-export function viewOf(node: DrawnNode, drawing: Drawing, known: KnownObject | undefined, isOpen: boolean, find: FindBlockType = blockTypeOf, layout: NodeLayout = genericLayout): NodeView {
+/** What a node looks like. `known` is about its object, for a node that the flow does not make, `isOpen` says that the user wants to see all ports, and `hidesUnlinked` that no port without a link is seen. */
+export function viewOf(node: DrawnNode, drawing: Drawing, known: KnownObject | undefined, isOpen: boolean, find: FindBlockType = blockTypeOf, layout: NodeLayout = genericLayout, hidesUnlinked = false): NodeView {
   const linked = linkedPorts(drawing, node.id);
   /** What the look has removed is there while it has a link. */
   const kept = (ports: readonly PortView[]) => ports.filter(({ address }) => linked.has(address) || !(layout.removed.includes(address) || layout.removed.includes(address.slice(0, address.indexOf(".")))));
-  const isHidden = (address: string) => !isOpen && node.hidden?.includes(address) === true;
+  const isHidden = (address: string) => !isOpen && (hidesUnlinked || node.hidden?.includes(address) === true);
   if (isBlock(node)) {
     const type = find(node.type);
     const described = type ? portsOfBlock(type, node, drawing, "drawn") : {};

@@ -49,3 +49,6 @@ Going through which ports the Home Assistant plugin gives as settings. It is [pu
 | [04 The panel of a node](tickets/04-the-panel-of-a-node.md) | Done |
 | [05 The settings of blocks](tickets/05-the-settings-of-blocks.md) | Done |
 | [06 Check and clean up](tickets/06-check-and-clean-up.md) | Done |
+| [07 Values and names from Home Assistant](tickets/07-values-and-names-of-lamps.md) | Done |
+| [08 The object beside a flow](tickets/08-the-object-beside-a-flow.md) | Done |
+| [09 Hiding unlinked ports in a whole flow](tickets/09-hiding-unlinked-ports-in-a-flow.md) | Done |

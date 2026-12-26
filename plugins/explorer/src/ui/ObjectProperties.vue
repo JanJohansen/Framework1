@@ -11,13 +11,13 @@ import ObjectDetails from "./ObjectDetails.vue";
 import { useObjects } from "./use-objects.ts";
 import type { ObjectPartName } from "./use-shown-object.ts";
 
-const { id, part } = defineProps<{ id: string; part?: ObjectPartName }>();
+const { id, part, openObject } = defineProps<{ id: string; part?: ObjectPartName; /** Shows an object in the view that this is in, and tells whether it could. */ openObject?: (id: string) => boolean }>();
 const { rows } = useObjects();
 const openView = useOpenView();
 const history = shallowRef<HistoryPlace>();
 watch(() => id, () => (history.value = undefined));
 
-const open = (selected: string) => openView("explorer", selected);
+const open = (selected: string) => openObject?.(selected) || openView("explorer", selected);
 </script>
 
 <template>
@@ -30,7 +30,7 @@ const open = (selected: string) => openView("explorer", selected);
     :history="history"
     @change-history="(place) => (history = place)"
     @select="open"
-    @show-all="open(id)"
+    @show-all="openView('explorer', id)"
     @show-in-architecture="(shown) => openView('explorer', pathOf({ part: 'architecture', selection: itemOf(shown) }))"
   />
 </template>

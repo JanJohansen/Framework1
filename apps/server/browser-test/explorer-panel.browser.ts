@@ -38,7 +38,7 @@ test("the ports are in one table with headings, and an input and an output with 
   await page.resize(1440, 900);
   await page.waitFor(".object .port .name", "Brightness");
   expect(await page.evaluate(`[...document.querySelectorAll(".object [role=columnheader]")].filter((heading) => heading.checkVisibility()).map((heading) => heading.textContent)`)).toEqual(["Property", "Inputs", "Outputs", "Last day", "Measured"]);
-  expect(await rows()).toEqual([{ name: "On", in: "On", out: "false" }, { name: "Brightness", in: "Brightness", out: "no value yet" }, { name: "Available", out: "true" } as never]);
+  expect(await rows()).toEqual([{ name: "On", in: "On", out: "false" }, { name: "Brightness", in: "Brightness", out: "0%" }, { name: "Available", out: "true" } as never]);
   expect(await page.evaluate(`[...document.querySelectorAll(".object [role=tab]")].map((tab) => tab.textContent)`)).toEqual(["Control", "Configuration", "Links", "About"]);
   expect(await page.evaluate(`document.querySelector("main .content .object") !== null`)).toBe(true);
 });
@@ -104,7 +104,7 @@ test("how values are sent is not shown in the panel", async () => {
 test("a call is shown once, with its button where the inputs are", async () => {
   await page.click(".objects button", "Kettle");
   await page.waitFor(".object .port .in button", "Run Boil");
-  expect(await rows()).toEqual([{ name: "Temperature", out: "20" }, { name: "Boil", in: "Run Boil" }] as never);
+  expect(await rows()).toEqual([{ name: "Temperature", out: "20" }, { name: "Boil", in: "Run Boil", out: "−" }] as never);
 });
 
 test("a phone and a narrow panel have the same table without the last two columns", async () => {

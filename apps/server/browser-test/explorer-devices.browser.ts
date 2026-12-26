@@ -22,7 +22,7 @@ afterAll(async () => {
 const panel = ".object";
 /** The names of the ports that have something in a column of the table. */
 const portsIn = (column: "in" | "out"): Promise<string[]> =>
-  page.evaluate(`[...document.querySelectorAll('${panel} .port:has(.${column}) .name')].map((name) => name.textContent.trim())`);
+  page.evaluate(`[...document.querySelectorAll('${panel} .port:has(.${column}:not(.none)) .name')].map((name) => name.textContent.trim())`);
 /** The text of the value of a port in the panel, or undefined when there is no such port. */
 const valueOf = (name: string): Promise<string | undefined> =>
   page.evaluate(`[...document.querySelectorAll('${panel} .port')].find((port) => port.querySelector(".name")?.textContent.trim() === ${JSON.stringify(name)})?.querySelector(".reading")?.textContent.replace(/\\s+/g, " ").trim()`);

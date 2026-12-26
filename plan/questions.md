@@ -9,6 +9,7 @@ What is not decided yet, and what must be investigated first. A question is remo
 | Who may set which inputs? Is a protected object marked with a tag? | Other people than the owner use F1 | A design discussion of its own |
 | Can calls and streams be recorded too? | Nothing | Decide after states and events work |
 | Can two clients exchange stream data directly? | Nothing | Decide when the server becomes a bottleneck |
+| Which headings do ports have in all of F1? Today a plugin can say that a port is a setting or a measurement. The owner finds measurements odd, 2026-12-26 | Going through the ports of Home Assistant | Only "Settings". A measurement is an output like any other, and the order says what matters most |
 | Which other [shared types](../docs/architecture.md#shared-types) should exist? | Nothing | Decide when there are concrete examples |
 
 ### Step 8, F1 every day
@@ -22,6 +23,12 @@ The owner decided 2026-12-26: it is the owner's own server, so there can be a lo
 | Question | How it is answered |
 | --- | --- |
 | What does a guest see of the channels and of who is in them? Is a login needed at all? | Investigated first, in the documentation and then on the owner's server |
+
+#### 8.5 A history browser
+
+| Question | Suggested answer |
+| --- | --- |
+| Where is it chosen what is recorded? Today it is in the tab Configuration of each object. The owner would rather have a history plugin, or at least a page of its own, 2026-12-26 | On the page of the history browser, with a list of all that is recorded and how much room it takes. The Explorer then only has a link to it. Until then, it stays where it is |
 
 ### Step 9, F1 on the home server
 

@@ -15,16 +15,18 @@ const shown = useShownObject();
 </script>
 
 <template>
-  <div class="port" role="row" :class="{ dimmed: !row.isPresent || !shown.object.online, 'only-in': !row.output, 'only-out': !row.input && !row.call }">
+  <div class="port" role="row" :class="{ dimmed: !row.isPresent || !shown.object.online }">
     <span class="what" role="rowheader"><DescribedName :name="row.label" :description="row.description" /></span>
     <InputCell v-if="row.input" class="in" :input="row.input" :has-output="row.output !== undefined" />
     <CallCell v-else-if="row.call" class="in" :call="row.call" />
+    <div v-else class="in none" role="cell" aria-label="No input">−</div>
     <template v-if="row.output">
       <div class="out" role="cell"><OutputValue :port="row.output" /></div>
       <div class="wide" role="cell"><DayButton v-if="row.output.isPresent" :port="row.output" /></div>
       <div class="wide time" role="cell"><MeasuredTime v-if="row.output.isPresent" :port="row.output" /></div>
       <EarlierEvents v-if="row.output.isEvent" :port="row.output" />
     </template>
+    <div v-else class="out none" role="cell" aria-label="No output">−</div>
   </div>
 </template>
 
@@ -60,9 +62,9 @@ const shown = useShownObject();
   grid-column: 2;
 }
 
-/* What is alone in its row can use the place of the other. */
-.only-in > :deep(.in) {
-  grid-column: 2 / 4;
+/* There is nothing here, which can be seen without looking for it. */
+.none {
+  color: var(--f1-quiet);
 }
 
 .out {
@@ -71,10 +73,6 @@ const shown = useShownObject();
   overflow-wrap: anywhere;
   text-align: right;
   white-space: pre-line;
-}
-
-.only-out .out {
-  grid-column: 2 / 4;
 }
 
 .wide {
@@ -108,12 +106,7 @@ const shown = useShownObject();
     padding-inline: 1rem;
   }
 
-  .only-in > :deep(.in) {
-    grid-column: 2;
-  }
-
-  .out,
-  .only-out .out {
+  .out {
     grid-column: 3;
     text-align: left;
   }

@@ -167,6 +167,12 @@ test("any port of a block or a device can be hidden, unless it has a link", () =
   expect(shownOf(true).outputs.map(({ address }) => address)).toEqual(["outputs.on", "outputs.power", "outputs.energy"]);
 });
 
+test("a flow can hide every port without a link, whatever its nodes show, and then no node says that there are more", () => {
+  const hiding = (each: DrawnNode, links: Drawing, object?: KnownObject) => viewOf(each, links, object, false, undefined, undefined, true);
+  expect(hiding(node("n1"), drawing)).toMatchObject({ inputs: [], outputs: [{ address: "outputs.on" }], hidden: 0 });
+  expect(hiding(lamp({ shown: ["outputs.power"] }), { nodes: [], links: [] }, known(["on", "power", "energy"], ["inputs.on", "outputs.on"]))).toMatchObject({ inputs: [], outputs: [], hidden: 0 });
+});
+
 test("choosing which ports are shown says only what differs from what the node shows by itself", () => {
   const usual = new Set(["outputs.on"]);
   const [without, withMore] = [showPort(lamp(), "outputs.on", false, usual), showPort(lamp(), "outputs.power", true, usual)];

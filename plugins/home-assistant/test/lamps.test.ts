@@ -117,7 +117,7 @@ test("changes in Home Assistant reach the ports, with the time from there", asyn
   const brightness = "brightness";
   const lamp = await running.followPorts("light.reading_lamp");
   expect(lamp.data?.outputs[on]).toEqual({ value: false, ts: 1700000000000 });
-  expect(lamp.data?.outputs[brightness]?.value).toBeUndefined();
+  expect(lamp.data?.outputs[brightness]).toEqual({ value: 0, ts: 1700000000000 });
 
   home.change("light.reading_lamp", { state: "on", attributes: { brightness: 51 }, changed: 1700000010 });
   await lamp.until((object) => object?.outputs[on]?.value === true);
@@ -130,7 +130,31 @@ test("changes in Home Assistant reach the ports, with the time from there", asyn
 
   home.change("light.reading_lamp", { state: "off", removedAttributes: ["brightness"], changed: 1700000040 });
   await lamp.until((object) => object?.outputs[on]?.value === false);
-  expect(lamp.data?.outputs[brightness]).toEqual({ ts: 1700000040000 });
+  expect(lamp.data?.outputs[brightness]).toEqual({ value: 0, ts: 1700000040000 });
+});
+
+test("a lamp that is off has a brightness of 0, and the colours that it had last", async () => {
+  const attributes = { supported_color_modes: ["color_temp", "hs"], brightness: 255, color_temp_kelvin: 2700, rgb_color: [255, 167, 88] };
+  await start({ entities: { "light.reading_lamp": { state: "on", attributes, changed: 1700000000 } } });
+  const lamp = await running.followPorts("light.reading_lamp");
+  home.change("light.reading_lamp", { state: "off", attributes: { brightness: null, color_temp_kelvin: null, rgb_color: null }, changed: 1700000010 });
+  await lamp.until((object) => object?.outputs.on?.value === false);
+  expect(lamp.data?.outputs).toMatchObject({
+    brightness: { value: 0, ts: 1700000010000 },
+    colorTemperature: { value: 2700, ts: 1700000000000 },
+    color: { value: { red: 255, green: 167, blue: 88 }, ts: 1700000000000 },
+  });
+  // In a colour, Home Assistant has no colour temperature either.
+  home.change("light.reading_lamp", { state: "on", attributes: { brightness: 51, rgb_color: [255, 0, 0] }, changed: 1700000020 });
+  await lamp.until((object) => object?.outputs.brightness?.value === 20);
+  expect(lamp.data?.outputs).toMatchObject({ colorTemperature: { value: 2700, ts: 1700000000000 }, color: { value: { red: 255, green: 0, blue: 0 }, ts: 1700000020000 } });
+});
+
+test("a lamp that has been off since the plugin started has no colour temperature, since nobody knows it", async () => {
+  await start({ entities: { "light.reading_lamp": { state: "off", attributes: { supported_color_modes: ["color_temp"], color_temp_kelvin: null }, changed: 1700000000 } } });
+  const { outputs } = await running.readPorts("light.reading_lamp");
+  expect(outputs.brightness?.value).toBe(0);
+  expect(outputs.colorTemperature?.value).toBeUndefined();
 });
 
 test("a change that does not concern the lamp sends nothing", async () => {

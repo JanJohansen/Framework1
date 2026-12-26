@@ -1,5 +1,4 @@
 import type { PortsOfEntity } from "./entity-ports.ts";
-import { knownTextOf } from "./known-texts.ts";
 import { domainOf, type DeviceEntry, type EntityEntry } from "./registry.ts";
 
 /** An entity of a device, with what its ports are named after. */
@@ -48,12 +47,11 @@ export function namesOfPorts(entities: readonly NamedEntity[]): Map<string, stri
 
 /**
  * The name of an entity without that of its device in front, which many entities have. The user's own name for it counts
- * first, then one that is easier to understand than the one it came with, and then that one. `undefined` when there is
- * nothing left, as for the light of a lamp.
+ * first, and then the one it came with. `undefined` when there is nothing left, as for the light of a lamp.
  */
 export function ownNameOf(entity: EntityEntry, device: DeviceEntry): string | undefined {
   if (entity.name) return withoutDevice(entity.name, device);
-  const own = knownTextOf(entity)?.name ?? integrationNameOf(entity, device);
+  const own = integrationNameOf(entity, device);
   if (domainOf(entity.entity_id) !== "update") return own;
   // Only a name such as "Zigbee firmware" says more than the name of the port does by itself, which is "Update available".
   return own === undefined || /^(firmware|update)$/i.test(own) ? undefined : `${own.replace(/ update$/i, "")} update available`;

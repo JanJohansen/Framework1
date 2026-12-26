@@ -24,7 +24,7 @@ function abilitiesOfLight({ attributes }: EntityState): LightAbilities {
   };
 }
 
-/** What a lamp has besides being on or off. A value that is missing is not known, as when the lamp is off. */
+/** What a lamp has besides being on or off. A value that is missing is not known, as the colours are when the lamp is off. */
 interface LightValues {
   /** From 0 to 100 %. */
   brightness?: number;
@@ -57,7 +57,7 @@ export function partsOfLight(entityId: string, state: EntityState, callService: 
     parts.push({
       part: "colorTemperature",
       name: "Colour temperature",
-      output: { valueType, description: "Actual colour temperature of the light", value: values.colorTemperature },
+      output: { valueType, description: "Actual colour temperature of the light", value: values.colorTemperature, staysWhenMissing: true },
       input: {
         valueType: { ...valueType, ...(typeof min === "number" && { min }), ...(typeof max === "number" && { max }) },
         description: "Sets how warm or cold the white is. A low number is warm",
@@ -70,7 +70,7 @@ export function partsOfLight(entityId: string, state: EntityState, callService: 
     parts.push({
       part: "color",
       name: "Colour",
-      output: { valueType, description: "Actual colour of the light", value: values.color },
+      output: { valueType, description: "Actual colour of the light", value: values.color, staysWhenMissing: true },
       input: {
         valueType,
         description: "Sets the desired colour of the light",
@@ -86,11 +86,13 @@ function fromPercent(percent: number): number {
   return percent > 0 ? Math.max(1, Math.round((percent / 100) * 255)) : 0;
 }
 
-function valuesOfLight({ attributes }: EntityState): LightValues {
+function valuesOfLight({ state, attributes }: EntityState): LightValues {
   const { brightness, color_temp_kelvin: kelvin, rgb_color: rgb } = attributes;
   const values: LightValues = {};
   // Home Assistant has it from 0 to 255. One decimal is enough to tell all of its steps apart.
   if (typeof brightness === "number") values.brightness = Math.round((brightness / 255) * 1000) / 10;
+  // It does not say so itself, and the graph of the brightness would have a gap each time the lamp is off.
+  else if (state === "off") values.brightness = 0;
   if (typeof kelvin === "number") values.colorTemperature = kelvin;
   if (Array.isArray(rgb) && rgb.length === 3) values.color = { red: rgb[0], green: rgb[1], blue: rgb[2] };
   return values;

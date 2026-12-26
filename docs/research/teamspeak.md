@@ -16,7 +16,7 @@ The server has version 3.13.8 and runs on Linux. The connection used port 10011.
 
 - **A guest, which is a connection without a login, sees nothing useful as the server is set up now.** It can choose the server and see its own connection. Each of the others is refused with "insufficient client permissions": the facts of the server, the list of channels, the list of people, and following what happens.
 - **The password of the server was not asked for.**
-- **The name and password in `.env` are no login for ServerQuery.** The answer is "invalid loginname or password". It was tried once, since the server can shut out an address that fails too often. A user in the TeamSpeak program is something else than a login for ServerQuery, which is made in the program and gets a password from the server.
+- **The name and password in `.env` are no login for ServerQuery.** The answer is "invalid loginname or password". It was tried once with each of two names, and not more, since the server can shut out an address that fails too often. A user in the TeamSpeak program is something else than a login for ServerQuery, which is made in the program and gets a password from the server.
 
 There are two ways on, and either is enough:
 

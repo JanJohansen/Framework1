@@ -17,16 +17,20 @@ The owner decided the order 2026-12-26: the property panels, TeamSpeak 3, a hist
 
 #### 8.6 TeamSpeak 3
 
-The owner decided 2026-12-26: it is the owner's own server, so there can be a login for ServerQuery, but the plugin should also work as a guest if that is good enough. The objects are the server and each channel, with how many are there and their names. People are not objects at first, since they come and go.
+The owner decided 2026-12-26:
 
-The [trial](../docs/research/teamspeak.md#the-trial) showed that a guest is refused everything as the server is set up, and that the name and password in `.env` are no login for ServerQuery.
+- It is the owner's own server. The plugin tries it as a guest first, and can also use a login for ServerQuery when there is one.
+- The objects are the server and each channel. People are not objects at first, since they come and go. Empty channels are objects too, and spacers, which are only lines in the list, are not.
+- The outputs of the server are how many people are there, "Guests" with their names, "Channels" with the names of all channels, and "Connected", which is whether the server answers.
+- The server and each channel have the events "Came" and "Left", with the name of the person.
+
+The [trial](../docs/research/teamspeak.md#the-trial) showed that a guest is refused everything as the server is set up.
 
 | Question | Suggested answer |
 | --- | --- |
-| A login for ServerQuery, or more rights for guests? | A login, in `TEAMSPEAK_QUERY_NAME` and `TEAMSPEAK_QUERY_PASSWORD` in `.env`. With more rights for guests, anybody who can reach the port can see who is there. The plugin works without a login too, for a server that allows it |
-| What are the ports of the server and of a channel? | The server: how many people, their names, and whether it answers. A channel: how many, and their names. The numbers are recorded, and the names are not |
-| Are there events, such as "Somebody came"? | Yes, on the server and on each channel: "Came" and "Left", with the name. A flow can then turn on a lamp |
-| Are empty channels and spacers shown? | Channels, also when empty, since a flow must be able to use them. Spacers, which are only lines in the list, are not |
+| How does the plugin get to read the server? The owner must either give the group "Guest Server Query" four rights, or make a login for ServerQuery | The rights, since the owner wants to try it as a guest first. The port for ServerQuery should then not be open to the internet, since anybody who reaches it can see who is there |
+| What are the outputs of a channel? | How many people are in it, and "Guests" with their names, as on the server |
+| What is recorded? | How many people are there and "Connected". Not the names |
 
 #### 8.5 A history plugin
 

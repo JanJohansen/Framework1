@@ -312,10 +312,11 @@ f1.get("hue/sensor-1:outputs.temperature",
 
 ### How much room it takes
 
-`f1/history` has the [debug output](../architecture.md#debug-ports) `_recorded`: a list of every output that is recorded or has history left, with its policy, how many entries it has, about how many bytes they take, since when, and `expectedBytes`, which is about what they will take when it has been recorded for as long as the policy keeps it. The [History plugin](history.md) shows it.
+`f1/history` has the [debug output](../architecture.md#debug-ports) `_recorded`: a list of every output that is recorded or has history left, with the kind of its values (`number`, `boolean`, `choice`, `text`, `event` or `other`), its policy, how many entries it has, about how many bytes they take, since when, and `expectedBytes`, which is about what they will take when it has been recorded for as long as the policy keeps it. The [History plugin](history.md) shows it.
 
 - **The sizes are estimates,** from the number of entries and the length of their values, and are close to what the file takes. The file also has room that is used again later.
 - **What is expected is calculated from how often it has changed until now.** Nothing is expected before there is history of an hour.
+- **The kind of an output whose object is gone comes from its history,** and is left out when that does not show it.
 - **It is only counted while somebody looks,** and is up to 30 seconds old. The thread of the history counts in short turns, so that saving does not wait for it.
 
 ### Deleting it

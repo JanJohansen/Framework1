@@ -1,10 +1,11 @@
 <script setup lang="ts">
-/** The browser: which time is seen, the outputs with what they were, the drawing, and a list of what happened. The period and the outputs come from the web address. */
+/** The browser: which time is seen, the outputs with what they were, the drawing, and the log. The period and the outputs come from the web address. */
 import { computed, ref, watch } from "vue";
 import { addressOfOutput } from "@f1/sdk";
 import { type BrowsePlace, type OutputPlace } from "./address.ts";
-import { drawnOutput, happenedIn, lanesOf, summaryOf, textAt } from "./drawing.ts";
+import { drawnOutput, lanesOf, summaryOf, textAt } from "./drawing.ts";
 import HistoryDrawing from "./HistoryDrawing.vue";
+import LogCard from "./LogCard.vue";
 import type { HistoryObject } from "./overview.ts";
 import { marked, moved, namedLengths, rangeOf, zoomed, type ShownPeriod } from "./period.ts";
 import { exactText, periodText } from "./time-texts.ts";
@@ -13,9 +14,6 @@ import { useHistories } from "./use-histories.ts";
 
 const { place, objects, descriptions } = defineProps<{ place: BrowsePlace; objects: readonly HistoryObject[]; descriptions: Descriptions; isListOpen: boolean }>();
 const emit = defineEmits<{ change: [place: BrowsePlace]; remove: [output: OutputPlace]; choose: [] }>();
-
-/** The list of what happened can be as long as there are events. */
-const listedAtOnce = 100;
 
 const addressOf = ({ object, output }: OutputPlace) => addressOfOutput(object, output);
 const { histories, failures, now } = useHistories(() => place.shown.map(addressOf), () => place.period);
@@ -43,10 +41,6 @@ const readingOf = (index: number) => {
   return pointed.value === undefined ? summaryOf(output) : textAt(output, pointed.value, near.value);
 };
 
-const happened = computed(() => happenedIn(outputs.value, range.value.from));
-const showsAll = ref(false);
-watch(() => place, () => (showsAll.value = false));
-const listed = computed(() => (showsAll.value ? happened.value : happened.value.slice(0, listedAtOnce)));
 const isCut = computed(() => place.shown.some((output) => histories.get(addressOf(output))?.history.isCut));
 
 const setPeriod = (period: ShownPeriod) => emit("change", { ...place, period });
@@ -98,22 +92,7 @@ const names = Object.entries(namedLengths).map(([name, length]) => ({ name: name
           @zoom="(factor, around) => setPeriod(zoomed(place.period, factor, around, now))"
         />
       </div>
-      <section v-if="outputs.some(({ look }) => look !== 'line')" class="card" aria-label="What happened">
-        <h2 class="card-heading">What happened</h2>
-        <p v-if="happened.length === 0">Nothing that is known, or so much that only the drawing shows it. Zoom in to see each of them.</p>
-        <table v-else>
-          <thead><tr><th>When</th><th>What</th><th>Of</th></tr></thead>
-          <tbody>
-            <tr v-for="({ at, until, output, text }, index) in listed" :key="index" @pointerenter="pointed = at" @pointerleave="pointed = undefined">
-              <td class="when">{{ until === undefined ? exactText(at) : periodText(at, until) }}</td>
-              <td>{{ text }}</td>
-              <td><span class="swatch" :style="{ background: output.color }" aria-hidden="true" /> {{ output.label }} <small>{{ output.objectName }}</small></td>
-            </tr>
-          </tbody>
-        </table>
-        <p v-if="happened.length > listed.length"><button type="button" @click="showsAll = true">Show all {{ happened.length }}</button></p>
-        <p v-if="isCut">There is more in this time than can be shown, and only the latest is here. Zoom in to see the rest.</p>
-      </section>
+      <LogCard v-if="outputs.some(({ look }) => look !== 'line')" v-model:pointed="pointed" :outputs="outputs" :from="range.from" :to="range.to" :is-cut="isCut" />
     </template>
   </div>
 </template>
@@ -228,29 +207,6 @@ small {
 
 .drawn {
   padding: 0.75rem;
-}
-
-section > p {
-  color: var(--f1-quiet);
-  padding: 0.75rem 1rem;
-}
-
-td {
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-
-th:first-child,
-td:first-child {
-  padding-left: 1rem;
-}
-
-tbody tr:hover {
-  background: var(--f1-raised);
-}
-
-tbody tr:last-child td {
-  border-bottom: none;
 }
 
 @media (max-width: 700px) {

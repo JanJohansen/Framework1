@@ -1,4 +1,4 @@
-import type { RecordedOutput } from "@f1/protocol";
+import type { OutputKind, RecordedOutput } from "@f1/protocol";
 import { dayLength, type HistoryForm } from "./compacting.ts";
 import type { PolicyAges } from "./storage.ts";
 
@@ -17,6 +17,14 @@ export interface PortCount {
 
 /** How much history of a port there is. The policy is known only to whoever knows the objects. */
 export type PortSize = Omit<RecordedOutput, "policy">;
+
+/** What kind of values a port has, as far as the history itself shows it. `last` is the latest value that is known. */
+export function kindOf(form: HistoryForm, last: unknown): OutputKind | undefined {
+  if (form === "number" || form === "event") return form;
+  if (last === undefined) return undefined;
+  if (form === "choice") return typeof last === "boolean" ? "boolean" : "choice";
+  return typeof last === "string" ? "text" : "other";
+}
 
 /** Before this, nobody can tell how often something changes. */
 const leastKnown = 3_600_000;

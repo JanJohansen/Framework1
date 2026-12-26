@@ -49,4 +49,4 @@ export {
 } from "./shared-types.ts";
 export type { Subscription } from "./subscriptions.ts";
 export { colorText, colorValue, controlFor, standardTypeOf, type AnyValueType, type ControlType, type RgbColor, type StandardValueType } from "./value-types.ts";
-export { addressOfOutput, describedConfig, F1Error, linkType, problemWithValue, readLinkEnds, whyNotLinked, type ConfigDefinition, type CompactedEntry, type ErrorCode, type History, type HistoryEntry, type InputState, type LinkableOutput, type LinkableTarget, type LiveObject, type ObjectPatch, type OutputState, type RecordedOutput } from "@f1/protocol";
+export { addressOfOutput, describedConfig, F1Error, linkType, problemWithValue, readLinkEnds, whyNotLinked, type ConfigDefinition, type CompactedEntry, type ErrorCode, type History, type HistoryEntry, type InputState, type LinkableOutput, type LinkableTarget, type LiveObject, type ObjectPatch, type OutputKind, type OutputState, type RecordedOutput } from "@f1/protocol";

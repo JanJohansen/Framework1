@@ -1,0 +1,138 @@
+<script setup lang="ts">
+/** The log below the drawing: each event, and each change of what is not a number, in as little room as possible. It can be saved as a file. */
+import { computed, ref, watch } from "vue";
+import { isSummedUp, logOf, type DrawnOutput } from "./drawing.ts";
+import { csvOf, fileNameOf, jsonLinesOf } from "./log-file.ts";
+import { saveFile } from "./save-file.ts";
+import { exactText, periodText } from "./time-texts.ts";
+
+const { outputs, from, to } = defineProps<{ outputs: readonly DrawnOutput[]; from: number; to: number; /** Whether F1 has left out older entries. */ isCut: boolean }>();
+/** The moment that is pointed at, which the drawing shows. */
+const pointed = defineModel<number>("pointed");
+
+/** Drawing thousands of lines each time something happens would be slow. */
+const listedAtOnce = 100;
+
+const log = computed(() => logOf(outputs, from));
+const showsAll = ref(false);
+watch(() => outputs.map(({ address }) => address).join(), () => (showsAll.value = false));
+const listed = computed(() => (showsAll.value ? log.value : log.value.slice(0, listedAtOnce)));
+const summedUp = computed(() => outputs.filter(isSummedUp).map(({ label, objectName }) => `${label} of ${objectName}`));
+
+const saveCsv = () => saveFile(fileNameOf(from, to, "csv"), csvOf(log.value), "text/csv");
+const saveJsonLines = () => saveFile(fileNameOf(from, to, "jsonl"), jsonLinesOf(log.value), "application/jsonl");
+</script>
+
+<template>
+  <section class="card log" aria-label="Log">
+    <h2 class="card-heading">
+      <span class="title">Log</span>
+      <button type="button" :disabled="log.length === 0" title="Save the log as JSON Lines" @click="saveJsonLines">Export JSONL</button>
+      <button type="button" :disabled="log.length === 0" title="Save the log as CSV, for a spreadsheet" @click="saveCsv">Export CSV</button>
+    </h2>
+    <p v-if="isCut">There is more in this time than can be shown, and only the latest is here. Zoom in to see the rest.</p>
+    <p v-if="summedUp.length > 0">Not every change is here, since there are too many or they are old: {{ summedUp.join(", ") }}. The drawing shows them summed up, and zooming in can bring them back.</p>
+    <p v-if="log.length === 0 && summedUp.length === 0">Nothing that is known happened in this time.</p>
+    <table v-if="log.length > 0">
+      <thead><tr><th>Time</th><th>Object</th><th class="port">Port</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr v-for="({ at, until, output, text }, index) in listed" :key="index" @pointerenter="pointed = at" @pointerleave="pointed = undefined">
+          <td class="time">{{ until === undefined ? exactText(at) : periodText(at, until) }}</td>
+          <td>{{ output.objectName }}</td>
+          <td class="port"><span class="swatch" :style="{ background: output.color }" aria-hidden="true" />{{ output.label }}</td>
+          <td class="value">{{ text }}</td>
+        </tr>
+      </tbody>
+    </table>
+    <p v-if="log.length > listed.length"><button type="button" @click="showsAll = true">Show all {{ log.length }}</button></p>
+  </section>
+</template>
+
+<style scoped>
+.title {
+  flex: 1;
+}
+
+.card-heading button {
+  font-size: 0.8rem;
+  font-weight: normal;
+}
+
+p {
+  color: var(--f1-quiet);
+  font-size: 0.85rem;
+  margin: 0;
+  padding: 0.5rem 1rem;
+}
+
+table {
+  font-size: 0.8rem;
+  line-height: 1.3;
+  width: 100%;
+}
+
+th,
+td {
+  overflow-wrap: break-word;
+  padding: 0.1rem 0.5rem;
+  vertical-align: baseline;
+}
+
+th:first-child,
+td:first-child {
+  padding-left: 1rem;
+}
+
+/* Only as wide as it must be, so that the rest is left for the names and the value. */
+.time {
+  color: var(--f1-quiet);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  width: 1%;
+}
+
+.value {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* The mark has a place of its own, so that a long name does not go below it. */
+.port {
+  padding-left: 1.4rem;
+  position: relative;
+}
+
+.swatch {
+  border-radius: 0.15rem;
+  height: 0.6rem;
+  left: 0.4rem;
+  position: absolute;
+  top: 0.35rem;
+  width: 0.6rem;
+}
+
+tbody tr:hover {
+  background: var(--f1-raised);
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+@media (max-width: 700px) {
+  th,
+  td {
+    padding-inline: 0.3rem;
+  }
+
+  .port {
+    padding-left: 1.2rem;
+  }
+
+  th:first-child,
+  td:first-child {
+    padding-left: 0.6rem;
+  }
+
+}
+</style>

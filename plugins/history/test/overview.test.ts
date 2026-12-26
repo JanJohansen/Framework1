@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import type { RecordedOutput } from "@f1/sdk";
 import { usualRecording } from "../src/ui/address.ts";
-import { choicesIn, listedFor, objectsOf, roomOf, sizeText, titleOfType, type ListedObject } from "../src/ui/overview.ts";
+import { choicesIn, kindsIn, listedFor, objectsOf, ofKind, roomOf, sizeText, titleOfType, type ListedObject } from "../src/ui/overview.ts";
 
 const object = (id: string, name: string, more: object = {}) => ({ id, name, type: ["lamp@1"], owner: "hue", online: true, ...more }) as unknown as ListedObject;
-const recorded = (address: string, bytes: number, more: Partial<RecordedOutput> = {}): RecordedOutput => ({ address, policy: "on-off", entries: 1, bytes, ...more });
+const recorded = (address: string, bytes: number, more: Partial<RecordedOutput> = {}): RecordedOutput => ({ address, kind: "boolean", policy: "on-off", entries: 1, bytes, ...more });
 const objects = objectsOf(
   {
     "hue/b": object("hue/b", "Kitchen lamp", { tags: { room: ["Kitchen"] } }),
@@ -12,7 +12,7 @@ const objects = objectsOf(
     "hue/c": object("hue/c", "Attic lamp"),
     "type/lamp@1": object("type/lamp@1", "Lamp", { type: ["type@1"] }),
   },
-  [recorded("hue/a:outputs.on", 100, { expectedBytes: 5000 }), recorded("hue/a:outputs.level", 50), recorded("hue/b:outputs.on", 900, { expectedBytes: 1000 }), recorded("hue/old:outputs.on", 70, { policy: "off" })],
+  [recorded("hue/a:outputs.on", 100, { expectedBytes: 5000 }), recorded("hue/a:outputs.level", 50, { kind: "number" }), recorded("hue/b:outputs.on", 900, { expectedBytes: 1000 }), recorded("hue/old:outputs.on", 70, { policy: "off" })],
 );
 const namesFor = (more: object) => listedFor(objects, { ...usualRecording, ...more }).map(({ name }) => name);
 
@@ -34,6 +34,14 @@ test("it is filtered by whether it is recorded, by room and type, and by every w
   expect(namesFor({ room: "Entrance" })).toEqual(["Hall lamp"]);
   expect(namesFor({ which: "all", type: "sensor@1" })).toEqual([]);
   expect(choicesIn(objects)).toEqual({ rooms: ["Entrance", "Kitchen"], types: [{ value: "lamp@1", name: "Lamp" }] });
+});
+
+test("the list of the browser is filtered by the kind of value, and has only the outputs of that kind", () => {
+  expect(kindsIn(objects)).toEqual([{ value: "number", name: "Number" }, { value: "boolean", name: "Boolean" }]);
+  expect(ofKind(objects, "number").map(({ name, outputs }) => [name, outputs.map(({ output }) => output)])).toEqual([["Hall lamp", ["level"]]]);
+  expect(ofKind(objects, "text")).toEqual([]);
+  // Without a kind, only what nothing has been recorded of is left out.
+  expect(ofKind(objects, "").map(({ name }) => name)).toEqual(["Hall lamp", "hue/old", "Kitchen lamp"]);
 });
 
 test("what takes the most comes first, now or in the end", () => {

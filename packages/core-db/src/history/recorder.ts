@@ -1,4 +1,4 @@
-import { addressOfOutput, describedConfig, F1Error, isRecord, outputIn, parseAddress, type Definition, type History, type HistoryRequest, type LiveObject, type OutputDefinition, type PlainRecord } from "@f1/protocol";
+import { addressOfOutput, describedConfig, F1Error, isRecord, outputIn, parseAddress, type Definition, type History, type HistoryRequest, type LiveObject, type OutputDefinition, type OutputKind, type PlainRecord } from "@f1/protocol";
 import { isTypeId } from "../type-objects.ts";
 import type { HistoryForm } from "./compacting.ts";
 import type { HistoryKeeper } from "./history-keeper.ts";
@@ -6,6 +6,11 @@ import type { PolicyAges } from "./storage.ts";
 
 /** What is chosen for a port that is not recorded, instead of a policy. */
 export const notRecorded = "off";
+
+const kindByType: Readonly<Record<string, OutputKind>> = { "number@1": "number", "boolean@1": "boolean", "enum@1": "choice", "string@1": "text" };
+
+/** How each kind of value can be compacted. */
+const formByKind: Readonly<Record<OutputKind, HistoryForm>> = { number: "number", boolean: "choice", choice: "choice", event: "event", text: "other", other: "other" };
 
 /** How an output is recorded. */
 interface Recorded {
@@ -32,6 +37,8 @@ export interface Recorder {
   askedFor(id: string): string[];
   /** The policy of each output that is recorded now, by its address. */
   policies(): Map<string, string>;
+  /** What the values of an output are like, or `undefined` when its object is gone or does not have it. */
+  kindOf(address: string): OutputKind | undefined;
   /** Fails if something is chosen that does not exist. */
   checkChoices(id: string, choices: unknown): void;
   read(address: string, request: HistoryRequest): Promise<History>;
@@ -77,16 +84,14 @@ export function createRecorder(objects: ReadonlyMap<string, LiveObject>, keeper:
   }
 
   /** What the values of an output are like. One that nobody has described is judged by the value it has. */
-  function formOf(object: LiveObject, output: string): HistoryForm {
+  function kindOf(object: LiveObject, output: string): OutputKind {
     const [described] = definitionsOf(object, output);
     if (described?.portType === "event") return "event";
     if (described === undefined) {
       const { value } = object.outputs[output] ?? {};
-      return typeof value === "number" ? "number" : typeof value === "boolean" ? "choice" : "other";
+      return typeof value === "number" || typeof value === "boolean" ? typeof value as "number" | "boolean" : typeof value === "string" ? "text" : "other";
     }
-    const type = basicTypeOf(described.valueType);
-    if (type === "number@1") return "number";
-    return type === "boolean@1" || type === "enum@1" ? "choice" : "other";
+    return kindByType[basicTypeOf(described.valueType) ?? ""] ?? "other";
   }
 
   /** The name of the standard value type that a value type is made of. */
@@ -105,7 +110,7 @@ export function createRecorder(objects: ReadonlyMap<string, LiveObject>, keeper:
       const policy = policyOf(object, output);
       const ages = policy === notRecorded ? undefined : agesOf(policy);
       if (ages === undefined) continue;
-      const form = formOf(object, output);
+      const form = formByKind[kindOf(object, output)];
       found.set(output, { policy, form, ages, isAskedFor: form === "event" || object.outputs[output]?.onDemand === true });
     }
     return found;
@@ -173,6 +178,14 @@ export function createRecorder(objects: ReadonlyMap<string, LiveObject>, keeper:
     askedFor: (id) => namesAskedFor(recorded.get(id)),
 
     policies: () => new Map([...recorded].flatMap(([id, outputs]) => [...outputs].map(([output, { policy }]): [string, string] => [addressOfOutput(id, output), policy]))),
+
+    kindOf(address) {
+      const { id, path } = parseAddress(address);
+      const output = outputIn(path);
+      const object = objects.get(id);
+      if (!object || output === undefined || (!Object.hasOwn(object.outputs, output) && definitionsOf(object, output).length === 0)) return undefined;
+      return kindOf(object, output);
+    },
 
     checkChoices(id, choices) {
       if (!isRecord(choices)) throw new F1Error("invalid", `"recording" of "${id}" must be an object with a policy for "all" or for an output, such as "outputs.on"`);

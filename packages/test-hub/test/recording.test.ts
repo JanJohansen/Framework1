@@ -208,8 +208,8 @@ test("F1 lists what is recorded with its policy and its size, only while somebod
   await list.ready;
   while (!list.data) await Bun.sleep(1);
   expect(list.data).toEqual([
-    { address: "acme/a:outputs.pressed", policy: "log", entries: 0, bytes: 0 },
-    { address: "acme/a:outputs.temperature", policy: "measurement", entries: 2, bytes: expect.any(Number), since: expect.any(Number) },
+    { address: "acme/a:outputs.pressed", kind: "event", policy: "log", entries: 0, bytes: 0 },
+    { address: "acme/a:outputs.temperature", kind: "number", policy: "measurement", entries: 2, bytes: expect.any(Number), since: expect.any(Number) },
   ]);
   // A choice is seen soon, and what was recorded before is still there.
   await administrator.patch("acme/a", { recording: { "outputs.temperature": "off", "outputs.note": "log" } });
@@ -217,10 +217,27 @@ test("F1 lists what is recorded with its policy and its size, only while somebod
   expect(list.data!.map(({ address, policy }) => [address.split(".")[1], policy])).toEqual([["note", "log"], ["pressed", "log"], ["temperature", "off"]]);
   a.remove();
   while (list.data!.length > 1) await Bun.sleep(5);
-  expect(list.data![0]).toMatchObject({ address: "acme/a:outputs.temperature", policy: "off" });
+  // What it was is known from its history.
+  expect(list.data![0]).toMatchObject({ address: "acme/a:outputs.temperature", kind: "number", policy: "off" });
   list.cancel();
   await settle(acme);
   expect(await administrator.get("f1/history:outputs._recorded")).toEqual({ onDemand: true });
+});
+
+test("each output in the list has the kind of its values, from its value type or from what it is", async () => {
+  const state = (valueType: unknown) => ({ portType: "state", valueType });
+  const definition = { outputs: { on: state("boolean@1"), mode: state({ type: "enum@1", choices: [{ value: "eco" }] }), note: state("string@1"), level: state("number@1"), when: state("timestamp@1"), rang: { portType: "event", valueType: "number@1" } } };
+  const values = { on: true, mode: "eco", note: "x", level: 5, when: 1, free: "nobody has described it" };
+  const a = acme.announce("a", { type: ["thing@1"], definition, outputs: Object.fromEntries(Object.entries(values).map(([name, value]) => [name, { value }])) } as never);
+  await settle(acme);
+  await administrator.patch("acme/a", { recording: { all: "log" } });
+  await settle(acme);
+  const list = acme.subscribe("f1/history:outputs._recorded.value") as Subscription<RecordedOutput[] | null>;
+  const kinds = () => Object.fromEntries((list.data ?? []).map(({ address, kind }) => [address.split(".")[1], kind]));
+  while (Object.keys(kinds()).length < 8) await Bun.sleep(5);
+  expect(kinds()).toEqual({ on: "boolean", mode: "choice", note: "text", level: "number", when: "other", rang: "event", free: "text", error: "other" });
+  list.cancel();
+  a.remove();
 });
 
 test("history can be read of an object that is gone, and not of something that is no output", async () => {

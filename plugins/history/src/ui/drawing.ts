@@ -184,22 +184,31 @@ export function summaryOf({ look, spans, happenings, unit, textOf }: DrawnOutput
   return times.length === 1 ? textOf(longest.value) : `${textOf(longest.value)} ${percent(longest.duration / all)}, and ${times.length - 1} ${times.length === 2 ? "other" : "others"}`;
 }
 
-/** One line in the list of what happened. */
-export interface HappenedLine {
+/** One line of the log. */
+export interface LogLine {
   readonly at: number;
   readonly until?: number;
   readonly output: DrawnOutput;
+  /** More than one only when it stands for several events. They have no `value`. */
+  readonly count: number;
+  readonly value?: unknown;
+  /** The value in words. */
   readonly text: string;
 }
 
 /** The events, and when something other than a number changed, with the latest first. Only what each time is known of is there. */
-export function happenedIn(outputs: readonly DrawnOutput[], from: number): HappenedLine[] {
+export function logOf(outputs: readonly DrawnOutput[], from: number): LogLine[] {
   return outputs
-    .flatMap((output): HappenedLine[] => {
-      if (output.look === "marks") return output.happenings.map(({ at, until, count, value }) => ({ at, ...(until !== undefined && { until }), output, text: until === undefined ? output.textOf(value) : count === 1 ? "Once" : `${count} times` }));
+    .flatMap((output): LogLine[] => {
+      if (output.look === "marks") return output.happenings.map(({ at, until, count, value }) => ({ at, ...(until === undefined ? { value } : { until }), output, count, text: until === undefined ? output.textOf(value) : count === 1 ? "Once" : `${count} times` }));
       if (output.look === "line") return [];
       // What it was when the period began did not happen in it.
-      return output.spans.flatMap((span) => ("value" in span && span.from > from ? [{ at: span.from, output, text: output.textOf(span.value) }] : []));
+      return output.spans.flatMap((span) => ("value" in span && span.from > from ? [{ at: span.from, output, count: 1, value: span.value, text: output.textOf(span.value) }] : []));
     })
     .sort((first, second) => second.at - first.at);
+}
+
+/** Whether changes of the output are only summed up in the period, so that the log does not have each of them. Numbers are never in the log. */
+export function isSummedUp({ look, spans }: DrawnOutput): boolean {
+  return look === "band" && spans.some((span) => "compacted" in span);
 }

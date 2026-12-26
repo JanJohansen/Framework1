@@ -10,8 +10,8 @@ In the suggested order. Everything that is put off until later is added here at 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | The owner tries [part 8.5](8.5-history-plugin/spec.md), a history plugin, and says what is to be different | Nothing |
-| 2 | Part 8.4, history from Home Assistant, which is the rest of [step 8](#steps-and-parts) | Nothing |
+| 1 | The rest of [part 8.5](8.5-history-plugin/spec.md), the feedback of the owner about the history plugin: policies that follow the type of value | The answers of the owner to the [proposal](questions.md#85-policies-that-follow-the-type-of-value) |
+| 2 | [Part 8.4](8.4-history-from-home-assistant/spec.md), history from Home Assistant, which is the rest of [step 8](#steps-and-parts) | Nothing, but the policies decide how far back it goes |
 
 ### Later
 
@@ -24,10 +24,12 @@ The owner wants these after step 8, 2026-12-26. Their order is not decided.
 | 3 | Setting up Home Assistant and TeamSpeak in the UI, instead of in `.env`: the addresses, and also the token, the query name and the password. The owner asked for it as a later task, 2026-12-26. The secrets would then be saved in the database of F1 as readable text, and be changed from a page, so it first needs a decision about how secrets are kept. [Admin can show it](../docs/architecture.md#configuration-of-a-plugin) already | A discussion of how secrets are kept |
 | 4 | A faulty node: what a thread for each flow does not solve. See the [questions](questions.md#to-investigate) | An investigation |
 | 5 | A first small device, such as an ESP32, and streams | Step 8 |
+| 6 | Saved views of history. What is seen in Browse is saved under a name, and is found again in a tree with folders in the left panel, as for flows. The owner asked for it, 2026-12-26, either in the History plugin or as a part of dashboards | A decision about where it belongs, together with 7 |
+| 7 | A plugin for dashboards, where a view of history could be one of the things on a page. The owner's idea, 2026-12-26 | A design discussion |
 
 Small things that can be done at any time:
 
-- What the [address](../docs/design/main-frame.md#the-address-shows-the-same-view) does not say yet: the filters and the search in the Explorer, what is open and drawn in Architecture, whether Programs shows those that are not connected, the window of a script type, and the history that is opened from a flow
+- What the [address](../docs/design/main-frame.md#the-address-shows-the-same-view) does not say yet: the filters and the search in the Explorer, what is open and drawn in Architecture, whether Programs shows those that are not connected, the window of a script type, the history that is opened from a flow, and the search and the filters in the list of Browse
 - The start of a plugin server in the SDK. The TeamSpeak and Home Assistant plugins have nearly the same `main.ts`, and the same way of trying to connect again
 - Going through which ports the Home Assistant plugin gives as settings, which is the only heading that F1 has for ports. The owner asked for it, 2026-12-26
 - Filters below the search in the flow editor, such as the flows that have stopped, or the objects of one room. The owner suggested it as something to consider. The objects are already divided by room or type, so it can be seen first whether more is needed
@@ -67,8 +69,8 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | | [7.3 The object in the flow editor](7.3-the-object-in-the-flow-editor/spec.md): the property editor of the Explorer beside the flow, for the selected device | Done |
 | **8. F1 every day** | [8.1 The property panels](8.1-property-panels/spec.md): a better layout of the panel in the flow editor and of the object in the Explorer | Done |
 | | [8.6 TeamSpeak 3](8.6-teamspeak/spec.md): a plugin of its own that reads a server, with its channels, who is in them, and above all how many, and a guide for plugin developers | Done |
-| | [8.5 A history plugin](8.5-history-plugin/spec.md): choosing what is recorded and seeing how much room it takes, and a browser with several values in one drawing, events beside them, and zoom | Done |
-| | 8.4 History from Home Assistant, for the ports that the owner has marked. It fills the time before F1 recorded, and the gaps when F1 was not running | Not started |
+| | [8.5 A history plugin](8.5-history-plugin/spec.md): choosing what is recorded and seeing how much room it takes, and a browser with several values in one drawing, events beside them, and zoom | In progress |
+| | [8.4 History from Home Assistant](8.4-history-from-home-assistant/spec.md), for every output that F1 records. It fills the time before F1 recorded, and the gaps when F1 was not running | Not started |
 | **9. F1 on the home server** | 8.2 Backup: the complete configuration of F1 in a file, and back again | Not started |
 | | 8.3 Docker: F1 in a container on the home server of the owner, where it starts by itself. The server is x64. F1 is opened by IP address, or by a name that the router of the owner gives it, so the names that F1 accepts must be a setting. A domain may come later, and is undecided | Not started |
 

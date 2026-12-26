@@ -1,6 +1,6 @@
 import { Database } from "bun:sqlite";
 import type { CompactedEntry, History, HistoryEntry, HistoryRequest } from "@f1/protocol";
-import { sizeOf, type PortCount, type PortSize } from "./port-size.ts";
+import { kindOf, sizeOf, type PortCount, type PortSize } from "./port-size.ts";
 import { compact, dayLength, days, equalPeriods, hours, joined, type HistoryForm, type Part, type Periods } from "./compacting.ts";
 
 /** The ages in days up to which every entry is kept, then one for each hour, and then one for each day. An age that is not higher than the one before it means nothing. */
@@ -458,10 +458,12 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
         if (toCount.length > 0 && performance.now() > until) return undefined;
       }
       toCount = undefined;
-      return [...known].flatMap(([address, { id, form, ages }]) => {
+      return [...known].flatMap(([address, { id, form, ages, last }]) => {
         const count = counted.get(id);
         // One that is new since the counting began is not counted yet.
-        return count === undefined || count.entries + count.compacted === 0 ? [] : [sizeOf(address, form, ages, count, now)];
+        if (count === undefined || count.entries + count.compacted === 0) return [];
+        const kind = kindOf(form, last === undefined || last.saved === null ? undefined : valueOf(last.saved));
+        return [{ ...sizeOf(address, form, ages, count, now), ...(kind && { kind }) }];
       });
     },
     close(now) {

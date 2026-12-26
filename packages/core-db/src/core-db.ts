@@ -450,9 +450,11 @@ export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb 
       const measured = new Map((await sizes).map((size) => [size.address, size]));
       const policies = recorder.policies();
       return [...new Set([...policies.keys(), ...measured.keys()])].sort().map((address): RecordedOutput => {
-        const { expectedBytes, ...size } = measured.get(address) ?? { address, entries: 0, bytes: 0 };
+        const { expectedBytes, ...size } = measured.get(address) ?? ({ address, entries: 0, bytes: 0 } satisfies PortSize as PortSize);
         const policy = policies.get(address);
-        return { ...size, policy: policy ?? notRecorded, ...(policy !== undefined && expectedBytes !== undefined && { expectedBytes }) };
+        // The object says it better than its history does, but it can be gone.
+        const kind = recorder.kindOf(address) ?? size.kind;
+        return { ...size, ...(kind && { kind }), policy: policy ?? notRecorded, ...(policy !== undefined && expectedBytes !== undefined && { expectedBytes }) };
       });
     },
 

@@ -1,5 +1,5 @@
 /** The objects as both parts list them, with what F1 says about how each of their outputs is recorded. */
-import { notRecorded, type Match, type RecordedOutput } from "@f1/sdk";
+import { notRecorded, type Match, type OutputKind, type RecordedOutput } from "@f1/sdk";
 import type { Order, OutputPlace, RecordingPlace } from "./address.ts";
 
 /** What a query for all objects gives of each one. */
@@ -93,6 +93,19 @@ export function choicesIn(objects: readonly HistoryObject[]): { rooms: string[];
     // Two types can have the same name.
     types: types.map((each) => (types.filter(({ name }) => name === each.name).length > 1 ? { ...each, name: `${each.name} (${each.value})` } : each)).sort((first, second) => compare(first.name, second.name)),
   };
+}
+
+const kindNames: Readonly<Record<OutputKind, string>> = { number: "Number", boolean: "Boolean", choice: "Choice", text: "Text", event: "Event", other: "Other" };
+
+/** The kinds of values that there is history of, for the filter, always in the same order. */
+export function kindsIn(objects: readonly HistoryObject[]): { value: OutputKind; name: string }[] {
+  const found = new Set(objects.flatMap(({ outputs }) => outputs.map(({ kind }) => kind)));
+  return (Object.keys(kindNames) as OutputKind[]).filter((kind) => found.has(kind)).map((value) => ({ value, name: kindNames[value] }));
+}
+
+/** The objects that have something to browse, with only the outputs of one kind. An empty text stands for every kind. */
+export function ofKind(objects: readonly HistoryObject[], kind: OutputKind | ""): HistoryObject[] {
+  return objects.map((object) => (kind === "" ? object : { ...object, outputs: object.outputs.filter((output) => output.kind === kind) })).filter(({ outputs }) => outputs.length > 0);
 }
 
 /** Such as "Dimmable light" for `dimmable-light@1`, and "Heat pump" for `acme.heat-pump@1`. */

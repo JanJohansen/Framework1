@@ -15,16 +15,20 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 The owner decided the order 2026-12-26: the property panels, TeamSpeak 3, a history browser, and history from Home Assistant. Backup and Docker come later.
 
-#### 8.4 History from Home Assistant
+#### 8.5 Policies that follow the type of value
 
-Home Assistant has recorded the home since before F1 did. The part fetches that history for some outputs, so that F1 also has the time before it was installed, and the time when it was not running.
+The owner finds, 2026-12-26, that a policy should follow from the type of the port, and that it must be clearer who assigns it and by which rules.
+
+**How it is today.** How entries are compacted already follows from the type: a number becomes an average with the lowest and the highest, a boolean or a choice becomes how long it had each value, an event becomes a count, and a text is only kept or deleted. The policy only says for how long. But a policy is chosen by name, so `Log` can be chosen for a number. The developer of a plugin suggests one for each output, and an administrator can choose another for a type, an object or an output.
+
+**The proposal.** Two questions that are mixed today are divided. *Is it recorded?* is decided by the plugin, and then by an administrator. *How long is it kept?* follows from the type of value.
 
 | Question | Suggested answer |
 | --- | --- |
-| Which outputs get it? | Every output of Home Assistant that F1 records, without marking them one by one. What is not recorded gets nothing |
-| When is it fetched? | By itself, when an output begins to be recorded, and after F1 has not been running. There is also a button in Recording, for fetching it again |
-| How far back? | As far as Home Assistant has it, but no longer than the policy of the output keeps it |
-| What happens where F1 has entries of its own? | They are kept, and only what F1 does not know is filled |
+| Which standard policies are there? | One for each type of value: Numbers, Booleans and choices, Events, and Texts and everything else. Events are together with texts today. They can be counted, so they could be kept for a year, and then as a count for each day until five years |
+| What does a plugin say? | Only that an output is worth recording, `recording: true`. F1 finds the policy from the type. A plugin can no longer name a policy |
+| What does an administrator choose? | Recorded or not recorded, for a type, an object or an output, where the most specific choice counts. The ages are changed in the policy, for everything with that type of value |
+| What if one output is to be kept longer than others like it? | Later, with policies that an administrator adds. Each is made for a type of value, and can only be chosen where it fits |
 
 ### Step 9, F1 on the home server
 
@@ -48,7 +52,7 @@ Home Assistant has recorded the home since before F1 did. The part fetches that 
 | --- | --- | --- |
 | What is done about nodes that are linked in a loop, beyond stopping one that never comes to rest? And about a script that uses up the memory? | Nothing. Put off by the owner, 2026-12-25 | Look at what happens when flows are used |
 | Does the common look work in Firefox and Safari? | Somebody uses them | Trial |
-| What does Home Assistant keep, how long, and how is it asked for? Can many outputs be fetched without disturbing it? | 8.4, history from Home Assistant | Its documentation, and then a trial with a few outputs |
+| What does Home Assistant keep, how long, and how is it asked for? Can many outputs be fetched without disturbing it? | [8.4](8.4-history-from-home-assistant/spec.md), history from Home Assistant | Its documentation, and then a trial with a few outputs |
 | How does the history do on a slow disk? | F1 runs on a computer with one | Measurement |
 | What do plugin processes cost on Linux, and on a slower computer? | F1 runs there | Measurement |
 | Can a real ESP32 use the protocol as well as the research says? | The first small device | Trial |

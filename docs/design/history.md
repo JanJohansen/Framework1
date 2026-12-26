@@ -18,12 +18,13 @@ Two pages about what F1 has recorded: **Browse**, where several values are seen 
 
 ## Browse
 
-- **The list at the left has every output that there is history of,** also of objects that are gone. Up to eight are shown at a time, as there are that many colours that can be told apart.
+- **The list at the left has every output that there is history of,** also of objects that are gone. It is filtered by a search, the room, and the type of value: number, boolean, choice, text, event or other. Up to eight are shown at a time, as there are that many colours that can be told apart.
 - **Numbers with the same unit share a graph.** Everything else has a row of its own: true and false, choices and texts are bands, and events are marks. A number that is compacted has a pale area from the lowest to the highest.
 - **Above the drawing is each output,** with a summary of the period, or what it was at the moment that is pointed at with the mouse, a finger or the arrow keys.
 - **Dragging with the mouse zooms to a part.** There are also buttons, the wheel with Ctrl held, which is what two fingers on a touchpad do, and the keys plus and minus. The wheel alone scrolls the page.
 - **When the period ends now, it follows what happens.** Going back stops that, and "Now" starts it again.
-- **"What happened" lists the events, and the changes of what is not a number,** the latest first.
+- **The log has the events, and the changes of what is not a number,** the latest first, with the time, the object, the port and the value. It says so when changes in the period are only summed up, or are too many to be there.
+- **The log is exported as it is on the page.** JSON Lines has each value as F1 has it, for programs. CSV has the words of the page, for a spreadsheet, and an apostrophe before a text that the spreadsheet would run as a formula. The times in both are in UTC.
 - About 800 entries are fetched for each output, and F1 compacts the rest. Zooming in fetches the details.
 
 ## Recording

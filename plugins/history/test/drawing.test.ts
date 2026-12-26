@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { HistoryEntry } from "@f1/sdk";
-import { bandPartsOf, drawnOutput, happenedIn, lanesOf, pathsOf, summaryOf, textAt, type OutputFacts } from "../src/ui/drawing.ts";
+import { bandPartsOf, drawnOutput, isSummedUp, lanesOf, logOf, pathsOf, summaryOf, textAt, type OutputFacts } from "../src/ui/drawing.ts";
 
 const drawn = (facts: Partial<OutputFacts>, entries: HistoryEntry[], place = 0, known = { from: 0, to: 100 }) =>
   drawnOutput({ address: `hue/a:outputs.o${place}`, objectName: "Lamp", facts: { label: "Out", isEvent: false, ...facts }, place, history: { entries }, known }, 0, 100);
@@ -54,11 +54,20 @@ test("an answer about another period says nothing about what is outside it", () 
   expect(early.unknown).toEqual([{ from: 40, to: 100 }]);
 });
 
-test("the list of what happened has events and changes, but no numbers and nothing from before the period", () => {
+test("the log has events and changes, but no numbers and nothing from before the period", () => {
   const outputs = [
     drawn(celsius, [{ ts: 10, value: 20 }], 0),
     drawn(mode, [{ ts: -5, value: "eco" }, { ts: 30, value: "boost" }], 1),
     drawn({ isEvent: true }, [{ ts: 20, value: "single" }, { ts: 40, value: "double" }], 2),
   ];
-  expect(happenedIn(outputs, 0).map(({ at, text }) => [at, text])).toEqual([[40, "double"], [30, "boost"], [20, "single"]]);
+  expect(logOf(outputs, 0).map(({ at, text }) => [at, text])).toEqual([[40, "double"], [30, "boost"], [20, "single"]]);
+});
+
+test("it is known when changes are missing in the log, since they are only summed up", () => {
+  const compacted = { ts: 0, until: 50, known: 50, count: 4, durations: [{ value: true, duration: 20 }, { value: false, duration: 30 }] };
+  expect(isSummedUp(drawn({ valueType: "boolean@1" }, [compacted, { ts: 50, value: true }]))).toBe(true);
+  expect(isSummedUp(drawn({ valueType: "boolean@1" }, [{ ts: 50, value: true }]))).toBe(false);
+  // The log has the count of the events, and no numbers at all.
+  expect(isSummedUp(drawn({ isEvent: true }, [{ ts: 0, until: 50, known: 50, count: 7 }]))).toBe(false);
+  expect(isSummedUp(drawn(celsius, [{ ts: 0, until: 50, known: 50, count: 7, average: 1, min: 0, max: 2 }]))).toBe(false);
 });

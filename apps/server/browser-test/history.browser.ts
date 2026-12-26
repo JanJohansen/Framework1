@@ -111,12 +111,45 @@ test("dragging zooms to a part, the buttons move and zoom, and Now follows again
 
 test("what happens now is there by itself, in the drawing and in the list", async () => {
   await openAll();
-  await page.waitFor(".drawn + section table", "Pressed once");
+  await page.waitFor(".log table", "Pressed once");
   const before = await count(".drawn .row .mark");
   pump.emit("pressed", "single");
   await page.waitUntil("the new one", `document.querySelectorAll(".drawn .row .mark").length === ${before + 1}`);
   pump.patch({ outputs: { temperature: { value: 31.5 } } });
   await page.waitFor(".outputs", "31.5 °C");
+});
+
+test("the log has the time, the object, the port and the value, and is saved as a file", async () => {
+  await openAll();
+  await page.waitFor(".log table", "Pressed once");
+  expect(await page.evaluate(`[...document.querySelectorAll(".log th")].map((cell) => cell.textContent)`)).toEqual(["Time", "Object", "Port", "Value"]);
+  const row = `[...document.querySelectorAll(".log tbody tr")].at(-1)`;
+  expect(await page.evaluate(`[...${row}.cells].slice(1).map((cell) => cell.textContent)`)).toEqual(["Heat pump", "Running", "true"]);
+  expect(await page.evaluate(`${row}.offsetHeight`)).toBeLessThan(24);
+  await page.evaluate(`(() => {
+    let blob;
+    URL.createObjectURL = (given) => ((blob = given), "blob:nothing");
+    HTMLAnchorElement.prototype.click = function () { window.savedFile = { name: this.download, blob }; };
+  })()`);
+  await page.click(".log button", "Export CSV");
+  expect(await page.evaluate("window.savedFile.name")).toMatch(/^F1 log .*\.csv$/);
+  expect(await page.evaluate("window.savedFile.blob.text()")).toContain(",Heat pump,Running,test-administrator/pump:outputs.running,false");
+  await page.click(".log button", "Export JSONL");
+  expect(await page.evaluate("window.savedFile.name")).toMatch(/\.jsonl$/);
+  expect(await page.evaluate("window.savedFile.blob.text()")).toContain('"port":"Button","address":"test-administrator/pump:outputs.pressed","value":"single"');
+});
+
+test("the list is filtered by the type of value", async () => {
+  await goTo("");
+  await page.waitFor('[aria-label="Type of value"] option', "Boolean");
+  await page.choose('[aria-label="Type of value"]', "Boolean");
+  await page.click(".picker button", "Heat pump");
+  await page.waitFor(".picker label", "Running");
+  expect(await count(".picker label")).toBe(1);
+  await page.choose('[aria-label="Type of value"]', "Number");
+  await page.waitFor(".picker label", "Temperature");
+  // The object is gone, and only its history says that it was a number.
+  await page.waitFor(".picker", "Is gone");
 });
 
 test("an output is removed again, and the history of an object that is gone can be seen", async () => {

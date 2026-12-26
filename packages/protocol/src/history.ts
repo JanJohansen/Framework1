@@ -47,10 +47,15 @@ export interface CompactedEntry {
 
 export type HistoryEntry = ValueEntry | MissingEntry | CompactedEntry;
 
+/** What the values of an output are like, for finding those that are alike. An event is one whatever its data is. */
+export type OutputKind = "number" | "boolean" | "choice" | "text" | "event" | "other";
+
 /** An output that is recorded, or that there is history of. The debug output `_recorded` of `f1/history` is a list of them. */
 export interface RecordedOutput {
   /** Such as `hue/lamp-3:outputs.on`. The object can be gone. */
   readonly address: string;
+  /** Left out when the object is gone and its history does not show it. */
+  readonly kind?: OutputKind;
   /** The policy that it is recorded with now, or `off` when there is only what was recorded before. */
   readonly policy: string;
   /** How many entries there are, with the compacted ones. */

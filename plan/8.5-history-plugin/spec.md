@@ -30,7 +30,7 @@ To be looked at by the owner:
 ## Out of scope
 
 - Policies that users add themselves, and deleting only a period.
-- Saving a selection of outputs under a name. The address can be kept as a bookmark until then.
+- Saving a selection of outputs under a name. The address can be kept as a bookmark until then. The owner has asked for [saved views](../README.md#later) as a later task.
 - History from Home Assistant, which is part 8.4.
 
 ## Tickets
@@ -43,3 +43,6 @@ To be looked at by the owner:
 | [04 Browsing what is recorded](tickets/04-browsing-what-is-recorded.md) | Done |
 | [05 From the Explorer to the browser](tickets/05-from-the-explorer.md) | Done |
 | [06 Check and clean up](tickets/06-check-and-clean-up.md) | Done |
+| [07 A compact log that can be exported](tickets/07-a-compact-log-with-export.md) | Done |
+| [08 Filtering by the type of value](tickets/08-filter-by-type-of-value.md) | Done |
+| [09 Policies that follow the type of value](tickets/09-policies-that-follow-the-type.md) | Waits for the owner |

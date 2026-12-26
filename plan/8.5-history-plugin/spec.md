@@ -38,7 +38,7 @@ To be looked at by the owner:
 ## Out of scope
 
 - Policies that users add themselves, and deleting only a period.
-- Saving a selection of outputs under a name. The address can be kept as a bookmark until then. The owner has asked for [saved views](../README.md#later) as a later task.
+- Saving a selection of outputs under a name. The address can be kept as a bookmark until then. [Saved views](../8.8-saved-views/spec.md) are part 8.8.
 - History from Home Assistant, which is part 8.4.
 
 ## Tickets

@@ -28,6 +28,37 @@ Three pages about what F1 has recorded: **Browse**, where several values are see
 - **A faint line is where a new date begins,** unless the days are so close that the lines would hide the rest. The window of the Explorer and the graph in a flow have it too.
 - About 800 entries are fetched for each output, and F1 compacts the rest. Zooming in fetches the details.
 
+## Saved views
+
+**Proposed.** How far it is built is in the [plan](../../plan/README.md).
+
+What is seen in Browse can be saved under a name: the outputs, the period, and whether the log has numbers. Everyone sees the same saved views.
+
+### On the page
+
+- **The left panel has two tabs:** "Outputs", with the list of everything that there is history of, and "Saved views", with a tree of views and folders that works as the [tree of flows](flows.md#the-tree-of-flows).
+- **"Save view" asks for a name, a folder and the period:** either "The last 24 hours", with the length that is shown, or exactly the period that is shown. The first is chosen from the start.
+- **Looking does not change a view.** When one zooms or chooses other outputs in an open view, the page says that it differs from what is saved, and has "Save", "Save as new" and "Go back".
+- **An output that is gone** is shown as Browse shows it otherwise, with the history that is left. If there is none, the page says so, and the rest of the view is shown.
+
+### The address of a view
+
+An open view is `#/history/browse:view=history/view-3`, which always shows what is saved, also after somebody has changed the view. When what is seen differs, the address also has `changed=yes` and all of what is seen, as without a view.
+
+### The objects
+
+The plugin gets a plugin server, which keeps the views. They are [persistent](core-db.md#what-is-held-and-saved), so they are in the backup of F1.
+
+| Object | Outputs | Calls |
+| --- | --- | --- |
+| `history/views` | `tree`, the folders with the views in them | `create`, `addFolder`, `renameFolder`, `removeFolder`, `moveInTree` |
+| A view, such as `history/view-3`, with the type `history.view@1` | `view`, what is saved | `save`, `rename`, `remove` |
+
+- **Each view is an object,** so that others can refer to it as to anything else. A dashboard can show one without knowing the History plugin, which gives the [object UI](object-ui.md) for the type.
+- **Every approved client may make the calls,** since a view changes nothing in the home or in what is recorded.
+- **The tree is a part of the SDK,** with its functions and its components, and the flow editor uses the same. A plugin cannot use a part of another plugin.
+- **The recording does not depend on the plugin server.** Without it, only the saved views are missing.
+
 ## Recording
 
 - **It is only the list of objects,** as the owner decided 2026-12-26, since one chooses here and seldom needs the rest.

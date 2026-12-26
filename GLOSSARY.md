@@ -85,6 +85,10 @@ _Avoid_: Import, backfill
 How recorded entries of one type of value, such as numbers, are compacted and deleted as they get older.
 _Avoid_: Retention rule, profile
 
+**Saved view**:
+A selection of outputs and a period in the history, saved under a name so that it can be opened again. Always with the word "saved", since a [view](#clients-and-plugins) alone is something else.
+_Avoid_: Bookmark, preset, chart
+
 ## Ports
 
 **Port**:
@@ -286,6 +290,14 @@ _Avoid_: Shell, layout, workbench
 **View**:
 What a plugin shows in the main frame when its entry in the navigation column is selected.
 _Avoid_: Page, screen, tab
+
+**Dashboard**:
+A page that a user has put together from cards.
+_Avoid_: Panel, overview, home page
+
+**Card**:
+One thing on a dashboard, such as a device with its controls, a value, or a saved view.
+_Avoid_: Widget, tile, block
 
 **Explorer**:
 The plugin in which everything that exists in Framework1 can be found and looked at, and how it is connected.

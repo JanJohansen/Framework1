@@ -8,20 +8,20 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 In the suggested order. Everything that is put off until later is added here at once.
 
-Nothing is chosen. The owner put off Docker, 2026-12-26, and chooses what comes next from the list below.
+1. [Saved views of history](8.8-saved-views/spec.md), part 8.8. It is designed, and waits for the owner's answers to the [questions](questions.md#to-decide) about it.
+2. [Dashboards](10.1-dashboards/spec.md), step 10. They need a design discussion first.
 
 ### Later
 
-The owner wants these after step 8, 2026-12-26. Their order is not decided.
+The owner wants these later, 2026-12-26. Their order is not decided.
 
 | # | What | Waits for |
 | --- | --- | --- |
 | 1 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | Other people than the owner use F1. Until then the owner accepts the risk, 2026-12-25 |
 | 2 | A faulty node: what a thread for each flow does not solve. See the [questions](questions.md#to-investigate) | An investigation |
 | 3 | A first small device, such as an ESP32, and streams | A design discussion |
-| 4 | Saved views of history. What is seen in Browse is saved under a name, and is found again in a tree with folders in the left panel, as for flows. The owner asked for it, 2026-12-26, either in the History plugin or as a part of dashboards | A decision about where it belongs, together with 5 |
-| 5 | A plugin for dashboards, where a view of history could be one of the things on a page. The owner's idea, 2026-12-26 | A design discussion |
-| 6 | [Docker](8.3-docker/spec.md), part 8.3. Its questions are answered. Put off by the owner, 2026-12-26 | The owner wants it |
+| 4 | Access rules for dashboards: who may see and change which. The owner wants them, but not at first, 2026-12-26 | Dashboards, and together with 1 |
+| 5 | [Docker](8.3-docker/spec.md), part 8.3. Its questions are answered. Put off by the owner, 2026-12-26 | The owner wants it |
 
 Small things that can be done at any time:
 
@@ -67,9 +67,11 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | | [8.6 TeamSpeak 3](8.6-teamspeak/spec.md): a plugin of its own that reads a server, with its channels, who is in them, and above all how many, and a guide for plugin developers | Done |
 | | [8.5 A history plugin](8.5-history-plugin/spec.md): choosing what is recorded and seeing how much room it takes, and a browser with several values in one drawing, events beside them, and zoom | Done |
 | | [8.4 History from Home Assistant](8.4-history-from-home-assistant/spec.md), for every output that F1 records. It fills the time before F1 recorded, and the gaps when F1 was not running | Done |
+| | [8.8 Saved views of history](8.8-saved-views/spec.md): what is seen in Browse is saved under a name, and is found again in a tree with folders | Designed, not confirmed |
 | **9. F1 on the home server** | [8.2 Backup](8.2-backup/spec.md): what F1 has saved in a file each night, and back again | Done |
 | | [8.7 Settings of plugins in the UI](8.7-plugin-settings/spec.md): the addresses, the token and the login of Home Assistant and TeamSpeak are set in Admin and not in `.env` | Done |
 | | [8.3 Docker](8.3-docker/spec.md): F1 in a container on the home server of the owner, where it starts by itself. The server is x64. F1 is opened by IP address, or by a name that the router of the owner gives it, so the names that F1 accepts must be a setting. A domain may come later, and is undecided | Put off |
+| **10. Dashboards** | [10.1 Dashboards](10.1-dashboards/spec.md): pages that a user puts together from cards, such as a device, a value or a saved view of history | Not designed |
 
 ## Open questions
 

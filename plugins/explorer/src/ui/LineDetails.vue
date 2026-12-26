@@ -3,8 +3,8 @@
  * The right panel for a line of Architecture: the objects behind it, with the ports that are used. For values the owner sends them to
  * the user, and for asks the user asks the owner, so the sentence says which way it goes.
  */
+import { clockText } from "@f1/sdk";
 import type { ArchitectureLine } from "./architecture.ts";
-import { timeOfDay } from "./time.ts";
 
 const { line, ownerName, userName } = defineProps<{ line: ArchitectureLine; ownerName: string; userName: string }>();
 </script>
@@ -16,7 +16,7 @@ const { line, ownerName, userName } = defineProps<{ line: ArchitectureLine; owne
     <ul>
       <li v-for="part in line.parts" :key="`${part.objectId} ${part.port}`">
         <code>{{ part.objectId }}</code> <span class="port">{{ part.port }}</span>
-        <span v-if="part.lastUsedAt !== undefined" class="port"> · last asked at {{ timeOfDay(part.lastUsedAt) }}</span>
+        <span v-if="part.lastUsedAt !== undefined" class="port"> · last asked at {{ clockText(part.lastUsedAt) }}</span>
       </li>
     </ul>
   </section>

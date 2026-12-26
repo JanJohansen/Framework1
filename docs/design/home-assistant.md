@@ -91,18 +91,18 @@ Each entity of a device that has a state gives its ports. Those of the main enti
 
 ### What is recorded
 
-The plugin [suggests](core-db.md#choosing-what-is-recorded) how each output is recorded, so the home has a history without anybody choosing it. An administrator can choose otherwise.
+The plugin [suggests](core-db.md#choosing-what-is-recorded) which outputs are recorded, so the home has a history without anybody choosing it. An administrator can choose otherwise.
 
-| Output | Suggested policy |
+| Output | Suggested |
 | --- | --- |
-| A number | `measurement` |
-| True or false, and a choice | `on-off` |
-| An event | `log` |
-| A text, a colour, a date, a time or a moment | None |
-| A setting (`config`), and what is for finding faults (`diagnostic`) | None, except for a battery |
+| A number | Yes |
+| True or false, and a choice | Yes |
+| An event | Yes |
+| A text, a colour, a date, a time or a moment | No |
+| A setting (`config`), and what is for finding faults (`diagnostic`) | No, except for a battery |
 
 - **The main entity is recorded by the shared types,** which suggest the same for `on`, `brightness` and `colorTemperature`.
-- **The owner's home records 381 of its 916 outputs,** which is about 480,000 entries and 11 MB a day. Nearly all of them come from 11 Shelly devices, whose power, voltage and current change every few seconds. The others change about 5,000 times a day together. An administrator who wants a smaller file turns those off, or lowers `everyEntry` of `policy/measurement`.
+- **The owner's home records 381 of its 916 outputs,** which is about 480,000 entries and 11 MB a day. Nearly all of them come from 11 Shelly devices, whose power, voltage and current change every few seconds. The others change about 5,000 times a day together. An administrator who wants a smaller file turns those off, or lowers `everyEntry` of `policy/numbers`.
 
 ### Entities without a device
 

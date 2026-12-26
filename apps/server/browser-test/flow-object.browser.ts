@@ -26,7 +26,7 @@ import View from "./View.vue";
 export default definePluginUi({ fills: [fillTemplate(ObjectTemplate, { type: "thermometer@1", title: "Warm", component: View })] });
 `;
   flows = await startFlowHome({ plugins: [await writePlugin(folder, "warm", { "View.vue": look, "index.ts": entry })] });
-  const warmth = { portType: "state", name: "Warmth", valueType: { type: "number@1", unit: "°C" }, recording: "measurement" };
+  const warmth = { portType: "state", name: "Warmth", valueType: { type: "number@1", unit: "°C" }, recording: true };
   flows.wall.announce("thermometer", { type: ["thermometer@1"], name: "Thermometer", tags: { near: ["wall/lamp"] }, definition: { outputs: { warmth } }, outputs: { warmth: { value: 21 } } } as never);
   const nodes = [
     { id: "n1", x: 0, y: 0, object: "wall/lamp", name: "Desk lamp" },

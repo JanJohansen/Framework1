@@ -1,12 +1,12 @@
 <script setup lang="ts">
-/** An object that is open in the list: how each of its outputs is recorded, how much room it takes, and what an administrator can do about it. */
+/** An object that is open in the list: whether each of its outputs is recorded and who has decided it, how much room it takes, and what an administrator can do about it. */
 import { computed, ref, watch } from "vue";
 import { ObjectProperties } from "@f1/explorer-sdk";
-import { notRecorded, type LiveObject, type RecordedOutput, type Subscription } from "@f1/sdk";
+import { decisionText, notRecorded, recordingDecision, type LiveObject, type RecordedOutput, type RecordingChoices, type Subscription } from "@f1/sdk";
 import { useF1, useIsOffered, useOpenView } from "@f1/sdk/vue";
 import type { OutputPlace } from "./address.ts";
-import { roomOf, sizeText, type HistoryObject } from "./overview.ts";
-import PolicyChoice from "./PolicyChoice.vue";
+import { roomOf, sizeText, titleOfType, type HistoryObject } from "./overview.ts";
+import RecordingChoice from "./RecordingChoice.vue";
 import type { Descriptions } from "./use-descriptions.ts";
 import { useChoosing } from "./use-choosing.ts";
 import type { Policies } from "./use-home.ts";
@@ -14,8 +14,10 @@ import type { Policies } from "./use-home.ts";
 const { object, policies, descriptions } = defineProps<{ object: HistoryObject; policies: Policies; descriptions: Descriptions; canChange: boolean }>();
 const emit = defineEmits<{ browse: [output: OutputPlace] }>();
 
-const live = useF1().subscribe(object.id) as Subscription<LiveObject | undefined>;
-const choices = computed<Readonly<Record<string, string>>>(() => live.data?.recording ?? {});
+const f1 = useF1();
+const live = f1.subscribe(object.id) as Subscription<LiveObject | undefined>;
+const types = f1.subscribe({ type: "type@1" }, ["recording"]) as unknown as Subscription<Record<string, Pick<LiveObject, "recording">>>;
+const choices = computed<RecordingChoices>(() => live.data?.recording ?? {});
 const { choose, remove, failure, isBusy } = useChoosing();
 const openView = useOpenView();
 const isInExplorer = useIsOffered(ObjectProperties);
@@ -33,10 +35,12 @@ const lines = computed(() => {
     return { name, label, description: descriptions.of(object.id)?.outputs[name]?.description, line, policy: line?.policy ?? notRecorded };
   });
 });
-/** What applies when nothing is chosen for the output. When something is, F1 has not said what it would otherwise be. */
-function otherwiseFor(name: string, policy: string): string {
-  if (choices.value.all !== undefined) return `As the whole object: ${policies.titleOf(choices.value.all)}`;
-  return choices.value[`outputs.${name}`] === undefined ? `As suggested: ${policies.titleOf(policy)}` : "As suggested";
+/** What applies when nothing is chosen for the output itself, and who has decided that. */
+function otherwiseFor(name: string): string {
+  const { [`outputs.${name}`]: _, ...others } = choices.value;
+  const ofTypes = (live.data?.type ?? []).map((type) => ({ type, choices: types.data?.[`type/${type}`]?.recording }));
+  const decision = recordingDecision(name, { ofObject: others, ofTypes, suggested: descriptions.of(object.id)?.outputs[name]?.recording });
+  return decisionText(decision, titleOfType(decision.type ?? ""));
 }
 const inTheEnd = ({ policy, expectedBytes }: RecordedOutput) => (policy === notRecorded ? "nothing" : expectedBytes === undefined ? "not known yet" : sizeText(expectedBytes));
 
@@ -50,7 +54,7 @@ async function removeAll() {
   <div class="opened">
     <div class="whole">
       <template v-if="object.isGone">The object is gone, and its history is deleted by itself when it is old enough.</template>
-      <label v-else>Everything on this object <PolicyChoice :label="`Everything on ${object.name}`" :chosen="choices.all" otherwise="As suggested" :policies="policies" :can-change="canChange" :is-busy="isBusy" @choose="(policy) => choose(object.id, 'all', policy)" /></label>
+      <label v-else>Everything on this object <RecordingChoice :label="`Everything on ${object.name}`" :chosen="choices.all" otherwise="Each output by itself" :can-change="canChange" :is-busy="isBusy" @choose="(isRecorded) => choose(object.id, 'all', isRecorded)" /></label>
       <button v-if="!object.isGone && isInExplorer" type="button" class="quiet" @click="openView('explorer', object.id)">Show in the Explorer</button>
     </div>
     <p v-if="!live.data && !object.isGone">Loading …</p>
@@ -59,7 +63,8 @@ async function removeAll() {
         <span class="what" :title="description">{{ label }}</span>
         <span class="how">
           <template v-if="object.isGone">Not recorded</template>
-          <PolicyChoice v-else :label="`Recording of ${label}`" :chosen="choices[`outputs.${name}`]" :otherwise="otherwiseFor(name, policy)" :policies="policies" :can-change="canChange" :is-busy="isBusy" @choose="(chosen) => choose(object.id, `outputs.${name}`, chosen)" />
+          <RecordingChoice v-else :label="`Recording of ${label}`" :chosen="choices[`outputs.${name}`]" :otherwise="otherwiseFor(name)" :can-change="canChange" :is-busy="isBusy" @choose="(chosen) => choose(object.id, `outputs.${name}`, chosen)" />
+          <small v-if="policy !== notRecorded">Kept as {{ policies.titleOf(policy) }}</small>
         </span>
         <span class="size" :title="line && `${line.entries} ${line.entries === 1 ? 'entry' : 'entries'}`">{{ line ? sizeText(line.bytes) : "" }}<small v-if="line">In the end: {{ inTheEnd(line) }}</small></span>
         <button v-if="line" type="button" :aria-label="`Browse ${label}`" @click="emit('browse', { object: object.id, output: name })">Browse</button>
@@ -121,6 +126,7 @@ li {
   gap: 0.25rem 1rem;
   grid-template-columns: minmax(6rem, 1fr) minmax(0, 17rem) 9rem 5.5rem;
   min-height: 3rem;
+  padding-block: 0.35rem;
 }
 
 .what {

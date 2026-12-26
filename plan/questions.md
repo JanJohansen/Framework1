@@ -15,20 +15,11 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 The owner decided the order 2026-12-26: the property panels, TeamSpeak 3, a history browser, and history from Home Assistant. Backup and Docker come later.
 
-#### 8.5 Policies that follow the type of value
-
-The owner finds, 2026-12-26, that a policy should follow from the type of the port, and that it must be clearer who assigns it and by which rules.
-
-**How it is today.** How entries are compacted already follows from the type: a number becomes an average with the lowest and the highest, a boolean or a choice becomes how long it had each value, an event becomes a count, and a text is only kept or deleted. The policy only says for how long. But a policy is chosen by name, so `Log` can be chosen for a number. The developer of a plugin suggests one for each output, and an administrator can choose another for a type, an object or an output.
-
-**The proposal.** Two questions that are mixed today are divided. *Is it recorded?* is decided by the plugin, and then by an administrator. *How long is it kept?* follows from the type of value.
+#### 8.5 The history plugin
 
 | Question | Suggested answer |
 | --- | --- |
-| Which standard policies are there? | One for each type of value: Numbers, Booleans and choices, Events, and Texts and everything else. Events are together with texts today. They can be counted, so they could be kept for a year, and then as a count for each day until five years |
-| What does a plugin say? | Only that an output is worth recording, `recording: true`. F1 finds the policy from the type. A plugin can no longer name a policy |
-| What does an administrator choose? | Recorded or not recorded, for a type, an object or an output, where the most specific choice counts. The ages are changed in the policy, for everything with that type of value |
-| What if one output is to be kept longer than others like it? | Later, with policies that an administrator adds. Each is made for a type of value, and can only be chosen where it fits |
+| Should numbers be in the log of Browse too? The owner asked what it is for that only some data is there, 2026-12-26. They were left out since a power that changes every few seconds would hide everything else, and since the graph shows them. But an export for a spreadsheet then lacks them | A switch "Numbers" in the heading of the log, off from the start. The export has what the log shows |
 
 ### Step 9, F1 on the home server
 

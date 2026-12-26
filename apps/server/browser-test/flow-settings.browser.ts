@@ -60,6 +60,27 @@ test("an input has a default value while nothing is linked to it, and the node s
   await untilDeployed();
 });
 
+test("a time is written in 24 hours whatever the browser speaks, and what is no time is taken back", async () => {
+  const { page, drawing, untilSaved, untilDeployed, add } = flows;
+  await add("Blocks", "Schedule");
+  await openPanelTab(page, "Settings");
+  const field = `document.querySelector('[aria-label="From"]')`;
+  const write = async (text: string) => {
+    await page.evaluate(`${field}.select()`);
+    await page.type('[aria-label="From"]', text);
+    await page.press("Enter");
+  };
+  await page.waitFor('[aria-label="From"]');
+  await write("1830");
+  await page.waitUntil("the time as F1 writes it", `${field}.value === "18:30"`);
+  await write("6 PM");
+  await page.waitUntil("the time before", `${field}.value === "18:30"`);
+  await untilSaved();
+  expect((await drawing("draft")).nodes.at(-1)!.settings).toMatchObject({ from: "18:30" });
+  await page.click(".toolbar button", "Discard");
+  await untilDeployed();
+});
+
 test("settings are changed on the right, and what is wrong is said in words", async () => {
   const { page, drawing, untilSaved, add } = flows;
   await add("Blocks", "Compare");

@@ -228,27 +228,26 @@ The Core DB can record states and events. What inputs are asked for is not recor
 
 ### Policies
 
-A policy is a named strategy for how entries are compacted and deleted as they age. Each policy is an object of F1 that is made when it starts, such as `policy/measurement`, with the type `recording-policy@1`. Its ages are configuration, so an administrator changes them in the property editor, and what was chosen is kept.
+A policy says how long entries are kept as they are, and how long as compacted ones. Which policy applies follows from the type of value, and cannot be chosen for an output. [ADR 0016](../decisions/0016-a-policy-follows-from-the-type-of-value.md) says why.
 
-F1 comes with three:
-
-| Policy | Every entry | Then one for each hour | Then one for each day | Is for |
+| Policy | Is for | Every entry | Then one for each hour | Then one for each day |
 | --- | --- | --- | --- | --- |
-| `measurement` | 30 days | Until 1 year old | Until 5 years old | Numbers |
-| `on-off` | 1 year | | Until 5 years old | True and false, and choices |
-| `log` | 30 days | | | Texts and everything else that cannot be compacted |
+| `numbers` | Numbers | 30 days | Until 1 year old | Until 5 years old |
+| `choices` | Booleans and choices | 1 year | | Until 5 years old |
+| `texts` | Texts and everything else, which cannot be compacted | 30 days | | |
 
-The fields are `everyEntry`, `eachHour` and `eachDay`, and each is the age in days up to which entries are kept like that. History is therefore deleted after five years unless an administrator writes a higher age.
-
-Users cannot add policies of their own yet.
+- **An event follows the policy of the data that it carries,** and one without data that of booleans. A button that says how it was pressed is therefore kept as `choices`, and one that sends a text as `texts`.
+- **Each policy is an object of F1** that is made when it starts, such as `policy/numbers`, with the type `recording-policy@1`. Its ages are configuration, so an administrator changes them, and what was chosen is kept.
+- The fields are `everyEntry`, `eachHour` and `eachDay`, and each is the age in days up to which entries are kept like that. `texts` has only the first. History is therefore deleted after five years unless an administrator writes a higher age.
+- Users cannot add policies of their own yet.
 
 ### Choosing what is recorded
 
-A policy can be chosen at four levels. The most specific one applies:
+Whether an output is recorded is yes or no. It can be said at four levels, and the most specific one applies:
 
 | Level | Set by | Example |
 | --- | --- | --- |
-| 1. The definition of an output | The author of the type or of the object, as a suggestion | All thermometers record `temperature` as `measurement` |
+| 1. The definition of an output | The author of the type or of the object, as a suggestion | All thermometers suggest to record `temperature` |
 | 2. A type | An administrator | No thermometers are recorded |
 | 3. An object | An administrator | Everything on this heat pump is recorded |
 | 4. A port of an object | An administrator | But not its `log` |
@@ -256,16 +255,17 @@ A policy can be chosen at four levels. The most specific one applies:
 The author writes `recording` on the output:
 
 ```ts
-outputs: { temperature: { portType: "state", valueType: { type: "number@1", unit: "°C" }, recording: "measurement" } }
+outputs: { temperature: { portType: "state", valueType: { type: "number@1", unit: "°C" }, recording: true } }
 ```
 
 An administrator's choices are in the `recording` part of the object, or of the type object. `null` takes a choice away, so that the level before it applies again:
 
 ```ts
-f1.patch("heating/pump", { recording: { all: "measurement", "outputs.log": "off" } });
+f1.patch("heating/pump", { recording: { all: true, "outputs.log": false } });
 ```
 
 - Without a choice at any level, nothing is recorded.
+- **The rule is the function `recordingDecision`,** which also says who decided. The Core DB follows it, and the pages explain it with the same function.
 - **Only administrators choose,** see [ADR 0011](../decisions/0011-administrators-decide-what-is-recorded.md). The choices are kept for the object also while it is gone.
 - A type can also have a choice for one of its ports, and that comes before its `all`. If an object has several types with a choice, the first of them counts. The suggestion of the object itself comes before those of its types.
 - Like a name, a suggestion in a shared type can be changed by everybody who uses the type.

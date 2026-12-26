@@ -6,7 +6,7 @@ Two pages about what F1 has recorded: **Browse**, where several values are seen 
 
 | Where | What |
 | --- | --- |
-| **Core** | Deciding which policy applies to each output, recording it, storing it, compacting and deleting it with age, the policies with their ages, answering questions about it, deleting it, and saying [how much room each output takes](core-db.md#how-much-room-it-takes) |
+| **Core** | Deciding whether each output is recorded and which policy applies, recording it, storing it, compacting and deleting it with age, the policies with their ages, answering questions about it, deleting it, and saying [how much room each output takes](core-db.md#how-much-room-it-takes) |
 | **Framework SDK** | Asking for history, turning entries into what is drawn, and the common words and colours |
 | **History plugin** | The two pages. It has no plugin server and stores nothing |
 | **Explorer** | The clock at each output and the [window](explorer.md#the-history-of-an-output) for that one output, with how it is recorded |
@@ -30,9 +30,10 @@ Two pages about what F1 has recorded: **Browse**, where several values are seen 
 ## Recording
 
 - **The top says how many outputs are recorded, how much room they take, and about how much they will take in the end.** What nobody can tell yet counts as what it takes now, and the page says for how many that is.
-- **Policies** lists the three policies with what they do, how much is recorded with each, and their ages, which are changed there.
-- **Whole types** has a choice for all objects with a type.
-- **Objects** has a search and filters, and can be sorted by what takes the most now or in the end. An object that is opened has the choice for the whole object and for each output, and its history can be deleted, also when the object is gone.
+- **Who decides** has the rules: who chooses what is recorded, which choice counts, and that how long it is kept follows from the type of value.
+- **Policies** lists the three [policies](core-db.md#policies) with what a compacted entry has, how much is recorded with each, and their ages, which are changed there.
+- **Whole types** has a choice for all objects with a type: recorded or not.
+- **Objects** has a search and filters, and can be sorted by what takes the most now or in the end. An object that is opened has the choice for the whole object and for each output, with who has decided it and the policy that it is kept by. Its history can be deleted, also when the object is gone.
 - **Only administrators choose.** Everybody else sees the same without the controls.
 
 ## The address

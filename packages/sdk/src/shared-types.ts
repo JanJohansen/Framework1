@@ -24,7 +24,7 @@ export const switchable = defineType({
   name: "switchable@1",
   description: "Anything that can be turned on and off",
   inputs: { on: { portType: "state", valueType: "boolean@1", name: "On", description: "Turns it on or off" } },
-  outputs: { on: { portType: "state", valueType: "boolean@1", name: "On", description: "Whether it is on", recording: "on-off" } },
+  outputs: { on: { portType: "state", valueType: "boolean@1", name: "On", description: "Whether it is on", recording: true } },
 });
 
 /** Has no ports. It only says what the object is, so that a lamp can be told apart from an outlet. */
@@ -36,7 +36,7 @@ export const dimmableLight = defineType({
   name: "dimmable-light@1",
   description: "A lamp that can be dimmed",
   inputs: { brightness: { portType: "state", valueType: percent, name: "Brightness", description: "Changes how bright it is" } },
-  outputs: { brightness: { portType: "state", valueType: percent, name: "Brightness", description: "How bright it is", recording: "measurement" } },
+  outputs: { brightness: { portType: "state", valueType: percent, name: "Brightness", description: "How bright it is", recording: true } },
 });
 
 /** Each lamp describes its own input `colorTemperature`, since the warmest and the coldest white are not the same for all. */
@@ -44,7 +44,7 @@ export const colorTemperatureLight = defineType({
   name: "color-temperature-light@1",
   description: "A lamp that can change between warm and cold white",
   outputs: {
-    colorTemperature: { portType: "state", valueType: { type: "number@1", unit: "K" }, name: "Colour temperature", description: "How warm or cold the white is. A low number is warm", recording: "measurement" },
+    colorTemperature: { portType: "state", valueType: { type: "number@1", unit: "K" }, name: "Colour temperature", description: "How warm or cold the white is. A low number is warm", recording: true },
   },
 });
 

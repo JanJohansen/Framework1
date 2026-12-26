@@ -1,5 +1,5 @@
 /** How history is shown and how recording is put into words, for everything that does it, so that the Explorer and the History plugin say and draw the same. */
-import type { HistoryEntry } from "@f1/protocol";
+import type { HistoryEntry, RecordingDecision } from "@f1/protocol";
 
 /** How many colours the page has for things that must be told apart. */
 const colourCount = 8;
@@ -23,8 +23,14 @@ export function coloursOf(choices: readonly unknown[], occurring: readonly unkno
   );
 }
 
-/** What F1 says instead of a policy when an output is not recorded, and what an administrator chooses for it. */
+/** What F1 says instead of a policy when an output is not recorded. */
 export const notRecorded = "off";
+
+/** Whether an output is recorded and who has decided it, such as "As the type Light: Not recorded". `typeTitle` is what people call the type. */
+export function decisionText({ isRecorded, by }: RecordingDecision, typeTitle: string): string {
+  const who = { output: "chosen for this output", object: "the whole object", type: `the type ${typeTitle}`, plugin: "the plugin suggests", nobody: "the plugin suggests" }[by];
+  return `As ${who}: ${isRecorded ? "Recorded" : "Not recorded"}`;
+}
 
 /** Numbers are a graph, true and false and choices a band, and everything else a list. */
 export type HistoryLook = "graph" | "band" | "list";
@@ -43,15 +49,15 @@ export function lookOf({ isEvent, valueType }: { readonly isEvent: boolean; read
   return isAll(({ value, durations }) => typeof value === "boolean" || durations !== undefined) ? "band" : "list";
 }
 
-/** The ages of a recording policy in days, which are its configuration. */
+/** The ages of a recording policy in days, which are its configuration. One for what cannot be compacted has only the first. */
 export interface PolicyAges {
   readonly everyEntry: number;
-  readonly eachHour: number;
-  readonly eachDay: number;
+  readonly eachHour?: number;
+  readonly eachDay?: number;
 }
 
 /** What a policy does with the entries as they get older, in words. */
-export function keptText({ everyEntry, eachHour, eachDay }: PolicyAges): string {
+export function keptText({ everyEntry, eachHour = 0, eachDay = 0 }: PolicyAges): string {
   const later = [
     ...(eachHour > everyEntry ? [`then one for each hour until ${ageText(eachHour)}`] : []),
     ...(eachDay > Math.max(everyEntry, eachHour) ? [`then one for each day until ${ageText(eachDay)}`] : []),

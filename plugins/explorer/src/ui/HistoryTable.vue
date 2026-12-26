@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /** The history as text, with the latest first. It is how events and texts are shown, and the other way to read a graph or a band. */
+import { momentText, periodText } from "@f1/sdk";
 import { computed } from "vue";
 import { durationText, numbersOf, numberText, valuesOf, type HistoryLook, type Period, type Span } from "./history.ts";
-import { exactly, periodText } from "./time.ts";
 
 const { rows, look, isEvent, unit, textOf } = defineProps<{
   rows: readonly (Span | Period)[];
@@ -24,7 +24,7 @@ function valueText(row: Span): string {
   return row.compacted.count === 1 ? "Once" : `${row.compacted.count} times`;
 }
 /** An event has no length, but the time in which nobody could hear it has. */
-const whenText = (row: Span | Period) => (row.from === row.to ? exactly(row.from) : isEvent ? periodText(row.from, row.to) : exactly(row.from));
+const whenText = (row: Span | Period) => (row.from === row.to ? momentText(row.from) : isEvent ? periodText(row.from, row.to) : momentText(row.from));
 </script>
 
 <template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** What a script writes with `log`, from when it was selected. */
 import { ref } from "vue";
+import { clockText } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import PanelSection from "./PanelSection.vue";
 
@@ -12,7 +13,7 @@ let last = 0;
 useF1()
   .subscribe(address)
   .onEvent(({ data, ts }) => {
-    lines.value = [{ key: ++last, time: new Date(ts).toLocaleTimeString(undefined, { hour12: false }), text: String(data) }, ...lines.value].slice(0, most);
+    lines.value = [{ key: ++last, time: clockText(ts), text: String(data) }, ...lines.value].slice(0, most);
   });
 </script>
 

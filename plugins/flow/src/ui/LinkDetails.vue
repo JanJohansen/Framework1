@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Where a link goes, and what it carried last. */
 import { computed } from "vue";
+import { momentText } from "@f1/sdk";
 import { ChoiceControl } from "@f1/sdk/vue";
 import type { DrawnEnd, DrawnLink } from "../types/drawing.ts";
 import { labelOf, portOf } from "./node-view.ts";
@@ -22,7 +23,7 @@ const carried = computed(() => {
   const { carried } = editor.linkState(link);
   const from = portOf(viewAt(link.from), link.from.port);
   const isOnlyThat = from?.portType === "event" && from.valueType === undefined;
-  return carried && { text: isOnlyThat ? "That it happened" : valueText(carried.value, from?.valueType), time: carried.ts > 0 ? new Date(carried.ts).toLocaleString(undefined, { hour12: false }) : "" };
+  return carried && { text: isOnlyThat ? "That it happened" : valueText(carried.value, from?.valueType), time: carried.ts > 0 ? momentText(carried.ts) : "" };
 });
 </script>
 

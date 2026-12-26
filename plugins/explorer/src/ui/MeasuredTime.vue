@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /** How long ago an output was measured or an event happened. */
+import { momentText } from "@f1/sdk";
 import type { PortLine } from "./object-details.ts";
-import { exactly, since, useNow } from "./time.ts";
+import { since, useNow } from "./time.ts";
 import { useReading } from "./use-reading.ts";
 
 const { port } = defineProps<{ port: PortLine }>();
@@ -10,5 +11,5 @@ const { reading } = useReading(() => port);
 </script>
 
 <template>
-  <span v-if="reading.time !== undefined" :title="exactly(reading.time)">{{ since(reading.time, now) }}</span>
+  <span v-if="reading.time !== undefined" :title="momentText(reading.time)">{{ since(reading.time, now) }}</span>
 </template>

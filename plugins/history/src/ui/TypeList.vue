@@ -1,14 +1,13 @@
 <script setup lang="ts">
-/** How everything with a type is recorded, such as all thermometers. It is closed at first, since the suggestions of the plugins are usually right. */
+/** Whether everything with a type is recorded, such as all thermometers. It is closed at first, since the suggestions of the plugins are usually right. */
 import { computed } from "vue";
-import type { LiveObject, Subscription } from "@f1/sdk";
+import type { LiveObject, RecordingChoices, Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import { choicesIn, type HistoryObject } from "./overview.ts";
-import PolicyChoice from "./PolicyChoice.vue";
+import RecordingChoice from "./RecordingChoice.vue";
 import { useChoosing } from "./use-choosing.ts";
-import type { Policies } from "./use-home.ts";
 
-const { objects } = defineProps<{ objects: readonly HistoryObject[]; policies: Policies; canChange: boolean }>();
+const { objects } = defineProps<{ objects: readonly HistoryObject[]; canChange: boolean }>();
 const described = useF1().subscribe({ type: "type@1" }, ["recording"]) as unknown as Subscription<Record<string, Pick<LiveObject, "recording">>>;
 const { choose, failure, isBusy } = useChoosing();
 
@@ -21,7 +20,7 @@ const types = computed(() => {
 });
 const chosenCount = computed(() => types.value.filter(({ choices }) => Object.keys(choices).length > 0).length);
 /** A choice for one output of a type cannot be made here, but it must be seen. */
-const ownChoices = (choices: Readonly<Record<string, string>>) => Object.keys(choices).filter((port) => port !== "all").length;
+const ownChoices = (choices: RecordingChoices) => Object.keys(choices).filter((port) => port !== "all").length;
 </script>
 
 <template>
@@ -30,7 +29,7 @@ const ownChoices = (choices: Readonly<Record<string, string>>) => Object.keys(ch
     <ul>
       <li v-for="{ id, name, value, count, choices } in types" :key="id">
         <span class="what" :title="value">{{ name }} <small>{{ count }} {{ count === 1 ? "object" : "objects" }}<template v-if="ownChoices(choices) > 0">, and {{ ownChoices(choices) }} of its outputs with a choice of its own</template></small></span>
-        <PolicyChoice :label="`Everything with the type ${name}`" :chosen="choices.all" otherwise="As the plugins suggest" :policies="policies" :can-change="canChange" :is-busy="isBusy" @choose="(policy) => choose(id, 'all', policy)" />
+        <RecordingChoice :label="`Everything with the type ${name}`" :chosen="choices.all" otherwise="As the plugins suggest" :can-change="canChange" :is-busy="isBusy" @choose="(isRecorded) => choose(id, 'all', isRecorded)" />
       </li>
     </ul>
     <p v-if="failure" role="alert">{{ failure }}</p>

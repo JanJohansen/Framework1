@@ -10,7 +10,7 @@ In the suggested order. Everything that is put off until later is added here at 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | The rest of [part 8.5](8.5-history-plugin/spec.md), the feedback of the owner about the history plugin: policies that follow the type of value | The answers of the owner to the [proposal](questions.md#85-policies-that-follow-the-type-of-value) |
+| 1 | The rest of [part 8.5](8.5-history-plugin/spec.md), the feedback of the owner about the history plugin | An answer about [numbers in the log](questions.md#85-the-history-plugin) |
 | 2 | [Part 8.4](8.4-history-from-home-assistant/spec.md), history from Home Assistant, which is the rest of [step 8](#steps-and-parts) | Nothing, but the policies decide how far back it goes |
 
 ### Later
@@ -38,7 +38,7 @@ Small things that can be done at any time:
 - The log of a script from before it was selected
 - Compressing the files of the page on their way to the browser. The code editor is 12 MB, and would be 2.8 MB. It matters only on a slow network, since the browser keeps them
 - A way for a type to say that a text cannot be empty, such as an address in the configuration. The Explorer then refuses it
-- Recording policies that users add themselves, such as one that keeps everything for ever. Until then, the ages of the three can be changed. It needs a call that makes the object, and a place in the Explorer
+- Recording policies that users add themselves, such as one that keeps everything for ever. Each is made for a type of value, and can only be chosen where it fits, as the owner agreed 2026-12-26. Until then, the ages of the three can be changed. It needs a call that makes the object, and a place in the Explorer
 
 ## Steps and parts
 

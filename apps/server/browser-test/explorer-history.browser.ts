@@ -17,17 +17,17 @@ beforeAll(async () => {
   home = await startTestHome();
   other = await home.connectAdministrator();
   const now = Date.now();
-  const state = (name: string, valueType: unknown, recording?: string) => ({ portType: "state", valueType, name, ...(recording && { recording }) });
+  const state = (name: string, valueType: unknown, recording?: boolean) => ({ portType: "state", valueType, name, ...(recording && { recording }) });
   pump = other.announce("pump", {
     name: "Heat pump",
     type: ["pump@1"],
     definition: {
       outputs: {
-        temperature: state("Temperature", { type: "number@1", unit: "°C" }, "measurement"),
-        running: state("Running", "boolean@1", "on-off"),
-        mode: state("Mode", { type: "enum@1", choices: modes }, "on-off"),
+        temperature: state("Temperature", { type: "number@1", unit: "°C" }, true),
+        running: state("Running", "boolean@1", true),
+        mode: state("Mode", { type: "enum@1", choices: modes }, true),
         free: state("Humidity", { type: "number@1", unit: "%" }),
-        pressed: { portType: "event", valueType: { type: "enum@1", choices: [{ value: "single", name: "Pressed once" }] }, name: "Button", recording: "log" },
+        pressed: { portType: "event", valueType: { type: "enum@1", choices: [{ value: "single", name: "Pressed once" }] }, name: "Button", recording: true },
       },
     },
     outputs: {
@@ -148,15 +148,17 @@ test("the back button closes the window", async () => {
   expect(await page.evaluate("location.hash")).toBe(objectAddress);
 });
 
-test("an administrator starts recording an output, chooses another policy, and stops again", async () => {
+test("an administrator starts recording an output, stops, and goes back to what the plugin suggests", async () => {
   await open("Humidity");
   await page.waitFor("dialog footer", "This is not recorded");
   await page.click("dialog button", "Start recording");
   await page.waitFor("dialog footer option", "As the plugin suggests: Not recorded");
   await page.waitFor("dialog footer", "Every entry is kept for 30 days, then one for each hour until 1 year");
-  expect((await other.get("test-administrator/pump")).recording).toEqual({ "outputs.free": "measurement" });
-  await page.choose("dialog footer select", "Log");
-  await page.waitFor("dialog footer .kept", "Every entry is kept for 30 days. ");
+  expect((await other.get("test-administrator/pump")).recording).toEqual({ "outputs.free": true });
+  await page.choose("dialog footer select", "Not recorded");
+  await page.waitFor("dialog footer", "This is not recorded");
+  await page.click("dialog button", "Start recording");
+  await page.waitFor("dialog footer .kept", "Every entry");
   await page.choose("dialog footer select", "As the plugin suggests");
   await page.waitFor("dialog footer", "This is not recorded");
 });
@@ -165,14 +167,14 @@ test("an administrator starts recording an output, chooses another policy, and s
 const boiler = defineType({
   name: "test-administrator.boiler@1",
   outputs: {
-    running: { portType: "state", valueType: "boolean@1", recording: "on-off" },
-    rung: { portType: "event", recording: "log" },
+    running: { portType: "state", valueType: "boolean@1", recording: true },
+    rung: { portType: "event", recording: true },
   },
 });
 
 test("recording starts also when a whole type is not recorded, whatever the plugin suggests", async () => {
   other.announce("boiler", { name: "Boiler", type: [boiler], outputs: { running: { value: true } } });
-  await other.patch("type/test-administrator.boiler@1", { recording: { all: "off" } });
+  await other.patch("type/test-administrator.boiler@1", { recording: { all: false } });
   await page.goTo(`${home.address}#/explorer/test-administrator/boiler:history:running:day`);
   await page.waitFor("dialog footer", "This is not recorded");
   await page.click("dialog button", "Start recording");
@@ -193,7 +195,7 @@ test("the history of an event is a list also when its object is gone", async () 
 
 test("the list says what the plugin suggests, and what is chosen instead can be taken back", async () => {
   await open("Mode");
-  await page.waitFor("dialog footer option", "As the plugin suggests: On and off");
+  await page.waitFor("dialog footer option", "As the plugin suggests: Recorded");
   await page.choose("dialog footer select", "Not recorded");
   await page.waitFor("dialog footer", "This is not recorded");
   await page.click("dialog button", "Start recording");
@@ -217,7 +219,7 @@ test("the history is deleted after a question, and what holds now is kept", asyn
 test("the window leads to the policy, whose ages are changed as any other configuration", async () => {
   await open("Temperature");
   await page.click("dialog button", "Change it for everything");
-  await page.waitFor(".object h2", "Measurement");
+  await page.waitFor(".object h2", "Numbers");
   await page.waitUntilGone("dialog");
   await openTab(page, "Configuration");
   await page.click("[data-field=everyEntry] input");
@@ -256,7 +258,7 @@ test("a browser that is no administrator sees the history and how it is recorded
   await other.call(`client/${await visitor.evaluate(`localStorage.getItem("f1.name")`)}:calls.approve`, {});
   await visitor.waitFor("body", "Explorer");
   await visitor.goTo(`${home.address}${objectAddress}:history:temperature:day`);
-  await visitor.waitFor("dialog footer", "Recorded as Measurement");
+  await visitor.waitFor("dialog footer", "Recorded, and kept as Numbers");
   expect(await visitor.evaluate(`document.querySelectorAll("dialog footer :is(button, select)").length`)).toBe(0);
   await visitor.goTo(`${home.address}${objectAddress}:history:free:day`);
   await visitor.waitFor("dialog footer", "An administrator can start it");

@@ -1,37 +1,42 @@
 <script setup lang="ts">
 /**
- * How an output is recorded, at the bottom of its history. An administrator can start recording it, choose another policy, stop, and delete what has been
- * recorded. Everybody else reads how it is. F1 checks the same thing before it changes anything.
+ * How an output is recorded, at the bottom of its history. An administrator can start and stop recording it, and delete what has been
+ * recorded. How long it is kept follows from its type. Everybody else reads how it is. F1 checks the same thing before it changes anything.
  */
 import { computed, ref } from "vue";
-import { addressOfOutput } from "@f1/sdk";
+import { addressOfOutput, decisionText, recordingDecision, type LiveObject, type RecordingChoices, type Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
-import { fittingPolicy, keptText, notRecorded, type HistoryLook } from "./history.ts";
+import { keptText, notRecorded } from "./history.ts";
 import { messageOf, type PortLine } from "./object-details.ts";
+import { titleOfType } from "./objects.ts";
 import { usePolicies } from "./use-policies.ts";
 
-const { id, port, look, recording, choices, canChange } = defineProps<{
+const { id, port, types, recording, choices, canChange } = defineProps<{
   /** The ID of the object. */
   id: string;
   port: Pick<PortLine, "name" | "label" | "recording">;
-  look: HistoryLook;
+  /** The types of the object. */
+  types: readonly string[];
   /** The policy that applies now, or `off`. */
   recording: string;
   /** What administrators have chosen for the object, by the address of a port in it, and `all` for the rest. */
-  choices: Readonly<Record<string, string>>;
+  choices: RecordingChoices;
   canChange: boolean;
 }>();
 const emit = defineEmits<{ changed: []; showPolicy: [id: string] }>();
 
 const f1 = useF1();
-const { names, titleOf, agesOf } = usePolicies();
+const described = f1.subscribe({ type: "type@1" }, ["recording"]) as unknown as Subscription<Record<string, Pick<LiveObject, "recording">>>;
+const { titleOf, agesOf } = usePolicies();
 const ages = computed(() => agesOf(recording));
 
 const choice = computed(() => choices[`outputs.${port.name}`]);
 /** What applies when nothing is chosen for this output. An empty choice in the list stands for it. */
 const otherwise = computed(() => {
-  if (choices.all !== undefined) return `As the rest of the object: ${titleOf(choices.all)}`;
-  return port.recording === undefined ? "As the plugin suggests: Not recorded" : `As the plugin suggests: ${titleOf(port.recording)}`;
+  const { [`outputs.${port.name}`]: _, ...others } = choices;
+  const ofTypes = types.map((type) => ({ type, choices: described.data?.[`type/${type}`]?.recording }));
+  const decision = recordingDecision(port.name, { ofObject: others, ofTypes, suggested: port.recording });
+  return decisionText(decision, titleOfType(decision.type ?? ""));
 });
 
 const isAsking = ref(false);
@@ -50,17 +55,17 @@ async function run(work: () => Promise<unknown>) {
     isBusy.value = false;
   }
 }
-const save = (policy: string) => f1.patch(id, { recording: { [`outputs.${port.name}`]: policy || null } });
-const choose = (policy: string) => run(() => save(policy));
+const save = (isRecorded: boolean | null) => f1.patch(id, { recording: { [`outputs.${port.name}`]: isRecorded } });
+const choose = (chosen: string) => run(() => save(chosen === "" ? null : chosen === "true"));
 /** Without a choice, it is recorded as suggested, unless something else has been chosen for the whole object or for its types. */
 const start = () =>
   run(async () => {
-    if (choice.value === notRecorded) {
-      await save("");
+    if (choice.value === false) {
+      await save(null);
       const { recording: now } = await f1.get(addressOfOutput(id, port.name) as `${string}:outputs.${string}`, { history: { entries: 1 } });
       if (now !== notRecorded) return;
     }
-    await save(fittingPolicy(port.recording, look));
+    await save(true);
   });
 async function remove() {
   await run(() => f1.call("f1/history:calls.delete", { target: addressOfOutput(id, port.name) }));
@@ -77,14 +82,14 @@ async function remove() {
     </div>
     <div class="row">
       <label v-if="canChange && recording !== notRecorded">
-        Recorded as
-        <select :value="choice ?? ''" :disabled="isBusy" @change="choose(($event.target as HTMLSelectElement).value)">
+        Recording
+        <select :value="String(choice ?? '')" :disabled="isBusy" @change="choose(($event.target as HTMLSelectElement).value)">
           <option value="">{{ otherwise }}</option>
-          <option v-for="name in names" :key="name" :value="name">{{ titleOf(name) }}</option>
-          <option :value="notRecorded">Not recorded</option>
+          <option value="true">Recorded</option>
+          <option value="false">Not recorded</option>
         </select>
       </label>
-      <span v-else-if="recording !== notRecorded">Recorded as {{ titleOf(recording) }}</span>
+      <span v-else-if="recording !== notRecorded">Recorded, and kept as {{ titleOf(recording) }}</span>
       <template v-if="canChange">
         <button v-if="!isAsking" type="button" class="delete" @click="isAsking = true">Delete history …</button>
         <span v-else class="asking" role="group" aria-label="Delete history">
@@ -95,7 +100,7 @@ async function remove() {
       </template>
     </div>
     <p v-if="failure" class="failure" role="alert">{{ failure }}</p>
-    <p v-if="ages" class="kept">{{ keptText(ages) }}. <button v-if="canChange" type="button" class="link" @click="emit('showPolicy', `policy/${recording}`)">Change it for everything that is recorded so</button></p>
+    <p v-if="ages" class="kept"><template v-if="canChange">Kept as {{ titleOf(recording) }}. </template>{{ keptText(ages) }}. <button v-if="canChange" type="button" class="link" @click="emit('showPolicy', `policy/${recording}`)">Change it for everything with this type of value</button></p>
   </footer>
 </template>
 

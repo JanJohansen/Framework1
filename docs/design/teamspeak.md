@@ -22,7 +22,7 @@ The plugin shows a TeamSpeak 3 server: who is there, in which channel, and above
 
 ## History
 
-"People" suggests the policy `measurement`, so it is recorded for the server and each channel. Nothing else is, by the decision of the owner. An administrator can choose to record any other output, also "Guests" and the events: the clock beside it in the Explorer opens its history, where that is chosen.
+"People" suggests to be recorded, so it is for the server and each channel. Nothing else is, by the decision of the owner. An administrator can choose to record any other output, also "Guests" and the events: the clock beside it in the Explorer opens its history, where that is chosen.
 
 ## Connecting
 

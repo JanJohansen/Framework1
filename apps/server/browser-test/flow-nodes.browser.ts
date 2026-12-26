@@ -11,7 +11,7 @@ const state = (name: string, unit?: string, more = {}) => ({ portType: "state", 
 beforeAll(async () => {
   flows = await startFlowHome();
   const ago = Date.now() - 30 * 60_000;
-  const definition = { outputs: { inside: state("Inside", "°C", { recording: "measurement" }), outside: state("Outside", "°C"), power: state("Power", "W") } };
+  const definition = { outputs: { inside: state("Inside", "°C", { recording: true }), outside: state("Outside", "°C"), power: state("Power", "W") } };
   sensors = flows.wall.announce("sensors", { type: ["sensors@1"], name: "Sensors", definition, outputs: { inside: { value: 20, ts: ago }, outside: { value: 4 }, power: { value: 150 } } } as never) as never;
   sensors.patch({ outputs: { inside: { value: 23.5, ts: ago + 15 * 60_000 } } });
   await flows.create("Hall light");

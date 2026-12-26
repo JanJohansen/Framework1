@@ -13,9 +13,9 @@ let browser: Client;
 const probe = defineType({
   name: "acme.probe@1",
   outputs: {
-    level: { portType: "state", valueType: "number@1", recording: "measurement" },
+    level: { portType: "state", valueType: "number@1", recording: true },
     free: { portType: "state", valueType: "number@1" },
-    pressed: { portType: "event", valueType: "string@1", recording: "log" },
+    pressed: { portType: "event", valueType: "string@1", recording: true },
   },
 });
 let object: OwnedObject<[typeof probe]>;
@@ -44,7 +44,7 @@ test("what was recorded comes first, and then each new entry, once", async () =>
   levels.onChange(() => changes++);
   await levels.ready;
   expect(valuesIn(levels)).toEqual([1, 2]);
-  expect(levels.data!.recording).toBe("measurement");
+  expect(levels.data!.recording).toBe("numbers");
   object.patch({ outputs: { level: { value: 3 } } });
   await settle(acme, browser);
   expect(valuesIn(levels)).toEqual([1, 2, 3]);

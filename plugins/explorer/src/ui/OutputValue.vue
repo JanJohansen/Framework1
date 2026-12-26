@@ -3,8 +3,9 @@
  * What an output, an event or a debug port of the selected object says. A click on it opens its history. Events and on-demand values are followed while the
  * object is open, so they have nothing to show until the first one comes.
  */
+import { momentText } from "@f1/sdk";
 import { shortened, type PortLine } from "./object-details.ts";
-import { exactly, since, useNow } from "./time.ts";
+import { since, useNow } from "./time.ts";
 import { useReading } from "./use-reading.ts";
 import { useShownObject } from "./use-shown-object.ts";
 
@@ -12,7 +13,7 @@ const { port } = defineProps<{ port: PortLine; /** One that is not recorded, suc
 const shown = useShownObject();
 const now = useNow();
 const { reading } = useReading(() => port);
-const titleOf = (time: number | undefined) => [time !== undefined && `${port.isEvent ? "Happened" : "Measured"} ${since(time, now.value)}, ${exactly(time)}`, "Click for its history"].filter(Boolean).join(". ");
+const titleOf = (time: number | undefined) => [time !== undefined && `${port.isEvent ? "Happened" : "Measured"} ${since(time, now.value)}, ${momentText(time)}`, "Click for its history"].filter(Boolean).join(". ");
 </script>
 
 <template>

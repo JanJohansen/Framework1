@@ -21,8 +21,8 @@ export interface OutputDefinition {
   readonly description?: string;
   /** `setting` for a port that is a setting, such as a brightness after a power cut. Such ports are listed under a heading of their own. Left out for what the object is for. */
   readonly group?: PortGroup;
-  /** The policy that the author suggests for recording it, such as `measurement`. An administrator can decide something else. */
-  readonly recording?: string;
+  /** Whether the author suggests to record it. An administrator can decide something else, and how long it is kept follows from the value type. */
+  readonly recording?: boolean;
 }
 
 /** An input that others can set. Streams are not built yet. */

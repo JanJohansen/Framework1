@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /** The events before the latest one, which the user can open, and how many the page could not keep up with. There is nothing here until there are any. */
+import { momentText } from "@f1/sdk";
 import type { PortLine } from "./object-details.ts";
-import { exactly, since, useNow } from "./time.ts";
+import { since, useNow } from "./time.ts";
 import { useReading } from "./use-reading.ts";
 
 const { port } = defineProps<{ port: PortLine }>();
@@ -16,7 +17,7 @@ const { events, lost, textOfEvent } = useReading(() => port);
       <ol>
         <li v-for="(event, index) in events.slice(1)" :key="index">
           <span class="data">{{ textOfEvent(event.data) }}</span>
-          <small :title="exactly(event.ts)">{{ since(event.ts, now) }}</small>
+          <small :title="momentText(event.ts)">{{ since(event.ts, now) }}</small>
         </li>
       </ol>
     </details>

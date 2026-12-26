@@ -251,9 +251,7 @@ test("values are short texts", () => {
   expect([valueText(true, "boolean@1"), valueText(21.456, { type: "number@1", unit: "°C" }), valueText(undefined, "number@1")]).toEqual(["true", "21.46 °C", ""]);
   expect(valueText("a", { type: "enum@1", choices: [{ value: "a", name: "Away" }] })).toBe("Away");
   expect(valueText({ red: 255, green: 0, blue: 0 }, "rgb-color@1")).toBe("#ff0000");
-  // How it is written depends on the language of the browser. The number itself says nothing to anybody.
-  const moment = valueText(new Date(2026, 11, 24, 18, 5).getTime(), "date-time@1");
-  expect([moment.includes("24"), moment.includes("05"), moment.length < 20]).toEqual([true, true, true]);
+  expect(valueText(new Date(2026, 11, 24, 18, 5).getTime(), "date-time@1")).toBe("2026-12-24 18:05");
   expect(durationText(5_400_000)).toBe("1 h 30 min");
   expect([splitDuration(300_000), splitDuration(90_000), splitDuration(0)]).toEqual([{ count: 5, unit: 60_000 }, { count: 90, unit: 1000 }, { count: 0, unit: 1000 }]);
 });

@@ -14,10 +14,10 @@ let object: OwnedObject<[typeof probe]>;
 const probe = defineType({
   name: "acme.probe@1",
   outputs: {
-    level: { portType: "state", valueType: "number@1", recording: "measurement" },
-    mode: { portType: "state", valueType: "string@1", recording: "log" },
-    place: { portType: "state", valueType: "json@1", recording: "log" },
-    pressed: { portType: "event", valueType: "string@1", recording: "log" },
+    level: { portType: "state", valueType: "number@1", recording: true },
+    mode: { portType: "state", valueType: "string@1", recording: true },
+    place: { portType: "state", valueType: "json@1", recording: true },
+    pressed: { portType: "event", valueType: "string@1", recording: true },
   },
 });
 

@@ -12,10 +12,12 @@ const listEvery = 1000;
 
 const day = { type: "number@1", min: 0, step: 1, unit: "days" };
 
+/** One for each type of value, which decides how entries can be compacted. The Core DB finds the one that applies. */
 const policies = {
-  measurement: { name: "Measurement", description: "For numbers. They are compacted into hours, and then into days", ages: { everyEntry: 30, eachHour: 365, eachDay: 1825 } },
-  "on-off": { name: "On and off", description: "For true and false, and for choices. They are compacted into days", ages: { everyEntry: 365, eachHour: 0, eachDay: 1825 } },
-  log: { name: "Log", description: "For texts and everything else that cannot be compacted", ages: { everyEntry: 30, eachHour: 0, eachDay: 0 } },
+  numbers: { name: "Numbers", description: "Also events with a number. An hour or a day has the average, the lowest and the highest, and how many changes or events there were", ages: { everyEntry: 30, eachHour: 365, eachDay: 1825 } },
+  choices: { name: "Booleans and choices", description: "Also events with one of these, and those without data. A day has how long each value lasted, and how many changes or events there were", ages: { everyEntry: 365, eachHour: 0, eachDay: 1825 } },
+  // The others would mean nothing, since a text cannot be compacted.
+  texts: { name: "Texts and everything else", description: "Also events with a text. They cannot be compacted, so each is kept or deleted", ages: { everyEntry: 30 } },
 };
 
 const ageTexts = {
@@ -35,7 +37,7 @@ export interface HistoryObjectOptions {
 }
 
 /**
- * The objects of F1 that are about history: the recording policies, such as `policy/measurement`, whose ages an administrator can change as
+ * The objects of F1 that are about history: the recording policies, such as `policy/numbers`, whose ages an administrator can change as
  * configuration, and `f1/history`, which tells how much is recorded and can delete.
  */
 export interface HistoryObject {

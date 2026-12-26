@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
-import type { Client, LiveObject, OwnedObject } from "@f1/sdk";
+import { defineType, type Client, type LiveObject, type OwnedObject } from "@f1/sdk";
 import type { Page } from "./browser.ts";
 import { startTestHome, type TestHome } from "./home.ts";
 import { findTooSmall, findUnreadable } from "./usable.ts";
@@ -11,7 +11,7 @@ let other: Client;
 let pump: OwnedObject;
 
 const minute = 60_000;
-const state = (name: string, valueType: unknown, recording?: string) => ({ portType: "state", valueType, name, ...(recording && { recording }) });
+const state = (name: string, valueType: unknown, recording?: boolean) => ({ portType: "state", valueType, name, ...(recording && { recording }) });
 
 beforeAll(async () => {
   home = await startTestHome();
@@ -19,20 +19,20 @@ beforeAll(async () => {
   const now = Date.now();
   pump = other.announce("pump", {
     name: "Heat pump",
-    type: ["pump@1"],
+    type: [defineType({ name: "test-administrator.pump@1", outputs: {} })],
     definition: {
       outputs: {
-        temperature: state("Temperature", { type: "number@1", unit: "°C" }, "measurement"),
-        outside: state("Outside", { type: "number@1", unit: "°C" }, "measurement"),
-        power: state("Power", { type: "number@1", unit: "W" }, "measurement"),
-        running: state("Running", "boolean@1", "on-off"),
+        temperature: state("Temperature", { type: "number@1", unit: "°C" }, true),
+        outside: state("Outside", { type: "number@1", unit: "°C" }, true),
+        power: state("Power", { type: "number@1", unit: "W" }, true),
+        running: state("Running", "boolean@1", true),
         free: state("Humidity", { type: "number@1", unit: "%" }),
-        pressed: { portType: "event", valueType: { type: "enum@1", choices: [{ value: "single", name: "Pressed once" }] }, name: "Button", recording: "log" },
+        pressed: { portType: "event", valueType: { type: "enum@1", choices: [{ value: "single", name: "Pressed once" }] }, name: "Button", recording: true },
       },
     },
     outputs: Object.fromEntries(Object.entries({ temperature: 20, outside: 5, power: 900, running: true, free: 48 }).map(([name, value]) => [name, { value, ts: now - 50 * minute }])),
   } as never);
-  const gone = other.announce("gone", { name: "Old sensor", type: ["sensor@1"], definition: { outputs: { level: state("Level", "number@1", "measurement") } }, outputs: { level: { value: 1, ts: now - 40 * minute } } } as never);
+  const gone = other.announce("gone", { name: "Old sensor", type: ["sensor@1"], definition: { outputs: { level: state("Level", "number@1", true) } }, outputs: { level: { value: 1, ts: now - 40 * minute } } } as never);
   await Bun.sleep(200);
   pump.patch({ outputs: { temperature: { value: 24, ts: now - 30 * minute }, running: { value: false, ts: now - 30 * minute } } });
   pump.emitAt(now - 5 * minute, "pressed", "single");
@@ -178,25 +178,30 @@ test("the recording part says how much room it takes, and lists what is recorded
 const openPump = async () => {
   await goTo("/recording");
   await page.click(".recording .object", "Heat pump");
-  await page.waitFor('[data-output="free"] select option', "Measurement");
+  await page.waitFor('[data-output="free"] select option', "Recorded");
 };
 const recordingOf = async (id: string) => ((await other.get(id)) as LiveObject).recording ?? {};
 
 test("an administrator chooses for one output, for the whole object and for a whole type", async () => {
   await openPump();
-  await page.choose('[aria-label="Recording of Humidity"]', "Measurement");
+  await page.choose('[aria-label="Recording of Humidity"]', "Recorded");
   await page.waitFor('[data-output="free"]', "In the end");
-  expect(await recordingOf("test-administrator/pump")).toEqual({ "outputs.free": "measurement" });
-  await page.choose('[aria-label="Recording of Humidity"]', "As suggested");
-  await page.choose('[aria-label="Everything on Heat pump"]', "Log");
-  await page.waitFor('[data-output="free"] option', "As the whole object: Log");
-  await page.choose('[aria-label="Everything on Heat pump"]', "As suggested");
-  await page.waitFor('[data-output="free"] option', "As suggested: Not recorded");
+  // The policy follows from the type.
+  await page.waitFor('[data-output="free"]', "Kept as Numbers");
+  await page.waitFor('[data-output="running"]', "Kept as Booleans and choices");
+  expect(await recordingOf("test-administrator/pump")).toEqual({ "outputs.free": true });
+  await page.choose('[aria-label="Recording of Humidity"]', "As the plugin suggests");
+  await page.waitFor('[data-output="free"] option', "As the plugin suggests: Not recorded");
+  await page.choose('[aria-label="Everything on Heat pump"]', "Recorded");
+  await page.waitFor('[data-output="free"] option', "As the whole object: Recorded");
+  await page.choose('[aria-label="Everything on Heat pump"]', "Each output by itself");
+  await page.waitFor('[data-output="free"] option', "As the plugin suggests: Not recorded");
   await page.click("summary", "Whole types");
-  await page.choose('[aria-label="Everything with the type Light"]', "Not recorded");
+  await page.choose('[aria-label="Everything with the type Pump"]', "Not recorded");
   await page.waitFor("summary", "1 with a choice");
-  expect(await recordingOf("type/light@1")).toEqual({ all: "off" });
-  await page.choose('[aria-label="Everything with the type Light"]', "As the plugins suggest");
+  await page.waitFor('[data-output="running"] option', "As the type Pump: Not recorded");
+  expect(await recordingOf("type/test-administrator.pump@1")).toEqual({ all: false });
+  await page.choose('[aria-label="Everything with the type Pump"]', "As the plugins suggest");
   await page.waitFor("summary", "Nothing is chosen");
 });
 
@@ -210,7 +215,7 @@ test("Browse opens the output in the other part, and the back button returns", a
 
 test("the ages of a policy are changed there", async () => {
   await openPump();
-  await page.click('[aria-label="Change Measurement"]');
+  await page.click('[aria-label="Change Numbers"]');
   await page.waitFor("[data-field=everyEntry] input");
   await page.evaluate(`document.querySelector("[data-field=everyEntry] input").select()`);
   await page.type("[data-field=everyEntry] input", "10");
@@ -236,8 +241,8 @@ test("a browser that is no administrator sees it all, and can change nothing", a
   await visitor.waitFor("nav", "History");
   await visitor.goTo(`${home.address}/#/history/recording`);
   await visitor.click(".recording .object", "Heat pump");
-  await visitor.waitFor('[data-output="temperature"]', "As suggested: Measurement");
-  await visitor.waitFor(".help", "An administrator can choose");
+  await visitor.waitFor('[data-output="temperature"]', "As the plugin suggests: Recorded");
+  await visitor.waitFor('[aria-label="Who decides"]', "An administrator can choose");
   expect(await visitor.evaluate(`document.querySelectorAll(".opened select, .delete, [aria-label=Policies] button, [aria-label='Whole types'] select").length`)).toBe(0);
 });
 

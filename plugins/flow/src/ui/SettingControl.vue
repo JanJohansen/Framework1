@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** The control for one setting of a node: one of F1's own for a simple value, and else one for a wait, a time of day, several choices, or the ports of a script. */
 import { computed, ref, watch } from "vue";
-import { standardTypeOf, type AnyValueType, type Choice, type ConfigFieldDefinition } from "@f1/sdk";
+import { clockFrom, standardTypeOf, type AnyValueType, type Choice, type ConfigFieldDefinition } from "@f1/sdk";
 import { ChoiceControl, ValueControl } from "@f1/sdk/vue";
 import type { ScriptPort } from "../types/block-types.ts";
 import ScriptPorts from "./ScriptPorts.vue";
@@ -15,6 +15,14 @@ const items = computed(() => (valueType.value.type === "list@1" ? standardTypeOf
 const choices = computed(() => items.value?.choices as readonly Choice[] | undefined);
 const portTypes = computed(() => (items.value?.fields as { valueType: { choices: readonly Choice[] } } | undefined)?.valueType.choices);
 const typed = (event: Event) => (event.target as HTMLInputElement).value;
+
+/** The field for a time in the browser itself has AM and PM when its language does, so it is written as a text. What is no time is taken back. */
+function writeTime(event: Event) {
+  const field = event.target as HTMLInputElement;
+  const time = clockFrom(field.value);
+  field.value = time ?? String(modelValue ?? "");
+  if (time !== undefined && time !== modelValue) emit("update:modelValue", time);
+}
 
 // The unit is the user's own, and stays while the number is changed.
 const unit = ref(1000);
@@ -42,7 +50,7 @@ function choose(value: string, isChosen: boolean) {
     <input :id="id" type="number" min="0" step="any" :disabled="disabled" :aria-label="label" :value="duration / unit" @change="(event) => typed(event) !== '' && emit('update:modelValue', Math.round(Number(typed(event)) * unit))" />
     <ChoiceControl :label="`Unit of ${label}`" :choices="units" :model-value="String(unit)" :disabled="disabled" @update:model-value="chooseUnit" />
   </span>
-  <input v-else-if="valueType.type === 'time@1'" :id="id" type="time" :disabled="disabled" :aria-label="label" :value="modelValue" @change="(event) => typed(event) && emit('update:modelValue', typed(event))" />
+  <input v-else-if="valueType.type === 'time@1'" :id="id" type="text" inputmode="numeric" autocomplete="off" placeholder="HH:MM" :disabled="disabled" :aria-label="label" :value="modelValue" @change="writeTime" />
   <span v-else-if="choices" :id="id" class="choices" role="group" :aria-label="label">
     <label v-for="choice in choices" :key="choice.value">
       <input type="checkbox" :disabled="disabled" :checked="(modelValue as string[]).includes(choice.value)" @change="(event) => choose(choice.value, (event.target as HTMLInputElement).checked)" />

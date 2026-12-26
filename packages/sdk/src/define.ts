@@ -121,8 +121,8 @@ export interface StateDefinition {
   readonly description?: string;
   /** `setting` for a port that is a setting, such as a brightness after a power cut. Such ports are listed under a heading of their own. Left out for what the object is for. */
   readonly group?: "setting";
-  /** The policy that you suggest for recording it: `measurement`, `on-off` or `log`. Without one, it is not recorded unless an administrator chooses so. Only for outputs. */
-  readonly recording?: string;
+  /** `true` when it is worth recording. F1 finds how long it is kept from the value type. Otherwise, it is not recorded unless an administrator chooses so. Only for outputs. */
+  readonly recording?: boolean;
 }
 
 export interface EventDefinition {
@@ -134,8 +134,8 @@ export interface EventDefinition {
   readonly description?: string;
   /** `setting` for a port that is a setting, such as a brightness after a power cut. Such ports are listed under a heading of their own. Left out for what the object is for. */
   readonly group?: "setting";
-  /** The policy that you suggest for recording it: `measurement`, `on-off` or `log`. Without one, it is not recorded unless an administrator chooses so. Only for outputs. */
-  readonly recording?: string;
+  /** `true` when it is worth recording. F1 finds how long it is kept from the value type. Otherwise, it is not recorded unless an administrator chooses so. Only for outputs. */
+  readonly recording?: boolean;
 }
 
 export interface StreamDefinition {

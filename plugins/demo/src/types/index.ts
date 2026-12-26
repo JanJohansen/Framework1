@@ -20,11 +20,11 @@ export const heatPump = defineType({
   },
   outputs: {
     target: { portType: "state", valueType: { ...temperature, min: 15, max: 28 }, name: "Wanted temperature", description: "How warm it should be inside" },
-    mode: { portType: "state", valueType: mode, name: "Mode", description: "What it does", recording: "on-off" },
-    indoor: { portType: "state", valueType: temperature, name: "Inside", description: "How warm it is inside", recording: "measurement" },
-    outdoor: { portType: "state", valueType: temperature, name: "Outside", description: "How warm it is outside", recording: "measurement" },
-    running: { portType: "state", valueType: "boolean@1", name: "Working", description: "Whether it heats or cools right now", recording: "on-off" },
-    power: { portType: "state", valueType: { type: "number@1", unit: "W" }, name: "Power", description: "How much electricity it uses right now", recording: "measurement" },
+    mode: { portType: "state", valueType: mode, name: "Mode", description: "What it does", recording: true },
+    indoor: { portType: "state", valueType: temperature, name: "Inside", description: "How warm it is inside", recording: true },
+    outdoor: { portType: "state", valueType: temperature, name: "Outside", description: "How warm it is outside", recording: true },
+    running: { portType: "state", valueType: "boolean@1", name: "Working", description: "Whether it heats or cools right now", recording: true },
+    power: { portType: "state", valueType: { type: "number@1", unit: "W" }, name: "Power", description: "How much electricity it uses right now", recording: true },
     serviceCode: { portType: "state", valueType: "string@1", name: "Service code", description: "Only for the one who repairs it. Its look in the Explorer leaves it out", group: "setting" },
   },
   calls: {
@@ -45,7 +45,7 @@ export const doorbell = defineType({
   name: "demo.doorbell@1",
   description: "A doorbell that does not exist",
   outputs: {
-    pressed: { portType: "event", valueType: "string@1", name: "Pressed", description: "Somebody has pressed it. The text is the greeting", recording: "log" },
+    pressed: { portType: "event", valueType: "string@1", name: "Pressed", description: "Somebody has pressed it. The text is the greeting", recording: true },
     ringing: { portType: "state", valueType: "boolean@1", name: "Ringing", description: "Whether it makes a sound right now" },
   },
   calls: { press: { name: "Press it", description: "Does what a visitor would do" } },

@@ -39,10 +39,10 @@ export interface LiveObject {
   /** The configuration that an administrator has set, without the defaults. Only there when something is set. */
   config?: Record<string, unknown>;
   /**
-   * How an administrator has chosen that it is recorded: a policy, such as `log`, or `off`, for `all` its outputs or for one of them, such
-   * as `outputs.on`. On a type, it is for all objects of that type.
+   * Whether an administrator has chosen that it is recorded, for `all` its outputs or for one of them, such as `outputs.on`. On a type, it
+   * is for all objects of that type.
    */
-  recording?: Record<string, string>;
+  recording?: Record<string, boolean>;
 }
 
 /** What a query shows of each object that matches. */
@@ -67,7 +67,7 @@ export interface ObjectPatch {
   /** The configuration that an administrator sets. Only an administrator can patch it, and `null` in it removes a field. */
   config?: Removable<Record<string, unknown>> | null;
   /** Only an administrator can patch it, and `null` in it takes a choice away. */
-  recording?: Record<string, string | null> | null;
+  recording?: Record<string, boolean | null> | null;
 }
 
 /** A change to one object, which can be an index object. */

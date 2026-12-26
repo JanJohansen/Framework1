@@ -61,7 +61,7 @@ test("a button is an event output whose data is the type of press, with a name t
         { value: "long_release", name: "Released after it was held down" },
       ],
     },
-    recording: "log",
+    recording: true,
   });
 });
 

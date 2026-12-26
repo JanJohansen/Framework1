@@ -58,7 +58,7 @@ function readPort(part: keyof typeof portTypes, name: string, port: unknown, ref
   requireGroup(what, group, refuse);
   const problem = valueType === undefined ? portType !== "event" && "it needs a value type" : problemWith(valueType);
   if (problem) throw refuse(`${what}: ${problem}`);
-  if (recording !== undefined && (part !== "outputs" || typeof recording !== "string")) throw refuse(`"recording" of ${what} must be the name of a policy, and only outputs can have it`);
+  if (recording !== undefined && (part !== "outputs" || typeof recording !== "boolean")) throw refuse(`"recording" of ${what} must be true or false, and only outputs can have it. Which policy applies follows from the value type`);
   return {
     portType,
     ...(valueType !== undefined && { valueType }),

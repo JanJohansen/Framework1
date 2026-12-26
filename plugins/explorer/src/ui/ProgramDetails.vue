@@ -3,8 +3,8 @@
  * The selected program in Programs, in the right panel: what it is, whether it is running, what it subscribes to and what it has asked
  * for, with the time of the last time. A button shows the objects that it owns in Objects. Nothing here can be changed.
  */
+import { clockText } from "@f1/sdk";
 import { nameOf, stateTextOf, type Program } from "./programs.ts";
-import { timeOfDay } from "./time.ts";
 
 const { program } = defineProps<{ program: Program }>();
 const emit = defineEmits<{ owned: [name: string] }>();
@@ -41,7 +41,7 @@ const emit = defineEmits<{ owned: [name: string] }>();
       <p v-if="program.requests.length === 0" class="none">Nothing yet</p>
       <ul v-else>
         <li v-for="request in program.requests" :key="request.address">
-          <code>{{ request.address }}</code> <span class="none">{{ timeOfDay(request.ts) }}</span>
+          <code>{{ request.address }}</code> <span class="none">{{ clockText(request.ts) }}</span>
         </li>
       </ul>
     </section>

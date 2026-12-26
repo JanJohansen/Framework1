@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /** The log below the drawing: each event, and each change of what is not a number, in as little room as possible. It can be saved as a file. */
+import { momentText, periodText } from "@f1/sdk";
 import { computed, ref, watch } from "vue";
 import { isSummedUp, logOf, type DrawnOutput } from "./drawing.ts";
 import { csvOf, fileNameOf, jsonLinesOf } from "./log-file.ts";
 import { saveFile } from "./save-file.ts";
-import { exactText, periodText } from "./time-texts.ts";
 
 const { outputs, from, to } = defineProps<{ outputs: readonly DrawnOutput[]; from: number; to: number; /** Whether F1 has left out older entries. */ isCut: boolean }>();
 /** The moment that is pointed at, which the drawing shows. */
@@ -37,7 +37,7 @@ const saveJsonLines = () => saveFile(fileNameOf(from, to, "jsonl"), jsonLinesOf(
       <thead><tr><th>Time</th><th>Object</th><th class="port">Port</th><th>Value</th></tr></thead>
       <tbody>
         <tr v-for="({ at, until, output, text }, index) in listed" :key="index" @pointerenter="pointed = at" @pointerleave="pointed = undefined">
-          <td class="time">{{ until === undefined ? exactText(at) : periodText(at, until) }}</td>
+          <td class="time">{{ until === undefined ? momentText(at) : periodText(at, until) }}</td>
           <td>{{ output.objectName }}</td>
           <td class="port"><span class="swatch" :style="{ background: output.color }" aria-hidden="true" />{{ output.label }}</td>
           <td class="value">{{ text }}</td>

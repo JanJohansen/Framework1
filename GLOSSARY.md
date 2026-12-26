@@ -78,7 +78,7 @@ A period in the history of a port in which F1 could not know the value.
 _Avoid_: Hole, missing data
 
 **Recording policy**:
-A named strategy for how recorded entries are compacted and deleted as they get older.
+How recorded entries of one type of value, such as numbers, are compacted and deleted as they get older.
 _Avoid_: Retention rule, profile
 
 ## Ports

@@ -27,6 +27,13 @@ Never commit passwords or access tokens, such as the one for Home Assistant. Kee
 
 As far as possible and practical, the address that the browser shows leads to the same view when somebody copies it and follows it later. A new view, tab or window therefore has its place in the address from the start. See [the main frame](docs/design/main-frame.md#the-address-shows-the-same-view).
 
+## Times, dates and units
+
+The owner decided it for everything in F1, whatever the language of the browser or the computer is. See [the main frame](docs/design/main-frame.md#times-dates-and-units).
+
+- A moment is written as year, month and day, and then the time in the 24-hour system: `2026-12-26 14:05:09`. Pages use the functions of the SDK, such as `momentText`, and never `toLocaleString`.
+- Units are metric, such as °C, m, kg and km/h.
+
 ## Module borders
 
 - Packages and plugins import each other only through their public entry point, never through internal files.

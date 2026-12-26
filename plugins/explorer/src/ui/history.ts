@@ -2,7 +2,7 @@ import { lookOf, notRecorded, numbersOf, spansOf, unknownIn, type History, type 
 import type { PortLine } from "./object-details.ts";
 
 // Whoever draws history here finds all of it in this file.
-export { coloursOf, decimalsOf, durationText, keptText, linesOf, lookOf, notRecorded, numbersOf, numberText, spansOf, statisticsOf, tickText, timesOf, unknownIn, valuesOf, type HistoryLook, type Period, type PolicyAges, type Span, type Statistics, type ValueTime } from "@f1/sdk";
+export { coloursOf, decimalsOf, durationText, keptText, linesOf, lookOf, notRecorded, numbersOf, numberText, spansOf, statisticsOf, timesOf, unknownIn, valuesOf, type HistoryLook, type Period, type PolicyAges, type Span, type Statistics, type ValueTime } from "@f1/sdk";
 
 /** How much time the history window shows. */
 export type HistoryRange = "hour" | "day" | "week" | "month" | "year";
@@ -106,9 +106,4 @@ export function stepsOf(line: readonly Span[], valueOf: (numbers: Statistics) =>
 export function rangeOf(line: readonly Span[], x: Place, y: Place): string {
   const back = line.toReversed().map((span) => `V${rounded(y(numbersOf(span)!.min))}H${rounded(x(span.from))}`);
   return `${stepsOf(line, ({ max }) => max, x, y)}${back.join("")}Z`;
-}
-
-/** The policy to begin with when an administrator starts recording an output. */
-export function fittingPolicy(suggested: string | undefined, look: HistoryLook): string {
-  return suggested ?? { graph: "measurement", band: "on-off", list: "log" }[look];
 }

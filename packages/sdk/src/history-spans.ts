@@ -131,13 +131,6 @@ export function durationText(milliseconds: number): string {
     .join(" ");
 }
 
-/** What a mark on the axis of time is called. `locale` is that of the browser when it is left out. */
-export function tickText(time: Date, locale?: string): string {
-  if (time.getHours() !== 0 || time.getMinutes() !== 0) return time.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
-  if (time.getMonth() === 0 && time.getDate() === 1) return String(time.getFullYear());
-  return time.toLocaleDateString(locale, { day: "numeric", month: "short" });
-}
-
 /** How many decimals the numbers need, but not more than 3, since a computer often has an error far behind the point. */
 export function decimalsOf(numbers: readonly number[]): number {
   return Math.max(0, ...numbers.map((number) => /\.(\d+)$/.exec(String(Number(number.toFixed(3))))?.[1]!.length ?? 0));

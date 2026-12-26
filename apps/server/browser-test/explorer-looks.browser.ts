@@ -120,7 +120,7 @@ beforeAll(async () => {
     onCall: { reset: () => {} },
   });
   owner.announce("boiler", { name: "Boiler", type: [boilerType], outputs: { outdoor: { value: 7 } } });
-  const tankType = defineType({ name: "test-administrator.tank@1", outputs: { level: { portType: "state", valueType: { type: "number@1", unit: "%" }, recording: "measurement" }, state: { portType: "state", valueType: "string@1", recording: "log" } }, calls: { empty: {} } });
+  const tankType = defineType({ name: "test-administrator.tank@1", outputs: { level: { portType: "state", valueType: { type: "number@1", unit: "%" }, recording: true }, state: { portType: "state", valueType: "string@1", recording: true } }, calls: { empty: {} } });
   owner.announce("kettle", { name: "Kettle", type: [defineType({ name: "test-administrator.kettle@1", outputs: { outdoor: number } })], outputs: { outdoor: { value: 7 } } });
   tank = owner.announce("tank", { name: "Tank", type: [tankType], outputs: { level: { value: 60 }, state: { value: "Half full" } }, onCall: { empty: () => void tank.patch({ outputs: { level: { value: 0 } } }) } });
   page = await home.openAsAdministrator();

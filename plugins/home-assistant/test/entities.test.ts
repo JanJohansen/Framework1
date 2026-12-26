@@ -63,7 +63,7 @@ test("the state of an entity is a port of its device, with the value type that f
     const name = portName(entityId);
     expect({ entityId, definition: definition?.outputs?.[name], state: outputs[name], error: outputs.error?.value }).toEqual({
       entityId,
-      definition: { portType: "state", valueType: valueType as string, name: expect.any(String), description: expect.any(String), ...(isRecorded(valueType) && { recording: expect.any(String) }) },
+      definition: { portType: "state", valueType: valueType as string, name: expect.any(String), description: expect.any(String), ...(isRecorded(valueType) && { recording: true }) },
       state: { value, ts: changed * 1000 },
       error: [],
     });

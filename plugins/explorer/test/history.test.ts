@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { CompactedEntry, HistoryEntry } from "@f1/sdk";
-import { coloursOf, decimalsOf, durationText, earlierThan, fittingPolicy, lookOf, happeningsOf, keptText, laterThan, linesOf, numberText, periodOf, pictureOf, rangeOf, rowsOf, spansOf, statisticsOf, stepsOf, tickText, timesOf, unknownIn, type Span } from "../src/ui/history.ts";
+import { coloursOf, decimalsOf, durationText, earlierThan, lookOf, happeningsOf, keptText, laterThan, linesOf, numberText, periodOf, pictureOf, rangeOf, rowsOf, spansOf, statisticsOf, stepsOf, timesOf, unknownIn, type Span } from "../src/ui/history.ts";
 
 const hour = 3_600_000;
 const day = 24 * hour;
@@ -110,13 +110,6 @@ test("how long something lasted is written with its two largest parts", () => {
   expect(durationText(2 * hour - 1)).toBe("2 h");
 });
 
-test("a mark on the axis says the time, the day at midnight, and the year at new year", () => {
-  const at = (...parts: [number, number, number, number?, number?]) => tickText(new Date(...parts), "en-GB");
-  expect(at(2026, 11, 24, 10, 30)).toBe("10:30");
-  expect(at(2026, 11, 24)).toBe("24 Dec");
-  expect(at(2027, 0, 1)).toBe("2027");
-});
-
 test("a number is written with as many decimals as those it is between, and an average with one more", () => {
   expect(decimalsOf([21.5, 23])).toBe(1);
   expect(decimalsOf([1, 40])).toBe(0);
@@ -160,16 +153,9 @@ test("it is said how long a policy keeps entries, and how few are left", () => {
   expect(keptText({ everyEntry: 1, eachHour: 400, eachDay: 400 })).toBe("Every entry is kept for 1 day, and then one for each hour until 400 days");
 });
 
-test("the policy that fits is the one that the plugin suggests, or otherwise the one for what the output is", () => {
-  expect(fittingPolicy("log", "graph")).toBe("log");
-  expect(fittingPolicy(undefined, "graph")).toBe("measurement");
-  expect(fittingPolicy(undefined, "band")).toBe("on-off");
-  expect(fittingPolicy(undefined, "list")).toBe("log");
-});
-
 test("a picture has something to show, unless nothing is known or there is only a new value that is not recorded", () => {
   const port = { isEvent: false, valueType: "number@1" };
-  const shown = (entries: HistoryEntry[], recording = "measurement") => ({ from: 0, to: 100, history: { from: 0, to: 100, entries, recording } });
+  const shown = (entries: HistoryEntry[], recording = "numbers") => ({ from: 0, to: 100, history: { from: 0, to: 100, entries, recording } });
   expect(pictureOf(port, undefined)).toEqual({ look: "graph", isEvent: false, spans: [], rows: [], hasContent: false });
   expect(pictureOf(port, shown([])).hasContent).toBe(false);
   expect(pictureOf(port, shown([{ ts: 99, value: 5 }])).hasContent).toBe(true);

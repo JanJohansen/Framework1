@@ -15,6 +15,7 @@ export {
   type ValueType,
 } from "./definitions.ts";
 export { F1Error, type ErrorCode, type ErrorData } from "./errors.ts";
+export { recordingDecision, type RecordingChoices, type RecordingDecision, type RecordingSources } from "./recording.ts";
 export type { CompactedEntry, History, HistoryEntry, HistoryRequest, MissingEntry, OutputKind, RecordedOutput, ValueEntry } from "./history.ts";
 export { argumentsFrom, linkType, readLinkEnds, whyNotLinked, type FindValueType, type LinkableOutput, type LinkableTarget, type LinkEnds } from "./links.ts";
 export { protocolVersions, type ClientMessage, type CloseReason, type Hello, type HubMessage, type Reply } from "./messages.ts";

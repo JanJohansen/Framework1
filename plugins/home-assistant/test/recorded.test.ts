@@ -35,7 +35,7 @@ async function suggestedFor(entities: Record<string, MadeUpEntity>) {
 
 const temperature = { state: "21.5", attributes: { device_class: "temperature", unit_of_measurement: "°C" } };
 
-test("numbers, true and false, choices and events are recorded, each with the policy that fits it", async () => {
+test("numbers, true and false, choices and events are recorded", async () => {
   expect(
     await suggestedFor({
       "sensor.inside": temperature,
@@ -43,7 +43,7 @@ test("numbers, true and false, choices and events are recorded, each with the po
       "sensor.program": { state: "eco", attributes: { device_class: "enum", options: ["eco", "quick"] } },
       "event.button": { state: "2026-12-24T10:00:00.000+00:00", attributes: { event_types: ["single"], event_type: "single" } },
     }),
-  ).toEqual({ "sensor-inside": "measurement", "binary_sensor-door": "on-off", "sensor-program": "on-off", "event-button": "log" });
+  ).toEqual({ "sensor-inside": true, "binary_sensor-door": true, "sensor-program": true, "event-button": true });
 });
 
 test("a text and a moment are not recorded", async () => {
@@ -59,17 +59,17 @@ test("a setting and what is for finding faults are not recorded, except a batter
       "sensor.battery": { state: "80", attributes: { device_class: "battery", unit_of_measurement: "%" }, category: "diagnostic" },
       "binary_sensor.battery": { state: "off", attributes: { device_class: "battery" }, category: "diagnostic" },
     }),
-  ).toEqual({ "sensor-battery": "measurement", "binary_sensor-battery": "on-off" });
+  ).toEqual({ "sensor-battery": true, "binary_sensor-battery": true });
 });
 
 test("the lamp that a device is for is recorded, and so is each of several lamps", async () => {
   const lamp = { attributes: { supported_color_modes: ["color_temp"], brightness: 128, color_temp_kelvin: 3000 } };
-  expect(await suggestedFor({ "light.lamp": lamp })).toEqual({ on: "on-off", brightness: "measurement", colorTemperature: "measurement" });
+  expect(await suggestedFor({ "light.lamp": lamp })).toEqual({ on: true, brightness: true, colorTemperature: true });
   await running.stop();
   expect(await suggestedFor({ "light.left": { ...lamp, original: "Left" }, "light.right": { ...lamp, original: "Right" } })).toMatchObject({
-    "light-left-on": "on-off",
-    "light-left-brightness": "measurement",
-    "light-right-on": "on-off",
+    "light-left-on": true,
+    "light-left-brightness": true,
+    "light-right-on": true,
   });
 });
 
@@ -78,7 +78,7 @@ test("whether a button is held down is recorded, although Home Assistant has it 
     "event.button": { state: "unknown", attributes: { event_types: ["multi_press_1"] }, platform: "matter" },
     "sensor.position": { state: "0", platform: "matter", key: "switch_current_position", category: "diagnostic", original: "Current switch position" },
   });
-  expect(suggested["sensor-position"]).toBe("on-off");
+  expect(suggested["sensor-position"]).toBe(true);
 });
 
 test("what a sensor has measured can be asked for afterwards", async () => {
@@ -89,6 +89,6 @@ test("what a sensor has measured can be asked for afterwards", async () => {
   running.home.change("sensor.inside", { state: "22" });
   await waitUntil(() => (following.data as { value?: unknown } | undefined)?.value === 22);
   const { entries, recording } = await running.browser.get(address, { history: { entries: 10 } });
-  expect(recording).toBe("measurement");
+  expect(recording).toBe("numbers");
   expect(entries.map((entry) => ("value" in entry ? entry.value : undefined))).toEqual([21.5, 22]);
 });

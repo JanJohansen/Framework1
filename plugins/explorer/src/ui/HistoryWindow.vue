@@ -4,23 +4,24 @@
  * and `change` asks for another one. Below it is how the output is recorded.
  */
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
-import { addressOfOutput } from "@f1/sdk";
+import { addressOfOutput, periodText, type RecordingChoices } from "@f1/sdk";
 import { HistoryLink } from "@f1/history-sdk";
 import { useF1, useIsOffered } from "@f1/sdk/vue";
 import HistoryPicture from "./HistoryPicture.vue";
 import HistoryRecording from "./HistoryRecording.vue";
 import { earlierThan, laterThan, periodOf, pictureOf, rangeLengths, type HistoryPlace, type HistoryPort, type HistoryRange } from "./history.ts";
-import { periodText } from "./time.ts";
 import { useHistory } from "./use-history.ts";
 
-const { id, port, place, choices, canChange } = defineProps<{
+const { id, port, place, types, choices, canChange } = defineProps<{
   /** The ID of the object. */
   id: string;
   objectName: string;
   port: HistoryPort;
   place: HistoryPlace;
+  /** The types of the object. */
+  types: readonly string[];
   /** What administrators have chosen to record of the object. */
-  choices: Readonly<Record<string, string>>;
+  choices: RecordingChoices;
   /** Whether this is an administrator. */
   canChange: boolean;
 }>();
@@ -79,7 +80,7 @@ onBeforeUnmount(() => window.value?.close());
         v-if="shown"
         :id="id"
         :port="port"
-        :look="picture.look"
+        :types="types"
         :recording="shown.history.recording"
         :choices="choices"
         :can-change="canChange"

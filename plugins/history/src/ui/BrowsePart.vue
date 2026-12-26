@@ -1,14 +1,13 @@
 <script setup lang="ts">
 /** The browser: which time is seen, the outputs with what they were, the drawing, and the log. The period and the outputs come from the web address. */
 import { computed, ref, watch } from "vue";
-import { addressOfOutput } from "@f1/sdk";
+import { addressOfOutput, momentText, periodText } from "@f1/sdk";
 import { type BrowsePlace, type OutputPlace } from "./address.ts";
 import { drawnOutput, lanesOf, summaryOf, textAt } from "./drawing.ts";
 import HistoryDrawing from "./HistoryDrawing.vue";
 import LogCard from "./LogCard.vue";
 import type { HistoryObject } from "./overview.ts";
 import { marked, moved, namedLengths, rangeOf, zoomed, type ShownPeriod } from "./period.ts";
-import { exactText, periodText } from "./time-texts.ts";
 import type { Descriptions } from "./use-descriptions.ts";
 import { useHistories } from "./use-histories.ts";
 
@@ -66,7 +65,7 @@ const names = Object.entries(namedLengths).map(([name, length]) => ({ name: name
         <button type="button" aria-label="Zoom out" title="Zoom out" @click="setPeriod(zoomed(place.period, 2, center(), now))"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10" /></svg></button>
         <button type="button" aria-label="Zoom in" title="Zoom in. One can also drag over a part of the drawing" @click="setPeriod(zoomed(place.period, 0.5, center(), now))"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10M8 3v10" /></svg></button>
       </div>
-      <p class="period">{{ pointed === undefined ? periodText(range.from, range.to) : exactText(pointed) }}</p>
+      <p class="period">{{ pointed === undefined ? periodText(range.from, range.to) : momentText(pointed) }}</p>
     </div>
 
     <div v-if="place.shown.length === 0" class="empty">

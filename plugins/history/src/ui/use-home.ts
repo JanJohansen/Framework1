@@ -38,7 +38,7 @@ export function useHome() {
 }
 export type Home = ReturnType<typeof useHome>;
 
-/** The recording policies, by the name that a choice uses, such as `on-off` for `policy/on-off`. Call it in `setup`. */
+/** The recording policies, by the name that F1 uses for what is recorded, such as `numbers` for `policy/numbers`. Call it in `setup`. */
 export function usePolicies() {
   const policies = useF1().subscribe({ type: "recording-policy@1" }, ["config", "description"]) as unknown as Subscription<Record<string, LiveObject>>;
   const all = computed(() => Object.values(policies.data ?? {}).map(({ id, name, description, config }) => ({ id, name: id.slice("policy/".length), title: name ?? id, description, ages: config as unknown as PolicyAges | undefined })));

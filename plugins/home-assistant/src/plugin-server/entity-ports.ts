@@ -22,8 +22,8 @@ export interface PortDefinition {
   description: string;
   /** Whether it is a setting. The device adds it, from what Home Assistant says of the entity. */
   group?: "setting";
-  /** The policy that is suggested for recording it. The device adds it to its outputs. */
-  recording?: string;
+  /** Whether it is suggested to record it. The device adds it to its outputs. */
+  recording?: true;
 }
 
 /** Something that the device can be asked to do. None of them has arguments. */

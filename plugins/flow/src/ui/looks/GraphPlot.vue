@@ -5,7 +5,7 @@
  */
 import { computed, useId } from "vue";
 import { scaleLinear, scaleTime } from "d3-scale";
-import { tickText, unknownIn } from "@f1/sdk";
+import { clockText, momentText, tickText, unknownIn } from "@f1/sdk";
 import { pathsOf, placesIn, plotsOf, textAt, truePartsOf, type GraphValue } from "./graph.ts";
 
 const { values, from, to, width, height, label } = defineProps<{ values: readonly GraphValue[]; from: number; to: number; width: number; height: number; label: string }>();
@@ -41,7 +41,7 @@ const unknown = computed(() => {
   return unknownIn(spans, from, to).filter((gap) => x.value(gap.to) - x.value(gap.from) >= 1);
 });
 const summary = computed(() => `${label}: ${values.map((value) => textAt(value, undefined) || "nothing is known").join(", ")}`);
-const pointedText = computed(() => (pointed.value === undefined ? "" : new Date(pointed.value).toLocaleString(undefined, { ...(to - from > 86_400_000 && { day: "numeric", month: "short" }), hour: "2-digit", minute: "2-digit", ...(to - from <= 3_600_000 && { second: "2-digit" }) })));
+const pointedText = computed(() => (pointed.value === undefined ? "" : (to - from > 86_400_000 ? momentText : clockText)(pointed.value, to - from <= 3_600_000 ? "seconds" : "minutes")));
 
 /** The drawing can be zoomed, so what the browser says is turned into its own pixels. */
 function point(event: PointerEvent) {

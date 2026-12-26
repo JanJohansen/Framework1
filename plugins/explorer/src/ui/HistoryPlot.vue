@@ -3,10 +3,10 @@
  * What a graph and a band of history have in common: the axis of time, the times in which nothing is known, and a line that follows the mouse,
  * a finger or the arrow keys, and says what was there. The marks themselves are in the slot, which gets the scale of time and the width.
  */
+import { periodText, tickText } from "@f1/sdk";
 import { computed, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from "vue";
 import { scaleTime } from "d3-scale";
-import { durationText, tickText, unknownIn, type Period, type Span } from "./history.ts";
-import { periodText } from "./time.ts";
+import { durationText, unknownIn, type Period, type Span } from "./history.ts";
 
 const { spans, from, to, height, margin = 0, readingOf } = defineProps<{
   spans: readonly Span[];

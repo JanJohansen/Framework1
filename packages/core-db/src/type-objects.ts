@@ -51,7 +51,7 @@ function withAdditions(existing: Definition, sent: Definition): Definition {
 
 /** Only what does not change the meaning: the names, the descriptions and what is suggested for recording, as a patch of a definition. */
 function withoutMeaningIn(definition: Definition): PlainRecord {
-  const withoutMeaning = ({ name, description, recording }: { name?: string; description?: string; recording?: string }) => ({
+  const withoutMeaning = ({ name, description, recording }: { name?: string; description?: string; recording?: boolean }) => ({
     ...(name !== undefined && { name }),
     ...(description !== undefined && { description }),
     ...(recording !== undefined && { recording }),

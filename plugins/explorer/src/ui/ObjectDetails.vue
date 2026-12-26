@@ -76,6 +76,7 @@ const historyPort = computed(() => {
       :object-name="shown.object?.name ?? shown.nameOf(id)"
       :port="historyPort"
       :place="history"
+      :types="shown.object?.type ?? []"
       :choices="shown.object?.recording ?? {}"
       :can-change="shown.canChange"
       @change="(place) => emit('changeHistory', place)"

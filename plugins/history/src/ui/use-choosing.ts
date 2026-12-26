@@ -23,7 +23,7 @@ export function useChoosing() {
     failure,
     isBusy,
     /** `port` is `all`, or the address of an output in the object, such as `outputs.on`. `null` takes the choice away. */
-    choose: (id: string, port: string, policy: string | null) => carryOut(() => f1.patch(id, { recording: { [port]: policy } })),
+    choose: (id: string, port: string, isRecorded: boolean | null) => carryOut(() => f1.patch(id, { recording: { [port]: isRecorded } })),
     /** Deletes what has been recorded of an object, or of one output of it. */
     remove: (target: string) => carryOut(() => f1.call("f1/history:calls.delete", { target })),
   };

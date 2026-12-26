@@ -19,6 +19,12 @@ By the owner, 2026-12-26:
 - **It is built first and adapted afterwards.** What the assistant chose is under "Chosen by the assistant".
 - **The switches in Admin say "Enabled"** and are on from the start, instead of "Disabled".
 
+After trying it, 2026-12-26:
+
+- **The policy follows from the type of value,** and a choice is only recorded or not. See [ADR 0016](../../docs/decisions/0016-a-policy-follows-from-the-type-of-value.md).
+- **An event follows the policy of its data,** and one without data that of booleans.
+- **Times, dates and units are written in one way in all of F1.** See [the main frame](../../docs/design/main-frame.md#times-dates-and-units).
+
 ## Chosen by the assistant
 
 To be looked at by the owner:
@@ -45,4 +51,5 @@ To be looked at by the owner:
 | [06 Check and clean up](tickets/06-check-and-clean-up.md) | Done |
 | [07 A compact log that can be exported](tickets/07-a-compact-log-with-export.md) | Done |
 | [08 Filtering by the type of value](tickets/08-filter-by-type-of-value.md) | Done |
-| [09 Policies that follow the type of value](tickets/09-policies-that-follow-the-type.md) | Waits for the owner |
+| [09 Policies that follow the type of value](tickets/09-policies-that-follow-the-type.md) | Done |
+| [10 Times, dates and units](tickets/10-times-dates-and-units.md) | Done |

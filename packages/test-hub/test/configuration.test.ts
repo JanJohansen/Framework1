@@ -334,7 +334,7 @@ test("a secret text is in nothing that another client can read: no object, no hi
     const everything: unknown[] = [];
     const following = device.subscribe("hue/pump");
     following.onChange((data) => everything.push(structuredClone(data)));
-    await administrator.patch("hue/pump", { recording: { all: "log" }, config: { password: secretText } });
+    await administrator.patch("hue/pump", { recording: { all: true }, config: { password: secretText } });
     // Refused, and the refusal must not repeat it either.
     everything.push(await device.patch("hue/pump", { config: { password: secretText } }).catch(String));
     await settle(owner, administrator, device);

@@ -28,8 +28,8 @@ export interface SavedData {
   removeObject(id: string): void;
   readonly configs: KeptParts<StoredConfiguration>;
   readonly userTags: KeptParts<Record<string, string[]>>;
-  /** Which policy has been chosen for `all` or for a port, or `off`. */
-  readonly recordings: KeptParts<Record<string, string>>;
+  /** Whether `all` or a port is recorded. */
+  readonly recordings: KeptParts<Record<string, boolean>>;
   /** Always read from the file, since another program may have written it. */
   getPrivate(name: string): unknown;
   /** `null` removes it. */
@@ -68,6 +68,9 @@ export function openSavedData(file = ":memory:"): SavedData {
     };
   }
 
+  const parts = { configs: keptParts<StoredConfiguration>("configs"), userTags: keptParts<Record<string, string[]>>("user_tags"), recordings: keptParts<Record<string, boolean>>("recordings") };
+  withoutPolicyNames(database);
+
   const readPrivate = database.query<{ data: string }, [string]>("SELECT data FROM private WHERE name = ?");
   const writePrivate = database.query("INSERT OR REPLACE INTO private (name, data) VALUES (?, ?)");
   const deletePrivate = database.query("DELETE FROM private WHERE name = ?");
@@ -83,9 +86,7 @@ export function openSavedData(file = ":memory:"): SavedData {
     removeObject(id) {
       deleteObject.run(id);
     },
-    configs: keptParts("configs"),
-    userTags: keptParts("user_tags"),
-    recordings: keptParts("recordings"),
+    ...parts,
     getPrivate(name) {
       const row = readPrivate.get(name);
       return row ? JSON.parse(row.data) : undefined;
@@ -96,4 +97,33 @@ export function openSavedData(file = ":memory:"): SavedData {
     },
     close: () => database.close(),
   };
+}
+
+/**
+ * Until 2026-12-26, `recording` was the name of a policy or `off`, both in what administrators had chosen and in what the author of a type
+ * suggested. Now it is only yes or no, see ADR 0016. A file from before is changed when it is opened, all of it or nothing.
+ */
+function withoutPolicyNames(database: Database): void {
+  const isRecorded = (chosen: unknown) => (typeof chosen === "string" ? chosen !== "off" : chosen);
+  const changedChoices = (choices: Record<string, unknown>) => Object.fromEntries(Object.entries(choices).map(([port, chosen]) => [port, isRecorded(chosen)]));
+
+  function rewrite(table: "recordings" | "objects", changed: (data: any) => unknown) {
+    const write = database.query(`UPDATE ${table} SET data = ? WHERE id = ?`);
+    const rows = database.query<{ id: string; data: string }, []>(`SELECT id, data FROM ${table}${table === "objects" ? ` WHERE data LIKE '%"recording":%'` : ""}`).all();
+    for (const { id, data } of rows) {
+      const next = JSON.stringify(changed(JSON.parse(data)));
+      if (next !== data) write.run(next, id);
+    }
+  }
+
+  database.transaction(() => {
+    rewrite("recordings", changedChoices);
+    rewrite("objects", (object: LiveObject) => {
+      if (object.recording !== undefined) object = { ...object, recording: changedChoices(object.recording) as Record<string, boolean> };
+      const outputs = object.definition?.outputs;
+      if (outputs === undefined) return object;
+      const changed = Object.entries(outputs).map(([name, output]) => [name, output.recording === undefined ? output : { ...output, recording: isRecorded(output.recording) }]);
+      return { ...object, definition: { ...object.definition, outputs: Object.fromEntries(changed) } };
+    });
+  })();
 }

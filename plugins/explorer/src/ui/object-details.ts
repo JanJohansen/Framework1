@@ -23,7 +23,7 @@ export interface PortLine {
   /** As it is described. The history decides from it whether it is a graph or a band. */
   readonly valueType?: unknown;
   /** The policy that its author suggests for recording it. */
-  readonly recording?: string;
+  readonly recording?: boolean;
   /** Only for a choice: what its values are called, for those that have a name. `value` is that name already, and events need it. */
   readonly choices?: ReadonlyMap<unknown, string>;
   /** Only for a colour: how the page writes it, so that the colour itself can be shown beside its value. */
@@ -170,7 +170,7 @@ interface DescribedPort {
   readonly group?: PortGroup;
   readonly valueType?: unknown;
   readonly portType?: string;
-  readonly recording?: string;
+  readonly recording?: boolean;
 }
 
 /** What an object says of one of its ports. An event is never kept, so it has no value, and an on-demand value has no value until it is followed. */

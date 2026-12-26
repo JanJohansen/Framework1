@@ -78,6 +78,6 @@ export interface History {
   readonly isCut?: true;
   /** What the output is, also when its object is gone. Left out when nothing has been recorded. */
   readonly portType?: "state" | "event";
-  /** The policy that the output is recorded with now, such as `measurement`, or `off`. */
+  /** The policy that the output is recorded with now, such as `numbers`, or `off`. */
   readonly recording: string;
 }

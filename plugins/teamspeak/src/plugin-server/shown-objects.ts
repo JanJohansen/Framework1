@@ -3,7 +3,7 @@ import { newIn, type Channel, type OnTheServer, type Person } from "./on-the-ser
 
 const names = { type: "list@1", items: "string@1" } as const;
 const guests = {
-  people: { portType: "state", valueType: { type: "number@1", min: 0 }, name: "People", description: "How many people are there", recording: "measurement" },
+  people: { portType: "state", valueType: { type: "number@1", min: 0 }, name: "People", description: "How many people are there", recording: true },
   guests: { portType: "state", valueType: names, name: "Guests", description: "The names of those who are there" },
 } as const;
 const visits = {

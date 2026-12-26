@@ -4,7 +4,7 @@ import { usualRecording } from "../src/ui/address.ts";
 import { choicesIn, kindsIn, listedFor, objectsOf, ofKind, roomOf, sizeText, titleOfType, type ListedObject } from "../src/ui/overview.ts";
 
 const object = (id: string, name: string, more: object = {}) => ({ id, name, type: ["lamp@1"], owner: "hue", online: true, ...more }) as unknown as ListedObject;
-const recorded = (address: string, bytes: number, more: Partial<RecordedOutput> = {}): RecordedOutput => ({ address, kind: "boolean", policy: "on-off", entries: 1, bytes, ...more });
+const recorded = (address: string, bytes: number, more: Partial<RecordedOutput> = {}): RecordedOutput => ({ address, kind: "boolean", policy: "choices", entries: 1, bytes, ...more });
 const objects = objectsOf(
   {
     "hue/b": object("hue/b", "Kitchen lamp", { tags: { room: ["Kitchen"] } }),

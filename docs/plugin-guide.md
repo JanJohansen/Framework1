@@ -43,11 +43,12 @@ A plugin has a plugin server, UI or both, and leaves out the folders that it doe
 
 - **Every port has a `name` and a `description`.** The name is one or two words, and is what the thing itself calls it. The description is a short sentence, which is shown as help.
 - **Choose the port type by what it is.** Something that has a value right now is a [state](architecture.md#ports), something that happens is an event, and something that others can ask for is an input or a call.
+- **Units are metric.** Convert what the other system has in others. Times and dates on a page are written with [the functions of the SDK](design/main-frame.md#times-dates-and-units).
 - **Say as much as is known of the value:** the unit, the limits and the choices. A list is `list@1` with `items`.
 - **An output is how it is, and an input is what was asked for.** The output changes only when the thing says so, never because somebody asked.
 - **What is not known has no value.** Remove it with `{ value: null }` instead of a guess, a 0 or an old value.
 - **A setting that is seldom changed** has `group: "setting"`.
-- **Suggest `recording` only for what somebody would want to look back at,** and agree on it with the owner. Names of people are not recorded unless the owner chooses it. An administrator can choose any other output later. See [choosing what is recorded](design/core-db.md#choosing-what-is-recorded).
+- **Suggest `recording: true` only for what somebody would want to look back at,** and agree on it with the owner. Names of people are not recorded unless the owner chooses it. An administrator can choose any other output later. How long it is kept follows from the value type. See [choosing what is recorded](design/core-db.md#choosing-what-is-recorded).
 - **Patch only what has changed.**
 
 ## A connection to something outside

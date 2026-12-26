@@ -7,9 +7,8 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from "vue";
 import { scaleLinear, scaleTime } from "d3-scale";
-import { tickText } from "@f1/sdk";
+import { momentText, tickText } from "@f1/sdk";
 import { bandPartsOf, pathsOf, type Lane } from "./drawing.ts";
-import { exactText } from "./time-texts.ts";
 
 const { lanes, from, to } = defineProps<{ lanes: readonly Lane[]; from: number; to: number }>();
 const pointed = defineModel<number>("pointed");
@@ -57,8 +56,7 @@ const x = computed(() => scaleTime().domain([from, to]).range([left.value, right
 const times = computed(() =>
   x.value
     .ticks(Math.max(2, Math.floor((right.value - left.value) / 95)))
-    // In less than some minutes, the marks are seconds apart.
-    .map((time) => ({ time: time.getTime(), text: time.getSeconds() === 0 ? tickText(time) : time.toLocaleTimeString(undefined, { minute: "2-digit", second: "2-digit" }), place: x.value(time) }))
+    .map((time) => ({ time: time.getTime(), text: tickText(time), place: x.value(time) }))
     // A text at the edge would be cut off.
     .filter(({ place }) => place >= left.value + 20 && place < right.value - 28),
 );
@@ -126,7 +124,7 @@ const id = useId();
       :aria-valuemin="from"
       :aria-valuemax="to"
       :aria-valuenow="pointed ?? to"
-      :aria-valuetext="exactText(pointed ?? to)"
+      :aria-valuetext="momentText(pointed ?? to)"
       @pointerdown="begin"
       @pointermove="(event) => (pointed = timeAt(event))"
       @pointerup="end"

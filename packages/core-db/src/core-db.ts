@@ -107,7 +107,7 @@ export interface CoreDb {
   configForOwner(id: string): Promise<PlainRecord | undefined>;
   /** Sets user tags, which only an administrator may do. `null` in the data removes a tag. */
   tagAsUser(write: { id: string; data: unknown }): Promise<ObjectChange[]>;
-  /** Chooses how the object is recorded, which only an administrator may do. `null` in the data takes a choice away. */
+  /** Chooses whether the object is recorded, which only an administrator may do. `null` in the data takes a choice away. */
   chooseRecording(write: { id: string; data: unknown }): Promise<ObjectChange[]>;
   /**
    * An event has happened, or an on-demand state has a whole new value. The Core DB does not keep either of them, and records them if that is

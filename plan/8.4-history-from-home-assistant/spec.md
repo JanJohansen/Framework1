@@ -11,7 +11,7 @@ Home Assistant has recorded the home since before F1 did. This part fetches that
 | Numbers with statistics, 137 of 152 | Every change | One for each hour, and one for each day when it is older than a year. Back to April 2024 at the most |
 | Booleans, choices, lamps, events, and the other numbers | Every change | Nothing, since Home Assistant has nothing |
 
-It is estimated to take about 170 MB: 100 for the last 10 days, nearly all from the Shelly devices, and at most 70 for what is older. F1 records 11 MB a day by itself.
+[Tried on the real home](../../docs/research/home-assistant.md#fetching-all-of-it), it took 11 minutes and 159 MB, most of it for the last 10 days of the Shelly devices. F1 records 11 MB a day by itself.
 
 ## Decisions
 
@@ -42,4 +42,4 @@ The owner agreed to all of these, 2026-12-26:
 | [03 F1 asks a plugin](tickets/03-f1-asks-a-plugin.md) | Done |
 | [04 The plugin answers](tickets/04-the-plugin-answers.md) | Done |
 | [05 How far the fetching is](tickets/05-how-far-the-fetching-is.md) | Done |
-| [06 On the real home](tickets/06-on-the-real-home.md) | In progress |
+| [06 On the real home](tickets/06-on-the-real-home.md) | Done |

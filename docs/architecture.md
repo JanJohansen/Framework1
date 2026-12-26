@@ -30,6 +30,7 @@ Three goals drive the design:
 - The Core DB normally runs inside the server process, but can be moved to its own process without changing its interface.
 - The Core DB can record the history of selected states and events. Configurable policies decide how recordings are compacted and deleted as they age.
 - A subscription can ask for history, by time or by number of entries.
+- A plugin can tell what its outputs were before F1 recorded them, and F1 [asks for it](design/core-db.md#earlier-history) by itself.
 - Type names contain a version, and a plugin's own types start with its name: `hue.lamp@1`.
 - A client can be anything that implements the protocol: a browser, a background program, or a device such as an ESP32.
 - As much as possible is a plugin, including the flow editor and the Explorer. A plugin can be developed and tested completely on its own.

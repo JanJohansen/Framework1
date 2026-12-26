@@ -4,6 +4,6 @@
 
 **Blocked by:** 04, 05
 
-- [ ] How long it takes for all outputs, how much room it takes, and whether Home Assistant is disturbed
-- [ ] A few averages compared with those that F1 calculates itself
-- [ ] The part checked against this spec and our rules
+- [x] How long it takes for all outputs, how much room it takes, and whether Home Assistant is disturbed
+- [x] A few averages compared with those that F1 calculates itself
+- [x] The part checked against this spec and our rules

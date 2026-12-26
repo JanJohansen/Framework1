@@ -169,4 +169,17 @@ On the installation of the owner, 2026-12-26. It only read, and printed counts a
 - **Ten days of one busy sensor take about 5 seconds in pieces of 6 hours.** Nearly all of that is the pauses.
 - **A reading goes down now and then,** in five of the six meters that were looked at 136 to 194 times in 2.6 years, and in the sixth 20 times. Many meters begin from zero, such as each day or week.
 
-**Not known yet:** how long it takes for all outputs, and whether the averages are the same as those that F1 would have calculated.
+### Fetching all of it
+
+A separate F1 with empty data fetched the history of all 381 recorded outputs of the owner, 2026-12-26. It only read.
+
+| | |
+| --- | --- |
+| Time | 11 minutes, of which nearly all are pauses |
+| Size of the history afterwards | 159 MB, with 4.0 million changes and 988,000 hours |
+| Wait of another connection to Home Assistant | 1 ms as usual, and under 60 ms for 99 of 100 questions. About a dozen times in all it was 0.3 to 0.8 seconds |
+| Looking for what is missing, each minute afterwards | 6 ms, on the thread of the history |
+| Compacting it the first time | 1.3 seconds, at most 62 ms at a time. The hours that are older than a year become days, and 473,000 are left |
+
+- **The long waits come when a sensor that was quiet gets busy.** The piece is then long, and has up to 44,000 changes. In pieces of 6 hours, with up to 12,000 changes, the longest wait was 142 ms. A year of statistics made nobody wait more than 17 ms.
+- **The averages are the same as those that F1 calculates.** For a day of 102 sensors, 2,277 hours were calculated from every change. The lowest and the highest were the same in all of them, and the average was within 1 % in all but one, which was 2.3 % off.

@@ -1,6 +1,6 @@
 # Spec: settings of plugins in the UI
 
-The addresses, the token and the login of Home Assistant and TeamSpeak are set in Admin instead of in the file `.env`. F1 can then be set up from a browser, which the owner wants before it moves to [Docker](../8.3-docker/spec.md). Approved 2026-12-26.
+The addresses, the token and the login of Home Assistant and TeamSpeak are set in Admin instead of in the file `.env`. F1 can then be set up from a browser, which the owner wants before it moves to [Docker](../8.3-docker/spec.md). Approved 2026-12-26. The owner has tried that the secrets are saved, and it works, 2026-12-26.
 
 How it works: [configuration of a plugin](../../docs/architecture.md#configuration-of-a-plugin), [Home Assistant](../../docs/design/home-assistant.md#connecting) and [TeamSpeak](../../docs/design/teamspeak.md#connecting).
 

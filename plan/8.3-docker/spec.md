@@ -16,6 +16,13 @@ The owner decided these, 2026-12-26.
 
 - **HTTPS and installing F1 as an app belong to this part,** decided 2026-12-27. Android installs a page as an app (PWA) only over HTTPS. The idea is a certificate from Let's Encrypt, which needs a name in a domain that the owner has. It can be proved with a record in the DNS of the domain, so F1 does not have to be reachable from the internet. The tablet of the owner is an Android, and may use a kiosk browser. Not decided: which domain, and what gets and renews the certificate, such as a proxy in a container.
 
+By the owner, 2026-12-27:
+
+- **A new version is a new image, made on the server.** The owner makes the container from a Compose file. F1 should also say on the page when there is a new version on GitHub, and fetch it when an administrator asks. How it does that is in the [questions](../questions.md#to-decide).
+- **F1 on the computer of the owner goes on after the move,** without its flows. It may still be connected to Home Assistant, but then only controls lamps that F1 on the server does not control. Nothing in F1 enforces that.
+- **The domain is `johansenweb.dk`.** The owner controls its DNS, has a static IP address, and sets up the router, which is a UniFi gateway. There is no proxy on the server yet.
+- **Agents go on using port 4101 directly, without HTTPS,** on the home network.
+
 ## Tickets
 
 The rest is not divided into tickets yet.

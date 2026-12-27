@@ -1,6 +1,8 @@
 <script setup lang="ts">
 /** Where the owner lets in new devices, and decides what the others and the plugins may do, and handles backups. Everyone else can only read it. */
-import { ViewTemplate } from "@f1/sdk/vue";
+import { AdminPartTemplate } from "@f1/admin-sdk";
+import { provideTemplateInside, useFills, ViewTemplate } from "@f1/sdk/vue";
+import AdminPart from "./AdminPart.vue";
 import BackupPart from "./BackupPart.vue";
 import ClientRow from "./ClientRow.vue";
 import { isLastAdministrator } from "./clients.ts";
@@ -9,6 +11,9 @@ import { useAdministration } from "./use-administration.ts";
 import WaitingClient from "./WaitingClient.vue";
 
 const { ownName, isLoaded, waiting, approved, plugins, isAdministrator, canChange } = useAdministration();
+provideTemplateInside(AdminPartTemplate, AdminPart);
+/** The parts that other plugins have here. */
+const parts = useFills(AdminPartTemplate);
 </script>
 
 <template>
@@ -48,6 +53,7 @@ const { ownName, isLoaded, waiting, approved, plugins, isAdministrator, canChang
           </tbody>
         </table>
       </section>
+      <component :is="part.component" v-for="part in parts" :key="`${part.plugin} ${part.type}`" :can-change="canChange" />
       <BackupPart class="backup" :can-change="canChange" />
     </template>
   </ViewTemplate>
@@ -71,7 +77,9 @@ table {
   width: calc(100% - 2rem);
 }
 
-section + section {
+/* What is before the backups can belong to another plugin. */
+section + section,
+section.backup {
   margin-top: 1rem;
 }
 

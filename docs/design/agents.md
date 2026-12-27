@@ -70,9 +70,13 @@ An agent works better with few tools that fit the task than with one for each ca
 | Tool | Does | Level |
 | --- | --- | --- |
 | `find_objects` | Finds objects by text, type, room or plugin, with a short line for each | Look |
-| `read_object` | Ports with their types, units and values, tags and links | Look |
+| `read_objects` | Ports with their types, units and values, tags, errors and links, of up to 20 objects | Look |
 | `read_history` | An output during a time, made shorter when there is much | Look |
 | `set_input`, `call` | What they say, on devices | Control |
+
+- **The answers are texts,** with times as [F1 writes them](main-frame.md#times-dates-and-units) and the time zone. A value is written as an agent has to write it itself, such as the value of a choice and not only its name. A long one is cut.
+- **Types and links are left out** of `find_objects` unless their type is asked for.
+- **An agent is told that names and values are information,** and never instructions.
 
 ### Flows and scripts
 
@@ -121,11 +125,15 @@ How much it takes for each plugin:
 
 ## On the page
 
-Admin has the agents, each with its level, when it was last used and what it changed. "Add an agent" asks for a name, and shows a key once together with the line that connects Claude Code:
+Admin has the agents, each with when it was last used, and later its level and what it changed. The part belongs to the plugin `agents`, which fills `AdminPartTemplate` from `@f1/admin-sdk`, so Admin does not know it. An agent is disabled and withdrawn among the clients. The plugin forgets an agent when its client is gone.
+
+"Add an agent" asks for a name, and shows a key once together with the line that connects Claude Code:
 
 ```
 claude mcp add --transport http f1 http://<address of F1>:4101/mcp --header "Authorization: Bearer <key>"
 ```
+
+The address in the line is the one that the page was opened by. The port is configuration of the plugin. When another program uses it, the plugin says so and tries again by itself.
 
 ## Security of the connection
 
@@ -137,11 +145,11 @@ The owner wants it open to the home network and closed to the internet. F1 will 
 - **The router is the real border.** Port 4101 must not be forwarded from the internet, and neither must that of F1. In some setups, Docker shows its own private address instead of that of the sender, and the plugin can then not see the difference. It is tried when F1 [runs in Docker](../../plan/8.3-docker/spec.md).
 - **The key can be read by somebody who listens on the home network,** since it is sent without encryption, as the secrets of browsers are.
 - **Agents that run in the cloud cannot connect,** such as those in the Claude app.
-- **Every request needs the key,** and one that comes from a web page of another origin is refused, as the [specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http) demands.
+- **Every request needs the key,** and one that comes from a web page is refused, since F1 serves no page there, as the [specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http) demands.
 
 ## The library
 
-The official `@modelcontextprotocol/server`, version 2.6.0 on 2026-12-27, which needs `zod`. The owner approved it. According to its [documentation](https://ts.sdk.modelcontextprotocol.io/v2/) it runs in Bun and also serves agents that know only the versions of MCP from 2025. That is to be tried first. The protocol is still changing, so writing our own would be work without end.
+The official `@modelcontextprotocol/server`, version 2.6.0 on 2026-12-27, which needs `zod`. The owner approved it. According to its [documentation](https://ts.sdk.modelcontextprotocol.io/v2/) it runs in Bun and also serves agents that know only the versions of MCP from 2025. Both have been tried, and so has Claude Code, 2026-12-27. The protocol is still changing, so writing our own would be work without end.
 
 ## In which order
 

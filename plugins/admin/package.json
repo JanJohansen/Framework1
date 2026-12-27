@@ -10,6 +10,7 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@f1/admin-sdk": "workspace:*",
     "@f1/sdk": "workspace:*"
   },
   "peerDependencies": {

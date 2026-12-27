@@ -21,6 +21,7 @@ By the owner, 2026-12-27:
 - **It is open to the home network and closed to the internet.**
 - **The official MCP library is used.**
 - **Nothing is hidden from agents at first.** It may become a setting.
+- **A client is removed in one step,** after a question, and never by F1 itself.
 
 ## Out of scope
 
@@ -31,7 +32,7 @@ Deploying flows, controlling devices, choosing what agents do not see, and agent
 | Ticket | Status |
 | --- | --- |
 | [01 Tests leave room for other work](tickets/01-tests-leave-room-for-other-work.md) | Done |
-| [02 An agent connects and looks](tickets/02-an-agent-connects-and-looks.md) | Not started |
+| [02 An agent connects and looks](tickets/02-an-agent-connects-and-looks.md) | Built. To be tried from another computer |
 | [03 Dashboards that can be taken back](tickets/03-dashboards-that-can-be-taken-back.md) | Not started |
 | [04 An agent makes dashboards](tickets/04-an-agent-makes-dashboards.md) | Not started |
 | [05 An agent draws flows](tickets/05-an-agent-draws-flows.md) | Not started |

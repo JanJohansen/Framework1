@@ -41,13 +41,15 @@ export interface TestHomeOptions {
   plugins?: readonly PluginPackage[];
   /** A made-up TeamSpeak server that accepts the login `made-up`. Without it, F1 does not have the TeamSpeak plugin. */
   teamSpeak?: FakeTeamSpeak;
+  /** The port where agents connect. Without it, F1 does not have the plugin for agents, since each home needs a port of its own. */
+  agentsPort?: number;
   /** Serves the page with Vite, as `bun run dev` does, instead of the finished one. */
   isDevelopment?: boolean;
   /** Asked each time F1 starts. Without it, F1 tells nobody about new versions. */
   updates?: () => UpdateSource;
 }
 
-export async function startTestHome({ teamSpeak, plugins = [], isDevelopment = false, updates }: TestHomeOptions = {}): Promise<TestHome> {
+export async function startTestHome({ teamSpeak, agentsPort, plugins = [], isDevelopment = false, updates }: TestHomeOptions = {}): Promise<TestHome> {
   const folder = givenFolder ?? (await mkdtemp(`${tmpdir()}/f1-browser-test-`));
   const dataFolder = `${folder}/data`;
   await mkdir(dataFolder, { recursive: true });
@@ -73,9 +75,11 @@ export async function startTestHome({ teamSpeak, plugins = [], isDevelopment = f
     },
   });
   // As if somebody had set them in Admin before F1 was stopped.
-  await saveConfiguration(dataFolder, "home-assistant", { address: homeAssistant.address, token: homeAssistant.token });
-  if (teamSpeak) await saveConfiguration(dataFolder, "teamspeak", { address: "127.0.0.1", queryPort: teamSpeak.port, queryName: "made-up", queryPassword: "made-up" });
-  const all = [...installedPlugins.filter(({ name }) => name !== "teamspeak" || teamSpeak), ...plugins];
+  await saveConfiguration(dataFolder, "home-assistant/connection", { address: homeAssistant.address, token: homeAssistant.token });
+  if (teamSpeak) await saveConfiguration(dataFolder, "teamspeak/connection", { address: "127.0.0.1", queryPort: teamSpeak.port, queryName: "made-up", queryPassword: "made-up" });
+  if (agentsPort !== undefined) await saveConfiguration(dataFolder, "agents/agents", { port: agentsPort });
+  const isLeftOut: Record<string, boolean> = { teamspeak: !teamSpeak, agents: agentsPort === undefined };
+  const all = [...installedPlugins.filter(({ name }) => !isLeftOut[name]), ...plugins];
   // Next to the one of `bun run dev`, which a developer may have running. The page needs a port of its own for the same reason.
   const preparedFolder = `${import.meta.dir}/../../web/node_modules/.vite-browser-test`;
   const uiFolder = plugins.length > 0 ? `${folder}/plugins` : undefined;
@@ -140,10 +144,9 @@ export async function startTestHome({ teamSpeak, plugins = [], isDevelopment = f
 }
 
 /** Saves the settings of a plugin in the data folder. The object itself is not saved, and the plugin announces it when it starts. */
-async function saveConfiguration(dataFolder: string, plugin: string, config: Record<string, string | number>) {
+async function saveConfiguration(dataFolder: string, id: string, config: Record<string, string | number>) {
   const coreDb = openCoreDb(dataFolder);
-  const id = `${plugin}/connection`;
-  await coreDb.set({ id, data: { type: ["plugin-configuration@1"] }, from: plugin });
+  await coreDb.set({ id, data: { type: ["plugin-configuration@1"] }, from: id.slice(0, id.indexOf("/")) });
   await coreDb.configure({ id, data: config });
   await coreDb.close();
 }

@@ -27,7 +27,7 @@ plugins/teamspeak/
 A plugin has a plugin server, UI or both, and leaves out the folders that it does not need.
 
 1. **`package.json`** has the name `@f1/<plugin>` and the entry points in `exports`: `./plugin-server` for `main.ts` and `./ui` for `index.ts`. Copy that of the TeamSpeak plugin, or of the demo plugin when there is UI.
-2. **It depends only on SDKs:** `@f1/sdk`, and the SDK of another plugin when it puts something in the UI of that one: `@f1/explorer-sdk`, `@f1/flow-sdk`, `@f1/dashboard-sdk` or `@f1/history-sdk`. Never on the core or on another plugin. `@f1/test-hub` is a development dependency. A dependency from outside needs a yes from the owner.
+2. **It depends only on SDKs:** `@f1/sdk`, and the SDK of another plugin when it puts something in the UI of that one: `@f1/explorer-sdk`, `@f1/flow-sdk`, `@f1/dashboard-sdk`, `@f1/history-sdk` or `@f1/admin-sdk`. Never on the core or on another plugin. `@f1/test-hub` is a development dependency. A dependency from outside needs a yes from the owner.
 3. **Install it** with a line in `apps/server/src/installed-plugins.ts`, `"@f1/<plugin>": "workspace:*"` in `apps/server/package.json`, and `bun install`. Nothing else in F1 knows its name.
 
 ## Objects
@@ -71,6 +71,7 @@ Every object has a page in the Explorer, a node in a flow and a card on a dashbo
 - **A view, a tool or a status** in the frame is exported from `src/ui/index.ts`. See [the UI of a plugin](design/framework-sdk.md#the-ui-of-a-plugin).
 - **The look of an object** in the Explorer replaces [a whole tab](design/object-ui.md), and [the look of a node](design/node-ui.md) replaces what is in the node. A card on a dashboard uses [the look of the node](design/dashboards.md#the-slots-of-a-card-and-of-a-node), so try it there too. Make [a look for cards](design/dashboards.md#a-look-for-a-type) only when it must be different.
   - A dashboard and a flow make what is on them [larger or smaller as a whole](design/dashboard-formats.md#scaling). When you calculate with where the mouse is, divide by how much: the width of `getBoundingClientRect()` over the `offsetWidth` of the element.
+- **What only an administrator decides,** and is more than settings, is a part of Admin: fill `AdminPartTemplate` from `@f1/admin-sdk`, as the plugin for [agents](design/agents.md#on-the-page) does.
 - **Describe the ports that matter most first.** A card shows the first three from the start.
 - **Something that users organise in folders,** such as flows, saved views or dashboards, uses the tree of the SDK: `treeCalls` and `keepTree` in the plugin server, and `TreeControl` from `@f1/sdk/vue` on the page. See [a tree of folders](design/framework-sdk.md#a-tree-of-folders).
 - **Use the [common look](design/main-frame.md#common-look):** the controls of `@f1/sdk/vue` and the variables for colours, so that it fits both dark and light. The styles are `scoped`.
@@ -84,7 +85,7 @@ Every object has a page in the Explorer, a node in a flow and a card on a dashbo
 - **The plugin runs against the real hub,** from `@f1/test-hub`, and the test looks at the objects as a browser would. See [the test hub](design/framework-sdk.md#test-hub).
 - **At least these are tested:** the objects and their values, what follows when something changes, that only what is on the list is sent, a lost connection that comes back, a silent one, a wrong login without the secret in the text, a missing setting, and `main.ts` as a program.
 - **Times are given to the plugin,** so that a test does not have to wait for a minute.
-- **The home for browser tests must not reach anything real either.** It saves made-up settings for the plugins before F1 starts. See `apps/server/browser-test/home.ts`.
+- **The home for browser tests must not reach anything real either.** It saves made-up settings for the plugins before F1 starts. A plugin that listens on a port of its own is left out unless a test asks for it, since several homes run at the same time. See `apps/server/browser-test/home.ts`.
 
 ## When it is finished
 

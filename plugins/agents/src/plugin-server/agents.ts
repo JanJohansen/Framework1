@@ -1,5 +1,6 @@
 import { pluginConfiguration, type Client } from "@f1/sdk";
 import { agentsType } from "../types/index.ts";
+import { makeCall, setInput } from "./control.ts";
 import { openAgentList } from "./agent-list.ts";
 import { findObjects } from "./find-objects.ts";
 import { toolsOfPlugins } from "./plugin-tools.ts";
@@ -7,8 +8,8 @@ import { readHistory } from "./read-history.ts";
 import { readObjects } from "./read-objects.ts";
 import { whyRefused } from "./who-may-connect.ts";
 
-/** What every agent can do, whichever plugins there are. */
-const commonTools = [findObjects, readObjects, readHistory];
+/** What there is for every agent with the level for it, whichever plugins there are. */
+const commonTools = [findObjects, readObjects, readHistory, setInput, makeCall];
 const longestPause = 60_000;
 
 export interface AgentsOptions {

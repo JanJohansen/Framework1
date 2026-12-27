@@ -78,7 +78,7 @@ The list can be opened again from the type.
 
 ### When an agent makes it
 
-An [AI agent](agents.md#flows-and-scripts) makes types and new versions with `save_script_type`. No node that exists gets the new version by that: the agent can only put it in a draft, and the user chooses the rest in the list above. A port that keeps its name keeps its `key`, and an agent that gives one another name says the `key` that it had. The agent reads the notes with the code, and is asked to keep them true. With only `notes`, `save_script_type` makes no new version.
+An [AI agent](agents.md#flows-and-scripts) makes types and new versions with `save_script_type`. No node that exists gets the new version by that. The user chooses them in the list above, or an agent with the level [Run](agents.md#run-and-control) does it for those that lose nothing. A port that keeps its name keeps its `key`, and an agent that gives one another name says the `key` that it had. The agent reads the notes with the code, and is asked to keep them true. With only `notes`, `save_script_type` makes no new version.
 
 ## Renaming a port
 
@@ -86,7 +86,7 @@ When a port of a script gets another name, the code follows: `inputs.old` become
 
 ## Removing
 
-- **An old version** is removed when no drawing has it, neither one that runs nor a draft, and it is not the latest. The user chooses when, in the configuration of `flow/engine`:
+- **An old version** is removed when no drawing has it, neither one that runs, a draft, nor one that [can be brought back](flows.md#what-an-agent-deploys), and it is not the latest. The user chooses when, in the configuration of `flow/engine`:
 
   | `removeOldVersions` | Old versions are removed |
   | --- | --- |

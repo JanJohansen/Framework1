@@ -23,6 +23,7 @@ export const flowType = defineType({
     draft: { portType: "state", valueType: "json@1", description: "The drawing that is being edited. It is missing when it is the one that runs" },
     draftVersion: { portType: "state", valueType: "number@1", name: "Version of the draft", description: "It goes up each time the draft is changed" },
     running: { portType: "state", valueType: "boolean@1", description: "Whether the flow runs" },
+    deployedByAgent: { portType: "state", valueType: "json@1", name: "Deployed by an agent", description: "When an AI agent changed what runs, and the drawing before that. It is there until a user keeps it, deploys the flow or brings the drawing back" },
     disabled: { portType: "state", valueType: "boolean@1", description: "Whether a user has disabled the flow, so that it does nothing until it is enabled again" },
   },
   calls: {
@@ -42,10 +43,24 @@ export const flowType = defineType({
       arguments: { value: { valueType: "boolean@1" } },
       forAdministrators: true,
     },
+    bringBack: { name: "Bring back", description: "Lets the drawing from before an agent deployed the flow run again. A flow that had none becomes a draft", forAdministrators: true },
+    keepChange: { name: "Keep the change", description: "Keeps what an agent has deployed. The drawing before it is forgotten", forAdministrators: true },
     rename: { arguments: { name: { valueType: "string@1" } }, forAdministrators: true },
     remove: { description: "Removes the flow with everything that it has made", forAdministrators: true },
   },
 });
+
+/** The output `deployedByAgent`. `before` is missing when nothing had been deployed before. */
+export interface DeployedByAgent {
+  /** Milliseconds since 1970 in UTC. */
+  readonly at: number;
+  readonly before?: Drawing;
+}
+
+/** What is different when an agent does something, and not a user. */
+export interface DoneBy {
+  readonly isByAgent?: boolean;
+}
 
 /** The objects of a flow that were saved, by their IDs: the flow itself, its nodes and its links. */
 export type SavedObjects = ReadonlyMap<string, LiveObject>;
@@ -80,7 +95,11 @@ export interface Flow {
    * Gives nodes of a script type this version of it, in what runs and in the draft. Other changes in the draft stay undeployed. If what runs would not work
    * with it, nothing is changed, and it fails with the reason.
    */
-  updateNodes(ids: readonly string[], typeName: string): Promise<void>;
+  updateNodes(ids: readonly string[], typeName: string, by?: DoneBy): Promise<void>;
+  /** Lets the draft run. Fails when it is newer than `basedOn`. What ran before an agent did it can be brought back. */
+  deploy(options?: DoneBy & { readonly basedOn?: number }): Promise<void>;
+  restart(): Promise<void>;
+  setDisabled(value: boolean): Promise<void>;
   /** Ends the thread at once, and leaves the objects as they are. */
   stop(): void;
 }
@@ -119,6 +138,11 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
   let draft = firstDraft ?? savedDrawing(savedOutputs.draft?.value);
   let draftVersion = (savedOutputs.draftVersion?.value as number | undefined) ?? 0;
   let isDisabled = savedOutputs.disabled?.value === true;
+  let byAgent = savedOutputs.deployedByAgent?.value as DeployedByAgent | undefined;
+  if (byAgent?.before) byAgent = { ...byAgent, before: savedDrawing(byAgent.before) };
+  /** An agent often tries several times, and the user wants back what ran before the first one. */
+  const noteAgent = (before: Drawing | undefined) => (byAgent = byAgent ? { ...byAgent, at: Date.now() } : { at: Date.now(), ...(before && { before }) });
+  const shownByAgent = () => (byAgent ? { value: byAgent } : null);
   for (const [id, object] of saved) {
     if (!id.startsWith(`${flowId}/`)) continue;
     const part = id.slice(flowId.length + 1);
@@ -150,40 +174,34 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
       draftVersion: { value: draftVersion },
       running: { value: false },
       disabled: { value: isDisabled },
+      ...(byAgent && { deployedByAgent: { value: byAgent } }),
     },
     onCall: {
       saveDraft: ({ drawing, basedOn }) => saveDraft(readDrawing(drawing), basedOn),
-      deploy: () =>
+      deploy: () => deploy(),
+      bringBack: () =>
         inTurn(async () => {
-          const wanted = draft ?? deployed ?? emptyDrawing;
-          const problem = problemWith(wanted);
-          if (problem !== undefined) throw new F1Error("invalid", problem);
-          const isSame = deployed !== undefined && thread !== undefined && isSameFlow(deployed, wanted, (type, setting) => findType(type)?.onlySeen?.includes(setting) === true);
-          forgetDefaultValues(deployed ?? emptyDrawing, wanted);
-          deployed = wanted;
-          draft = undefined;
-          flow.patch({ outputs: { deployed: { value: deployed }, draft: null } });
-          drawingChanged();
-          if (!isSame && !isDisabled) await run(wanted);
+          if (!byAgent) throw new F1Error("conflict", "There is nothing to bring back");
+          const { before } = byAgent;
+          const forget = () => {
+            byAgent = undefined;
+            return { deployedByAgent: null };
+          };
+          if (before) await letRun(before, forget);
+          else await undeploy(forget);
         }),
+      keepChange() {
+        byAgent = undefined;
+        flow.patch({ outputs: { deployedByAgent: null } });
+        drawingChanged();
+      },
       discardDraft() {
         draft = undefined;
         flow.patch({ outputs: { draft: null, draftVersion: { value: ++draftVersion } } });
         drawingChanged();
       },
-      restart: () =>
-        inTurn(async () => {
-          if (isDisabled) throw new F1Error("conflict", "The flow is disabled. Enable it to start it");
-          if (deployed) await run(deployed);
-        }),
-      setDisabled: ({ value }) =>
-        inTurn(async () => {
-          if (value === isDisabled) return;
-          isDisabled = value;
-          if (value) await disable();
-          flow.patch({ outputs: { disabled: { value } } });
-          if (!value && deployed) await run(deployed);
-        }),
+      restart: () => restart(),
+      setDisabled: ({ value }) => setDisabled(value),
       rename({ name: given }) {
         name = nameFrom(given, "A flow");
         flow.patch({ name });
@@ -206,6 +224,61 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     drawingChanged();
     return draftVersion;
   }
+
+  const deploy: Flow["deploy"] = ({ basedOn, isByAgent } = {}) =>
+    inTurn(async () => {
+      if (basedOn !== undefined && basedOn !== draftVersion) throw new F1Error("conflict", `The flow has been changed meanwhile. It was version ${basedOn}, and is now version ${draftVersion}`);
+      const before = deployed;
+      const wanted = draft ?? deployed ?? emptyDrawing;
+      await letRun(wanted, () => {
+        draft = undefined;
+        if (isByAgent) noteAgent(before);
+        else byAgent = undefined;
+        return { draft: null, deployedByAgent: shownByAgent() };
+      });
+    });
+
+  /**
+   * Makes this what runs. Fails with the reason, and changes nothing, when it cannot. `changed` is called when it is sure, before
+   * it runs, and returns what else is shown at the same moment, so that nobody sees the one without the other.
+   */
+  async function letRun(wanted: Drawing, changed: () => object): Promise<void> {
+    const problem = problemWith(wanted);
+    if (problem !== undefined) throw new F1Error("invalid", problem);
+    const isSame = deployed !== undefined && thread !== undefined && isSameFlow(deployed, wanted, (type, setting) => findType(type)?.onlySeen?.includes(setting) === true);
+    forgetDefaultValues(deployed ?? emptyDrawing, wanted);
+    deployed = wanted;
+    flow.patch({ outputs: { deployed: { value: deployed }, ...changed() } });
+    drawingChanged();
+    if (!isSame && !isDisabled) await run(wanted);
+  }
+
+  /** Nothing runs any more, and what did is the draft, unless there is a newer one. */
+  async function undeploy(changed: () => object) {
+    await thread?.stop();
+    if (isOver) return;
+    thread = undefined;
+    draft ??= deployed;
+    deployed = undefined;
+    removeUnwanted(emptyDrawing);
+    flow.patch({ outputs: { deployed: null, ...(draft && { draft: { value: draft } }), draftVersion: { value: ++draftVersion }, running: { value: false }, error: { value: [] }, ...changed() } });
+    drawingChanged();
+  }
+
+  const restart = () =>
+    inTurn(async () => {
+      if (isDisabled) throw new F1Error("conflict", "The flow is disabled. Enable it to start it");
+      if (deployed) await run(deployed);
+    });
+
+  const setDisabled = (value: boolean) =>
+    inTurn(async () => {
+      if (value === isDisabled) return;
+      isDisabled = value;
+      if (value) await disable();
+      flow.patch({ outputs: { disabled: { value } } });
+      if (!value && deployed) await run(deployed);
+    });
 
   /** What keeps the drawing from running, in words. */
   function problemWith(drawing: Drawing): string | undefined {
@@ -370,11 +443,14 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
   if (!deployed) removeUnwanted(emptyDrawing);
   else if (!isDisabled) void run(deployed);
   return {
-    drawn: () => ({ id: flowId, name, ...(deployed && { deployed }), ...(draft && { draft }) }),
+    drawn: () => ({ id: flowId, name, ...(deployed && { deployed }), ...(draft && { draft }), ...(byAgent?.before && { before: byAgent.before }) }),
     state: () => ({ draftVersion, isDisabled, isRunning: thread !== undefined }),
     saveDraft,
     latestLines: () => lines,
-    updateNodes: (ids, typeName) =>
+    deploy,
+    restart,
+    setDisabled,
+    updateNodes: (ids, typeName, { isByAgent } = {}) =>
       inTurn(async () => {
         const { slug: wanted } = readVersionName(typeName)!;
         const updated = (drawing: Drawing) =>
@@ -389,11 +465,14 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
         if (isChanged) {
           forgetDefaultValues(before, running);
           deployed = running;
+          if (isByAgent) noteAgent(before);
+          // What the user gives the nodes now is not taken back with what an agent did earlier.
+          else if (byAgent?.before) byAgent = { ...byAgent, before: updated(byAgent.before) };
         }
         draft &&= updated(draft);
         // What was tried in the draft can be what runs now.
         if (draft && deployed && isSameData(draft, deployed)) draft = undefined;
-        flow.patch({ outputs: { ...(deployed && { deployed: { value: deployed } }), draft: draft ? { value: draft } : null, draftVersion: { value: ++draftVersion } } });
+        flow.patch({ outputs: { ...(deployed && { deployed: { value: deployed } }), draft: draft ? { value: draft } : null, draftVersion: { value: ++draftVersion }, deployedByAgent: shownByAgent() } });
         drawingChanged();
         if (isChanged && !isDisabled) await run(running);
       }),

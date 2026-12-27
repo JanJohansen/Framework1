@@ -7,7 +7,7 @@ F1 offers this with an **MCP server**. MCP, the Model Context Protocol, is a com
 ## What it is for
 
 - "Make a dashboard for the tablet in the kitchen, with the lamps, the temperature and the power."
-- "Turn off the lamps in the office when nobody has moved for 10 minutes." The agent draws a flow, and the owner looks at it and deploys it.
+- "Turn off the lamps in the office when nobody has moved for 10 minutes." The agent draws a flow, and the owner looks at it and deploys it, or lets the agent do it.
 - "Write a script that finds the cheapest three hours", as a script type that any flow can use.
 - "Why did the lamp in the hall turn on last night?" The agent looks at links, flows and history.
 
@@ -44,14 +44,14 @@ The client must be approved as an administrator, and could then do everything th
 
 ## Access
 
-Each agent has a level, chosen by an administrator. Each level includes those above it. **Look and Make are built first,** and Run and Control in a later part.
+Each agent has a level, chosen by an administrator. Each level includes those above it.
 
 | Level | The agent can |
 | --- | --- |
 | Look | Find objects, and read values, history, flows, scripts and dashboards |
 | Make | Also make and change drafts of flows, new versions of script types, and dashboards |
-| Run | Also deploy, restart and disable flows, and give the nodes that run a new version of a script type |
 | Control | Also set inputs and make calls on devices, such as turning on a lamp |
+| Run | Also deploy, restart, disable and enable flows, and give the nodes that run a new version of a script type |
 
 - **A new agent begins with Make.** It can then prepare everything, and no flow changes before the owner presses "Deploy". A dashboard changes at once, but can be [taken back](#what-the-other-plugins-need).
 - **Run is more than it seems.** A script can do whatever the computer lets it, so an agent that deploys scripts can use the files and the network of that computer.
@@ -60,14 +60,25 @@ Each agent has a level, chosen by an administrator. Each level includes those ab
 
 ### Run and Control
 
-**Proposed 2026-12-27, and not approved or built yet.** The owner wants it next. What is open is in the [questions](../../plan/questions.md#to-decide).
+The owner approved both, 2026-12-27.
 
-- **No agent gets more by itself.** Those that exist keep their level, and a new one begins with Make, until an administrator chooses another.
-- **`set_input` and `call` do what a user who is not an administrator can do on the page.** Calls that are for administrators are refused, whatever the level is. So are configuration and tags, so an agent cannot remove a protection.
-- **An agent is told what came of it:** the values a moment later, or that the device has not answered.
-- **`deploy_flow` needs the version of the draft that the agent has read,** so that it does not deploy what somebody else has drawn meanwhile. It answers with the errors and the first lines of the log.
-- **What an agent has deployed and controlled is in the list in Admin,** with the time.
-- **A protection is no wall against scripts.** An agent with Run writes code that can use the network of the computer, and could reach a device outside F1.
+- **Control comes before Run,** since an agent that deploys a flow can control devices through it anyway, and one that is to turn on a lamp need not be able to run scripts.
+- **No agent gets more by itself.** Each keeps its level until an administrator chooses another.
+- **`set_input` and `call` do what a user who is not an administrator can do on the page.** Calls that are for administrators are refused, whatever the level is, and so are calls that remove something and those behind the tools of agents, which have levels of their own. Configuration and tags cannot be set.
+- **An agent is told what came of it:** what has changed on the object, or that nothing has within 3 seconds, so that it does not say that something is done when it is not.
+- **An agent that deploys says which version it has read,** so that it does not deploy what somebody has drawn meanwhile. It is told the errors and the lines of the logs from the first second.
+- **What an agent has deployed can be [taken back](flows.md#what-an-agent-deploys).** What the flow has done in the home meanwhile stays done.
+- **Each thing that it does is in the list in Admin,** with the time. The latest 50 are kept.
+
+### What is protected
+
+An object with the user tag `protected`, whatever its value is, is out of reach for agents. The user gives it in the Explorer.
+
+- **An agent cannot control it,** and neither anything whose links lead to it, however many links that takes. It could otherwise press a button in a flow that turns off the freezer.
+- **An agent changes nothing about a flow with a link to it,** neither by deploying, restarting nor disabling it, or by giving it a new version of a script. That holds for what runs and for the draft, so an agent cannot take away what looks after the freezer either. It can still save a draft, which the user can deploy.
+- **A flow can be protected too.**
+- **What only gives something to a flow is not controlled by it,** so an agent can use the temperature of the freezer.
+- **It does not hold for what F1 does not see:** a scene or a group in Home Assistant that has the device in it, or a script that uses the network of the computer.
 
 ### What leaves the home
 
@@ -84,7 +95,7 @@ An agent works better with few tools that fit the task than with one for each ca
 | `find_objects` | Finds objects by text, type, room or plugin, with a short line for each | Look |
 | `read_objects` | Ports with their types, units and values, tags, errors and links, of up to 20 objects | Look |
 | `read_history` | An output during a time, made shorter when there is much | Look |
-| `set_input`, `call` | What they say, on devices | Control |
+| `set_input`, `call` | What they say, on devices, and tell what changed | Control |
 
 - **The answers are texts,** with times as [F1 writes them](main-frame.md#times-dates-and-units) and the time zone. A value is written as an agent has to write it itself, such as the value of a choice and not only its name. A long one is cut.
 - **Types and links are left out** of `find_objects` unless their type is asked for.
@@ -100,7 +111,9 @@ An agent works better with few tools that fit the task than with one for each ca
 | `save_flow_draft` | Makes a flow, or saves the draft of one | Make |
 | `read_script_type` | The notes, the ports and the code of the latest version of one, and the flows that use it | Look |
 | `save_script_type` | Makes a script type, or a new version of one, and writes its notes | Make |
-| `deploy_flow` | Lets the draft run | Run |
+| `deploy_flow` | Lets the draft run, and tells how it goes | Run |
+| `restart_flow`, `set_flow_disabled` | What they say | Run |
+| `give_script_version` | Gives nodes the latest version of a script type, but not those that would lose changes or links | Run |
 
 What an agent writes, and what is checked, is in [the design of flows](flows.md#what-an-agent-draws).
 
@@ -141,7 +154,7 @@ How much it takes for each plugin:
 
 ## On the page
 
-Admin has the agents, each with when it was last used, its level, and the latest 20 things that it has made or changed, with links to them. The level is configuration of the agent, such as `agents/agent-claude`, and is Make until somebody chooses another one. The part belongs to the plugin `agents`, which fills `AdminPartTemplate` from `@f1/admin-sdk`, so Admin does not know it. An agent is disabled and removed among the clients. The plugin forgets an agent when its client is gone.
+Admin has the agents, each with when it was last used, its level, the latest 20 things that it has made or changed, and what it has done in the home, with links. The level is configuration of the agent, such as `agents/agent-claude`, and is Make until somebody chooses another one. The part belongs to the plugin `agents`, which fills `AdminPartTemplate` from `@f1/admin-sdk`, so Admin does not know it. An agent is disabled and removed among the clients. The plugin forgets an agent when its client is gone.
 
 "Add an agent" asks for a name, and shows the address and a key, each with a button that copies it. The owner does not want to run a command, 2026-12-27, so a key can be given to any program where an MCP server can be configured. The key is shown once.
 
@@ -179,7 +192,7 @@ The official `@modelcontextprotocol/server`, version 2.6.0 on 2026-12-27, which 
 1. The plugin with keys, access, and the common tools for looking
 2. Dashboards, which cannot do any harm to the home
 3. Flows and scripts, as drafts
-4. Later: Run and Control
+4. Control, and then Run
 
 ## Not in this part
 

@@ -3,12 +3,13 @@ import { changeType } from "./change-type.ts";
 import { isBlock, type BlockNode, type Drawing } from "./drawing.ts";
 import { contentOf, isChangedFrom, isSameContent, latestOf, nameOfVersion, readVersionName, slugOf, type ScriptType } from "./script-types.ts";
 
-/** A flow with its two drawings, as far as they exist. */
+/** A flow with its drawings, as far as they exist. `before` is what ran before an agent deployed the flow, and can come back. */
 export interface DrawnFlow {
   readonly id: string;
   readonly name: string;
   readonly deployed?: Drawing;
   readonly draft?: Drawing;
+  readonly before?: Drawing;
 }
 
 /** A node that has a version of a script type, and what would happen to it if it got the latest one. */

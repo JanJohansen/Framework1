@@ -135,6 +135,32 @@ test("the user reads and changes the notes that an agent has written about a scr
   expect(await findUnreadable(page)).toEqual([]);
 });
 
+test("an agent that may run deploys a change, and the user brings back what ran before", async () => {
+  await page.click("nav a", "Admin");
+  await page.choose(`[aria-label="What Claude can do"]`, "Run");
+  const latest = Date.now() + 5000;
+  while (!(await (await askForTools(agent)).text()).includes('"name":"deploy_flow"')) if (Date.now() > latest) throw new Error("The agent did not get the tool");
+  const id = "flow/counting";
+  const version = Number(/version (\d+)/.exec(await use("read_flow", { id }))![1]);
+  await use("save_flow_draft", { id, basedOn: version, nodes: [{ id: "button" }, { id: "count" }, { id: "extra", type: "flow.button@1", name: "Extra" }], links: ["button.outputs.pressed > count.calls.press"] });
+  expect(await use("deploy_flow", { id, basedOn: version + 1 })).toContain("It runs");
+  await page.waitFor(`${part} summary`, "Last did something in the home");
+  await page.click(`${part} summary`, "Last did something in the home");
+  await page.waitFor(`${part} [aria-label="What Claude has done"] li`, "Deployed");
+  await page.click(`${part} [aria-label="What Claude has done"] a`, "Counting");
+  await page.waitFor(".by-agent", "An agent deployed this flow");
+  await page.waitFor("[data-node]", "Extra");
+  expect(await findUnreadable(page)).toEqual([]);
+  // Something that goes wrong is taken back from a phone too.
+  await page.resize(390, 800);
+  await page.waitUntilGone(".toolbar button", "Deploy");
+  await page.click(".by-agent button", "Bring back the one before");
+  await page.waitUntilGone(".by-agent");
+  await page.waitUntilGone("[data-node]", "Extra");
+  await page.resize(1440, 860);
+  await page.waitFor(".toolbar .status", "Deployed");
+});
+
 test("an administrator lets an agent only look, and disables it", async () => {
   await page.click("nav a", "Admin");
   await page.choose(`[aria-label="What Claude can do"]`, "Look");

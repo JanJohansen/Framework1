@@ -6,10 +6,6 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
-| Which comes first of the levels Control and Run? Each level includes those before it | [Agents that run and control](../docs/design/agents.md#run-and-control) | Control, and then Run. An agent that deploys a flow can control devices through it anyway, and one that is to turn on a lamp need not be able to run scripts |
-| Can an object be protected from agents, such as the freezer? | [Agents that run and control](../docs/design/agents.md#run-and-control) | Yes, with the tag `protected` that a user sets. An agent can then neither control it nor deploy a flow with a link to it |
-| Can what an agent has deployed be taken back? | [Agents that run and control](../docs/design/agents.md#run-and-control) | Yes. The drawing that ran before is kept, and a button brings it back, as for dashboards |
-| Which device may be used for the first trial in the real home? | [Agents that run and control](../docs/design/agents.md#run-and-control) | One lamp that the owner names, and everything before that in a made-up home |
 | Does a card type from a plugin reuse the way of the node UI, with a small template of its own, instead of the template of nodes? | [Card types from plugins](../docs/design/card-types.md) | Yes. The way is the same, and nodes have ports and links that such a card has not |
 | Does the right panel make the editor from the settings, so that a plugin only makes one when it needs more? | [Card types from plugins](../docs/design/card-types.md) | Yes, both |
 | Are the heading and the page link moved to the same way? | [Card types from plugins](../docs/design/card-types.md) | Yes. The group stays built in, until a plugin wants to make something like it |

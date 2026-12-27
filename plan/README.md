@@ -8,9 +8,9 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 In the suggested order.
 
-1. The owner answers the [questions](questions.md#to-decide) about [agents that run and control](../docs/design/agents.md#run-and-control), part 11.2, and it is built.
+1. The owner tries [agents that run and control](11.2-agents-that-run-and-control/spec.md) with Lamp 3 in the office. `bun start` must be started again to get it.
 2. The owner connects an agent on another computer than the one that runs F1, which is the last line of [11.1](11.1-agents/tickets/02-an-agent-connects-and-looks.md).
-3. The owner answers the questions about [card types from plugins](../docs/design/card-types.md), and it is built.
+3. The owner answers the [questions](questions.md#to-decide) about [card types from plugins](../docs/design/card-types.md), and it is built.
 4. The owner chooses what comes after that, among what is under [Later](#later).
 
 ## Steps and parts
@@ -19,7 +19,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
-| **11. Agents** | 11.2 [Agents that run and control](../docs/design/agents.md#run-and-control): an agent deploys flows, and controls devices | Design proposed |
+| **11. Agents** | [11.2 Agents that run and control](11.2-agents-that-run-and-control/spec.md): an agent deploys flows, and controls devices | Built. To be tried |
 | | [11.1 Agents](11.1-agents/spec.md): an MCP server, so that an AI agent can look around in F1 and make dashboards, flows and scripts | Built and tried on one computer. Another computer is to be tried |
 | **10. Dashboards** | 10.4 [Card types from plugins](../docs/design/card-types.md): a plugin adds its own types of cards, with settings and an editor | Design proposed |
 | | [10.3 Dashboards in a format](10.3-dashboards-in-a-format/spec.md): a dashboard is made for a format, such as 16:10 lying, and looks the same on every screen | Done |
@@ -80,7 +80,7 @@ Small things that can be done at any time:
 - The start of a plugin server in the SDK. The TeamSpeak and Home Assistant plugins have nearly the same `main.ts`, and the same way of trying to connect again. That of agents is the same too
 - Going through which ports the Home Assistant plugin gives as settings, which is the only heading that F1 has for ports. The owner asked for it, 2026-12-26
 - Filters below the search in the flow editor, such as the flows that have stopped, or the objects of one room. The owner suggested it as something to consider. The objects are already divided by room or type, so it can be seen first whether more is needed
-- Browser tests of flows that sometimes run out of time when everything is tested at once, and pass alone: `flow-types`, `flow-code` and `flow-object`. In `history`, a click on a field sometimes does not reach it, 2026-12-27
+- Browser tests of flows that sometimes run out of time when everything is tested at once, and pass alone: `flow-types`, `flow-code` and `flow-object`. In `history`, a click on a field sometimes does not reach it, 2026-12-27. `editing` waits 5 seconds for the first load in development mode, which takes 3 to 5 while a game runs on the same computer
 - What is written several times: the frame of a window that asks something, in six components, and what the tools for agents say when something is wrong, in the plugins for dashboards and flows
 - An agent that is removed while its first connection after a start is being made can stay among those that wait for approval
 - What the two values of a boolean mean, such as "true (open)" for a door

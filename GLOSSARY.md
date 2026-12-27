@@ -243,6 +243,10 @@ _Avoid_: Peer, connection
 An AI program outside Framework1, such as Claude Code, that uses it through tools. Each one has a key and is a client of its own.
 _Avoid_: Bot, assistant, AI
 
+**Protected**:
+Said of an object with the user tag `protected`, which agents can read but neither control nor reach through a flow.
+_Avoid_: Locked, blocked
+
 **Scope**:
 What decides how long subscriptions live. Every subscription belongs to a scope, such as that of a UI component or a script, and is cancelled when the scope is closed.
 _Avoid_: Session, context, service

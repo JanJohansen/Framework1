@@ -347,6 +347,11 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
     name: computed(() => flow.data?.name ?? flowId),
     isDisabled: computed(() => flow.data?.outputs.disabled?.value === true),
     isRunning: computed(() => flow.data?.outputs.running?.value === true),
+    /** When an agent changed what runs, in milliseconds since 1970 in UTC, and whether something ran before that. Only there until the user has decided about it. */
+    byAgent: computed(() => {
+      const change = flow.data?.outputs.deployedByAgent?.value as { at: number; before?: Drawing } | undefined;
+      return change && { at: change.at, hasBefore: change.before !== undefined };
+    }),
     isDeployed: computed(() => deployed.value !== undefined),
     /** What the flow itself says is wrong, such as that a script has stopped it. */
     errors: computed(() => (flow.data?.outputs.error?.value as string[] | undefined) ?? []),
@@ -442,6 +447,10 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
 
     deploy: () => ask("deploy"),
     restart: () => ask("restart"),
+    /** Takes back what an agent has deployed. */
+    bringBack: () => whileChangedByMe(() => ask("bringBack")),
+    /** Keeps it. */
+    keepChange: () => ask("keepChange"),
     enable: () => ask("setDisabled", { value: false }),
     rename: (name: string) => ask("rename", { name }),
     remove: () => ask("remove"),

@@ -187,7 +187,7 @@ export function startScriptTypes({ f1, saved, flows, versionAdded }: ScriptTypes
       return new Map(given.versions.map((version) => [nameOfVersion(given.slug, version.number), nameOfVersion(slug, same.get(version.number) ?? addVersion(slug, version))]));
     },
     removeOldVersions() {
-      const drawings = drawnFlows().flatMap(({ deployed, draft }) => [deployed, draft]);
+      const drawings = drawnFlows().flatMap(({ deployed, draft, before }) => [deployed, draft, before]);
       const used = new Set(drawings.flatMap((drawing) => (drawing?.nodes ?? []).flatMap((node) => (isBlock(node) && readVersionName(node.type) ? [node.type] : []))));
       let count = 0;
       for (const [slug, made] of types) {

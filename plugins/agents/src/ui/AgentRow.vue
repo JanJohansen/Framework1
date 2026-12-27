@@ -1,9 +1,9 @@
 <script setup lang="ts">
-/** One agent in the list in Admin: when it was used, what it may do, and what it has made or changed. */
+/** One agent in the list in Admin: when it was used, what it may do, what it has made or changed, and what it has done in the home. */
 import { computed, ref } from "vue";
 import { agentLevels, momentText, type LiveObject, type Subscription } from "@f1/sdk";
 import { ChoiceControl, useF1 } from "@f1/sdk/vue";
-import { agentType, type AgentChange } from "../types/index.ts";
+import { agentType, type AgentAction, type AgentChange } from "../types/index.ts";
 
 /** `id` is that of the agent, such as `agents/agent-claude`. */
 const { id, canChange } = defineProps<{ id: string; canChange: boolean }>();
@@ -16,6 +16,7 @@ const client = f1.subscribe(`client/${clientName}`) as Subscription<LiveObject |
 const name = computed(() => agent.data?.name ?? clientName);
 const level = computed(() => (agent.data?.config?.level as string | undefined) ?? agentType.config.level.default);
 const changes = computed(() => (agent.data?.outputs.changes?.value ?? []) as readonly AgentChange[]);
+const actions = computed(() => (agent.data?.outputs.actions?.value ?? []) as readonly AgentAction[]);
 const state = computed(() => {
   const { waiting, disabled } = client.data?.outputs ?? {};
   if (waiting?.value === true) return "Waits for approval";
@@ -47,6 +48,12 @@ async function changeLevel(wanted: string) {
         <li v-for="{ at, name: changed, link } in changes" :key="link"><a :href="link">{{ changed }}</a><span class="moment">{{ momentText(at, "minutes") }}</span></li>
       </ul>
     </details>
+    <details v-if="actions.length > 0">
+      <summary>Last did something in the home {{ momentText(actions[0]!.at, "minutes") }}</summary>
+      <ul :aria-label="`What ${name} has done`">
+        <li v-for="({ at, name: about, link, what }, place) in actions" :key="`${at} ${place}`"><span class="done"><a :href="link">{{ about }}</a><small>{{ what }}</small></span><span class="moment">{{ momentText(at) }}</span></li>
+      </ul>
+    </details>
   </li>
 </template>
 
@@ -67,6 +74,7 @@ li {
 }
 
 .name,
+.done,
 a {
   overflow-wrap: anywhere;
 }

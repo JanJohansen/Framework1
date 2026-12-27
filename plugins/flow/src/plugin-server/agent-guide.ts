@@ -17,7 +17,7 @@ A flow does something in the home by itself. It has nodes, and links that carry 
 
 1. Find the real objects with find_objects, and read them with read_objects to see their outputs, inputs and calls. Never guess an ID or a port.
 2. Save the flow with save_flow_draft. All that is wrong is said at once. Correct it, and save again. check_flow says the same without saving.
-3. Give the user the address that you get. What you save is a draft, which does nothing. The user looks at it and presses Deploy. You cannot do that, and must say so.
+3. Give the user the address that you get. What you save is a draft, which does nothing. The user looks at it and presses Deploy, and you must say so. If you have the tool deploy_flow, you can do it for them, but only when they have asked for it. Read then what the tool answers, and correct what is wrong.
 
 To change a flow, read it with read_flow, and send all the nodes and links that it is to have, with the version that you read. A node that stays as it is needs only its id, and a block only the settings that change. The user can have changed the draft, so read it again when the version is refused.
 

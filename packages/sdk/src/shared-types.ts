@@ -80,6 +80,8 @@ export const pluginConfiguration = defineType({ name: "plugin-configuration@1", 
 export const agentLevels = [
   { value: "look", name: "Look" },
   { value: "make", name: "Make" },
+  { value: "control", name: "Control" },
+  { value: "run", name: "Run" },
 ] as const;
 export type AgentLevel = (typeof agentLevels)[number]["value"];
 
@@ -88,7 +90,10 @@ export interface AgentTool {
   readonly call: string;
   /** What agents call it, such as `save_dashboard`: small letters, digits and `_`. */
   readonly name: string;
-  /** `look` for what changes nothing, and `make` for what makes or changes something without doing anything in the home. */
+  /**
+   * `look` for what changes nothing, `make` for what makes or changes something without doing anything in the home, `control` for what does something in the
+   * home at once, and `run` for what lets something that an agent has made run by itself.
+   */
   readonly level: AgentLevel;
 }
 
@@ -99,11 +104,19 @@ export interface AgentAnswerChange {
   readonly link: string;
 }
 
-/** What the call of a tool returns: a text for the agent, and what it has made or changed, if anything. */
+/** Something that an agent has done, such as turning on a lamp. Each time counts, also when it is done to the same thing. */
+export interface AgentAnswerAction extends AgentAnswerChange {
+  /** In a few words, such as `on = true` or `Deployed`. */
+  readonly what: string;
+}
+
+/** What the call of a tool returns: a text for the agent, and what it has made, changed or done, if anything. */
 export interface AgentAnswer {
   readonly text: string;
   /** Shown in Admin, and given to the agent with the whole address, so that the user can open it. */
   readonly changed?: AgentAnswerChange;
+  /** Shown in Admin with the time. It is for the levels `control` and `run`. */
+  readonly did?: AgentAnswerAction;
 }
 
 /**

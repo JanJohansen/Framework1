@@ -51,10 +51,12 @@ export {
   vacuum,
   weather,
   type AgentAnswer,
+  type AgentAnswerAction,
   type AgentAnswerChange,
   type AgentLevel,
   type AgentTool,
 } from "./shared-types.ts";
+export { isProtected, protectedBehind, protectedTag } from "./protected-objects.ts";
 export { defineTree, insideFolder, keepTree, nameFrom, treeCalls, type KeepTreeOptions, type Tree, type TreeFolder, type TreeItem, type TreeLeaf, type TreePlace, type TreeShape } from "./tree.ts";
 export type { Subscription } from "./subscriptions.ts";
 export { exactDurationText, valueText, valueTypeText } from "./value-texts.ts";

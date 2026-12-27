@@ -5,6 +5,7 @@
  */
 import { computed, effectScope, nextTick, onScopeDispose, ref, shallowRef, watch, type EffectScope } from "vue";
 import { NodeTemplate } from "@f1/flow-sdk";
+import { momentText } from "@f1/sdk";
 import { useF1, useFills, useViewPath, ViewTemplate } from "@f1/sdk/vue";
 import { isBlock } from "../types/drawing.ts";
 import type { ExportChoice } from "../types/export-file.ts";
@@ -32,7 +33,7 @@ const f1 = useF1();
 const flows = useFlows(f1);
 const types = useScriptTypes(f1, flows);
 const shownType = computed(() => (types.shown.value === undefined ? undefined : types.bySlug.value.get(types.shown.value)));
-const { mayEdit, isNarrow } = useRights(f1);
+const { mayEdit, isNarrow, isAdministrator } = useRights(f1);
 const tab = ref<"flows" | "blocks" | "objects">("flows");
 
 const shortIdOf = (id: string) => id.slice(id.indexOf("/") + 1);
@@ -195,7 +196,15 @@ const title = computed(() => (exists.value ? editor.value!.name.value : "Flows")
     <div v-else class="middle">
       <FlowCanvas :key="editor.flowId" :editor="editor" />
       <ViewButtons :editor="editor" />
-      <p v-if="editor.notice.value" class="notice" role="alert">{{ editor.notice.value }} <button type="button" class="quiet" aria-label="Close the message" @click="editor.notice.value = ''">✕</button></p>
+      <div class="notices">
+        <p v-if="editor.notice.value" class="notice" role="alert">{{ editor.notice.value }} <button type="button" class="quiet" aria-label="Close the message" @click="editor.notice.value = ''">✕</button></p>
+        <!-- Also on a phone, where nothing can be drawn, since something that goes wrong must be possible to take back from anywhere. -->
+        <div v-if="editor.byAgent.value && isAdministrator" class="notice by-agent" role="status">
+          <span>An agent deployed this flow {{ momentText(editor.byAgent.value.at, "minutes") }}.</span>
+          <button type="button" :disabled="editor.isBusy.value" @click="editor.keepChange">Keep it</button>
+          <button type="button" :disabled="editor.isBusy.value" :title="editor.byAgent.value.hasBefore ? 'What ran before the agent deployed it runs again' : 'The flow stops, and its drawing becomes a draft'" @click="editor.bringBack">{{ editor.byAgent.value.hasBefore ? "Bring back the one before" : "Make it a draft again" }}</button>
+        </div>
+      </div>
     </div>
     <template v-if="editor && exists" #right><SelectionDetails :key="editor.flowId" v-model:tab="nodeTab" v-model:large="isLarge" :editor="editor" :flows="flows" @remove="remove" @reveal="reveal" /></template>
     <ScriptTypeWindow v-if="shownType" :key="shownType.id" :slug="types.shown.value!" :type="shownType" :types="types" :editor="exists ? editor : undefined" :may-edit="mayEdit" @close="types.shown.value = undefined" @open="open" @export="exportType" />
@@ -229,11 +238,26 @@ const title = computed(() => (exists.value ? editor.value!.name.value : "Flows")
   border-radius: var(--f1-radius);
   display: flex;
   gap: 0.5rem;
-  left: 0.75rem;
   margin: 0;
-  max-width: calc(100% - 1.5rem);
   padding: 0.25rem 0.25rem 0.25rem 0.75rem;
+  pointer-events: auto;
+}
+
+/* The drawing can still be used between and beside them. */
+.notices {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  left: 0.75rem;
+  max-width: calc(100% - 1.5rem);
+  pointer-events: none;
   position: absolute;
   top: 0.75rem;
+}
+
+.by-agent {
+  border-color: var(--f1-line);
+  flex-wrap: wrap;
 }
 </style>

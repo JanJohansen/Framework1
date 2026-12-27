@@ -50,6 +50,7 @@ interface Placed { id: string; x: number; y: number; width?: number; height?: nu
 | | `discardDraft` | Goes back to what runs |
 | | `restart` | Starts it again, such as after a script has stopped it |
 | | `setDisabled` | Stops the flow until it is enabled again |
+| | `bringBack`, `keepChange` | Take back or keep [what an agent has deployed](#what-an-agent-deploys) |
 | | `rename`, `remove` | What they say. Removing ends everything that the flow has made |
 
 All of them are only [for administrators](protocol.md#calls-that-are-for-administrators), since a script can do whatever the computer lets it.
@@ -85,7 +86,7 @@ type TreeItem =
 
 ## What an agent draws
 
-An [AI agent](agents.md#flows-and-scripts) reads flows and saves drafts with the tools of `flow/for-agents`. It cannot deploy, so nothing in the home changes before the user has pressed "Deploy".
+An [AI agent](agents.md#flows-and-scripts) reads flows and saves drafts with the tools of `flow/for-agents`. It can deploy them only with the level [Run](agents.md#run-and-control). Otherwise, nothing in the home changes before the user has pressed "Deploy".
 
 - **The guide is made from the blocks themselves,** in `agent-guide.ts` of the plugin, so that a new block or setting is in it without anybody having to think of it.
 - **An agent writes less than a drawing has.** A link is a text, such as `motion.outputs.on > wait.inputs.on`. A node that stays as it is needs only its ID, and a block only the settings that change.
@@ -93,6 +94,15 @@ An [AI agent](agents.md#flows-and-scripts) reads flows and saves drafts with the
 - **The tools check more than deploying does:** that the objects are there, that every port of a link exists and fits the other one, and that the code of a script can be read. All that is wrong is said at once. Where the types in a script do not fit is still found only by [the editor](code-editor.md).
 - **An agent does not overwrite what somebody has changed meanwhile,** since it says in `basedOn` which version it has read.
 - **It reads the errors and the latest lines of the logs.** The engine keeps the last 100 lines of all the scripts of a flow for that, until the flow starts again, so they are there also when a script has stopped the flow. Of a script that writes more than 100 lines in a second, some are left out. Nothing is saved.
+
+### What an agent deploys
+
+When an agent has deployed a flow, or has given its nodes a new version of a script type, the flow says so above the drawing until an administrator has decided about it, also on a phone.
+
+- **"Bring back the one before" lets the earlier drawing run again.** It is what ran before the agent began, however many times it has deployed since. It is in the output `deployedByAgent`, and the versions of script types that it needs are kept.
+- **"Make it a draft again" is there instead when nothing had run before.** The flow stops, and its drawing is the draft.
+- **"Keep it" forgets the earlier one,** and so does deploying the flow.
+- **A draft that the user has begun meanwhile stays.**
 
 ## The objects that a flow makes
 

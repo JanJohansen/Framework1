@@ -99,7 +99,9 @@ f1.announce("for-agents", {
 - **Say all that is wrong at once,** with what would be right, such as the names of the outputs that there are. An agent otherwise tries again for each mistake.
 - **Take a version,** as `basedOn`, so that an agent does not overwrite what somebody has changed meanwhile. What is seen or used at once must also be possible to take back.
 - **An argument of the type `json@1` must be an object.** Use `list@1` for a list, since an agent is then told so.
-- **Nothing that acts in the home is a tool,** and neither is removing something. The levels for that are not there yet.
+- **A tool that does something in the home has the level `control`,** and one that lets something run by itself has `run`. It returns `did`, with a name, a link and a few words, which Admin lists with the time. Most plugins need none, since agents already have `set_input` and `call` for every object.
+- **Such a tool asks `protectedBehind(f1, ids)` first,** with all that it would change, and refuses when something is found. The user has [protected](design/agents.md#what-is-protected) it from agents.
+- **Nothing is removed by a tool.** The user does that on the page.
 
 ## Tests
 

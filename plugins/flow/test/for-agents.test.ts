@@ -125,10 +125,10 @@ test("the log of a script that has stopped its flow can still be read", async ()
   expect((await use("read_flow", { id: "flow/ends" })).text).toMatch(/It has stopped[^]*ended the flow[^]*last words/);
 });
 
-test("there is no tool that deploys a flow or removes anything", async () => {
+test("only the level Run has tools that let something run, and none removes anything", async () => {
   const [id] = Object.keys(await flows.browser.get({ type: agentTools.name }));
   const tools = (await flows.object(id!)).outputs.tools!.value as AgentTool[];
-  expect(tools.map(({ name, level }) => `${name} ${level}`)).toEqual(["read_flow_guide look", "read_flow look", "check_flow look", "save_flow_draft make", "read_script_type look", "save_script_type make"]);
+  expect(tools.map(({ name, level }) => `${name} ${level}`)).toEqual(["read_flow_guide look", "read_flow look", "check_flow look", "save_flow_draft make", "read_script_type look", "save_script_type make", "deploy_flow run", "restart_flow run", "set_flow_disabled run", "give_script_version run"]);
 });
 
 const typeNow = async () => (await flows.object("flow/script-types/doubling")).outputs.versions!.value as ScriptVersion[];

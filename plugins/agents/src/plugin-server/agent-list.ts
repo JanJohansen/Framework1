@@ -1,6 +1,6 @@
 import type { McpHttpHandler } from "@modelcontextprotocol/server";
-import { connect, F1Error, nameFrom, type AgentAnswerChange, type AgentLevel, type Client, type LiveObject, type OwnedObject, type Subscription } from "@f1/sdk";
-import { agentType, type AgentChange } from "../types/index.ts";
+import { connect, F1Error, nameFrom, type AgentAnswerAction, type AgentAnswerChange, type AgentLevel, type Client, type LiveObject, type OwnedObject, type Subscription } from "@f1/sdk";
+import { agentType, type AgentAction, type AgentChange } from "../types/index.ts";
 import { createKey, createOwnPart, hashOfKey, isSameHash, secretOfClient } from "./keys.ts";
 import { createAgentHandler } from "./mcp-server.ts";
 import type { Tool } from "./tool.ts";
@@ -9,6 +9,8 @@ import type { Tool } from "./tool.ts";
 const noteUseEvery = 60_000;
 /** How many of the things that an agent has changed are kept. */
 const mostChanges = 20;
+/** How many of the things that an agent has done are kept. */
+const mostActions = 50;
 
 export interface AgentListOptions {
   /** The client of the plugin, which owns the objects of the agents. */
@@ -44,6 +46,7 @@ interface Agent {
   handler?: McpHttpHandler;
   notedUse: number;
   changes: readonly AgentChange[];
+  actions: readonly AgentAction[];
 }
 
 export async function openAgentList({ f1, url, tools }: AgentListOptions): Promise<AgentList> {
@@ -52,12 +55,12 @@ export async function openAgentList({ f1, url, tools }: AgentListOptions): Promi
   /** Those that are being added. */
   const reserved = new Set<string>();
 
-  function start(slug: string, name: string, keyHash: string, { lastUsed, changes = [] }: { lastUsed?: number; changes?: readonly AgentChange[] } = {}): Agent {
-    const outputs = { keyHash: { value: keyHash }, changes: { value: [...changes] }, ...(lastUsed !== undefined && { lastUsed: { value: lastUsed } }) };
+  function start(slug: string, name: string, keyHash: string, { lastUsed, changes = [], actions = [] }: { lastUsed?: number; changes?: readonly AgentChange[]; actions?: readonly AgentAction[] } = {}): Agent {
+    const outputs = { keyHash: { value: keyHash }, changes: { value: [...changes] }, actions: { value: [...actions] }, ...(lastUsed !== undefined && { lastUsed: { value: lastUsed } }) };
     const { promise: isConfigured, resolve } = Promise.withResolvers<void>();
     const object = f1.announce(slug, { type: [agentType], name, persist: true, tags: { client: [`client/${slug}`] }, outputs, onConfig: () => resolve() });
     const clientObject = f1.subscribe(`client/${slug}`) as Agent["clientObject"];
-    const agent: Agent = { name, keyHash, object: object as unknown as OwnedObject, isConfigured, clientObject, notedUse: 0, changes };
+    const agent: Agent = { name, keyHash, object: object as unknown as OwnedObject, isConfigured, clientObject, notedUse: 0, changes, actions };
     agents.set(slug, agent);
     let wasApproved = false;
     const review = () => {
@@ -141,8 +144,14 @@ export async function openAgentList({ f1, url, tools }: AgentListOptions): Promi
     agent.object.patch({ outputs: { changes: { value: agent.changes } } });
   }
 
+  /** Each time counts here, since it says what happened in the home and when. */
+  function noteAction(agent: Agent, did: AgentAnswerAction) {
+    agent.actions = [{ at: Date.now(), ...did }, ...agent.actions].slice(0, mostActions);
+    agent.object.patch({ outputs: { actions: { value: agent.actions } } });
+  }
+
   const saved = await Promise.all(Object.keys(await f1.get({ owner: f1.name, type: agentType.name })).map((id) => f1.get(id) as Promise<LiveObject>));
-  for (const { id, name, outputs } of saved) start(id.slice(f1.name.length + 1), name ?? id, outputs.keyHash!.value as string, { lastUsed: outputs.lastUsed?.value as number | undefined, changes: outputs.changes?.value as AgentChange[] | undefined });
+  for (const { id, name, outputs } of saved) start(id.slice(f1.name.length + 1), name ?? id, outputs.keyHash!.value as string, { lastUsed: outputs.lastUsed?.value as number | undefined, changes: outputs.changes?.value as AgentChange[] | undefined, actions: outputs.actions?.value as AgentAction[] | undefined });
 
   return {
     async add(given) {
@@ -186,6 +195,7 @@ export async function openAgentList({ f1, url, tools }: AgentListOptions): Promi
         // The page is where the hub is.
         pageAt: (hostname) => `http://${hostname}:${new URL(url).port}`,
         onChanged: (changed) => noteChange(agent, changed),
+        onDone: (did) => noteAction(agent, did),
       });
       return agent.handler.fetch(request);
     },

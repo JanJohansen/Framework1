@@ -1,4 +1,4 @@
-import { F1Error, linkType, momentText, valueTypeText, type Client, type Described, type LiveObject } from "@f1/sdk";
+import { F1Error, isProtected, linkType, momentText, valueTypeText, type Client, type Described, type LiveObject } from "@f1/sdk";
 import { valueForAgent } from "./texts.ts";
 import type { Tool } from "./tool.ts";
 
@@ -42,6 +42,7 @@ async function readObject(f1: Client, id: string): Promise<string> {
   return [
     `${id}${name ? `: ${name}` : ""}${online ? "" : " (offline, so the values can be old)"}`,
     description,
+    isProtected(object) ? "The user has protected it, so agents cannot control it" : undefined,
     `Types: ${type.join(", ")}`,
     ...section("Tags", tagLines),
     ...section("Errors", errors),

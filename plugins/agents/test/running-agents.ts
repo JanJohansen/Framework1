@@ -21,17 +21,23 @@ export interface RunningAgents {
   stop(): Promise<void>;
 }
 
-export async function runAgents(options: Partial<AgentsOptions> = {}, file?: string): Promise<RunningAgents> {
+/** `firstPort` is where the MCP server is tried first. */
+export async function runAgents(options: Partial<AgentsOptions> = {}, file?: string, firstPort = freePort()): Promise<RunningAgents> {
   const hub = await startTestHub({ approveAll: false, plugins: [{ name: "agents", hasServer: true }, "garden"], pluginSecret, file });
   const administrator = await hub.connect("browser-1", { secret: "made-up", onWaiting: async (_, enter) => enter(await hub.createAdministratorCode()) });
-  await hub.configure("agents/agents", { port: freePort() });
+  await hub.configure("agents/agents", { port: firstPort });
   let owner: Client;
   let agents: Agents;
 
   async function start() {
     owner = await hub.connect("agents", { secret: pluginSecret });
     agents = await startAgents({ f1: owner, url: hub.url, firstPause: 5, ...options });
-    await until(() => agents.port !== undefined);
+    // Another test that runs at the same time can have taken the port. The plugin goes on trying it, so it gets another one.
+    for (let triedAt = Date.now(); agents.port === undefined; await Bun.sleep(2)) {
+      if (Date.now() - triedAt < 200) continue;
+      await hub.configure("agents/agents", { port: freePort() });
+      triedAt = Date.now();
+    }
   }
   await start();
 

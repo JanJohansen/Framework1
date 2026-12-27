@@ -75,3 +75,43 @@ export const weather = defineType({ name: "weather@1", description: "What the we
  * for the configuration of a single thing, such as a lamp.
  */
 export const pluginConfiguration = defineType({ name: "plugin-configuration@1", description: "Has configuration of its plugin as a whole, which Admin shows beside the plugin" });
+
+/** What an agent can do with the tools of each level, from the lowest. Each level includes those before it. */
+export const agentLevels = [
+  { value: "look", name: "Look" },
+  { value: "make", name: "Make" },
+] as const;
+export type AgentLevel = (typeof agentLevels)[number]["value"];
+
+/** Makes one call of an object into a tool. The description of the call and of its arguments is all that an agent knows about it. */
+export interface AgentTool {
+  readonly call: string;
+  /** What agents call it, such as `save_dashboard`: small letters, digits and `_`. */
+  readonly name: string;
+  /** `look` for what changes nothing, and `make` for what makes or changes something without doing anything in the home. */
+  readonly level: AgentLevel;
+}
+
+/** What the call of a tool returns: a text for the agent, and what it has made or changed, if anything. */
+export interface AgentAnswer {
+  readonly text: string;
+  /** Shown in Admin, and given to the agent with the whole address, so that the user can open it. */
+  readonly changed?: { readonly name: string; /** The place in F1, such as `#/dashboard/board-3`. */ readonly link: string };
+}
+
+/**
+ * For an object whose calls are tools for AI agents. Announce one in the plugin server, such as `dashboard/for-agents`, with the calls in its own definition.
+ * The agents get the tools as long as the plugin runs. Each call returns an `AgentAnswer`, and fails with a text that an agent can do something about.
+ */
+export const agentTools = defineType({
+  name: "agent-tools@1",
+  description: "Its calls are tools for AI agents",
+  outputs: {
+    tools: {
+      portType: "state",
+      valueType: { type: "list@1", items: { type: "record@1", fields: { call: "string@1", name: "string@1", level: { type: "enum@1", choices: agentLevels } } } },
+      name: "Tools",
+      description: "Which calls agents can use, what they call them, and the level that an agent must have",
+    },
+  },
+});

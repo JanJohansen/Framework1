@@ -1,19 +1,22 @@
 import type { McpHttpHandler } from "@modelcontextprotocol/server";
-import { connect, F1Error, nameFrom, type Client, type LiveObject, type OwnedObject, type Subscription } from "@f1/sdk";
-import { agentType } from "../types/index.ts";
+import { connect, F1Error, nameFrom, type AgentAnswer, type AgentLevel, type Client, type LiveObject, type OwnedObject, type Subscription } from "@f1/sdk";
+import { agentType, type AgentChange } from "../types/index.ts";
 import { createKey, hashOfKey, isSameHash, secretFromKey } from "./keys.ts";
 import { createAgentHandler } from "./mcp-server.ts";
 import type { Tool } from "./tool.ts";
 
 /** In milliseconds. The time of the latest use is not changed more often. */
 const noteUseEvery = 60_000;
+/** How many of the things that an agent has changed are kept. */
+const mostChanges = 20;
 
 export interface AgentListOptions {
   /** The client of the plugin, which owns the objects of the agents. */
   f1: Client;
   /** The address of the hub, which each agent gets a connection of its own to. */
   url: string;
-  tools: readonly Tool[];
+  /** All the tools there are now. */
+  tools(f1: Client): Promise<readonly Tool[]>;
 }
 
 /**
@@ -38,6 +41,7 @@ interface Agent {
   connection?: Promise<Client>;
   handler?: McpHttpHandler;
   notedUse: number;
+  changes: readonly AgentChange[];
 }
 
 export async function openAgentList({ f1, url, tools }: AgentListOptions): Promise<AgentList> {
@@ -46,11 +50,11 @@ export async function openAgentList({ f1, url, tools }: AgentListOptions): Promi
   /** Those that are being added. */
   const reserved = new Set<string>();
 
-  function start(slug: string, name: string, keyHash: string, lastUsed?: number): Agent {
-    const outputs = { keyHash: { value: keyHash }, ...(lastUsed !== undefined && { lastUsed: { value: lastUsed } }) };
+  function start(slug: string, name: string, keyHash: string, { lastUsed, changes = [] }: { lastUsed?: number; changes?: readonly AgentChange[] } = {}): Agent {
+    const outputs = { keyHash: { value: keyHash }, changes: { value: [...changes] }, ...(lastUsed !== undefined && { lastUsed: { value: lastUsed } }) };
     const object = f1.announce(slug, { type: [agentType], name, persist: true, tags: { client: [`client/${slug}`] }, outputs });
     const clientObject = f1.subscribe(`client/${slug}`) as Agent["clientObject"];
-    const agent: Agent = { name, keyHash, object: object as unknown as OwnedObject, clientObject, notedUse: 0 };
+    const agent: Agent = { name, keyHash, object: object as unknown as OwnedObject, clientObject, notedUse: 0, changes };
     agents.set(slug, agent);
     let wasApproved = false;
     const review = () => {
@@ -126,8 +130,14 @@ export async function openAgentList({ f1, url, tools }: AgentListOptions): Promi
     agent.object.patch({ outputs: { lastUsed: { value: now } } });
   }
 
+  /** The same thing is there only once, however many times the agent has changed it. */
+  function noteChange(agent: Agent, changed: NonNullable<AgentAnswer["changed"]>) {
+    agent.changes = [{ at: Date.now(), ...changed }, ...agent.changes.filter(({ link }) => link !== changed.link)].slice(0, mostChanges);
+    agent.object.patch({ outputs: { changes: { value: agent.changes } } });
+  }
+
   const saved = await Promise.all(Object.keys(await f1.get({ owner: f1.name, type: agentType.name })).map((id) => f1.get(id) as Promise<LiveObject>));
-  for (const { id, name, outputs } of saved) start(id.slice(f1.name.length + 1), name ?? id, outputs.keyHash!.value as string, outputs.lastUsed?.value as number | undefined);
+  for (const { id, name, outputs } of saved) start(id.slice(f1.name.length + 1), name ?? id, outputs.keyHash!.value as string, { lastUsed: outputs.lastUsed?.value as number | undefined, changes: outputs.changes?.value as AgentChange[] | undefined });
 
   return {
     async add(given) {
@@ -160,7 +170,15 @@ export async function openAgentList({ f1, url, tools }: AgentListOptions): Promi
         return new Response((error as Error).message, { status: error instanceof F1Error && error.code === "not-allowed" ? 403 : 503 });
       }
       noteUse(agent);
-      agent.handler ??= createAgentHandler(() => client, tools);
+      agent.handler ??= createAgentHandler({
+        client: () => client,
+        // Until F1 has told the configuration, which takes a moment after a start, the agent can only look.
+        level: () => (agent.object.config.level as AgentLevel | undefined) ?? "look",
+        tools,
+        // The page is where the hub is.
+        pageAt: (hostname) => `http://${hostname}:${new URL(url).port}`,
+        onChanged: (changed) => noteChange(agent, changed),
+      });
       return agent.handler.fetch(request);
     },
 

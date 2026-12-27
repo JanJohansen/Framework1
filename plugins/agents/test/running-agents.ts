@@ -14,13 +14,15 @@ export interface RunningAgents {
   add(name: string): Promise<string>;
   /** Connects a client that an administrator has approved, to own objects. */
   connectApproved(name: string): Promise<Client>;
+  /** Connects as another plugin, of which there is only `garden`. */
+  connectPlugin(name: "garden"): Promise<Client>;
   /** Stops the plugin and starts it again, as when F1 is restarted. */
   restartPlugin(): Promise<void>;
   stop(): Promise<void>;
 }
 
 export async function runAgents(options: Partial<AgentsOptions> = {}, file?: string): Promise<RunningAgents> {
-  const hub = await startTestHub({ approveAll: false, plugins: [{ name: "agents", hasServer: true }], pluginSecret, file });
+  const hub = await startTestHub({ approveAll: false, plugins: [{ name: "agents", hasServer: true }, "garden"], pluginSecret, file });
   const administrator = await hub.connect("browser-1", { secret: "made-up", onWaiting: async (_, enter) => enter(await hub.createAdministratorCode()) });
   await hub.configure("agents/agents", { port: freePort() });
   let owner: Client;
@@ -49,6 +51,7 @@ export async function runAgents(options: Partial<AgentsOptions> = {}, file?: str
       await administrator.call(`client/${name}:calls.approve`);
       return connected;
     },
+    connectPlugin: (name) => hub.connect(name, { secret: pluginSecret }),
     async restartPlugin() {
       agents.stop();
       owner.close();

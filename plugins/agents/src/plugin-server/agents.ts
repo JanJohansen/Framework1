@@ -2,11 +2,13 @@ import { pluginConfiguration, type Client } from "@f1/sdk";
 import { agentsType } from "../types/index.ts";
 import { openAgentList } from "./agent-list.ts";
 import { findObjects } from "./find-objects.ts";
+import { toolsOfPlugins } from "./plugin-tools.ts";
 import { readHistory } from "./read-history.ts";
 import { readObjects } from "./read-objects.ts";
 import { whyRefused } from "./who-may-connect.ts";
 
-const tools = [findObjects, readObjects, readHistory];
+/** What every agent can do, whichever plugins there are. */
+const commonTools = [findObjects, readObjects, readHistory];
 /** In milliseconds. */
 const firstPause = 1000;
 const longestPause = 60_000;
@@ -31,7 +33,7 @@ export interface Agents {
 }
 
 export async function startAgents({ f1, url, names = [] }: AgentsOptions): Promise<Agents> {
-  const list = await openAgentList({ f1, url, tools });
+  const list = await openAgentList({ f1, url, tools: async (client) => [...commonTools, ...(await toolsOfPlugins(client))] });
   let server: Bun.Server<undefined> | undefined;
   let nextAttempt: Timer | undefined;
   let isStopped = false;

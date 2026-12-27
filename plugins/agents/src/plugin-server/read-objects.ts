@@ -9,6 +9,7 @@ type Port = { portType?: string; valueType?: unknown; name?: string; description
 
 export const readObjects: Tool = {
   name: "read_objects",
+  level: "look",
   title: "Read objects",
   description:
     "Reads objects as they are now: outputs with their values, units and since when, inputs that can be set, calls with their arguments, tags, errors, and the links to and from them. Ask for several at once, such as all lamps in a room.",
@@ -19,7 +20,7 @@ export const readObjects: Tool = {
     additionalProperties: false,
   },
   async run(f1, { ids }) {
-    return (await Promise.all((ids as string[]).map((id) => readObject(f1, id)))).join("\n\n");
+    return { text: (await Promise.all((ids as string[]).map((id) => readObject(f1, id)))).join("\n\n") };
   },
 };
 

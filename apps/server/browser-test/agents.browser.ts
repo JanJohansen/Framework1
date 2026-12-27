@@ -26,10 +26,18 @@ interface Shown {
   readonly headers: Readonly<Record<string, string>>;
 }
 
-/** Asks for the tools as the agent does, with what is in the example. */
-function askForTools({ url, headers }: Shown): Promise<Response> {
-  return fetch(url, { method: "POST", headers: { ...headers, "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }) });
+/** Sends a message as the agent does, with what is in the example. */
+function send({ url, headers }: Shown, method: string, params: object = {}): Promise<Response> {
+  return fetch(url, { method: "POST", headers: { ...headers, "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
 }
+const askForTools = (shown: Shown) => send(shown, "tools/list");
+/** The answer of a tool, which also is what it says when it fails. */
+async function use(name: string, given: object): Promise<string> {
+  const text = await (await send(agent, "tools/call", { name, arguments: given })).text();
+  return JSON.parse(text.slice(text.indexOf("{"))).result.content[0].text;
+}
+/** What the first test has found out about the agent that it adds. */
+let agent: Shown;
 const textIn = (label: string): Promise<string> => page.evaluate(`document.querySelector("dialog textarea[aria-label='${label}']").value`);
 const choose = (scope: string, program: string) => page.evaluate(`(() => { const select = document.querySelector("${scope} select"); select.value = "${program}"; select.dispatchEvent(new Event("change", { bubbles: true })); })()`);
 
@@ -48,6 +56,7 @@ test("an agent is added and approved in one step, and connects with the key that
   await page.click("dialog button", "Copy");
   await page.waitFor("dialog button", "Copied");
   const shown: Shown = JSON.parse(await textIn("What to paste")).mcpServers.f1;
+  agent = shown;
   expect(shown).toMatchObject({ url: address, headers: { Authorization: `Bearer ${key}` } });
   await choose("dialog", "copilot");
   await page.waitFor("dialog li", "MCP: Open User Configuration");
@@ -63,14 +72,46 @@ test("an agent is added and approved in one step, and connects with the key that
   await page.waitUntilGone("dialog");
   await page.waitFor(`${part} li`, "Last used");
 
+});
+
+const heading = (text: string) => ({ type: "heading", text, x: 0, y: 0, width: 32, height: 4 });
+
+test("an agent makes a dashboard, which is seen at once, and its change of one can be taken back", async () => {
+  expect(await use("save_dashboard", { name: "Kitchen", screen: "tablet", cards: [heading("From the agent")] })).toContain("/#/dashboard/board-1");
+  await page.waitFor(`${part} summary`, "Has changed one thing");
+  await page.click(`${part} summary`, "Has changed one thing");
+  await page.click(`${part} a`, "Kitchen");
+  await page.waitFor("[data-card]", "From the agent");
+  await page.click(".toolbar button", "Edit");
+  await page.click("[data-card]");
+  await page.type(".right input", "From the user");
+  await page.click(".toolbar button", "Save");
+  await page.waitFor(".toolbar button", "Edit");
+  expect(await use("save_dashboard", { id: "dashboard/board-1", basedOn: 1, cards: [heading("Too late")] })).toContain("now version 2");
+
+  await use("save_dashboard", { id: "dashboard/board-1", basedOn: 2, cards: [heading("Another idea")] });
+  await page.waitFor("[data-card]", "Another idea");
+  await page.waitFor(".by-agent", "An agent changed this dashboard");
+  expect(await findUnreadable(page)).toEqual([]);
+  await page.click(".by-agent button", "Bring back the one before");
+  await page.waitFor("[data-card]", "From the user");
+  await page.waitUntilGone(".by-agent");
+});
+
+test("an administrator lets an agent only look, and disables it", async () => {
+  await page.click("nav a", "Admin");
+  await page.choose(`[aria-label="What Claude can do"]`, "Look");
+  await page.waitUntil("the choice to be saved", `document.querySelector('[aria-label="What Claude can do"]').textContent.includes("Look")`);
+  await Bun.sleep(200);
+  expect(await (await askForTools(agent)).text()).not.toContain('"name":"save_dashboard"');
   await page.click("main [role=switch]", "agent-claude is enabled");
   await page.waitFor(`${part} li`, "Disabled");
-  expect((await askForTools(shown)).status).toBe(403);
+  expect((await askForTools(agent)).status).toBe(403);
 });
 
 test("how a program is connected can be seen again, without the key", async () => {
   await page.click(`${part} summary`, "How to connect a program");
-  await choose(part, "antigravity");
+  await choose(`${part} details`, "antigravity");
   await page.waitFor(`${part} li`, "View raw config");
   const text: string = await page.evaluate(`document.querySelector("${part} details textarea").value`);
   expect(text).toContain("serverUrl");

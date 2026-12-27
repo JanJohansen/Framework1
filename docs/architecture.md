@@ -268,6 +268,7 @@ F1 itself defines these types, because it needs them to work:
 | `device@1` | None | Something physical in the home, or a service that it uses |
 | `sensor@1`, `push-button@1`, `media-player@1`, `camera@1`, `cover@1`, `lock@1`, `climate@1`, `fan@1`, `vacuum@1`, `siren@1`, `weather@1` | None | What the object is |
 | `plugin-configuration@1` | None | Has the [configuration of its plugin](#configuration-of-a-plugin) as a whole |
+| `agent-tools@1` | `tools`: which of its calls are tools | Gives [AI agents](design/agents.md#how-a-plugin-tells-about-its-tools) tools, which are its calls |
 
 `rgb-color@1` is a value type based on `record@1`, with `red`, `green` and `blue` from 0 to 255.
 

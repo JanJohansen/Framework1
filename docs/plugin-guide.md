@@ -79,6 +79,28 @@ Every object has a page in the Explorer, a node in a flow and a card on a dashbo
 - **What is edited and not saved is told to the page** with [`tellEditing`](design/framework-sdk.md#the-ui-of-a-plugin). It otherwise loads itself again when F1 has a new version, and the user loses it.
 - **The Explorer, the flow editor and the dashboards know no plugin.** What is special about yours stays in yours.
 
+## Tools for AI agents
+
+An [agent](design/agents.md) can already find and read the objects of every plugin, so most plugins do nothing here. Give agents tools when they are to **make** something that belongs to the plugin, as dashboards and flows do.
+
+```ts
+f1.announce("for-agents", {
+  type: [agentTools, forAgentsType],
+  name: "Dashboards for AI agents",
+  outputs: { tools: { value: [{ call: "guide", name: "read_dashboard_guide", level: "look" }, { call: "save", name: "save_dashboard", level: "make" }] } },
+  onCall: { guide: () => ({ text: dashboardGuide }), save: async (given) => ({ text: "It is saved as …", changed: { name, link: "#/dashboard/board-3" } }) },
+});
+```
+
+- **Each tool is a call of one object,** which has the shared type `agentTools`. The output `tools` says which calls are tools, what agents call them, and the least [level](design/agents.md#access) that an agent needs. `forAgentsType` is a type of your own that describes the calls. Their descriptions, and those of the arguments, are all that an agent knows, so say when to use the tool and what it needs.
+- **The names begin with a word that says what is done,** such as `save_dashboard`, and are like no tool of another plugin.
+- **Few tools that each do a whole task** are better than one for each call. Three were enough for dashboards: a guide, one that reads and one that saves.
+- **The guide is a tool too.** It says how to work, step by step, and has examples that a test sends to the tool, so that they cannot become wrong.
+- **Say all that is wrong at once,** with what would be right, such as the names of the outputs that there are. An agent otherwise tries again for each mistake.
+- **Take a version,** as `basedOn`, so that an agent does not overwrite what somebody has changed meanwhile. What is seen or used at once must also be possible to take back.
+- **An argument of the type `json@1` must be an object.** Use `list@1` for a list, since an agent is then told so.
+- **Nothing that acts in the home is a tool,** and neither is removing something. The levels for that are not there yet.
+
 ## Tests
 
 - **The other system is made up,** in `test/fake-<system>.ts`. It answers as the real one was seen to do, and remembers what it was asked. **No test contacts anything real.**

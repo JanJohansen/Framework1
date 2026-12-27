@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Described, LiveObject } from "@f1/sdk";
-import { cardRows, portsOf, shownPorts } from "../src/ui/ports.ts";
+import { cardRows, portsOf, shownPorts } from "../src/types/ports.ts";
 
 // Which ports of an object a card shows.
 const percent = { type: "number@1", min: 0, max: 100, unit: "%" };

@@ -22,7 +22,7 @@ The plugin is called `dashboard`. Its plugin server keeps the dashboards, which 
 | Object | Outputs | Calls |
 | --- | --- | --- |
 | `dashboard/dashboards` | `tree`, the folders with the dashboards in them, and `made`, how many have ever been made | `create`, `addFolder`, `renameFolder`, `removeFolder`, `moveInTree` |
-| A dashboard, such as `dashboard/board-3`, with the type `dashboard.board@1` | `layout`, what is on it | `save`, `rename`, `remove` |
+| A dashboard, such as `dashboard/board-3`, with the type `dashboard.board@1` | `layout`, what is on it. `version`, which goes up each time it is saved. `changedByAgent`, while a [change by an agent](#what-an-agent-changes) can be taken back | `save`, `bringBack`, `keepChange`, `rename`, `remove` |
 
 ```ts
 interface Layout {
@@ -86,6 +86,15 @@ A dashboard is made for a [format](dashboard-formats.md), such as 16:10 lying, w
 - **If somebody else has saved meanwhile,** the page says so, and Save replaces it.
 - **A finger scrolls the page** until it has selected a card, which it can then move and resize.
 - **On a phone, one can only look,** and use the controls.
+
+## What an agent changes
+
+An [AI agent](agents.md) makes and changes dashboards with the tools of `dashboard/for-agents`. The guide that it reads is in `agent-guide.ts` of the plugin.
+
+- **A change is seen at once,** since a dashboard has no draft. The page then says that an agent has changed it, with a button that brings back the one before and one that keeps the change. Saving the dashboard keeps it too.
+- **What comes back is what was there before the agent began,** however many times it has saved since.
+- **An agent does not overwrite what somebody has saved meanwhile.** It says which version it has read, in `basedOn` of `save`, and is refused when there is a newer one. The page does not say it, since it [asks the user](#editing).
+- **The tools check more than the page has to:** that the objects, the outputs and the dashboards on the cards exist. All that is wrong is said at once.
 
 ## Full screen
 

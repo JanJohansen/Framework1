@@ -35,8 +35,8 @@ Deploying flows, controlling devices, choosing what agents do not see, and agent
 | --- | --- |
 | [01 Tests leave room for other work](tickets/01-tests-leave-room-for-other-work.md) | Done |
 | [02 An agent connects and looks](tickets/02-an-agent-connects-and-looks.md) | Built. To be tried from another computer |
-| [03 Dashboards that can be taken back](tickets/03-dashboards-that-can-be-taken-back.md) | Not started |
-| [04 An agent makes dashboards](tickets/04-an-agent-makes-dashboards.md) | Not started |
+| [03 Dashboards that can be taken back](tickets/03-dashboards-that-can-be-taken-back.md) | Done |
+| [04 An agent makes dashboards](tickets/04-an-agent-makes-dashboards.md) | Done |
 | [05 An agent draws flows](tickets/05-an-agent-draws-flows.md) | Not started |
 | [06 An agent makes script types](tickets/06-an-agent-makes-script-types.md) | Not started |
 | [07 Clients that are not used](tickets/07-clients-that-are-not-used.md) | Not started |

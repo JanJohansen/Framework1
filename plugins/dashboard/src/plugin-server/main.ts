@@ -1,6 +1,7 @@
 /** The program that F1 starts to keep the dashboards. What is on them belongs to others, and does not need it. */
 import { connect } from "@f1/sdk";
 import { startBoards } from "./boards.ts";
+import { startForAgents } from "./for-agents.ts";
 
 function endWith(reason: string): never {
   console.error(`Dashboard plugin: ${reason}`);
@@ -13,4 +14,4 @@ f1.onError((error, { about, address }) => {
   if (f1.connection === "closed") endWith(error.message);
   console.error(`Dashboard plugin: ${about} ${address}: ${error.message}`);
 });
-await startBoards(f1);
+startForAgents(f1, await startBoards(f1));

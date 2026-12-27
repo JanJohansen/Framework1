@@ -4,6 +4,7 @@
  * added, and the right one what can be changed about the selected card. Which dashboard is open is in the web address, and also whether it fills the screen.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { momentText } from "@f1/sdk";
 import { useF1, useViewPath, ViewTemplate } from "@f1/sdk/vue";
 import type { Card, CardContent } from "../types/layout.ts";
 import { boardOfTarget } from "../types/page-link.ts";
@@ -167,6 +168,15 @@ async function save() {
     isSaving.value = false;
   }
 }
+/** Decides about what an agent has changed. */
+async function decide(decision: "bringBack" | "keepChange") {
+  problem.value = "";
+  try {
+    await boards[decision](id.value!);
+  } catch (error) {
+    problem.value = messageOf(error);
+  }
+}
 /** The browser asks before the page is closed with something that is not saved. */
 const warn = (event: BeforeUnloadEvent) => mayEdit.value && draft.isChanged.value && event.preventDefault();
 
@@ -232,6 +242,11 @@ onBeforeUnmount(() => {
       </template>
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <p v-if="isEditing && draft.isOvertaken.value" class="notice" role="status">Somebody else has changed this dashboard since you began. Save replaces it with yours, and Cancel shows theirs.</p>
+      <div v-if="board?.changedByAgent !== undefined && mayChange && !isEditing && !isFull" class="notice by-agent" role="status">
+        <span>An agent changed this dashboard {{ momentText(board.changedByAgent, "minutes") }}.</span>
+        <button type="button" @click="decide('keepChange')">Keep it</button>
+        <button type="button" @click="decide('bringBack')">Bring back the one before</button>
+      </div>
       <p v-if="!isLoaded">Loading …</p>
       <p v-else-if="id !== undefined && !board">There is no such dashboard. It may have been removed.</p>
       <template v-else-if="!board">
@@ -281,6 +296,14 @@ onBeforeUnmount(() => {
 
 .board > .notice {
   color: var(--f1-warning);
+}
+
+.by-agent {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin: 0.75rem 1rem;
 }
 
 .icon {

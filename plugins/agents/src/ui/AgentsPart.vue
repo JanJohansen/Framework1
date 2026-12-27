@@ -2,10 +2,10 @@
 /** The part of Admin with the AI agents that may use F1, where an administrator adds one. Each is a client too, so it is disabled and withdrawn among the clients. */
 import { computed, ref } from "vue";
 import { AdminPartTemplate } from "@f1/admin-sdk";
-import { momentText } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import { agentsId, agentType } from "../types/index.ts";
 import AddAgent from "./AddAgent.vue";
+import AgentRow from "./AgentRow.vue";
 import { addressOfServer } from "./connecting.ts";
 import ConnectProgram from "./ConnectProgram.vue";
 
@@ -13,35 +13,21 @@ defineProps<{ canChange: boolean }>();
 
 const f1 = useF1();
 const port = f1.subscribe(`${agentsId}:outputs.port.value`);
-const agents = f1.subscribe({ type: agentType }, ["outputs.lastUsed"]);
-const clients = f1.subscribe({ type: "client@1" }, ["outputs.waiting", "outputs.disabled"]);
+const agents = f1.subscribe({ type: agentType });
 const isAdding = ref(false);
 const { hostname } = location;
 const address = computed(() => (typeof port.data === "number" ? addressOfServer(hostname, port.data) : undefined));
 
-const rows = computed(() =>
-  Object.values(agents.data)
-    .map(({ id, name, outputs }) => {
-      const client = id.slice(id.indexOf("/") + 1);
-      const { waiting, disabled } = clients.data[`client/${client}`]?.outputs ?? {};
-      const lastUsed = outputs.lastUsed?.value;
-      const state = waiting?.value === true ? "Waits for approval" : disabled?.value === true ? "Disabled" : lastUsed === undefined ? "Not used yet" : `Last used ${momentText(lastUsed, "minutes")}`;
-      return { id, client, name: name ?? client, state };
-    })
-    .sort((first, second) => first.name.localeCompare(second.name)),
-);
+const sorted = computed(() => Object.values(agents.data).sort((first, second) => (first.name ?? first.id).localeCompare(second.name ?? second.id)));
 </script>
 
 <template>
   <AdminPartTemplate title="Agents">
-    <p>An AI agent, such as Claude or a model on your own computer, can look around in F1. It cannot change anything in the home. What it reads is sent to the service that runs the model, unless that is your own computer.</p>
-    <ul v-if="rows.length > 0" aria-label="Agents that have been added">
-      <li v-for="row in rows" :key="row.id">
-        <span class="name">{{ row.name }}<small>{{ row.client }}</small></span>
-        <span class="state">{{ row.state }}</span>
-      </li>
+    <p>An AI agent, such as Claude or a model on your own computer, can look around in F1, and make dashboards, flows and script types. It cannot control a device, and a flow that it has made does nothing until you deploy it. What it reads is sent to the service that runs the model, unless that is your own computer.</p>
+    <ul v-if="sorted.length > 0" aria-label="Agents that have been added">
+      <AgentRow v-for="{ id } in sorted" :key="id" :id="id" :can-change="canChange" />
     </ul>
-    <p v-if="rows.length > 0" class="quiet-text">To shut one out, disable it among the clients above.</p>
+    <p v-if="sorted.length > 0" class="quiet-text">With Look, an agent can only read. With Make, it can also make and change. To shut one out, disable it among the clients above.</p>
     <p v-if="address === undefined" class="quiet-text">Agents cannot connect right now. The list of plugins says why.</p>
     <button type="button" :disabled="!canChange || address === undefined" @click="isAdding = true">Add an agent</button>
     <AddAgent v-if="isAdding && address" :address="address" @close="isAdding = false" />
@@ -73,31 +59,7 @@ ul {
   padding: 0;
 }
 
-li {
-  align-items: center;
-  border-top: 1px solid var(--f1-line);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  justify-content: space-between;
-  padding-block: 0.5rem;
-}
-
-.name {
-  overflow-wrap: anywhere;
-}
-
-small {
-  display: block;
-}
-
-small,
-.state,
 .quiet-text {
   color: var(--f1-quiet);
-}
-
-.state {
-  font-variant-numeric: tabular-nums;
 }
 </style>

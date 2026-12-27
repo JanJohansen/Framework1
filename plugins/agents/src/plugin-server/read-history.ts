@@ -8,6 +8,7 @@ const timeForm = "2026-12-26 14:05";
 
 export const readHistory: Tool = {
   name: "read_history",
+  level: "look",
   title: "Read history",
   description: `Reads what an output was earlier, or when an event happened, such as why something turned on last night. Without a time, it is about the last ${usualHours} hours. A state holds until the next line. When there is much, each line stands for a period. Only outputs that are recorded have a history.`,
   inputSchema: {
@@ -33,8 +34,9 @@ export const readHistory: Tool = {
     // Until now is asked for without an end, since the clock of F1 decides what now is.
     const history = await f1.get(addressOfOutput(id, output), { history: { from, ...(givenTo !== undefined && { to }), maxEntries: most } });
     const title = `${id}, ${output}, ${periodText(from, to)}, in the time zone ${Intl.DateTimeFormat().resolvedOptions().timeZone}`;
-    if (history.entries.length === 0) return `${title}\n${history.recording === "off" ? "This output is not recorded" : "Nothing is recorded in this time"}`;
-    return [title, ...(history.isCut ? ["There is more before the first line, which was left out"] : []), ...history.entries.map((entry) => entryLine(entry, valueType))].join("\n");
+    if (history.entries.length === 0) return { text: `${title}\n${history.recording === "off" ? "This output is not recorded" : "Nothing is recorded in this time"}` };
+    const lines = [title, ...(history.isCut ? ["There is more before the first line, which was left out"] : []), ...history.entries.map((entry) => entryLine(entry, valueType))];
+    return { text: lines.join("\n") };
   },
 };
 

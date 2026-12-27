@@ -5,7 +5,7 @@ import { colorText, controlFor, momentText, problemWithValue, standardTypeOf, va
 import { ValueControl } from "@f1/sdk/vue";
 import { useCard } from "./card-frame.ts";
 import FollowedValue from "./FollowedValue.vue";
-import { isPresent, type CardPort } from "./ports.ts";
+import { isPresent, type CardPort } from "../types/ports.ts";
 
 const { port } = defineProps<{ port: CardPort }>();
 const { card, shown } = useCard();

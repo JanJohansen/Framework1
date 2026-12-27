@@ -1,7 +1,7 @@
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from "vue";
 import type { Described, LiveObject, Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
-import { portsOf } from "./ports.ts";
+import { portsOf } from "../types/ports.ts";
 
 /** In milliseconds. When the owner has not answered by then, the control shows how the object is. */
 const longestAnswer = 5000;

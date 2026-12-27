@@ -48,7 +48,7 @@ Each agent has a level, chosen by an administrator. Each level includes those ab
 | Level | The agent can |
 | --- | --- |
 | Look | Find objects, and read values, history, flows, scripts and dashboards |
-| Make | Also make and change drafts of flows, new versions of script types, dashboards and folders |
+| Make | Also make and change drafts of flows, new versions of script types, and dashboards |
 | Run | Also deploy, restart and disable flows, and give the nodes that run a new version of a script type |
 | Control | Also set inputs and make calls on devices, such as turning on a lamp |
 
@@ -101,9 +101,11 @@ Each tool that saves something returns the address of the result on the page, so
 
 ## How a plugin tells about its tools
 
-A plugin announces an object with a new shared type, such as `flow/for-agents`. It has a guide in text and a list of tools. Each tool has a name, a description, arguments described with [value types](../architecture.md#value-types), its level, and the call that it makes. The plugin `agents` makes the MCP tools from that.
+A plugin announces an object with the shared type `agent-tools@1`, such as `dashboard/for-agents`. **Its calls are the tools,** already described as every call is, with [value types](../architecture.md#value-types) for the arguments. Its output `tools` says which calls are tools, what agents call them, and the level of each. The plugin `agents` makes the MCP tools from that at every request. A guide is a tool like the others. How to do it is in the [guide for plugin developers](../plugin-guide.md#tools-for-ai-agents).
 
 - **A new plugin gets tools without a change elsewhere,** and those of a disabled plugin disappear.
+- **Only installed plugins can give tools,** since an agent does what the description of a tool says. The object of another client is passed over.
+- **A tool answers with a text,** and with the name and the place in F1 of what it has changed. The plugin `agents` makes the whole address from that, by the name that the agent itself has found F1 at.
 - **The rules for a flow stay in the flow plugin,** beside the code that checks them.
 - **A plugin that says nothing can still be used** with the common tools.
 
@@ -113,19 +115,18 @@ How much it takes for each plugin:
 | --- | --- |
 | Home Assistant, TeamSpeak, the demo, and most new ones | Nothing. Their objects, names, descriptions and units are enough |
 | One whose calls take simple arguments, such as text and numbers | A list of the calls, and a few lines of guide |
-| Dashboards | A guide to the cards and the grid, with examples, and [two changes](#what-the-other-plugins-need) |
+| Dashboards | A guide to the cards and the grid, with examples, which is there |
 | Flows | The most: a guide to drawings and scripts, a list of blocks that is made from the blocks themselves, and the check |
 | History | Saved views can come later. Reading history is a common tool |
 
 ## What the other plugins need
 
 - **Flows: a check that says all that is wrong,** as a call. Mistakes in the code of a script are found today only by the editor in the browser. The first version checks what the flow engine checks, and the owner sees the rest when the script is opened.
-- **Dashboards: a guard against overwriting,** as `basedOn` of a flow. Saving a dashboard today replaces what somebody else saved meanwhile.
-- **Dashboards: one step back.** They have no draft, so a change is seen at once on every screen. The latest layout before an agent changed it is kept, and a button brings it back.
+- **Dashboards: a guard against overwriting and one step back,** which are there, as [the design of dashboards](dashboards.md#what-an-agent-changes) says.
 
 ## On the page
 
-Admin has the agents, each with when it was last used, and later its level and what it changed. The part belongs to the plugin `agents`, which fills `AdminPartTemplate` from `@f1/admin-sdk`, so Admin does not know it. An agent is disabled and withdrawn among the clients. The plugin forgets an agent when its client is gone.
+Admin has the agents, each with when it was last used, its level, and the latest 20 things that it has made or changed, with links to them. The level is configuration of the agent, such as `agents/agent-claude`, and is Make until somebody chooses another one. The part belongs to the plugin `agents`, which fills `AdminPartTemplate` from `@f1/admin-sdk`, so Admin does not know it. An agent is disabled and withdrawn among the clients. The plugin forgets an agent when its client is gone.
 
 "Add an agent" asks for a name, and shows the address and a key, each with a button that copies it. The owner does not want to run a command, 2026-12-27, so a key can be given to any program where an MCP server can be configured. The key is shown once.
 

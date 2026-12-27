@@ -7,10 +7,17 @@ export interface Board {
   readonly id: string;
   readonly name: string;
   readonly layout: Layout;
+  /** Milliseconds since 1970 in UTC, when an agent changed it. Only there while what was before that can be brought back. */
+  readonly changedByAgent?: number;
 }
 
 /** In milliseconds. How long the page waits for what F1 has just done to be seen here too. */
 const longestWait = 2000;
+
+function changeIn(value: unknown): Pick<Board, "changedByAgent"> {
+  const change = value as { readonly at: number; readonly before?: Layout } | undefined;
+  return change?.before ? { changedByAgent: change.at } : {};
+}
 
 /** The dashboards with their tree, all that a user can do to them, and whether this user may. They are followed as long as the view is open. Call it in `setup`. */
 export function useBoards(f1: Scope) {
@@ -28,7 +35,7 @@ export function useBoards(f1: Scope) {
   narrow.addEventListener("change", changed);
   onScopeDispose(() => narrow.removeEventListener("change", changed));
 
-  const byId = computed(() => new Map(Object.values(listed.data).flatMap(({ id, name = id, outputs }): [string, Board][] => (outputs?.layout ? [[id, { id, name, layout: converted(outputs.layout.value as Layout) }]] : []))));
+  const byId = computed(() => new Map(Object.values(listed.data).flatMap(({ id, name = id, outputs }): [string, Board][] => (outputs?.layout ? [[id, { id, name, layout: converted(outputs.layout.value as Layout), ...changeIn(outputs.changedByAgent?.value) }]] : []))));
   const tree = computed(() => boardTree.withLeaves((owner.data?.outputs.tree?.value ?? []) as BoardTree, [...byId.value.keys()]));
   const entries = computed(() => {
     const entriesOf = (items: BoardTree): TreeEntry[] =>
@@ -96,6 +103,9 @@ export function useBoards(f1: Scope) {
       await f1.call(`${board}:calls.save`, { layout });
       await untilSeen(() => byId.value.get(board)?.layout !== before);
     },
+    /** Takes back what an agent has changed. */
+    bringBack: (board: string) => f1.call(`${board}:calls.bringBack`),
+    keepChange: (board: string) => f1.call(`${board}:calls.keepChange`),
     isNarrow,
     mayChange: computed(() => isAdministrator.value && f1.connection === "connected"),
   };

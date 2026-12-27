@@ -29,6 +29,8 @@ export type { PluginObject } from "./own-plugin.ts";
 export type { Match, ObjectQuery, QuerySubscription } from "./queries.ts";
 export type { Announcement, CallArguments, Changes, ErrorListener, OwnedObject, Scope } from "./scope.ts";
 export {
+  agentLevels,
+  agentTools,
   camera,
   climate,
   colorLight,
@@ -48,6 +50,9 @@ export {
   switchable,
   vacuum,
   weather,
+  type AgentAnswer,
+  type AgentLevel,
+  type AgentTool,
 } from "./shared-types.ts";
 export { defineTree, insideFolder, keepTree, nameFrom, treeCalls, type KeepTreeOptions, type Tree, type TreeFolder, type TreeItem, type TreeLeaf, type TreePlace, type TreeShape } from "./tree.ts";
 export type { Subscription } from "./subscriptions.ts";

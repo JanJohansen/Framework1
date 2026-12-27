@@ -2,7 +2,7 @@
 /** The value of a port that F1 does not keep, which is followed while it is on a card: an event, with when it happened last, or a value that is only sent when somebody wants it. */
 import { computed } from "vue";
 import { valueText } from "@f1/sdk";
-import type { CardPort } from "./ports.ts";
+import type { CardPort } from "../types/ports.ts";
 import { useOutputNow, whenText } from "./use-output.ts";
 
 const { object, port } = defineProps<{ object: string; port: CardPort }>();

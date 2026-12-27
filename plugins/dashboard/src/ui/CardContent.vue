@@ -11,7 +11,7 @@ import type { CardPart } from "../types/layout.ts";
 import { useCard } from "./card-frame.ts";
 import { useTellParts } from "./card-parts.ts";
 import ObjectPort from "./ObjectPort.vue";
-import { cardRows, type CardPort } from "./ports.ts";
+import { cardRows, type CardPort } from "../types/ports.ts";
 
 const { onOpen, minHeight = 0, toEdges = false } = defineProps<{ onOpen?: () => void; minHeight?: number; toEdges?: boolean }>();
 const slots = useSlots();

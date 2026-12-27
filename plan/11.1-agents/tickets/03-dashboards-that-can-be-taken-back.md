@@ -4,6 +4,6 @@
 
 **Blocked by:** None
 
-- [ ] Saving can say which version it is based on, and is refused when there is a newer one
-- [ ] The page still lets the user replace it, as today
-- [ ] The layout before an agent changed it is kept, and a button brings it back
+- [x] Saving can say which version it is based on, and is refused when there is a newer one
+- [x] The page still lets the user replace it, as today
+- [x] The layout before an agent changed it is kept, and a button brings it back

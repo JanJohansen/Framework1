@@ -1,4 +1,4 @@
-import { defineType } from "@f1/sdk";
+import { agentLevels, defineType } from "@f1/sdk";
 
 /** The ID of the object that adds agents. */
 export const agentsId = "agents/agents";
@@ -31,6 +31,24 @@ export const agentType = defineType({
   description: "An AI agent that may use Framework1. Disable or withdraw its client in Admin to shut it out",
   outputs: {
     lastUsed: { portType: "state", valueType: "date-time@1", name: "Last used", description: "When it last asked for something, within a minute" },
+    changes: {
+      portType: "state",
+      valueType: { type: "list@1", items: { type: "record@1", fields: { at: "date-time@1", name: "string@1", link: "string@1" } } },
+      name: "Changed",
+      description: "What it has made or changed, with the latest first",
+    },
     keyHash: { portType: "state", valueType: "string@1", name: "Fingerprint of the key", description: "Recognises the key, which cannot be found from it" },
   },
+  config: {
+    level: { valueType: { type: "enum@1", choices: agentLevels }, name: "Level", description: "Look: it only reads. Make: it can also make dashboards, drafts of flows and script types. It never controls a device or starts a flow", default: "make" },
+  },
 });
+
+/** One of the things in the output `changes`. */
+export interface AgentChange {
+  /** Milliseconds since 1970 in UTC. */
+  readonly at: number;
+  readonly name: string;
+  /** The place in F1, such as `#/dashboard/board-3`. */
+  readonly link: string;
+}

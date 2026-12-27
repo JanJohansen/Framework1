@@ -1,6 +1,6 @@
 import { inject, provide, shallowReactive, type InjectionKey } from "vue";
 import type { CardPart } from "../types/layout.ts";
-import type { CardPort } from "./ports.ts";
+import type { CardPort } from "../types/ports.ts";
 
 /** What a card has that can be shown or hidden. Only the card knows it, since it is in the slots of its look. */
 export interface PartsOfCard {

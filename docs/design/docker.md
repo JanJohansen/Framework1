@@ -33,6 +33,7 @@ caddy/
   Dockerfile     Caddy with the module for deSEC
   Caddyfile      which name leads to which container. F1 is the first
   data/          the certificates
+```
 
 Both are outside the clone, so that an update never touches what the owner has changed.
 

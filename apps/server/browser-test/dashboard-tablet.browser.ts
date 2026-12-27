@@ -49,7 +49,8 @@ const drawn = (): Promise<string[]> =>
 /** The rows that end below the place they are in. */
 const cutOff = (): Promise<string[]> =>
   page.evaluate(`[...document.querySelectorAll("[data-card] .port")].filter((port) => port.getBoundingClientRect().bottom > port.closest(".ports").getBoundingClientRect().bottom + 1).map((port) => port.textContent.trim())`);
-const gridWidth = () => page.evaluate(`Math.round(document.querySelector(".grid").getBoundingClientRect().width)`);
+/** With its edges. */
+const sheetWidth = () => page.evaluate(`Math.round(document.querySelector(".sheet").getBoundingClientRect().width)`);
 
 test("in full screen, a dashboard has all of the width, whichever screen it is made for", async () => {
   const wide = 1600;
@@ -57,7 +58,7 @@ test("in full screen, a dashboard has all of the width, whichever screen it is m
   for (const [screen, columns] of [["phone", 16], ["tablet", 32], ["computer", 48]] as const) {
     const id = await make(screen, columns, [object("a", 0, 0, 7, ["on", "warm"])]);
     await show(id, ":full");
-    expect([screen, wide - (await gridWidth()) <= 40]).toEqual([screen, true]);
+    expect([screen, wide - (await sheetWidth()) <= 40]).toEqual([screen, true]);
   }
 });
 
@@ -71,11 +72,11 @@ test("a card shows the same on a screen that is touched, and no row is cut off",
     object("colour", 20, 3, 8, ["colour", "on"]),
     { key: "group", type: "group", x: 0, y: 12, width: 32, height: 12, find: { room: "Cellar" }, each: { width: 10, height: 10, ports: ["on", "warm", "mode"] } },
   ]);
-  await show(id);
+  await show(id, ":full");
   const [withMouse, cutWithMouse] = [await drawn(), await cutOff()];
   expect(cutWithMouse).toEqual([]);
   await page.imitateTouch();
-  await show(id);
+  await show(id, ":full");
   expect(await page.evaluate(`matchMedia("(pointer: coarse)").matches`)).toBe(true);
   expect(await cutOff()).toEqual([]);
   // The frame around the dashboard is larger there, so only how the parts lie to each other is the same.

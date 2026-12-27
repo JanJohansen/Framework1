@@ -75,7 +75,9 @@ const midnights = computed(() => midnightsIn(from, to, Math.floor((right.value -
 const fits = (text: string, room: number) => text.length * 7 + 10 < room;
 
 const timeAt = (event: MouseEvent) => {
-  const place = event.clientX - frame.value!.getBoundingClientRect().left;
+  const box = frame.value!.getBoundingClientRect();
+  // A dashboard can be made larger or smaller as a whole, and the drawing knows nothing about that.
+  const place = ((event.clientX - box.left) * frame.value!.offsetWidth) / box.width;
   return Math.min(to, Math.max(from, x.value.invert(place).getTime()));
 };
 /** Where the user began to drag. */

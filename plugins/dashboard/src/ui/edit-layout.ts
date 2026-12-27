@@ -1,5 +1,6 @@
 /** What a user does to a dashboard while editing it. Each function gives a new layout, and changes nothing in the one that it is given. */
-import { columnsOf, firstFreePlace, gap, laidOut, leastSize, movedTo, rowStep, type Box, type Screen } from "../types/grid.ts";
+import { edge, formatOf, type Format, type Screen } from "../types/format.ts";
+import { firstFreePlace, gap, laidOut, leastSize, movedTo, rowStep, type Box } from "../types/grid.ts";
 import type { Card, CardContent, Layout } from "../types/layout.ts";
 import { grown, ungrown, type RowsNeeded } from "./growing.ts";
 
@@ -12,30 +13,31 @@ export interface NewLook {
   readonly size?: { readonly width: number; readonly height: number };
 }
 
-/** In pixels. From one column to the next on a screen of the usual width. The real one is not needed, since the user changes the size anyway. */
-const usualColumnStep: Readonly<Record<Screen, number>> = { phone: 22, tablet: 31, computer: 34 };
+/** In pixels. From one column to the next, before the dashboard is made larger or smaller. */
+const columnStep = ({ width, columns }: Format) => (width - 2 * edge + gap) / columns;
 
 /** How large a card is when it is new. A look that does not say anything about it is taken for something large, such as a drawing. */
-export function usualSize(content: CardContent, screen: Screen, look?: NewLook): Pick<Box, "width" | "height"> {
-  const columns = columnsOf[screen];
+export function usualSize(content: CardContent, layout: Pick<Layout, "screen" | "format">, look?: NewLook): Pick<Box, "width" | "height"> {
+  const format = formatOf(layout);
+  const { columns } = format;
   if (content.type === "heading") return { width: columns, height: 4 };
   if (content.type === "group") return { width: columns, height: 6 };
   if (content.type === "page-link") return { width: 8, height: 4 };
   if (content.type === "value") return { width: 8, height: 8 };
   if (look?.size) {
     const stepsFor = (length: number, step: number) => Math.max(leastSize, Math.ceil((length + gap) / step));
-    return { width: Math.min(columns, stepsFor(look.size.width, usualColumnStep[screen])), height: stepsFor(look.size.height, rowStep) };
+    return { width: Math.min(columns, stepsFor(look.size.width, columnStep(format))), height: stepsFor(look.size.height, rowStep) };
   }
-  return look ? { width: Math.min(24, columns), height: 20 } : { width: screen === "phone" ? columns : 12, height: 12 };
+  return look ? { width: Math.min(24, columns), height: 20 } : { width: layout.screen === "phone" ? 16 : 12, height: 12 };
 }
 
 /** Puts a new card in the first place that has room for it, or below everything if it is a heading, since what it is about comes after it. */
 export function addCard(layout: Layout, content: CardContent, look?: NewLook, needed: RowsNeeded<Card> = nothingMore): { layout: Layout; key: string } {
-  const { screen } = layout;
-  const cards = grown(layout.cards, needed, columnsOf[screen]);
+  const { columns } = layout;
+  const cards = grown(layout.cards, needed, columns);
   const key = `c${Math.max(0, ...cards.map((card) => Number(/^c(\d+)$/.exec(card.key)?.[1] ?? 0))) + 1}`;
   const end = Math.max(0, ...cards.map(({ y, height }) => y + height));
-  const place = firstFreePlace(cards, usualSize(content, screen, look), columnsOf[screen], content.type === "heading" ? end : 0);
+  const place = firstFreePlace(cards, usualSize(content, layout, look), columns, content.type === "heading" ? end : 0);
   return { layout: toSave(layout, [...cards, { key, ...place, ...content }]), key };
 }
 
@@ -45,14 +47,14 @@ const nothingMore = () => 0;
 function toSave(layout: Layout, seen: readonly Card[], changed?: { readonly key: string; readonly height: number }): Layout {
   const heights = new Map(layout.cards.map(({ key, height }) => [key, height]));
   if (changed) heights.set(changed.key, changed.height);
-  return { ...layout, cards: ungrown(seen, (card) => heights.get(card.key) ?? card.height, columnsOf[layout.screen]) };
+  return { ...layout, cards: ungrown(seen, (card) => heights.get(card.key) ?? card.height, layout.columns) };
 }
 
 export const removeCard = (layout: Layout, key: string): Layout => ({ ...layout, cards: layout.cards.filter((card) => card.key !== key) });
 
 /** Moves or resizes a card to `box`, which is counted in the cards as they are seen, where a group can be higher than the user has made it. */
 export function moveCard(layout: Layout, key: string, box: Box, needed: RowsNeeded<Card> = nothingMore): Layout {
-  const columns = columnsOf[layout.screen];
+  const { columns } = layout;
   const seen = grown(layout.cards, needed, columns);
   const [saved, now] = [layout.cards, seen].map((cards) => cards.find((card) => card.key === key));
   if (!saved || !now) return layout;
@@ -68,7 +70,8 @@ export function changeCard(layout: Layout, key: string, change: CardChange): Lay
   return { ...layout, cards: layout.cards.map((card) => (card.key === key ? changed(card) : card)) };
 }
 
-/** With more columns, everything stays where it is. */
-export function changeScreen({ screen, cards }: Layout, wanted: Screen): Layout {
-  return { screen: wanted, columns: columnsOf[wanted], cards: columnsOf[wanted] < columnsOf[screen] ? laidOut(cards, columnsOf[wanted]) : cards };
+/** Without a format, it is the one that the screen begins with. With at least as many columns, everything stays where it is. */
+export function changeFormat({ columns: before, cards }: Layout, screen: Screen, wanted?: string): Layout {
+  const { name, columns } = formatOf({ screen, ...(wanted !== undefined && { format: wanted }) });
+  return { screen, format: name, columns, cards: columns < before ? laidOut(cards, columns) : cards };
 }

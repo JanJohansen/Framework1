@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { columnsFor, firstFreePlace, leastSize, fullScreenEdge, inOrder, laidOut, movedTo, screenEnds, type Box } from "../src/types/grid.ts";
+import { columnsFor, firstFreePlace, leastSize, inOrder, laidOut, movedTo, type Box } from "../src/types/grid.ts";
 
 // Where cards are in the grid, as pictures: each letter is a card, and each line a row.
 type Named = Box & { readonly key: string };
@@ -63,17 +63,9 @@ test("with fewer columns, the cards come in the order that they are read", () =>
 });
 
 test("as many columns as there is room for, but never more than the dashboard is made for", () => {
-  expect([1400, 850, 600, 300, 100].map((width) => columnsFor("computer", width))).toEqual([48, 48, 32, 16, 16]);
-  expect([1400, 600, 390].map((width) => columnsFor("tablet", width))).toEqual([32, 32, 16]);
-  expect([1400, 390].map((width) => columnsFor("phone", width))).toEqual([16, 16]);
-});
-
-test("a screen ends as far down as it is high, less the edge above the cards, and 16:9 is there for each type", () => {
-  for (const screen of ["phone", "tablet", "computer"] as const) expect(screenEnds(screen).some(({ name }) => name.startsWith("16:9"))).toBe(true);
-  expect(screenEnds("computer")[0]).toEqual({ name: "16:9, 1920 × 1080", y: 1080 - fullScreenEdge });
-  // The screen that one sits at, unless it is one of the others.
-  expect(screenEnds("computer", { width: 1536, height: 864 }).at(-1)).toEqual({ name: "This screen, 1536 × 864", y: 864 - fullScreenEdge, isOwn: true });
-  expect(screenEnds("computer", { width: 1920, height: 1080 })).toEqual(screenEnds("computer"));
-  // Nobody makes a dashboard for a phone on the phone.
-  expect(screenEnds("phone", { width: 1536, height: 864 })).toEqual(screenEnds("phone"));
+  expect([1400, 850, 600, 300, 100].map((width) => columnsFor(48, width))).toEqual([48, 48, 32, 16, 16]);
+  expect([1400, 600, 390].map((width) => columnsFor(32, width))).toEqual([32, 32, 16]);
+  expect([1400, 390].map((width) => columnsFor(16, width))).toEqual([16, 16]);
+  // One that is made for an upright tablet has its cards below each other on a phone.
+  expect(columnsFor(20, 390)).toBe(16);
 });

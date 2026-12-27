@@ -3,10 +3,8 @@
  * whole columns and rows, and two cards never overlap. Only plain functions, which the page and the plugin server both use.
  */
 
-/** The screen that a dashboard is made for. */
-export type Screen = "phone" | "tablet" | "computer";
-
-export const columnsOf: Readonly<Record<Screen, number>> = { phone: 16, tablet: 32, computer: 48 };
+/** The fewest columns that a dashboard is given, which is what a phone has room for. */
+export const phoneColumns = 16;
 
 /** The grid was four times as coarse at first. One of those steps is this many now. */
 export const stepsBefore = 4;
@@ -30,38 +28,9 @@ const leastColumnStep = 17;
 export const leastSize = 3;
 
 /** How many columns there is room for in a width in pixels. It is never more than the dashboard is made for, and never less than on a phone. */
-export function columnsFor(screen: Screen, width: number): number {
-  const possible = [columnsOf.computer, columnsOf.tablet].find((columns) => columns <= columnsOf[screen] && width >= columns * leastColumnStep - gap);
-  return possible ?? columnsOf.phone;
-}
-
-/** In pixels. What a view has around its content, also when it fills the screen. */
-export const fullScreenEdge = 12;
-
-/** Where a screen ends, in pixels from the top of the grid. */
-export interface ScreenEnd {
-  readonly name: string;
-  readonly y: number;
-  /** It is the one that the user sits at. */
-  readonly isOwn?: true;
-}
-
-/** Screens that are common, each with the size that a page has on it. An upright tablet still has room for all columns. */
-const usualScreens: Readonly<Record<Screen, readonly (readonly [format: string, width: number, height: number])[]>> = {
-  phone: [["16:9", 360, 640], ["19.5:9", 390, 844]],
-  tablet: [["16:9", 1280, 720], ["3:4", 768, 1024]],
-  computer: [["16:9", 1920, 1080], ["16:10", 1920, 1200]],
-};
-
-/**
- * How much of a dashboard is seen without scrolling when it fills a screen. The rows have the same height everywhere, so it is right also while the grid is narrower
- * than that, such as between the panels. `own` is the screen of the user, which only tells something about a dashboard for a computer.
- */
-export function screenEnds(screen: Screen, own?: { readonly width: number; readonly height: number }): ScreenEnd[] {
-  const end = (name: string, width: number, height: number): ScreenEnd => ({ name: `${name}, ${width} × ${height}`, y: height - fullScreenEdge });
-  const usual = usualScreens[screen];
-  const isNew = own !== undefined && screen === "computer" && !usual.some(([, width, height]) => width === own.width && height === own.height);
-  return [...usual.map((each) => end(...each)), ...(isNew ? [{ ...end("This screen", own.width, own.height), isOwn: true as const }] : [])];
+export function columnsFor(own: number, width: number): number {
+  // With only a little more than on a phone, the cards would be too narrow there, so they come below each other instead.
+  return [own, 32].find((columns) => columns >= 32 && columns <= own && width >= columns * leastColumnStep - gap) ?? phoneColumns;
 }
 
 export function overlaps(first: Box, second: Box): boolean {

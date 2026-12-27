@@ -1,11 +1,14 @@
 import { defineTree, F1Error, type Tree } from "@f1/sdk";
-import { columnsOf, leastSize, overlaps, stepsBefore, type Box, type Screen } from "./grid.ts";
+import { findFormat, formatOf, formatsOf, isScreen, mostColumns, type Screen } from "./format.ts";
+import { leastSize, overlaps, stepsBefore, type Box } from "./grid.ts";
 import { isTarget } from "./page-link.ts";
 
 /** What a dashboard has on it, which is its output `layout`. */
 export interface Layout {
-  /** The screen that it is made for, which decides how many columns it has. */
+  /** The screen that it is made for. */
   readonly screen: Screen;
+  /** The name of the format of that screen, such as `16:10`, or `10:16` when it is upright. It decides how many columns there are. A layout from before formats has none, and `converted` adds it. */
+  readonly format: string;
   /** How many columns the places are counted in. A layout without it is from when the grid was coarser, and `converted` converts it. */
   readonly columns: number;
   /** They never overlap. */
@@ -101,7 +104,7 @@ export interface GroupEach extends Pick<ObjectCard, "hides"> {
   readonly look?: "generic";
 }
 
-export const emptyLayout: Layout = { screen: "computer", columns: columnsOf.computer, cards: [] };
+export const emptyLayout: Layout = { screen: "computer", format: "16:9", columns: 48, cards: [] };
 
 export const longestName = 80;
 /** Far more than anybody can look at, so that a mistake in a program does not make a page that cannot be opened. */
@@ -120,35 +123,39 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 const isText = (value: unknown): value is string => typeof value === "string" && value !== "";
 
 /**
- * The same dashboard as it is saved today. An earlier version had a coarser grid, and called the type of a card `kind`. The page needs it too, since it can show what the
- * plugin server has not converted yet.
+ * The same dashboard as it is saved today. An earlier version had no format, and one before that had a coarser grid and called the type of a card `kind`. The page needs it
+ * too, since it can show what the plugin server has not converted yet.
  */
 export function converted(layout: Layout): Layout {
   const isCoarse = layout.columns === undefined;
-  if (!isCoarse && !layout.cards.some((card) => "kind" in card)) return layout;
+  if (!isCoarse && layout.format !== undefined && !layout.cards.some((card) => "kind" in card)) return layout;
   const cards = layout.cards.map((card) => {
     const { kind, ...rest } = card as Card & { readonly kind?: string };
     return { ...rest, ...(kind !== undefined && { type: kind }), ...(isCoarse && finer(card)) } as Card;
   });
-  return { screen: layout.screen, columns: columnsOf[layout.screen], cards };
+  const format = formatOf(layout);
+  return { screen: layout.screen, format: format.name, columns: format.columns, cards };
 }
 const finer = ({ x, y, width, height }: Box): Box => ({ x: x * stepsBefore, y: y * stepsBefore, width: width * stepsBefore, height: height * stepsBefore });
 
 /** Reads what a dashboard is to have, or refuses it with the reason. What does not belong in it is left out. */
 export function readLayout(value: unknown): Layout {
   if (!isRecord(value) || !Array.isArray(value.cards) || !isText(value.screen)) throw invalid("A dashboard must have a screen and a list of cards");
-  if (!Object.hasOwn(columnsOf, value.screen)) throw invalid("The screen must be phone, tablet or computer");
-  const screen = value.screen as Screen;
+  const { screen } = value;
+  if (!isScreen(screen)) throw invalid("The screen must be phone, tablet or computer");
+  // A page that was open before F1 was updated, and other programs, need not say it.
+  const format = value.format === undefined ? formatOf({ screen }) : findFormat(screen, value.format);
+  if (!format) throw invalid(`The format for this screen must be ${formatsOf(screen).map(({ name }) => name).join(", ")}`);
   if (value.cards.length > mostCards) throw invalid(`A dashboard can have at most ${mostCards} cards`);
-  const columns = columnsOf[screen];
-  if (value.columns !== undefined && value.columns !== columns) throw invalid(`A dashboard for this screen has ${columns} columns`);
+  const { columns } = format;
+  if (value.columns !== undefined && value.columns !== columns) throw invalid(`A dashboard in this format has ${columns} columns`);
   const cards = value.cards.map((card) => readCard(card, columns, value.columns === undefined));
   if (new Set(cards.map(({ key }) => key)).size < cards.length) throw invalid("Two cards have the same key");
   cards.forEach((card, index) => {
     const other = cards.slice(0, index).find((each) => overlaps(each, card));
     if (other) throw invalid(`The cards "${other.key}" and "${card.key}" overlap`);
   });
-  return { screen, columns, cards };
+  return { screen, format: format.name, columns, cards };
 }
 
 function readCard(value: unknown, columns: number, isCoarse: boolean): Card {
@@ -206,7 +213,7 @@ function groupOf(value: Record<string, unknown>, key: string): Omit<GroupCard, "
 }
 const findNames = ["type", "owner", "room", "flow"] as const;
 /** The largest size of the cards in a group, which is the width of the widest dashboard. */
-export const mostSteps = columnsOf.computer;
+export const mostSteps = mostColumns;
 
 /** The ports and the parts that the user has chosen for a card with an object, or for all those in a group. */
 function shownParts({ ports, hides }: Record<string, unknown>, key: string): Pick<ObjectCard, "ports" | "hides"> {

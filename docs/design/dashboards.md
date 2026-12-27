@@ -27,7 +27,8 @@ The plugin is called `dashboard`. Its plugin server keeps the dashboards, which 
 ```ts
 interface Layout {
   screen: "phone" | "tablet" | "computer";
-  columns: number; // 16, 32 or 48
+  format: string; // Such as "16:10", or "10:16" when it is upright
+  columns: number; // What the format has
   cards: Card[];
 }
 type Card = { key: string; x: number; y: number; width: number; height: number } & (
@@ -42,20 +43,17 @@ type Card = { key: string; x: number; y: number; width: number; height: number }
 - **All the calls are for administrators.** What a card controls is not: whoever may set an input elsewhere can do so here.
 - **The number of a dashboard that is removed is not used again,** since an address that somebody has kept would otherwise lead to another one.
 - **The plugin server refuses a layout that is wrong,** such as cards that overlap or are outside the grid.
+- **A layout without `format`** is from before dashboards had one, and gets the format that its screen begins with.
 - **A layout without `columns`** is from when the grid was four times as coarse, before 2026-12-27. The type of a card was called `kind` at first. The plugin server and the page both convert such a dashboard, so it looks the same, also one from an old backup.
 
 ## The grid
 
-| Made for | Columns | Widest, unless it fills the screen |
-| --- | --- | --- |
-| Phone | 16 | 30 rem |
-| Tablet | 32 | 64 rem |
-| Computer | 48 | All of it |
+A dashboard is made for a [format](dashboard-formats.md), such as 16:10 lying, which decides how many columns it has. It is made larger or smaller as a whole until it fills the width.
 
-- **A step is 17 pixels down, and about 35 across on a full HD screen,** since the columns share the width. Cards are placed and sized in whole steps, with 8 pixels between them. While editing, every fourth step has a line.
+- **A step is 17 pixels down, and about 40 across, or 25 on a phone,** before the dashboard is made larger or smaller. Cards are placed and sized in whole steps, with 8 pixels between them. While editing, every fourth step has a line.
 - **The smallest card is 3 steps wide and high,** which is 43 pixels high. That is enough for a button. A card of up to 4 rows leaves out its heading, so that there is room for what is used on it.
 - **Cards never overlap.** One that is put on others pushes them down, and those push the next ones. While a card is dragged, the others are always where they would be if it was let go there. Empty places stay empty.
-- **When a step across would be less than 17 pixels,** the cards are placed again in the order that they are read, in 32 or in 16 columns. With 16 columns, the cards of a wider dashboard are below each other, and a card with a device is as high as it needs to be. Nothing of this is saved.
+- **On a screen that is far too small for it,** the dashboard keeps its real size. The columns get narrower, and when a step across would be less than 17 pixels, the cards are placed again in the order that they are read, in 32 or in 16 columns. With 16 columns, the cards of a wider dashboard are below each other, and a card with a device is as high as it needs to be. Nothing of this is saved.
 - **What is on a card has the same size on a screen that is touched,** so that a card shows the same on a tablet as where it was made. A control is 32 pixels high there, and not 44 as elsewhere on such a screen. When the cards are below each other on a phone, they grow, and the controls are 44.
 
 ## The cards
@@ -81,14 +79,7 @@ type Card = { key: string; x: number; y: number; width: number; height: number }
 - **The list has a search, and filters for the type, where something comes from, the room and the flow.** It shows everything from the start. Where something comes from is the plugin or other client that owns it, such as Home Assistant or Flows, so a new plugin is there by itself. With a flow, it has the blocks of the flow and the objects that its links join, which are found by the tags `flow` and `links`, so the dashboards do not know the flow plugin. A flow is there when it has been deployed. "Values" beside an object lists its single values.
 - **The headline of the right panel says what the card is:** an object, a flow node, a value, a heading, a page link or a group. Below it is where that belongs, such as "Warmth, in the flow Warm water".
 - **One chooses what a card with an object shows:** the heading, the body when its look has one, and each port. What the look has removed cannot be chosen. A look that fills the whole card is one part, so there is nothing to choose. "As from the start" gives back what the look begins with.
-- **Dimmed lines show where a screen ends** when the dashboard fills it. A row is equally high everywhere, so a line is right also while the panels make the grid narrower.
-
-  | Made for | Lines |
-  | --- | --- |
-  | Phone | 16:9 with 360 × 640, 19.5:9 with 390 × 844 |
-  | Tablet | 16:9 with 1280 × 720, upright 3:4 with 768 × 1024 |
-  | Computer | 16:9 with 1920 × 1080, 16:10 with 1920 × 1200, and the screen that one sits at, when it is another one |
-
+- **The dashboard is a sheet in its [format](dashboard-formats.md#editing),** with a line where the screen ends.
 - **Dragging a card moves it, and dragging its corner resizes it.** With the keyboard, the arrow keys move the card, Alt and the arrow keys resize it, and Delete removes it.
 - **Nothing changes for others before "Save".** What is not saved is kept as long as the page is not loaded again, so one can look something up elsewhere in F1. The browser asks before the page is closed while the dashboard is being edited, and not when one has gone elsewhere in F1.
 - **If somebody else has saved meanwhile,** the page says so, and Save replaces it.
@@ -99,7 +90,7 @@ type Card = { key: string; x: number; y: number; width: number; height: number }
 
 - **F11 and the button show only the cards,** without the top bar, the navigation, the panels, the footer and the name of the dashboard. F11, Escape or the button in the corner lead back. The button is seen for three seconds after somebody has moved the mouse or touched the screen.
 - **Only the page changes, and never the browser or its window,** as the owner decided 2026-12-26. It first also filled the screen with the browser, which made F11 and the button do different things in different places. Whoever wants the menus of the browser gone too, such as on a tablet on the wall, uses the button of [the main frame](main-frame.md#decided-by-the-owner) for it. F1 cannot be installed as an app yet, which [waits for HTTPS](../../plan/8.3-docker/spec.md).
-- **It takes all of the width,** whichever screen it is made for. The owner asked for it, 2026-12-27.
+- **It takes all of the width,** as everywhere, whichever screen it is made for. The owner asked for it, 2026-12-27.
 - **A dashboard that is being edited can fill the screen too,** to see how it will be. The editing goes on afterwards.
 - **It is in the address,** `#/dashboard/board-3:full`, so a tablet can open it that way.
 - **The frame has it as `full-screen`** of [`ViewTemplate`](main-frame.md#four-templates), so any view can use it.

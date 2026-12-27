@@ -8,6 +8,7 @@ import { boardTree, type BoardTree, type Layout } from "../src/types/layout.ts";
 const lamp = { key: "c1", x: 0, y: 0, width: 12, height: 8, type: "object", object: "hue/lamp-3", ports: ["on"], hides: ["heading"] } as const;
 const kitchen: Layout = {
   screen: "computer",
+  format: "16:9",
   columns: 48,
   cards: [lamp, { key: "c2", x: 12, y: 0, width: 8, height: 8, type: "value", object: "hue/sensor", output: "temperature", hidesGraph: true }, { key: "c4", x: 20, y: 0, width: 8, height: 8, type: "value", object: "hue/plug", output: "power", gauge: { min: 0, max: 2000 } }, { key: "c3", x: 0, y: 8, width: 48, height: 4, type: "heading", text: "Upstairs" }, { key: "c5", x: 28, y: 0, width: 8, height: 4, type: "page-link", to: "#/dashboard/board-2", name: "Attic" }, { key: "c6", x: 0, y: 12, width: 48, height: 6, type: "group", find: { type: "light@1", room: "Kitchen" }, leavesOut: ["hue/lamp-4"], each: { width: 12, height: 8, ports: ["on"], look: "generic" }, byRoom: true }],
 };
@@ -40,14 +41,14 @@ test("a dashboard is made empty or as a copy, and is there after a restart", asy
   const folder = await ask("dashboard/dashboards:calls.addFolder", { name: "Home" });
   expect([await create(" Living room "), await create("Kitchen", kitchen, folder)]).toEqual(["dashboard/board-1", "dashboard/board-2"]);
   await restart();
-  expect(await boardOf("dashboard/board-1")).toMatchObject({ name: "Living room", type: ["dashboard.board@1"], outputs: { layout: { value: { screen: "computer", columns: 48, cards: [] } } } });
+  expect(await boardOf("dashboard/board-1")).toMatchObject({ name: "Living room", type: ["dashboard.board@1"], outputs: { layout: { value: { screen: "computer", format: "16:9", columns: 48, cards: [] } } } });
   expect((await boardOf("dashboard/board-2")).outputs.layout!.value).toEqual(kitchen);
   expect(await treeNow()).toBe("Home(dashboard/board-2) dashboard/board-1");
 });
 
 test("what is saved replaces all that was there, and a number is not used again", async () => {
   const board = await create("Kitchen", kitchen);
-  const after: Layout = { screen: "phone", columns: 16, cards: [{ key: "c1", x: 0, y: 0, width: 8, height: 3, type: "object", object: "hue/lamp-3" }] };
+  const after: Layout = { screen: "phone", format: "9:19.5", columns: 16, cards: [{ key: "c1", x: 0, y: 0, width: 8, height: 3, type: "object", object: "hue/lamp-3" }] };
   await ask(`${board}:calls.save`, { layout: after });
   expect((await boardOf(board)).outputs.layout!.value).toEqual(after);
   await ask(`${board}:calls.rename`, { name: "Upstairs" });
@@ -79,6 +80,8 @@ test("what is no dashboard is refused in words, and changes nothing", async () =
   expect(await withCard({ x: 40 })).toContain("outside");
   expect(await withCard({ width: 2 })).toContain("at least 3");
   expect(await problemWith({ screen: "computer", columns: 24, cards: [] })).toContain("48 columns");
+  expect(await problemWith({ screen: "tablet", format: "21:9", cards: [] })).toContain("16:10, 10:16, 16:9");
+  expect(await problemWith({ screen: "tablet", format: "10:16", columns: 32, cards: [] })).toContain("20 columns");
   expect(await withCard({ y: 0.5 })).toContain("whole numbers");
   expect(await withCard({ type: "camera" })).toContain("type");
   expect(await withCard({ object: "" })).toContain("object");
@@ -97,7 +100,7 @@ test("what is no dashboard is refused in words, and changes nothing", async () =
   expect((await boardOf(board)).outputs.layout!.value).toEqual(kitchen);
   // What does not belong in it is left out.
   await ask(`${board}:calls.save`, { layout: { screen: "computer", columns: 48, extra: 1, cards: [{ ...lamp, output: "on", extra: 1 }] } });
-  expect((await boardOf(board)).outputs.layout!.value).toEqual({ screen: "computer", columns: 48, cards: [lamp] });
+  expect((await boardOf(board)).outputs.layout!.value).toEqual({ screen: "computer", format: "16:9", columns: 48, cards: [lamp] });
 });
 
 test("a dashboard that was saved before the grid was finer is converted when the plugin starts", async () => {
@@ -107,5 +110,5 @@ test("a dashboard that was saved before the grid was finer is converted when the
   plugin.announce(board.split("/")[1]!, { type: ["dashboard.board@1"], name: "Kitchen", persist: true, outputs: { layout: { value: { screen: "computer", cards: [{ ...lamp, x: 1, y: 1, width: 3, height: 2 }] } } } } as never);
   await Bun.sleep(100);
   await restart();
-  expect((await boardOf(board)).outputs.layout!.value).toEqual({ screen: "computer", columns: 48, cards: [{ ...lamp, x: 4, y: 4, width: 12, height: 8 }] });
+  expect((await boardOf(board)).outputs.layout!.value).toEqual({ screen: "computer", format: "16:9", columns: 48, cards: [{ ...lamp, x: 4, y: 4, width: 12, height: 8 }] });
 });

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { emptyLayout, converted, readLayout, type CardContent, type Layout } from "../src/types/layout.ts";
-import { addCard, changeCard, changeScreen, moveCard, removeCard } from "../src/ui/edit-layout.ts";
+import { addCard, changeCard, changeFormat, moveCard, removeCard } from "../src/ui/edit-layout.ts";
 
 const lamp: CardContent = { type: "object", object: "hue/lamp" };
 const power: CardContent = { type: "value", object: "hue/plug", output: "power" };
@@ -26,15 +26,18 @@ test("a change removes what is no longer chosen", () => {
 
 test("a dashboard for a smaller screen has the cards placed again, and is still one that can be saved", () => {
   const layout = moveCard(added(emptyLayout, lamp, lamp, power), "c3", { x: 40, y: 0, width: 8, height: 8 });
-  const forPhone = changeScreen(layout, "phone");
+  const forPhone = changeFormat(layout, "phone");
   expect(places(forPhone)).toEqual(["c1 0,0 12x12", "c2 0,12 12x12", "c3 0,24 8x8"]);
   expect(readLayout(forPhone)).toEqual(forPhone);
-  expect(places(changeScreen(layout, "computer"))).toEqual(places(layout));
+  expect(places(changeFormat(layout, "computer", "16:10"))).toEqual(places(layout));
+  const upright = changeFormat(layout, "tablet", "10:16");
+  expect(upright).toMatchObject({ screen: "tablet", format: "10:16", columns: 20 });
+  expect(readLayout(upright)).toEqual(upright);
 });
 
 test("a new card has the size that its look says, in whole steps", () => {
   const sizeWith = (look: object) => places(addCard(emptyLayout, lamp, look).layout)[0]!.split(" ")[2];
-  expect(sizeWith({ size: { width: 140, height: 80 } })).toBe("5x6");
+  expect(sizeWith({ size: { width: 140, height: 80 } })).toBe("4x6");
   expect(sizeWith({ size: { width: 5000, height: 10 } })).toBe("48x3");
   expect(sizeWith({})).toBe("24x20");
 });
@@ -42,8 +45,10 @@ test("a new card has the size that its look says, in whole steps", () => {
 test("a dashboard from before the grid was finer looks the same, and is changed only once", () => {
   const before = { screen: "tablet", cards: [{ key: "c1", x: 1, y: 2, width: 3, height: 1, ...lamp }] };
   const now = converted(before as never);
-  expect(now).toEqual({ screen: "tablet", columns: 32, cards: [{ key: "c1", x: 4, y: 8, width: 12, height: 4, ...lamp }] } as never);
+  expect(now).toEqual({ screen: "tablet", format: "16:10", columns: 32, cards: [{ key: "c1", x: 4, y: 8, width: 12, height: 4, ...lamp }] } as never);
   expect(converted(now)).toBe(now);
+  const { format, ...withoutFormat } = now;
+  expect(converted(withoutFormat as never)).toEqual(now);
   const { type, ...others } = now.cards[0]!;
   expect(converted({ ...now, cards: [{ ...others, kind: type }] } as never)).toEqual(now);
   expect(readLayout(before)).toEqual(now);

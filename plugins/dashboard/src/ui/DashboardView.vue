@@ -208,9 +208,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <ViewTemplate :title="board?.name ?? 'Dashboards'" :left-open="isLeftOpen" :left-title="isEditing ? 'Add to the dashboard' : undefined" :right-title="isEditing ? about.type : undefined" :full-screen="isFull" @update:left-open="(open) => (isLeftOpen = open)">
+  <ViewTemplate :title="board?.name ?? 'Dashboards'" :left-open="isLeftOpen" :left-title="isEditing ? 'Add to the dashboard' : undefined" :right-title="isEditing ? about.type : undefined" edge-to-edge :full-screen="isFull" @update:left-open="(open) => (isLeftOpen = open)">
     <template #left>
-      <CardPicker v-if="isEditing" :objects="objects" @add="add" @add-group="(find) => add({ type: 'group', find, each: usualSize({ type: 'object', object: '' }, layout!.screen) })" />
+      <CardPicker v-if="isEditing" :objects="objects" @add="add" @add-group="(find) => add({ type: 'group', find, each: usualSize({ type: 'object', object: '' }, layout!) })" />
       <DashboardTree v-else :boards="boards" :selected="id" :may-edit="mayEdit" @open="open" @made="make" />
     </template>
     <template v-if="board" #toolbar>
@@ -223,7 +223,7 @@ onBeforeUnmount(() => {
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" /></svg>
       </button>
     </template>
-    <div class="board" :class="{ full: isFull }">
+    <div class="board">
       <template v-if="isFull">
         <span v-if="f1.connection !== 'connected'" class="lost" role="status">No connection to F1. Trying again …</span>
         <button type="button" class="icon back" :class="{ hidden: !showsBack }" aria-label="Leave full screen" title="Leave full screen (F11)" @click="setFull(false)">
@@ -254,9 +254,25 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* The dashboard has edges of its own, which are larger or smaller with the rest of it. */
+.board {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.board > :deep(.outside) {
+  align-self: stretch;
+}
+
 .board > p {
   color: var(--f1-quiet);
-  margin: 0 0 0.75rem;
+  margin: 0.75rem 1rem;
+}
+
+.board > .primary {
+  margin: 0 1rem;
 }
 
 .board > .problem {
@@ -311,10 +327,5 @@ path {
   left: 50%;
   padding: 0.5rem 0.9rem;
   translate: -50%;
-}
-
-/* All of the screen is for the dashboard, also when it is made for a smaller one. */
-.full :deep(.grid) {
-  max-width: none;
 }
 </style>

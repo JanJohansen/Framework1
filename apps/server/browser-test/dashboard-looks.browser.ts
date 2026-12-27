@@ -97,7 +97,7 @@ test("what can be added is filtered by where it comes from, and a button is smal
   await page.waitFor(card("c1", ".press"), "Boost");
   await page.click(".toolbar button", "Save");
   await page.waitFor(".toolbar button", "Edit");
-  expect(((await other.get(board)) as LiveObject).outputs.layout!.value).toMatchObject({ cards: [{ width: 5, height: 6 }] });
+  expect(((await other.get(board)) as LiveObject).outputs.layout!.value).toMatchObject({ cards: [{ width: 4, height: 6 }] });
 });
 
 test("one chooses which parts of a look are shown, and the panel says what the card is about", async () => {

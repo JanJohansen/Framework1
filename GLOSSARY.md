@@ -303,6 +303,10 @@ _Avoid_: Page, screen, tab
 A page that a user has put together from cards.
 _Avoid_: Panel, overview, home page
 
+**Format**:
+The width and the height of a screen to each other, such as 16:10 lying, which a dashboard is made for. Its resolution is something else.
+_Avoid_: Aspect ratio, resolution, orientation
+
 **Card**:
 One thing on a dashboard, such as a device with its controls, a value, a saved view or a heading.
 _Avoid_: Widget, tile, block

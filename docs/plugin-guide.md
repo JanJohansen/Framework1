@@ -70,6 +70,7 @@ Every object has a page in the Explorer, a node in a flow and a card on a dashbo
 
 - **A view, a tool or a status** in the frame is exported from `src/ui/index.ts`. See [the UI of a plugin](design/framework-sdk.md#the-ui-of-a-plugin).
 - **The look of an object** in the Explorer replaces [a whole tab](design/object-ui.md), and [the look of a node](design/node-ui.md) replaces what is in the node. A card on a dashboard uses [the look of the node](design/dashboards.md#the-slots-of-a-card-and-of-a-node), so try it there too. Make [a look for cards](design/dashboards.md#a-look-for-a-type) only when it must be different.
+  - A dashboard and a flow make what is on them [larger or smaller as a whole](design/dashboard-formats.md#scaling). When you calculate with where the mouse is, divide by how much: the width of `getBoundingClientRect()` over the `offsetWidth` of the element.
 - **Describe the ports that matter most first.** A card shows the first three from the start.
 - **Something that users organise in folders,** such as flows, saved views or dashboards, uses the tree of the SDK: `treeCalls` and `keepTree` in the plugin server, and `TreeControl` from `@f1/sdk/vue` on the page. See [a tree of folders](design/framework-sdk.md#a-tree-of-folders).
 - **Use the [common look](design/main-frame.md#common-look):** the controls of `@f1/sdk/vue` and the variables for colours, so that it fits both dark and light. The styles are `scoped`.

@@ -1,7 +1,7 @@
 import type { PictureTools } from "../pictures.ts";
 
 const minute = 60_000;
-const scrollTo = (distance: number) => `document.querySelector(".content").scrollTo(0, ${distance})`;
+const scrollTo = (distance: number) => `document.querySelector(".scroller").scrollTo(0, ${distance})`;
 
 /** A dashboard with every type of card, as it is used, while it is edited, in full screen, in light colours, on a tablet and on a phone. */
 export default async function followSteps({ page, home, owner, takePicture }: PictureTools): Promise<void> {

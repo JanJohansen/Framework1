@@ -79,7 +79,7 @@ test("a group is added with the filters that are chosen, and what it leaves out 
   await page.click(".right .ports label", "Level");
   await page.waitUntilGone(item("ceiling", ".label"), "Level");
   await page.type('.right .size label:nth-child(2) input', "6");
-  await page.waitUntil("lower cards", `Math.round(document.querySelector(${JSON.stringify(item("ceiling").trim())}).getBoundingClientRect().height) === 94`);
+  await page.waitUntil("lower cards", `document.querySelector(${JSON.stringify(item("ceiling").trim())}).offsetHeight === 94`);
   await save();
   expect(await cardsNow(board)).toMatchObject([{ type: "group", find: { type: "light@1" }, leavesOut: ["test-administrator/window"], byRoom: true, each: { width: 12, height: 6 } }]);
   expect(((await cardsNow(board))[0] as { each: { ports: string[] } }).each.ports).not.toContain("Level");

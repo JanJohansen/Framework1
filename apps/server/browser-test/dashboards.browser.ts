@@ -71,6 +71,7 @@ test("a dashboard is made in the tree, and a device and a value are put on it", 
   await page.waitFor(".toolbar button", "Edit");
   expect(await layoutNow("dashboard/board-1")).toEqual({
     screen: "computer",
+    format: "16:9",
     columns: 48,
     cards: [
       { key: "c1", x: 0, y: 0, width: 12, height: 12, type: "object", object: lamp },
@@ -125,13 +126,14 @@ test("cards are moved and resized with the mouse and the keyboard, and only Save
   await page.waitFor(".grid.editing");
   await settled();
   const [first] = await places();
-  const step: { column: number; row: number } = await page.evaluate(`(() => { const style = document.querySelector(".grid").style; return { column: parseFloat(style.getPropertyValue("--column")), row: parseFloat(style.getPropertyValue("--row")) }; })()`);
+  // In the pixels of the screen, where the dashboard is smaller than it is drawn.
+  const step: { scale: number; column: number; row: number } = await page.evaluate(`(() => { const grid = document.querySelector(".grid"); const scale = grid.getBoundingClientRect().width / grid.offsetWidth; return { scale, column: scale * parseFloat(grid.style.getPropertyValue("--column")), row: scale * parseFloat(grid.style.getPropertyValue("--row")) }; })()`);
   await page.holdMouse(card("c1"));
   await page.moveMouse({ x: step.column * 8, y: step.row * 4 });
   await settled();
   expect((await places())[1]).not.toBe(first);
   // Over the other card, which moves down, and comes back when the first one is moved on.
-  await page.waitUntil("the other card to be pushed", `parseFloat(document.querySelector('${card("c2").trim()}').style.top) > ${12 * step.row}`);
+  await page.waitUntil("the other card to be pushed", `parseFloat(document.querySelector('${card("c2").trim()}').style.top) > ${(12 * step.row) / step.scale}`);
   await page.moveMouse({ x: -step.column * 8, y: step.row * 4 });
   await page.waitUntil("the other card to be back", `parseFloat(document.querySelector('${card("c2").trim()}').style.top) === 0`);
   await page.letGoOfMouse();
@@ -161,13 +163,15 @@ test("a finger moves a card only when the card is selected, since it otherwise s
   await page.click(".toolbar button", "Edit");
   await page.waitFor(".grid.editing");
   const top = `parseFloat(document.querySelector('${card("c1").trim()}').style.top)`;
-  await page.dragFinger(card("c1"), { x: 0, y: 136 });
+  // In the pixels of the screen, where the sheet is smaller than it is drawn.
+  const scale: number = await page.evaluate(`parseFloat(document.querySelector(".sheet").style.scale)`);
+  await page.dragFinger(card("c1"), { x: 0, y: 136 * scale });
   await page.waitFor(card("c1").trim() + ".selected");
   expect(await page.evaluate(top)).toBe(0);
-  await page.dragFinger(card("c1"), { x: 0, y: 136 });
+  await page.dragFinger(card("c1"), { x: 0, y: 136 * scale });
   await page.waitUntil("the card to be eight rows down", `${top} === 136`);
   await settled();
-  await page.dragFinger(card("c1", ".corner"), { x: 0, y: 68 });
+  await page.dragFinger(card("c1", ".corner"), { x: 0, y: 68 * scale });
   await page.click(".toolbar button", "Save");
   await page.waitFor(".toolbar button", "Edit");
   expect(await placesNow(board)).toEqual(["c1 0,8 12x12"]);

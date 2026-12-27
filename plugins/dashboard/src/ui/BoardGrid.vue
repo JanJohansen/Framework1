@@ -1,17 +1,20 @@
 <script setup lang="ts">
 /**
- * The cards of a dashboard in their grid. With too little room for all the columns, they are placed again in the order that they are read, and on a phone below each other.
+ * The cards of a dashboard in their grid. All of it is drawn at the size of its format, and then made larger or smaller until it fills the width. When that would make it far too
+ * small, the cards are placed again in the order that they are read, and on a phone below each other.
  *
  * While the dashboard is edited, the cards cannot be used. One is selected with a click, moved by dragging it and resized by its corner, or with the arrow keys, and with Alt
- * for the size. The others are always where they would be if the card was let go where it is. Lines show where common screens end.
+ * for the size. The others are always where they would be if the card was let go where it is. The dashboard is then a sheet in its format, with a line where the screen ends.
  *
  * A group is as high as it needs to be, and the cards below it make room. Their places are those that are seen here, and `edit-layout.ts` turns them into those that are saved.
  */
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
-import { columnsFor, columnsOf, gap, inOrder, laidOut, rowHeight, rowStep, screenEnds, stepsBefore, type Box } from "../types/grid.ts";
+import { edge, formatOf, titleOf } from "../types/format.ts";
+import { gap, inOrder, laidOut, rowHeight, rowStep, stepsBefore, type Box } from "../types/grid.ts";
 import type { Card, Layout } from "../types/layout.ts";
 import BoardCard from "./BoardCard.vue";
 import { moveCard, removeCard } from "./edit-layout.ts";
+import { fittingFor, fittingToEdit, heightWith } from "./fitting.ts";
 import { grown, type RowsNeeded } from "./growing.ts";
 
 const { layout, isEditing, nameOf, needed } = defineProps<{ layout: Layout; isEditing: boolean; /** What a card is called, for somebody who cannot see it. */ nameOf: (card: Card) => string; /** How many rows a card needs at least. */ needed: RowsNeeded<Card> }>();
@@ -19,17 +22,39 @@ const emit = defineEmits<{ change: [layout: Layout] }>();
 const selected = defineModel<string>("selected");
 
 const frame = useTemplateRef("frame");
-const width = ref(0);
-const observer = new ResizeObserver(([entry]) => (width.value = entry!.contentRect.width));
-onMounted(() => observer.observe(frame.value!));
+const outside = useTemplateRef("outside");
+const scroller = useTemplateRef("scroller");
+/** All the room that there is, which stays the same when a scroll bar comes. */
+const room = ref({ width: 0, height: 0 });
+/** The width without the scroll bar. */
+const innerWidth = ref(0);
+const observer = new ResizeObserver((entries) => {
+  for (const { target, contentRect } of entries) {
+    if (target === outside.value) room.value = { width: contentRect.width, height: contentRect.height };
+    else innerWidth.value = contentRect.width;
+  }
+});
+onMounted(() => [outside.value!, scroller.value!].forEach((element) => observer.observe(element)));
 onBeforeUnmount(() => observer.disconnect());
 
-/** What is edited always has the columns that it is made for, since the places could not be saved otherwise. */
-const columns = computed(() => (isEditing ? columnsOf[layout.screen] : columnsFor(layout.screen, width.value)));
-const isStacked = computed(() => columns.value === columnsOf.phone && layout.screen !== "phone");
+const format = computed(() => formatOf(layout));
+/** What is seen around the sheet in the editor, in pixels. */
+const margin = 16;
+/** What the name of the format needs below the sheet. */
+const nameHeight = 28;
+const fitting = computed(() => {
+  if (isEditing) return fittingToEdit(format.value, { width: innerWidth.value - 2 * margin, height: room.value.height - margin - nameHeight });
+  // Whether the cards are placed again must not depend on the scroll bar, since that could take it away again, and so on for ever.
+  const inAll = fittingFor(format.value, room.value.width);
+  return inAll.isPlacedAgain ? { ...inAll, width: innerWidth.value } : { ...inAll, scale: innerWidth.value / format.value.width };
+});
+const columns = computed(() => fitting.value.columns);
+const isStacked = computed(() => fitting.value.isStacked);
+/** The width of the grid itself, before it is made larger or smaller. */
+const width = computed(() => fitting.value.width - 2 * edge);
 const cards = computed(() => {
   if (isStacked.value) return inOrder(layout.cards);
-  if (columns.value === columnsOf[layout.screen]) return grown(layout.cards, needed, columns.value);
+  if (columns.value === layout.columns) return grown(layout.cards, needed, columns.value);
   const narrower = layout.cards.map((card) => ({ ...card, width: Math.min(card.width, columns.value) }));
   return laidOut(narrower.map((card) => ({ ...card, height: Math.max(card.height, needed(card)) })), columns.value);
 });
@@ -43,17 +68,27 @@ function styleOf({ x, y, width: across, height }: Box) {
 }
 /** There is always somewhere to put a card below the others. */
 const emptyRows = 16;
-const ends = computed(() => (isEditing ? screenEnds(layout.screen, screen) : []));
+/** How high all of it is, with the edges, before it is made larger or smaller. Cards that are below each other are as high as they need to be, so nobody knows it then. */
 const height = computed(() => {
   if (isStacked.value) return undefined;
-  const rows = Math.max(1, ...cards.value.map((card) => card.y + card.height)) + (isEditing ? emptyRows : 0);
-  return `${Math.max(sizeOf(rows, rowHeight), ...ends.value.map(({ y }) => y + 4 * rowStep))}px`;
+  const bottom = sizeOf(Math.max(1, ...cards.value.map((card) => card.y + card.height)), rowHeight);
+  return isEditing ? Math.max(bottom, format.value.height) + emptyRows * rowStep : heightWith(bottom, format.value);
+});
+/** Rounded down, since a part of a pixel would be enough for a scroll bar. */
+const sizeSeen = computed(() => ({ width: `${fitting.value.width * fitting.value.scale}px`, ...(height.value !== undefined && { height: `${Math.floor(height.value * fitting.value.scale)}px` }) }));
+/** It is decided here and not by the browser, since the scroll bar makes the dashboard narrower and so lower, which could take the scroll bar away again, and so on for ever. */
+const scrolls = computed(() => {
+  if (isStacked.value) return "auto";
+  // There is always room below the sheet.
+  if (isEditing) return "scroll";
+  const scale = fitting.value.isPlacedAgain ? 1 : room.value.width / format.value.width;
+  return Math.floor(height.value! * scale) > room.value.height ? "scroll" : "hidden";
 });
 
 interface Drag {
   readonly key: string;
   readonly isResizing: boolean;
-  /** Where it began, in the pixels of the grid, which can have been scrolled since. */
+  /** Where it began, in the pixels of the grid before it is made larger or smaller. The grid can have been scrolled since. */
   readonly from: { readonly x: number; readonly y: number };
   readonly box: Box;
   /** The layout from before, so that cards that were pushed come back when the card is moved away again. */
@@ -62,7 +97,8 @@ interface Drag {
 const drag = ref<Drag>();
 function placeOf(event: PointerEvent) {
   const { left, top } = frame.value!.getBoundingClientRect();
-  return { x: event.clientX - left, y: event.clientY - top };
+  const { scale } = fitting.value;
+  return { x: (event.clientX - left) / scale, y: (event.clientY - top) / scale };
 }
 function begin(event: PointerEvent, card: Card) {
   if (!isEditing || event.button !== 0) return;
@@ -108,51 +144,87 @@ function press(event: KeyboardEvent, card: Card) {
 </script>
 
 <template>
-  <div
-    ref="frame"
-    class="grid"
-    :class="[layout.screen, { editing: isEditing, stacked: isStacked, dragging: drag }]"
-    :style="{ height, '--column': `${columnWidth + gap}px`, '--row': `${rowStep}px`, '--gap': `${gap}px`, '--drawn': stepsBefore }"
-    @pointerdown.self="selected = undefined"
-  >
-    <div v-for="{ name, y, isOwn } in ends" :key="name" class="end" :class="{ own: isOwn }" :style="{ top: `${y}px` }"><span>{{ name }}</span></div>
-    <template v-if="width > 0">
-      <div
-        v-for="card in cards"
-        :key="card.key"
-        class="place"
-        :class="[card.type, { selected: isEditing && selected === card.key }]"
-        :style="styleOf(card)"
-        :data-card="card.key"
-        :role="isEditing ? 'button' : undefined"
-        :tabindex="isEditing ? 0 : undefined"
-        :aria-label="isEditing ? `Card ${nameOf(card)}` : undefined"
-        :aria-pressed="isEditing ? selected === card.key : undefined"
-        @pointerdown="(event) => begin(event, card)"
-        @pointermove="move"
-        @pointerup="drag = undefined"
-        @pointercancel="cancelDrag"
-        @keydown="(event) => press(event, card)"
-      >
-        <div class="content" :inert="isEditing"><BoardCard :card="card" :columns="isStacked ? columns : card.width" :is-stacked="isStacked" /></div>
-        <span v-if="isEditing" class="corner" title="Drag to change the size"></span>
+  <div ref="outside" class="outside">
+    <div ref="scroller" class="scroller" :class="{ 'around-sheet': isEditing }" :style="{ overflowY: scrolls, '--margin': `${margin}px` }" @pointerdown.self="selected = undefined">
+      <div class="size-seen" :style="sizeSeen">
+        <div class="sheet" :style="{ width: `${fitting.width}px`, height: height === undefined ? undefined : `${height}px`, padding: `${edge}px`, '--scale': fitting.scale, scale: fitting.scale === 1 ? undefined : fitting.scale }">
+          <div v-if="isEditing" class="first-screen" :style="{ height: `${format.height}px` }"></div>
+          <div
+            ref="frame"
+            class="grid"
+            :class="{ editing: isEditing, stacked: isStacked, dragging: drag }"
+            :style="{ '--column': `${columnWidth + gap}px`, '--row': `${rowStep}px`, '--gap': `${gap}px`, '--drawn': stepsBefore }"
+            @pointerdown.self="selected = undefined"
+          >
+            <template v-if="innerWidth > 0">
+              <div
+                v-for="card in cards"
+                :key="card.key"
+                class="place"
+                :class="[card.type, { selected: isEditing && selected === card.key }]"
+                :style="styleOf(card)"
+                :data-card="card.key"
+                :role="isEditing ? 'button' : undefined"
+                :tabindex="isEditing ? 0 : undefined"
+                :aria-label="isEditing ? `Card ${nameOf(card)}` : undefined"
+                :aria-pressed="isEditing ? selected === card.key : undefined"
+                @pointerdown="(event) => begin(event, card)"
+                @pointermove="move"
+                @pointerup="drag = undefined"
+                @pointercancel="cancelDrag"
+                @keydown="(event) => press(event, card)"
+              >
+                <div class="content" :inert="isEditing"><BoardCard :card="card" :columns="isStacked ? columns : card.width" :is-stacked="isStacked" /></div>
+                <span v-if="isEditing" class="corner" title="Drag to change the size"></span>
+              </div>
+            </template>
+          </div>
+          <div v-if="isEditing" class="end" :style="{ top: `${format.height}px` }"><span>{{ titleOf(format) }}</span></div>
+        </div>
       </div>
-    </template>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.grid {
+.outside {
+  flex: 1;
+  min-height: 0;
   position: relative;
 }
 
-/* A dashboard for a small screen would otherwise have cards that are far too wide on a large one. */
-.phone {
-  max-width: 30rem;
+.scroller {
+  inset: 0;
+  overflow-x: hidden;
+  position: absolute;
 }
 
-.tablet {
-  max-width: 64rem;
+/* What is around it is darker than the sheet in the editor, so that one sees the format. */
+.around-sheet {
+  background: var(--f1-frame);
+}
+
+.around-sheet .size-seen {
+  margin: var(--margin) auto 0;
+}
+
+.sheet {
+  box-sizing: border-box;
+  position: relative;
+  transform-origin: 0 0;
+}
+
+.first-screen {
+  background: var(--f1-surface);
+  border-radius: 0.25rem;
+  box-shadow: 0 0 0 calc(1px / var(--scale)) var(--f1-border);
+  inset: 0 0 auto;
+  position: absolute;
+}
+
+.grid {
+  height: 100%;
+  position: relative;
 }
 
 .place {
@@ -216,16 +288,17 @@ function press(event: KeyboardEvent, card: Card) {
   height: var(--height);
 }
 
-/* Only every fourth step has a line, since all of them would be a grey area. */
+/* Only every fourth step has a line, since all of them would be a grey area. What one edits with, such as these, has the same size whatever that of the sheet is. */
 .editing {
-  background-image: linear-gradient(var(--f1-line) 1px, transparent 1px), linear-gradient(90deg, var(--f1-line) 1px, transparent 1px);
+  --line: calc(1px / var(--scale));
+  background-image: linear-gradient(var(--f1-line) var(--line), transparent var(--line)), linear-gradient(90deg, var(--f1-line) var(--line), transparent var(--line));
   background-position: calc(var(--gap) / -2) calc(var(--gap) / -2);
   background-size: calc(var(--column) * var(--drawn)) calc(var(--row) * var(--drawn));
 }
 
-/* Where a screen ends. It is dimmed, and over the cards, since a full dashboard would otherwise hide it. */
+/* Where the screen ends. It is over the cards, since a full dashboard would otherwise hide it. */
 .end {
-  border-top: 2px dashed var(--f1-border);
+  border-top: calc(2px / var(--scale)) dashed var(--f1-border);
   left: 0;
   pointer-events: none;
   position: absolute;
@@ -237,17 +310,12 @@ function press(event: KeyboardEvent, card: Card) {
   background: var(--f1-surface);
   border-radius: 0.25rem;
   color: var(--f1-quiet);
-  font-size: 0.75rem;
+  font-size: calc(0.75rem / var(--scale));
+  padding: 0 0.35em;
   position: absolute;
-  padding: 0 0.35rem;
-  right: 0.25rem;
-  top: 0.15rem;
-}
-
-/* It can be close to one of the others, whose name is at the right. */
-.end.own span {
-  left: 0.25rem;
-  right: auto;
+  right: 0.35em;
+  top: 0.2em;
+  white-space: nowrap;
 }
 
 .editing .place {
@@ -269,7 +337,7 @@ function press(event: KeyboardEvent, card: Card) {
 .selected,
 .selected.heading {
   border-color: var(--f1-accent);
-  box-shadow: 0 0 0 1px var(--f1-accent);
+  box-shadow: 0 0 0 calc(1px / var(--scale)) var(--f1-accent);
   touch-action: none;
   z-index: 1;
 }
@@ -286,13 +354,13 @@ function press(event: KeyboardEvent, card: Card) {
 .corner {
   bottom: 0;
   cursor: nwse-resize;
-  height: 1.4rem;
+  height: calc(1.4rem / var(--scale));
   /* The rest of a small card is what one moves it by. */
   max-height: 50%;
   max-width: 50%;
   position: absolute;
   right: 0;
-  width: 1.4rem;
+  width: calc(1.4rem / var(--scale));
 }
 
 .corner::after {
@@ -312,8 +380,8 @@ function press(event: KeyboardEvent, card: Card) {
 
 @media (pointer: coarse) {
   .corner {
-    height: 2.75rem;
-    width: 2.75rem;
+    height: calc(2.75rem / var(--scale));
+    width: calc(2.75rem / var(--scale));
   }
 }
 

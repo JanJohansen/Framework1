@@ -69,13 +69,14 @@ test("everything for a flow is found by the flow, and its graph is a graph on th
   await untilHash(`#/flow/${flow.split("/")[1]}:selected=n2`);
 });
 
-test("a number can be a gauge, and lines show where screens end while the dashboard is edited", async () => {
+test("a number can be a gauge, and a line shows where the screen ends while the dashboard is edited", async () => {
   const board = await make("Gauge", [{ key: "c1", x: 0, y: 0, width: 2, height: 2, type: "value", object: pump, output: "temperature" }]);
   await goTo(`/${board.split("/")[1]}`);
   await page.waitFor(card("c1", ".value"), "24.5");
   expect(await page.evaluate(`document.querySelectorAll(".end").length`)).toBe(0);
   await page.click(".toolbar button", "Edit");
-  await page.waitFor(".end", "16:9, 1920 × 1080");
+  await page.waitFor(".end", "16:9, lying");
+  expect(await page.evaluate(`document.querySelectorAll(".end").length`)).toBe(1);
   await page.click(card("c1"));
   await page.choose('.right [aria-label="Shown as"]', "A gauge");
   await page.waitFor(card("c1", ".gauge .number"), "24.5");

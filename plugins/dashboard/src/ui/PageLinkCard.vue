@@ -4,6 +4,7 @@ import { computed } from "vue";
 import type { Card, PageLinkCard } from "../types/layout.ts";
 import { boardOfTarget, hrefOf, isTarget } from "../types/page-link.ts";
 import { useBoardInfo } from "./board-info.ts";
+import CardIcon from "./CardIcon.vue";
 
 const { card } = defineProps<{ card: Card & PageLinkCard }>();
 const board = useBoardInfo();
@@ -16,9 +17,10 @@ const name = computed(() => board.nameOf(card));
 </script>
 
 <template>
-  <a v-if="isTarget(card.to) && !isGone" class="link" :href="hrefOf(card.to, board.isFull)" :target="isOnWeb ? '_blank' : undefined" :rel="isOnWeb ? 'noopener noreferrer' : undefined" :title="isOnWeb ? `Opens ${card.to} in a new tab` : `Opens ${name}`">
+  <a v-if="isTarget(card.to) && !isGone" class="link" :class="[card.textSize, { 'with-icon': card.icon }]" :aria-label="name" :href="hrefOf(card.to, board.isFull)" :target="isOnWeb ? '_blank' : undefined" :rel="isOnWeb ? 'noopener noreferrer' : undefined" :title="isOnWeb ? `Opens ${card.to} in a new tab` : `Opens ${name}`">
+    <CardIcon v-if="card.icon" :name="card.icon" />
     <span>{{ name }}</span>
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path :d="isOnWeb ? 'M6 4H3v9h9v-3M9 3h4v4M13 3L7 9' : 'M6 3l5 5-5 5'" /></svg>
+    <svg v-if="!card.icon" class="arrow" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path :d="isOnWeb ? 'M6 4H3v9h9v-3M9 3h4v4M13 3L7 9' : 'M6 3l5 5-5 5'" /></svg>
   </a>
   <span v-else class="link nowhere"><span>{{ isGone ? `${card.name ?? "The dashboard"} is gone` : "Choose where it leads" }}</span></span>
 </template>
@@ -40,6 +42,23 @@ const name = computed(() => board.nameOf(card));
   text-decoration: none;
 }
 
+.small {
+  font-size: 0.75rem;
+}
+
+.large {
+  font-size: 1.4rem;
+}
+
+.largest {
+  font-size: 2rem;
+}
+
+.with-icon {
+  gap: 0.5em;
+  justify-content: flex-start;
+}
+
 a:hover {
   background: var(--f1-raised);
 }
@@ -51,12 +70,12 @@ span {
   overflow-wrap: anywhere;
 }
 
-svg {
+.arrow {
   color: var(--f1-quiet);
   flex: none;
 }
 
-path {
+.arrow path {
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -77,7 +96,39 @@ path {
     text-align: center;
   }
 
-  svg {
+  .arrow {
+    display: none;
+  }
+}
+
+/* With room for it, the icon is above the name and larger. */
+@container card (min-height: 5.5rem) {
+  .with-icon {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .with-icon > :deep(svg) {
+    height: 2.2em;
+    width: 2.2em;
+  }
+}
+
+/* As small as a card can be, it only has room for the icon. */
+@container card (max-width: 3.75rem) {
+  .with-icon > span {
+    display: none;
+  }
+}
+
+/* Large text would be cut off in the middle of the name beside the icon. */
+@container card (max-width: 7rem) and (max-height: 5.5rem) {
+  .with-icon:is(.large, .largest) {
+    justify-content: center;
+  }
+
+  .with-icon:is(.large, .largest) > span {
     display: none;
   }
 }

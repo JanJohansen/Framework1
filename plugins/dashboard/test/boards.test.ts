@@ -10,7 +10,7 @@ const kitchen: Layout = {
   screen: "computer",
   format: "16:9",
   columns: 48,
-  cards: [lamp, { key: "c2", x: 12, y: 0, width: 8, height: 8, type: "value", object: "hue/sensor", output: "temperature", hidesGraph: true }, { key: "c4", x: 20, y: 0, width: 8, height: 8, type: "value", object: "hue/plug", output: "power", gauge: { min: 0, max: 2000 } }, { key: "c3", x: 0, y: 8, width: 48, height: 4, type: "heading", text: "Upstairs" }, { key: "c5", x: 28, y: 0, width: 8, height: 4, type: "page-link", to: "#/dashboard/board-2", name: "Attic" }, { key: "c6", x: 0, y: 12, width: 48, height: 6, type: "group", find: { type: "light@1", room: "Kitchen" }, leavesOut: ["hue/lamp-4"], each: { width: 12, height: 8, ports: ["on"], look: "generic" }, byRoom: true }],
+  cards: [lamp, { key: "c2", x: 12, y: 0, width: 8, height: 8, type: "value", object: "hue/sensor", output: "temperature", hidesGraph: true }, { key: "c4", x: 20, y: 0, width: 8, height: 8, type: "value", object: "hue/plug", output: "power", gauge: { min: 0, max: 2000 } }, { key: "c3", x: 0, y: 8, width: 48, height: 4, type: "heading", text: "Upstairs" }, { key: "c5", x: 28, y: 0, width: 8, height: 4, type: "page-link", to: "#/dashboard/board-2", name: "Attic", icon: "stairs", textSize: "large" }, { key: "c6", x: 0, y: 12, width: 48, height: 6, type: "group", find: { type: "light@1", room: "Kitchen" }, leavesOut: ["hue/lamp-4"], each: { width: 12, height: 8, ports: ["on"], look: "generic" }, byRoom: true }],
 };
 
 let hub: TestHub;
@@ -92,6 +92,8 @@ test("what is no dashboard is refused in words, and changes nothing", async () =
   expect(await withCard({ type: "heading" })).toContain("text");
   expect(await withCard({ name: 5 })).toContain("name");
   expect(await withCard({ type: "page-link", to: "javascript:alert(1)" })).toContain("must lead to");
+  expect(await withCard({ type: "page-link", icon: "toString" })).toContain("icon that does not exist");
+  expect(await withCard({ type: "page-link", textSize: "40px" })).toContain("small, large, largest");
   const group = { type: "group", find: { type: "light@1" }, each: { width: 12, height: 8 } };
   expect(await withCard({ ...group, find: { room: 5 } })).toContain("what it finds");
   expect(await withCard({ ...group, each: { width: 2, height: 8 } })).toContain("from 3 to 48");

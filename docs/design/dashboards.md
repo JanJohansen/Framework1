@@ -35,7 +35,7 @@ type Card = { key: string; x: number; y: number; width: number; height: number }
   | { type: "object"; object: string; name?: string; ports?: string[]; hides?: ("heading" | "ports" | "body")[]; look?: string }
   | { type: "value"; object: string; output: string; name?: string; hidesGraph?: true; gauge?: { min: number; max: number } }
   | { type: "heading"; text: string }
-  | { type: "page-link"; to?: string; name?: string }
+  | { type: "page-link"; to?: string; name?: string; icon?: string; textSize?: "small" | "large" | "largest" }
   | Group // See self-filling cards
 );
 ```
@@ -69,6 +69,7 @@ A dashboard is made for a [format](dashboard-formats.md), such as 16:10 lying, w
   - One chooses among the dashboards, or pastes an address from the browser. An address in F1 is saved without the server, such as `#/history/browse:view=...`, so that it works whichever name F1 is opened by.
   - It is called what the dashboard is called, unless the user gives it a name.
   - From a dashboard that fills the screen, the next one does so too, so a tablet on the wall can go between them.
+  - It can have an icon and another size of the text, which the icon follows. The icon is above the name on a high card and beside it on a low one, and alone on the smallest when the name has no room. The icons are in `icons.ts` of the plugin, drawn for F1, so that no library is needed.
   - Only `http`, `https` and places in F1 are accepted, since other addresses could run a program in the page.
 - **A group** finds its objects by itself, such as all lamps. See [self-filling cards](self-filling-cards.md).
 - **What a card shows is said when it cannot be used:** that the object is offline, or gone.

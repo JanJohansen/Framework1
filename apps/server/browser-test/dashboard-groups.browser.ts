@@ -141,6 +141,14 @@ test("a link leads to another dashboard, also in full screen, or to any page", a
   await page.waitFor(card("c1"), "Choose where it leads");
   await page.choose('.right [aria-label="Leads to"]', "Kitchen");
   await page.waitFor(card("c1", "a"), "Kitchen");
+  await page.waitFor(card("c1", ".arrow"));
+  const textSize = () => page.evaluate(`parseFloat(getComputedStyle(document.querySelector('${card("c1", "a")}')).fontSize)`);
+  const usualSize: number = await textSize();
+  await page.choose('.right [aria-label="Text size"]', "Very large");
+  await page.click('.right .icons [aria-label="Kitchen"]');
+  await page.waitFor(card("c1", ".with-icon svg"));
+  await page.waitUntilGone(card("c1", ".arrow"));
+  expect(await textSize()).toBeGreaterThan(2 * usualSize);
   await page.click(".picker button", "+ Page link");
   await page.waitFor(card("c2"));
   await page.choose('.right [aria-label="Leads to"]', "Another page");
@@ -151,7 +159,7 @@ test("a link leads to another dashboard, also in full screen, or to any page", a
   await page.type(".right input[inputmode]", "https://example.com/weather");
   await page.waitFor(card("c2", 'a[target="_blank"]'), "example.com/weather");
   await save();
-  expect(await cardsNow(board)).toMatchObject([{ type: "page-link", to: `#/${kitchen}` }, { type: "page-link", to: "https://example.com/weather" }]);
+  expect(await cardsNow(board)).toMatchObject([{ type: "page-link", to: `#/${kitchen}`, icon: "pot", textSize: "largest" }, { type: "page-link", to: "https://example.com/weather" }]);
   expect(await findUnreadable(page)).toEqual([]);
   await page.click(card("c1", "a"));
   await page.waitUntil("the kitchen", `location.hash === "#/${kitchen}"`);

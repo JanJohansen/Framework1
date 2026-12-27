@@ -8,11 +8,10 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 In the suggested order.
 
-1. The owner tries [groups](10.2-pages-that-fill-themselves/spec.md), which are cards that fill themselves, and [page links](10.1-dashboards/tickets/12-page-links-and-all-plugins.md).
+1. The owner tries [groups](10.2-pages-that-fill-themselves/spec.md), which are cards that fill themselves, and [page links](10.1-dashboards/tickets/12-page-links-and-all-plugins.md), which can have [an icon and a size of the text](10.1-dashboards/tickets/15-the-look-of-page-links.md).
 2. The owner tries [updating F1](9.1-updating/spec.md) from the page. `bun start` must be stopped and started once by hand to get it.
 3. The owner connects a tablet, with `bun start` and the IP address of the computer.
-4. The owner tries [dashboards in a format](10.3-dashboards-in-a-format/spec.md), and chooses the format of those that exist.
-5. The owner chooses what comes after that, among what is under [Later](#later).
+4. The owner chooses what comes after that, among what is under [Later](#later).
 
 ## Steps and parts
 
@@ -76,6 +75,7 @@ Small things that can be done at any time:
 - The start of a plugin server in the SDK. The TeamSpeak and Home Assistant plugins have nearly the same `main.ts`, and the same way of trying to connect again
 - Going through which ports the Home Assistant plugin gives as settings, which is the only heading that F1 has for ports. The owner asked for it, 2026-12-26
 - Filters below the search in the flow editor, such as the flows that have stopped, or the objects of one room. The owner suggested it as something to consider. The objects are already divided by room or type, so it can be seen first whether more is needed
+- Browser tests of flows that sometimes run out of time when everything is tested at once, and pass alone: `flow-types`, `flow-code` and `flow-object`
 - What the two values of a boolean mean, such as "true (open)" for a door
 - The ports of a script can be on or off, a number, a text or anything. A choice, such as the mode of a heat pump, would let its output go to such an input
 - The log of a script from before it was selected

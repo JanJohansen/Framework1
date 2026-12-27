@@ -1,6 +1,7 @@
 import { defineTree, F1Error, type Tree } from "@f1/sdk";
 import { findFormat, formatOf, formatsOf, isScreen, mostColumns, type Screen } from "./format.ts";
 import { leastSize, overlaps, stepsBefore, type Box } from "./grid.ts";
+import { isIcon, type IconName } from "./icons.ts";
 import { isTarget } from "./page-link.ts";
 
 /** What a dashboard has on it, which is its output `layout`. */
@@ -68,7 +69,13 @@ export interface PageLinkCard {
   readonly to?: string;
   /** Instead of the name of the dashboard, or the address. */
   readonly name?: string;
+  readonly icon?: IconName;
+  /** How large the name and the icon are. Without it, the name is as large as other texts. */
+  readonly textSize?: TextSize;
 }
+
+export const textSizes = ["small", "large", "largest"] as const;
+export type TextSize = (typeof textSizes)[number];
 
 /** Finds its objects by itself, and shows each as a small card. It is higher than the user has made it when it has to be. */
 export interface GroupCard {
@@ -182,7 +189,10 @@ function contentOf(value: Record<string, unknown>, key: string): CardContent {
   const ownName = isText(name) && { name };
   if (type === "page-link") {
     if (value.to !== undefined && !isTarget(value.to)) throw invalid(`The page link "${key}" must lead to a place in F1, which begins with #/, or to an address that begins with http:// or https://`);
-    return { type, ...(value.to !== undefined && { to: value.to }), ...ownName };
+    const { icon, textSize } = value;
+    if (icon !== undefined && !isIcon(icon)) throw invalid(`The page link "${key}" has an icon that does not exist`);
+    if (textSize !== undefined && !textSizes.includes(textSize as TextSize)) throw invalid(`The size of the text of the page link "${key}" must be ${textSizes.join(", ")}`);
+    return { type, ...(value.to !== undefined && { to: value.to }), ...ownName, ...(icon !== undefined && { icon }), ...(textSize !== undefined && { textSize: textSize as TextSize }) };
   }
   if (type === "group") return { type, ...ownName, ...groupOf(value, key) };
   if (!isText(object)) throw invalid(`The card "${key}" must have the ID of an object`);

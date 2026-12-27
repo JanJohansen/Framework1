@@ -15,3 +15,5 @@
 - [x] The guide says what to create at deSEC, at one.com and in the router
 
 **As built:** tried on the computer of the owner with a certificate that Caddy made itself, 2026-12-27. The settings for deSEC are accepted by Caddy, but no certificate has been fetched with them yet. What is not ticked needs the server and the domain. F1 finds Caddy by the name in `F1_PROXY`.
+
+**The DNS** has been set up by the owner, and deSEC answers for `home.johansenweb.dk` with a correct `DS` record, 2026-12-28.

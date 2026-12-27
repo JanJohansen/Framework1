@@ -1,0 +1,55 @@
+# Caddy gives F1 HTTPS, and other things too. This file and a file .env beside it are all that is needed. In .env is one line, with a token from deSEC:
+#   DESEC_TOKEN=...
+# Start F1 first, which makes the network. Then start this with: docker compose up -d --build
+# See docs/docker-guide.md.
+name: caddy
+
+configs:
+  # Which name leads to which container. Caddy gets and renews a certificate for each of them.
+  # Something else gets HTTPS with a block like that of F1. Its container must be on the network "proxy".
+  caddyfile:
+    content: |
+      (desec) {
+        tls {
+          dns desec {
+            token {env.DESEC_TOKEN}
+          }
+          # The router answers for the same names, and does not know what deSEC does.
+          resolvers 9.9.9.9 1.1.1.1
+        }
+      }
+
+      f1.home.johansenweb.dk {
+        import desec
+        reverse_proxy f1:4100
+      }
+
+services:
+  caddy:
+    image: caddy-desec
+    build:
+      # Caddy with the module that proves to Let's Encrypt, through deSEC, that the domain is yours. Nothing has to be open to the internet.
+      dockerfile_inline: |
+        FROM caddy:2.11.9-builder AS built
+        RUN xcaddy build v2.11.9 --with github.com/caddy-dns/desec
+        FROM caddy:2.11.9
+        COPY --from=built /usr/bin/caddy /usr/bin/caddy
+    restart: unless-stopped
+    ports:
+      - "443:443"
+      - "443:443/udp"
+      # Only leads to the one above.
+      - "80:80"
+    environment:
+      DESEC_TOKEN: ${DESEC_TOKEN:?Write the token of deSEC in the file .env}
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes:
+      # The certificates.
+      - ./data:/data
+    networks: [proxy]
+
+networks:
+  proxy:
+    external: true

@@ -1,10 +1,13 @@
-# F1 with everything that it needs. It is made from the folder of the repo:
-#   docker build --file docker/f1/Dockerfile --tag f1 .
+# F1 with everything that it needs. docker-compose.yml makes it from the repo on GitHub.
 # See docs/docker-guide.md.
 
 FROM oven/bun:1.4.2-slim AS built
 WORKDIR /f1
-COPY . .
+# Only what F1 runs from, so that nothing else gets into the image because nobody thought of it.
+COPY package.json bun.lock bunfig.toml tsconfig.json ./
+COPY apps apps
+COPY packages packages
+COPY plugins plugins
 # The cache is kept between the times that an image is made, and is not in the image.
 RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile --production
 # Fails when the page or a plugin cannot be made, so that there is no image that lacks something.

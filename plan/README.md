@@ -8,7 +8,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 In the suggested order.
 
-1. The [tickets for Docker](8.3-docker/spec.md#tickets) are built. The owner installs F1 on the server with the [guide](../docs/docker-guide.md), and gives `home.johansenweb.dk` to deSEC.
+1. The [tickets for Docker](8.3-docker/spec.md#tickets) are built. The owner installs F1 on the server with the [guide](../docs/docker-guide.md).
 2. The owner connects an agent on another computer than the one that runs F1, which is the last line of [11.1](11.1-agents/tickets/02-an-agent-connects-and-looks.md).
 3. The owner chooses what comes after that, among what is under [Later](#later).
 

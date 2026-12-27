@@ -1,0 +1,56 @@
+# F1 on a server. This file and a file .env beside it are all that is needed. In .env is one line, with a token that may only read the repo:
+#   GITHUB_TOKEN=...
+# Start it, and later get the newest version, with: docker compose up -d --build
+# See docs/docker-guide.md.
+name: f1
+
+services:
+  f1:
+    image: f1
+    build:
+      # Fetched from GitHub each time that the image is made.
+      context: https://github.com/JanJohansen/Framework1.git#main
+      dockerfile: docker/f1/Dockerfile
+      # Docker looks for this name when it fetches. The token is not in the image.
+      secrets: [GIT_AUTH_TOKEN]
+    restart: unless-stopped
+    # Passes signals on, and cleans up after the processes of the plugins.
+    init: true
+    # F1 saves everything when it is stopped. Docker would otherwise end it after 10 seconds.
+    stop_grace_period: 1m
+    depends_on:
+      folder: { condition: service_completed_successfully }
+    ports:
+      # The page, and other clients.
+      - "4100:4100"
+      # AI agents. The router must never let the internet reach it.
+      - "4101:4101"
+    environment:
+      # Decides when the nightly backup is made.
+      TZ: Europe/Copenhagen
+      # The names that a browser may open F1 by, besides the IP address of the server, with commas between them.
+      F1_NAMES: f1.home.johansenweb.dk
+      # The service that gives F1 HTTPS at these names. F1 believes it about where a browser is, and nobody else.
+      F1_PROXY: caddy
+    volumes:
+      # What F1 has saved, with the backups.
+      - ./data:/data
+    networks: [proxy]
+
+  # Runs for a moment before F1, which is not root and could not write in a folder that Docker has just made.
+  folder:
+    image: oven/bun:1.4.2-slim
+    user: root
+    entrypoint: [chown, "1000:1000", /data]
+    network_mode: none
+    volumes:
+      - ./data:/data
+
+networks:
+  # Caddy finds F1 here, and is started after it.
+  proxy:
+    name: proxy
+
+secrets:
+  GIT_AUTH_TOKEN:
+    environment: GITHUB_TOKEN

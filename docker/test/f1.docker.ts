@@ -9,25 +9,30 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { connect, type Client } from "../../packages/sdk/src/index.ts";
+import { serveSource, type ServedSource } from "./serve-source.ts";
 
 const root = resolve(import.meta.dir, "../..");
 const image = "f1-test";
 const caddyImage = "f1-test-caddy";
-const name = "f1.home.example.com";
+/** As in the Compose files. Only the containers of the test look for it. */
+const name = "f1.home.johansenweb.dk";
 const project = `f1-test-${process.pid}`;
 let folder: string;
 let port: number;
+let source: ServedSource;
 
 /** Runs a command and gives what it printed. Fails with that when the command does. */
 async function run(command: string[], cwd = folder): Promise<string> {
-  const running = Bun.spawn(command, { cwd, stdout: "pipe", stderr: "pipe" });
+  // Compose on Windows would otherwise look for the address of a repo among the files, and fail. On Linux, both ways work.
+  const env = { ...process.env, ...(process.platform === "win32" && { COMPOSE_BAKE: "false" }) };
+  const running = Bun.spawn(command, { cwd, env, stdout: "pipe", stderr: "pipe" });
   const [output, problem, exitCode] = await Promise.all([running.stdout.text(), running.stderr.text(), running.exited]);
   if (exitCode !== 0) throw new Error(`${command.join(" ")} ended with ${exitCode}\n${output}${problem}`);
   return output.trim();
 }
 const compose = (...given: string[]) => run(["docker", "compose", "--project-name", project, ...given]);
 const composeCaddy = (...given: string[]) => run(["docker", "compose", "--project-name", `${project}-caddy`, ...given], `${folder}/caddy`);
-/** Both Compose files expect that it is there. */
+/** That of F1 makes it, and that of Caddy expects it. */
 const network = `${project}-proxy`;
 const inContainer = (...command: string[]) => compose("exec", "-T", "f1", ...command);
 
@@ -68,22 +73,23 @@ async function connectBrowser(onWaiting?: () => void): Promise<Client> {
 beforeAll(async () => {
   folder = await mkdtemp(`${tmpdir()}/f1-docker-`);
   port = await freePort();
-  await Promise.all([
-    run(["docker", "build", "--file", "docker/f1/Dockerfile", "--build-arg", "F1_VERSION=made-up-version", "--tag", image, "."], root),
-    run(["docker", "build", "--tag", caddyImage, "docker/caddy"], root),
-    run(["docker", "network", "create", network]),
-  ]);
-  await Bun.write(`${folder}/.env`, `F1_NAMES=${name}`);
-  await copyFile(`${root}/docker/f1/compose.yaml`, `${folder}/compose.yaml`);
-  // A volume, since SQLite cannot rely on a folder that Windows shares with a container.
+  source = await serveSource(root, `${folder}/source`);
+
+  await copyFile(`${root}/docker/f1/docker-compose.yml`, `${folder}/docker-compose.yml`);
+  await Bun.write(`${folder}/.env`, `GITHUB_TOKEN=${source.token}`);
+  // A volume, since SQLite cannot rely on a folder that Windows shares with a container. Docker makes it for root, as it does with a folder.
   await Bun.write(
-    `${folder}/compose.override.yaml`,
+    `${folder}/docker-compose.override.yml`,
     `services:
   f1:
     image: ${image}
+    build:
+      context: ${source.address}
     restart: "no"
     ports: !override ["127.0.0.1:${port}:4100"]
     volumes: !override ["data:/data"]
+  folder:
+    volumes: !override [{ type: volume, source: data, target: /data, volume: { nocopy: true } }]
 volumes:
   data:
 networks:
@@ -92,20 +98,18 @@ networks:
 `,
   );
 
-  await copyFile(`${root}/docker/caddy/compose.yaml`, `${folder}/caddy.yaml`);
-  await Bun.write(`${folder}/caddy/compose.yaml`, Bun.file(`${folder}/caddy.yaml`));
+  const caddyFile = await Bun.file(`${root}/docker/caddy/docker-compose.yml`).text();
+  await Bun.write(`${folder}/caddy/docker-compose.yml`, caddyFile.replace(/^( +)tls \{[^]*?^\1\}/m, "$1tls internal"));
   await Bun.write(`${folder}/caddy/.env`, "DESEC_TOKEN=made-up");
-  const caddyfile = await Bun.file(`${root}/docker/caddy/Caddyfile`).text();
-  await Bun.write(`${folder}/caddy/Caddyfile`, caddyfile.replace(/^\ttls \{[^]*?^\t\}/m, "\ttls internal"));
   // Others on the network find Caddy by the name, as the router does it at home.
   await Bun.write(
-    `${folder}/caddy/compose.override.yaml`,
+    `${folder}/caddy/docker-compose.override.yml`,
     `services:
   caddy:
     image: ${caddyImage}
     restart: "no"
     ports: !reset []
-    volumes: !override ["./Caddyfile:/etc/caddy/Caddyfile:ro"]
+    volumes: !reset []
     networks: !override
       proxy:
         aliases: [${name}]
@@ -114,13 +118,22 @@ networks:
     name: ${network}
 `,
   );
-  await Promise.all([compose("up", "--detach", "--no-build", "f1"), composeCaddy("up", "--detach", "--no-build")]);
+  await Promise.all([compose("up", "--detach", "--build"), composeCaddy("build")]);
+  await composeCaddy("up", "--detach");
 }, 600_000);
 
 afterAll(async () => {
-  await Promise.all([compose("down", "--volumes", "--timeout", "5"), composeCaddy("down", "--volumes", "--timeout", "5")]);
-  await run(["docker", "network", "rm", network]);
+  source.stop();
+  await composeCaddy("down", "--volumes", "--timeout", "5");
+  await compose("down", "--volumes", "--timeout", "5");
   await rm(folder, { recursive: true, force: true });
+}, 60_000);
+
+test("the source is only given to whoever has the token, and the token is not in the image", async () => {
+  expect((await fetch(`${source.address.replace("host.docker.internal", "127.0.0.1").replace(/#.*/, "")}/info/refs?service=git-upload-pack`)).status).toBe(401);
+  expect(source.fetches()).toBeGreaterThan(0);
+  expect(await run(["docker", "history", "--no-trunc", image])).not.toContain(source.token);
+  expect(await run(["docker", "inspect", image])).not.toContain(source.token);
 }, 60_000);
 
 test("the page is served, and nothing is built when F1 starts", async () => {
@@ -137,9 +150,8 @@ test("the page is served, and nothing is built when F1 starts", async () => {
 test("no secrets, data or history of Git are in the image, and F1 is not root", async () => {
   const files = (await run(["docker", "run", "--rm", image, "ls", "-A", "/f1"])).split(/\s+/);
   expect(files).toContain("apps");
-  expect(files.filter((file) => file === "data" || file.startsWith(".env") || file === ".git" || file === ".claude")).toEqual([]);
+  expect(files.filter((file) => file === "data" || file.startsWith(".env") || file === ".git" || file === ".claude" || file === "docs" || file.endsWith(".md"))).toEqual([]);
   expect(await inContainer("id", "-u")).toBe("1000");
-  expect(await inContainer("printenv", "F1_VERSION")).toBe("made-up-version");
 }, 60_000);
 
 test("the time is that of Denmark", async () => {
@@ -147,8 +159,10 @@ test("the time is that of Denmark", async () => {
 }, 60_000);
 
 test("the settings of Caddy that homes get are right", async () => {
-  const caddyfile = `${root}/docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro`;
-  await run(["docker", "run", "--rm", "--env", "DESEC_TOKEN=made-up", "--volume", caddyfile, caddyImage, "caddy", "validate", "--config", "/etc/caddy/Caddyfile"]);
+  const { configs } = Bun.YAML.parse(await Bun.file(`${root}/docker/caddy/docker-compose.yml`).text()) as { configs: { caddyfile: { content: string } } };
+  await Bun.write(`${folder}/Caddyfile`, configs.caddyfile.content);
+  const mounted = `${folder}/Caddyfile:/etc/caddy/Caddyfile:ro`;
+  await run(["docker", "run", "--rm", "--env", "DESEC_TOKEN=made-up", "--volume", mounted, caddyImage, "caddy", "validate", "--config", "/etc/caddy/Caddyfile"]);
 }, 60_000);
 
 test("F1 is opened with HTTPS through Caddy, and knows where a browser is", async () => {
@@ -188,7 +202,7 @@ test("an approved client is still approved when the container is replaced, and F
   await compose("stop", "f1");
   expect(await compose("ps", "--all", "--format", "{{.ExitCode}}", "f1")).toBe("0");
   await compose("rm", "--force", "f1");
-  await compose("up", "--detach", "--no-build", "f1");
+  await compose("up", "--detach", "f1");
 
   let hasWaited = false;
   (await connectBrowser(() => (hasWaited = true))).close();

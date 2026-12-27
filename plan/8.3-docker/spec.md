@@ -18,9 +18,11 @@ The owner decided these, 2026-12-26.
 
 By the owner, 2026-12-27:
 
-- **A new version is a new image, made on the server.** The owner makes the container from a Compose file. F1 should also say on the page when there is a new version on GitHub, and fetch it when an administrator asks. How it does that is in the [questions](../questions.md#to-decide).
+- **A new version is a new image, made on the server.** The owner makes the container from a Compose file. F1 should also say on the page when there is a new version on GitHub, and fetch it when an administrator asks. A second container, the updater, does it. It has the read-only key to GitHub and is the only one that may control Docker. F1 itself gets no access to Docker, since that is full control of the server.
 - **F1 on the computer of the owner goes on after the move,** without its flows. It may still be connected to Home Assistant, but then only controls lamps that F1 on the server does not control. Nothing in F1 enforces that.
 - **The domain is `johansenweb.dk`.** The owner controls its DNS, has a static IP address, and sets up the router, which is a UniFi gateway. There is no proxy on the server yet.
+- **HTTPS comes before the move,** with Caddy in a container, since a browser must be approved again at each new address. No port is opened to the internet.
+- **The DNS of the domain is at one.com, and only fixed records are made there.** The usual proof for Let's Encrypt is a record that changes at each renewal, so it must be somewhere else. How is in the [questions](../questions.md#to-decide).
 - **Agents go on using port 4101 directly, without HTTPS,** on the home network.
 
 ## Tickets

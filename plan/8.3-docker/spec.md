@@ -28,6 +28,10 @@ By the owner, 2026-12-27:
 - **The DNS of the domain is at one.com, and only fixed records are made there.** The usual proof for Let's Encrypt is a record that changes at each renewal, so it is at deSEC, which gets the name `home.johansenweb.dk`. F1 is at `f1.home.johansenweb.dk`, and other things can come beside it. The owner can create the fixed `NS` and `DS` records at one.com, and has an account at deSEC.
 - **Agents go on using port 4101 directly, without HTTPS,** on the home network.
 
+By the owner, 2026-12-28:
+
+- **The repo on GitHub becomes public,** and the owner does that. The token for GitHub is then taken out of the Compose file. The whole history was searched for passwords, tokens and keys before, and none were found.
+
 ## Out of scope
 
 Opening F1 from outside the home, HTTPS for agents, and going back to the version before with a button.

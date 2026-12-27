@@ -6,6 +6,7 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
+| Does GitHub make the image of F1, now that the repo becomes public, so that the server only downloads it? | [A new version from the page](8.3-docker/tickets/05-a-new-version-from-the-page.md) | Yes. The server then builds nothing, and a version that cannot be built never reaches it. It changes the decision that the image is made on the server, and that nothing is published |
 | Does a card type from a plugin reuse the way of the node UI, with a small template of its own, instead of the template of nodes? | [Card types from plugins](../docs/design/card-types.md) | Yes. The way is the same, and nodes have ports and links that such a card has not |
 | Does the right panel make the editor from the settings, so that a plugin only makes one when it needs more? | [Card types from plugins](../docs/design/card-types.md) | Yes, both |
 | Are the heading and the page link moved to the same way? | [Card types from plugins](../docs/design/card-types.md) | Yes. The group stays built in, until a plugin wants to make something like it |

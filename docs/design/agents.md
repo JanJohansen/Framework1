@@ -142,7 +142,7 @@ One chooses a program below that, and gets what to paste and where, with the add
 | GitHub Copilot in VS Code | "MCP: Open User Configuration" | `servers`, `url` and `type: "http"` | [Documentation](https://code.visualstudio.com/docs/agents/reference/mcp-configuration). The owner uses it, 2026-12-27 |
 | Antigravity | `~/.gemini/config/mcp_config.json` | `mcpServers` and `serverUrl` | [Documentation](https://antigravity.google/docs/mcp) |
 | LM Studio | "Edit mcp.json" | `mcpServers` and `url` | [Documentation](https://lmstudio.ai/docs/app/mcp) |
-| Unsloth | "Settings", "Apps, MCP & Skills", which is a form | "MCP URL", "HTTP header" with `Authorization`, and "Access token" with `Bearer` and the key | The form that the owner saw, 2026-12-27. The [documentation](https://unsloth.ai/docs/basics/mcp) shows another one |
+| Unsloth | "Settings", "Apps, MCP & Skills", which is a form | "MCP URL", "HTTP header" with `Authorization`, and "Access token" with `Bearer` and the key | The form that the owner saw, 2026-12-27, and connected with. The [documentation](https://unsloth.ai/docs/basics/mcp) shows another one |
 | Ollama | None of its own. Another program connects the two, such as [ollmcp](https://github.com/jonigl/mcp-client-for-ollama) | `mcpServers`, `url` and `type: "http"` | We found nothing about MCP servers in the [documentation of Ollama](https://docs.ollama.com/llms.txt) |
 
 The address is the one that the page was opened by. The port is configuration of the plugin. When another program uses it, the plugin says so and tries again by itself.

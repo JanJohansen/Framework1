@@ -17,3 +17,5 @@
 **As built:** tried on the computer of the owner with a certificate that Caddy made itself, 2026-12-27. The settings for deSEC are accepted by Caddy, but no certificate has been fetched with them yet. What is not ticked needs the server and the domain. F1 finds Caddy by the name in `F1_PROXY`.
 
 **The DNS** has been set up by the owner, and deSEC answers for `home.johansenweb.dk` with a correct `DS` record, 2026-12-28.
+
+**Tried on the server 2026-12-28:** the token and the DNS are right, but the first certificate failed, since Caddy looked for its record too early. It waits three minutes instead. Whether that is enough is not known yet.

@@ -61,7 +61,7 @@ The page looks as [today](updating.md): the red button, what is new, and "Restar
 - **deSEC has the DNS of `home.johansenweb.dk` and nothing else.** one.com has fixed `NS` and `DS` records for `home`, and keeps the rest of the domain. The key to deSEC is only given to Caddy.
 - **Something else gets HTTPS** with a few lines in the Compose file of Caddy and the network `proxy`. Its name is beside that of F1, such as `ha.home.johansenweb.dk`, so nothing new is needed at one.com.
 - **The router leads the name to the server at home.** A device that asks another DNS service, such as an Android with "Private DNS", does not see that. If it is needed, deSEC gets a fixed record with the home address of the server. It would tell the internet that address, which cannot be reached from there.
-- **Caddy asks a public DNS service whether its record can be seen,** since the router would answer for the same name.
+- **Caddy waits three minutes for its record to be seen, and does not look for it.** On the server of the owner, it looked too early, and the DNS service then remembered for an hour that there was no record, 2026-12-28. What else it asks, it asks a public DNS service, since the router would answer for the same name.
 - **The name is seen in the public lists of certificates.**
 - **F1 believes what Caddy says about where a browser is,** and nobody else. Otherwise, all clients would be shown with the address of Caddy, or could make up their own.
 

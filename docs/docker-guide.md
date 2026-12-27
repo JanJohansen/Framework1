@@ -36,9 +36,9 @@ What F1 saves is in `data` in the same folder. **The router must not forward por
 
    The first time takes a minute or two, since Caddy is made on the server.
 
-Open `https://f1.home.johansenweb.dk` after a minute or two. A browser that was approved at the IP address is a new one here, and is approved again.
+Open `https://f1.home.johansenweb.dk` after about five minutes. Until Caddy has the certificate, the browser says `ERR_SSL_PROTOCOL_ERROR`. A browser that was approved at the IP address is a new one here, and is approved again.
 
-**Something else than F1** gets HTTPS with a block like that of F1 in the same file. Its container must be on the network `proxy`, and its name needs a record in the router. Then run the command in 3 again.
+**Something else than F1** gets HTTPS with a block like that of F1 in the same file. Its container must be on the network `proxy`, and its name needs a record in the router. Then run `docker compose up -d --force-recreate`.
 
 ## A new version
 

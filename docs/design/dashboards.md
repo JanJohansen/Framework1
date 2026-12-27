@@ -97,7 +97,7 @@ type Card = { key: string; x: number; y: number; width: number; height: number }
 ## Full screen
 
 - **F11 and the button show only the cards,** without the top bar, the navigation, the panels, the footer and the name of the dashboard. F11, Escape or the button in the corner lead back. The button is seen for three seconds after somebody has moved the mouse or touched the screen.
-- **Only the page changes, and never the browser or its window,** as the owner decided 2026-12-26. It first also filled the screen with the browser, which made F11 and the button do different things in different places. Whoever wants the menus of the browser gone too, such as on a tablet on the wall, can use what the browser itself has for it. F1 cannot be installed as an app yet, which [waits for HTTPS](../../plan/8.3-docker/spec.md).
+- **Only the page changes, and never the browser or its window,** as the owner decided 2026-12-26. It first also filled the screen with the browser, which made F11 and the button do different things in different places. Whoever wants the menus of the browser gone too, such as on a tablet on the wall, uses the button of [the main frame](main-frame.md#decided-by-the-owner) for it. F1 cannot be installed as an app yet, which [waits for HTTPS](../../plan/8.3-docker/spec.md).
 - **A dashboard that is being edited can fill the screen too,** to see how it will be. The editing goes on afterwards.
 - **It is in the address,** `#/dashboard/board-3:full`, so a tablet can open it that way.
 - **The frame has it as `full-screen`** of [`ViewTemplate`](main-frame.md#four-templates), so any view can use it.

@@ -146,11 +146,11 @@ test("everything in the frame can be reached and used with the keyboard", async 
   await page.goTo(home.address);
   await waitForEntries(page, 8);
   const reached: string[] = [];
-  for (let presses = 0; presses < 11; presses++) {
+  for (let presses = 0; presses < 12; presses++) {
     await page.press("Tab");
     reached.push(await focused());
   }
-  expect(reached).toEqual(["Search objects", "Colours", expect.stringContaining("Animals"), expect.stringContaining("Dashboards"), expect.stringContaining("Flows"), expect.stringContaining("History"), expect.stringContaining("music"), expect.stringContaining("Admin"), expect.stringContaining("attic"), expect.stringContaining("Explorer"), "«"]);
+  expect(reached).toEqual(["Search objects", "Colours", "Hide the menus of the browser", expect.stringContaining("Animals"), expect.stringContaining("Dashboards"), expect.stringContaining("Flows"), expect.stringContaining("History"), expect.stringContaining("music"), expect.stringContaining("Admin"), expect.stringContaining("attic"), expect.stringContaining("Explorer"), "«"]);
   expect(await page.evaluate("getComputedStyle(document.activeElement).outlineStyle")).toBe("solid");
   await page.press("Enter");
   await page.waitFor("nav button", "»");
@@ -176,6 +176,29 @@ test("on a narrow screen, the navigation is at the bottom with its names, and no
   await page.waitFor(".objects", "Reading lamp");
   await page.resize(1280, 760);
   await page.click("nav button");
+});
+
+test("the last button in the top bar hides the menus of the browser, and brings them back", async () => {
+  expect(await page.evaluate(`[...document.querySelectorAll("header button")].filter((button) => button.offsetWidth > 0).at(-1).title`)).toBe("Hide the menus of the browser");
+  await page.click("header button", "Hide the menus of the browser");
+  await page.waitUntil("the page to fill the screen", "document.fullscreenElement === document.documentElement");
+  await page.click("header button", "Show the menus of the browser");
+  await page.waitUntil("the browser to be back", "document.fullscreenElement === null");
+  // It can also end without the button.
+  await page.click("header button", "Hide the menus of the browser");
+  await page.waitFor("header button", "Show the menus of the browser");
+  await page.evaluate("document.exitFullscreen()");
+  await page.waitFor("header button", "Hide the menus of the browser");
+});
+
+test("the button is not there in a browser that cannot hide its menus", async () => {
+  const phone = await home.openPage();
+  await phone.prepare(`Object.defineProperty(document, "fullscreenEnabled", { value: false })`);
+  await phone.reload();
+  await phone.type("input", await home.createAdministratorCode());
+  await phone.click("button", "Approve");
+  await waitForEntries(phone, 8);
+  expect(await phone.evaluate(`document.querySelector("header button[title*='menus of the browser']") === null`)).toBe(true);
 });
 
 test("the footer tells whether the page is connected", async () => {

@@ -63,7 +63,7 @@ test("the status and the icon of a plugin are there whichever view is open, also
     await page.waitFor("header button", "Alarm");
   }
   // The plugins by their titles, and what belongs to the frame at the end.
-  expect(await page.evaluate(`[...document.querySelectorAll("header .tools button")].map(({ ariaLabel }) => ariaLabel)`)).toEqual(["Alarm", "Hammer", "Search objects", "Colours"]);
+  expect(await page.evaluate(`[...document.querySelectorAll("header .tools button")].map(({ ariaLabel }) => ariaLabel)`)).toEqual(["Alarm", "Hammer", "Search objects", "Colours", "Hide the menus of the browser"]);
 });
 
 test("the small window is closed by its content, with Escape and by a click outside it", async () => {

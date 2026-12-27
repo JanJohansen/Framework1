@@ -2,6 +2,7 @@
 /** The main frame: the top bar, the navigation, the view that is open, and the footer. It works also if every plugin fails. */
 import { computed, provide, ref, shallowReactive, useTemplateRef, watch, watchEffect, watchPostEffect } from "vue";
 import { provideFills, provideOffers, provideOpenView, provideViewPath, useF1 } from "@f1/sdk/vue";
+import BrowserHider from "./BrowserHider.vue";
 import ColourChoice from "./ColourChoice.vue";
 import ConnectionStatus from "./ConnectionStatus.vue";
 import NavigationEntry from "./NavigationEntry.vue";
@@ -81,6 +82,7 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? "Framework1
           </template>
         </PluginPlace>
         <ColourChoice />
+        <BrowserHider />
       </div>
     </header>
     <nav v-show="!isFullScreen" aria-label="Views">

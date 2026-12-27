@@ -289,3 +289,4 @@ The new rules are in the design documents since the approval: the calls and `dis
 | 15 [Lamps from every view](tickets/15-lamps-from-every-view.md) | Done |
 | 16 [The admin plugin](tickets/16-the-admin-plugin.md) | Done |
 | 17 [The health of plugins](tickets/17-the-health-of-plugins.md) | Done |
+| 18 [Hiding the browser](tickets/18-hiding-the-browser.md) | Done |

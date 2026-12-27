@@ -1,7 +1,10 @@
 <script setup lang="ts">
 /** An approved client in the table. */
+import { computed, ref } from "vue";
+import { momentText } from "@f1/sdk";
 import AskingSwitch from "./AskingSwitch.vue";
 import type { ShownClient } from "./clients.ts";
+import RemoveClients from "./RemoveClients.vue";
 import { useCalls } from "./use-calls.ts";
 
 const { client, canChange, isLast } = defineProps<{
@@ -13,17 +16,30 @@ const { client, canChange, isLast } = defineProps<{
   isLast: boolean;
 }>();
 const { call, problem } = useCalls(() => client.id);
+const isAsking = ref(false);
+/** What tells one browser from another. */
+const about = computed(() => [client.description, client.address].filter(Boolean).join(", "));
+const connected = computed(() => {
+  if (client.connections > 0) return client.connections === 1 ? "Connected" : `Connected ${client.connections} times`;
+  // F1 did not save it from the beginning.
+  return client.lastConnected === undefined ? "Not connected, and not known since when" : `Last connected ${momentText(client.lastConnected, "minutes")}`;
+});
 </script>
 
 <template>
   <tr :class="{ disabled: client.isDisabled }">
     <td>
-      <span class="name">{{ client.name }}</span> <small v-if="isOwn">This browser</small>
-      <small v-if="client.description" class="description">{{ client.description }}</small>
-      <!-- It cannot be undone, so it is offered only for a client that is disabled already. -->
-      <button v-if="client.isDisabled" type="button" :disabled="!canChange" :aria-label="`Withdraw the approval of ${client.name}`" @click="call('withdraw')">Withdraw</button>
+      <div class="client">
+        <div class="about">
+          <span class="name">{{ client.name }}</span> <small v-if="isOwn">This browser</small>
+          <small v-if="about" class="line">{{ about }}</small>
+          <small class="line">{{ connected }}</small>
+        </div>
+        <!-- Not for one's own browser, which would shut out whoever clicks it, nor for the last administrator, which F1 refuses. -->
+        <button v-if="!isOwn && !isLast" type="button" :disabled="!canChange" :aria-label="`Remove ${client.name}`" @click="isAsking = true">Remove …</button>
+      </div>
+      <RemoveClients v-if="isAsking" :groups="[{ title: '', clients: [client] }]" @close="isAsking = false" />
     </td>
-    <td>{{ client.connections }}</td>
     <td :title="isLast ? 'The last administrator must stay one' : undefined">
       <AskingSwitch :is-on="client.isAdministrator" :label="`${client.name} is an administrator`" :disabled="!canChange || isLast" @ask="(value) => call('setAdministrator', { value })" />
     </td>
@@ -32,7 +48,7 @@ const { call, problem } = useCalls(() => client.id);
     </td>
   </tr>
   <!-- In a row of its own, since there is little room for a text under the name on a phone. -->
-  <tr v-if="problem"><td colspan="4" class="problem" role="alert">{{ problem }}</td></tr>
+  <tr v-if="problem"><td colspan="3" class="problem" role="alert">{{ problem }}</td></tr>
 </template>
 
 <style scoped>
@@ -49,13 +65,25 @@ small {
   color: var(--f1-quiet);
 }
 
-.description,
-button {
+.line {
   display: block;
 }
 
+/* The button is beside the name when there is room, and otherwise below it, as on a phone. */
+.client {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+}
+
+.about {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
 button {
-  margin: 0.25rem 0;
+  white-space: nowrap;
 }
 
 .problem {

@@ -42,6 +42,5 @@ export function valueTypeText(valueType: unknown): string {
   const name = type.replace(/@\d+$/, "");
   if (items !== undefined) return `list of ${valueTypeText(items)}`;
   if (fields !== undefined) return `{ ${Object.entries(fields as object).map(([field, inside]) => `${field}: ${valueTypeText(inside)}`).join(", ")} }`;
-  if (min === undefined && max === undefined) return name;
   return [name, min !== undefined && `from ${min}`, max !== undefined && `to ${max}`, unit].filter(Boolean).join(" ");
 }

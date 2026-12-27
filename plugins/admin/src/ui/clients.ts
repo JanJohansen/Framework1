@@ -1,7 +1,7 @@
 import type { Match } from "@f1/sdk";
 
 /** What the lists need to know about each client and plugin. Both types of objects belong to F1. */
-export const clientParts = ["description", "outputs.waiting", "outputs.administrator", "outputs.disabled", "outputs.connections", "outputs.code"] as const;
+export const clientParts = ["description", "outputs.waiting", "outputs.administrator", "outputs.disabled", "outputs.connections", "outputs.lastConnected", "outputs.networkAddress", "outputs.type", "outputs.code"] as const;
 export const pluginParts = ["calls", "outputs.disabled", "outputs.error"] as const;
 
 export type ClientMatch = Match<unknown, (typeof clientParts)[number]>;
@@ -16,6 +16,18 @@ export interface ShownClient {
   readonly isAdministrator: boolean;
   readonly isDisabled: boolean;
   readonly connections: number;
+  /** Whether it is a browser, and not another program or a device. */
+  readonly isBrowser: boolean;
+  /** When it last connected or disconnected. F1 has not always saved it, so it is missing for a client that was last here before that. */
+  readonly lastConnected?: number;
+  /** Its address on the network when it last connected. */
+  readonly address?: string;
+}
+
+/** Clients that belong together, so that they can be removed together. */
+export interface ClientGroup {
+  readonly title: string;
+  readonly clients: readonly ShownClient[];
 }
 
 export interface ShownPlugin {
@@ -45,7 +57,7 @@ export function readClients(matches: Readonly<Record<string, ClientMatch>>, plug
 }
 
 function readClient({ id, description, outputs }: ClientMatch): ShownClient {
-  const code = outputs.code?.value;
+  const [code, lastConnected, address] = [outputs.code?.value, outputs.lastConnected?.value, outputs.networkAddress?.value];
   return {
     id,
     name: id.slice("client/".length),
@@ -54,13 +66,32 @@ function readClient({ id, description, outputs }: ClientMatch): ShownClient {
     isAdministrator: outputs.administrator?.value === true,
     isDisabled: outputs.disabled?.value === true,
     connections: Number(outputs.connections?.value ?? 0),
+    isBrowser: outputs.type?.value === "browser",
+    ...(typeof lastConnected === "number" && { lastConnected }),
+    ...(typeof address === "string" && { address }),
   };
 }
 
-/** Whether nobody could approve others any more without this client. F1 then refuses to disable it. */
+/** Whether nobody could approve others any more without this client. F1 then refuses to disable it. For a browser, only another browser counts, since a program approves nobody. */
 export function isLastAdministrator(client: ShownClient, approved: readonly ShownClient[]): boolean {
-  const canApprove = ({ isAdministrator, isDisabled }: ShownClient) => isAdministrator && !isDisabled;
+  const canApprove = ({ isAdministrator, isDisabled, isBrowser }: ShownClient) => isAdministrator && !isDisabled && (isBrowser || !client.isBrowser);
   return canApprove(client) && approved.filter(canApprove).length === 1;
+}
+
+/**
+ * The clients that are not connected and may be removed, with those that were used longest ago first. Browsers are grouped by the computer that they are on, as
+ * far as its address tells. `own` is the browser that shows the page, which is not among them.
+ */
+export function groupUnused(approved: readonly ShownClient[], own: ShownClient | undefined): ClientGroup[] {
+  const unused = approved.filter((client) => client.connections === 0 && client.id !== own?.id && !isLastAdministrator(client, approved)).sort((first, second) => (first.lastConnected ?? 0) - (second.lastConnected ?? 0));
+  const browsers = Map.groupBy(unused.filter(({ isBrowser }) => isBrowser), ({ address }) => address);
+  const isOwn = (address: string) => address === own?.address;
+  const addresses = [...browsers.keys()].filter((address) => address !== undefined).sort((first, second) => Number(isOwn(second)) - Number(isOwn(first)) || compare(first, second));
+  return [
+    ...addresses.map((address) => ({ title: isOwn(address) ? `Browsers on this computer, ${address}` : `Browsers on ${address}`, clients: browsers.get(address)! })),
+    { title: "Browsers on a computer that is not known", clients: browsers.get(undefined) ?? [] },
+    { title: "Programs and devices", clients: unused.filter(({ isBrowser }) => !isBrowser) },
+  ].filter(({ clients }) => clients.length > 0);
 }
 
 /** Sorted by title. `configured` are the objects that have configuration of a plugin, whichever plugin it is. */

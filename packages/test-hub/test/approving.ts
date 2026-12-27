@@ -31,8 +31,13 @@ export async function connectAdministrator(hub: TestHub, name: string): Promise<
   return connected;
 }
 
-/** The values of the outputs, without timestamps. */
+/** The values of the outputs, without timestamps. When and from where a client was last connected is different each time, and has tests of its own. */
 export async function outputsOf(client: Client, id: string): Promise<Record<string, unknown>> {
+  const { lastConnected, networkAddress, ...outputs } = await allOutputsOf(client, id);
+  return outputs;
+}
+
+export async function allOutputsOf(client: Client, id: string): Promise<Record<string, unknown>> {
   const { outputs } = (await client.get(id)) as { outputs: Record<string, { value?: unknown }> };
   return Object.fromEntries(Object.entries(outputs).map(([name, { value }]) => [name, value]));
 }

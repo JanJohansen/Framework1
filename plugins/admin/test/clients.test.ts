@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { isLastAdministrator, readClients, readPlugins, type ClientMatch, type PluginMatch } from "../src/ui/clients.ts";
+import { groupUnused, isLastAdministrator, readClients, readPlugins, type ClientMatch, type PluginMatch } from "../src/ui/clients.ts";
 
 function match(name: string, outputs: Record<string, unknown> = {}, description?: string): [string, ClientMatch] {
   const all = { waiting: false, administrator: false, disabled: false, connections: 1, ...outputs };
@@ -17,7 +17,7 @@ test("clients are sorted by name, without the installed plugins, and those that 
     match("Tablet 2", { administrator: true, connections: 2 }),
     match("phone", { disabled: true, connections: 0 }),
   );
-  expect(waiting).toEqual([{ id: "client/new", name: "new", description: "Edge on Windows", code: "482 913", isAdministrator: false, isDisabled: false, connections: 1 }]);
+  expect(waiting).toEqual([{ id: "client/new", name: "new", description: "Edge on Windows", code: "482 913", isBrowser: false, isAdministrator: false, isDisabled: false, connections: 1 }]);
   expect(approved.map(({ name }) => name)).toEqual(["phone", "Tablet 2", "tablet 10"]);
   expect(approved[1]).toMatchObject({ id: "client/Tablet 2", isAdministrator: true, isDisabled: false, connections: 2 });
   expect(approved[0]).toMatchObject({ isDisabled: true, connections: 0 });
@@ -33,8 +33,37 @@ test("the last administrator is the only one that is not disabled, whether it is
   expect(isLast("second", first, match("second"))).toBe(false);
   expect(isLast("first", first, match("second", { administrator: true, connections: 0 }))).toBe(false);
   expect(isLast("first", first, match("second", { administrator: true, disabled: true }))).toBe(true);
+  // An AI agent is an administrator, but approves nobody.
+  const browser = match("first", { administrator: true, type: "browser" });
+  expect(isLast("first", browser, match("agent", { administrator: true, type: "device" }))).toBe(true);
+  expect(isLast("agent", browser, match("agent", { administrator: true, type: "device" }))).toBe(false);
   // Nobody would lose anything by what happens to it.
   expect(isLast("second", first, match("second", { administrator: true, disabled: true }))).toBe(false);
+});
+
+test("clients that are not connected are grouped by the computer that their browser is on, with those that were used longest ago first", () => {
+  const browser = (name: string, address: string | undefined, lastConnected: number | undefined, outputs = {}) => match(name, { type: "browser", connections: 0, networkAddress: address, lastConnected, ...outputs });
+  const { approved } = read(
+    browser("own", "192.168.1.5", 90, { connections: 2 }),
+    browser("newer", "192.168.1.5", 80),
+    browser("older", "192.168.1.5", 20),
+    browser("phone", "192.168.1.9", 10),
+    browser("in use", "192.168.1.9", 95, { connections: 1 }),
+    browser("ancient", undefined, undefined),
+    match("sensor", { type: "device", connections: 0, networkAddress: "192.168.1.5", lastConnected: 5 }),
+  );
+  const own = approved.find(({ name }) => name === "own");
+  expect(groupUnused(approved, own).map(({ title, clients }) => [title, clients.map(({ name }) => name)])).toEqual([
+    ["Browsers on this computer, 192.168.1.5", ["older", "newer"]],
+    ["Browsers on 192.168.1.9", ["phone"]],
+    ["Browsers on a computer that is not known", ["ancient"]],
+    ["Programs and devices", ["sensor"]],
+  ]);
+});
+
+test("neither one's own browser nor the last administrator is among those that can be removed", () => {
+  const { approved } = read(match("own", { type: "browser", connections: 0 }), match("boss", { administrator: true, connections: 0 }));
+  expect(groupUnused(approved, approved.find(({ name }) => name === "own"))).toEqual([]);
 });
 
 const plugin = (name: string, title: string, others: Pick<PluginMatch, "calls" | "outputs"> = { outputs: {} }): [string, PluginMatch] => [`plugin/${name}`, { id: `plugin/${name}`, type: ["plugin@1"], name: title, owner: "f1", online: true, ...others }];

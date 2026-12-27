@@ -11,7 +11,8 @@ import { isFilled, TemplateSlot } from "@f1/sdk/vue";
 import { isBlock } from "../types/drawing.ts";
 import NodeIcon from "./NodeIcon.vue";
 import { useNodeFrame } from "./node-frame.ts";
-import { headerHeight, rowHeight, type PortType, type PortView } from "./node-view.ts";
+import { headerHeight, rowHeight } from "../types/node-size.ts";
+import { type PortType, type PortView } from "./node-view.ts";
 import PortMark from "./PortMark.vue";
 import { keyOf } from "./use-editor.ts";
 

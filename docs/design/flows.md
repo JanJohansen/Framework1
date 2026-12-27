@@ -92,7 +92,7 @@ An [AI agent](agents.md#flows-and-scripts) reads flows and saves drafts with the
 - **A new node gets a place by itself,** to the right of what it gets something from. The nodes that are there stay where the user has put them.
 - **The tools check more than deploying does:** that the objects are there, that every port of a link exists and fits the other one, and that the code of a script can be read. All that is wrong is said at once. Where the types in a script do not fit is still found only by [the editor](code-editor.md).
 - **An agent does not overwrite what somebody has changed meanwhile,** since it says in `basedOn` which version it has read.
-- **It reads the errors and the latest lines of the logs.** The thread of a flow keeps the last 100 lines of all its scripts for that, until the flow starts again. Nothing is saved.
+- **It reads the errors and the latest lines of the logs.** The engine keeps the last 100 lines of all the scripts of a flow for that, until the flow starts again, so they are there also when a script has stopped the flow. Of a script that writes more than 100 lines in a second, some are left out. Nothing is saved.
 
 ## The objects that a flow makes
 

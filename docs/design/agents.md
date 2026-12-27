@@ -37,7 +37,8 @@ The client must be approved as an administrator, and could then do everything th
 3. The key is written in the settings of the agent once, such as with the command [below](#on-the-page). It is sent with every request.
 
 - **The access lasts** until an administrator disables or withdraws the agent, also when F1, the agent or the computer is started again. Nothing is approved twice.
-- **F1 cannot show the key again.** The plugin saves only a hash of it, and makes the secret of the client from the key each time the agent connects. Nothing that is saved, also in a backup, can therefore be used to connect.
+- **F1 cannot show the key again.** The plugin saves only a hash of it, and makes the secret of the client from the key and from a text that only the plugin knows. That text is a [secret in the configuration](../decisions/0017-secrets-are-readable-in-the-database.md) of the agent, which F1 makes when the agent is approved. What is saved, also in a backup, can therefore not be used to connect without the key, and the key cannot be used without the plugin.
+- **The key works only for the MCP server.** An agent that can run programs could otherwise connect to F1 itself, as the administrator that its client is, and get around its level.
 - **A key that is lost or has been seen by others** is replaced by withdrawing the agent and adding it again.
 - **Each computer or program should have a key of its own,** so that one can be shut out alone, and one sees which of them did what.
 
@@ -129,7 +130,7 @@ How much it takes for each plugin:
 
 ## On the page
 
-Admin has the agents, each with when it was last used, its level, and the latest 20 things that it has made or changed, with links to them. The level is configuration of the agent, such as `agents/agent-claude`, and is Make until somebody chooses another one. The part belongs to the plugin `agents`, which fills `AdminPartTemplate` from `@f1/admin-sdk`, so Admin does not know it. An agent is disabled and withdrawn among the clients. The plugin forgets an agent when its client is gone.
+Admin has the agents, each with when it was last used, its level, and the latest 20 things that it has made or changed, with links to them. The level is configuration of the agent, such as `agents/agent-claude`, and is Make until somebody chooses another one. The part belongs to the plugin `agents`, which fills `AdminPartTemplate` from `@f1/admin-sdk`, so Admin does not know it. An agent is disabled and removed among the clients. The plugin forgets an agent when its client is gone.
 
 "Add an agent" asks for a name, and shows the address and a key, each with a button that copies it. The owner does not want to run a command, 2026-12-27, so a key can be given to any program where an MCP server can be configured. The key is shown once.
 
@@ -150,7 +151,7 @@ The address is the one that the page was opened by. The port is configuration of
 The owner wants it open to the home network and closed to the internet. F1 will run in Docker on another computer than the agent.
 
 - **It answers only private addresses,** such as `192.168.x.x`, `10.x.x.x` and the computer itself. All others are refused before anything is read.
-- **It refuses what has come through a proxy,** since the address of the proxy would hide where it came from.
+- **It refuses what has come through a proxy,** since the address of the proxy would hide where it came from. A proxy tells that it is one with headers such as `x-forwarded-for`. One that is set up without them cannot be recognised, so do not put one in front of the port.
 - **It answers only at an IP address, `localhost`, or a name in `F1_NAMES`,** as [the page](protocol.md#who-may-connect) does.
 - **The router is the real border.** Port 4101 must not be forwarded from the internet, and neither must that of F1. In some setups, Docker shows its own private address instead of that of the sender, and the plugin can then not see the difference. It is tried when F1 [runs in Docker](../../plan/8.3-docker/spec.md).
 - **The key can be read by somebody who listens on the home network,** since it is sent without encryption, as the secrets of browsers are.

@@ -11,6 +11,9 @@ import type { DrawnFlow } from "../types/type-uses.ts";
 import type { LogLine, StartedNode } from "./thread-messages.ts";
 import { startThread, type FlowThread, type ThreadTimes } from "./thread.ts";
 
+/** How many lines of the logs of a flow are kept. */
+const mostLines = 100;
+
 /** Everybody can see a flow, but a script can do whatever the computer lets it, so only an administrator can change one. */
 export const flowType = defineType({
   name: flowTypes.flow,
@@ -67,11 +70,12 @@ export interface FlowOptions {
 /** One flow. It announces its own object and those of its nodes and links, and has a thread for the nodes. */
 export interface Flow {
   drawn(): DrawnFlow;
+  /** What a reader of the flow wants to know besides the drawings. */
   state(): { readonly draftVersion: number; readonly isDisabled: boolean; readonly isRunning: boolean };
   /** Returns the version of the draft. Fails when it is newer than `basedOn`. Nothing else is checked before the flow is deployed. */
   saveDraft(drawing: Drawing, basedOn?: number): number;
-  /** What the scripts have written lately, the oldest first. */
-  readLogs(): Promise<readonly LogLine[]>;
+  /** What the scripts have written since the flow was last started, the oldest first and at most 100 lines. They are there also when a script has stopped the flow. */
+  latestLines(): readonly LogLine[];
   /**
    * Gives nodes of a script type this version of it, in what runs and in the draft. Other changes in the draft stay undeployed. If what runs would not work
    * with it, nothing is changed, and it fails with the reason.
@@ -105,6 +109,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
   /** The scripts whose log somebody follows. */
   const wantedLogs = new Set<string>();
   let thread: FlowThread | undefined;
+  let lines: readonly LogLine[] = [];
   /** Whether the flow has been removed, or the engine is stopping. */
   let isOver = false;
 
@@ -223,7 +228,9 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     // Announcing a node ends what somebody follows for a moment, and `setup` can write in the log before it has begun again.
     const followed = [...wantedLogs];
     const own = drawing.nodes.filter(isBlock).map((node) => announceNode(node, drawing));
-    thread = startThread(own, followed, { outputs: showOutputs, event: sendEvent, error: showError, log: (node, line) => sendEvent(node, "log", line), ended }, times);
+    lines = [];
+    const keep = (more: readonly LogLine[]) => void (lines = [...lines, ...more].slice(-mostLines));
+    thread = startThread(own, followed, { outputs: showOutputs, event: sendEvent, error: showError, log: (node, line) => sendEvent(node, "log", line), lines: keep, ended }, times);
     // Last, since the values that they carry are for the new nodes. One that is as it was does not repeat what it has carried, but tries again if it was stopped.
     for (const link of drawing.links) {
       const ends = endsOfLink(flowId, drawing, link)!;
@@ -366,7 +373,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     drawn: () => ({ id: flowId, name, ...(deployed && { deployed }), ...(draft && { draft }) }),
     state: () => ({ draftVersion, isDisabled, isRunning: thread !== undefined }),
     saveDraft,
-    readLogs: async () => (await thread?.readLogs()) ?? [],
+    latestLines: () => lines,
     updateNodes: (ids, typeName) =>
       inTurn(async () => {
         const { slug: wanted } = readVersionName(typeName)!;

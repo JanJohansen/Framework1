@@ -14,12 +14,18 @@ export interface ClientsOptions<Connection> {
   patch(id: string, data: object | null): Promise<void>;
   /** The client may do everything from now on. */
   welcome(connection: Connection, name: string): void;
-  /** Tells a client that waits already that the reason has changed. */
-  mustWait(connection: Connection): void;
   /** Ends the connection in such a way that the client connects again, and calls `leave`. */
   disconnect(connection: Connection): Promise<void>;
   /** Removes everything that the client owns. */
   removeObjects(name: string): Promise<void>;
+}
+
+/** Where a connection comes from. */
+export interface Origin {
+  /** Whether a page of a browser made it. */
+  readonly fromBrowser: boolean;
+  /** Its address on the network, such as `192.168.1.20`. */
+  readonly address: string;
 }
 
 /** Why a client can do nothing: nobody has approved it, or an administrator has disabled it. */
@@ -41,7 +47,7 @@ export interface Clients<Connection> {
   /** Installing a plugin is its approval. Nobody else can use its name. `onConnections` is told how many connections it has. */
   admitPlugin(name: string, secret: string, onConnections?: (count: number) => void): void;
   /** Welcomes the client or lets it wait. Fails if it is refused. */
-  greet(connection: Connection, hello: Hello, fromBrowser: boolean): Promise<void>;
+  greet(connection: Connection, hello: Hello, origin: Origin): Promise<void>;
   /** `undefined` for a client that has been welcomed. */
   whyWaiting(connection: Connection): WaitingReason | undefined;
   /** Approves the client, makes it an administrator, and enables it if it is disabled. Fails if the code is not valid. */
@@ -67,6 +73,8 @@ interface ConnectedClient<Connection> {
   introduction: { description?: string; code?: string };
   whyWaiting: WaitingReason | undefined;
   connections: Set<Connection>;
+  /** Where the latest of its connections comes from. */
+  address: string;
 }
 
 /** The calls are added to its definition where they are made. */
@@ -79,6 +87,8 @@ const clientType = {
       administrator: { portType: "state", valueType: "boolean@1", description: "Whether the client may approve others and decide what they may do" },
       disabled: { portType: "state", valueType: "boolean@1", description: "Whether an administrator has shut the client out for now" },
       connections: { portType: "state", valueType: "number@1", description: "How many connections the client has now" },
+      lastConnected: { portType: "state", valueType: "date-time@1", description: "When the client last connected or disconnected" },
+      networkAddress: { portType: "state", valueType: "string@1", description: "The address on the network that the client last connected from" },
       code: { portType: "state", valueType: "string@1", description: "What the client shows while it waits, so that a user can recognise it" },
       type: {
         portType: "state",
@@ -125,7 +135,7 @@ const newClient = {
 };
 
 export function createClients<Connection>(options: ClientsOptions<Connection>): Clients<Connection> {
-  const { coreDb, approveAll, set, patch, welcome, mustWait, disconnect, removeObjects } = options;
+  const { coreDb, approveAll, set, patch, welcome, disconnect, removeObjects } = options;
   const plugins = new Map<string, { secretHash: string; onConnections?: (count: number) => void }>();
   const connected = new Map<string, ConnectedClient<Connection>>();
   const clientOf = new Map<Connection, ConnectedClient<Connection>>();
@@ -150,11 +160,17 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
     for (const waiting of client.connections) welcome(waiting, client.name);
   }
 
+  /** What is seen of the connections of a client, to be saved when one begins or ends. */
+  function connectionsNow({ connections, address }: ConnectedClient<Connection>) {
+    return { connections: { value: connections.size }, lastConnected: { value: Date.now() }, networkAddress: { value: address } };
+  }
+
   /** Shows a client that nobody has approved, with what a user can recognise it by. */
-  async function describeNew({ name, type, introduction: { description, code }, connections }: ConnectedClient<Connection>) {
+  async function describeNew(client: ConnectedClient<Connection>) {
+    const { name, type, introduction: { description, code } } = client;
     await describe(name, {
       ...(description !== undefined && { description }),
-      outputs: { waiting: { value: true }, connections: { value: connections.size }, type: { value: type }, ...(code !== undefined && { code: { value: code } }) },
+      outputs: { waiting: { value: true }, ...connectionsNow(client), type: { value: type }, ...(code !== undefined && { code: { value: code } }) },
     });
   }
 
@@ -167,11 +183,16 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
     return waiting?.value === false && administrator?.value === true && disabled?.value !== true;
   }
 
-  /** Whether nobody could approve others without this client. That another one is not connected makes no difference. */
+  /**
+   * Whether nobody could approve others without this client. That another one is not connected makes no difference. For a browser, only another browser counts,
+   * since a program that is an administrator, such as an AI agent, approves nobody.
+   */
   async function isLastAdministrator(name: string): Promise<boolean> {
     if (!(await isAdministrator(name))) return false;
+    const isBrowser = async (client: string) => (await outputsOf(client)).type?.value === "browser";
+    const needsBrowser = await isBrowser(name);
     const others = Object.keys((await coreDb.get(queryId({ type: "client@1" }))) as object).map((id) => id.slice("client/".length));
-    for (const other of others) if (other !== name && (await isAdministrator(other))) return false;
+    for (const other of others) if (other !== name && (await isAdministrator(other)) && (!needsBrowser || (await isBrowser(other)))) return false;
     return true;
   }
 
@@ -232,19 +253,23 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
       },
     },
     withdraw: {
-      definition: { description: "Forgets the client, which must then ask for approval as a new one. It must be disabled first" },
+      definition: { description: "Disconnects the client and forgets it, so that it must ask for approval as a new one" },
       async carryOut(name) {
-        refusePlugin(name);
-        if ((await outputsOf(name)).disabled?.value !== true) throw new F1Error("conflict", `"${name}" can be withdrawn only when it is disabled`);
+        await requireApproved(name);
+        await requireAnotherAdministrator(name);
         await coreDb.savePrivate(secretOf(name), null);
         await patch(`client/${name}`, null);
         await removeObjects(name);
-        // Its connections wait already, so they can go on waiting for something else.
         const client = connected.get(name);
         if (!client) return;
-        client.whyWaiting = "new";
-        await describeNew(client);
-        for (const connection of client.connections) mustWait(connection);
+        // Its connections do not belong to it any more, so nothing that happens to them brings its object back.
+        connected.delete(name);
+        for (const connection of client.connections) clientOf.delete(connection);
+        return async () => {
+          for (const connection of client.connections) await disconnect(connection);
+          // What it has announced while it got the answer.
+          await removeObjects(name);
+        };
       },
     },
   };
@@ -277,7 +302,7 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
       plugins.set(name, { secretHash: hashOf(secret), onConnections });
     },
 
-    async greet(connection, { name, description, secret, code }, fromBrowser) {
+    async greet(connection, { name, description, secret, code }, { fromBrowser, address }) {
       if (secret === undefined && !approveAll) throw new F1Error("invalid", "hello must have a secret");
       const secretHash = hashOf(secret ?? "");
       const approved = await approvedHash(name);
@@ -287,7 +312,7 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
       }
 
       const client = connected.getOrInsertComputed(name, () => {
-        return { name, secretHash, type: plugins.has(name) ? "plugin" : fromBrowser ? "browser" : "device", introduction: {}, whyWaiting: undefined, connections: new Set() };
+        return { name, secretHash, type: plugins.has(name) ? "plugin" : fromBrowser ? "browser" : "device", introduction: {}, whyWaiting: undefined, connections: new Set(), address };
       });
       // The other connections of a client that waits already wait for the same.
       if (client.connections.size === 0) {
@@ -295,10 +320,11 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
         client.whyWaiting = isNew ? "new" : (await outputsOf(name)).disabled?.value === true ? "disabled" : undefined;
       }
       client.introduction = { description, code };
+      client.address = address;
       client.connections.add(connection);
       clientOf.set(connection, client);
       if (client.whyWaiting === "new") return describeNew(client);
-      await describe(name, { ...(description !== undefined && { description }), outputs: { connections: { value: client.connections.size }, type: { value: client.type } } });
+      await describe(name, { ...(description !== undefined && { description }), outputs: { ...connectionsNow(client), type: { value: client.type } } });
       if (client.whyWaiting) return;
       welcome(connection, name);
       plugins.get(name)?.onConnections?.(client.connections.size);
@@ -325,7 +351,7 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
       if (client.connections.size === 0) connected.delete(client.name);
       // A client that gives up is forgotten, so that it does not keep its name from others.
       if (client.whyWaiting === "new" && client.connections.size === 0) await patch(`client/${client.name}`, null);
-      else await describe(client.name, { outputs: { connections: { value: client.connections.size } } });
+      else await describe(client.name, { outputs: connectionsNow(client) });
       plugins.get(client.name)?.onConnections?.(client.connections.size);
     },
   };

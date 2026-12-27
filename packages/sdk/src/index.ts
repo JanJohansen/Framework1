@@ -51,6 +51,7 @@ export {
   vacuum,
   weather,
   type AgentAnswer,
+  type AgentAnswerChange,
   type AgentLevel,
   type AgentTool,
 } from "./shared-types.ts";

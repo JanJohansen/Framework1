@@ -1,7 +1,8 @@
-import { agentTools, clockText, defineType, F1Error, type AgentAnswer, type AgentTool, type Client, type LiveObject } from "@f1/sdk";
+import { agentTools, defineType, F1Error, momentText, type AgentAnswer, type AgentTool, type Client, type LiveObject } from "@f1/sdk";
 import { placesFor } from "../types/arrange.ts";
 import { problemsWithSettings, scriptBlock, type FindBlockType } from "../types/block-types.ts";
 import { emptyDrawing, isBlock, isSameFlow, type DrawnNode, type Drawing } from "../types/drawing.ts";
+import { headerHeight, moreHeight, rowHeight, usualWidth } from "../types/node-size.ts";
 import { latestOf, nameOfVersion, portLists, slugOf, typeFolder, type ScriptType, type ScriptVersion } from "../types/script-types.ts";
 import { usesOf } from "../types/type-uses.ts";
 import { linesOfDrawing, readGivenDrawing, type GivenDrawing } from "./agent-drawing.ts";
@@ -12,7 +13,7 @@ import type { ScriptTypes } from "./script-types.ts";
 import { problemsWithCode } from "./script.ts";
 
 /** The object name of what gives agents the tools, which no flow can have. */
-export const agentsName = "for-agents";
+export const toolsName = "for-agents";
 
 const tools: AgentTool[] = [
   { call: "guide", name: "read_flow_guide", level: "look" },
@@ -117,7 +118,7 @@ export function startForAgents({ f1, flows, scriptTypes, create }: ForAgentsOpti
     return objects.flatMap((object) => ((object?.outputs.error?.value ?? []) as string[]).map((error) => `${object!.id === id ? "The flow" : `${object!.name ?? ""} (${object!.id.slice(id.length + 1)})`}: ${error}`));
   }
 
-  f1.announce(agentsName, {
+  f1.announce(toolsName, {
     type: [agentTools, forAgentsType],
     name: "Flows for AI agents",
     outputs: { tools: { value: tools } },
@@ -130,7 +131,7 @@ export function startForAgents({ f1, flows, scriptTypes, create }: ForAgentsOpti
         const { draftVersion, isDisabled, isRunning } = flow.state();
         const state = isDisabled ? "It is disabled by the user" : isRunning ? "It runs" : deployed ? "It has stopped" : "It has never been deployed, so it does nothing";
         const isChanged = draft !== undefined && !(deployed && isSameFlow(deployed, draft));
-        const [errors, logs] = [await errorsOf(id), await flow.readLogs()];
+        const [errors, logs] = [await errorsOf(id), flow.latestLines()];
         const nameOf = (node: string) => deployed?.nodes.find((each) => each.id === node)?.name ?? node;
         return {
           text: [
@@ -139,7 +140,7 @@ export function startForAgents({ f1, flows, scriptTypes, create }: ForAgentsOpti
             ...(isChanged ? ["", deployed ? "The draft, which has not been deployed. This is what you change:" : "The draft:"] : [""]),
             ...linesOfDrawing(latestDrawing({ id, name, deployed, draft })),
             ...(isChanged && deployed ? ["", "What was deployed, which is different:", ...linesOfDrawing(deployed)] : []),
-            ...(logs.length > 0 ? ["", "The latest lines in the logs of the scripts:", ...logs.map(({ node, ts, line }) => `${clockText(ts)} ${nameOf(node)}: ${line}`)] : []),
+            ...(logs.length > 0 ? ["", "The latest lines in the logs of the scripts:", ...logs.map(({ node, ts, line }) => `${momentText(ts)} ${nameOf(node)}: ${line}`)] : []),
           ].join("\n"),
         };
       },
@@ -225,9 +226,9 @@ function sizeOf(node: DrawnNode, known: KnownNode | undefined, find: FindBlockTy
   const { inputs = {}, calls = {}, outputs = {} } = known?.ports ?? {};
   const mostShown = isBlock(node) ? Infinity : 6;
   const rows = Math.max(Object.keys(inputs).length + Object.keys(calls).length, Object.keys(outputs).length);
-  const needed = Math.ceil((44 + 26 * Math.min(rows, mostShown) + 22) / 20) * 20;
+  const needed = Math.ceil((headerHeight + rowHeight * Math.min(rows, mostShown) + moreHeight) / 20) * 20;
   const size = isBlock(node) ? find(node.type)?.size : undefined;
-  return { width: node.width ?? Math.max(260, size?.width ?? 0), height: node.height ?? Math.max(needed, size?.height ?? 0) };
+  return { width: node.width ?? Math.max(usualWidth, size?.width ?? 0), height: node.height ?? Math.max(needed, size?.height ?? 0) };
 }
 
 /** Gives a place to the nodes that have none, and to an object the name that it has now, so that it can be drawn when it is gone. */

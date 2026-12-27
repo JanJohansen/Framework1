@@ -28,9 +28,11 @@ const nodes = new Map<string, RunningNode>();
 /** Outputs that have been set but not sent. Of several values in the same moment, only the last matters. */
 const unsent = new Map<string, Record<string, unknown>>();
 const wantedLogs = new Set<string>();
-/** The latest lines of all scripts, so that one can see what happened before one looked. */
-const latestLines: LogLine[] = [];
+/** How many lines of all the logs are sent at once in a second. Of the rest, the latest are sent when the second is over. */
 const mostLines = 100;
+let sentLines = 0;
+let laterLines: LogLine[] = [];
+let nextSecond: Timer | undefined;
 /** In characters. A script can write something very long. */
 const longestLine = 1000;
 /** Whether the nodes have been asked to clean up. What arrives after that is for the next thread. */
@@ -42,6 +44,19 @@ const send = (message: FromThread) => self.postMessage(message);
 function sendOutputs() {
   for (const [node, values] of unsent) send({ is: "outputs", node, values });
   unsent.clear();
+}
+
+/** Sent at once, so that the engine has the lines also when the script stops the flow right after. */
+function keepLine(line: LogLine) {
+  nextSecond ??= setTimeout(() => {
+    nextSecond = undefined;
+    sentLines = 0;
+    if (laterLines.length > 0) send({ is: "lines", lines: laterLines });
+    laterLines = [];
+  }, 1000);
+  if (sentLines++ < mostLines) return send({ is: "lines", lines: [line] });
+  laterLines.push(line);
+  if (laterLines.length > mostLines) laterLines.shift();
 }
 
 function fail(node: RunningNode, error: unknown) {
@@ -100,8 +115,7 @@ function start({ id, type, settings, ports, inputs, outputs }: StartedNode, numb
   node.isStarted = promise;
   void run(node, () => {
     const log = (line: string) => {
-      latestLines.push({ node: id, ts: Date.now(), line: line.slice(0, longestLine) });
-      if (latestLines.length > mostLines) latestLines.shift();
+      keepLine({ node: id, ts: Date.now(), line: line.slice(0, longestLine) });
       if (wantedLogs.has(id)) send({ is: "log", node: id, line });
     };
     const script = startScript({ ...context, log });
@@ -129,7 +143,6 @@ self.onmessage = async ({ data }: MessageEvent<ToThread>) => {
     for (const node of data.wantedLogs) wantedLogs.add(node);
     return data.nodes.forEach((node, place) => start(node, place + 1));
   }
-  if (data.do === "logs") return send({ is: "logs", request: data.request, lines: latestLines });
   if (data.do === "log") return void (data.isWanted ? wantedLogs.add(data.node) : wantedLogs.delete(data.node));
   if (data.do === "end") {
     isEnding = true;

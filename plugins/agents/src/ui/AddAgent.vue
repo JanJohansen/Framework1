@@ -25,9 +25,10 @@ async function add() {
   problem.value = "";
   try {
     const made = (await f1.call(`${agentsId}:calls.add`, { name: name.value })) as { key: string; client: string };
+    // At once, since it is not shown again whatever happens next.
+    key.value = made.key;
     // Whoever adds it is an administrator, so nobody has to approve it afterwards.
     await f1.call(`${made.client}:calls.approve`, { administrator: true });
-    key.value = made.key;
   } catch (error) {
     problem.value = error instanceof Error ? error.message : String(error);
   } finally {
@@ -51,6 +52,7 @@ async function add() {
     <template v-else>
       <h2>{{ name.trim() }} has been added</h2>
       <p>Give the address and the key to the program that is to use F1. <strong>The key is shown only now.</strong></p>
+      <p v-if="problem" class="problem" role="alert">It could not be approved, so approve it as an administrator under “Waiting for approval”. {{ problem }}</p>
       <CopyText label="Address" :text="address" />
       <CopyText label="Key" :text="key" :rows="2" />
       <h3>How to connect a program</h3>

@@ -59,6 +59,18 @@ test("the access is the same after a restart, without a new approval", async () 
   expect(await useTool(running.address(), key, "find_objects", { text: "claude" })).toContain("agent-claude");
 });
 
+test("the key of an agent works only for the MCP server, and what F1 has saved does not show the rest of its secret", async () => {
+  const key = await running.add("Claude");
+  const guesses = [key, new Bun.CryptoHasher("sha256").update(`f1 agent secret: ${key}`).digest("hex")];
+  for (const secret of guesses) expect(running.hub.connect("agent-claude", { secret, onWaiting: () => {} })).rejects.toThrow("agent-claude");
+  expect(await running.administrator.get("agents/agent-claude:config.ownPart")).toEqual({ set: true });
+  expect(await useTool(running.address(), key, "read_objects", { ids: ["agents/agent-claude"] })).not.toMatch(/ownPart = [0-9a-f]/);
+  // Changing something else in the configuration leaves it as it is.
+  await running.administrator.patch("agents/agent-claude", { config: { level: "look" } });
+  await running.restartPlugin();
+  expect(await statusWith(key)).toBe(200);
+});
+
 test("a disabled agent gets nothing until it is enabled, also after a restart", async () => {
   const key = await running.add("Claude");
   expect(await statusWith(key)).toBe(200);
@@ -120,6 +132,12 @@ test("a port that somebody else uses is told on the plugin, and another one can 
   const port = freePort();
   await running.administrator.patch("agents/agents", { config: { port } });
   await until(async () => (await problems()).length === 0);
-  expect((await send(`http://127.0.0.1:${port}/mcp`, "tools/list")).status).toBe(401);
+  // One that becomes free is taken without anybody doing anything.
+  await running.administrator.patch("agents/agents", { config: { port: other.port! } });
+  await until(async () => (await problems()).length === 1);
   await other.stop(true);
+  await until(async () => (await problems()).length === 0);
+  await running.administrator.patch("agents/agents", { config: { port } });
+  await until(() => running.address().includes(`:${port}/`));
+  expect((await send(`http://127.0.0.1:${port}/mcp`, "tools/list")).status).toBe(401);
 });

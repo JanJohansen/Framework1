@@ -7,7 +7,7 @@ import type { TypeChoice } from "../types/import-plan.ts";
 import { typeFolder } from "../types/script-types.ts";
 import { flowType, startFlow, type Flow } from "./flow.ts";
 import { importFile } from "./import-file.ts";
-import { agentsName, startForAgents } from "./for-agents.ts";
+import { toolsName, startForAgents } from "./for-agents.ts";
 import { freeSlug } from "./names.ts";
 import { startScriptTypes } from "./script-types.ts";
 import { usualThreadTimes, type ThreadTimes } from "./thread.ts";
@@ -90,7 +90,7 @@ export async function startFlowEngine(f1: Client, times: Partial<ThreadTimes> = 
   }
   /** The ID that a new flow with the name gets. `others` are taken too. */
   function freeFlowId(name: string, others: ReadonlySet<string> = new Set()): string {
-    const isTaken = (slug: string) => slug === "engine" || slug === agentsName || slug === typeFolder || flows.has(`${f1.name}/${slug}`) || others.has(`${f1.name}/${slug}`);
+    const isTaken = (slug: string) => slug === "engine" || slug === toolsName || slug === typeFolder || flows.has(`${f1.name}/${slug}`) || others.has(`${f1.name}/${slug}`);
     return `${f1.name}/${freeSlug(name, "flow", isTaken)}`;
   }
   /** A version that somebody had can now be one that nobody has. */

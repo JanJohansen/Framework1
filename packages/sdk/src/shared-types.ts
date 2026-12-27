@@ -92,11 +92,18 @@ export interface AgentTool {
   readonly level: AgentLevel;
 }
 
+/** Something that an agent has made or changed. */
+export interface AgentAnswerChange {
+  readonly name: string;
+  /** The place in F1, such as `#/dashboard/board-3`. */
+  readonly link: string;
+}
+
 /** What the call of a tool returns: a text for the agent, and what it has made or changed, if anything. */
 export interface AgentAnswer {
   readonly text: string;
   /** Shown in Admin, and given to the agent with the whole address, so that the user can open it. */
-  readonly changed?: { readonly name: string; /** The place in F1, such as `#/dashboard/board-3`. */ readonly link: string };
+  readonly changed?: AgentAnswerChange;
 }
 
 /**

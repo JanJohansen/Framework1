@@ -11,7 +11,8 @@ import { completeSettings } from "../types/block-types.ts";
 import { isBlock, objectIdOf, type DrawnNode } from "../types/drawing.ts";
 import NodeContent from "./NodeContent.vue";
 import { provideNodeFrame } from "./node-frame.ts";
-import { moreHeight, portOf, type NodeView, type PortView } from "./node-view.ts";
+import { moreHeight } from "../types/node-size.ts";
+import { portOf, type NodeView, type PortView } from "./node-view.ts";
 import { keyOf, type Editor } from "./use-editor.ts";
 
 const { node, view, editor } = defineProps<{ node: DrawnNode; view: NodeView; editor: Editor }>();

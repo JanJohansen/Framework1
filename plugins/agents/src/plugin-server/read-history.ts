@@ -59,6 +59,6 @@ function timeFrom(written: string): number {
   const [, year, month, day, hours = "0", minutes = "0", seconds = "0"] = /^(\d{4})-(\d\d)-(\d\d)(?:[ T](\d\d):(\d\d)(?::(\d\d))?)?$/.exec(written.trim()) ?? [];
   const time = new Date(Number(year), Number(month) - 1, Number(day), Number(hours), Number(minutes), Number(seconds));
   // JavaScript makes the 31st of February a day in March.
-  if (year === undefined || time.getDate() !== Number(day) || time.getHours() > 23 || Number(hours) > 23 || Number(minutes) > 59) throw new F1Error("invalid", `"${written}" is not a time. Write it as ${timeForm}`);
+  if (year === undefined || time.getMonth() !== Number(month) - 1 || time.getDate() !== Number(day) || Number(hours) > 23 || Number(minutes) > 59 || Number(seconds) > 59) throw new F1Error("invalid", `"${written}" is not a time. Write it as ${timeForm}`);
   return time.getTime();
 }

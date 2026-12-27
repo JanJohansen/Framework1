@@ -117,6 +117,14 @@ test("an agent reads errors and what a script has written in its log, also when 
   for (const part of ["It runs", "Line 5: Too much", "begins", "level 7", "function setup()"]) expect(text).toContain(part);
 });
 
+test("the log of a script that has stopped its flow can still be read", async () => {
+  const code = `function setup() {\n  log("last words");\n  setTimeout(() => process.exit(), 20);\n}`;
+  await use("save_flow_draft", { name: "Ends", nodes: [{ id: "code", type: "flow.script@1", settings: { code } }], links: [] });
+  await flows.browser.call("flow/ends:calls.deploy");
+  await flows.untilIs("flow/ends:outputs.running.value", false);
+  expect((await use("read_flow", { id: "flow/ends" })).text).toMatch(/It has stopped[^]*ended the flow[^]*last words/);
+});
+
 test("there is no tool that deploys a flow or removes anything", async () => {
   const [id] = Object.keys(await flows.browser.get({ type: agentTools.name }));
   const tools = (await flows.object(id!)).outputs.tools!.value as AgentTool[];

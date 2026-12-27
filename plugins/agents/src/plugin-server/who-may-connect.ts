@@ -8,7 +8,7 @@ homeAddresses.addAddress("::1", "ipv6");
 for (const [network, length] of [["fc00::", 7], ["fe80::", 10]] as const) homeAddresses.addSubnet(network, length, "ipv6");
 
 /** What a proxy adds. Behind one, the address of the sender is that of the proxy, and says nothing about where the request came from. */
-const proxyHeaders = ["forwarded", "via", "x-forwarded-for", "x-forwarded-host", "x-real-ip", "cf-connecting-ip"];
+const proxyHeaders = ["forwarded", "via", "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "x-forwarded-port", "x-forwarded-server", "x-real-ip", "cf-connecting-ip"];
 
 export function isHomeAddress(address: string): boolean {
   // An IPv4 address is written like this on a connection that can be of both sorts.

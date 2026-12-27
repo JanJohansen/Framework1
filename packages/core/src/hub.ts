@@ -196,7 +196,6 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, port, respond
       socket.data.name = name;
       send(socket, { op: "welcome", protocol: socket.data.protocol, time: Date.now() });
     },
-    mustWait: sendWaiting,
     async disconnect(socket) {
       // Without the message `close`, which would tell the client not to connect again.
       socket.data.isEnded = true;
@@ -348,7 +347,8 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, port, respond
         return end(socket, "no-common-version");
       }
       socket.data.protocol = Math.max(...common);
-      await clients.greet(socket, message, socket.data.fromBrowser);
+      // An address of the older sort can be written as one of the newer.
+      await clients.greet(socket, message, { fromBrowser: socket.data.fromBrowser, address: socket.remoteAddress.replace(/^::ffff:/, "") });
       if (!clients.whyWaiting(socket)) return;
       sendWaiting(socket);
       if (message.adminCode !== undefined) await clients.enterAdministratorCode(socket, message.adminCode);

@@ -30,7 +30,7 @@ export async function runAgents(options: Partial<AgentsOptions> = {}, file?: str
 
   async function start() {
     owner = await hub.connect("agents", { secret: pluginSecret });
-    agents = await startAgents({ f1: owner, url: hub.url, ...options });
+    agents = await startAgents({ f1: owner, url: hub.url, firstPause: 5, ...options });
     await until(() => agents.port !== undefined);
   }
   await start();
@@ -42,6 +42,8 @@ export async function runAgents(options: Partial<AgentsOptions> = {}, file?: str
     async add(name) {
       const { key, client } = (await administrator.call("agents/agents:calls.add", { name })) as { key: string; client: string };
       await administrator.call(`${client}:calls.approve`, { administrator: true });
+      // The agent then saves what the plugin needs after a restart.
+      await until(async () => (await administrator.get(`agents/${client.slice("client/".length)}:config.ownPart`).catch(() => undefined)) !== undefined);
       return key;
     },
     async connectApproved(name) {

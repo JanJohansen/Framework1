@@ -68,7 +68,11 @@ The owner decided it for all of F1, 2026-12-26. It does not depend on the langua
 
 ## Disabling and withdrawing
 
-Agreed with the owner, 2026-12-23. A client can be withdrawn only when it is disabled already, because withdrawing cannot be undone.
+Agreed with the owner, 2026-12-23, and changed 2026-12-27: a client is withdrawn in one step after a question. It had to be disabled first before that, and the owner did not find how. The page says "Remove".
+
+- **The list says when each client was last connected,** what it calls itself, and its address on the network.
+- **Several can be removed together.** Those that are not connected are listed with the ones that were used longest ago first. The browsers are grouped by address, so that old ones on the same computer can be chosen with one click. An address can go to another computer over time, so the name and the time are there too.
+- **One's own browser and the last administrator** have no button for it.
 
 | | Disable | Withdraw |
 | --- | --- | --- |

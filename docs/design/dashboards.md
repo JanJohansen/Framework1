@@ -92,7 +92,7 @@ A dashboard is made for a [format](dashboard-formats.md), such as 16:10 lying, w
 An [AI agent](agents.md) makes and changes dashboards with the tools of `dashboard/for-agents`. The guide that it reads is in `agent-guide.ts` of the plugin.
 
 - **A change is seen at once,** since a dashboard has no draft. The page then says that an agent has changed it, with a button that brings back the one before and one that keeps the change. Saving the dashboard keeps it too.
-- **What comes back is what was there before the agent began,** however many times it has saved since.
+- **What comes back is what was there before the agent began,** however many times it has saved since. A dashboard that an agent has made has nothing before it. When the agent changes it more than an hour later, what was there can be brought back, since somebody can have begun to use it.
 - **An agent does not overwrite what somebody has saved meanwhile.** It says which version it has read, in `basedOn` of `save`, and is refused when there is a newer one. The page does not say it, since it [asks the user](#editing).
 - **The tools check more than the page has to:** that the objects, the outputs and the dashboards on the cards exist. All that is wrong is said at once.
 

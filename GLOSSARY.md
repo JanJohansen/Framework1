@@ -256,8 +256,8 @@ Kept from doing anything by an administrator until it is enabled again. A disabl
 _Avoid_: Blocked, banned, paused, inactive
 
 **Withdraw**:
-To take back an approval for good. The client is forgotten, and must ask again like a new one.
-_Avoid_: Revoke, remove, delete
+To take back an approval for good. The client is forgotten, and must ask again like a new one. The page calls it "Remove", which users understand.
+_Avoid_: Revoke, delete
 
 **Administrator**:
 A client that may approve, disable and withdraw other clients, and disable plugins.

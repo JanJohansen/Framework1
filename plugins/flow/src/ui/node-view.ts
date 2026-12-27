@@ -1,3 +1,4 @@
+import { headerHeight, moreHeight, rowHeight, usualWidth } from "../types/node-size.ts";
 import type { Described, LinkableOutput, LinkableTarget, LiveObject } from "@f1/sdk";
 import { isBlock, type DrawnNode, type Drawing } from "../types/drawing.ts";
 import { portsOfBlock } from "../types/block-ports.ts";
@@ -75,12 +76,7 @@ export interface KnownObject {
   readonly isLoaded: boolean;
 }
 
-export const headerHeight = 44;
-export const rowHeight = 26;
 const bottomSpace = 8;
-export const moreHeight = 22;
-/** With ports on both sides, each side has half of it. */
-const width = 260;
 const narrowWidth = 200;
 /** When the ports are only marks. */
 const leastWidth = 60;
@@ -182,7 +178,7 @@ function sized(node: DrawnNode, title: string, subtitle: string, ports: readonly
   const bodyTop = marksOnly ? portsTop : portsTop + rows;
   // A look without rows has no place for the button that shows the others.
   const below = marksOnly ? 0 : hidden > 0 || isOpen ? moreHeight : minHeight > 0 ? 0 : bottomSpace;
-  const ownWidth = marksOnly ? leastWidth : inputs.length > 0 && outputs.length > 0 ? width : narrowWidth;
+  const ownWidth = marksOnly ? leastWidth : inputs.length > 0 && outputs.length > 0 ? usualWidth : narrowWidth;
   const least = { width: upToGrid(Math.max(ownWidth, minWidth)), height: upToGrid(marksOnly ? portsTop + Math.max(rows, minHeight) : bodyTop + minHeight + below) };
   const size = { width: Math.max(least.width, node.width ?? 0), height: Math.max(least.height, node.height ?? 0) };
   const bodyHeight = size.height - bodyTop - below;

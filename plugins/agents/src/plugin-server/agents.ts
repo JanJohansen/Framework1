@@ -9,8 +9,6 @@ import { whyRefused } from "./who-may-connect.ts";
 
 /** What every agent can do, whichever plugins there are. */
 const commonTools = [findObjects, readObjects, readHistory];
-/** In milliseconds. */
-const firstPause = 1000;
 const longestPause = 60_000;
 
 export interface AgentsOptions {
@@ -20,6 +18,8 @@ export interface AgentsOptions {
   url: string;
   /** Names that agents may find F1 by, besides an IP address and the name of the computer. */
   names?: readonly string[];
+  /** In milliseconds. How long to wait the first time before a port that is taken is tried again. A test uses a shorter time. */
+  firstPause?: number;
 }
 
 /**
@@ -32,14 +32,14 @@ export interface Agents {
   stop(): void;
 }
 
-export async function startAgents({ f1, url, names = [] }: AgentsOptions): Promise<Agents> {
+export async function startAgents({ f1, url, names = [], firstPause = 1000 }: AgentsOptions): Promise<Agents> {
   const list = await openAgentList({ f1, url, tools: async (client) => [...commonTools, ...(await toolsOfPlugins(client))] });
   let server: Bun.Server<undefined> | undefined;
   let nextAttempt: Timer | undefined;
   let isStopped = false;
 
-  async function respond(request: Request, { requestIP }: { requestIP(request: Request): { address: string } | null }): Promise<Response> {
-    const refusal = whyRefused(request.headers, requestIP(request)?.address ?? "", names);
+  async function respond(request: Request, sender: string): Promise<Response> {
+    const refusal = whyRefused(request.headers, sender, names);
     if (refusal !== undefined) return new Response(refusal, { status: 403 });
     if (new URL(request.url).pathname !== "/mcp") return new Response("Agents connect to /mcp", { status: 404 });
     return list.answer(request, /^Bearer (\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1]);
@@ -62,7 +62,7 @@ export async function startAgents({ f1, url, names = [] }: AgentsOptions): Promi
     if (isStopped) return;
     try {
       // An agent can wait for news on a connection that has no other traffic. The library sends something every 15 seconds.
-      server = Bun.serve({ port, hostname: "0.0.0.0", idleTimeout: 60, fetch: (request, server) => respond(request, { requestIP: (asked) => server.requestIP(asked) }) });
+      server = Bun.serve({ port, hostname: "0.0.0.0", idleTimeout: 60, fetch: (request, server) => respond(request, server.requestIP(request)?.address ?? "") });
       show();
     } catch (error) {
       const isTaken = (error as { code?: string }).code === "EADDRINUSE";

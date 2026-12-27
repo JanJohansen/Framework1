@@ -14,7 +14,8 @@ defineProps<{ canChange: boolean }>();
 const f1 = useF1();
 const port = f1.subscribe(`${agentsId}:outputs.port.value`);
 const agents = f1.subscribe({ type: agentType });
-const isAdding = ref(false);
+/** The address when the window was opened. It stays, since the window has a key that cannot be shown again. */
+const addingAt = ref<string>();
 const { hostname } = location;
 const address = computed(() => (typeof port.data === "number" ? addressOfServer(hostname, port.data) : undefined));
 
@@ -29,8 +30,8 @@ const sorted = computed(() => Object.values(agents.data).sort((first, second) =>
     </ul>
     <p v-if="sorted.length > 0" class="quiet-text">With Look, an agent can only read. With Make, it can also make and change. To shut one out, disable it among the clients above.</p>
     <p v-if="address === undefined" class="quiet-text">Agents cannot connect right now. The list of plugins says why.</p>
-    <button type="button" :disabled="!canChange || address === undefined" @click="isAdding = true">Add an agent</button>
-    <AddAgent v-if="isAdding && address" :address="address" @close="isAdding = false" />
+    <button type="button" :disabled="!canChange || address === undefined" @click="addingAt = address">Add an agent</button>
+    <AddAgent v-if="addingAt" :address="addingAt" @close="addingAt = undefined" />
     <details v-if="address">
       <summary>How to connect a program</summary>
       <p class="quiet-text">The key was shown when the agent was added. If it is lost, add another agent.</p>

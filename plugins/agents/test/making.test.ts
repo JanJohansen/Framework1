@@ -114,7 +114,7 @@ test("the level is there after a restart, and only an administrator changes it",
   await setLevel("look");
   await running.restartPlugin();
   expect(await names()).not.toContain("plant");
-  expect((await agent()).config).toEqual({ level: "look" });
+  expect((await agent()).config).toMatchObject({ level: "look" });
   const visitor = await running.connectApproved("visitor");
   expect(await visitor.patch("agents/agent-claude", { config: { level: "make" } }).then(() => "changed", (error: Error) => error.message)).toContain("administrator");
 });

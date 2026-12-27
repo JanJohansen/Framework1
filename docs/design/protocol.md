@@ -138,7 +138,7 @@ Every client must be approved by a user before it can do anything, from the firs
 - **The server accepts connections from the home network.** Only the computer itself can use the page of `bun run dev`.
 - Encryption is optional, because it takes a large part of the memory of a small device. Without it, someone listening on the network could copy a secret.
 
-Each approved client is a persistent object, such as `client/kitchen-tablet`, with the type `client@1`. F1 owns it. It shows whether the client is waiting, whether it is an administrator and how many connections it has, and `code` while it waits. The output `disabled` tells whether it has been shut out. F1 saves only a hash of each secret.
+Each approved client is a persistent object, such as `client/kitchen-tablet`, with the type `client@1`. F1 owns it. It shows whether the client is waiting, whether it is an administrator and how many connections it has, and `code` while it waits. `lastConnected` says when it last connected or disconnected, and `networkAddress` from where on the network, so that one that is not used can be recognised. The output `disabled` tells whether it has been shut out. F1 saves only a hash of each secret.
 
 It also has four calls, so the admin plugin needs nothing special in the core:
 
@@ -147,11 +147,11 @@ It also has four calls, so the admin plugin needs nothing special in the core:
 | `approve` | `administrator`, optional | The client is not waiting |
 | `setAdministrator` | `value` | The client is not approved, or it is the last administrator |
 | `setDisabled` | `value` | The client is not approved, or it is the last administrator |
-| `withdraw` | None | The client is not disabled |
+| `withdraw` | None | The client is not approved, or it is the last administrator |
 
 - **They are calls and not inputs**, because whoever asks must learn at once whether it was refused. An input tells only that the value was passed on.
 - **Only an administrator that is not disabled may make them.** Everyone else gets `not-allowed`. What cannot be done now gives `conflict`, with a text that a page can show.
-- **The last administrator** is the only approved administrator that is not disabled. Whether it is connected does not matter.
+- **The last administrator** is the only approved administrator that is not disabled. For a browser, only other browsers count, since a program that is an administrator, such as an [AI agent](agents.md), approves nobody. Whether it is connected does not matter.
 - **The client object of an installed plugin refuses all four**, with `conflict`. [Its plugin is disabled instead](../architecture.md#disabling-a-plugin).
 - Everything is saved before the caller gets the answer.
 
@@ -173,10 +173,10 @@ Besides the outputs above, the client object has some that show what the client 
 
 ### Disabling and withdrawing a client
 
-Disabling shuts a client out for a while, and withdrawing forgets it. A client must be disabled before it can be withdrawn, because withdrawing cannot be undone.
+Disabling shuts a client out for a while, and withdrawing forgets it. Withdrawing is one step, as the owner decided 2026-12-27. Since it cannot be undone, a page asks first. F1 never withdraws a client by itself.
 
-- **Disabling ends the connections of the client** without the message `close`, so its SDK connects again by itself, and then waits. An administrator that disables itself gets the answer first.
-- **A withdrawn client is new**, and waits for approval with its code. Its connections are waiting already, so they stay open, and the hub sends `waiting` again without `disabled`.
+- **Both end the connections of the client** without the message `close`, so its SDK connects again by itself, and then waits. An administrator that does it to itself gets the answer first.
+- **A withdrawn client is new**, and waits for approval with its code when it connects again.
 - **`waiting` has the field `disabled: true`** when that is the reason. The hub sends `welcome` on the same connection as soon as the client is enabled, so nothing has to be done on the device.
 - **A disabled client is not among those that wait for approval**, and `waiting` on its object stays `false`.
 - **The administrator code also enables a disabled client**, since it is the way back in.

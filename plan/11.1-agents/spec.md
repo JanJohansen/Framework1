@@ -39,5 +39,5 @@ Deploying flows, controlling devices, choosing what agents do not see, and agent
 | [04 An agent makes dashboards](tickets/04-an-agent-makes-dashboards.md) | Done |
 | [05 An agent draws flows](tickets/05-an-agent-draws-flows.md) | Done |
 | [06 An agent makes script types](tickets/06-an-agent-makes-script-types.md) | Done |
-| [07 Clients that are not used](tickets/07-clients-that-are-not-used.md) | Not started |
+| [07 Clients that are not used](tickets/07-clients-that-are-not-used.md) | Done |
 | [08 A key for any program](tickets/08-a-key-for-any-program.md) | Done |

@@ -18,7 +18,8 @@ export function useAdministration() {
   const isAdministrator = computed(() => clients.value.approved.some(({ name, isAdministrator, isDisabled }) => name === f1.name && isAdministrator && !isDisabled));
 
   return {
-    ownName: f1.name,
+    /** The browser that shows the page. */
+    own: computed(() => clients.value.approved.find(({ name }) => name === f1.name)),
     isLoaded,
     waiting: computed(() => clients.value.waiting),
     approved: computed(() => clients.value.approved),

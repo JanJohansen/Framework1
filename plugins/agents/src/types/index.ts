@@ -28,7 +28,7 @@ export const agentsType = defineType({
 
 export const agentType = defineType({
   name: "agents.agent@1",
-  description: "An AI agent that may use Framework1. Disable or withdraw its client in Admin to shut it out",
+  description: "An AI agent that may use Framework1. Disable or remove its client in Admin to shut it out",
   outputs: {
     lastUsed: { portType: "state", valueType: "date-time@1", name: "Last used", description: "When it last asked for something, within a minute" },
     changes: {
@@ -41,6 +41,7 @@ export const agentType = defineType({
   },
   config: {
     level: { valueType: { type: "enum@1", choices: agentLevels }, name: "Level", description: "Look: it only reads. Make: it can also make dashboards, drafts of flows and script types. It never controls a device or starts a flow", default: "make" },
+    ownPart: { valueType: "string@1", secret: true, name: "Secret of the plugin", description: "F1 makes it by itself, so that the key works only for the MCP server. If it is changed, the agent must be added again" },
   },
 });
 

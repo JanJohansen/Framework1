@@ -65,7 +65,7 @@ test("an object is read with its values, what they mean, what can be set and ask
   expect(text).toContain("acme/outside: Outside");
   expect(text).toContain("On the north wall");
   expect(text).toContain("room: Garden");
-  expect(text).toMatch(/temperature = 20 °C, since \d{4}-\d\d-\d\d \d\d:\d\d:\d\d \| number \| Temperature: In the shade/);
+  expect(text).toMatch(/temperature = 20 °C, since \d{4}-\d\d-\d\d \d\d:\d\d:\d\d \| number °C \| Temperature: In the shade/);
   expect(text).toContain('mode = "eco"');
   expect(text).toContain('one of "eco" (Saving), "full"');
   expect(text).toContain("pressed | event with string");
@@ -117,6 +117,7 @@ test("a time that is written wrongly, and an argument that does not exist, say w
   await settled();
   expect(use("read_history", { id: "acme/outside", output: "temperature", from: "yesterday" })).rejects.toThrow("2026-12-26 14:05");
   expect(use("read_history", { id: "acme/outside", output: "temperature", from: "2026-02-31" })).rejects.toThrow("2026-12-26 14:05");
+  for (const from of ["2026-13-05", "2026-00-05", "2026-01-05 10:00:99", "2026-01-05 24:00"]) expect(use("read_history", { id: "acme/outside", output: "temperature", from })).rejects.toThrow("2026-12-26 14:05");
   expect(use("find_objects", { rom: "Hall" })).rejects.toThrow();
   const text = await use("read_history", { id: "acme/outside", output: "temperature", from: "2026-01-01", to: "2026-01-02 08:00" });
   expect(text).toContain("2026-01-01 00:00 – 2026-01-02 08:00");

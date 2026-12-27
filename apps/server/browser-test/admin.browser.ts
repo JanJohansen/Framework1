@@ -121,21 +121,53 @@ test("a switch is used with the keyboard several times in a row", async () => {
   }
 });
 
-test("a client is disabled, enabled and withdrawn, and only a disabled one can be withdrawn", async () => {
-  expect(await page.evaluate(`document.querySelectorAll("${clientRows} button").length`)).toBe(0);
+test("a client is disabled and enabled, and is removed in one step after a question", async () => {
   await page.click("main [role=switch]", `${otherName} is enabled`);
   await other.waitFor("h1", "This browser is disabled");
-  await page.waitFor(`${clientRows} button`, `Withdraw the approval of ${otherName}`);
   await page.click("main [role=switch]", `${otherName} is enabled`);
   await other.waitFor("main", "This browser is not an administrator");
-  await page.waitUntilGone(`${clientRows} button`);
 
-  await page.click("main [role=switch]", `${otherName} is enabled`);
-  await page.click(`${clientRows} button`, "Withdraw");
+  // Not one's own browser, which is also the last administrator.
+  expect(await page.evaluate(`[...document.querySelectorAll("${clientRows} button")].some(({ ariaLabel }) => ariaLabel === ${JSON.stringify(`Remove ${ownName}`)})`)).toBe(false);
+  await page.click(`[aria-label="Remove ${otherName}"]`);
+  await page.waitFor("dialog", "It is connected now");
+  expect(await findUnreadable(page)).toEqual([]);
+  await page.click("dialog button", "Cancel");
+  await page.waitUntilGone("dialog");
+  await page.waitFor(clientRows, otherName);
+  await page.click(`[aria-label="Remove ${otherName}"]`);
+  await page.click("dialog button", "Remove");
   await other.waitFor("h1", "Waiting for approval");
   await page.waitUntilGone(clientRows, otherName);
+  await page.waitUntilGone("dialog");
   await page.waitFor(waitingList, otherName);
   await page.waitFor("nav a .badge", "1");
+});
+
+test("browsers that are not used are removed together, chosen by the computer that they are on", async () => {
+  const administrator = await home.connectAdministrator();
+  for (const name of ["old-1", "old-2"]) {
+    const old = new WebSocket(home.address.replace("http", "ws"), { headers: { origin: home.address } } as never);
+    await new Promise((resolve) => (old.onopen = resolve));
+    old.send(JSON.stringify({ op: "hello", protocol: [1], name, secret: `made-up ${name}`, description: "Edge on Windows" }));
+    await page.waitFor(waitingList, name);
+    await administrator.call(`client/${name}:calls.approve`);
+    old.close();
+  }
+  administrator.close();
+  await page.waitUntil("both to be gone", `[...document.querySelectorAll("${clientRows}")].filter((row) => /old-/.test(row.innerText) && /\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d/.test(row.innerText)).length === 2`);
+  await page.click("button", "Remove those not used");
+  await page.waitFor("dialog legend", "Browsers on this computer");
+  await page.resize(390, 844);
+  expect(await findTooSmall(page)).toEqual([]);
+  expect(await findUnreadable(page)).toEqual([]);
+  await page.resize(1400, 950);
+  await page.click("dialog legend label", "Browsers on this computer");
+  await page.waitFor("dialog button.primary", "Remove");
+  await page.click("dialog button.primary");
+  await page.waitUntilGone("dialog");
+  await page.waitUntilGone(clientRows, "old-");
+  await page.waitFor(clientRows, ownName);
 });
 
 test("a plugin is disabled and enabled, except for the admin plugin itself", async () => {

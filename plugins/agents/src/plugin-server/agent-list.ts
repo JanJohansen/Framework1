@@ -1,7 +1,7 @@
 import type { McpHttpHandler } from "@modelcontextprotocol/server";
-import { connect, F1Error, nameFrom, type AgentAnswer, type AgentLevel, type Client, type LiveObject, type OwnedObject, type Subscription } from "@f1/sdk";
+import { connect, F1Error, nameFrom, type AgentAnswerChange, type AgentLevel, type Client, type LiveObject, type OwnedObject, type Subscription } from "@f1/sdk";
 import { agentType, type AgentChange } from "../types/index.ts";
-import { createKey, hashOfKey, isSameHash, secretFromKey } from "./keys.ts";
+import { createKey, createOwnPart, hashOfKey, isSameHash, secretOfClient } from "./keys.ts";
 import { createAgentHandler } from "./mcp-server.ts";
 import type { Tool } from "./tool.ts";
 
@@ -35,6 +35,8 @@ interface Agent {
   name: string;
   keyHash: string;
   object: OwnedObject;
+  /** Finished when F1 has told its configuration, which takes a moment after a start. */
+  isConfigured: Promise<void>;
   /** What F1 says about its client. */
   clientObject: Subscription<LiveObject | undefined>;
   /** Made when the key is there, which is at the first request after a start. */
@@ -52,9 +54,10 @@ export async function openAgentList({ f1, url, tools }: AgentListOptions): Promi
 
   function start(slug: string, name: string, keyHash: string, { lastUsed, changes = [] }: { lastUsed?: number; changes?: readonly AgentChange[] } = {}): Agent {
     const outputs = { keyHash: { value: keyHash }, changes: { value: [...changes] }, ...(lastUsed !== undefined && { lastUsed: { value: lastUsed } }) };
-    const object = f1.announce(slug, { type: [agentType], name, persist: true, tags: { client: [`client/${slug}`] }, outputs });
+    const { promise: isConfigured, resolve } = Promise.withResolvers<void>();
+    const object = f1.announce(slug, { type: [agentType], name, persist: true, tags: { client: [`client/${slug}`] }, outputs, onConfig: () => resolve() });
     const clientObject = f1.subscribe(`client/${slug}`) as Agent["clientObject"];
-    const agent: Agent = { name, keyHash, object: object as unknown as OwnedObject, clientObject, notedUse: 0, changes };
+    const agent: Agent = { name, keyHash, object: object as unknown as OwnedObject, isConfigured, clientObject, notedUse: 0, changes };
     agents.set(slug, agent);
     let wasApproved = false;
     const review = () => {
@@ -85,8 +88,8 @@ export async function openAgentList({ f1, url, tools }: AgentListOptions): Promi
   }
 
   /** `onWaiting` is called when the client is new. The connection is there when it has been approved. */
-  async function connectAgent(slug: string, name: string, key: string, onWaiting: () => void): Promise<Client> {
-    const client = await connect({ url, name: slug, description: `The AI agent ${name}`, secret: secretFromKey(key), onWaiting });
+  async function connectAgent(slug: string, name: string, secret: string, onWaiting: () => void): Promise<Client> {
+    const client = await connect({ url, name: slug, description: `The AI agent ${name}`, secret, onWaiting });
     client.onError((error, { about, address }) => console.error(`Agent ${name}: ${about} ${address}: ${error.message}`));
     return client;
   }
@@ -113,9 +116,11 @@ export async function openAgentList({ f1, url, tools }: AgentListOptions): Promi
     const waits = Promise.withResolvers<never>();
     waits.promise.catch(() => {});
     if (!agent.connection) {
-      const connection = connectAgent(slug, agent.name, key, () => waits.reject(new F1Error("not-allowed", "This agent waits in Admin")));
-      agent.connection = connection;
-      connection.catch(() => (agent.connection = undefined));
+      await agent.isConfigured;
+      const { ownPart } = agent.object.config;
+      if (typeof ownPart !== "string") throw new F1Error("not-allowed", "This agent must be removed in Admin and added again");
+      agent.connection ??= connectAgent(slug, agent.name, secretOfClient(key, ownPart), () => waits.reject(new F1Error("not-allowed", "This agent waits in Admin")));
+      agent.connection.catch(() => (agent.connection = undefined));
     }
     const client = await Promise.race([agent.connection, waits.promise]);
     if (client.connection === "connected") return client;
@@ -131,7 +136,7 @@ export async function openAgentList({ f1, url, tools }: AgentListOptions): Promi
   }
 
   /** The same thing is there only once, however many times the agent has changed it. */
-  function noteChange(agent: Agent, changed: NonNullable<AgentAnswer["changed"]>) {
+  function noteChange(agent: Agent, changed: AgentAnswerChange) {
     agent.changes = [{ at: Date.now(), ...changed }, ...agent.changes.filter(({ link }) => link !== changed.link)].slice(0, mostChanges);
     agent.object.patch({ outputs: { changes: { value: agent.changes } } });
   }
@@ -145,13 +150,16 @@ export async function openAgentList({ f1, url, tools }: AgentListOptions): Promi
       if ([...agents.values()].some((agent) => agent.name.toLowerCase() === name.toLowerCase())) throw new F1Error("conflict", `There is already an agent called "${name}"`);
       const slug = await freeSlug(name);
       try {
-        const key = createKey();
+        const [key, ownPart] = [createKey(), createOwnPart()];
         const waits = Promise.withResolvers<void>();
-        const connection = connectAgent(slug, name, key, waits.resolve);
+        const connection = connectAgent(slug, name, secretOfClient(key, ownPart), waits.resolve);
         await Promise.race([waits.promise, connection]);
         const agent = start(slug, name, hashOfKey(key));
         agent.connection = connection;
         connection.catch(() => (agent.connection = undefined));
+        // Only an administrator may change a configuration, and the agent is one when it has been approved. F1 then gives the text to nobody but the plugin. An earlier
+        // agent with the same name can have left its level.
+        connection.then((client) => client.patch(agent.object.id, { config: { ownPart, level: null } })).catch((error) => console.error(`Agent ${name} works only until the plugin starts again: ${error.message}`));
         await agent.clientObject.ready;
         return { key, client: `client/${slug}` };
       } finally {

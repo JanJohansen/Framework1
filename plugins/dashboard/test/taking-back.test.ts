@@ -69,4 +69,14 @@ test("a dashboard that an agent has made has nothing before it, also when the ag
   expect(((await outputsOf(board)).changedByAgent!.value as object)).not.toHaveProperty("before");
   expect(await problemOf(user.call(`${board}:calls.bringBack`))).toContain("nothing to bring back");
   expect(() => boards.saveForAgent(board, layoutWith("Third"), 1)).toThrow("has been changed since");
+  // The user has had it since yesterday.
+  const { now } = Date;
+  Date.now = () => now() + 24 * 3_600_000;
+  try {
+    boards.saveForAgent(board, layoutWith("Third"));
+  } finally {
+    Date.now = now;
+  }
+  await user.call(`${board}:calls.bringBack`);
+  expect(await textsOf(board)).toEqual(["Second"]);
 });

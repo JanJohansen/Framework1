@@ -12,9 +12,8 @@ In the suggested order.
 2. The owner tries [updating F1](9.1-updating/spec.md) from the page. `bun start` must be stopped and started once by hand to get it.
 3. The owner connects a tablet, with `bun start` and the IP address of the computer.
 4. The owner answers the [questions](questions.md#to-decide) about [card types from plugins](../docs/design/card-types.md), and it is built.
-5. The rest of [agents](11.1-agents/spec.md) is built: ticket 08, and then 03 to 07.
-6. The owner tries agents that make dashboards, flows and scripts. `bun start` must be started again to get it.
-7. The owner chooses what comes after that, among what is under [Later](#later).
+5. The owner tries [agents](11.1-agents/spec.md) that make dashboards, flows and scripts. `bun start` must be started again to get it.
+6. The owner chooses what comes after that, among what is under [Later](#later).
 
 ## Steps and parts
 
@@ -22,7 +21,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
-| **11. Agents** | [11.1 Agents](11.1-agents/spec.md): an MCP server, so that an AI agent can look around in F1 and make dashboards, flows and scripts | In progress |
+| **11. Agents** | [11.1 Agents](11.1-agents/spec.md): an MCP server, so that an AI agent can look around in F1 and make dashboards, flows and scripts | Built. To be tried |
 | **10. Dashboards** | 10.4 [Card types from plugins](../docs/design/card-types.md): a plugin adds its own types of cards, with settings and an editor | Design proposed |
 | | [10.3 Dashboards in a format](10.3-dashboards-in-a-format/spec.md): a dashboard is made for a format, such as 16:10 lying, and looks the same on every screen | Done |
 | | [10.2 Pages that fill themselves](10.2-pages-that-fill-themselves/spec.md): a card that finds its objects by itself, such as all lamps, or everything in a room | Done |
@@ -79,10 +78,12 @@ The owner wants these later. Their order is not decided. Everything that is put 
 Small things that can be done at any time:
 
 - What the [address](../docs/design/main-frame.md#the-address-shows-the-same-view) does not say yet: the filters and the search in the Explorer, what is open and drawn in Architecture, whether Programs shows those that are not connected, the window of a script type, the history that is opened from a flow, and the search and the filters in the list of Browse
-- The start of a plugin server in the SDK. The TeamSpeak and Home Assistant plugins have nearly the same `main.ts`, and the same way of trying to connect again
+- The start of a plugin server in the SDK. The TeamSpeak and Home Assistant plugins have nearly the same `main.ts`, and the same way of trying to connect again. That of agents is the same too
 - Going through which ports the Home Assistant plugin gives as settings, which is the only heading that F1 has for ports. The owner asked for it, 2026-12-26
 - Filters below the search in the flow editor, such as the flows that have stopped, or the objects of one room. The owner suggested it as something to consider. The objects are already divided by room or type, so it can be seen first whether more is needed
 - Browser tests of flows that sometimes run out of time when everything is tested at once, and pass alone: `flow-types`, `flow-code` and `flow-object`. In `history`, a click on a field sometimes does not reach it, 2026-12-27
+- What is written several times: the frame of a window that asks something, in six components, and what the tools for agents say when something is wrong, in the plugins for dashboards and flows
+- An agent that is removed while its first connection after a start is being made can stay among those that wait for approval
 - What the two values of a boolean mean, such as "true (open)" for a door
 - The ports of a script can be on or off, a number, a text or anything. A choice, such as the mode of a heat pump, would let its output go to such an input
 - The log of a script from before it was selected

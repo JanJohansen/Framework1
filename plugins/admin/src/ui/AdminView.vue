@@ -1,19 +1,23 @@
 <script setup lang="ts">
 /** Where the owner lets in new devices, and decides what the others and the plugins may do, and handles backups. Everyone else can only read it. */
+import { computed, ref } from "vue";
 import { AdminPartTemplate } from "@f1/admin-sdk";
 import { provideTemplateInside, useFills, ViewTemplate } from "@f1/sdk/vue";
 import AdminPart from "./AdminPart.vue";
 import BackupPart from "./BackupPart.vue";
 import ClientRow from "./ClientRow.vue";
-import { isLastAdministrator } from "./clients.ts";
+import { groupUnused, isLastAdministrator } from "./clients.ts";
 import PluginRow from "./PluginRow.vue";
+import RemoveClients from "./RemoveClients.vue";
 import { useAdministration } from "./use-administration.ts";
 import WaitingClient from "./WaitingClient.vue";
 
-const { ownName, isLoaded, waiting, approved, plugins, isAdministrator, canChange } = useAdministration();
+const { own, isLoaded, waiting, approved, plugins, isAdministrator, canChange } = useAdministration();
 provideTemplateInside(AdminPartTemplate, AdminPart);
 /** The parts that other plugins have here. */
 const parts = useFills(AdminPartTemplate);
+const unused = computed(() => groupUnused(approved.value, own.value));
+const isRemoving = ref(false);
 </script>
 
 <template>
@@ -35,12 +39,14 @@ const parts = useFills(AdminPartTemplate);
         <h2 class="card-heading">Clients</h2>
         <table>
           <thead>
-            <tr><th>Name</th><th>Connections</th><th>Administrator</th><th>Enabled</th></tr>
+            <tr><th>Name</th><th>Administrator</th><th>Enabled</th></tr>
           </thead>
           <tbody>
-            <ClientRow v-for="client in approved" :key="client.id" :client="client" :can-change="canChange" :is-own="client.name === ownName" :is-last="isLastAdministrator(client, approved)" />
+            <ClientRow v-for="client in approved" :key="client.id" :client="client" :can-change="canChange" :is-own="client.id === own?.id" :is-last="isLastAdministrator(client, approved)" />
           </tbody>
         </table>
+        <p v-if="unused.length > 0"><button type="button" :disabled="!canChange" @click="isRemoving = true">Remove those not used …</button></p>
+        <RemoveClients v-if="isRemoving" :groups="unused" @close="isRemoving = false" />
       </section>
       <section class="card" aria-label="Plugins">
         <h2 class="card-heading">Plugins</h2>

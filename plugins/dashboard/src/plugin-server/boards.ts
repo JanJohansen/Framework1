@@ -48,8 +48,11 @@ export const boardsType = defineType({
   },
 });
 
+/** In milliseconds. For this long after an agent has made a dashboard, what it changes belongs to making it. */
+const sameWork = 3_600_000;
+
 /** The output `changedByAgent`. `before` is missing when an agent has made the dashboard too. */
-export interface AgentChange {
+export interface ChangeByAgent {
   /** Milliseconds since 1970 in UTC. */
   readonly at: number;
   readonly before?: Layout;
@@ -65,6 +68,7 @@ export interface Boards {
   saveForAgent(id: string, layout: Layout, basedOn?: number): void;
 }
 
+/** One dashboard, as `start` makes it. */
 interface Board {
   read(): ReturnType<Boards["read"]>;
   save(layout: Layout, options: { basedOn?: number; isByAgent?: boolean }): void;
@@ -76,7 +80,7 @@ export async function startBoards(f1: Client): Promise<Boards> {
   const saved = new Map((await Promise.all(ids.map((id) => f1.get(id) as Promise<LiveObject>))).map((object) => [object.id, object]));
   const boards = new Map<string, Board>();
 
-  function start(id: string, name: string, first: Layout, { version = 1, byAgent }: { version?: number; byAgent?: AgentChange } = {}) {
+  function start(id: string, name: string, first: Layout, { version = 1, byAgent }: { version?: number; byAgent?: ChangeByAgent } = {}) {
     let layout = first;
     const object = f1.announce(id.slice(f1.name.length + 1), {
       type: [boardType],
@@ -107,7 +111,9 @@ export async function startBoards(f1: Client): Promise<Boards> {
     const save: Board["save"] = (given, { basedOn, isByAgent }) => {
       if (basedOn !== undefined && basedOn !== version) throw new F1Error("conflict", `The dashboard has been changed since version ${basedOn}, and is now version ${version}`);
       // An agent often tries several times, and the user wants back what was there before the first one.
-      if (isByAgent) byAgent = byAgent ? { ...byAgent, at: Date.now() } : { at: Date.now(), before: layout };
+      // One that an agent has made has nothing before it, until it has been there for so long that somebody can have begun to use it.
+      const isSameWork = byAgent !== undefined && (byAgent.before !== undefined || Date.now() - byAgent.at < sameWork);
+      if (isByAgent) byAgent = isSameWork ? { ...byAgent, at: Date.now() } : { at: Date.now(), before: layout };
       else byAgent = undefined;
       layout = given;
       // The list of cards is replaced as a whole, so nothing is left of what was there.
@@ -117,7 +123,7 @@ export async function startBoards(f1: Client): Promise<Boards> {
   }
   for (const [id, { type, name, outputs }] of saved) {
     if (!type.includes(boardTypeName)) continue;
-    const byAgent = outputs.changedByAgent?.value as AgentChange | undefined;
+    const byAgent = outputs.changedByAgent?.value as ChangeByAgent | undefined;
     const restored = byAgent?.before ? { ...byAgent, before: converted(byAgent.before) } : byAgent;
     start(id, name ?? id, converted(outputs.layout!.value as Layout), { version: outputs.version?.value as number | undefined, byAgent: restored });
   }

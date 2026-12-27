@@ -1,11 +1,11 @@
 # Self-filling cards design
 
-**Proposed 2026-12-27, and not approved or built yet.** A card on a [dashboard](dashboards.md) that finds its objects by itself, such as all lamps, or everything in a room. The owner has decided the [main lines](../../plan/10.2-pages-that-fill-themselves/spec.md). What is open is in the [questions](../../plan/questions.md#to-decide). Terms are defined in the [glossary](../../GLOSSARY.md).
+A card on a [dashboard](dashboards.md) that finds its objects by itself, such as all lamps, or everything in a room. The owner approved the design 2026-12-27, and what is built is in the [spec](../../plan/10.2-pages-that-fill-themselves/spec.md). Terms are defined in the [glossary](../../GLOSSARY.md).
 
 ```
-| [<] Rooms        Room [ Kitchen v ]     [ ] Full screen  Edit |
+| [<] Kitchen                             [ ] Full screen  Edit |
 +---------------------------------------------------------------+
-| Lamps                                                         |
+| Lamps, Kitchen                                                |
 | +---------------+ +---------------+ +---------------+         |
 | | Ceiling       | | Worktop       | | Window        |         |
 | | On       [x]  | | On       [ ]  | | On       [x]  |         |
@@ -16,45 +16,44 @@
 
 ## The card
 
-It is a new kind of card, a **group**. It is placed and resized like any other, and is in the list at the left as "Add a group".
+It is a kind of card, a **group**. It is placed and resized like any other, and is added with "+ Group" in the list at the left.
 
 ```ts
 {
   kind: "group";
   name?: string;
-  find: { type?: string; owner?: string; flow?: string; room?: string | { chosen: true } };
+  hidesName?: true;
+  find: { type?: string; owner?: string; room?: string; flow?: string };
   leavesOut?: string[]; // IDs of objects
   each: { width: number; height: number; ports?: string[]; hides?: string[]; look?: "generic" };
   byRoom?: true;
 }
 ```
 
-- **What it shows is chosen with the filters of the list at the left,** where something comes from, the room and the flow, and also the kind, such as lamps. An object must fit all that are chosen.
+- **What it shows is chosen with the filters of the list at the left:** the kind, where something comes from, the room and the flow. A new group begins with what is chosen there. An object must fit all that is chosen, and nothing is shown before something is.
 - **The kinds are the [shared types](../architecture.md#shared-types)** that some object has, with names that people use, such as "Lamps" for `light@1`. So a lamp is found whichever plugin it comes from.
 - **The panel lists what is found,** and one leaves out an object by removing its mark. What is left out is saved, and not what is found, so a new lamp appears by itself.
-- **It follows the objects as a live query.** It asks for the values of an object only while that is shown.
+- **It follows the objects.** The page already follows what every object is, for the list, and a group asks for the values only of what it shows.
+- **Without a name from the user, it is called what it shows,** such as "Lamps, Kitchen". The name can also be left out.
+- **A group has no box around it,** so that what it shows is in line with the other cards.
+- **A dashboard for a room has groups with that room.** One cannot choose the room while looking at the dashboard. The owner decided it, 2026-12-27, instead of a choice at the top of the page. [Page links](dashboards.md#the-cards) lead from one room to the next.
 
 ## Each object in it
 
 - **Each is a small card inside the group, drawn exactly as [a card of its own](dashboards.md#the-cards).** It has the look for its type, also that of a node in a flow, or else the generic one. For the whole group, one can choose the generic look.
 - **What each shows is chosen once for all of them,** as for one card: the heading, the body and the ports. The list has every port that any of them has. An object without a chosen port leaves it out, such as a lamp that cannot be dimmed.
 - **They all have the same size,** which is chosen for the group in the steps of the grid. As many as there is room for are beside each other.
-- **They are in the order of their names,** or by room with a heading for each, when that is chosen. What has no room comes last.
+- **They are in the order of their names,** or by room with a heading for each, when that is chosen. What has no room comes last. Something in several rooms is in the first of them.
 
 ## When there are many or none
 
-- **The group is as high as it needs to be.** The height that the user gives it is the least. The cards below it move down, as when one drags a card onto them, and nothing of this is saved. They move back when there is less in it.
-- **While editing, it is seen as it will be,** with the cards below it moved. Saving keeps the places from before that.
+- **The group is as high as it needs to be.** The height that the user gives it is the least.
+- **When it takes the whole width, everything below it moves down** by as much as it has grown, and keeps its places.
+- **When it does not, the cards after it are placed again in the order that they are read,** where there is room, also beside the group. The owner asked for it, 2026-12-27. This happens only when one of them is in the way, and only until the next card that takes the whole width, such as a heading. What comes after that card keeps its places in relation to it.
+- **Nothing of this is saved,** so the cards move back when there is less in the group.
+- **While editing, it is seen as it will be,** and a card is where one lets it go. Below a group of the whole width, what is saved is the place without what the group has grown. Around a narrower one, moving, resizing or adding a card saves the places as they are seen, since they would otherwise change order again.
 - **With nothing to show, it says so** in one line, and keeps its least height.
 - **On a narrow screen,** it is as wide as the screen, with fewer beside each other.
-
-## The room of the page
-
-- **A group can follow the room of the page** instead of one of its own. When a dashboard has such a group, the page has a choice of rooms at the top.
-- **The room is in the address,** `#/dashboard/board-3:room=Kitchen`, also together with `full`. Without it, the first room is shown.
-- **The choice has the rooms where any of these groups has something to show.** A room in the address that is gone is said to be empty.
-- **Everybody can choose,** since it only changes what one sees oneself.
-- **In full screen, the choice is not there,** since only the cards are. A tablet on the wall has its room from the address.
 
 ## Not in this part
 

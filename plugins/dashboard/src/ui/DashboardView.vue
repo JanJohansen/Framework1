@@ -5,18 +5,23 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useF1, useViewPath, ViewTemplate } from "@f1/sdk/vue";
-import type { Card } from "../types/layout.ts";
+import type { Card, CardContent } from "../types/layout.ts";
+import { boardOfTarget } from "../types/page-link.ts";
 import { pathOf, placeIn } from "./address.ts";
 import BoardDetails from "./BoardDetails.vue";
 import BoardGrid from "./BoardGrid.vue";
+import { provideBoardInfo } from "./board-info.ts";
 import CardDetails from "./CardDetails.vue";
 import { provideCardParts } from "./card-parts.ts";
 import CardPicker from "./CardPicker.vue";
 import DashboardTree from "./DashboardTree.vue";
 import { useDraft } from "./drafts.ts";
-import { addCard, changeCard, removeCard, type CardChange, type CardContent, type NewLook } from "./edit-layout.ts";
-import { aboutObject } from "./find-objects.ts";
+import { addCard, changeCard, removeCard, usualSize, type CardChange, type NewLook } from "./edit-layout.ts";
+import { aboutObject, sourceNames } from "./find-objects.ts";
+import { itemKey, partsOfAll, rowsOfGroup, sectionsOf, titleOfGroup, type GroupSection } from "./group.ts";
+import GroupDetails from "./GroupDetails.vue";
 import HeadingDetails from "./HeadingDetails.vue";
+import PageLinkDetails from "./PageLinkDetails.vue";
 import { useRemembered } from "./remembered.ts";
 import { useBoards } from "./use-boards.ts";
 import { messageOf } from "./use-object.ts";
@@ -76,6 +81,8 @@ const about = computed(() => {
   const card = selectedCard.value;
   if (!card) return { kind: "Dashboard", text: "" };
   if (card.kind === "heading") return { kind: "Heading", text: "" };
+  if (card.kind === "page-link") return { kind: "Page link", text: "" };
+  if (card.kind === "group") return { kind: "Group", text: "" };
   const found = aboutObject(card.object, objects.all.value);
   return card.kind === "value" ? { kind: "Value", text: `Of ${found.text}` } : found;
 });
@@ -87,7 +94,33 @@ watch(id, () => {
 });
 
 const objects = useObjectList(f1);
-const nameOf = (card: Card) => (card.kind === "heading" ? card.text : (card.name ?? objects.nameOf(card.object)));
+const sourceOf = computed(() => sourceNames(objects.all.value));
+function nameOf(card: Card): string {
+  if (card.kind === "heading") return card.text;
+  if (card.kind === "group") return titleOfGroup(card, objects.nameOf, sourceOf.value);
+  if (card.kind !== "page-link") return card.name ?? objects.nameOf(card.object);
+  const linked = boardOfTarget(card.to);
+  return card.name ?? (linked === undefined ? (card.to?.replace(/^https?:\/\//i, "") ?? "Page link") : objects.nameOf(linked));
+}
+const usualNameOf = (card: Card) => nameOf({ ...card, name: undefined } as Card);
+
+/** What each group shows, by the key of its card. */
+const groups = computed(() => new Map((layout.value?.cards ?? []).flatMap((card): [string, GroupSection[]][] => (card.kind === "group" ? [[card.key, sectionsOf(card, objects.listed.value, objects.all.value)]] : []))));
+/** Before the objects are here, a group is as high as the user has made it. */
+const rowsNeeded = (card: Card) => (card.kind === "group" && objects.isLoaded.value ? rowsOfGroup(card, groups.value.get(card.key) ?? []) : 0);
+const partsOfGroup = computed(() => {
+  const card = selectedCard.value;
+  const shown = card?.kind === "group" ? (groups.value.get(card.key) ?? []).flatMap((section) => section.objects) : [];
+  return partsOfAll(shown.flatMap(({ id: object }) => parts.get(itemKey(card!.key, object)) ?? []));
+});
+provideBoardInfo({
+  get isFull() {
+    return isFull.value;
+  },
+  nameOf,
+  exists: (object) => !objects.isLoaded.value || objects.has(object),
+  sectionsOf: (card) => (objects.isLoaded.value ? groups.value.get(card.key) : undefined),
+});
 
 function edit() {
   selected.value = undefined;
@@ -108,7 +141,7 @@ watch([begins, board], () => {
   edit();
 });
 function add(content: CardContent, look?: NewLook) {
-  const { layout: changed, key } = addCard(draft.layout.value!, content, look);
+  const { layout: changed, key } = addCard(draft.layout.value!, content, look, rowsNeeded);
   draft.change(changed);
   selected.value = key;
 }
@@ -177,7 +210,7 @@ onBeforeUnmount(() => {
 <template>
   <ViewTemplate :title="board?.name ?? 'Dashboards'" :left-open="isLeftOpen" :left-title="isEditing ? 'Add to the dashboard' : undefined" :right-title="isEditing ? about.kind : undefined" :full-screen="isFull" @update:left-open="(open) => (isLeftOpen = open)">
     <template #left>
-      <CardPicker v-if="isEditing" :objects="objects" @add="add" />
+      <CardPicker v-if="isEditing" :objects="objects" @add="add" @add-group="(find) => add({ kind: 'group', find, each: usualSize({ kind: 'object', object: '' }, layout!.screen) })" />
       <DashboardTree v-else :boards="boards" :selected="id" :may-edit="mayEdit" @open="open" @made="make" />
     </template>
     <template v-if="board" #toolbar>
@@ -207,12 +240,14 @@ onBeforeUnmount(() => {
       </template>
       <template v-else>
         <p v-if="layout!.cards.length === 0">{{ isEditing ? "Choose in the list at the left what the dashboard is to show." : "There is nothing on this dashboard yet." }}</p>
-        <BoardGrid :key="board.id" v-model:selected="selected" :layout="layout!" :is-editing="isEditing" :name-of="nameOf" @change="draft.change" />
+        <BoardGrid :key="board.id" v-model:selected="selected" :layout="layout!" :is-editing="isEditing" :name-of="nameOf" :needed="rowsNeeded" @change="draft.change" />
       </template>
     </div>
     <template v-if="isEditing" #right>
       <BoardDetails v-if="!selectedCard" :layout="layout!" @change="draft.change" />
       <HeadingDetails v-else-if="selectedCard.kind === 'heading'" :key="selectedCard.key" :card="selectedCard" @change="change" @remove="remove" />
+      <PageLinkDetails v-else-if="selectedCard.kind === 'page-link'" :key="`link ${selectedCard.key}`" :card="selectedCard" :boards="[...boards.byId.value.values()]" :usual-name="usualNameOf(selectedCard)" @change="change" @remove="remove" />
+      <GroupDetails v-else-if="selectedCard.kind === 'group'" :key="`group ${selectedCard.key}`" :card="selectedCard" :objects="objects" :usual-name="usualNameOf(selectedCard)" :parts="partsOfGroup" @change="change" @remove="remove" />
       <CardDetails v-else :key="`${selectedCard.key} ${selectedCard.object}`" :card="selectedCard" :about="about.text" :parts="parts.get(selectedCard.key)" @change="change" @remove="remove" />
     </template>
   </ViewTemplate>

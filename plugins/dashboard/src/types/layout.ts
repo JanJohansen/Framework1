@@ -1,5 +1,6 @@
 import { defineTree, F1Error, type Tree } from "@f1/sdk";
 import { columnsOf, leastSize, overlaps, stepsBefore, type Box, type Screen } from "./grid.ts";
+import { isTarget } from "./page-link.ts";
 
 /** What a dashboard has on it, which is its output `layout`. */
 export interface Layout {
@@ -12,7 +13,8 @@ export interface Layout {
 }
 
 /** One card, with its place in the grid. The key tells it from the others on the dashboard. */
-export type Card = Box & { readonly key: string } & (ObjectCard | ValueCard | HeadingCard);
+export type Card = Box & { readonly key: string } & CardContent;
+export type CardContent = ObjectCard | ValueCard | HeadingCard | PageLinkCard | GroupCard;
 
 /** An object, with its controls or with what a plugin shows for its type. */
 export interface ObjectCard {
@@ -54,6 +56,47 @@ export interface GaugeLimits {
 export interface HeadingCard {
   readonly kind: "heading";
   readonly text: string;
+}
+
+/** A button that leads to another page. */
+export interface PageLinkCard {
+  readonly kind: "page-link";
+  /** A place in F1, such as `#/dashboard/board-3`, or a page on the web. Missing until the user has chosen. */
+  readonly to?: string;
+  /** Instead of the name of the dashboard, or the address. */
+  readonly name?: string;
+}
+
+/** Finds its objects by itself, and shows each as a small card. It is higher than the user has made it when it has to be. */
+export interface GroupCard {
+  readonly kind: "group";
+  /** Instead of what it shows, in words. */
+  readonly name?: string;
+  readonly hidesName?: true;
+  readonly find: GroupFind;
+  /** The IDs of objects that fit, but that the user does not want to see. */
+  readonly leavesOut?: readonly string[];
+  readonly each: GroupEach;
+  /** There is a heading for each room. */
+  readonly byRoom?: true;
+}
+
+/** What an object must be to be in a group. It must fit all that is there. */
+export interface GroupFind {
+  /** A shared type, such as `light@1`. */
+  readonly type?: string;
+  /** The name of the plugin or other client that it comes from. */
+  readonly owner?: string;
+  readonly room?: string;
+  /** The ID of a flow that it is in. */
+  readonly flow?: string;
+}
+
+/** What is the same for every object in a group: the size of its card, in steps of the grid, and what that shows, as in `ObjectCard`. */
+export interface GroupEach extends Pick<ObjectCard, "ports" | "hides"> {
+  readonly width: number;
+  readonly height: number;
+  readonly look?: "generic";
 }
 
 export const emptyLayout: Layout = { screen: "computer", columns: columnsOf.computer, cards: [] };
@@ -109,23 +152,53 @@ function readCard(value: unknown, columns: number, isCoarse: boolean): Card {
   return { key, x, y, width, height, ...contentOf(value, key) };
 }
 
-function contentOf(value: Record<string, unknown>, key: string): ObjectCard | ValueCard | HeadingCard {
-  const { kind, object, name, ports, hides, look, output, hidesGraph, gauge, text } = value;
+function contentOf(value: Record<string, unknown>, key: string): CardContent {
+  const { kind, object, name, look, output, hidesGraph, gauge, text } = value;
   if (kind === "heading") {
     if (typeof text !== "string" || text.length > longestName) throw invalid(`The heading "${key}" must have a text of at most ${longestName} letters`);
     return { kind, text };
   }
-  if (kind !== "object" && kind !== "value") throw invalid(`The card "${key}" has a kind that does not exist`);
-  if (!isText(object)) throw invalid(`The card "${key}" must have the ID of an object`);
+  if (kind !== "object" && kind !== "value" && kind !== "page-link" && kind !== "group") throw invalid(`The card "${key}" has a kind that does not exist`);
   if (name !== undefined && (typeof name !== "string" || name.length > longestName)) throw invalid(`The name of the card "${key}" must be a text of at most ${longestName} letters`);
-  const named = { object, ...(isText(name) && { name }) };
+  const ownName = isText(name) && { name };
+  if (kind === "page-link") {
+    if (value.to !== undefined && !isTarget(value.to)) throw invalid(`The page link "${key}" must lead to a place in F1, which begins with #/, or to an address that begins with http:// or https://`);
+    return { kind, ...(value.to !== undefined && { to: value.to }), ...ownName };
+  }
+  if (kind === "group") return { kind, ...ownName, ...groupOf(value, key) };
+  if (!isText(object)) throw invalid(`The card "${key}" must have the ID of an object`);
+  const named = { object, ...ownName };
   if (kind === "value") {
     if (!isText(output)) throw invalid(`The card "${key}" must have the name of an output`);
     if (gauge !== undefined && !(isRecord(gauge) && Number.isFinite(gauge.min) && Number.isFinite(gauge.max) && (gauge.min as number) < (gauge.max as number))) throw invalid(`The gauge of the card "${key}" must have a lowest value and a higher highest one`);
     const limits = gauge as unknown as GaugeLimits | undefined;
     return { kind, ...named, output, ...(hidesGraph === true && { hidesGraph: true as const }), ...(limits && { gauge: { min: limits.min, max: limits.max } }) };
   }
+  return { kind, ...named, ...shownParts(value, key), ...(isText(look) && { look }) };
+}
+
+function groupOf(value: Record<string, unknown>, key: string): Omit<GroupCard, "kind" | "name"> {
+  const { find, leavesOut, each, byRoom, hidesName } = value;
+  if (!isRecord(find) || !findNames.every((name) => find[name] === undefined || isText(find[name]))) throw invalid(`The group "${key}" must say what it finds, with texts`);
+  if (leavesOut !== undefined && !(Array.isArray(leavesOut) && leavesOut.every(isText))) throw invalid(`What the group "${key}" leaves out must be a list of IDs`);
+  if (!isRecord(each) || ![each.width, each.height].every((size) => Number.isSafeInteger(size) && (size as number) >= leastSize && (size as number) <= mostSteps)) {
+    throw invalid(`The cards in the group "${key}" must be from ${leastSize} to ${mostSteps} steps wide and high`);
+  }
+  return {
+    ...(hidesName === true && { hidesName }),
+    find: Object.fromEntries(findNames.filter((name) => find[name] !== undefined).map((name) => [name, find[name]])),
+    ...(Array.isArray(leavesOut) && leavesOut.length > 0 && { leavesOut }),
+    each: { width: each.width as number, height: each.height as number, ...shownParts(each, key), ...(each.look === "generic" && { look: each.look }) },
+    ...(byRoom === true && { byRoom }),
+  };
+}
+const findNames = ["type", "owner", "room", "flow"] as const;
+/** The largest size of the cards in a group, which is the width of the widest dashboard. */
+export const mostSteps = columnsOf.computer;
+
+/** The ports and the parts that the user has chosen for a card with an object, or for all those in a group. */
+function shownParts({ ports, hides }: Record<string, unknown>, key: string): Pick<ObjectCard, "ports" | "hides"> {
   if (ports !== undefined && !(Array.isArray(ports) && ports.every(isText))) throw invalid(`The ports of the card "${key}" must be a list of names`);
   if (hides !== undefined && !(Array.isArray(hides) && hides.every((part) => cardParts.includes(part)))) throw invalid(`What the card "${key}" hides must be a list of ${cardParts.join(", ")}`);
-  return { kind, ...named, ...(ports !== undefined && { ports: ports as string[] }), ...(Array.isArray(hides) && hides.length > 0 && { hides: cardParts.filter((part) => hides.includes(part)) }), ...(isText(look) && { look }) };
+  return { ...(ports !== undefined && { ports: ports as string[] }), ...(Array.isArray(hides) && hides.length > 0 && { hides: cardParts.filter((part) => hides.includes(part)) }) };
 }

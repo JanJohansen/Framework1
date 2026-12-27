@@ -34,6 +34,8 @@ type Card = { key: string; x: number; y: number; width: number; height: number }
   | { kind: "object"; object: string; name?: string; ports?: string[]; hides?: ("heading" | "ports" | "body")[]; look?: string }
   | { kind: "value"; object: string; output: string; name?: string; hidesGraph?: true; gauge?: { min: number; max: number } }
   | { kind: "heading"; text: string }
+  | { kind: "page-link"; to?: string; name?: string }
+  | Group // See self-filling cards
 );
 ```
 
@@ -64,13 +66,19 @@ type Card = { key: string; x: number; y: number; width: number; height: number }
 - **A number can also be a gauge,** from a lowest to a highest value. These are the limits of its value type from the start, or else a round number above what the value is, and can be changed.
 - **What is in a flow can be on a dashboard,** since its blocks are objects like everything else. A button, a slider and a graph look as they do in the flow, and the name on the card leads to the block there. A block shows what the flow that runs has, so a change is seen when it is deployed.
 - **A heading** is a text without a box.
+- **A page link** is a button that leads to another dashboard, to any other place in F1, or to a page on the web, which opens in a tab of its own.
+  - One chooses among the dashboards, or pastes an address from the browser. An address in F1 is saved without the server, such as `#/history/browse:view=...`, so that it works whichever name F1 is opened by.
+  - It is called what the dashboard is called, unless the user gives it a name.
+  - From a dashboard that fills the screen, the next one does so too, so a tablet on the wall can go between them.
+  - Only `http`, `https` and places in F1 are accepted, since other addresses could run a program in the page.
+- **A group** finds its objects by itself, such as all lamps. See [self-filling cards](self-filling-cards.md).
 - **What a card shows is said when it cannot be used:** that the object is offline, or gone.
 
 ## Editing
 
 - **"Edit" shows a list of what can be added at the left, and what can be changed about the selected card at the right.** Without a selected card, that is the dashboard itself. The controls on the cards do nothing meanwhile.
-- **The list has a search, and filters for where something comes from, the room and the flow.** It shows everything from the start. Where something comes from is the plugin or other client that owns it, such as Home Assistant or Flows, so a new plugin is there by itself. With a flow, it has the blocks of the flow and the objects that its links join, which are found by the tags `flow` and `links`, so the dashboards do not know the flow plugin. A flow is there when it has been deployed. "Values" beside an object lists its single values.
-- **The headline of the right panel says what the card is:** an object, a flow node, a value or a heading. Below it is where that belongs, such as "Warmth, in the flow Warm water".
+- **The list has a search, and filters for the kind, where something comes from, the room and the flow.** It shows everything from the start. Where something comes from is the plugin or other client that owns it, such as Home Assistant or Flows, so a new plugin is there by itself. With a flow, it has the blocks of the flow and the objects that its links join, which are found by the tags `flow` and `links`, so the dashboards do not know the flow plugin. A flow is there when it has been deployed. "Values" beside an object lists its single values.
+- **The headline of the right panel says what the card is:** an object, a flow node, a value, a heading, a page link or a group. Below it is where that belongs, such as "Warmth, in the flow Warm water".
 - **One chooses what a card with an object shows:** the heading, the body when its look has one, and each port. What the look has removed cannot be chosen. A look that fills the whole card is one part, so there is nothing to choose. "As from the start" gives back what the look begins with.
 - **Dimmed lines show where a screen ends** when the dashboard fills it. A row is equally high everywhere, so a line is right also while the panels make the grid narrower.
 

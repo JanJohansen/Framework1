@@ -9,7 +9,7 @@ const lamp = { key: "c1", x: 0, y: 0, width: 12, height: 8, kind: "object", obje
 const kitchen: Layout = {
   screen: "computer",
   columns: 48,
-  cards: [lamp, { key: "c2", x: 12, y: 0, width: 8, height: 8, kind: "value", object: "hue/sensor", output: "temperature", hidesGraph: true }, { key: "c4", x: 20, y: 0, width: 8, height: 8, kind: "value", object: "hue/plug", output: "power", gauge: { min: 0, max: 2000 } }, { key: "c3", x: 0, y: 8, width: 48, height: 4, kind: "heading", text: "Upstairs" }],
+  cards: [lamp, { key: "c2", x: 12, y: 0, width: 8, height: 8, kind: "value", object: "hue/sensor", output: "temperature", hidesGraph: true }, { key: "c4", x: 20, y: 0, width: 8, height: 8, kind: "value", object: "hue/plug", output: "power", gauge: { min: 0, max: 2000 } }, { key: "c3", x: 0, y: 8, width: 48, height: 4, kind: "heading", text: "Upstairs" }, { key: "c5", x: 28, y: 0, width: 8, height: 4, kind: "page-link", to: "#/dashboard/board-2", name: "Attic" }, { key: "c6", x: 0, y: 12, width: 48, height: 6, kind: "group", find: { type: "light@1", room: "Kitchen" }, leavesOut: ["hue/lamp-4"], each: { width: 12, height: 8, ports: ["on"], look: "generic" }, byRoom: true }],
 };
 
 let hub: TestHub;
@@ -88,6 +88,12 @@ test("what is no dashboard is refused in words, and changes nothing", async () =
   expect(await withCard({ kind: "value", output: "power", gauge: { min: 5, max: 5 } })).toContain("gauge");
   expect(await withCard({ kind: "heading" })).toContain("text");
   expect(await withCard({ name: 5 })).toContain("name");
+  expect(await withCard({ kind: "page-link", to: "javascript:alert(1)" })).toContain("must lead to");
+  const group = { kind: "group", find: { type: "light@1" }, each: { width: 12, height: 8 } };
+  expect(await withCard({ ...group, find: { room: 5 } })).toContain("what it finds");
+  expect(await withCard({ ...group, each: { width: 2, height: 8 } })).toContain("from 3 to 48");
+  expect(await withCard({ ...group, each: { width: 12, height: 8, hides: ["name"] } })).toContain("hides");
+  expect(await withCard({ ...group, leavesOut: "hue/lamp" })).toContain("leaves out");
   expect((await boardOf(board)).outputs.layout!.value).toEqual(kitchen);
   // What does not belong in it is left out.
   await ask(`${board}:calls.save`, { layout: { screen: "computer", columns: 48, extra: 1, cards: [{ ...lamp, output: "on", extra: 1 }] } });

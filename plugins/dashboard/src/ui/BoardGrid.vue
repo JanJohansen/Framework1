@@ -4,14 +4,17 @@
  *
  * While the dashboard is edited, the cards cannot be used. One is selected with a click, moved by dragging it and resized by its corner, or with the arrow keys, and with Alt
  * for the size. The others are always where they would be if the card was let go where it is. Lines show where common screens end.
+ *
+ * A group is as high as it needs to be, and the cards below it make room. Their places are those that are seen here, and `edit-layout.ts` turns them into those that are saved.
  */
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 import { columnsFor, columnsOf, gap, inOrder, laidOut, rowHeight, rowStep, screenEnds, stepsBefore, type Box } from "../types/grid.ts";
 import type { Card, Layout } from "../types/layout.ts";
 import BoardCard from "./BoardCard.vue";
 import { moveCard, removeCard } from "./edit-layout.ts";
+import { grown, type RowsNeeded } from "./growing.ts";
 
-const { layout, isEditing, nameOf } = defineProps<{ layout: Layout; isEditing: boolean; /** What a card is called, for somebody who cannot see it. */ nameOf: (card: Card) => string }>();
+const { layout, isEditing, nameOf, needed } = defineProps<{ layout: Layout; isEditing: boolean; /** What a card is called, for somebody who cannot see it. */ nameOf: (card: Card) => string; /** How many rows a card needs at least. */ needed: RowsNeeded<Card> }>();
 const emit = defineEmits<{ change: [layout: Layout] }>();
 const selected = defineModel<string>("selected");
 
@@ -24,7 +27,12 @@ onBeforeUnmount(() => observer.disconnect());
 /** What is edited always has the columns that it is made for, since the places could not be saved otherwise. */
 const columns = computed(() => (isEditing ? columnsOf[layout.screen] : columnsFor(layout.screen, width.value)));
 const isStacked = computed(() => columns.value === columnsOf.phone && layout.screen !== "phone");
-const cards = computed(() => (isStacked.value ? inOrder(layout.cards) : columns.value < columnsOf[layout.screen] ? laidOut(layout.cards, columns.value) : layout.cards));
+const cards = computed(() => {
+  if (isStacked.value) return inOrder(layout.cards);
+  if (columns.value === columnsOf[layout.screen]) return grown(layout.cards, needed, columns.value);
+  const narrower = layout.cards.map((card) => ({ ...card, width: Math.min(card.width, columns.value) }));
+  return laidOut(narrower.map((card) => ({ ...card, height: Math.max(card.height, needed(card)) })), columns.value);
+});
 
 const columnWidth = computed(() => (width.value - (columns.value - 1) * gap) / columns.value);
 const sizeOf = (count: number, each: number) => count * each + (count - 1) * gap;
@@ -72,7 +80,7 @@ function move(event: PointerEvent) {
   const place = placeOf(event);
   const [across, down] = [Math.round((place.x - from.x) / (columnWidth.value + gap)), Math.round((place.y - from.y) / rowStep)];
   const wanted = isResizing ? { ...box, width: box.width + across, height: box.height + down } : { ...box, x: box.x + across, y: box.y + down };
-  emit("change", moveCard(before, key, wanted));
+  emit("change", moveCard(before, key, wanted, needed));
 }
 function cancelDrag() {
   if (drag.value) emit("change", drag.value.before);
@@ -85,7 +93,7 @@ function press(event: KeyboardEvent, card: Card) {
   const step = steps[event.key];
   if (step) {
     const [across, down] = step;
-    emit("change", moveCard(layout, card.key, event.altKey ? { ...card, width: card.width + across, height: card.height + down } : { ...card, x: card.x + across, y: card.y + down }));
+    emit("change", moveCard(layout, card.key, event.altKey ? { ...card, width: card.width + across, height: card.height + down } : { ...card, x: card.x + across, y: card.y + down }, needed));
   } else if (event.key === "Delete") {
     selected.value = undefined;
     emit("change", removeCard(layout, card.key));
@@ -126,7 +134,7 @@ function press(event: KeyboardEvent, card: Card) {
         @pointercancel="cancelDrag"
         @keydown="(event) => press(event, card)"
       >
-        <div class="content" :inert="isEditing"><BoardCard :card="card" /></div>
+        <div class="content" :inert="isEditing"><BoardCard :card="card" :columns="isStacked ? columns : card.width" :is-stacked="isStacked" /></div>
         <span v-if="isEditing" class="corner" title="Drag to change the size"></span>
       </div>
     </template>
@@ -160,6 +168,12 @@ function press(event: KeyboardEvent, card: Card) {
   border-color: transparent;
 }
 
+/* What is in it has boxes of its own, which are in line with the other cards. */
+.group {
+  background: none;
+  border: none;
+}
+
 .content {
   border-radius: inherit;
   height: 100%;
@@ -167,6 +181,7 @@ function press(event: KeyboardEvent, card: Card) {
 
 /* What is on a card can see how high it is. On a phone, most of them are as high as what is on them. */
 .grid:not(.stacked) .content,
+.stacked .page-link .content,
 .stacked .object:has(.own) .content {
   container: card / size;
 }
@@ -185,6 +200,10 @@ function press(event: KeyboardEvent, card: Card) {
 .stacked .object {
   height: auto;
   min-height: 4rem;
+}
+
+.stacked .group {
+  height: auto;
 }
 
 /* What a plugin draws needs to know how much room it has. */
@@ -237,12 +256,22 @@ function press(event: KeyboardEvent, card: Card) {
   border: 1px dashed var(--f1-border);
 }
 
+.editing .group {
+  outline: 1px dashed var(--f1-border);
+  outline-offset: 3px;
+}
+
 .selected,
 .selected.heading {
   border-color: var(--f1-accent);
   box-shadow: 0 0 0 1px var(--f1-accent);
   touch-action: none;
   z-index: 1;
+}
+
+.selected.group {
+  box-shadow: none;
+  outline: 2px solid var(--f1-accent);
 }
 
 .place:focus-visible {

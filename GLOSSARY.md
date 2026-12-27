@@ -299,6 +299,14 @@ _Avoid_: Panel, overview, home page
 One thing on a dashboard, such as a device with its controls, a value, a saved view or a heading.
 _Avoid_: Widget, tile, block
 
+**Group**:
+A card that finds its objects by itself, such as all lamps in a room, and shows each as a small card.
+_Avoid_: Folder, section, dynamic card
+
+**Page link**:
+A card that is a button to another dashboard or page. A link alone is something else: it carries data between ports.
+_Avoid_: Link, shortcut, navigation button
+
 **Explorer**:
 The plugin in which everything that exists in Framework1 can be found and looked at, and how it is connected.
 _Avoid_: Browser, inspector, object list

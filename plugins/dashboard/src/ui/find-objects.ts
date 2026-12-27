@@ -4,16 +4,22 @@ import { linkType, type ObjectSummary } from "@f1/sdk";
 /** Where an object is. The rooms that a user has given it count instead of those of its plugin, as everywhere in F1. */
 export const roomsOf = ({ tags, userTags }: Pick<ObjectSummary, "tags" | "userTags">): readonly string[] => userTags?.room ?? tags?.room ?? [];
 
-const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
-const distinct = (values: readonly string[]) => [...new Set(values)].sort(compare);
+/** The order of names as people read them, so that "Lamp 2" comes before "Lamp 10". */
+export const { compare: compareNames } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+const distinct = (values: readonly string[]) => [...new Set(values)].sort(compareNames);
 
 export const roomsIn = (objects: readonly ObjectSummary[]) => distinct(objects.flatMap(roomsOf));
 
 /** Whose the objects are: plugins and other clients, by the name that people know. F1 has an object for each of them. */
 export function sourcesIn(listed: readonly ObjectSummary[], all: readonly ObjectSummary[]): { value: string; name: string }[] {
+  const nameOf = sourceNames(all);
+  return [...new Set(listed.map(({ owner }) => owner))].map((owner) => ({ value: owner, name: nameOf(owner) })).sort((first, second) => compareNames(first.name, second.name));
+}
+
+/** Gives the name of a plugin or another client that owns something. */
+export function sourceNames(all: readonly ObjectSummary[]): (owner: string) => string {
   const names = new Map(all.map(({ id, name }) => [id, name]));
-  const nameOf = (owner: string) => names.get(`plugin/${owner}`) ?? names.get(`client/${owner}`) ?? (owner === "f1" ? "F1" : owner);
-  return [...new Set(listed.map(({ owner }) => owner))].map((owner) => ({ value: owner, name: nameOf(owner) })).sort((first, second) => compare(first.name, second.name));
+  return (owner) => names.get(`plugin/${owner}`) ?? names.get(`client/${owner}`) ?? (owner === "f1" ? "F1" : owner);
 }
 
 /** What an object on a card is, in words: a node that a flow has made, or anything else. It says where it belongs, since the card itself does not. */

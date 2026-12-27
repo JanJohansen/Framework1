@@ -6,10 +6,6 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
-| Are the objects in a group small cards of the same size, each with the look that it has elsewhere, or rows in a list? | [Self-filling cards](../docs/design/self-filling-cards.md) | Small cards. The looks from flows can then be used, and a wide and low one is nearly a row |
-| Can the room of a page be changed in full screen? | [Self-filling cards](../docs/design/self-filling-cards.md) | No. Full screen has only the cards, as the owner decided, and the room is in the address |
-| Can a group also be filled by where something comes from and by flow, and not only by kind and room? | [Self-filling cards](../docs/design/self-filling-cards.md) | Yes. They are the filters that the list already has, and give a page for a whole flow |
-| Do the cards below a group move down also in the editor? | [Self-filling cards](../docs/design/self-filling-cards.md) | Yes, so that one sees how it will be. The places that are saved are those from before |
 | Who may see and change which dashboards? Until then, everybody sees them and administrators change them | After the first dashboards | Together with the next question |
 | Who may set which inputs? Is a protected object marked with a tag? | Other people than the owner use F1 | A design discussion of its own |
 | Can calls and streams be recorded too? | Nothing | Decide after states and events work |

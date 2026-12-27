@@ -90,7 +90,7 @@ test("what can be added is filtered by where it comes from, and a button is smal
   await page.click(".toolbar button", "Edit");
   await page.waitFor(".picker .name", "Boost");
   const sources: string[] = await page.evaluate(`[...document.querySelectorAll('.picker [aria-label="From"] option')].map(({ textContent }) => textContent)`);
-  expect(sources).toEqual(expect.arrayContaining(["Everything", "Demo", "Flows", "Home Assistant"]));
+  expect(sources).toEqual(expect.arrayContaining(["All plugins", "Demo", "Flows", "Home Assistant"]));
   await page.choose('.picker [aria-label="From"]', "Flows");
   await page.waitUntilGone(".picker .name", "Made-up heat pump");
   await page.click(".picker .name", "Boost");

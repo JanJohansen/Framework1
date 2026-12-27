@@ -1,57 +1,47 @@
 <script setup lang="ts">
-/** What can be added to a dashboard while it is edited: a heading, an object, or one value of an object, which are listed below it when "Values" is opened. */
+/** What can be added to a dashboard while it is edited: a heading, a page link, a group, an object, or one value of an object, which are listed below it when "Values" is opened. */
 import { computed, ref } from "vue";
-import { ChoiceControl } from "@f1/sdk/vue";
-import type { CardContent, NewLook } from "./edit-layout.ts";
+import type { CardContent, GroupFind } from "../types/layout.ts";
+import type { NewLook } from "./edit-layout.ts";
 import PickerValues from "./PickerValues.vue";
-import { flowsIn, objectsOfFlow, roomsIn, roomsOf, sourcesIn } from "./find-objects.ts";
+import { roomsOf, sourceNames } from "./find-objects.ts";
+import { filtered } from "./group.ts";
+import ObjectFilters from "./ObjectFilters.vue";
 import { useCardLooks } from "./use-card-looks.ts";
 import type { ObjectList } from "./use-object-list.ts";
 
 const { objects } = defineProps<{ objects: ObjectList }>();
-const emit = defineEmits<{ /** `look` when a plugin decides how it looks. */ add: [content: CardContent, look?: NewLook] }>();
+const emit = defineEmits<{ /** `look` when a plugin decides how it looks. */ add: [content: CardContent, look?: NewLook]; /** One that finds what is found here now, without the search. */ addGroup: [find: GroupFind] }>();
 
 const search = ref("");
 const opened = ref<string>();
 const looksOf = useCardLooks();
 
-const all = "";
-/** Where something comes from, such as Home Assistant. A new plugin is there by itself. */
-const source = ref(all);
-const sources = computed(() => sourcesIn(objects.listed.value, objects.all.value));
-const sourceNames = computed(() => new Map(sources.value.map(({ value, name }) => [value, name])));
-const room = ref(all);
-const rooms = computed(() => roomsIn(objects.listed.value));
-const flow = ref(all);
-const flows = computed(() => flowsIn(objects.all.value));
-const inFlow = computed(() => (flow.value === all ? undefined : objectsOfFlow(objects.all.value, flow.value)));
-/** What a flow has comes from several places: its own sliders and graphs, and the lamps that they are linked to. */
-function chooseFlow(wanted: string) {
-  flow.value = wanted;
-  if (wanted !== all) source.value = all;
-}
+/** It becomes what a group finds, when one is added. */
+const find = ref<GroupFind>({});
+const isFiltered = computed(() => Object.keys(find.value).length > 0);
+const sourceOf = computed(() => sourceNames(objects.all.value));
 
 const words = computed(() => search.value.toLowerCase().split(/\s+/).filter(Boolean));
 const found = computed(() =>
-  objects.listed.value
-    .filter(({ owner }) => source.value === all || owner === source.value)
-    .filter((object) => room.value === all || roomsOf(object).includes(room.value))
-    .filter(({ id }) => inFlow.value === undefined || inFlow.value.has(id))
+  filtered(find.value, objects.listed.value, objects.all.value)
     // Without a room, it says where it comes from, since a name like "Temperature" is not enough.
-    .map((object) => ({ id: object.id, name: objects.nameOf(object.id), note: roomsOf(object).join(", ") || sourceNames.value.get(object.owner), look: looksOf(object)[0] }))
+    .map((object) => ({ id: object.id, name: objects.nameOf(object.id), note: roomsOf(object).join(", ") || sourceOf.value(object.owner), look: looksOf(object)[0] }))
     .filter(({ name, note }) => words.value.every((word) => `${name} ${note}`.toLowerCase().includes(word))),
 );
 </script>
 
 <template>
   <div class="picker">
-    <button type="button" @click="emit('add', { kind: 'heading', text: 'Heading' })">Add a heading</button>
+    <div class="others">
+      <button type="button" class="quiet" title="A text that divides the dashboard" @click="emit('add', { kind: 'heading', text: 'Heading' })">+ Heading</button>
+      <button type="button" class="quiet" title="A button that leads to another dashboard or page" @click="emit('add', { kind: 'page-link' })">+ Page link</button>
+      <button type="button" class="quiet" title="Finds its objects by itself, with the filters below" @click="emit('addGroup', { ...find })">+ Group</button>
+    </div>
     <input v-model="search" type="search" aria-label="Search for something to add" placeholder="Search by name or room" />
-    <ChoiceControl label="From" :choices="[{ value: all, name: 'Everything' }, ...sources]" :model-value="source" @update:model-value="(value) => (source = value)" />
-    <ChoiceControl v-if="rooms.length > 0" label="Room" :choices="[{ value: all, name: 'All rooms' }, ...rooms.map((name) => ({ value: name, name }))]" :model-value="room" @update:model-value="(value) => (room = value)" />
-    <ChoiceControl v-if="flows.length > 0" label="Flow" :choices="[{ value: all, name: 'All flows' }, ...flows.map((id) => ({ value: id, name: objects.nameOf(id) }))]" :model-value="flow" @update:model-value="chooseFlow" />
+    <ObjectFilters v-model="find" :objects="objects" />
     <p v-if="!objects.isLoaded.value">Loading …</p>
-    <p v-else-if="found.length === 0">{{ words.length > 0 || source !== all || room !== all || flow !== all ? "Nothing here fits the search and the filters." : "There is nothing to add yet." }}</p>
+    <p v-else-if="found.length === 0">{{ words.length > 0 || isFiltered ? "Nothing here fits the search and the filters." : "There is nothing to add yet." }}</p>
     <ul v-else aria-label="What can be added">
       <li v-for="{ id, name, note, look } in found" :key="id">
         <div class="row">
@@ -73,6 +63,16 @@ const found = computed(() =>
   display: grid;
   gap: 0.5rem;
   grid-template-columns: minmax(0, 1fr);
+}
+
+.others {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.others button {
+  color: var(--f1-accent);
+  white-space: nowrap;
 }
 
 ul {

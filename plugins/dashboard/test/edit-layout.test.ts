@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { emptyLayout, inFineGrid, readLayout, type Layout } from "../src/types/layout.ts";
-import { addCard, changeCard, changeScreen, moveCard, removeCard, type CardContent } from "../src/ui/edit-layout.ts";
+import { emptyLayout, inFineGrid, readLayout, type CardContent, type Layout } from "../src/types/layout.ts";
+import { addCard, changeCard, changeScreen, moveCard, removeCard } from "../src/ui/edit-layout.ts";
 
 const lamp: CardContent = { kind: "object", object: "hue/lamp" };
 const power: CardContent = { kind: "value", object: "hue/plug", output: "power" };
@@ -45,4 +45,23 @@ test("a dashboard from before the grid was finer looks the same, and is changed 
   expect(now).toEqual({ screen: "tablet", columns: 32, cards: [{ key: "c1", x: 4, y: 8, width: 12, height: 4, ...lamp }] } as never);
   expect(inFineGrid(now)).toBe(now);
   expect(readLayout(before)).toEqual(now);
+});
+
+test("around a group that is higher than the user has made it, cards are where one lets them go", () => {
+  const needed = ({ key }: { key: string }) => (key === "c1" ? 20 : 0);
+  const group: CardContent = { kind: "group", find: { type: "light@1" }, each: { width: 12, height: 8 } };
+  const layout = added(emptyLayout, group, power, power);
+  expect(places(layout)).toEqual(["c1 0,0 48x6", "c2 0,6 8x8", "c3 8,6 8x8"]);
+  // They are seen in the row 20.
+  const moved = moveCard(layout, "c3", { x: 16, y: 22, width: 8, height: 8 }, needed);
+  expect(places(moved)).toEqual(["c1 0,0 48x6", "c2 0,6 8x8", "c3 16,8 8x8"]);
+  // Making the group lower than what is seen changes nothing until it is lower than what the user wants.
+  expect(places(moveCard(layout, "c1", { x: 0, y: 0, width: 48, height: 18 }, needed))[0]).toBe("c1 0,0 48x6");
+  expect(places(moveCard(layout, "c1", { x: 0, y: 0, width: 48, height: 4 }, needed))[0]).toBe("c1 0,0 48x4");
+  expect(places(moveCard(layout, "c1", { x: 0, y: 0, width: 48, height: 24 }, needed))).toEqual(["c1 0,0 48x24", "c2 0,24 8x8", "c3 8,24 8x8"]);
+  const narrower = moveCard(layout, "c1", { x: 0, y: 0, width: 24, height: 20 }, needed);
+  expect(places(narrower)).toEqual(["c1 0,0 24x6", "c2 0,20 8x8", "c3 8,20 8x8"]);
+  // A new card is not placed under what is seen of the group.
+  expect(places(addCard(narrower, power, undefined, needed).layout).at(-1)).toBe("c4 24,0 8x8");
+  expect(readLayout(narrower)).toEqual(narrower);
 });

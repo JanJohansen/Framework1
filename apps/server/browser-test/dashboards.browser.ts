@@ -61,7 +61,7 @@ test("a dashboard is made in the tree, and a device and a value are put on it", 
   await page.type(".picker input", "reading");
   await page.click(".picker .name", "Reading lamp");
   await page.waitFor(card("c1"), "Reading lamp");
-  await page.choose(".picker select", "Everything");
+  await page.choose(`.picker [aria-label="From"]`, "All plugins");
   await page.type(".picker input", "pump");
   await page.click(".picker .more");
   await page.click(".picker ul ul button", "Temperature");

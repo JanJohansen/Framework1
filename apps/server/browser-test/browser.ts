@@ -30,6 +30,7 @@ const keys = {
   Space: { code: 32, text: " " },
   ArrowLeft: { code: 37 },
   ArrowRight: { code: 39 },
+  ArrowDown: { code: 40 },
   Delete: { code: 46 },
   F11: { code: 122 },
   a: { code: 65 },

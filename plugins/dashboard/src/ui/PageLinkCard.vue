@@ -1,0 +1,84 @@
+<script setup lang="ts">
+/** A card that is a button to another page: another dashboard, any other place in F1, or a page on the web, which opens in a tab of its own. */
+import { computed } from "vue";
+import type { Card, PageLinkCard } from "../types/layout.ts";
+import { boardOfTarget, hrefOf, isTarget } from "../types/page-link.ts";
+import { useBoardInfo } from "./board-info.ts";
+
+const { card } = defineProps<{ card: Card & PageLinkCard }>();
+const board = useBoardInfo();
+const isOnWeb = computed(() => card.to?.startsWith("#") === false);
+const isGone = computed(() => {
+  const wanted = boardOfTarget(card.to);
+  return wanted !== undefined && !board.exists(wanted);
+});
+const name = computed(() => board.nameOf(card));
+</script>
+
+<template>
+  <a v-if="isTarget(card.to) && !isGone" class="link" :href="hrefOf(card.to, board.isFull)" :target="isOnWeb ? '_blank' : undefined" :rel="isOnWeb ? 'noopener noreferrer' : undefined" :title="isOnWeb ? `Opens ${card.to} in a new tab` : `Opens ${name}`">
+    <span>{{ name }}</span>
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path :d="isOnWeb ? 'M6 4H3v9h9v-3M9 3h4v4M13 3L7 9' : 'M6 3l5 5-5 5'" /></svg>
+  </a>
+  <span v-else class="link nowhere"><span>{{ isGone ? `${card.name ?? "The dashboard"} is gone` : "Choose where it leads" }}</span></span>
+</template>
+
+<style scoped>
+.link {
+  align-items: center;
+  border-radius: inherit;
+  box-sizing: border-box;
+  color: var(--f1-text);
+  display: flex;
+  font-weight: 650;
+  gap: 0.4rem;
+  height: 100%;
+  justify-content: space-between;
+  line-height: 1.2;
+  overflow: hidden;
+  padding: 0 0.75rem;
+  text-decoration: none;
+}
+
+a:hover {
+  background: var(--f1-raised);
+}
+
+span {
+  max-height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+svg {
+  color: var(--f1-quiet);
+  flex: none;
+}
+
+path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.nowhere {
+  color: var(--f1-quiet);
+  font-weight: normal;
+}
+
+/* The smallest card has room for a short name, and not for the arrow too. */
+@container card (max-width: 5.5rem) {
+  .link {
+    justify-content: center;
+    padding: 0 0.3rem;
+    text-align: center;
+  }
+
+  svg {
+    display: none;
+  }
+}
+</style>

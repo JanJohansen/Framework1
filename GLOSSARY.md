@@ -86,7 +86,7 @@ How recorded entries of one type of value, such as numbers, are compacted and de
 _Avoid_: Retention rule, profile
 
 **Saved view**:
-A selection of outputs and a period in the history, saved under a name so that it can be opened again. Always with the word "saved", since a [view](#clients-and-plugins) alone is something else.
+A selection of outputs and a period in the history, saved under a name so that it can be opened again. Always with the word "saved", since a [view](#clients-and-plugins) alone is something else. Only the page of History itself calls them "Views".
 _Avoid_: Bookmark, preset, chart
 
 ## Ports

@@ -11,8 +11,8 @@ import { marked, moved, namedLengths, rangeOf, zoomed, type ShownPeriod } from "
 import type { Descriptions } from "./use-descriptions.ts";
 import { useHistories } from "./use-histories.ts";
 
-const { place, objects, descriptions } = defineProps<{ place: BrowsePlace; objects: readonly HistoryObject[]; descriptions: Descriptions; isListOpen: boolean }>();
-const emit = defineEmits<{ change: [place: BrowsePlace]; remove: [output: OutputPlace]; choose: [] }>();
+const { place, objects, descriptions } = defineProps<{ place: BrowsePlace; objects: readonly HistoryObject[]; descriptions: Descriptions; /** The list of what one can choose is seen. */ isBuilding: boolean }>();
+const emit = defineEmits<{ change: [place: BrowsePlace]; remove: [output: OutputPlace]; build: [] }>();
 
 const addressOf = ({ object, output }: OutputPlace) => addressOfOutput(object, output);
 const { histories, failures, now } = useHistories(() => place.shown.map(addressOf), () => place.period);
@@ -74,8 +74,11 @@ const names = Object.entries(namedLengths).map(([name, length]) => ({ name: name
     </div>
 
     <div v-if="place.shown.length === 0" class="empty">
-      <p>Choose what to look at in the list of what has been recorded. Up to eight can be seen together.</p>
-      <button v-if="!isListOpen" type="button" class="primary" @click="emit('choose')">Show the list</button>
+      <p v-if="isBuilding">Choose what to look at in the list of what has been recorded. Up to eight can be seen together.</p>
+      <template v-else>
+        <p>Open one of the views, or build one from what has been recorded.</p>
+        <button type="button" class="primary" @click="emit('build')">Build a view</button>
+      </template>
     </div>
     <template v-else>
       <ul class="outputs" aria-label="What is shown">

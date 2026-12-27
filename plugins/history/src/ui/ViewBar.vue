@@ -46,7 +46,7 @@ function saveForm(seen: SeenHistory, name: string, inside?: string) {
 
 <template>
   <div v-if="place.view !== undefined" class="bar">
-    <h2>{{ view ? view.name : "This saved view does not exist any more" }}</h2>
+    <h2>{{ view ? view.name : "This view does not exist any more" }}</h2>
     <template v-if="view && place.isChanged">
       <span class="differs">Differs from what is saved</span>
       <button type="button" class="primary" :disabled="!canSave" @click="save(view)">Save</button>

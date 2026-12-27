@@ -67,7 +67,13 @@ const isListOpen = ref(!isNarrow || (lastBrowse.value.shown.length === 0 && last
 
 const asking = ref<"new" | "period">();
 watch(() => lastBrowse.value.view, () => (asking.value = undefined));
-const lists = [{ value: "build", name: "Build" }, { value: "saved", name: "Saved views" }];
+const lists = [{ value: "saved", name: "Views" }, { value: "build", name: "Build" }];
+const newView = withList(emptyBrowse, "build");
+const isBuilding = computed(() => isListOpen.value && listOf(browse.value) === "build");
+function build() {
+  change(withList(lastBrowse.value, "build"));
+  isListOpen.value = true;
+}
 function openView(view: string) {
   go({ ...emptyBrowse, view });
   if (isNarrow) isListOpen.value = false;
@@ -101,7 +107,7 @@ const viewActions: TreeActions = {
       <TabsControl :model-value="listOf(browse)" label="What is listed" :tabs="lists" @update:model-value="(list) => change(withList(lastBrowse, list as BrowseList))">
         <div class="list">
           <template v-if="listOf(browse) === 'build'">
-            <button v-if="browse.view !== undefined || browse.shown.length > 0" type="button" title="Begins with nothing chosen" @click="go(emptyBrowse)">New view</button>
+            <button v-if="browse.view !== undefined || browse.shown.length > 0" type="button" title="Begins with nothing chosen" @click="go(newView)">New view</button>
             <OutputPicker :objects="objects" :is-loaded="isLoaded" :shown="browse.shown" :descriptions="descriptions" @toggle="toggle" />
           </template>
           <SavedViewList v-else :entries="views.entries.value" :actions="viewActions" :is-loaded="views.isLoaded.value" :can-change="views.canChange.value" :opened="browse.view" @open="openView" />
@@ -112,7 +118,7 @@ const viewActions: TreeActions = {
       <p v-if="browse.view !== undefined && !views.isLoaded.value">Loading …</p>
       <div v-else class="browsing">
         <ViewBar v-model:asking="asking" :place="browse" :view="opened" :views="views" @open="showSaved" />
-        <BrowsePart :place="browse" :objects="objects" :descriptions="descriptions" :is-list-open="isListOpen" @change="changeBrowse" @remove="toggle" @choose="isListOpen = true">
+        <BrowsePart :place="browse" :objects="objects" :descriptions="descriptions" :is-building="isBuilding" @change="changeBrowse" @remove="toggle" @build="build">
           <template #actions>
             <button v-if="browse.view === undefined && browse.shown.length > 0 && !asking" type="button" :disabled="!views.canChange.value" @click="asking = 'new'">Save view …</button>
           </template>

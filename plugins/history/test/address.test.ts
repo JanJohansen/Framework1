@@ -16,7 +16,7 @@ test("every place comes back from its address", () => {
     { part: "browse", shown: [], period: { length: namedLengths.day }, view: "history/view-3" },
     { part: "browse", shown: [], period: { length: namedLengths.day }, view: "history/view-3", list: "build" },
     { part: "browse", shown: [], period: { length: namedLengths.day }, view: "history/view-3", isChanged: true },
-    { part: "browse", shown: [{ object: "hue/lamp-3", output: "on" }], period: { length: namedLengths.week }, list: "saved" },
+    { part: "browse", shown: [{ object: "hue/lamp-3", output: "on" }], period: { length: namedLengths.week }, list: "build" },
     { part: "recording", open: "hue/lamp-3", search: "bed room, 50%", room: "Living: room", type: "lamp@1", which: "gone", order: "end" },
     usualRecording,
     { part: "policies" },
@@ -45,9 +45,11 @@ test("the address of a saved view has only the view, until what one sees differs
   expect(placeIn("browse:changed=yes:list=other")).toEqual(placeIn("browse"));
 });
 
-test("the saved views are listed when one of them is open, unless the address says something else", () => {
+test("the saved views are listed, unless the address says something else", () => {
   const listAt = (path: string) => listOf(placeIn(path) as BrowsePlace);
-  expect(["browse", "browse:list=saved", "browse:view=history/view-3", "browse:view=history/view-3:list=build"].map(listAt)).toEqual(["build", "saved", "saved", "build"]);
+  expect(["browse", "browse:list=saved", "browse:view=history/view-3", "browse:view=history/view-3:list=build"].map(listAt)).toEqual(["saved", "saved", "saved", "build"]);
+  // Addresses from when Build was the usual one still lead to the saved views.
+  expect(placeIn("browse:list=saved")).toEqual(placeIn("browse"));
 });
 
 test("what another plugin leads to is the last day of the output", () => {

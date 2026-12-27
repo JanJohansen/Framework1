@@ -54,10 +54,11 @@ const untilNames = (...wanted: string[]) =>
 
 test("what is seen is saved with a name, and shows the latest time unless one chooses otherwise", async () => {
   await goTo("");
-  await page.click("[role=tab]", "Saved views");
-  await page.waitFor(".tree", "There are no saved views yet");
-  await untilHash("#/history/browse:list=saved");
-  await page.click("[role=tab]", "Build");
+  await page.waitFor(".tree", "There are no views yet");
+  expect(await page.evaluate(`[...document.querySelectorAll("[role=tab]")].map((tab) => tab.textContent.trim())`)).toEqual(["Views", "Build"]);
+  await page.click("main button", "Build a view");
+  await page.waitFor("main", "Choose what to look at");
+  await untilHash("#/history/browse:list=build");
   await page.click(".picker button", "Heat pump");
   await page.click(".picker label", "Temperature");
   await page.click(".controls button", "Hour");
@@ -75,13 +76,12 @@ test("what is seen is saved with a name, and shows the latest time unless one ch
 
 test("a view is opened from the list and with its address, and the back button leaves it", async () => {
   await goTo("");
-  await page.waitFor("main", "Choose what to look at");
-  await page.click("[role=tab]", "Saved views");
+  await page.waitFor("main", "Open one of the views");
   await page.click(".tree .name", "Warmth");
   await page.waitFor(".outputs", "Temperature");
   await pressed("Hour");
   await page.goBack();
-  await page.waitFor("main", "Choose what to look at");
+  await page.waitFor("main", "Open one of the views");
   await goTo("/browse:view=history/view-1");
   await page.waitFor(".drawn path.line");
   await page.waitFor(".tree [aria-current]", "Warmth");
@@ -144,7 +144,7 @@ test("New view begins with nothing chosen", async () => {
   await goTo("/browse:view=history/view-1:list=build");
   await page.click("button", "New view");
   await page.waitFor("main", "Choose what to look at");
-  await untilHash("#/history/browse");
+  await untilHash("#/history/browse:list=build");
 });
 
 test("views are organised in folders, renamed and found", async () => {
@@ -158,9 +158,9 @@ test("views are organised in folders, renamed and found", async () => {
   await choose("Whole day", "Rename");
   await write("New name of Whole day", "All day");
   await untilNames("Warmth", "Kitchen", "-All day");
-  await page.type('[aria-label="Search saved views"]', "all");
+  await page.type('[aria-label="Search views"]', "all");
   await untilNames("Kitchen", "-All day");
-  await page.type('[aria-label="Search saved views"]', " ");
+  await page.type('[aria-label="Search views"]', " ");
   // A new one can come in the folder at once.
   await goTo("/browse:show=test-administrator/pump.running:list=saved");
   await page.click(".controls button", "Save view");
@@ -179,7 +179,7 @@ test("removing the open view leaves what one sees, and the address of one that i
   await page.click(".tree .asking button", "Remove it");
   await untilNames("Warmth", "All day");
   await page.waitFor(".outputs", "Running");
-  await untilHash("#/history/browse:show=test-administrator/pump.running:list=saved");
+  await untilHash("#/history/browse:show=test-administrator/pump.running");
   await goTo("/browse:view=history/view-3");
   await page.waitFor(".bar", "does not exist any more");
   await page.click(".tree .name", "Warmth");

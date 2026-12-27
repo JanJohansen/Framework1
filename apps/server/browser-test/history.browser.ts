@@ -57,7 +57,7 @@ const choose = (label: string) => page.click(".picker label", label);
 beforeEach(() => page.resize(1280, 900));
 
 test("outputs are chosen in the list, and those with the same unit share a graph", async () => {
-  await goTo("");
+  await goTo("/browse:list=build");
   await page.waitFor("main", "Choose what to look at");
   await page.click(".picker button", "Heat pump");
   await page.waitFor(".picker label", "Temperature");
@@ -77,7 +77,7 @@ test("outputs are chosen in the list, and those with the same unit share a graph
 
 const all = `Array.from(document.querySelectorAll(".outputs li"))`;
 const openAll = async () => {
-  await goTo("");
+  await goTo("/browse:list=build");
   await page.click(".picker button", "Heat pump");
   await page.waitFor(".picker label", "Temperature");
   for (const label of ["Temperature", "Running", "Button"]) await choose(label);
@@ -142,7 +142,7 @@ test("the log has the time, the object, the port and the value, and is saved as 
 });
 
 test("numbers are in the log and in its file when one asks for them, also when there is nothing else", async () => {
-  await goTo("");
+  await goTo("/browse:list=build");
   await page.click(".picker button", "Heat pump");
   await page.waitFor(".picker label", "Temperature");
   await choose("Temperature");
@@ -164,7 +164,7 @@ test("there is a faint line where a new day begins", async () => {
 });
 
 test("the list is filtered by the type of value", async () => {
-  await goTo("");
+  await goTo("/browse:list=build");
   await page.waitFor('[aria-label="Type of value"] option', "Boolean");
   await page.choose('[aria-label="Type of value"]', "Boolean");
   await page.click(".picker button", "Heat pump");
@@ -180,12 +180,12 @@ test("an output is removed again, and the history of an object that is gone can 
   await openAll();
   await page.click('.outputs [aria-label="Remove Temperature of Heat pump"]');
   await page.waitUntilGone(".outputs", "Temperature");
-  await goTo("");
+  await goTo("/browse:list=build");
   await page.waitFor(".picker", "Is gone");
 });
 
 test("the policies have a part of their own, with how much room it takes and what is fetched", async () => {
-  await goTo("");
+  await goTo("/browse:list=build");
   await page.click(".parts button", "Policies");
   await page.waitFor("dl", "Takes now");
   await page.waitFor('[aria-label="Policies"]', "Every entry is kept for 30 days");
@@ -196,7 +196,7 @@ test("the policies have a part of their own, with how much room it takes and wha
 });
 
 test("the recording part lists what is recorded", async () => {
-  await goTo("");
+  await goTo("/browse:list=build");
   await page.click(".parts button", "Recording");
   await page.waitFor(".recording li[data-object]", "Heat pump");
   // What applies to everything has a part of its own.

@@ -11,7 +11,8 @@ In the suggested order.
 1. The owner tries [groups](10.2-pages-that-fill-themselves/spec.md), which are cards that fill themselves, and [page links](10.1-dashboards/tickets/12-page-links-and-all-plugins.md), which can have [an icon and a size of the text](10.1-dashboards/tickets/15-the-look-of-page-links.md).
 2. The owner tries [updating F1](9.1-updating/spec.md) from the page. `bun start` must be stopped and started once by hand to get it.
 3. The owner connects a tablet, with `bun start` and the IP address of the computer.
-4. The owner chooses what comes after that, among what is under [Later](#later).
+4. The owner answers the [questions](questions.md#to-decide) about [card types from plugins](../docs/design/card-types.md), and it is built.
+5. The owner chooses what comes after that, among what is under [Later](#later).
 
 ## Steps and parts
 
@@ -19,7 +20,8 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
-| **10. Dashboards** | [10.3 Dashboards in a format](10.3-dashboards-in-a-format/spec.md): a dashboard is made for a format, such as 16:10 lying, and looks the same on every screen | Done |
+| **10. Dashboards** | 10.4 [Card types from plugins](../docs/design/card-types.md): a plugin adds its own types of cards, with settings and an editor | Design proposed |
+| | [10.3 Dashboards in a format](10.3-dashboards-in-a-format/spec.md): a dashboard is made for a format, such as 16:10 lying, and looks the same on every screen | Done |
 | | [10.2 Pages that fill themselves](10.2-pages-that-fill-themselves/spec.md): a card that finds its objects by itself, such as all lamps, or everything in a room | Done |
 | | [10.1 Dashboards](10.1-dashboards/spec.md): pages that a user puts together from cards, such as a device, a value or a saved view of history | Done |
 | **9. F1 on the home server** | [9.1 Updating F1](9.1-updating/spec.md): the page says that there is a new version, and a button restarts F1 with it | Done |

@@ -8,7 +8,7 @@ import { namedLengths, usualPeriod, type ShownPeriod } from "./period.ts";
 
 export { mostShown, type OutputPlace };
 
-/** The tabs in the left panel of Browse: the outputs that one chooses from, and the saved views. */
+/** The tabs in the left panel of Browse: the outputs that one chooses from, and the saved views, which are the usual one. */
 export type BrowseList = "build" | "saved";
 
 export interface BrowsePlace extends SeenHistory {
@@ -18,7 +18,7 @@ export interface BrowsePlace extends SeenHistory {
   /** What one sees differs from what the open view has, so it is in the address. */
   readonly isChanged?: true;
   /** The tab, when it is not the usual one, see `listOf`. */
-  readonly list?: BrowseList;
+  readonly list?: "build";
 }
 
 /** Which objects the list has: those that are recorded, those that are not, those that are gone but have left history, or all. */
@@ -43,12 +43,11 @@ export interface PoliciesPlace {
 
 export type HistoryPlace = BrowsePlace | RecordingPlace | PoliciesPlace;
 
-const usualList = ({ view }: BrowsePlace): BrowseList => (view === undefined ? "build" : "saved");
-/** The tab that is open. As usual, that is where the user has come from: the saved views when one of them is open. */
-export const listOf = (place: BrowsePlace): BrowseList => place.list ?? usualList(place);
+/** The tab that is open. */
+export const listOf = (place: BrowsePlace): BrowseList => place.list ?? "saved";
 /** The same place with another tab. */
 export function withList({ list: _before, ...place }: BrowsePlace, list: BrowseList): BrowsePlace {
-  return list === usualList(place) ? place : { ...place, list };
+  return list === "saved" ? place : { ...place, list };
 }
 /** The browser with nothing in it. */
 export const emptyBrowse: BrowsePlace = { part: "browse", shown: [], period: usualPeriod };

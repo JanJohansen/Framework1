@@ -19,7 +19,7 @@ By the owner, 2026-12-26:
 - **A tree with folders,** as for flows.
 - **A view shows either the last hours or days, or a fixed period.** It is chosen when the view is saved, and "the last ..." is the default.
 
-- **The tabs are called "Build" and "Saved views".** Build has the list of outputs, both for a new view and for adding to one that is saved. A button "New view" begins with nothing chosen.
+- **The tabs are called "Views" and "Build",** and Views is the first and open from the start, as decided 2026-12-27. They were "Build" and "Saved views" before. Build has the list of outputs, both for a new view and for adding to one that is saved. A button "New view" begins with nothing chosen.
 - **Every approved client may save, change and remove views,** since a view changes nothing in the home or in what is recorded.
 - **Looking does not change a view.** The page says that what is seen differs from what is saved, and has "Save", "Save as new" and "Go back".
 
@@ -38,3 +38,4 @@ By the owner, 2026-12-26:
 | [03 Changing a view](tickets/03-changing-a-view.md) | Done |
 | [04 Folders](tickets/04-folders.md) | Done |
 | [05 Check and clean up](tickets/05-check-and-clean-up.md) | Done |
+| [06 Views first](tickets/06-views-first.md) | Done |

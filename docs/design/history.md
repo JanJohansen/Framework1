@@ -32,7 +32,7 @@ Three pages about what F1 has recorded: **Browse**, where several values are see
 
 What is seen in Browse can be saved under a name: the outputs, the period, and whether the log has numbers. Everyone sees the same saved views.
 
-- **The left panel has two tabs.** "Build" has the list of everything that there is history of, and a button "New view" that begins with nothing chosen. "Saved views" has them in [a tree of folders](framework-sdk.md#a-tree-of-folders).
+- **The left panel has two tabs.** "Views" is open from the start, and has the saved views in [a tree of folders](framework-sdk.md#a-tree-of-folders). "Build" has the list of everything that there is history of, and a button "New view" that begins with nothing chosen. The owner chose the order and the names, 2026-12-27.
 - **"Save view" asks for a name, a folder and the period:** either the latest time with the length that is shown, such as "The last week", or exactly the period that is shown. The first is chosen from the start.
 - **Looking does not change a view.** When one zooms or chooses other outputs in an open view, the page says that it differs from what is saved, and has "Save", "Save as new" and "Go back". "Save" asks about the period only when another moment is seen than the view has, and chooses the exact one from the start if the view had one already.
 - **An output that is gone** is shown as Browse shows it otherwise, with the history that is left, and the rest of the view is shown.
@@ -88,4 +88,4 @@ What is seen is in the [address](main-frame.md#the-address-shows-the-same-view),
 
 `log=numbers` is there when the log has numbers. `last` is a name such as `hour`, or a number of milliseconds, and `to` is when the period ends if that is not now. Another part, and opening an output from elsewhere, is a step for the back button. Zooming, searching and choosing outputs are not.
 
-The address of a saved view has only its ID, so it always leads to what is saved, also after somebody has changed the view. When what one sees differs from that, `changed=yes` and all of what is seen are there too. `list` is the tab in the left panel, `build` or `saved`, when it is not the usual one: the saved views while one of them is open, and otherwise Build.
+The address of a saved view has only its ID, so it always leads to what is saved, also after somebody has changed the view. When what one sees differs from that, `changed=yes` and all of what is seen are there too. `list=build` is there when the tab Build is open in the left panel.

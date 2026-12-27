@@ -10,9 +10,9 @@ const search = ref("");
 
 <template>
   <div class="saved">
-    <input v-model="search" type="search" aria-label="Search saved views" placeholder="Search saved views" />
+    <input v-model="search" type="search" aria-label="Search views" placeholder="Search views" />
     <TreeControl
-      label="Saved views"
+      label="Views"
       leaf="view"
       :entries="entries"
       :actions="actions"
@@ -20,8 +20,8 @@ const search = ref("");
       :search="search"
       :selected="opened"
       :may-edit="canChange"
-      remove-question="Remove the saved view? What has been recorded stays."
-      empty-text="There are no saved views yet. Choose outputs under “Build”, and then “Save view” above the drawing."
+      remove-question="Remove the view? What has been recorded stays."
+      empty-text="There are no views yet. Choose outputs under “Build”, and then “Save view” above the drawing."
       @open="(view: string) => emit('open', view)"
     >
       <template #mark>

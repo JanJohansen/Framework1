@@ -32,7 +32,10 @@ export interface ScriptType {
   /** Such as `flow/script-types/room-light`. */
   readonly id: string;
   readonly name: string;
+  /** In a sentence. */
   readonly description: string;
+  /** What it does and how it works, in several lines. They are about the type, so writing them makes no new version. */
+  readonly notes: string;
   readonly category: string;
   readonly versions: readonly ScriptVersion[];
 }
@@ -42,6 +45,9 @@ export const scriptName = scriptBlock.name;
 
 /** The lists of ports that a script has, in the order in which they are shown. */
 export const portLists = ["inputs", "calls", "outputs", "events"] as const;
+
+/** In characters, of the notes of a script type. */
+export const longestNotes = 10_000;
 
 /** What the IDs of script types have after the name of the plugin. */
 export const typeFolder = "script-types";

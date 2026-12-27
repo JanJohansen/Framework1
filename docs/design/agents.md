@@ -87,8 +87,8 @@ An agent works better with few tools that fit the task than with one for each ca
 | `read_flow` | The drawing that runs and the draft, whether it runs, errors, and the latest lines of the log | Look |
 | `check_flow` | Says all that is wrong with a drawing, and saves nothing | Look |
 | `save_flow_draft` | Makes a flow, or saves the draft of one | Make |
-| `read_script_type` | The ports and the code of the latest version of one, and the flows that use it | Look |
-| `save_script_type` | Makes a script type, or a new version of one | Make |
+| `read_script_type` | The notes, the ports and the code of the latest version of one, and the flows that use it | Look |
+| `save_script_type` | Makes a script type, or a new version of one, and writes its notes | Make |
 | `deploy_flow` | Lets the draft run | Run |
 
 What an agent writes, and what is checked, is in [the design of flows](flows.md#what-an-agent-draws).
@@ -139,9 +139,10 @@ One chooses a program below that, and gets what to paste and where, with the add
 | Program | File | List and address | Source |
 | --- | --- | --- | --- |
 | Claude Code, also in VS Code | `~/.claude.json`, or `.mcp.json` in a project | `mcpServers`, `url` and `type: "http"` | [Documentation](https://code.claude.com/docs/en/mcp). The place in `~/.claude.json` was seen in version 2.1.358 |
-| GitHub Copilot in VS Code | "MCP: Open User Configuration" | `servers`, `url` and `type: "http"` | [Documentation](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) |
+| GitHub Copilot in VS Code | "MCP: Open User Configuration" | `servers`, `url` and `type: "http"` | [Documentation](https://code.visualstudio.com/docs/agents/reference/mcp-configuration). The owner uses it, 2026-12-27 |
 | Antigravity | `~/.gemini/config/mcp_config.json` | `mcpServers` and `serverUrl` | [Documentation](https://antigravity.google/docs/mcp) |
 | LM Studio | "Edit mcp.json" | `mcpServers` and `url` | [Documentation](https://lmstudio.ai/docs/app/mcp) |
+| Unsloth | "Add custom MCP" in the chat, which is a form | "Display name", "URL" and a header `Authorization` | [Documentation](https://unsloth.ai/docs/basics/mcp). It has no example with an address on another computer |
 | Ollama | None of its own. Another program connects the two, such as [ollmcp](https://github.com/jonigl/mcp-client-for-ollama) | `mcpServers`, `url` and `type: "http"` | We found nothing about MCP servers in the [documentation of Ollama](https://docs.ollama.com/llms.txt) |
 
 The address is the one that the page was opened by. The port is configuration of the plugin. When another program uses it, the plugin says so and tries again by itself.

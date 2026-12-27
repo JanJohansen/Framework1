@@ -319,7 +319,7 @@ test("nodes are in the categories of their plugins, the usual ones first, and a 
 test("a node of a script type has settings only where it differs from its version", () => {
   const port = (name: string) => ({ key: "a", name, valueType: "boolean@1" });
   const version = { number: 3, madeAt: 0, inputs: [port("a")], calls: [], outputs: [], events: [], code: "inputs.a;" };
-  const find = findBlockTypeIn(new Map([["light", { id: "flow/script-types/light", name: "Light", description: "For a room", category: "Rooms", versions: [version] }]]));
+  const find = findBlockTypeIn(new Map([["light", { id: "flow/script-types/light", name: "Light", description: "For a room", notes: "", category: "Rooms", versions: [version] }]]));
   const drawn = { ...oneNode("script.light", {}, ["home.outputs.on", "inputs.a"]) };
   drawn.nodes = [{ ...drawn.nodes[0]!, type: "flow.script.light@3" } as DrawnNode, drawn.nodes[1]!];
   const viewed = (drawing: Drawing) => viewOf(drawing.nodes[0]!, drawing, undefined, false, find);

@@ -7,7 +7,7 @@ import type { ScriptType, ScriptVersion } from "../src/types/script-types.ts";
 
 // What is put in a file, and what a file must be to be read.
 const version = (number: number, code = `// ${number}`): ScriptVersion => ({ number, madeAt: 5, inputs: [{ key: "a", name: "a", valueType: "number@1" }], calls: [], outputs: [], events: [], code });
-const type = (slug: string, ...versions: ScriptVersion[]): ScriptType => ({ id: `flow/script-types/${slug}`, name: slug.toUpperCase(), description: "", category: "Lights", versions });
+const type = (slug: string, ...versions: ScriptVersion[]): ScriptType => ({ id: `flow/script-types/${slug}`, name: slug.toUpperCase(), description: "", notes: "", category: "Lights", versions });
 const typeNode = (id: string, name: string): DrawnNode => ({ id, x: 0, y: 0, type: `flow.script.${name}`, settings: {} });
 const lamp: DrawnNode = { id: "lamp", x: 0, y: 0, object: "home/lamp", name: "Lamp" };
 const drawing = (...nodes: DrawnNode[]): Drawing => ({ nodes, links: [] });
@@ -55,6 +55,15 @@ const problemWith = (more: object) => {
     return (error as Error).message;
   }
 };
+
+test("the notes of a script type are in the file, and a file from before there were notes can be read", () => {
+  const noted = { ...type("x", version(1)), notes: "How it works" };
+  const { scriptTypes } = exportedParts({ what: "type", slug: "x" }, { ...all, types: new Map([["x", noted]]) }, true);
+  expect(scriptTypes[0]!.notes).toBe("How it works");
+  expect(readExportFile(file({ scriptTypes })).scriptTypes).toEqual(scriptTypes as never);
+  const { notes, ...older } = scriptTypes[0]!;
+  expect(readExportFile(file({ scriptTypes: [older] })).scriptTypes).toEqual([older] as never);
+});
 
 test("a file is read as it was written, and flows that the tree leaves out come last", () => {
   expect(readExportFile(file())).toEqual(file() as never);

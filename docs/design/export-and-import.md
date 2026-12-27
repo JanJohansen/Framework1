@@ -29,7 +29,7 @@ interface ExportFile {
   madeAt: number;
   tree: TreeItem[];                               // folders, and the flows in them
   flows: { id: string; name: string; drawing: Drawing }[];
-  scriptTypes: { slug: string; name: string; description: string; category: string; versions: ScriptVersion[] }[];
+  scriptTypes: { slug: string; name: string; description: string; notes?: string; category: string; versions: ScriptVersion[] }[];
   /** What the flows use that exists without them, such as lamps, by ID. */
   objects: Record<string, { name: string; type: string[]; room?: string[]; definition: Definition }>;
 }
@@ -40,7 +40,7 @@ interface ExportFile {
 ## Importing
 
 1. The user chooses a file with "Import" in the menu above the tree or in that of a folder, and a window says what is in it. Nothing has been made yet.
-2. A script type that is here already with the same ports and code is used. It is recognised by its ID, or else by its name. If it differs, the user chooses between a new version of it and a type with another name, such as "Room light 2".
+2. A script type that is here already with the same ports and code is used. It is recognised by its ID, or else by its name. One that is here keeps its own notes. If it differs, the user chooses between a new version of it and a type with another name, such as "Room light 2".
 3. The window lists the [devices](#devices-that-do-not-exist-here) that do not exist here.
 4. The flows are made, in the folder that the user chooses. When the import was started from the menu of a folder, that one is chosen already. **They are always new flows, and they are not deployed.** The page says that scripts can do whatever the computer that runs F1 lets them, so that the user looks at them first.
 

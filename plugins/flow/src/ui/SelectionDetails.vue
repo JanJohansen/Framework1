@@ -43,6 +43,8 @@ const tabs = computed((): Tab[] => {
 });
 /** What the user has chosen, which another node may not have. It is kept, so that "Node" stays open while several nodes are gone through. */
 const chosenTab = defineModel<string>("tab");
+/** Whether the script is open in the large window. */
+const isLarge = defineModel<boolean>("large", { required: true });
 const tab = computed(() => tabs.value.find((each) => each === chosenTab.value) ?? tabs.value[0]);
 
 /** What the node can look like, when a plugin has made something for it. */
@@ -96,7 +98,7 @@ function rename(name: string) {
       <template v-if="node">
         <TabsControl v-if="tabs.length > 1" :label="`Parts of ${view!.title}`" :tabs="tabs.map((each) => ({ value: each, name: tabNames[each] }))" :model-value="tab" @update:model-value="(chosen: string) => (chosenTab = chosen)" />
         <!-- It is there also while another tab is open, so that the cursor, what can be undone and the lines of the log are kept. -->
-        <BlockDetails v-if="isBlock(node)" :key="node.id" :node="node" :editor="editor" :tab="tab" />
+        <BlockDetails v-if="isBlock(node)" v-model:large="isLarge" :key="node.id" :node="node" :editor="editor" :tab="tab" />
         <div v-if="tab === 'node'" class="part" role="tabpanel" aria-label="Node">
           <ShownPorts :key="node.id" :node="node" :editor="editor" :is-described="isBlock(node) || !tabs.includes('control')" />
           <PanelSection v-if="looks.length > 0" title="Look">

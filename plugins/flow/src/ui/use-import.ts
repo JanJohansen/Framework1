@@ -54,7 +54,7 @@ export function useImport(file: ExportFile, f1: Scope, types: ScriptTypes, start
   });
 
   // The types of the file come first, since the drawings were made with them.
-  const inFile = findBlockTypeIn(new Map(file.scriptTypes.map(({ slug, ...type }) => [slug, { id: `flow/${typeFolder}/${slug}`, ...type }])));
+  const inFile = findBlockTypeIn(new Map(file.scriptTypes.map(({ slug, ...type }) => [slug, { id: `flow/${typeFolder}/${slug}`, notes: "", ...type }])));
   /** The ports of a node as it was where the file was made. */
   function portsOfNode(node: DrawnNode): Ports | undefined {
     if (!isBlock(node)) return file.objects[node.object]?.definition;

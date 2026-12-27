@@ -4,7 +4,7 @@ How a script is made once and used in many places. It builds on the [flow design
 
 ## What a script type is
 
-A script type is a persistent live object of the plugin `flow`, such as `flow/script-types/room-light`, with the type `flow.script-type@1`. It has a name, a description, a category and its versions.
+A script type is a persistent live object of the plugin `flow`, such as `flow/script-types/room-light`, with the type `flow.script-type@1`. It has a name, a description, notes, a category and its versions.
 
 ```ts
 interface ScriptVersion {
@@ -20,6 +20,7 @@ interface TypePort { key: string; name: string; valueType: string; startsWith?: 
 
 - **A version never changes.** What a node runs is therefore known from its number.
 - **Each press of "Update type" gives the next number,** also when the change breaks nothing. This differs from [other types](../architecture.md#types), whose version goes up only when a change would break something. Here, the user must be able to see which code runs.
+- **The description is a sentence, and the notes are a longer text** about what the type does, how it works and what is good to know. They are the output `notes`, of at most 10,000 characters. They are about the type and not about a version, so writing them makes no new version, and takes effect without a deploy.
 - **The ID stays** when the type is renamed, as that of a flow does.
 
 ## In a drawing
@@ -39,9 +40,9 @@ See [ADR 0015](../decisions/0015-a-node-refers-to-a-version-of-a-script-type.md)
 
 ## On the page
 
-- **The panel on the right** has a part about the type while a script is selected. It has the button that makes a script a type, or the name of the type, the version, and what can be done with a node that has been changed.
+- **The panel on the right** has a part about the type while a script is selected. It has the button that makes a script a type, or the name of the type, the version, and what can be done with a node that has been changed. The notes are below it, and at the left in the [large window](code-editor.md#two-places-for-the-same-code), so that they are seen beside the code. They can be changed in both places, and are saved shortly after the user stops writing.
 - **The tab Blocks** lists the types in their categories. A new node gets the latest version.
-- **A window** shows one type: its name, category and description, which can be changed there, and where it is used. It is opened from the panel or from the list, and by itself after a new version when other nodes have an earlier one.
+- **A window** shows one type: its name, category, description and notes, which can be changed there, and where it is used. It is opened from the panel or from the list, and by itself after a new version when other nodes have an earlier one.
 - **A node without a name of its own** is called what its type is called.
 - **A node whose version is gone** says so, and another version can be chosen in the panel.
 
@@ -77,7 +78,7 @@ The list can be opened again from the type.
 
 ### When an agent makes it
 
-An [AI agent](agents.md#flows-and-scripts) makes types and new versions with `save_script_type`. No node that exists gets the new version by that: the agent can only put it in a draft, and the user chooses the rest in the list above. A port that keeps its name keeps its `key`, and an agent that gives one another name says the `key` that it had.
+An [AI agent](agents.md#flows-and-scripts) makes types and new versions with `save_script_type`. No node that exists gets the new version by that: the agent can only put it in a draft, and the user chooses the rest in the list above. A port that keeps its name keeps its `key`, and an agent that gives one another name says the `key` that it had. The agent reads the notes with the code, and is asked to keep them true. With only `notes`, `save_script_type` makes no new version.
 
 ## Renaming a port
 
@@ -104,6 +105,6 @@ When a port of a script gets another name, the code follows: `inputs.old` become
 | | `removeOldVersions` | Removes the versions that no drawing has, and returns how many |
 | A script type | `addVersion` | Saves a new version. It is refused with a `basedOn` that is not the latest, unless the user has said that it is meant |
 | | `updateNodes` | Gives the nodes in a list the latest version, and returns what went wrong for each flow |
-| | `change`, `remove` | Changes the name, description or category, and removes the type |
+| | `change`, `remove` | Changes the name, description, notes or category, and removes the type |
 
 All of them are only [for administrators](protocol.md#calls-that-are-for-administrators), as those of flows.

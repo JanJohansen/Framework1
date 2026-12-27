@@ -26,6 +26,8 @@ The code is in the panel on the right, as the other settings of a script are. A 
 - **On the right is the log,** so that a wide screen shows both the code and what it does. An error of the node is above it.
 - **When the window is too narrow for three columns,** the log is below the code.
 - **"Deploy" is in the window too,** so that a script can be changed and tried without closing it. It deploys the whole flow, as the button in the bar does.
+- **The notes of a [script type](script-types.md) are above the ports.**
+- **The window has an address,** such as `#/flow/room-light:selected=n1:window=large`, that leads directly to it. It works when the panel on the right is closed too, which it then is again afterwards. The code is not given the focus by a link, and neither is "Deploy".
 - **There is one editor, which moves** between the panel and the window. The cursor and what can be undone are therefore kept. The log keeps its lines as well.
 - **When the flow has not been deployed,** the place of the log says so.
 - **Escape closes what the editor has open first,** such as a list of suggestions, and the window only when there is nothing else to close.

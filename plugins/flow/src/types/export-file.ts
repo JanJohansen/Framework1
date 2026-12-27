@@ -23,6 +23,8 @@ export interface ExportedType {
   readonly slug: string;
   readonly name: string;
   readonly description: string;
+  /** Missing in a file from before there were notes. */
+  readonly notes?: string;
   readonly category: string;
   readonly versions: readonly ScriptVersion[];
 }
@@ -54,7 +56,7 @@ export interface Exportable {
 
 /** The parts of a file that somebody has chosen. The flows are as they are seen in the editor. `withTypes` includes the script types that they use. */
 export function exportedParts(choice: ExportChoice, { tree, flows, types }: Exportable, withTypes: boolean): Pick<ExportFile, "tree" | "flows" | "scriptTypes"> {
-  const wanted = (type: ScriptType, versions: readonly ScriptVersion[]): ExportedType => ({ slug: slugOf(type.id), name: type.name, description: type.description, category: type.category, versions });
+  const wanted = (type: ScriptType, versions: readonly ScriptVersion[]): ExportedType => ({ slug: slugOf(type.id), name: type.name, description: type.description, ...(type.notes !== "" && { notes: type.notes }), category: type.category, versions });
   if (choice.what === "type") {
     const type = types.get(choice.slug);
     return { tree: [], flows: [], scriptTypes: type ? [wanted(type, [latestOf(type)])] : [] };
@@ -160,11 +162,11 @@ function readFlow(value: unknown): ExportedFlow {
 
 function readType(value: unknown): ExportedType {
   if (!isRecord(value) || typeof value.slug !== "string") throw invalid("There is a script type without an ID in the file");
-  const { slug, description, category, versions } = value;
+  const { slug, description, notes, category, versions } = value;
   if (!/^[a-z0-9-]+$/.test(slug)) throw invalid(`"${slug}" cannot be used as the ID of a script type`);
   const name = nameIn(value, `The script type "${slug}"`);
   const text = (given: unknown, otherwise: string) => (typeof given === "string" && given.trim() !== "" ? given.trim() : otherwise);
-  return { slug, name, description: text(description, ""), category: text(category, "Script"), versions: about(`The script type "${name}"`, () => readVersions(versions)) };
+  return { slug, name, description: text(description, ""), ...(text(notes, "") !== "" && { notes: text(notes, "") }), category: text(category, "Script"), versions: about(`The script type "${name}"`, () => readVersions(versions)) };
 }
 
 function readVersions(value: unknown): ScriptVersion[] {

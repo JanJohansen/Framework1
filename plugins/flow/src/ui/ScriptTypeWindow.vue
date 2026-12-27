@@ -7,6 +7,7 @@ import { computed, ref, useId } from "vue";
 import { latestOf, type ScriptType } from "../types/script-types.ts";
 import type { TypeUse } from "../types/type-uses.ts";
 import FlowWindow from "./FlowWindow.vue";
+import ScriptNotes from "./ScriptNotes.vue";
 import type { Editor } from "./use-editor.ts";
 import type { ScriptTypes } from "./use-script-types.ts";
 
@@ -76,6 +77,10 @@ const remove = () =>
       <label :for="`${id}-description`">Description</label>
       <input :id="`${id}-description`" type="text" :disabled="!mayEdit" :value="type.description" placeholder="What it does" @change="(event) => change('description', event)" />
     </div>
+    <section v-if="type.notes || mayEdit" aria-label="Notes">
+      <h3>Notes</h3>
+      <ScriptNotes :slug="slug" :type="type" :types="types" :may-edit="mayEdit" />
+    </section>
 
     <section aria-label="Where it is used">
       <h3>Where it is used</h3>

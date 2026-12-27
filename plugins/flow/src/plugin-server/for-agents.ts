@@ -3,7 +3,7 @@ import { placesFor } from "../types/arrange.ts";
 import { problemsWithSettings, scriptBlock, type FindBlockType } from "../types/block-types.ts";
 import { emptyDrawing, isBlock, isSameFlow, type DrawnNode, type Drawing } from "../types/drawing.ts";
 import { headerHeight, moreHeight, rowHeight, usualWidth } from "../types/node-size.ts";
-import { latestOf, nameOfVersion, portLists, slugOf, typeFolder, type ScriptType, type ScriptVersion } from "../types/script-types.ts";
+import { latestOf, longestNotes, nameOfVersion, portLists, slugOf, typeFolder, type ScriptType, type ScriptVersion } from "../types/script-types.ts";
 import { usesOf } from "../types/type-uses.ts";
 import { linesOfDrawing, readGivenDrawing, type GivenDrawing } from "./agent-drawing.ts";
 import { flowGuide } from "./agent-guide.ts";
@@ -62,7 +62,7 @@ const forAgentsType = defineType({
     },
     readScriptType: {
       name: "Read a script type",
-      description: "The ports and the code of the latest version of a script type, and the flows that use it. They are found with find_objects and the type flow.script-type",
+      description: "The notes, the ports and the code of the latest version of a script type, and the flows that use it. They are found with find_objects and the type flow.script-type",
       arguments: { id: { valueType: "string@1", description: "Such as flow/script-types/average" } },
       result: "json@1",
     },
@@ -75,6 +75,7 @@ const forAgentsType = defineType({
         name: { valueType: nameValue, description: "What a new one is called", optional: true },
         description: { valueType: "string@1", description: "What a new one does, in a sentence", optional: true },
         category: { valueType: { type: "string@1", maxLength: 40 }, description: "What a new one is listed under, such as Logic, Time, Values or Script", optional: true },
+        notes: { valueType: { type: "string@1", maxLength: longestNotes }, description: "What it does and how it works, in several lines, for whoever uses or changes it. They replace those that are there. With only notes, no new version is made", optional: true },
         inputs: portsValue("The inputs, which can also have startsWith"),
         calls: portsValue("The calls"),
         outputs: portsValue("The outputs"),
@@ -173,6 +174,7 @@ export function startForAgents({ f1, flows, scriptTypes, create }: ForAgentsOpti
           text: [
             `${type.name} (${type.id}), version ${number}, which is the block ${nameOfVersion(slugOf(type.id), number)}`,
             type.description,
+            type.notes === "" ? "It has no notes" : `Notes:\n${type.notes}`,
             ...portLists.map((list) => `${list}: ${JSON.stringify(version[list])}`),
             "code:",
             code,
@@ -182,21 +184,29 @@ export function startForAgents({ f1, flows, scriptTypes, create }: ForAgentsOpti
         };
       },
 
-      saveScriptType({ id, basedOn, name, description, category, code, ...lists }): AgentAnswer {
+      saveScriptType({ id, basedOn, name, description, category, notes, code, ...lists }): AgentAnswer {
         const type = id === undefined ? undefined : typeOf(id);
         if (type && basedOn === undefined) fail("invalid", "Say in basedOn which version you have read with read_script_type");
         if (!type && !name?.trim()) fail("invalid", "A new script type needs a name. To change one that exists, say its id");
         const before = type && latestOf(type);
+        const link = (saved: string) => `#/explorer/${f1.name}/${typeFolder}/${slugOf(saved)}`;
+        if (type && before && code === undefined && portLists.every((list) => lists[list] === undefined)) {
+          if (notes === undefined) fail("invalid", "Say what is to be changed: the notes, the ports or the code");
+          if (basedOn !== before.number) fail("conflict", `There is a newer version than ${basedOn}, which is ${before.number}. Read it again`);
+          scriptTypes.setNotes(slugOf(type.id), notes!);
+          return { text: `The notes of the script type ${type.name} are saved. It still has version ${before.number}`, changed: { name: type.name, link: link(type.id) } };
+        }
         const version = { ...Object.fromEntries(portLists.map((list) => [list, withKeys(lists[list] ?? before?.[list] ?? [], before?.[list] ?? [])])), code: code ?? before?.code ?? "" };
         const problems = [...problemsWithSettings(scriptBlock, version), ...(version.code.trim() === "" ? ["There is no code"] : problemsWithCode(version.code))];
         if (problems.length > 0) fail("invalid", `Nothing was saved. ${textOfProblems(problems)}`);
-        const saved = type?.id ?? scriptTypes.create({ name: name!, ...(description !== undefined && { description }), category: category?.trim() ? category : "Script", version });
+        const saved = type?.id ?? scriptTypes.create({ name: name!, ...(description !== undefined && { description }), ...(notes !== undefined && { notes }), category: category?.trim() ? category : "Script", version });
         const slug = slugOf(saved);
         const number = type ? scriptTypes.addVersion(slug, version, basedOn!) : 1;
+        if (type && notes !== undefined) scriptTypes.setNotes(slug, notes);
         const users = [...new Set(usedIn(typeOf(saved)).map(({ flowName }) => flowName))];
         const later = users.length > 0 ? [`These flows have an earlier version, until the user gives them this one: ${users.join(", ")}`] : [];
         const called = typeOf(saved).name;
-        return { text: [`The script type ${called} is saved as ${saved}, version ${number}. In a flow, it is the block ${nameOfVersion(slug, number)}`, ...later].join("\n"), changed: { name: called, link: `#/explorer/${f1.name}/${typeFolder}/${slug}` } };
+        return { text: [`The script type ${called} is saved as ${saved}, version ${number}. In a flow, it is the block ${nameOfVersion(slug, number)}`, ...later].join("\n"), changed: { name: called, link: link(saved) } };
       },
     },
   });

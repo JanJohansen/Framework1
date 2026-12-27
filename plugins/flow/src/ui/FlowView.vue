@@ -6,7 +6,9 @@
 import { computed, effectScope, nextTick, onScopeDispose, ref, shallowRef, watch, type EffectScope } from "vue";
 import { NodeTemplate } from "@f1/flow-sdk";
 import { useF1, useFills, useViewPath, ViewTemplate } from "@f1/sdk/vue";
+import { isBlock } from "../types/drawing.ts";
 import type { ExportChoice } from "../types/export-file.ts";
+import { isScript } from "../types/script-types.ts";
 import DeployButton from "./DeployButton.vue";
 import DeployStatus from "./DeployStatus.vue";
 import { pathOf, placeIn } from "./flow-address.ts";
@@ -47,8 +49,18 @@ const editor = shallowRef<Editor>();
 let opened: EffectScope | undefined;
 /** The tab of the panel that the user has chosen. */
 const nodeTab = ref<string>();
+/** The script that is in the large window. A node that is not a script has none, whatever an address says. */
+const largeNode = ref<string>();
+const isLarge = computed({
+  get() {
+    const node = editor.value?.selectedNode.value;
+    return node !== undefined && isBlock(node) && isScript(node.type) && node.id === largeNode.value;
+  },
+  set: (wanted) => void (largeNode.value = wanted ? editor.value?.selectedNode.value?.id : undefined),
+});
 function goToPlace() {
   nodeTab.value = place.value?.tab;
+  largeNode.value = place.value?.isLarge ? place.value.selected[0] : undefined;
   editor.value?.goTo(place.value?.selected ?? [], place.value?.seen);
 }
 watch(
@@ -70,7 +82,7 @@ onScopeDispose(() => opened?.stop());
 const seenPath = computed(() => {
   const shown = editor.value;
   if (!shown?.isShown.value) return undefined;
-  return pathOf({ flow: shortIdOf(shown.flowId), selected: [...shown.selection.value], ...(shown.selectedNode.value && { tab: nodeTab.value }), seen: shown.seen.value });
+  return pathOf({ flow: shortIdOf(shown.flowId), selected: [...shown.selection.value], ...(shown.selectedNode.value && { tab: nodeTab.value }), isLarge: isLarge.value, seen: shown.seen.value });
 });
 /** In milliseconds. While the drawing is moved, the address waits until it stands still, since a browser allows only so many changes. */
 const addressPause = 200;
@@ -91,7 +103,7 @@ watch(seenPath, () => {
   waiting = setTimeout(noteAddress, addressPause);
 });
 // At once, since the next thing that the user does can lead away from here.
-watch([() => editor.value?.selection.value, nodeTab], noteAddress);
+watch([() => editor.value?.selection.value, nodeTab, isLarge], noteAddress);
 watch(
   () => path,
   (now, before) => {
@@ -110,6 +122,10 @@ onScopeDispose(() => clearTimeout(waiting));
 /** On a phone, a panel covers the flow, so it is closed when something in the flow is chosen. Elsewhere, the page remembers whether it is open. */
 const isLeftOpen = ref(false);
 const isRightOpen = ref(false);
+// What was opened beside the flow would otherwise cover it when the window gets narrow.
+watch(isNarrow, () => (isLeftOpen.value = isRightOpen.value = false));
+/** The large window belongs to the panel, which is therefore open as long as the window is, and afterwards as it was. */
+const rightOpen = computed(() => isLarge.value || (isNarrow.value ? isRightOpen.value : undefined));
 function open(id: string, part?: string) {
   types.shown.value = undefined;
   isLeftOpen.value = false;
@@ -156,7 +172,7 @@ const title = computed(() => (exists.value ? editor.value!.name.value : "Flows")
 </script>
 
 <template>
-  <ViewTemplate :title="title" edge-to-edge :left-open="isNarrow ? isLeftOpen : undefined" :right-open="isNarrow ? isRightOpen : undefined" @update:left-open="(open) => (isLeftOpen = open)" @update:right-open="(open) => (isRightOpen = open)">
+  <ViewTemplate :title="title" edge-to-edge :left-open="isNarrow ? isLeftOpen : undefined" :right-open="rightOpen" @update:left-open="(open) => (isLeftOpen = open)" @update:right-open="(open) => (isRightOpen = open)">
     <template v-if="editor && exists && mayEdit" #toolbar>
       <DeployStatus :editor="editor" />
       <button type="button" class="quiet icon" title="Undo (Ctrl+Z)" aria-label="Undo" :disabled="!editor.canEdit.value || !editor.steps.canUndo" @click="editor.undo()">
@@ -181,7 +197,7 @@ const title = computed(() => (exists.value ? editor.value!.name.value : "Flows")
       <ViewButtons :editor="editor" />
       <p v-if="editor.notice.value" class="notice" role="alert">{{ editor.notice.value }} <button type="button" class="quiet" aria-label="Close the message" @click="editor.notice.value = ''">✕</button></p>
     </div>
-    <template v-if="editor && exists" #right><SelectionDetails :key="editor.flowId" v-model:tab="nodeTab" :editor="editor" :flows="flows" @remove="remove" @reveal="reveal" /></template>
+    <template v-if="editor && exists" #right><SelectionDetails :key="editor.flowId" v-model:tab="nodeTab" v-model:large="isLarge" :editor="editor" :flows="flows" @remove="remove" @reveal="reveal" /></template>
     <ScriptTypeWindow v-if="shownType" :key="shownType.id" :slug="types.shown.value!" :type="shownType" :types="types" :editor="exists ? editor : undefined" :may-edit="mayEdit" @close="types.shown.value = undefined" @open="open" @export="exportType" />
     <ExportWindow v-if="exporting" :choice="exporting" :f1="f1" :flows="flows" :types="types" :editor="exists ? editor : undefined" @close="exporting = undefined" />
     <ImportWindow v-if="importing" :text="importing.text" :inside="importing.inside" :f1="f1" :types="types" @close="importing = undefined" @done="imported" />

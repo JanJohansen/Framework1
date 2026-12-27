@@ -111,6 +111,20 @@ test("a disabled flow gets the version and stays disabled, and one that cannot b
   expect(await flows.read(`${asleep}:outputs.running.value`)).toBe(false);
 });
 
+test("a type has notes, which make no new version and are there after a restart", async () => {
+  const type = await make();
+  expect(await flows.read(`${type}:outputs.notes.value`)).toBe("");
+  await flows.browser.call(`${type}:calls.change`, { notes: "Multiplies.\n\nUsed for lamps.\n" });
+  expect(await flows.object(type)).toMatchObject({ name: "Times", outputs: { notes: { value: "Multiplies.\n\nUsed for lamps." } } });
+  await flows.browser.call(`${type}:calls.change`, { description: "Short" });
+  await flows.restartEngine();
+  expect(await flows.object(type)).toMatchObject({ description: "Short", outputs: { notes: { value: "Multiplies.\n\nUsed for lamps." } } });
+  expect(await versionsOf(type)).toEqual([1]);
+  expect(await problemOf(flows.browser.call(`${type}:calls.change`, { notes: "x".repeat(10_001) }))).toContain("10000");
+  await flows.browser.call(`${type}:calls.change`, { notes: "" });
+  expect(await flows.read(`${type}:outputs.notes.value`)).toBe("");
+});
+
 test("a type can be renamed, and is removed only when no node has it", async () => {
   const type = await make();
   await flows.browser.call(`${type}:calls.change`, { name: "Multiply", category: "Logic", description: "Multiplies" });

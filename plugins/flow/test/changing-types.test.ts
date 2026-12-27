@@ -11,6 +11,7 @@ const light: ScriptType = {
   id: "flow/script-types/light",
   name: "Light",
   description: "",
+  notes: "",
   category: "Script",
   versions: [
     version(1, { inputs: [port("motion"), port("minutes", "minutes", { startsWith: 5 }), port("old")], outputs: [port("level")] }),

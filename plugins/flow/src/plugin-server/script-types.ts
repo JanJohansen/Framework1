@@ -3,7 +3,7 @@ import type { FindBlockType } from "../types/block-types.ts";
 import { isBlock } from "../types/drawing.ts";
 import { flowTypes } from "../types/flow-types.ts";
 import { freeTypeName, type PlannedType, type TypeChoice } from "../types/import-plan.ts";
-import { findBlockTypeIn, latestOf, nameOfVersion, nextVersion, readContent, readVersionName, slugOf, typeFolder, type ScriptContent, type ScriptType, type ScriptVersion } from "../types/script-types.ts";
+import { findBlockTypeIn, latestOf, longestNotes, nameOfVersion, nextVersion, readContent, readVersionName, slugOf, typeFolder, type ScriptContent, type ScriptType, type ScriptVersion } from "../types/script-types.ts";
 import { usesOf } from "../types/type-uses.ts";
 import type { Flow, SavedObjects } from "./flow.ts";
 import { freeSlug } from "./names.ts";
@@ -15,6 +15,7 @@ export const scriptType = defineType({
   outputs: {
     versions: { portType: "state", valueType: "json@1", name: "Versions", description: "The ports and the code of each version. A version never changes" },
     category: { portType: "state", valueType: "string@1", name: "Category", description: "What it is listed under in the flow editor" },
+    notes: { portType: "state", valueType: "string@1", name: "Notes", description: "What it does and how it works, for people and AI agents" },
   },
   calls: {
     addVersion: {
@@ -40,6 +41,7 @@ export const scriptType = defineType({
       arguments: {
         name: { valueType: { type: "string@1", maxLength: 80 }, optional: true },
         description: { valueType: "string@1", optional: true },
+        notes: { valueType: { type: "string@1", maxLength: longestNotes }, description: "What it does and how it works. All of them, since they replace those that are there", optional: true },
         category: { valueType: { type: "string@1", maxLength: 40 }, optional: true },
       },
       forAdministrators: true,
@@ -52,6 +54,7 @@ export const scriptType = defineType({
 export interface NewScriptType {
   readonly name: string;
   readonly description?: string;
+  readonly notes?: string;
   readonly category: string;
   /** The ports and the code, which nobody has checked yet. */
   readonly version: unknown;
@@ -66,6 +69,8 @@ export interface ScriptTypes {
   create(given: NewScriptType): string;
   /** Saves a new version of a type, by its slug, and returns the number. Fails when there is a newer one than `basedOn`, unless that is meant. */
   addVersion(slug: string, version: unknown, basedOn: number, evenIfNewer?: boolean): number;
+  /** Replaces the notes of a type, by its slug. */
+  setNotes(slug: string, notes: string): void;
   /**
    * Makes what is missing of a type from a file. `choice` is needed for one that differs from the one here. Returns what each version in the file is called
    * here, by the name that it has in the flows of the file.
@@ -117,7 +122,7 @@ export function startScriptTypes({ f1, saved, flows, versionAdded }: ScriptTypes
       name: type.name,
       ...(type.description !== "" && { description: type.description }),
       persist: true,
-      outputs: { versions: { value: type.versions }, category: { value: type.category } },
+      outputs: { versions: { value: type.versions }, category: { value: type.category }, notes: { value: type.notes } },
       onCall: {
         addVersion: ({ version, basedOn, evenIfNewer }) => addChecked(slug, version, basedOn, evenIfNewer),
         async updateNodes({ nodes }) {
@@ -133,11 +138,11 @@ export function startScriptTypes({ f1, saved, flows, versionAdded }: ScriptTypes
           );
           return results.flat();
         },
-        change({ name, description, category }) {
+        change({ name, description, notes, category }) {
           const before = current();
-          change({ ...before, ...(name !== undefined && { name: nameFrom(name, "A script type") }), ...(description !== undefined && { description: description.trim() }), ...(category !== undefined && { category: nameFrom(category, "A category") }) });
+          change({ ...before, ...(name !== undefined && { name: nameFrom(name, "A script type") }), ...(description !== undefined && { description: description.trim() }), ...(notes !== undefined && { notes: notes.trim() }), ...(category !== undefined && { category: nameFrom(category, "A category") }) });
           const now = current();
-          object.patch({ name: now.name, description: now.description === "" ? null : now.description, outputs: { category: { value: now.category } } });
+          object.patch({ name: now.name, description: now.description === "" ? null : now.description, outputs: { category: { value: now.category }, notes: { value: now.notes } } });
         },
         remove() {
           const places = new Set(usesOf(current(), drawnFlows(), find).map(({ flowName }) => `“${flowName}”`));
@@ -151,26 +156,31 @@ export function startScriptTypes({ f1, saved, flows, versionAdded }: ScriptTypes
   }
 
   for (const [id, { type, name = id, description = "", outputs }] of saved) {
-    if (type.includes(scriptType.name)) announce({ id, name, description, category: outputs.category!.value as string, versions: outputs.versions!.value as ScriptVersion[] });
+    if (type.includes(scriptType.name)) announce({ id, name, description, notes: (outputs.notes?.value as string | undefined) ?? "", category: outputs.category!.value as string, versions: outputs.versions!.value as ScriptVersion[] });
   }
 
   return {
     find,
     all,
-    create({ name: given, description = "", category, version }) {
+    create({ name: given, description = "", notes = "", category, version }) {
       const name = nameFrom(given, "A script type");
       const id = idOf(slugFor(name));
-      announce({ id, name, description: description.trim(), category: nameFrom(category, "A category"), versions: [nextVersion(readContent(version), [], Date.now())] });
+      announce({ id, name, description: description.trim(), notes: notes.trim(), category: nameFrom(category, "A category"), versions: [nextVersion(readContent(version), [], Date.now())] });
       return id;
     },
     addVersion: addChecked,
+    setNotes(slug, notes) {
+      const made = types.get(slug)!;
+      made.type = { ...made.type, notes: notes.trim() };
+      made.object.patch({ outputs: { notes: { value: made.type.notes } } });
+    },
     importType({ type: given, state, here, same }, choice) {
       const isNewType = state === "new" || (state === "different" && choice === "type");
       if (isNewType) {
         const name = here ? freeTypeName(given.name, all().values()) : given.name;
         const slug = !here && !types.has(given.slug) ? given.slug : slugFor(name);
-        const { description, category, versions } = given;
-        announce({ id: idOf(slug), name, description, category, versions });
+        const { description, notes = "", category, versions } = given;
+        announce({ id: idOf(slug), name, description, notes, category, versions });
         return new Map(versions.map(({ number }) => [nameOfVersion(given.slug, number), nameOfVersion(slug, number)]));
       }
       const slug = slugOf(here!.id);

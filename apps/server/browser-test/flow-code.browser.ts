@@ -154,6 +154,35 @@ test("the large window has the ports, the code and the log, and the same editor 
   expect(await findUnreadable(page)).toEqual([]);
 });
 
+test("the address says that the large window is open, and leads to it when the panel is closed too", async () => {
+  const { page } = flows;
+  const untilHash = (wanted: string) => page.waitUntil(`the address ${wanted}`, `decodeURIComponent(location.hash).replace(/:seen=.*/, "") === ${JSON.stringify(wanted)}`);
+  await untilHash("#/flow/hall-light:selected=n1:tab=script:window=large");
+  await page.click(`${large} [aria-label="Close"]`);
+  await page.waitUntilGone(large);
+  await untilHash("#/flow/hall-light:selected=n1:tab=script");
+  await page.click("button", "Hide the right panel");
+  await page.waitUntilGone(".details");
+  const address = `${flows.home.address}/#/flow/hall-light:selected=n1:window=large`;
+  await page.goTo(address);
+  await page.reload();
+  await page.waitFor(`${large} .monaco-editor`);
+  // Enter must not deploy the flow by accident.
+  expect(await page.evaluate("document.activeElement.tagName")).toBe("H2");
+  // The panel is as the user left it afterwards.
+  await page.click(`${large} [aria-label="Close"]`);
+  await page.waitUntilGone(large);
+  await page.waitUntilGone(".details");
+  await page.click("button", "Show the right panel");
+  // A node that is not a script has no such window.
+  const follow = (to: string) => page.evaluate(`void (location.href = ${JSON.stringify(to)})`);
+  await follow(address.replace("n1", "n2"));
+  await page.waitUntil("the lamp on the right", `document.querySelector(".details h2")?.textContent === "Desk lamp"`);
+  expect(await flows.count(large)).toBe(0);
+  await follow(address);
+  await page.waitFor(`${large} .monaco-editor`);
+});
+
 test("in a narrower window, the log is below the code", async () => {
   const { page, placeOf } = flows;
   await page.resize(1000, 800);

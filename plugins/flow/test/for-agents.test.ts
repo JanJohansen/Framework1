@@ -154,6 +154,25 @@ test("a script type is made and used in a flow, and a new version changes no nod
   expect(((await flows.object("flow/twice")).outputs.deployed!.value as Drawing).nodes[1] as BlockNode).toMatchObject({ type: "flow.script.doubling@1" });
 });
 
+test("an agent writes and reads the notes of a script type, and notes alone make no new version", async () => {
+  await use("save_script_type", { ...doubling, notes: "Doubles a number." });
+  const read = async () => (await use("read_script_type", { id: "flow/script-types/doubling" })).text;
+  expect(await read()).toContain("Doubles a number.");
+  const { text, changed } = await use("save_script_type", { id: "flow/script-types/doubling", basedOn: 1, notes: "Doubles.\nNothing else." });
+  expect(text).toContain("still has version 1");
+  expect(changed).toEqual({ name: "Doubling", link: "#/explorer/flow/script-types/doubling" });
+  expect(await read()).toContain("Doubles.\nNothing else.");
+  expect((await typeNow()).length).toBe(1);
+  // The notes that are not mentioned stay, and both can be changed together.
+  await use("save_script_type", { id: "flow/script-types/doubling", basedOn: 1, code: "function setup() {}" });
+  expect(await read()).toContain("Nothing else.");
+  expect(await refusal("save_script_type", { id: "flow/script-types/doubling", basedOn: 1, notes: "Late" })).toContain("newer version");
+  await use("save_script_type", { id: "flow/script-types/doubling", basedOn: 2, notes: "Now empty", code: doubling.code });
+  expect(await read()).toContain("Now empty");
+  expect((await typeNow()).length).toBe(3);
+  expect(await refusal("save_script_type", { id: "flow/script-types/doubling", basedOn: 3 })).toContain("what is to be changed");
+});
+
 test("a script type that is wrong, or based on an old version, is refused in words", async () => {
   expect(await refusal("save_script_type", { ...doubling, inputs: [{ name: "the value", valueType: "number@1" }], code: "function setup() {\n  if (\n}" })).toMatch(/"the value" cannot be the name of a port(.|\n)*Line \d/);
   expect(await refusal("save_script_type", { ...doubling, code: "const nothing = 1;" })).toContain("setup");

@@ -3,10 +3,10 @@
  * What only a block has in the panel: its settings and the default values of its inputs. The ports of a script are settings, and it also has its code,
  * instructions, and its log in a tab of its own. A script can be opened in a large window too, which has the same parts beside each other.
  */
-import { computed, nextTick, ref, useTemplateRef } from "vue";
+import { computed, nextTick, useTemplateRef } from "vue";
 import type { BlockNode } from "../types/drawing.ts";
 import { completeSettings, type ScriptPort } from "../types/block-types.ts";
-import { isScript } from "../types/script-types.ts";
+import { isScript, readVersionName } from "../types/script-types.ts";
 import DefaultValues from "./DefaultValues.vue";
 import DeployButton from "./DeployButton.vue";
 import DeployStatus from "./DeployStatus.vue";
@@ -16,6 +16,7 @@ import PanelSection from "./PanelSection.vue";
 import ScriptCode from "./ScriptCode.vue";
 import ScriptGuide from "./ScriptGuide.vue";
 import ScriptLog from "./ScriptLog.vue";
+import ScriptNotes from "./ScriptNotes.vue";
 import ScriptTypePart from "./ScriptTypePart.vue";
 import SettingControl from "./SettingControl.vue";
 import type { Editor } from "./use-editor.ts";
@@ -25,6 +26,9 @@ const type = computed(() => editor.types.find(node.type));
 const complete = computed(() => (type.value ? completeSettings(type.value, node.settings) : {}));
 const fields = computed(() => Object.entries(type.value?.settings(complete.value) ?? {}).filter(([name]) => !hasCode.value || name !== "code"));
 const hasCode = computed(() => isScript(node.type));
+/** What the script is called among the types, when it is of one. */
+const slug = computed(() => readVersionName(node.type)?.slug);
+const scriptType = computed(() => slug.value && editor.types.bySlug.value.get(slug.value));
 const isGraph = computed(() => node.type === "flow.graph@1");
 /** An output and an event of a script cannot have the same name, since the code finds both under `outputs`. */
 function takenFor(list: string): string[] {
@@ -36,7 +40,8 @@ const ports = computed(() => editor.allPortsOf(node));
 const code = useTemplateRef("code");
 const problem = computed(() => editor.problemOf(node));
 
-const isLarge = ref(false);
+/** The address says it too, so it is known outside the panel. */
+const isLarge = defineModel<boolean>("large", { required: true });
 /** Where the parts are in the large window, while it is open. */
 const [left, middle, log] = [useTemplateRef("left"), useTemplateRef("middle"), useTemplateRef("log")];
 async function openLarge() {
@@ -62,6 +67,9 @@ async function closeLarge() {
     <p v-if="isLarge" class="hint">The rest is in the large window.</p>
     <!-- The parts of a script are moved to the large window and back, so that the cursor, what can be undone and the lines of the log are kept. -->
     <Teleport :to="left" :disabled="!left">
+      <PanelSection v-if="scriptType && slug && (scriptType.notes || editor.mayEdit.value)" title="Notes">
+        <ScriptNotes :key="slug" :slug="slug" :type="scriptType" :types="editor.types" :may-edit="editor.mayEdit.value" />
+      </PanelSection>
       <!-- What differs between scripts with the same code comes before the code. -->
       <DefaultValues v-if="hasCode" :node="node" :ports="ports" :editor="editor" />
       <component :is="hasCode ? PanelSection : 'div'" v-if="fields.length > 0" :title="hasCode ? 'Ports' : undefined" :class="{ 'card plain': !hasCode }">

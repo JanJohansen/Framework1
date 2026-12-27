@@ -118,6 +118,23 @@ test("an agent draws a flow with a script type of its own, and it runs when the 
   expect(await use("read_flow", { id: "flow/counting" })).toMatch(/It runs[^]*How often: Pressed/);
 });
 
+test("the user reads and changes the notes that an agent has written about a script type", async () => {
+  const id = "flow/script-types/counter";
+  const notes = `.details textarea[aria-label="Notes"]`;
+  await use("save_script_type", { id, basedOn: 1, notes: "Counts how often it is pressed." });
+  await page.click("[data-node=count] .head");
+  await page.waitUntil("the notes", `document.querySelector('${notes}')?.value === "Counts how often it is pressed."`);
+  await page.type(notes, "Counts.\nIt begins at 0.");
+  await page.waitUntil("the notes to have changed", `document.querySelector('${notes}').value.includes("begins")`);
+  const saved = Date.now() + 5000;
+  while (!(await use("read_script_type", { id })).includes("It begins at 0.")) {
+    if (Date.now() > saved) throw new Error("The notes were not saved");
+    await Bun.sleep(100);
+  }
+  expect(await use("read_script_type", { id })).toContain("version 1");
+  expect(await findUnreadable(page)).toEqual([]);
+});
+
 test("an administrator lets an agent only look, and disables it", async () => {
   await page.click("nav a", "Admin");
   await page.choose(`[aria-label="What Claude can do"]`, "Look");

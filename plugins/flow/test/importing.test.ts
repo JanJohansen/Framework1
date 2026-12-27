@@ -40,6 +40,16 @@ const tree = () => flows.read("flow/engine:outputs.tree.value");
 const versionsOf = async (type: string) => ((await flows.read(`${type}:outputs.versions.value`)) as ScriptVersion[]).map(({ number }) => number);
 const typesIn = async (flow: string) => (await draftOf(flow)).nodes.flatMap((node) => ("type" in node ? [node.type] : []));
 
+test("a new script type gets the notes of the file, and one that is here keeps its own", async () => {
+  const notes = () => flows.read("flow/script-types/times:outputs.notes.value");
+  await importFile(file({ scriptTypes: [{ ...times(version(3)), notes: "From the file" }] }));
+  expect(await notes()).toBe("From the file");
+  await flows.browser.call("flow/script-types/times:calls.change", { notes: "My own" });
+  await importFile(file({ scriptTypes: [{ ...times(version(4)), notes: "Newer" }] }), { scriptTypes: { times: "version" } });
+  expect(await versionsOf("flow/script-types/times")).toEqual([3, 4]);
+  expect(await notes()).toBe("My own");
+});
+
 test("folders, flows and script types are made, and nothing is deployed", async () => {
   expect(await importFile()).toEqual({ flows: ["flow/hall", "flow/other"] });
   expect(await tree()).toEqual([{ folder: "h1", name: "Home", items: [{ flow: "flow/hall" }, { folder: "h2", name: "Empty", items: [] }] }, { flow: "flow/other" }]);

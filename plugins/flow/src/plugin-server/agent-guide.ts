@@ -72,9 +72,13 @@ This is what a script can use, besides inputs, outputs and calls with the names 
 
 ${scriptDeclarations.trim()}
 
+The user can go directly to the code of a script in a flow, in a large window. Put this after the address of the flow, with the ID of the node: :selected=code:window=large
+
 ## Script types
 
 A script type is a script that all flows can use, as a block. Make one with save_script_type. startsWith of an input is the value that a new node begins with. A node of it is written as {"id":"average","type":"flow.script.average@1"}, without the ports and the code.
+
+Write notes for each script type: what it does, how it works, and what one must know to use it or change it. Read them before you change it, and keep them true when you do. The user writes in them too, so keep what the user has written.
 
 A change makes a new version. The nodes that exist keep the version that they have, until the user gives them the new one, or you change the type of a node in a draft. A port keeps its links when it has the same name, or when it has another name and the same key, which read_script_type shows.`;
 

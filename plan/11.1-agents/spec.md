@@ -41,3 +41,4 @@ Deploying flows, controlling devices, choosing what agents do not see, and agent
 | [06 An agent makes script types](tickets/06-an-agent-makes-script-types.md) | Done |
 | [07 Clients that are not used](tickets/07-clients-that-are-not-used.md) | Done |
 | [08 A key for any program](tickets/08-a-key-for-any-program.md) | Done |
+| [09 After the first trial](tickets/09-after-the-first-trial.md) | Done |

@@ -19,7 +19,8 @@ onBeforeUnmount(() => window.value?.close());
   <dialog ref="window" class="card" :class="{ large }" data-own-keys :aria-labelledby="id" @close="emit('close')" @click.self="window!.close()">
     <div class="inside">
       <header>
-        <h2 :id="id">{{ title }} <small v-if="$slots.about"><slot name="about" /></small></h2>
+        <!-- A large window can be opened by an address, and Enter must not press its first button then, which can be Deploy. -->
+        <h2 :id="id" :tabindex="large ? -1 : undefined" :autofocus="large">{{ title }} <small v-if="$slots.about"><slot name="about" /></small></h2>
         <span v-if="$slots.actions" class="actions"><slot name="actions" /></span>
         <button type="button" class="quiet close" aria-label="Close" title="Close" @click="window!.close()">✕</button>
       </header>
@@ -49,6 +50,10 @@ dialog {
   box-sizing: border-box;
   grid-template-rows: auto minmax(0, 1fr);
   height: 100%;
+}
+
+h2:focus {
+  outline: none;
 }
 
 .actions {

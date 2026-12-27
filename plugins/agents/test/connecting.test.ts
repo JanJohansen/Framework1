@@ -13,6 +13,7 @@ test("each program gets what its own documentation asks for, with the address an
   expect(read("antigravity")).toEqual({ mcpServers: { f1: { serverUrl: address, headers: withKey } } });
   expect(read("lm-studio")).toEqual({ mcpServers: { f1: { url: address, headers: withKey } } });
   expect(read("ollama")).toEqual({ mcpServers: { f1: { type: "http", url: address, headers: withKey } } });
+  expect(pasted("unsloth", "f1_made-up").split("\n")).toEqual(["Display name: F1", `URL: ${address}`, "Header name: Authorization", "Header value: Bearer f1_made-up"]);
   expect(pasted("other", "f1_made-up")).toContain("Authorization: Bearer f1_made-up");
 });
 

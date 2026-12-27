@@ -70,6 +70,19 @@ export const programs: readonly ProgramExample[] = [
     documentation: "https://lmstudio.ai/docs/app/mcp",
   },
   {
+    id: "unsloth",
+    name: "Unsloth",
+    steps: [
+      "Click MCP in the toolbar of the chat, and then Add custom MCP.",
+      "Fill in these fields. Leave Use OAuth sign-in off, and click Add header under Custom headers to get the last two.",
+      "Click Test connection, and then Add server.",
+      "Turn on both F1 in the list and Use MCP Servers. Choose a model that can use tools.",
+    ],
+    textFor: (address, key) => `Display name: F1\nURL: ${address}\nHeader name: Authorization\nHeader value: Bearer ${key ?? keyLeftOut}`,
+    note: "The documentation of Unsloth has no example with an address on another computer. If the test fails there, look at whether that computer can be reached.",
+    documentation: "https://unsloth.ai/docs/basics/mcp",
+  },
+  {
     id: "ollama",
     name: "Ollama",
     steps: [

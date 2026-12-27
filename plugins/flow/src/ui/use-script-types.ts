@@ -17,7 +17,7 @@ export function useScriptTypes(f1: Scope, flows: Flows) {
       new Map(
         Object.values(objects.data).flatMap(({ id, name = id, description = "", outputs }): [string, ScriptType][] => {
           const versions = outputs?.versions?.value as readonly ScriptVersion[] | undefined;
-          return versions?.length ? [[slugOf(id), { id, name, description, category: (outputs?.category?.value as string | undefined) ?? "Script", versions }]] : [];
+          return versions?.length ? [[slugOf(id), { id, name, description, category: (outputs?.category?.value as string | undefined) ?? "Script", notes: (outputs?.notes?.value as string | undefined) ?? "", versions }]] : [];
         }),
       ),
   );
@@ -70,7 +70,7 @@ export function useScriptTypes(f1: Scope, flows: Flows) {
     },
     /** Gives nodes the latest version. Returns the flows that could not be changed, with the reasons. */
     updateNodes: (slug: string, nodes: readonly { flow: string; node: string }[]) => callOn(slug, "updateNodes", { nodes }) as Promise<{ flow: string; problem: string }[]>,
-    change: (slug: string, changes: { name?: string; description?: string; category?: string }) => callOn(slug, "change", changes),
+    change: (slug: string, changes: { name?: string; description?: string; notes?: string; category?: string }) => callOn(slug, "change", changes),
     remove: (slug: string) => callOn(slug, "remove"),
   };
 }

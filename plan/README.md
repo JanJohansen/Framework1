@@ -12,7 +12,7 @@ In the suggested order.
 2. The owner tries [updating F1](9.1-updating/spec.md) from the page. `bun start` must be stopped and started once by hand to get it.
 3. The owner connects a tablet, with `bun start` and the IP address of the computer.
 4. The owner answers the [questions](questions.md#to-decide) about [card types from plugins](../docs/design/card-types.md), and it is built.
-5. The owner answers the [questions](questions.md#to-decide) about [agents](../docs/design/agents.md), and it gets a spec.
+5. [Agents](11.1-agents/spec.md) are built, from ticket 02.
 6. The owner chooses what comes after that, among what is under [Later](#later).
 
 ## Steps and parts
@@ -21,7 +21,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
-| **11. Agents** | 11.1 [Agents](../docs/design/agents.md): an MCP server, so that an AI agent can look around in F1 and make dashboards, flows and scripts | Design proposed |
+| **11. Agents** | [11.1 Agents](11.1-agents/spec.md): an MCP server, so that an AI agent can look around in F1 and make dashboards, flows and scripts | In progress |
 | **10. Dashboards** | 10.4 [Card types from plugins](../docs/design/card-types.md): a plugin adds its own types of cards, with settings and an editor | Design proposed |
 | | [10.3 Dashboards in a format](10.3-dashboards-in-a-format/spec.md): a dashboard is made for a format, such as 16:10 lying, and looks the same on every screen | Done |
 | | [10.2 Pages that fill themselves](10.2-pages-that-fill-themselves/spec.md): a card that finds its objects by itself, such as all lamps, or everything in a room | Done |
@@ -72,6 +72,8 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 7 | More types of cards for dashboards, such as pictures and cameras, and a gauge as a block in flows | The owner chooses which |
 | 8 | [Plugins from outside this repo](../docs/architecture.md#developing-and-deploying-plugins-separately): a manifest, installing and updating, and the fallback with the plugin's own Vue. Agreed in the architecture, and put off by the specs of 4.1 and 5.1 | Somebody makes a plugin outside this repo |
 | 9 | Notifications: anything in F1 can create one, such as information, a warning or an alarm that somebody must reset, and it is shown on every computer, phone and tablet with the page. The mark for a [new version](9.1-updating/spec.md) moves into it. The owner asked for it, 2026-12-27 | A design discussion |
+| 10 | [Agents](../docs/design/agents.md#access) that may deploy flows, and control devices. The owner put it off, 2026-12-27 | Agents that look and make have been used |
+| 11 | Choosing what [agents](../docs/design/agents.md#what-leaves-the-home) do not see, such as a plugin with names of people | The owner wants to hold something back |
 
 Small things that can be done at any time:
 

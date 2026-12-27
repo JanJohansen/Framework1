@@ -239,6 +239,10 @@ _Avoid_: Canvas, designer
 A running program or device that is connected to Framework1 through its protocol, such as a browser tab, a plugin server or an ESP32.
 _Avoid_: Peer, connection
 
+**Agent**:
+An AI program outside Framework1, such as Claude Code, that uses it through tools. Each one has a key and is a client of its own.
+_Avoid_: Bot, assistant, AI
+
 **Scope**:
 What decides how long subscriptions live. Every subscription belongs to a scope, such as that of a UI component or a script, and is cancelled when the scope is closed.
 _Avoid_: Session, context, service

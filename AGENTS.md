@@ -71,7 +71,7 @@ Before implementing a new package, protocol or public interface, agree on the de
 
 - Start every feature and bug fix with a failing test, then make it pass. Run tests with `bun test`, and the type check with `bun run check`.
 - After a change to the page or the UI of a plugin, also run `bun run test:browser`, which tries the finished page in Edge. `bun run test:browser explorer-panel` runs one part. Then take pictures of the page with `bun run pictures <steps>` and look at them, since tests do not see that something is cut off or ugly. The steps are in `tools/pictures`, and a path to a temporary file with steps works too.
-- Before a commit, `bun run verify` runs the type check and all tests at once. When something with a time limit fails, run it alone before you look for a cause.
+- Before a commit, `bun run verify` runs the type check and all tests at once. The tests with a browser and `verify` use only half of the processor, with `leaveRoom` in `tools`, since the owner works on the same computer. When something with a time limit fails, run it alone before you look for a cause.
 - Tests are in a `test` folder next to the package's `src` folder. The protocol, the hub, the Core DB and the SDK are tested together, in `packages/test-hub/test`.
 - Work is done when the tests and the type check pass. If you could not run them, say so.
 

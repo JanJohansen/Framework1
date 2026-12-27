@@ -10,13 +10,8 @@ What is not decided yet, and what must be investigated first. A question is remo
 | Does the right panel make the editor from the settings, so that a plugin only makes one when it needs more? | [Card types from plugins](../docs/design/card-types.md) | Yes, both |
 | Are the heading and the page link moved to the same way? | [Card types from plugins](../docs/design/card-types.md) | Yes. The group stays built in, until a plugin wants to make something like it |
 | Which card is the first new one? | [Card types from plugins](../docs/design/card-types.md) | A clock, in the demo plugin or as a real one. A picture or a camera is already among what the owner wants later |
-| What is in the first version for agents? | [Agents](../docs/design/agents.md) | Looking at everything, and making dashboards, flows and scripts, in that order |
-| What may an agent do from the start: Look, Make, Run or Control? | [Agents](../docs/design/agents.md) | Make. It prepares drafts, and the owner deploys them. Dashboards change at once, with one step back |
-| Is each agent a client of its own, approved as an administrator in Admin, with its access limited by the plugin? | [Agents](../docs/design/agents.md) | Yes. The core needs no change, and each agent can be shut out alone |
-| Does each plugin tell about its own tools for agents, instead of the plugin for agents knowing flows and dashboards? | [Agents](../docs/design/agents.md) | Yes. It is a little more work now, and new plugins then need no change elsewhere |
-| From where can an agent connect? | [Agents](../docs/design/agents.md) | Only from the computer that runs F1. The home network can be a setting later |
-| May F1 use the official MCP library, `@modelcontextprotocol/server`, which brings `zod`? | [Agents](../docs/design/agents.md) | Yes |
-| Which plugins do agents not see, since what they read is sent to an AI service? | [Agents](../docs/design/agents.md) | TeamSpeak, since it has names of people |
+| Can a client be removed in one step, after a question, instead of being disabled first? | [Clients that are not used](11.1-agents/tickets/07-clients-that-are-not-used.md) | Yes. Admin also shows when each was last here, and several can be chosen at once. None is removed by itself |
+| Which plugins do agents not see, since what they read is sent to an AI service? | Nothing. The owner blocks nothing at first, 2026-12-27 | A list that an administrator chooses, empty from the start |
 | Who may see and change which dashboards? Until then, everybody sees them and administrators change them | After the first dashboards | Together with the next question |
 | Who may set which inputs? Is a protected object marked with a tag? | Other people than the owner use F1 | A design discussion of its own |
 | Can calls and streams be recorded too? | Nothing | Decide after states and events work |

@@ -7,21 +7,23 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { finishFiles } from "../src/finished-files.ts";
 import { installedPlugins } from "../src/installed-plugins.ts";
+import { leaveRoom } from "../../../tools/leave-room.ts";
 import { closeBrowserIn } from "./browser.ts";
 
 /** In milliseconds. How long a part can take before it is stopped. */
 const partLimit = 50_000;
 /**
- * How many run at the same time. Each has a whole browser, so three keeps the computer responsive, and with too many of them, some
- * would wait too long for theirs.
+ * How many run at the same time. Each has a whole browser, and with too many of them, some would wait too long for theirs. `bun run verify`
+ * runs two groups, and so twice as many.
  */
-const atOnce = 3;
+const atOnce = 2;
 
 const wanted = process.argv.slice(2);
 const files = [...new Bun.Glob("*.browser.ts").scanSync({ cwd: import.meta.dir })].sort();
 const parts = files.map((file) => file.replace(".browser.ts", "")).filter((part) => wanted.length === 0 || wanted.includes(part));
 if (parts.length === 0) throw new Error(`There is no part called ${wanted.join(" or ")}`);
 
+leaveRoom();
 const startedAt = performance.now();
 // Once, and not by all parts at the same time.
 await finishFiles(installedPlugins);

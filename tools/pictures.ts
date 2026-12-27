@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import type { Page } from "../apps/server/browser-test/browser.ts";
 import { startTestHome, type TestHome } from "../apps/server/browser-test/home.ts";
+import { leaveRoom } from "./leave-room.ts";
 import { fillHome, type Owner } from "./made-up-home.ts";
 
 /** What the steps get. They are the default export of their file. */
@@ -32,6 +33,7 @@ const findTooWide = `(() => {
   return (page > 0 ? ["the page by " + page, ...found] : found).join(", ");
 })()`;
 
+leaveRoom();
 const wanted = process.argv[2];
 if (!wanted) throw new Error("Say which steps to follow, such as `bun run pictures dashboards`");
 const file = wanted.endsWith(".ts") ? resolve(wanted) : `${import.meta.dir}/pictures/${wanted}.ts`;

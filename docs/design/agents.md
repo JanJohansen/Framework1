@@ -1,6 +1,6 @@
 # Agents design
 
-**Proposed 2026-12-27, and not approved or built yet.** An AI agent, such as Claude Code, can look around in F1 and make dashboards, flows and scripts. The owner asked for it. What is open is in the [questions](../../plan/questions.md#to-decide).
+The owner asked for it and approved the main lines, 2026-12-27. How far it is built is in the [plan](../../plan/README.md). An AI agent, such as Claude Code, can look around in F1 and make dashboards, flows and scripts.
 
 F1 offers this with an **MCP server**. MCP, the Model Context Protocol, is a common way to give an agent tools, so any agent that knows it can be used. F1 has no agent of its own, and calls no AI service.
 
@@ -19,7 +19,7 @@ Agent --- MCP over HTTP, with a key ---> plugin "agents" --- one client for each
 ```
 
 1. **It is a plugin,** `agents`, with a plugin server and a little UI. It listens on a port of its own, since a plugin cannot answer on the port of F1.
-2. **Each agent is a client of its own,** such as `client/agent-claude`. The plugin has a connection to the hub for each. An administrator approves it in Admin like any other client, and can disable or withdraw it. The Explorer shows what it has used.
+2. **Each agent is a client of its own,** such as `client/agent-claude`. The plugin has a connection to the hub for each. An administrator can disable or withdraw it in Admin like any other client. The Explorer shows what it has used.
 3. **Each plugin tells what an agent can do with it.** The plugin `agents` knows nothing about flows or dashboards.
 
 ### Why not one client for all
@@ -28,9 +28,22 @@ Nearly every call that makes something is [for administrators](protocol.md#calls
 
 The client must be approved as an administrator, and could then do everything that one can. The plugin therefore keeps the connection to itself and sends only what the access of the agent allows. The agent gets another key, which works only for the MCP server.
 
+### How an agent is known
+
+**The key is the agent.** Whoever connects with the key of `agent-claude` is that agent, whichever program, conversation or model it is.
+
+1. An administrator chooses "Add an agent" and gives it a name. The plugin makes a long random key, and the page shows it once.
+2. The page approves the client of the agent in the same step, since an administrator is already there.
+3. The key is written in the settings of the agent once, such as with the command [below](#on-the-page). It is sent with every request.
+
+- **The access lasts** until an administrator disables or withdraws the agent, also when F1, the agent or the computer is started again. Nothing is approved twice.
+- **F1 cannot show the key again.** The plugin saves only a hash of it, and makes the secret of the client from the key each time the agent connects. Nothing that is saved, also in a backup, can therefore be used to connect.
+- **A key that is lost or has been seen by others** is replaced by withdrawing the agent and adding it again.
+- **Each computer or program should have a key of its own,** so that one can be shut out alone, and one sees which of them did what.
+
 ## Access
 
-Each agent has a level, chosen by an administrator. Each level includes those above it.
+Each agent has a level, chosen by an administrator. Each level includes those above it. **Look and Make are built first,** and Run and Control in a later part.
 
 | Level | The agent can |
 | --- | --- |
@@ -39,14 +52,14 @@ Each agent has a level, chosen by an administrator. Each level includes those ab
 | Run | Also deploy, restart and disable flows, and give the nodes that run a new version of a script type |
 | Control | Also set inputs and make calls on devices, such as turning on a lamp |
 
-- **A new agent begins with Make.** It can then prepare everything, and nothing in the home changes before the owner presses "Deploy".
+- **A new agent begins with Make.** It can then prepare everything, and no flow changes before the owner presses "Deploy". A dashboard changes at once, but can be [taken back](#what-the-other-plugins-need).
 - **Run is more than it seems.** A script can do whatever the computer lets it, so an agent that deploys scripts can use the files and the network of that computer.
 - **An agent can be misled by what it reads,** such as a text on a web page or the name of a device. The levels are checked by the plugin, so they hold also then.
 - **No level gives** approving clients, configuration, secrets, backups, updating F1, disabling plugins, or removing flows, script types and dashboards. The owner does that on the page.
 
 ### What leaves the home
 
-What an agent reads is sent to the service that runs it. Secrets are never shown, not even to administrators. An administrator can also choose plugins whose objects no agent sees, such as TeamSpeak, which has names of people.
+What an agent reads is sent to the service that runs it. Secrets are never shown, not even to administrators. Nothing else is held back at first, as the owner decided, so an agent also sees the names of people on TeamSpeak. Choosing what agents do not see may come [later](../../plan/README.md#later).
 
 ## Tools
 
@@ -90,6 +103,16 @@ A plugin announces an object with a new shared type, such as `flow/for-agents`. 
 - **The rules for a flow stay in the flow plugin,** beside the code that checks them.
 - **A plugin that says nothing can still be used** with the common tools.
 
+How much it takes for each plugin:
+
+| Plugin | Has to do |
+| --- | --- |
+| Home Assistant, TeamSpeak, the demo, and most new ones | Nothing. Their objects, names, descriptions and units are enough |
+| One whose calls take simple arguments, such as text and numbers | A list of the calls, and a few lines of guide |
+| Dashboards | A guide to the cards and the grid, with examples, and [two changes](#what-the-other-plugins-need) |
+| Flows | The most: a guide to drawings and scripts, a list of blocks that is made from the blocks themselves, and the check |
+| History | Saved views can come later. Reading history is a common tool |
+
 ## What the other plugins need
 
 - **Flows: a check that says all that is wrong,** as a call. Mistakes in the code of a script are found today only by the editor in the browser. The first version checks what the flow engine checks, and the owner sees the rest when the script is opened.
@@ -101,26 +124,31 @@ A plugin announces an object with a new shared type, such as `flow/for-agents`. 
 Admin has the agents, each with its level, when it was last used and what it changed. "Add an agent" asks for a name, and shows a key once together with the line that connects Claude Code:
 
 ```
-claude mcp add --transport http f1 http://localhost:4101/mcp --header "Authorization: Bearer <key>"
+claude mcp add --transport http f1 http://<address of F1>:4101/mcp --header "Authorization: Bearer <key>"
 ```
-
-The key is saved only as a hash.
 
 ## Security of the connection
 
-- **Only the computer that runs F1 can connect at first,** on `127.0.0.1`. An agent on another computer needs it opened to the home network, which can be a setting later. Agents that run in the cloud, such as those in the Claude app, would need F1 on the internet with HTTPS, and are left out.
+The owner wants it open to the home network and closed to the internet. F1 will run in Docker on another computer than the agent.
+
+- **It answers only private addresses,** such as `192.168.x.x`, `10.x.x.x` and the computer itself. All others are refused before anything is read.
+- **It refuses what has come through a proxy,** since the address of the proxy would hide where it came from.
+- **It answers only at an IP address, `localhost`, or a name in `F1_NAMES`,** as [the page](protocol.md#who-may-connect) does.
+- **The router is the real border.** Port 4101 must not be forwarded from the internet, and neither must that of F1. In some setups, Docker shows its own private address instead of that of the sender, and the plugin can then not see the difference. It is tried when F1 [runs in Docker](../../plan/8.3-docker/spec.md).
+- **The key can be read by somebody who listens on the home network,** since it is sent without encryption, as the secrets of browsers are.
+- **Agents that run in the cloud cannot connect,** such as those in the Claude app.
 - **Every request needs the key,** and one that comes from a web page of another origin is refused, as the [specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http) demands.
 
 ## The library
 
-Proposed: the official `@modelcontextprotocol/server`, version 2.6.0 on 2026-12-27, which needs `zod`. According to its [documentation](https://ts.sdk.modelcontextprotocol.io/v2/) it runs in Bun and also serves agents that know only the versions of MCP from 2025. That is to be tried first. The protocol is still changing, so writing our own would be work without end.
+The official `@modelcontextprotocol/server`, version 2.6.0 on 2026-12-27, which needs `zod`. The owner approved it. According to its [documentation](https://ts.sdk.modelcontextprotocol.io/v2/) it runs in Bun and also serves agents that know only the versions of MCP from 2025. That is to be tried first. The protocol is still changing, so writing our own would be work without end.
 
 ## In which order
 
 1. The plugin with keys, access, and the common tools for looking
 2. Dashboards, which cannot do any harm to the home
 3. Flows and scripts, as drafts
-4. Run and Control
+4. Later: Run and Control
 
 ## Not in this part
 

@@ -6,16 +6,22 @@
  * `bun run verify flow-tree history` runs only those parts of them.
  */
 import { mkdir } from "node:fs/promises";
-import { availableParallelism, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { finishFiles } from "../apps/server/src/finished-files.ts";
 import { installedPlugins } from "../apps/server/src/installed-plugins.ts";
+import { leaveRoom } from "./leave-room.ts";
 
 const root = `${import.meta.dir}/..`;
 /** Everything that each part printed, for when the short report is not enough. */
 const outputFolder = `${tmpdir()}/f1-verify`;
 const startedAt = performance.now();
+/** How many threads of the processor the tests may use. */
+const threads = leaveRoom();
 const failed: string[] = [];
+
+/** A test usually has 5 seconds, which is too little for some of them while everything else is tested too. */
+const testCommand = ["bun", "test", "--timeout", "20000"];
 
 /** These measure how fast something is or have short time limits, so they fail when the computer is busy. They run last, one at a time. */
 const testsThatRunAlone = [
@@ -36,7 +42,7 @@ await Promise.all([
   run("check", ["bunx", "tsc"]),
   run("check-web", ["bunx", "vue-tsc", "--project", "apps/web"]),
   run("check-plugins", ["bunx", "vue-tsc", "--project", "plugins"]),
-  ...divide(tests.filter((file) => !isHubTest(file)), 4).map((files, group) => run(`tests-${group + 1}`, ["bun", "test", ...files])),
+  ...divide(tests.filter((file) => !isHubTest(file)), 4).map((files, group) => run(`tests-${group + 1}`, [...testCommand, ...files])),
   runHubTests(tests.filter(isHubTest)),
 ]);
 
@@ -76,8 +82,8 @@ async function runHubTests(files: string[]): Promise<void> {
   const waiting = files.values();
   const failedBefore = failed.length;
   await Promise.all(
-    Array.from({ length: Math.min(8, availableParallelism()) }, async () => {
-      for (const file of waiting) await run(`hub-${nameOf(file)}`, ["bun", "test", file], true);
+    Array.from({ length: Math.max(1, Math.min(8, Math.floor(threads / 2))) }, async () => {
+      for (const file of waiting) await run(`hub-${nameOf(file)}`, [...testCommand, file], true);
     }),
   );
   const failedNow = failed.slice(failedBefore).filter((name) => name.startsWith("hub-")).length;

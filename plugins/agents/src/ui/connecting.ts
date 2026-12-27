@@ -73,13 +73,12 @@ export const programs: readonly ProgramExample[] = [
     id: "unsloth",
     name: "Unsloth",
     steps: [
-      "Click MCP in the toolbar of the chat, and then Add custom MCP.",
-      "Fill in these fields. Leave Use OAuth sign-in off, and click Add header under Custom headers to get the last two.",
-      "Click Test connection, and then Add server.",
-      "Turn on both F1 in the list and Use MCP Servers. Choose a model that can use tools.",
+      "Open Settings, and then Apps, MCP & Skills. Add an MCP server there.",
+      "Fill in the fields as below, one at a time.",
+      "Click Add. Choose a model that can use tools.",
     ],
-    textFor: (address, key) => `Display name: F1\nURL: ${address}\nHeader name: Authorization\nHeader value: Bearer ${key ?? keyLeftOut}`,
-    note: "The documentation of Unsloth has no example with an address on another computer. If the test fails there, look at whether that computer can be reached.",
+    textFor: (address, key) => `Name: F1\nType: Remote address\nMCP URL: ${address}\nAuthentication: Access token\nHTTP header: Authorization\nAccess token: Bearer ${key ?? keyLeftOut}`,
+    note: "The word Bearer and a space belong in front of the key, in the field Access token. If the token is refused with HTTP 401, look at that and at HTTP header first. Unsloth is a beta, so its menus can differ from this and from its documentation.",
     documentation: "https://unsloth.ai/docs/basics/mcp",
   },
   {

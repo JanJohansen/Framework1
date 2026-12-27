@@ -142,7 +142,7 @@ One chooses a program below that, and gets what to paste and where, with the add
 | GitHub Copilot in VS Code | "MCP: Open User Configuration" | `servers`, `url` and `type: "http"` | [Documentation](https://code.visualstudio.com/docs/agents/reference/mcp-configuration). The owner uses it, 2026-12-27 |
 | Antigravity | `~/.gemini/config/mcp_config.json` | `mcpServers` and `serverUrl` | [Documentation](https://antigravity.google/docs/mcp) |
 | LM Studio | "Edit mcp.json" | `mcpServers` and `url` | [Documentation](https://lmstudio.ai/docs/app/mcp) |
-| Unsloth | "Add custom MCP" in the chat, which is a form | "Display name", "URL" and a header `Authorization` | [Documentation](https://unsloth.ai/docs/basics/mcp). It has no example with an address on another computer |
+| Unsloth | "Settings", "Apps, MCP & Skills", which is a form | "MCP URL", "HTTP header" with `Authorization`, and "Access token" with `Bearer` and the key | The form that the owner saw, 2026-12-27. The [documentation](https://unsloth.ai/docs/basics/mcp) shows another one |
 | Ollama | None of its own. Another program connects the two, such as [ollmcp](https://github.com/jonigl/mcp-client-for-ollama) | `mcpServers`, `url` and `type: "http"` | We found nothing about MCP servers in the [documentation of Ollama](https://docs.ollama.com/llms.txt) |
 
 The address is the one that the page was opened by. The port is configuration of the plugin. When another program uses it, the plugin says so and tries again by itself.

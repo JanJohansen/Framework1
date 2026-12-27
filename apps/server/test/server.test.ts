@@ -127,6 +127,44 @@ test("the page can be opened from other devices in the home, and a client there 
   }
 });
 
+/** Says hello as a page does that has come through a proxy, which has added `forwardedFor`. Returns which address F1 shows for the client. */
+async function addressShownFor(name: string, address: string, browser: Client, forwardedFor: string): Promise<unknown> {
+  const socket = new WebSocket(`${address.replace("http", "ws")}/f1`, { headers: { "x-forwarded-for": forwardedFor } } as unknown as string[]);
+  endings.push(() => socket.close());
+  await new Promise((opened) => (socket.onopen = opened));
+  socket.send(JSON.stringify({ op: "hello", protocol: [1], name, secret: "made-up", code: "123 456" }));
+  const shown = browser.subscribe(`client/${name}:outputs.networkAddress.value`);
+  while (typeof shown.data !== "string") await Bun.sleep(5);
+  return shown.data;
+}
+
+test("a client behind the proxy is shown with its own address, as the proxy says", async () => {
+  const { address } = await start({ proxy: "localhost" });
+  const browser = await connectTo(address);
+  expect(await addressShownFor("tablet", address, browser, "192.168.1.50")).toBe("192.168.1.50");
+  // What stands before is what the client itself has said.
+  expect(await addressShownFor("liar", address, browser, "10.0.0.1, 192.168.1.51")).toBe("192.168.1.51");
+  expect(await addressShownFor("nonsense", address, browser, "somewhere")).toBe("127.0.0.1");
+});
+
+test("nobody but the proxy can say where a client is", async () => {
+  const { address } = await start();
+  expect(await addressShownFor("tablet", address, await connectTo(address), "192.168.1.50")).toBe("127.0.0.1");
+});
+
+test("another address than that of the proxy is not believed, nor a proxy that cannot be found", async () => {
+  for (const proxy of ["192.0.2.1", "no-such-proxy.invalid"]) {
+    dataFolder = await makeFolder();
+    const { address } = await start({ proxy });
+    expect(await addressShownFor("tablet", address, await connectTo(address), "192.168.1.50")).toBe("127.0.0.1");
+  }
+});
+
+test("with a proxy, the names lead to it", async () => {
+  const { networkAddresses } = await start({ names: ["f1.example.com"], proxy: "localhost", isInContainer: true });
+  expect(networkAddresses).toEqual(["https://f1.example.com"]);
+});
+
 test("an approval survives a restart of the server, also when it was killed", async () => {
   const program = [process.execPath, `${import.meta.dir}/server-to-kill.ts`, dataFolder];
   const killed = Bun.spawn(program, { stdout: "pipe", stderr: "inherit" });

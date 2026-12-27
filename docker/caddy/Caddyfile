@@ -1,0 +1,23 @@
+# Which name leads to which container. Caddy gets and renews a certificate for each of them.
+
+(desec) {
+	tls {
+		# Proves that the domain is yours, so that nothing has to be open to the internet.
+		dns desec {
+			token {$DESEC_TOKEN}
+		}
+		# The router answers for the same names, and does not know what deSEC does.
+		resolvers 9.9.9.9 1.1.1.1
+	}
+}
+
+f1.home.example.com {
+	import desec
+	reverse_proxy f1:4100
+}
+
+# Something else is added in the same way. Its container must be on the network "proxy".
+# ha.home.example.com {
+# 	import desec
+# 	reverse_proxy home-assistant:8123
+# }

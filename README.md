@@ -36,7 +36,7 @@ docs/                                  plan/
 | `apps/` | The server and the page |
 | `packages/` | The core, the Core DB, the protocol, the SDK and a hub for tests |
 | `plugins/` | The plugins, such as Home Assistant and the Explorer |
-| `docker/` | F1 in a container. The [guide](docs/docker-guide.md) tells how it is installed on a server |
+| `docker/` | F1 and Caddy in containers. The [guide](docs/docker-guide.md) tells how it is installed on a server |
 | `tools/` | What helps when F1 is developed, such as running all tests and taking pictures of the page |
 
 ## Commands
@@ -50,6 +50,6 @@ docs/                                  plan/
 | `bun test` | Runs the tests |
 | `bun run check` | Runs the type check |
 | `bun run test:browser` | Tries the finished page in Edge |
-| `bun run test:docker` | Makes the image and tries F1 in a container. It needs Docker, and is no part of `verify` |
+| `bun run test:docker` | Makes the image and tries F1 and Caddy in containers. It needs Docker, and is no part of `verify` |
 | `bun run verify` | Runs the type check and all of the tests, several at the same time |
 | `bun run pictures dashboards` | Takes pictures of the page with a made-up home, following the steps in `tools/pictures/dashboards.ts` |

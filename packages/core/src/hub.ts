@@ -29,6 +29,7 @@ import { createHistoryObject, historyId } from "./history-object.ts";
 import { createLinks, linkTypeObject } from "./links.ts";
 import { createOfflineObjects } from "./offline-objects.ts";
 import { isFromOwnPage } from "./origin.ts";
+import { createSenderFinder } from "./proxy.ts";
 import { createOutbox, type Outbox } from "./outbox.ts";
 import { createOwnerRequests } from "./owner-requests.ts";
 import { answerOwnCall, type OwnCalls } from "./own-calls.ts";
@@ -63,6 +64,8 @@ export interface HubOptions {
   isOpenToNetwork?: boolean;
   /** Names that the page may be opened by, besides the IP address and the name of the computer. */
   names?: readonly string[];
+  /** The name or the IP address of a proxy in front of F1, which is believed about where a client is. */
+  proxy?: string;
   /** 0 picks a free port. */
   port: number;
   /**
@@ -126,6 +129,8 @@ interface Connection {
   protocol: number;
   /** Whether the connection comes from a page of a browser, which says so in its `Origin`. Programs do not send one. */
   fromBrowser: boolean;
+  /** Where on the network it comes from. */
+  address: string;
   /** Whether the hub has ended the connection. What still arrives is ignored. */
   isEnded: boolean;
   /** How many pings have been sent since the client last showed that it reads. */
@@ -136,7 +141,8 @@ interface Connection {
 
 type Socket = Bun.ServerWebSocket<Connection>;
 
-export function startHub({ coreDb, isOpenToNetwork = false, names, port, respond, approveAll = false, times }: HubOptions): Hub {
+export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, respond, approveAll = false, times }: HubOptions): Hub {
+  const findSender = createSenderFinder(proxy);
   const { offlineAfter, removedAfter, pingEvery, historyAfter } = { ...usualTimes, ...times };
   const sockets = new Set<Socket>();
   /** For each client that owns objects, the only one of its connections that does. */
@@ -266,8 +272,9 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, port, respond
       if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return respond?.(request, () => server.timeout(request, 0)) ?? expectWebSocket();
       if (!isFromOwnPage(request.headers, names)) return new Response("Only the page of Framework1 can connect", { status: 403 });
       const fromBrowser = request.headers.get("origin") !== null;
-      if (server.upgrade(request, { data: { protocol: 0, isEnded: false, silentPings: 0, fromBrowser } })) return;
-      return expectWebSocket();
+      return findSender(request.headers, server.requestIP(request)?.address ?? "").then((address) =>
+        server.upgrade(request, { data: { protocol: 0, isEnded: false, silentPings: 0, fromBrowser, address } }) ? undefined : expectWebSocket(),
+      );
     },
     websocket: {
       // The hub sends its own pings, because Bun does not tell when a client has stopped answering.
@@ -347,8 +354,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, port, respond
         return end(socket, "no-common-version");
       }
       socket.data.protocol = Math.max(...common);
-      // An address of the older sort can be written as one of the newer.
-      await clients.greet(socket, message, { fromBrowser: socket.data.fromBrowser, address: socket.remoteAddress.replace(/^::ffff:/, "") });
+      await clients.greet(socket, message, { fromBrowser: socket.data.fromBrowser, address: socket.data.address });
       if (!clients.whyWaiting(socket)) return;
       sendWaiting(socket);
       if (message.adminCode !== undefined) await clients.enterAdministratorCode(socket, message.adminCode);

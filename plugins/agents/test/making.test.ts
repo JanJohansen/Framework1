@@ -84,6 +84,18 @@ test("the calls of a plugin are tools, described as they are, and answer with a 
   expect(planted).toEqual([{ plant: "rose", depth: 2 }]);
 });
 
+test("behind a proxy, the address on the page is the one with HTTPS, and that of an IP address is not", async () => {
+  await running.stop();
+  running = await runAgents({ names: ["f1.example.com"], hasProxy: true });
+  key = await running.add("Claude");
+  garden = await running.connectPlugin("garden");
+  announceTools(garden);
+  await until(async () => (await names()).includes("plant"));
+  const answer = await resultOf(await send(running.address(), "tools/call", { name: "plant", arguments: { plant: "rose" } }, { ...withKey(key), host: "f1.example.com:4101" }));
+  expect(answer.content[0].text).toBe("Planted rose\nThe user can open it at https://f1.example.com/#/garden/rose");
+  expect(await use("plant", { plant: "rose" })).toContain("at http://127.0.0.1:");
+});
+
 test("what cannot be done is said in words, and changes nothing", async () => {
   const problemOf = (given: object) => use("plant", given).then(() => "nothing", (error: Error) => error.message);
   expect(await problemOf({ plant: "stone" })).toBe("A stone does not grow");

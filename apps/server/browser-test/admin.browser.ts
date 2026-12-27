@@ -132,6 +132,10 @@ test("a client is disabled and enabled, and is removed in one step after a quest
   await page.click(`[aria-label="Remove ${otherName}"]`);
   await page.waitFor("dialog", "It is connected now");
   expect(await findUnreadable(page)).toEqual([]);
+  // The button has another colour under the mouse.
+  await page.moveMouse("dialog button.primary");
+  expect(await page.evaluate(`document.querySelector("dialog button.primary").matches(":hover")`)).toBe(true);
+  expect(await findUnreadable(page)).toEqual([]);
   await page.click("dialog button", "Cancel");
   await page.waitUntilGone("dialog");
   await page.waitFor(clientRows, otherName);

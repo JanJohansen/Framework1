@@ -10,6 +10,8 @@ export interface ServerOptions {
   port: number;
   /** Names that the page may be opened by on other devices, besides the IP address, such as one that the router gives this computer. */
   names?: readonly string[];
+  /** The name or the IP address of a proxy that gives F1 HTTPS at `names`. */
+  proxy?: string;
   /** Whether F1 is in a container, whose own network addresses lead nowhere from other devices. */
   isInContainer?: boolean;
   plugins: readonly InstalledPlugin[];
@@ -63,7 +65,10 @@ export async function startServer(options: ServerOptions): Promise<Server> {
 
   return {
     address: `http://localhost:${port}`,
-    networkAddresses: [...(options.names ?? []), ...(options.isInContainer ? [] : ownNetworkAddresses())].map((address) => `http://${address}:${port}`),
+    networkAddresses: [
+      ...(options.names ?? []).map((name) => (options.proxy === undefined ? `http://${name}:${port}` : `https://${name}`)),
+      ...(options.isInContainer ? [] : ownNetworkAddresses()).map((address) => `http://${address}:${port}`),
+    ],
     hubUrl: running.hubUrl,
     async stop() {
       hasStopped = true;
@@ -74,12 +79,12 @@ export async function startServer(options: ServerOptions): Promise<Server> {
 }
 
 /** What is stopped and started again when a backup is put back. */
-async function startParts({ names, plugins, dataFolder, backupFolder, pageFolder, uiFolder, updates, times }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
+async function startParts({ names, proxy, plugins, dataFolder, backupFolder, pageFolder, uiFolder, updates, times }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
   const coreDb = openCoreDb(dataFolder, { withHistory: true });
   const respondWithPage = pageFolder || uiFolder ? servePageFiles({ pageFolder, uiFolder }) : undefined;
   let backups: Backups | undefined;
   const respond: HubOptions["respond"] = (request, keepOpen) => backups?.respond(request, keepOpen) ?? respondWithPage?.(request);
-  const hub = startHub({ coreDb, isOpenToNetwork: true, names, port, respond, times });
+  const hub = startHub({ coreDb, isOpenToNetwork: true, names, proxy, port, respond, times });
   const processes = await startPlugins(hub, plugins, times);
   backups = await startBackups({ hub, coreDb, folder: resolve(backupFolder ?? `${dataFolder}/backups`), temporaryFolder: `${dataFolder}/temporary`, restartWith, outcome, times });
   const updating = updates && (await startUpdates({ ...updates, hub, times }));

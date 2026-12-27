@@ -1,0 +1,26 @@
+# An example of how Caddy gives F1 HTTPS on a server, and other things too. Copy the folder out of the repo before you change it. See docs/docker-guide.md.
+name: caddy
+
+services:
+  caddy:
+    image: caddy-desec
+    build: .
+    restart: unless-stopped
+    ports:
+      - "443:443"
+      - "443:443/udp"
+      # Only leads to the one above.
+      - "80:80"
+    environment:
+      # From the file .env.
+      DESEC_TOKEN: ${DESEC_TOKEN:?Write the token of deSEC in the file .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # The certificates.
+      - ./data:/data
+    networks: [proxy]
+
+networks:
+  # Everything that Caddy leads to is on this network too. It is made once with: docker network create proxy
+  proxy:
+    external: true

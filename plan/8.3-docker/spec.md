@@ -38,8 +38,8 @@ Opening F1 from outside the home, HTTPS for agents, and going back to the versio
 | --- | --- |
 | [01 Names that F1 is opened by](tickets/01-names-that-f1-is-opened-by.md) | Done |
 | [02 F1 in a container](tickets/02-f1-in-a-container.md) | Built. To be tried on the server |
-| [03 HTTPS](tickets/03-https.md) | Not started |
-| [04 Agents reach F1 on the server](tickets/04-agents-reach-f1.md) | Not started |
+| [03 HTTPS](tickets/03-https.md) | Built. To be tried on the server |
+| [04 Agents reach F1 on the server](tickets/04-agents-reach-f1.md) | Built. To be tried on the server |
 | [05 A new version from the page](tickets/05-a-new-version-from-the-page.md) | Not started |
 | [06 F1 as an app](tickets/06-f1-as-an-app.md) | Not started |
 | [07 The move](tickets/07-the-move.md) | Not started |

@@ -22,6 +22,14 @@ services:
       TZ: Europe/Copenhagen
       # The names that a browser may open F1 by, besides the IP address of the server, with commas between them.
       F1_NAMES: ${F1_NAMES:-}
+      # The service that gives F1 HTTPS at these names. F1 believes it about where a browser is, and nobody else.
+      F1_PROXY: caddy
     volumes:
       # What F1 has saved, with the backups. The folder must belong to user 1000.
       - ./data:/data
+    networks: [proxy]
+
+networks:
+  # Caddy finds F1 here. It is made once with: docker network create proxy
+  proxy:
+    external: true

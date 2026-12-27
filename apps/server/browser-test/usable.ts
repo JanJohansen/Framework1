@@ -3,7 +3,8 @@ import type { Page } from "./browser.ts";
 /** The text on the page with too little contrast, with everything that is behind it and how much of it can be seen through. */
 export function findUnreadable(page: Page): Promise<string[]> {
   return page.evaluate(`(() => {
-    const parse = (colour) => { const [red, green, blue, alpha = 1] = colour.match(/[\\d.]+/g).map(Number); return { parts: [red, green, blue], alpha }; };
+    // One that is mixed in the styles, such as that of a button under the mouse, is given as color(srgb 0.5 0.7 1), from 0 to 1.
+    const parse = (colour) => { const [red, green, blue, alpha = 1] = colour.match(/[\\d.]+(e-?\\d+)?/g).map(Number); return { parts: [red, green, blue].map((part) => (colour.startsWith("color(srgb") ? part * 255 : part)), alpha }; };
     const mix = (over, under, alpha) => over.map((part, index) => part * alpha + under[index] * (1 - alpha));
     const luminance = (parts) => parts.map((part) => part / 255).map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4)).reduce((sum, part, index) => sum + part * [0.2126, 0.7152, 0.0722][index], 0);
     const behind = (element) => {

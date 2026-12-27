@@ -33,11 +33,10 @@ test("Programs shows the devices and browsers that are connected, each with what
   await page.click(".parts button", "Programs");
   await page.waitFor("main", "Devices");
   expect(await page.evaluate(`decodeURIComponent(location.hash)`)).toBe("#/explorer/programs");
-  const text = await page.evaluate(`document.querySelector("main").textContent`);
-  expect(text).toContain("Devices");
-  expect(text).toContain("Browsers");
-  expect(text).toContain("1 subscription");
-  expect(text).toContain("objects owned");
+  await page.waitFor("main", "Browsers");
+  // The headings are there before the programs.
+  await page.waitFor("main", "1 subscription");
+  await page.waitFor("main", "objects owned");
 });
 
 test("choosing a card shows the program in the right panel, with what it subscribes to and asked for", async () => {

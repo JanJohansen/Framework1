@@ -1,5 +1,6 @@
 /**
- * Tries F1 in a container, with the Compose file that homes get. It needs Docker, so it is run on its own with `bun run test:docker`
+ * Tries F1 and Caddy in containers, with the Compose files that homes get. Caddy makes the certificate itself here, since the real one needs a real domain.
+ * It needs Docker, so it is run on its own with `bun run test:docker`
  * and is no part of `bun run verify`.
  */
 import { afterAll, beforeAll, expect, test } from "bun:test";
@@ -7,10 +8,12 @@ import { copyFile, mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { connect } from "../../packages/sdk/src/index.ts";
+import { connect, type Client } from "../../packages/sdk/src/index.ts";
 
 const root = resolve(import.meta.dir, "../..");
 const image = "f1-test";
+const caddyImage = "f1-test-caddy";
+const name = "f1.home.example.com";
 const project = `f1-test-${process.pid}`;
 let folder: string;
 let port: number;
@@ -23,6 +26,9 @@ async function run(command: string[], cwd = folder): Promise<string> {
   return output.trim();
 }
 const compose = (...given: string[]) => run(["docker", "compose", "--project-name", project, ...given]);
+const composeCaddy = (...given: string[]) => run(["docker", "compose", "--project-name", `${project}-caddy`, ...given], `${folder}/caddy`);
+/** Both Compose files expect that it is there. */
+const network = `${project}-proxy`;
 const inContainer = (...command: string[]) => compose("exec", "-T", "f1", ...command);
 
 async function freePort(): Promise<number> {
@@ -45,10 +51,29 @@ async function pageAnswers(): Promise<Response> {
   }
 }
 
+/** Connects as a browser that has been approved with a code from the command. `onWaiting` is told when it was not approved already. */
+async function connectBrowser(onWaiting?: () => void): Promise<Client> {
+  await pageAnswers();
+  return connect({
+    url: `ws://127.0.0.1:${port}/f1`,
+    name: "browser-1",
+    secret: "made-up",
+    async onWaiting(_, enter) {
+      onWaiting?.();
+      await enter(/Administrator code: (\S+)/.exec(await inContainer("bun", "run", "administrator-code"))![1]!);
+    },
+  });
+}
+
 beforeAll(async () => {
   folder = await mkdtemp(`${tmpdir()}/f1-docker-`);
   port = await freePort();
-  await run(["docker", "build", "--file", "docker/f1/Dockerfile", "--build-arg", "F1_VERSION=made-up-version", "--tag", image, "."], root);
+  await Promise.all([
+    run(["docker", "build", "--file", "docker/f1/Dockerfile", "--build-arg", "F1_VERSION=made-up-version", "--tag", image, "."], root),
+    run(["docker", "build", "--tag", caddyImage, "docker/caddy"], root),
+    run(["docker", "network", "create", network]),
+  ]);
+  await Bun.write(`${folder}/.env`, `F1_NAMES=${name}`);
   await copyFile(`${root}/docker/f1/compose.yaml`, `${folder}/compose.yaml`);
   // A volume, since SQLite cannot rely on a folder that Windows shares with a container.
   await Bun.write(
@@ -61,13 +86,40 @@ beforeAll(async () => {
     volumes: !override ["data:/data"]
 volumes:
   data:
+networks:
+  proxy:
+    name: ${network}
 `,
   );
-  await compose("up", "--detach", "--no-build", "f1");
+
+  await copyFile(`${root}/docker/caddy/compose.yaml`, `${folder}/caddy.yaml`);
+  await Bun.write(`${folder}/caddy/compose.yaml`, Bun.file(`${folder}/caddy.yaml`));
+  await Bun.write(`${folder}/caddy/.env`, "DESEC_TOKEN=made-up");
+  const caddyfile = await Bun.file(`${root}/docker/caddy/Caddyfile`).text();
+  await Bun.write(`${folder}/caddy/Caddyfile`, caddyfile.replace(/^\ttls \{[^]*?^\t\}/m, "\ttls internal"));
+  // Others on the network find Caddy by the name, as the router does it at home.
+  await Bun.write(
+    `${folder}/caddy/compose.override.yaml`,
+    `services:
+  caddy:
+    image: ${caddyImage}
+    restart: "no"
+    ports: !reset []
+    volumes: !override ["./Caddyfile:/etc/caddy/Caddyfile:ro"]
+    networks: !override
+      proxy:
+        aliases: [${name}]
+networks:
+  proxy:
+    name: ${network}
+`,
+  );
+  await Promise.all([compose("up", "--detach", "--no-build", "f1"), composeCaddy("up", "--detach", "--no-build")]);
 }, 600_000);
 
 afterAll(async () => {
-  await compose("down", "--volumes", "--timeout", "5");
+  await Promise.all([compose("down", "--volumes", "--timeout", "5"), composeCaddy("down", "--volumes", "--timeout", "5")]);
+  await run(["docker", "network", "rm", network]);
   await rm(folder, { recursive: true, force: true });
 }, 60_000);
 
@@ -94,21 +146,51 @@ test("the time is that of Denmark", async () => {
   expect(await inContainer("bun", "-e", "console.log(new Date(Date.UTC(2026, 0, 1, 2)).getHours(), new Date(Date.UTC(2026, 6, 1, 1)).getHours())")).toBe("3 3");
 }, 60_000);
 
+test("the settings of Caddy that homes get are right", async () => {
+  const caddyfile = `${root}/docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro`;
+  await run(["docker", "run", "--rm", "--env", "DESEC_TOKEN=made-up", "--volume", caddyfile, caddyImage, "caddy", "validate", "--config", "/etc/caddy/Caddyfile"]);
+}, 60_000);
+
+test("F1 is opened with HTTPS through Caddy, and knows where a browser is", async () => {
+  const administrator = await connectBrowser();
+  const seen = inContainer(
+    "bun",
+    "-e",
+    `const tls = { rejectUnauthorized: false };
+    const page = await fetch("https://${name}/", { tls });
+    const plain = await fetch("http://${name}/", { redirect: "manual" });
+    const socket = new WebSocket("wss://${name}/f1", { tls, headers: { origin: "https://${name}", "x-forwarded-for": "10.1.2.3" } });
+    await new Promise((opened, failed) => { socket.onopen = opened; socket.onerror = () => failed(new Error("not let in")); });
+    socket.send(JSON.stringify({ op: "hello", protocol: [1], name: "tablet", secret: "made-up", code: "123 456" }));
+    await new Promise((answered) => (socket.onmessage = answered));
+    console.log(JSON.stringify({ page: page.status, title: (await page.text()).includes("<title>"), leadsTo: plain.headers.get("location") }));
+    setTimeout(() => process.exit(0), 5000);`,
+  ).catch(String);
+  // F1 forgets a client that waits as soon as it is gone, so it is looked at meanwhile.
+  let shown: unknown;
+  for (const until = Date.now() + 15_000; shown === undefined && Date.now() < until; await Bun.sleep(100)) {
+    shown = await administrator.get("client/tablet:outputs.networkAddress.value").catch(() => undefined);
+  }
+  administrator.close();
+  expect(await seen).toContain(JSON.stringify({ page: 200, title: true, leadsTo: `https://${name}/` }));
+  const [own, ofCaddy] = await Promise.all([inContainer("hostname", "-i"), composeCaddy("exec", "-T", "caddy", "hostname", "-i")]);
+  expect({ shown, isCaddy: shown === ofCaddy }).toEqual({ shown: own, isCaddy: false });
+}, 60_000);
+
+test("F1 goes on when Caddy is stopped", async () => {
+  await composeCaddy("stop");
+  expect((await pageAnswers()).status).toBe(200);
+}, 60_000);
+
 test("an approved client is still approved when the container is replaced, and F1 ends by itself when it is stopped", async () => {
-  await pageAnswers();
-  const code = /Administrator code: (\S+)/.exec(await inContainer("bun", "run", "administrator-code"))![1]!;
-  const settings = { url: `ws://127.0.0.1:${port}/f1`, name: "browser-1", secret: "made-up" };
-  const first = await connect({ ...settings, onWaiting: (_, enter) => void enter(code) });
-  await first.close();
+  (await connectBrowser()).close();
 
   await compose("stop", "f1");
   expect(await compose("ps", "--all", "--format", "{{.ExitCode}}", "f1")).toBe("0");
   await compose("rm", "--force", "f1");
   await compose("up", "--detach", "--no-build", "f1");
-  await pageAnswers();
 
   let hasWaited = false;
-  const second = await connect({ ...settings, onWaiting: () => void (hasWaited = true) });
+  (await connectBrowser(() => (hasWaited = true))).close();
   expect(hasWaited).toBe(false);
-  await second.close();
 }, 120_000);

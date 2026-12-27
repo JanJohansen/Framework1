@@ -17,6 +17,8 @@ export interface AgentListOptions {
   f1: Client;
   /** The address of the hub, which each agent gets a connection of its own to. */
   url: string;
+  /** The address of the page, for somebody who has found F1 by that name or IP address. */
+  pageAt(hostname: string): string;
   /** All the tools there are now. */
   tools(f1: Client): Promise<readonly Tool[]>;
 }
@@ -49,7 +51,7 @@ interface Agent {
   actions: readonly AgentAction[];
 }
 
-export async function openAgentList({ f1, url, tools }: AgentListOptions): Promise<AgentList> {
+export async function openAgentList({ f1, url, pageAt, tools }: AgentListOptions): Promise<AgentList> {
   /** By the name of the client, such as `agent-claude`. */
   const agents = new Map<string, Agent>();
   /** Those that are being added. */
@@ -192,8 +194,7 @@ export async function openAgentList({ f1, url, tools }: AgentListOptions): Promi
         // Until F1 has told the configuration, which takes a moment after a start, the agent can only look.
         level: () => (agent.object.config.level as AgentLevel | undefined) ?? "look",
         tools,
-        // The page is where the hub is.
-        pageAt: (hostname) => `http://${hostname}:${new URL(url).port}`,
+        pageAt,
         onChanged: (changed) => noteChange(agent, changed),
         onDone: (did) => noteAction(agent, did),
       });

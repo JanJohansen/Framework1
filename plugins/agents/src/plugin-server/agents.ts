@@ -19,6 +19,8 @@ export interface AgentsOptions {
   url: string;
   /** Names that agents may find F1 by, besides an IP address and the name of the computer. */
   names?: readonly string[];
+  /** Whether a proxy gives the page of F1 HTTPS at `names`. Agents do not come through it. */
+  hasProxy?: boolean;
   /** In milliseconds. How long to wait the first time before a port that is taken is tried again. A test uses a shorter time. */
   firstPause?: number;
 }
@@ -33,8 +35,14 @@ export interface Agents {
   stop(): void;
 }
 
-export async function startAgents({ f1, url, names = [], firstPause = 1000 }: AgentsOptions): Promise<Agents> {
-  const list = await openAgentList({ f1, url, tools: async (client) => [...commonTools, ...(await toolsOfPlugins(client))] });
+export async function startAgents({ f1, url, names = [], hasProxy = false, firstPause = 1000 }: AgentsOptions): Promise<Agents> {
+  const list = await openAgentList({
+    f1,
+    url,
+    // The page is where the hub is. A proxy gives HTTPS only at the names.
+    pageAt: (hostname) => (hasProxy && names.some((name) => name.toLowerCase() === hostname) ? `https://${hostname}` : `http://${hostname}:${new URL(url).port}`),
+    tools: async (client) => [...commonTools, ...(await toolsOfPlugins(client))],
+  });
   let server: Bun.Server<undefined> | undefined;
   let nextAttempt: Timer | undefined;
   let isStopped = false;

@@ -13,7 +13,7 @@ import { updatesFor } from "./updates.ts";
 
 /** Such as `f1.home.arpa, tablet.home.arpa`. */
 const names = (process.env.F1_NAMES ?? "").split(",").map((name) => name.trim()).filter(Boolean);
-const usual = { names, isInContainer: process.env.F1_IN_CONTAINER === "1", port: Number(process.env.F1_PORT || 4100), dataFolder: usualDataFolder, backupFolder: chosenBackupFolder };
+const usual = { names, proxy: process.env.F1_PROXY || undefined, isInContainer: process.env.F1_IN_CONTAINER === "1", port: Number(process.env.F1_PORT || 4100), dataFolder: usualDataFolder, backupFolder: chosenBackupFolder };
 const isDevelopment = process.argv.includes("--development");
 const plugins = pluginsFor(process.argv);
 /** Only when somebody is there who starts F1 again. It comes first, so that a commit while the page is built is seen as new. */

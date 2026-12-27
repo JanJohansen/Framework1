@@ -15,4 +15,4 @@ f1.onError((error, { about, address }) => {
 });
 /** The names that F1 itself accepts, which it gives to its plugins with the rest of the environment. */
 const names = (process.env.F1_NAMES ?? "").split(",").map((name) => name.trim()).filter(Boolean);
-await startAgents({ f1, url: process.env.F1_ADDRESS!, names });
+await startAgents({ f1, url: process.env.F1_ADDRESS!, names, hasProxy: Boolean(process.env.F1_PROXY) });

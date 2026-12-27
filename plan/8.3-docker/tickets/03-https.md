@@ -6,10 +6,12 @@
 
 - [ ] The certificate comes by itself, and is renewed without anybody doing anything
 - [ ] A computer, a phone and the tablet can open the page
-- [ ] The network address of each client in Admin is its own, and not that of Caddy
-- [ ] A client cannot make up its address
-- [ ] `http://` leads to `https://`
-- [ ] Caddy has its own Compose file, and F1 and Caddy can each be stopped and started without the other
-- [ ] The guide shows how something else than F1 gets HTTPS
+- [x] The network address of each client in Admin is its own, and not that of Caddy
+- [x] A client cannot make up its address
+- [x] `http://` leads to `https://`
+- [x] Caddy has its own Compose file, and F1 and Caddy can each be stopped and started without the other
+- [x] The guide shows how something else than F1 gets HTTPS
 - [ ] Nothing can be reached from the internet
-- [ ] The guide says what to create at deSEC, at one.com and in the router
+- [x] The guide says what to create at deSEC, at one.com and in the router
+
+**As built:** tried on the computer of the owner with a certificate that Caddy made itself, 2026-12-27. The settings for deSEC are accepted by Caddy, but no certificate has been fetched with them yet. What is not ticked needs the server and the domain. F1 finds Caddy by the name in `F1_PROXY`.

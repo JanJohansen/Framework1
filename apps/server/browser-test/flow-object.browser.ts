@@ -152,7 +152,9 @@ test("a link leads to where it is drawn, in another flow, and the link is select
   await page.waitFor(".details h2", "Link");
   await page.waitFor("[data-link=l1].selected");
   const isSeen = (title: string) => page.evaluate(`(() => { const box = document.querySelector(${JSON.stringify(node(title))}).getBoundingClientRect(); const around = document.querySelector("main .content").getBoundingClientRect(); return box.left >= around.left && box.right <= around.right && box.top >= around.top && box.bottom <= around.bottom; })()`);
-  expect([await isSeen("At night"), await isSeen("Desk lamp"), await isSeen("Toggle")]).toEqual([true, true, false]);
+  // The drawing moves there after the link has been selected.
+  while (!((await isSeen("At night")) && (await isSeen("Desk lamp")))) await Bun.sleep(20);
+  expect(await isSeen("Toggle")).toBe(false);
   // The same from inside that flow, after the user has looked at something else.
   await page.click(`${node("Desk lamp")} .head`);
   await page.click('[aria-label="Show all"]');

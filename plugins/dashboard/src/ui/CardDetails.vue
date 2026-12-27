@@ -1,15 +1,15 @@
 <script setup lang="ts">
-/** What can be changed about the selected card: its name, which ports or which value it shows, and its look when a plugin has made one. */
+/** What can be changed about the selected card: its name, which parts or which value it shows, and its look when a plugin has made one. */
 import { computed, ref, watch } from "vue";
 import { ChoiceControl, genericLook } from "@f1/sdk/vue";
-import { longestName, type Card, type ObjectCard, type ValueCard } from "../types/layout.ts";
+import { cardParts, longestName, type Card, type CardPart, type ObjectCard, type ValueCard } from "../types/layout.ts";
+import type { PartsOfCard } from "./card-parts.ts";
 import type { CardChange } from "./edit-layout.ts";
 import { canBeGauge, usualLimits } from "./gauge.ts";
-import { shownPorts } from "./ports.ts";
 import { useCardLooks } from "./use-card-looks.ts";
 import { useObject } from "./use-object.ts";
 
-const { card } = defineProps<{ card: Card & (ObjectCard | ValueCard) }>();
+const { card, about, parts } = defineProps<{ card: Card & (ObjectCard | ValueCard); /** What it is and where it belongs, in words. */ about: string; /** What the card has, which it says itself. */ parts?: PartsOfCard }>();
 const emit = defineEmits<{ change: [change: CardChange]; remove: [] }>();
 const { object, ports, isGone, valueOf } = useObject(card.object);
 const looksOf = useCardLooks();
@@ -18,14 +18,20 @@ const usualName = computed(() => object.value?.name ?? card.object);
 const looks = computed(() => (card.kind === "object" && object.value ? looksOf(object.value) : []));
 const lookChoices = computed(() => [...looks.value.map(({ key, label }) => ({ value: key, name: label })), { value: genericLook, name: "Generic" }]);
 const look = computed(() => (card.kind === "object" && lookChoices.value.some(({ value }) => value === card.look) ? card.look : lookChoices.value[0]!.value));
-/** A look of a plugin decides itself what it shows. */
-const hasPorts = computed(() => card.kind === "object" && look.value === genericLook);
 
-const chosen = computed(() => (card.kind === "object" ? shownPorts(ports.value, card.ports, object.value).map(({ name }) => name) : []));
-function choose(name: string, isShown: boolean) {
-  const wanted = new Set(isShown ? [...chosen.value, name] : chosen.value.filter((each) => each !== name));
-  emit("change", { ports: ports.value.map((port) => port.name).filter((each) => wanted.has(each)) });
+const partNames: Readonly<Record<CardPart, string>> = { heading: "Heading", ports: "Ports", body: "Body" };
+const hidden = computed(() => (card.kind === "object" ? (card.hides ?? []) : []));
+function showPart(part: CardPart, isShown: boolean) {
+  const hides = cardParts.filter((each) => (each === part ? !isShown : hidden.value.includes(each)));
+  emit("change", { hides: hides.length > 0 ? hides : undefined });
 }
+function choose(name: string, isShown: boolean) {
+  const { ports: available = [], shown = [] } = parts ?? {};
+  const wanted = new Set(isShown ? [...shown, name] : shown.filter((each) => each !== name));
+  emit("change", { ports: available.map((port) => port.name).filter((each) => wanted.has(each)) });
+}
+const hasChosen = computed(() => card.kind === "object" && (card.ports !== undefined || card.hides !== undefined));
+const isChecked = (event: Event) => (event.target as HTMLInputElement).checked;
 const outputs = computed(() => ports.value.filter(({ output }) => output !== undefined).map(({ name, label }) => ({ value: name, name: label })));
 /** How a value is shown. */
 const shapes = computed(() => {
@@ -59,13 +65,18 @@ const nameFrom = (event: Event) => (event.target as HTMLInputElement).value.trim
 
 <template>
   <div class="details">
+    <p class="about">{{ about }}</p>
     <label class="field">Name <input type="text" :maxlength="longestName" :value="card.name ?? ''" :placeholder="usualName" @input="(event) => emit('change', { name: nameFrom(event) })" /></label>
     <p v-if="isGone">There is no such object any more.</p>
-    <label v-if="looks.length > 0" class="field">Look <ChoiceControl label="Look" :choices="lookChoices" :model-value="look" @update:model-value="(value) => emit('change', { look: value })" /></label>
-    <fieldset v-if="hasPorts && ports.length > 0">
+    <label v-if="looks.length > 0" class="field">Look <ChoiceControl label="Look" :choices="lookChoices" :model-value="look" @update:model-value="(value) => emit('change', { look: value, ports: undefined, hides: undefined })" /></label>
+    <p v-if="card.kind === 'object' && parts?.isWhole" class="about">This look fills the whole card, so it has no parts to choose.</p>
+    <fieldset v-else-if="card.kind === 'object' && parts && parts.parts.length + parts.ports.length > 0">
       <legend>Shows</legend>
-      <label v-for="port in ports" :key="port.name" :title="port.description"><input type="checkbox" :checked="chosen.includes(port.name)" @change="(event) => choose(port.name, (event.target as HTMLInputElement).checked)" /> {{ port.label }}</label>
-      <button v-if="card.kind === 'object' && card.ports !== undefined" type="button" title="Shows those that matter most" @click="emit('change', { ports: undefined })">Choose for me</button>
+      <label v-for="part in parts.parts" :key="part"><input type="checkbox" :checked="!hidden.includes(part)" @change="(event) => showPart(part, isChecked(event))" /> {{ partNames[part] }}</label>
+      <div v-if="parts.ports.length > 0" role="group" aria-label="Ports" class="ports">
+        <label v-for="port in parts.ports" :key="port.name" :title="port.description"><input type="checkbox" :checked="parts.shown.includes(port.name)" @change="(event) => choose(port.name, isChecked(event))" /> {{ port.label }}</label>
+      </div>
+      <button v-if="hasChosen" type="button" title="Shows what the look begins with" @click="emit('change', { ports: undefined, hides: undefined })">As from the start</button>
     </fieldset>
     <template v-if="card.kind === 'value'">
       <label class="field">Value <ChoiceControl label="Value" :choices="outputs" :model-value="card.output" @update:model-value="(output) => emit('change', { output, gauge: undefined })" /></label>
@@ -119,6 +130,13 @@ fieldset label {
   }
 }
 
+/* The ports are apart from the other parts. */
+label + .ports {
+  border-top: 1px solid var(--f1-line);
+  margin-top: 0.35rem;
+  padding-top: 0.35rem;
+}
+
 .limits {
   display: grid;
   gap: 0.6rem;
@@ -134,6 +152,11 @@ fieldset label {
 p {
   color: var(--f1-warning);
   margin: 0;
+}
+
+.about {
+  color: var(--f1-quiet);
+  overflow-wrap: anywhere;
 }
 
 .danger {

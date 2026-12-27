@@ -99,3 +99,41 @@ test("what can be added is filtered by where it comes from, and a button is smal
   await page.waitFor(".toolbar button", "Edit");
   expect(((await other.get(board)) as LiveObject).outputs.layout!.value).toMatchObject({ cards: [{ width: 5, height: 6 }] });
 });
+
+test("one chooses which parts of a look are shown, and the panel says what the card is about", async () => {
+  const pump = Object.values((await other.get({ owner: "demo" })) as unknown as Record<string, LiveObject>).find(({ name }) => name === "Made-up heat pump")!.id;
+  const board = await show([object("c1", pump, [0, 0, 14, 16]), object("c2", `${flow}/n2`, [14, 0, 12, 8]), object("c3", `${flow}/n1`, [26, 0, 8, 6])]);
+  await page.waitFor(card("c1", ".climate"));
+  await page.click(".toolbar button", "Edit");
+  await page.click(card("c1"));
+  await page.waitFor(".right", "Object");
+  await page.waitFor(".right .about", "Made-up heat pump, from Demo");
+  await page.click(".right fieldset label", "Heading");
+  await page.waitUntilGone(card("c1", ".heading"));
+  await page.click(".right fieldset label", "Wanted temperature");
+  await page.waitFor(card("c1", ".port"), "Wanted temperature");
+  await page.waitFor(card("c1", ".climate"));
+  // The look has removed it, so it cannot be chosen.
+  expect(await page.evaluate(`[...document.querySelectorAll(".right fieldset label")].some(({ textContent }) => textContent.includes("Service code"))`)).toBe(false);
+  await page.click(".right fieldset label", "Body");
+  await page.waitUntilGone(card("c1", ".climate"));
+  await page.click(card("c2"));
+  await page.waitFor(".right", "Flow node");
+  await page.waitFor(".right .about", "Wanted, in the flow Warm water");
+  // All of the button is one part.
+  await page.click(card("c3"));
+  await page.waitFor(".right", "fills the whole card");
+  expect(await count(".right fieldset")).toBe(0);
+  await page.click(".toolbar button", "Save");
+  await page.waitFor(".toolbar button", "Edit");
+  const [saved] = (((await other.get(board)) as LiveObject).outputs.layout!.value as { cards: { ports: string[]; hides: string[] }[] }).cards;
+  expect(saved!.hides).toEqual(["heading", "body"]);
+  expect(saved!.ports.length).toBe(1);
+  await page.click(".toolbar button", "Edit");
+  await page.click(card("c1"));
+  await page.click(".right button", "As from the start");
+  await page.waitFor(card("c1", ".climate"));
+  await page.waitFor(card("c1", ".heading"));
+  await page.waitUntilGone(card("c1", ".port"));
+  await page.click(".toolbar button", "Cancel");
+});

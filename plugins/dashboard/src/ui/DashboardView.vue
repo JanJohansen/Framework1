@@ -10,10 +10,12 @@ import { pathOf, placeIn } from "./address.ts";
 import BoardDetails from "./BoardDetails.vue";
 import BoardGrid from "./BoardGrid.vue";
 import CardDetails from "./CardDetails.vue";
+import { provideCardParts } from "./card-parts.ts";
 import CardPicker from "./CardPicker.vue";
 import DashboardTree from "./DashboardTree.vue";
 import { useDraft } from "./drafts.ts";
 import { addCard, changeCard, removeCard, type CardChange, type CardContent, type NewLook } from "./edit-layout.ts";
+import { aboutObject } from "./find-objects.ts";
 import HeadingDetails from "./HeadingDetails.vue";
 import { useRemembered } from "./remembered.ts";
 import { useBoards } from "./use-boards.ts";
@@ -68,6 +70,15 @@ const isEditing = computed(() => mayEdit.value && board.value !== undefined && d
 const layout = computed(() => (mayEdit.value && draft.layout.value !== undefined ? draft.layout.value : board.value?.layout));
 const selected = ref<string>();
 const selectedCard = computed(() => layout.value?.cards.find(({ key }) => key === selected.value));
+const parts = provideCardParts();
+/** What the selected card is about. The panel has it in its headline, and where it belongs below that. */
+const about = computed(() => {
+  const card = selectedCard.value;
+  if (!card) return { kind: "Dashboard", text: "" };
+  if (card.kind === "heading") return { kind: "Heading", text: "" };
+  const found = aboutObject(card.object, objects.all.value);
+  return card.kind === "value" ? { kind: "Value", text: `Of ${found.text}` } : found;
+});
 const problem = ref("");
 const isSaving = ref(false);
 watch(id, () => {
@@ -164,7 +175,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <ViewTemplate :title="board?.name ?? 'Dashboards'" :left-open="isLeftOpen" :left-title="isEditing ? 'Add to the dashboard' : undefined" :right-title="isEditing ? (selectedCard ? 'Card' : 'Dashboard') : undefined" :full-screen="isFull" @update:left-open="(open) => (isLeftOpen = open)">
+  <ViewTemplate :title="board?.name ?? 'Dashboards'" :left-open="isLeftOpen" :left-title="isEditing ? 'Add to the dashboard' : undefined" :right-title="isEditing ? about.kind : undefined" :full-screen="isFull" @update:left-open="(open) => (isLeftOpen = open)">
     <template #left>
       <CardPicker v-if="isEditing" :objects="objects" @add="add" />
       <DashboardTree v-else :boards="boards" :selected="id" :may-edit="mayEdit" @open="open" @made="make" />
@@ -202,7 +213,7 @@ onBeforeUnmount(() => {
     <template v-if="isEditing" #right>
       <BoardDetails v-if="!selectedCard" :layout="layout!" @change="draft.change" />
       <HeadingDetails v-else-if="selectedCard.kind === 'heading'" :key="selectedCard.key" :card="selectedCard" @change="change" @remove="remove" />
-      <CardDetails v-else :key="`${selectedCard.key} ${selectedCard.object}`" :card="selectedCard" @change="change" @remove="remove" />
+      <CardDetails v-else :key="`${selectedCard.key} ${selectedCard.object}`" :card="selectedCard" :about="about.text" :parts="parts.get(selectedCard.key)" @change="change" @remove="remove" />
     </template>
   </ViewTemplate>
 </template>

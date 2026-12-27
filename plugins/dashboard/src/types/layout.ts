@@ -22,9 +22,15 @@ export interface ObjectCard {
   readonly name?: string;
   /** The names of the ports that are shown, in that order. Without it, they are those that matter most. */
   readonly ports?: readonly string[];
+  /** The parts that the user does not want to see. */
+  readonly hides?: readonly CardPart[];
   /** The look that the user has chosen when there are several, or `generic`. */
   readonly look?: string;
 }
+
+/** What a card has besides its ports. `ports` is for a look that has made something for all of them together, so that they cannot be chosen one by one. */
+export const cardParts = ["heading", "ports", "body"] as const;
+export type CardPart = (typeof cardParts)[number];
 
 /** One output in large text. */
 export interface ValueCard {
@@ -104,7 +110,7 @@ function readCard(value: unknown, columns: number, isCoarse: boolean): Card {
 }
 
 function contentOf(value: Record<string, unknown>, key: string): ObjectCard | ValueCard | HeadingCard {
-  const { kind, object, name, ports, look, output, hidesGraph, gauge, text } = value;
+  const { kind, object, name, ports, hides, look, output, hidesGraph, gauge, text } = value;
   if (kind === "heading") {
     if (typeof text !== "string" || text.length > longestName) throw invalid(`The heading "${key}" must have a text of at most ${longestName} letters`);
     return { kind, text };
@@ -120,5 +126,6 @@ function contentOf(value: Record<string, unknown>, key: string): ObjectCard | Va
     return { kind, ...named, output, ...(hidesGraph === true && { hidesGraph: true as const }), ...(limits && { gauge: { min: limits.min, max: limits.max } }) };
   }
   if (ports !== undefined && !(Array.isArray(ports) && ports.every(isText))) throw invalid(`The ports of the card "${key}" must be a list of names`);
-  return { kind, ...named, ...(ports !== undefined && { ports: ports as string[] }), ...(isText(look) && { look }) };
+  if (hides !== undefined && !(Array.isArray(hides) && hides.every((part) => cardParts.includes(part)))) throw invalid(`What the card "${key}" hides must be a list of ${cardParts.join(", ")}`);
+  return { kind, ...named, ...(ports !== undefined && { ports: ports as string[] }), ...(Array.isArray(hides) && hides.length > 0 && { hides: cardParts.filter((part) => hides.includes(part)) }), ...(isText(look) && { look }) };
 }

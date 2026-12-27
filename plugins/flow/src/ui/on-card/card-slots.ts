@@ -11,7 +11,7 @@ const groups = { inputs: "input", calls: "call", outputs: "output" } as const;
 
 /**
  * `node` becomes the whole card. Otherwise the heading, the ports and the body become those of the card. The marks of the ports are left out, since a card has no links.
- * `isBlock` is for what the flow has made: an input of it that has no link has nothing to show.
+ * `isBlock` is for what the flow has made: an input of it that the look shows only has something to show when it has a link.
  */
 export function cardSlotsOf(slots: AnySlots, { object, sources }: Pick<NodeInfo, "object" | "sources">, isBlock: boolean): Record<string, AnySlot> {
   if (slots.node) return { card: slots.node };
@@ -23,7 +23,7 @@ export function cardSlotsOf(slots: AnySlots, { object, sources }: Pick<NodeInfo,
   for (const [name, slot] of Object.entries(slots)) {
     if (!slot || !/^(input|call|output):/.test(name)) continue;
     const isUnlinked = isBlock && name.startsWith("input:") && sources[name.slice("input:".length)] === undefined;
-    if (!isUnlinked) found[name] = slot;
+    found[name] = isUnlinked ? nothing : slot;
   }
   // A card has no groups, since an input and an output with the same name share a row there.
   const shown: AnySlot[] = [];

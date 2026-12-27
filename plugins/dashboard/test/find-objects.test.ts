@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { ObjectSummary } from "@f1/sdk";
-import { flowsIn, objectsOfFlow, roomsIn, roomsOf, sourcesIn } from "../src/ui/find-objects.ts";
+import { aboutObject, flowsIn, objectsOfFlow, roomsIn, roomsOf, sourcesIn } from "../src/ui/find-objects.ts";
 
 // What the list of what can be added is filtered by.
 const object = (id: string, more: Partial<ObjectSummary> = {}): ObjectSummary => ({ id, type: ["device@1"], owner: id.split("/")[0]!, online: true, ...more });
@@ -29,4 +29,11 @@ test("what can be added comes from plugins and other clients, which are called w
   const known = [...all, object("plugin/hue", { type: ["plugin@1"], owner: "f1", name: "Hue lamps" }), object("client/wall", { type: ["client@1"], owner: "f1", name: "Tablet" }), object("wall/screen"), object("nameless/thing"), object("f1/backup")];
   const listed = known.filter(({ id }) => !/^(plugin|client)/.test(id));
   expect(sourcesIn(listed, known)).toEqual([{ value: "f1", name: "F1" }, { value: "flow", name: "flow" }, { value: "hue", name: "Hue lamps" }, { value: "nameless", name: "nameless" }, { value: "wall", name: "Tablet" }]);
+});
+
+test("an object says what it is and where it belongs, and what a flow has made is a flow node", () => {
+  const known = [...all, object("plugin/hue", { type: ["plugin@1"], owner: "f1", name: "Hue lamps" })];
+  expect(aboutObject("hue/lamp", known)).toEqual({ kind: "Object", text: "lamp, from Hue lamps, in Kitchen" });
+  expect(aboutObject("flow/heating/slider", known)).toEqual({ kind: "Flow node", text: "slider, in the flow Heating" });
+  expect(aboutObject("hue/gone", known)).toEqual({ kind: "Object", text: "hue/gone" });
 });

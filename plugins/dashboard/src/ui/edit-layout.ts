@@ -4,7 +4,7 @@ import type { Card, HeadingCard, Layout, ObjectCard, ValueCard } from "../types/
 
 export type CardContent = ObjectCard | ValueCard | HeadingCard;
 /** What can be changed about a card without moving it. A property that is `undefined` is removed. */
-export type CardChange = { readonly [Name in "name" | "ports" | "look" | "output" | "hidesGraph" | "gauge" | "text"]?: unknown };
+export type CardChange = { readonly [Name in "name" | "ports" | "hides" | "look" | "output" | "hidesGraph" | "gauge" | "text"]?: unknown };
 
 /** What is known about the look that a new card gets from a plugin. */
 export interface NewLook {

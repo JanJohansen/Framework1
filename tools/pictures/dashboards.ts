@@ -24,6 +24,8 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   await page.click(".toolbar button", "Edit");
   await page.click('[data-card="warm"]');
   await takePicture("dashboard-editing");
+  await page.click('[data-card="graph"]');
+  await takePicture("dashboard-editing-node");
   await page.click(".toolbar button", "Cancel");
 
   await page.press("F11");

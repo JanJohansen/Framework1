@@ -5,7 +5,7 @@ import { startBoards } from "../src/plugin-server/boards.ts";
 import { boardTree, type BoardTree, type Layout } from "../src/types/layout.ts";
 
 // Dashboards, against the real hub.
-const lamp = { key: "c1", x: 0, y: 0, width: 12, height: 8, kind: "object", object: "hue/lamp-3", ports: ["on"] } as const;
+const lamp = { key: "c1", x: 0, y: 0, width: 12, height: 8, kind: "object", object: "hue/lamp-3", ports: ["on"], hides: ["heading"] } as const;
 const kitchen: Layout = {
   screen: "computer",
   columns: 48,
@@ -83,6 +83,7 @@ test("what is no dashboard is refused in words, and changes nothing", async () =
   expect(await withCard({ kind: "camera" })).toContain("kind");
   expect(await withCard({ object: "" })).toContain("object");
   expect(await withCard({ ports: [1] })).toContain("ports");
+  expect(await withCard({ hides: ["name"] })).toContain("hides");
   expect(await withCard({ kind: "value" })).toContain("output");
   expect(await withCard({ kind: "value", output: "power", gauge: { min: 5, max: 5 } })).toContain("gauge");
   expect(await withCard({ kind: "heading" })).toContain("text");

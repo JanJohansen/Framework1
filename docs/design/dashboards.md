@@ -31,7 +31,7 @@ interface Layout {
   cards: Card[];
 }
 type Card = { key: string; x: number; y: number; width: number; height: number } & (
-  | { kind: "object"; object: string; name?: string; ports?: string[]; look?: string }
+  | { kind: "object"; object: string; name?: string; ports?: string[]; hides?: ("heading" | "ports" | "body")[]; look?: string }
   | { kind: "value"; object: string; output: string; name?: string; hidesGraph?: true; gauge?: { min: number; max: number } }
   | { kind: "heading"; text: string }
 );
@@ -70,6 +70,8 @@ type Card = { key: string; x: number; y: number; width: number; height: number }
 
 - **"Edit" shows a list of what can be added at the left, and what can be changed about the selected card at the right.** Without a selected card, that is the dashboard itself. The controls on the cards do nothing meanwhile.
 - **The list has a search, and filters for where something comes from, the room and the flow.** It shows everything from the start. Where something comes from is the plugin or other client that owns it, such as Home Assistant or Flows, so a new plugin is there by itself. With a flow, it has the blocks of the flow and the objects that its links join, which are found by the tags `flow` and `links`, so the dashboards do not know the flow plugin. A flow is there when it has been deployed. "Values" beside an object lists its single values.
+- **The headline of the right panel says what the card is:** an object, a flow node, a value or a heading. Below it is where that belongs, such as "Warmth, in the flow Warm water".
+- **One chooses what a card with an object shows:** the heading, the body when its look has one, and each port. What the look has removed cannot be chosen. A look that fills the whole card is one part, so there is nothing to choose. "As from the start" gives back what the look begins with.
 - **Dimmed lines show where a screen ends** when the dashboard fills it. A row is equally high everywhere, so a line is right also while the panels make the grid narrower.
 
   | Made for | Lines |
@@ -134,7 +136,7 @@ A plugin needs only one look, that of [the node](node-ui.md). An adapter shows i
 | The marks for links | Left out | |
 
 - **A slot that is filled with nothing removes what is there,** in both.
-- **A card with a body has only the ports that the look has made something for.** In a flow, the others are there to be linked, and here they would take the room of the body.
+- **A card with a body begins with only the ports that the look has made something for.** In a flow, the others are there to be linked, and here they would take the room of the body. The user can add them.
 - **An input of a block is shown only when something is linked to it,** such as the values of a graph.
 - **An input and an output with the same name share a row** on a card, and have a row each on a node. A card therefore has one slot for all ports, and no groups.
 - **`min-height` counts on a card too, and `min-width` does not,** since the user decides how wide a card is. When a card is too low, the rows of the ports go first.

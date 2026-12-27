@@ -50,6 +50,22 @@ export function shownPorts(ports: readonly CardPort[], chosen: readonly string[]
   return ports.filter((port) => !port.isSetting && port.name !== contactPort && isPresent(port, object)).slice(0, usualCount);
 }
 
+/** What the look of a card does with the ports. The generic one does nothing. */
+export interface PortsOfLook {
+  /** It shows something of its own for the port. */
+  isMade(port: CardPort): boolean;
+  /** It has taken the port away, so that nobody can choose it either. */
+  isRemoved(port: CardPort): boolean;
+  /** It has something below the ports, which takes the place of those that it has not mentioned. */
+  readonly hasBody: boolean;
+}
+
+/** The ports that a user can choose among, and those that are shown: the ones that are `chosen`, or otherwise those that the look begins with. */
+export function cardRows(ports: readonly CardPort[], look: PortsOfLook, chosen: readonly string[] | undefined, object: LiveObject | undefined): { available: CardPort[]; shown: CardPort[] } {
+  const available = ports.filter((port) => !look.isRemoved(port));
+  return { available, shown: chosen === undefined && look.hasBody ? available.filter(look.isMade) : shownPorts(available, chosen, object) };
+}
+
 export function isPresent({ name, input, output, isCall }: CardPort, object: LiveObject | undefined): boolean {
   if (isCall) return object?.calls?.[name] !== undefined;
   return (input !== undefined && object?.inputs?.[name] !== undefined) || (output !== undefined && (output.isEvent || object?.outputs[name] !== undefined));

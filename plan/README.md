@@ -8,8 +8,8 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 In the suggested order.
 
-1. The owner tries what came of the [second feedback on the dashboards](10.1-dashboards/tickets/10-feedback-after-more-use.md).
-2. The design of [pages that fill themselves](10.2-pages-that-fill-themselves/spec.md), whose main lines are agreed.
+1. The owner answers the [questions](questions.md#to-decide) about the proposed [design of self-filling cards](../docs/design/self-filling-cards.md), and approves it. Then the tickets of [pages that fill themselves](10.2-pages-that-fill-themselves/spec.md) are written and built.
+2. The owner tries [choosing what a card shows](10.1-dashboards/tickets/11-what-a-card-shows.md).
 
 ## Steps and parts
 
@@ -17,7 +17,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
-| **10. Dashboards** | [10.2 Pages that fill themselves](10.2-pages-that-fill-themselves/spec.md): a card that finds its objects by itself, such as all lamps, or everything in a room that is chosen at the top | To be designed |
+| **10. Dashboards** | [10.2 Pages that fill themselves](10.2-pages-that-fill-themselves/spec.md): a card that finds its objects by itself, such as all lamps, or everything in a room that is chosen at the top | Design proposed |
 | | [10.1 Dashboards](10.1-dashboards/spec.md): pages that a user puts together from cards, such as a device, a value or a saved view of history | Done |
 | **9. F1 on the home server** | [8.2 Backup](8.2-backup/spec.md): what F1 has saved in a file each night, and back again | Done |
 | | [8.7 Settings of plugins in the UI](8.7-plugin-settings/spec.md): the addresses, the token and the login of Home Assistant and TeamSpeak are set in Admin and not in `.env` | Done |

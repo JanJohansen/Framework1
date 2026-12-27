@@ -29,8 +29,9 @@ test("ports that are removed or replaced are so on the card too", () => {
   expect(names({ outputs: something })).toEqual(["ports"]);
 });
 
-test("an input of a block is there only when something is linked to it", () => {
+test("an input of a block is removed unless something is linked to it", () => {
   const slots = { "input:value1": something, "input:value2": something, body: something };
-  expect(names(slots, true, { value1: [] })).toEqual(["body", "input:value1"]);
+  const found = cardSlotsOf(slots as never, { object, sources: { value1: [] } }, true);
+  expect([found["input:value1"]!().length, found["input:value2"]!().length]).toEqual([1, 0]);
   expect(names(slots)).toEqual(["body", "input:value1", "input:value2"]);
 });

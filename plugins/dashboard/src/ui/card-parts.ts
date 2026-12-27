@@ -1,0 +1,37 @@
+import { inject, provide, shallowReactive, type InjectionKey } from "vue";
+import type { CardPart } from "../types/layout.ts";
+import type { CardPort } from "./ports.ts";
+
+/** What a card has that can be shown or hidden. Only the card knows it, since it is in the slots of its look. */
+export interface PartsOfCard {
+  /** The look fills the whole card, so there is nothing to choose. */
+  readonly isWhole: boolean;
+  readonly parts: readonly CardPart[];
+  /** Those that can be chosen one by one. */
+  readonly ports: readonly CardPort[];
+  /** The names of those that are shown right now. */
+  readonly shown: readonly string[];
+}
+
+/** By the key of the card. */
+type AllParts = Map<string, PartsOfCard>;
+const placeOfParts: InjectionKey<AllParts> = Symbol("parts of the cards");
+
+/** For the view: the cards inside it say here what they have, for the panel beside them. Call it in `setup`. */
+export function provideCardParts(): AllParts {
+  const parts: AllParts = shallowReactive(new Map());
+  provide(placeOfParts, parts);
+  return parts;
+}
+
+/** For a card: says what it has. Nothing happens when it says the same again, so that it can be called each time that the card is drawn. Call this in `setup`. */
+export function useTellParts(key: string): (parts: PartsOfCard) => void {
+  const all = inject(placeOfParts, undefined);
+  let last = "";
+  return (parts) => {
+    const text = JSON.stringify(parts);
+    if (text === last) return;
+    last = text;
+    all?.set(key, parts);
+  };
+}

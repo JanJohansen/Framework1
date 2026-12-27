@@ -46,4 +46,4 @@ By the owner, 2026-12-26:
 | [07 Full screen, and headings](tickets/07-full-screen-and-headings.md) | Done |
 | [08 Check and clean up](tickets/08-check-and-clean-up.md) | Done |
 | [09 Feedback on the first dashboards](tickets/09-feedback-on-the-first-dashboards.md) | Done |
-| [10 Feedback after more use](tickets/10-feedback-after-more-use.md) | Waits for the owner's answers |
+| [10 Feedback after more use](tickets/10-feedback-after-more-use.md) | Done |

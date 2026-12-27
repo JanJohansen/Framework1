@@ -71,9 +71,10 @@ test("a dashboard is made in the tree, and a device and a value are put on it", 
   await page.waitFor(".toolbar button", "Edit");
   expect(await layoutNow("dashboard/board-1")).toEqual({
     screen: "computer",
+    columns: 48,
     cards: [
-      { key: "c1", x: 0, y: 0, width: 3, height: 3, kind: "object", object: lamp },
-      { key: "c2", x: 3, y: 0, width: 2, height: 2, kind: "value", object: pump, output: "temperature" },
+      { key: "c1", x: 0, y: 0, width: 12, height: 12, kind: "object", object: lamp },
+      { key: "c2", x: 12, y: 0, width: 8, height: 8, kind: "value", object: pump, output: "temperature" },
     ],
   } as never);
 });
@@ -124,29 +125,28 @@ test("cards are moved and resized with the mouse and the keyboard, and only Save
   await page.waitFor(".grid.editing");
   await settled();
   const [first] = await places();
-  // By a little more than half a column and a row, it goes to the next ones.
   const step: { column: number; row: number } = await page.evaluate(`(() => { const style = document.querySelector(".grid").style; return { column: parseFloat(style.getPropertyValue("--column")), row: parseFloat(style.getPropertyValue("--row")) }; })()`);
   await page.holdMouse(card("c1"));
-  await page.moveMouse({ x: step.column * 2, y: step.row });
+  await page.moveMouse({ x: step.column * 8, y: step.row * 4 });
   await settled();
   expect((await places())[1]).not.toBe(first);
   // Over the other card, which moves down, and comes back when the first one is moved on.
-  await page.waitUntil("the other card to be pushed", `parseFloat(document.querySelector('${card("c2").trim()}').style.top) > ${3 * step.row}`);
-  await page.moveMouse({ x: -step.column * 2, y: step.row });
+  await page.waitUntil("the other card to be pushed", `parseFloat(document.querySelector('${card("c2").trim()}').style.top) > ${12 * step.row}`);
+  await page.moveMouse({ x: -step.column * 8, y: step.row * 4 });
   await page.waitUntil("the other card to be back", `parseFloat(document.querySelector('${card("c2").trim()}').style.top) === 0`);
   await page.letGoOfMouse();
   await settled();
   await page.holdMouse(card("c1", ".corner"));
-  await page.moveMouse({ x: step.column, y: -step.row });
+  await page.moveMouse({ x: step.column * 4, y: -step.row * 4 });
   await page.letGoOfMouse();
   // The focus is on the card, so the keys are for it.
   await page.evaluate(`document.querySelector('${card("c2").trim()}').focus()`);
   await page.press("ArrowRight");
   await page.press("ArrowRight", "Alt");
-  expect(await placesNow("dashboard/board-1")).toEqual(["c1 0,0 3x3", "c2 3,0 2x2"]);
+  expect(await placesNow("dashboard/board-1")).toEqual(["c1 0,0 12x12", "c2 12,0 8x8"]);
   await page.click(".toolbar button", "Save");
   await page.waitFor(".toolbar button", "Edit");
-  expect(await placesNow("dashboard/board-1")).toEqual(["c1 0,2 4x2", "c2 4,0 3x2"]);
+  expect(await placesNow("dashboard/board-1")).toEqual(["c1 0,8 16x8", "c2 13,0 9x8"]);
   await page.click(".toolbar button", "Edit");
   await page.click(card("c2"));
   await page.click(".right button", "Remove the card");
@@ -165,12 +165,12 @@ test("a finger moves a card only when the card is selected, since it otherwise s
   await page.waitFor(card("c1").trim() + ".selected");
   expect(await page.evaluate(top)).toBe(0);
   await page.dragFinger(card("c1"), { x: 0, y: 136 });
-  await page.waitUntil("the card to be two rows down", `${top} === 136`);
+  await page.waitUntil("the card to be eight rows down", `${top} === 136`);
   await settled();
   await page.dragFinger(card("c1", ".corner"), { x: 0, y: 68 });
   await page.click(".toolbar button", "Save");
   await page.waitFor(".toolbar button", "Edit");
-  expect(await placesNow(board)).toEqual(["c1 0,2 3x3"]);
+  expect(await placesNow(board)).toEqual(["c1 0,8 12x12"]);
 });
 
 test("one chooses what a card shows, and what is not saved is still there after a visit elsewhere", async () => {
@@ -202,7 +202,7 @@ test("a saved view of history is drawn on a card, and its name leads to it", asy
   const view = (await other.call("history/views:calls.create", { name: "Warmth", view: { shown: [{ object: pump, output: "temperature" }, { object: pump, output: "running" }], period: { length: 60 * minute } } } as never)) as string;
   await goTo("/board-1");
   await page.click(".toolbar button", "Edit");
-  await page.choose(".picker select", "Saved view of history");
+  await page.choose('.picker [aria-label="From"]', "History");
   await page.click(".picker .name", "Warmth");
   await page.waitFor(card("c3", "path.line"));
   await page.click(".toolbar button", "Save");
@@ -218,8 +218,8 @@ test("on a phone, the cards are below each other as they are read, and nothing i
   await page.resize(390, 844);
   await goTo("/board-1");
   await page.waitFor(card("c3", "path.line"));
-  // The second is at the top of the grid, so it is read first.
-  expect((await places()).map((place) => place.split(" ")[0])).toEqual(["c2", "c1", "c3"]);
+  // The second and the third are at the top of the grid, so they are read first.
+  expect((await places()).map((place) => place.split(" ")[0])).toEqual(["c2", "c3", "c1"]);
   const lefts = (await places()).map((place) => place.split(" ")[1]!.split(",")[0]);
   expect(new Set(lefts).size).toBe(1);
   await page.waitUntilGone(".toolbar button", "Edit");

@@ -35,14 +35,16 @@ async function press() {
   border-radius: 0.35rem;
   color: var(--f1-on-accent);
   display: grid;
-  font-size: 1rem;
+  /* On a small card, the letters are smaller. In a flow it is always 1rem, since there is no container. */
+  font-size: clamp(0.7rem, 22cqi, 1rem);
   font-weight: 600;
   height: calc(100% - 12px);
   inset: 6px;
   justify-items: center;
+  min-height: 0;
   overflow: hidden;
   overflow-wrap: anywhere;
-  padding: 0 0.9rem;
+  padding: 0 min(0.9rem, 8%);
   position: absolute;
   transition: scale 0.08s;
   width: calc(100% - 12px);

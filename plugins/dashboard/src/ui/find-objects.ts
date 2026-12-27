@@ -9,6 +9,13 @@ const distinct = (values: readonly string[]) => [...new Set(values)].sort(compar
 
 export const roomsIn = (objects: readonly ObjectSummary[]) => distinct(objects.flatMap(roomsOf));
 
+/** Whose the objects are: plugins and other clients, by the name that people know. F1 has an object for each of them. */
+export function sourcesIn(listed: readonly ObjectSummary[], all: readonly ObjectSummary[]): { value: string; name: string }[] {
+  const names = new Map(all.map(({ id, name }) => [id, name]));
+  const nameOf = (owner: string) => names.get(`plugin/${owner}`) ?? names.get(`client/${owner}`) ?? (owner === "f1" ? "F1" : owner);
+  return [...new Set(listed.map(({ owner }) => owner))].map((owner) => ({ value: owner, name: nameOf(owner) })).sort((first, second) => compare(first.name, second.name));
+}
+
 /** The IDs of the flows that something belongs to. One that has never been deployed has nothing yet. */
 export const flowsIn = (objects: readonly ObjectSummary[]) => distinct(objects.flatMap(({ tags }) => tags?.flow ?? []));
 

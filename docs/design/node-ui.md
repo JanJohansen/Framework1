@@ -14,6 +14,8 @@ How a plugin decides what a node looks like in the [flow editor](flows.md#the-fl
 
 ## A look for a type
 
+The same look is used [on dashboards](dashboards.md#the-slots-of-a-card-and-of-a-node), where the slots become those of a card.
+
 A node without a look of its own is drawn as today. A plugin gives one to a type, and fills as much of it as it likes:
 
 ```vue

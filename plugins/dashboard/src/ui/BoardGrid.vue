@@ -6,7 +6,7 @@
  * for the size. The others are always where they would be if the card was let go where it is. Lines show where common screens end.
  */
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
-import { columnsFor, columnsOf, gap, inOrder, laidOut, rowHeight, screenEnds, type Box } from "../types/grid.ts";
+import { columnsFor, columnsOf, gap, inOrder, laidOut, rowHeight, rowStep, screenEnds, stepsBefore, type Box } from "../types/grid.ts";
 import type { Card, Layout } from "../types/layout.ts";
 import BoardCard from "./BoardCard.vue";
 import { moveCard, removeCard } from "./edit-layout.ts";
@@ -31,15 +31,15 @@ const sizeOf = (count: number, each: number) => count * each + (count - 1) * gap
 function styleOf({ x, y, width: across, height }: Box) {
   // A card with a device is as high as it needs to be when nothing is beside it.
   if (isStacked.value) return { "--height": `${sizeOf(height, rowHeight)}px` };
-  return { left: `${x * (columnWidth.value + gap)}px`, top: `${y * (rowHeight + gap)}px`, width: `${sizeOf(across, columnWidth.value)}px`, height: `${sizeOf(height, rowHeight)}px` };
+  return { left: `${x * (columnWidth.value + gap)}px`, top: `${y * rowStep}px`, width: `${sizeOf(across, columnWidth.value)}px`, height: `${sizeOf(height, rowHeight)}px` };
 }
 /** There is always somewhere to put a card below the others. */
-const emptyRows = 4;
+const emptyRows = 16;
 const ends = computed(() => (isEditing ? screenEnds(layout.screen, screen) : []));
 const height = computed(() => {
   if (isStacked.value) return undefined;
   const rows = Math.max(1, ...cards.value.map((card) => card.y + card.height)) + (isEditing ? emptyRows : 0);
-  return `${Math.max(sizeOf(rows, rowHeight), ...ends.value.map(({ y }) => y + rowHeight))}px`;
+  return `${Math.max(sizeOf(rows, rowHeight), ...ends.value.map(({ y }) => y + 4 * rowStep))}px`;
 });
 
 interface Drag {
@@ -70,7 +70,7 @@ function move(event: PointerEvent) {
   if (!drag.value) return;
   const { key, isResizing, from, box, before } = drag.value;
   const place = placeOf(event);
-  const [across, down] = [Math.round((place.x - from.x) / (columnWidth.value + gap)), Math.round((place.y - from.y) / (rowHeight + gap))];
+  const [across, down] = [Math.round((place.x - from.x) / (columnWidth.value + gap)), Math.round((place.y - from.y) / rowStep)];
   const wanted = isResizing ? { ...box, width: box.width + across, height: box.height + down } : { ...box, x: box.x + across, y: box.y + down };
   emit("change", moveCard(before, key, wanted));
 }
@@ -104,7 +104,7 @@ function press(event: KeyboardEvent, card: Card) {
     ref="frame"
     class="grid"
     :class="[layout.screen, { editing: isEditing, stacked: isStacked, dragging: drag }]"
-    :style="{ height, '--column': `${columnWidth + gap}px`, '--row': `${rowHeight + gap}px`, '--gap': `${gap}px` }"
+    :style="{ height, '--column': `${columnWidth + gap}px`, '--row': `${rowStep}px`, '--gap': `${gap}px`, '--drawn': stepsBefore }"
     @pointerdown.self="selected = undefined"
   >
     <div v-for="{ name, y, isOwn } in ends" :key="name" class="end" :class="{ own: isOwn }" :style="{ top: `${y}px` }"><span>{{ name }}</span></div>
@@ -150,7 +150,7 @@ function press(event: KeyboardEvent, card: Card) {
 .place {
   background: var(--f1-card);
   border: 1px solid var(--f1-line);
-  border-radius: 0.7rem;
+  border-radius: 0.5rem;
   box-sizing: border-box;
   position: absolute;
 }
@@ -163,6 +163,12 @@ function press(event: KeyboardEvent, card: Card) {
 .content {
   border-radius: inherit;
   height: 100%;
+}
+
+/* What is on a card can see how high it is. On a phone, most of them are as high as what is on them. */
+.grid:not(.stacked) .content,
+.stacked .object:has(.own) .content {
+  container: card / size;
 }
 
 .stacked {
@@ -186,10 +192,11 @@ function press(event: KeyboardEvent, card: Card) {
   height: var(--height);
 }
 
+/* Only every fourth step has a line, since all of them would be a grey area. */
 .editing {
   background-image: linear-gradient(var(--f1-line) 1px, transparent 1px), linear-gradient(90deg, var(--f1-line) 1px, transparent 1px);
   background-position: calc(var(--gap) / -2) calc(var(--gap) / -2);
-  background-size: var(--column) var(--row);
+  background-size: calc(var(--column) * var(--drawn)) calc(var(--row) * var(--drawn));
 }
 
 /* Where a screen ends. It is dimmed, and over the cards, since a full dashboard would otherwise hide it. */
@@ -246,6 +253,9 @@ function press(event: KeyboardEvent, card: Card) {
   bottom: 0;
   cursor: nwse-resize;
   height: 1.4rem;
+  /* The rest of a small card is what one moves it by. */
+  max-height: 50%;
+  max-width: 50%;
   position: absolute;
   right: 0;
   width: 1.4rem;

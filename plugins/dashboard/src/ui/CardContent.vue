@@ -3,14 +3,16 @@
  * What is on the card of an object: its name, and its ports with their controls. This is what `CardTemplate` shows, and a plugin can fill any of its slots.
  * Without slots, it is the generic look.
  */
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, useSlots, useTemplateRef, watch } from "vue";
+import type { CardPortInfo } from "@f1/dashboard-sdk";
 import { isFilled, TemplateSlot, useIsOffered, useOpenView } from "@f1/sdk/vue";
 import { ObjectProperties } from "@f1/explorer-sdk";
 import { useCard } from "./card-frame.ts";
 import ObjectPort from "./ObjectPort.vue";
-import { shownPorts } from "./ports.ts";
+import { shownPorts, type CardPort } from "./ports.ts";
 
-const { onOpen } = defineProps<{ onOpen?: () => void }>();
+const { onOpen, minHeight = 0, toEdges = false } = defineProps<{ onOpen?: () => void; minHeight?: number; toEdges?: boolean }>();
+const slots = useSlots();
 const frame = useCard();
 const { shown } = frame;
 const openView = useOpenView();
@@ -18,35 +20,76 @@ const hasExplorer = useIsOffered(ObjectProperties);
 
 const object = computed(() => shown.object.value);
 const name = computed(() => frame.card.name ?? object.value?.name ?? frame.card.object.slice(frame.card.object.lastIndexOf("/") + 1));
-const ports = computed(() => shownPorts(shown.ports.value, frame.card.ports, object.value));
 const canOpen = computed(() => !shown.isGone.value && (onOpen !== undefined || hasExplorer.value));
 const open = () => (onOpen ? onOpen() : openView("explorer", frame.card.object));
 const status = computed(() => (shown.isGone.value ? "Gone" : object.value && !object.value.online ? "Offline" : ""));
 
+interface Row {
+  readonly port: CardPort;
+  /** What a look has made for it, instead of the control or the value. */
+  readonly own?: ReturnType<typeof slotsOf>[number];
+}
+
+/** What a look has made for a port. One that is both an input and an output has one row here, and a look can have made something for either side. */
+function slotsOf(port: CardPort) {
+  const roles = [...(port.output ? ["output" as const] : []), ...(port.input ? ["input" as const] : []), ...(port.isCall ? ["call" as const] : [])];
+  return roles.map((role) => {
+    const value = port.isCall || port.output?.isEvent ? undefined : shown.valueOf(port.name);
+    const info: CardPortInfo = { role, name: port.name, label: port.label, ...(port.description !== undefined && { description: port.description }), ...(value !== undefined && { value }) };
+    return { content: slots[`${role}:${port.name}`], data: { port: info } };
+  });
+}
+/** Called while the card is drawn, since slots are functions that Vue does not follow. */
+function rowsOf(): Row[] {
+  const ports = slots.body ? shown.ports.value : shownPorts(shown.ports.value, frame.card.ports, object.value);
+  return ports.flatMap((port): Row[] => {
+    const sides = slotsOf(port);
+    const own = sides.find(({ content, data }) => isFilled(content, data));
+    if (own) return [{ port, own }];
+    // It is removed when nothing is left of it, and a body takes the place of those that nobody has mentioned.
+    return slots.body || sides.every(({ content }) => content !== undefined) ? [] : [{ port }];
+  });
+}
+
+const whole = useTemplateRef("whole");
 const body = useTemplateRef("body");
 const size = ref({ width: 0, height: 0 });
 const observer = new ResizeObserver(([entry]) => (size.value = { width: Math.floor(entry!.contentRect.width), height: Math.floor(entry!.contentRect.height) }));
-onMounted(() => body.value && observer.observe(body.value));
+onMounted(() =>
+  watch(
+    () => whole.value ?? body.value,
+    (now) => {
+      observer.disconnect();
+      if (now) observer.observe(now);
+    },
+    { immediate: true, flush: "post" },
+  ),
+);
 onBeforeUnmount(() => observer.disconnect());
 </script>
 
 <template>
-  <div class="card-content">
+  <div v-if="$slots.card" ref="whole" class="whole own"><TemplateSlot :content="size.width > 0 ? $slots.card : undefined" :data="size" /></div>
+  <div v-else class="card-content" role="group" :aria-label="name">
     <TemplateSlot as="div" class="heading" :content="$slots.heading" :data="{ name }">
       <component :is="canOpen ? 'button' : 'span'" :type="canOpen ? 'button' : undefined" class="quiet name" :title="canOpen ? `Opens ${name}` : name" @click="canOpen && open()">{{ name }}</component>
       <small v-if="status">{{ status }}</small>
     </TemplateSlot>
     <p v-if="frame.lookProblem" class="problem" role="alert">{{ frame.lookProblem }}</p>
-    <div v-if="$slots.body === undefined || isFilled($slots.body, size)" ref="body" class="body" :class="{ own: $slots.body }">
-      <TemplateSlot :content="size.width > 0 ? $slots.body : undefined" :data="size">
-        <template v-if="$slots.body === undefined">
+    <template v-for="rows in [shown.isLoaded.value ? rowsOf() : []]">
+      <div v-if="$slots.ports ? isFilled($slots.ports) : !$slots.body || rows.length > 0" class="ports" :class="{ above: $slots.body }">
+        <TemplateSlot :content="$slots.ports">
           <p v-if="shown.isGone.value" class="gone">There is no such object any more.</p>
-          <template v-else-if="shown.isLoaded.value">
-            <ObjectPort v-for="port in ports" :key="port.name" :port="port" />
-            <p v-if="ports.length === 0 && frame.card.ports === undefined" class="gone">It has nothing to show.</p>
+          <template v-for="{ port, own } in rows" :key="port.name">
+            <div v-if="own" class="own-row" :title="port.description"><TemplateSlot :content="own.content" :data="own.data" /></div>
+            <ObjectPort v-else :port="port" />
           </template>
-        </template>
-      </TemplateSlot>
+          <p v-if="shown.isLoaded.value && !shown.isGone.value && rows.length === 0 && frame.card.ports === undefined" class="gone">It has nothing to show.</p>
+        </TemplateSlot>
+      </div>
+    </template>
+    <div v-if="$slots.body && isFilled($slots.body, size)" ref="body" class="body own" :class="{ 'to-edges': toEdges }" :style="{ minHeight: `${minHeight}px` }">
+      <TemplateSlot :content="size.width > 0 ? $slots.body : undefined" :data="size" />
     </div>
     <p v-if="shown.problems.value.length > 0" class="problem" role="alert" :title="shown.problems.value.join('\n')">{{ shown.problems.value.join(". ") }}</p>
   </div>
@@ -92,7 +135,15 @@ small {
   font-size: 0.75rem;
 }
 
-.body {
+/* What fills all of the card is placed from its edges, as in a node. */
+.whole {
+  border-radius: inherit;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+.ports {
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -100,9 +151,51 @@ small {
   scrollbar-width: thin;
 }
 
-/* It fits what it shows in the room that it is told, which includes the edges. */
-.own {
+/* Without room for all of the rows, the last ones are in a second column, which is not seen. So none of them is cut in half. */
+.above {
+  align-content: flex-start;
+  display: flex;
+  flex: 0 1 auto;
+  flex-flow: column wrap;
   overflow: hidden;
+  padding-bottom: 0;
+}
+
+.above > * {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.own-row {
+  align-items: center;
+  display: flex;
+  font-size: 0.8rem;
+  gap: 0.5rem;
+  min-height: 20px;
+}
+
+/* It fits what it shows in the room that it is told. */
+.body {
+  flex: 1 0 0;
+  overflow: hidden;
+  padding: 0 0.75rem 0.3rem;
+}
+
+.to-edges {
+  padding: 0;
+  position: relative;
+}
+
+/* A card that is only a few rows high has room for what is used on it, and not for the name too. */
+@container card (max-height: 3.9rem) {
+  .heading {
+    display: none;
+  }
+
+  .ports:not(.above) {
+    align-content: center;
+    padding-block: 0;
+  }
 }
 
 .gone {

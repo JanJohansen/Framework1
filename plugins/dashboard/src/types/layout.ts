@@ -1,10 +1,12 @@
 import { defineTree, F1Error, type Tree } from "@f1/sdk";
-import { columnsOf, overlaps, type Box, type Screen } from "./grid.ts";
+import { columnsOf, leastSize, overlaps, stepsBefore, type Box, type Screen } from "./grid.ts";
 
 /** What a dashboard has on it, which is its output `layout`. */
 export interface Layout {
   /** The screen that it is made for, which decides how many columns it has. */
   readonly screen: Screen;
+  /** How many columns the places are counted in. A layout without it is from when the grid was coarser, and `inFineGrid` converts it. */
+  readonly columns: number;
   /** They never overlap. */
   readonly cards: readonly Card[];
 }
@@ -48,12 +50,12 @@ export interface HeadingCard {
   readonly text: string;
 }
 
-export const emptyLayout: Layout = { screen: "computer", cards: [] };
+export const emptyLayout: Layout = { screen: "computer", columns: columnsOf.computer, cards: [] };
 
 export const longestName = 80;
 /** Far more than anybody can look at, so that a mistake in a program does not make a page that cannot be opened. */
 const mostCards = 200;
-const mostRows = 1000;
+const mostRows = 4000;
 
 /** The type of a dashboard, and the object that makes them and has their tree. */
 export const boardTypeName = "dashboard.board@1";
@@ -66,25 +68,37 @@ const invalid = (reason: string) => new F1Error("invalid", reason);
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string" && value !== "";
 
+/** The same dashboard in the grid of today, when it was saved in the coarser one. The page needs it too, since it can show what the plugin server has not converted yet. */
+export function inFineGrid(layout: Layout): Layout {
+  if (layout.columns !== undefined) return layout;
+  return { screen: layout.screen, columns: columnsOf[layout.screen], cards: layout.cards.map((card) => ({ ...card, ...finer(card) })) };
+}
+const finer = ({ x, y, width, height }: Box): Box => ({ x: x * stepsBefore, y: y * stepsBefore, width: width * stepsBefore, height: height * stepsBefore });
+
 /** Reads what a dashboard is to have, or refuses it with the reason. What does not belong in it is left out. */
 export function readLayout(value: unknown): Layout {
   if (!isRecord(value) || !Array.isArray(value.cards) || !isText(value.screen)) throw invalid("A dashboard must have a screen and a list of cards");
   if (!Object.hasOwn(columnsOf, value.screen)) throw invalid("The screen must be phone, tablet or computer");
   const screen = value.screen as Screen;
   if (value.cards.length > mostCards) throw invalid(`A dashboard can have at most ${mostCards} cards`);
-  const cards = value.cards.map((card) => readCard(card, columnsOf[screen]));
+  const columns = columnsOf[screen];
+  if (value.columns !== undefined && value.columns !== columns) throw invalid(`A dashboard for this screen has ${columns} columns`);
+  const cards = value.cards.map((card) => readCard(card, columns, value.columns === undefined));
   if (new Set(cards.map(({ key }) => key)).size < cards.length) throw invalid("Two cards have the same key");
   cards.forEach((card, index) => {
     const other = cards.slice(0, index).find((each) => overlaps(each, card));
     if (other) throw invalid(`The cards "${other.key}" and "${card.key}" overlap`);
   });
-  return { screen, cards };
+  return { screen, columns, cards };
 }
 
-function readCard(value: unknown, columns: number): Card {
+function readCard(value: unknown, columns: number, isCoarse: boolean): Card {
   if (!isRecord(value) || !isText(value.key)) throw invalid("Each card must have a key");
-  const { key, x, y, width, height } = value as Record<string, any>;
-  if (![x, y, width, height].every(Number.isSafeInteger) || x < 0 || y < 0 || width < 1 || height < 1) throw invalid(`The place and the size of the card "${key}" must be whole numbers, and it must have a size`);
+  const { key } = value;
+  const given = value as unknown as Box;
+  if (![given.x, given.y, given.width, given.height].every(Number.isSafeInteger) || given.x < 0 || given.y < 0) throw invalid(`The place and the size of the card "${key}" must be whole numbers`);
+  const { x, y, width, height } = isCoarse ? finer(given) : given;
+  if (width < leastSize || height < leastSize) throw invalid(`The card "${key}" must have at least ${leastSize} columns and rows`);
   if (x + width > columns || y + height > mostRows) throw invalid(`The card "${key}" is outside the grid`);
   return { key, x, y, width, height, ...contentOf(value, key) };
 }

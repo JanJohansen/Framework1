@@ -13,6 +13,6 @@ export default definePluginUi({
     fillTemplate(ObjectTemplate, { type: heatPump, title: "Heat pump", component: HeatPump }),
     fillTemplate(ObjectTemplate, { type: heatPump, title: "Control panel", component: HeatPumpPanel }),
     fillTemplate(ObjectTemplate, { type: doorbell, title: "Doorbell", component: Doorbell }),
-    fillTemplate(NodeTemplate, { type: heatPump, title: "Heat pump", component: HeatPumpNode }),
+    fillTemplate(NodeTemplate, { type: heatPump, title: "Heat pump", size: { width: 280, height: 110 }, component: HeatPumpNode }),
   ],
 });

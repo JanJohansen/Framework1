@@ -11,7 +11,7 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
     view: { shown: [{ object: heatPump, output: "warm" }, { object: heatPump, output: "running" }], period: { length: 24 * 60 * minute } },
   });
   const flow = await deployFlow(owner, heatPump);
-  const board = (await owner.call("dashboard/dashboards:calls.create", { name: "Living room", layout: { screen: "computer", cards: cardsWith({ heatPump, view, flow, doorbell: `${owner.name}/doorbell` }) } })) as string;
+  const board = (await owner.call("dashboard/dashboards:calls.create", { name: "Living room", layout: { screen: "computer", columns: 48, cards: cardsWith({ heatPump, view, flow, doorbell: `${owner.name}/doorbell` }) } })) as string;
   await owner.call("dashboard/dashboards:calls.create", { name: "Kitchen" });
 
   await page.resize(1400, 950);
@@ -100,9 +100,9 @@ async function deployFlow(owner: PictureTools["owner"], heatPump: string): Promi
   return flow;
 }
 
-/** The place of each card is its column and row, and then its width and height. */
+/** The place of each card is its column and row, and then its width and height, each in blocks of four steps. */
 function cardsWith({ heatPump, view, flow, doorbell }: { heatPump: string; view: unknown; flow: string; doorbell: string }) {
-  const card = (key: string, [x, y, width, height]: [number, number, number, number], more: object) => ({ key, x, y, width, height, ...more });
+  const card = (key: string, [x, y, width, height]: [number, number, number, number], more: object) => ({ key, x: x * 4, y: y * 4, width: width * 4, height: height * 4, ...more });
   const device = (id: string) => ({ kind: "object", object: `home-assistant/device/${id}` });
   const value = (output: string, more: object = {}) => ({ kind: "value", object: heatPump, output, ...more });
   return [
@@ -120,8 +120,11 @@ function cardsWith({ heatPump, view, flow, doorbell }: { heatPump: string; view:
     card("pump", [8, 8, 3, 3], { kind: "object", object: heatPump }),
     card("gauge", [6, 9, 2, 2], value("warm", { gauge: { min: 0, max: 50 } })),
     card("graph", [0, 11, 5, 4], { kind: "object", object: `${flow}/graph` }),
-    card("slider", [5, 11, 2, 2], { kind: "object", object: `${flow}/slider` }),
-    card("button", [7, 11, 2, 2], { kind: "object", object: `${flow}/button` }),
+    card("slider", [5, 11, 2, 1.5], { kind: "object", object: `${flow}/slider` }),
+    card("button", [7, 11, 1.25, 1.5], { kind: "object", object: `${flow}/button` }),
+    card("small-button", [8.25, 11, 0.75, 0.75], { kind: "object", object: `${flow}/button`, name: "Go" }),
+    card("call", [7, 12.5, 2, 0.75], { kind: "object", object: heatPump, ports: ["defrost"] }),
+    card("low", [7, 13.25, 2, 1], { kind: "object", object: heatPump, ports: ["running"] }),
     card("large-gauge", [9, 11, 3, 4], value("warm", { gauge: { min: 10, max: 30 } })),
   ];
 }

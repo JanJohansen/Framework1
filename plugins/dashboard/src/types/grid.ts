@@ -6,7 +6,10 @@
 /** The screen that a dashboard is made for. */
 export type Screen = "phone" | "tablet" | "computer";
 
-export const columnsOf: Readonly<Record<Screen, number>> = { phone: 4, tablet: 8, computer: 12 };
+export const columnsOf: Readonly<Record<Screen, number>> = { phone: 16, tablet: 32, computer: 48 };
+
+/** The grid was four times as coarse at first. One of those steps is this many now. */
+export const stepsBefore = 4;
 
 /** Where a card is, counted from the top left. */
 export interface Box {
@@ -17,14 +20,18 @@ export interface Box {
 }
 
 /** In pixels. The styles of the grid get them from here. */
-export const rowHeight = 56;
-export const gap = 12;
-/** A column that is narrower has too little room for what is on the cards. */
-const leastColumn = 56;
+export const rowHeight = 9;
+export const gap = 8;
+/** From one row to the next. */
+export const rowStep = rowHeight + gap;
+/** From one column to the next. With less, there is too little room for what is on the cards. */
+const leastColumnStep = 17;
+/** The fewest columns and rows of a card. It has room for a button, and nothing else. */
+export const leastSize = 3;
 
 /** How many columns there is room for in a width in pixels. It is never more than the dashboard is made for, and never less than on a phone. */
 export function columnsFor(screen: Screen, width: number): number {
-  const possible = [columnsOf.computer, columnsOf.tablet].find((columns) => columns <= columnsOf[screen] && width >= columns * leastColumn + (columns - 1) * gap);
+  const possible = [columnsOf.computer, columnsOf.tablet].find((columns) => columns <= columnsOf[screen] && width >= columns * leastColumnStep - gap);
   return possible ?? columnsOf.phone;
 }
 
@@ -39,7 +46,7 @@ export interface ScreenEnd {
   readonly isOwn?: true;
 }
 
-/** Screens that are common, each with the size that a page has on it. An upright tablet still has room for all 8 columns. */
+/** Screens that are common, each with the size that a page has on it. An upright tablet still has room for all columns. */
 const usualScreens: Readonly<Record<Screen, readonly (readonly [format: string, width: number, height: number])[]>> = {
   phone: [["16:9", 360, 640], ["19.5:9", 390, 844]],
   tablet: [["16:9", 1280, 720], ["3:4", 768, 1024]],
@@ -64,9 +71,9 @@ export function overlaps(first: Box, second: Box): boolean {
 const isBetween = (value: number, least: number, most: number) => Math.min(most, Math.max(least, value));
 
 /** The nearest box that is inside the grid. What is too wide gets narrower, unless it can be so by moving. */
-function inside({ x, y, width, height }: Box, columns: number): Box {
-  const fitting = isBetween(width, 1, columns);
-  return { x: isBetween(x, 0, columns - fitting), y: Math.max(0, y), width: fitting, height: Math.max(1, height) };
+function inside({ x, y, width, height }: Box, columns: number, least: number): Box {
+  const fitting = isBetween(width, least, columns);
+  return { x: isBetween(x, 0, columns - fitting), y: Math.max(0, y), width: fitting, height: Math.max(least, height) };
 }
 
 /** The order in which cards are read: from the top, and from the left where they begin in the same row. */
@@ -78,13 +85,13 @@ export function inOrder<Card extends Box>(cards: readonly Card[]): Card[] {
  * All cards after one of them has got another place or size. It gets exactly what was asked for, as far as that is inside the grid, and those that are in its way
  * move down, and push the next ones. The others stay where they are. The cards keep their order in the list.
  */
-export function movedTo<Card extends Box & { readonly key: string }>(cards: readonly Card[], key: string, wanted: Box, columns: number): Card[] {
+export function movedTo<Card extends Box & { readonly key: string }>(cards: readonly Card[], key: string, wanted: Box, columns: number, least = leastSize): Card[] {
   const placed: Card[] = [];
   const moved = cards.find((card) => card.key === key);
   if (!moved) return [...cards];
   // Pulling the right edge out of the grid makes the card as wide as there is room for, and does not move it.
   const width = wanted.x === moved.x ? Math.min(wanted.width, columns - moved.x) : wanted.width;
-  placed.push({ ...moved, ...inside({ ...wanted, width }, columns) });
+  placed.push({ ...moved, ...inside({ ...wanted, width }, columns, least) });
   for (const card of inOrder(cards)) {
     if (card.key === key) continue;
     let y = card.y;

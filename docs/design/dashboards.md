@@ -27,6 +27,7 @@ The plugin is called `dashboard`. Its plugin server keeps the dashboards, which 
 ```ts
 interface Layout {
   screen: "phone" | "tablet" | "computer";
+  columns: number; // 16, 32 or 48
   cards: Card[];
 }
 type Card = { key: string; x: number; y: number; width: number; height: number } & (
@@ -39,33 +40,36 @@ type Card = { key: string; x: number; y: number; width: number; height: number }
 - **All the calls are for administrators.** What a card controls is not: whoever may set an input elsewhere can do so here.
 - **The number of a dashboard that is removed is not used again,** since an address that somebody has kept would otherwise lead to another one.
 - **The plugin server refuses a layout that is wrong,** such as cards that overlap or are outside the grid.
+- **A layout without `columns`** is from when the grid was four times as coarse, before 2026-12-27. The plugin server and the page both convert it, so such a dashboard looks the same, also one from an old backup.
 
 ## The grid
 
 | Made for | Columns | Widest |
 | --- | --- | --- |
-| Phone | 4 | 30 rem |
-| Tablet | 8 | 64 rem |
-| Computer | 12 | All of it |
+| Phone | 16 | 30 rem |
+| Tablet | 32 | 64 rem |
+| Computer | 48 | All of it |
 
-- **The columns share the width, and a row is 56 pixels high, with 12 between the cards.** Cards are placed and sized in whole steps.
+- **A step is 17 pixels down, and about 35 across on a full HD screen,** since the columns share the width. Cards are placed and sized in whole steps, with 8 pixels between them. While editing, every fourth step has a line.
+- **The smallest card is 3 steps wide and high,** which is 43 pixels high. That is enough for a button. A card of up to 4 rows leaves out its heading, so that there is room for what is used on it.
 - **Cards never overlap.** One that is put on others pushes them down, and those push the next ones. While a card is dragged, the others are always where they would be if it was let go there. Empty places stay empty.
-- **When a column would be narrower than 56 pixels,** the cards are placed again in the order that they are read, in 8 or in 4 columns. With 4 columns, the cards of a wider dashboard are below each other, and a card with a device is as high as it needs to be. Nothing of this is saved.
+- **When a step across would be less than 17 pixels,** the cards are placed again in the order that they are read, in 32 or in 16 columns. With 16 columns, the cards of a wider dashboard are below each other, and a card with a device is as high as it needs to be. Nothing of this is saved.
 
 ## The cards
 
 - **An object** has its name and the ports that are chosen, each with its control or its value. Without a choice, it has the first three that the object describes, which are what [matters most](core-db.md), without settings and without whether it can be reached. A call without arguments is a button.
-- **A plugin can give a type a look of its own,** with [the SDK](#a-look-for-a-type). History does so for its saved views.
+- **What has a look as a node in a flow has it on a card too,** for the blocks of flows and for the devices of any plugin. See [the slots](#the-slots-of-a-card-and-of-a-node).
+- **A plugin can also give a type a look made for cards,** with [the SDK](#a-look-for-a-type). History does so for its saved views.
 - **A value** is one output in large text. Below it is its last day, as a line for a number and a band for true, false and choices. An event shows when it last happened during the last day. A click leads to the output in Browse, with `historyPath` from `@f1/history-sdk`.
 - **A number can also be a gauge,** from a lowest to a highest value. These are the limits of its value type from the start, or else a round number above what the value is, and can be changed.
-- **What is in a flow can be on a dashboard,** since its blocks are objects like everything else. A slider and a button have their controls, and a graph is drawn as in the flow, for which the flow plugin has [a look](#a-look-for-a-type). Any other plugin can do the same for its blocks.
+- **What is in a flow can be on a dashboard,** since its blocks are objects like everything else. A button, a slider and a graph look as they do in the flow, and the name on the card leads to the block there. A block shows what the flow that runs has, so a change is seen when it is deployed.
 - **A heading** is a text without a box.
 - **What a card shows is said when it cannot be used:** that the object is offline, or gone.
 
 ## Editing
 
 - **"Edit" shows a list of what can be added at the left, and what can be changed about the selected card at the right.** Without a selected card, that is the dashboard itself. The controls on the cards do nothing meanwhile.
-- **The list has a search, and filters for the kind, the room and the flow.** With a flow, it has the blocks of the flow and the objects that its links join, which are found by the tags `flow` and `links`, so the dashboards do not know the flow plugin. A flow is there when it has been deployed. "Values" beside an object lists its single values.
+- **The list has a search, and filters for where something comes from, the room and the flow.** It shows everything from the start. Where something comes from is the plugin or other client that owns it, such as Home Assistant or Flows, so a new plugin is there by itself. With a flow, it has the blocks of the flow and the objects that its links join, which are found by the tags `flow` and `links`, so the dashboards do not know the flow plugin. A flow is there when it has been deployed. "Values" beside an object lists its single values.
 - **Dimmed lines show where a screen ends** when the dashboard fills it. A row is equally high everywhere, so a line is right also while the panels make the grid narrower.
 
   | Made for | Lines |
@@ -110,10 +114,29 @@ defineProps<{ id: string }>();
 export default definePluginUi({ fills: [fillTemplate(CardTemplate, { type: lamp, title: "Lamp", component: LampCard })] });
 ```
 
-| Slot | Is | Left out |
-| --- | --- | --- |
-| `heading` | The name at the top | The name, which leads to the Explorer |
-| `body` | Everything below, with its `width` and `height` in pixels | The ports with their controls |
+The slots are [below](#the-slots-of-a-card-and-of-a-node). `min-height` is the least height of the body, and with `to-edges` there is no space around it. `size` in `fillTemplate` is how large a new card is, in pixels.
 
-- **Which look is shown** follows [the rule of the Explorer](object-ui.md#which-one-is-shown). For each card, one can choose another one or the generic look.
+- **Which look is shown** follows [the rule of the Explorer](object-ui.md#which-one-is-shown), first among the looks made for cards, then among those of nodes. Without any, it is the generic one. For each card, one can choose another one.
 - **A look that fails is replaced by the generic one,** and the card says why.
+
+## The slots of a card and of a node
+
+A plugin needs only one look, that of [the node](node-ui.md). An adapter shows it on a card, by filling the slots of the card with those of the node:
+
+| Slot of a node | On a card | Without it, the card has |
+| --- | --- | --- |
+| `node`, everything inside the frame | `card`, everything out to the edges | The parts below |
+| `heading` | `heading` | The name, which leads to the Explorer, or to the block in its flow |
+| `icon`, `title` | Together in `heading` | No icon, and the name |
+| `inputs`, `calls`, `outputs` | `ports`, below each other | The ports with their controls |
+| `input:<name>`, `call:<name>`, `output:<name>` | The same names | That port with its control |
+| `body` | `body`, out to the edges | Nothing |
+| The marks for links | Left out | |
+
+- **A slot that is filled with nothing removes what is there,** in both.
+- **A card with a body has only the ports that the look has made something for.** In a flow, the others are there to be linked, and here they would take the room of the body.
+- **An input of a block is shown only when something is linked to it,** such as the values of a graph.
+- **An input and an output with the same name share a row** on a card, and have a row each on a node. A card therefore has one slot for all ports, and no groups.
+- **`min-height` counts on a card too, and `min-width` does not,** since the user decides how wide a card is. When a card is too low, the rows of the ports go first.
+- **The look gets the same `node`** as in the flow, with the name that the user has given the card. `isSelected` and `canEdit` are always false. A device has no `settings` and no `sources` here.
+- **The adapter is `NodeOnCard` in `@f1/flow-sdk`,** which the flow plugin offers, since it knows how a block is set and what is linked to it. Without the flow plugin, the cards are generic.

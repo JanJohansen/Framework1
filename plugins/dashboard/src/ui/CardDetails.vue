@@ -1,21 +1,21 @@
 <script setup lang="ts">
 /** What can be changed about the selected card: its name, which ports or which value it shows, and its look when a plugin has made one. */
 import { computed, ref, watch } from "vue";
-import { CardTemplate } from "@f1/dashboard-sdk";
-import { ChoiceControl, genericLook, looksFor, useFills } from "@f1/sdk/vue";
+import { ChoiceControl, genericLook } from "@f1/sdk/vue";
 import { longestName, type Card, type ObjectCard, type ValueCard } from "../types/layout.ts";
 import type { CardChange } from "./edit-layout.ts";
 import { canBeGauge, usualLimits } from "./gauge.ts";
 import { shownPorts } from "./ports.ts";
+import { useCardLooks } from "./use-card-looks.ts";
 import { useObject } from "./use-object.ts";
 
 const { card } = defineProps<{ card: Card & (ObjectCard | ValueCard) }>();
 const emit = defineEmits<{ change: [change: CardChange]; remove: [] }>();
 const { object, ports, isGone, valueOf } = useObject(card.object);
-const fills = useFills(CardTemplate);
+const looksOf = useCardLooks();
 
 const usualName = computed(() => object.value?.name ?? card.object);
-const looks = computed(() => (card.kind === "object" && object.value ? looksFor(object.value.type, object.value.owner, fills.value) : []));
+const looks = computed(() => (card.kind === "object" && object.value ? looksOf(object.value) : []));
 const lookChoices = computed(() => [...looks.value.map(({ key, label }) => ({ value: key, name: label })), { value: genericLook, name: "Generic" }]);
 const look = computed(() => (card.kind === "object" && lookChoices.value.some(({ value }) => value === card.look) ? card.look : lookChoices.value[0]!.value));
 /** A look of a plugin decides itself what it shows. */

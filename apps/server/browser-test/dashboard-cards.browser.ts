@@ -58,7 +58,7 @@ test("everything for a flow is found by the flow, and its graph is a graph on th
   expect(await listed()).toEqual(["Heat pump", "Wanted", "Warmth"].sort());
   await page.click(".picker .name", "Warmth");
   await page.waitFor(card("c1", "path.line"));
-  await page.waitFor(card("c1", "li"), "Heat pump, Temperature");
+  await page.waitFor(card("c1", ".own-row"), "Heat pump, Temperature");
   await page.choose('.picker [aria-label="Flow"]', "All flows");
   await page.choose('.picker [aria-label="Room"]', "Living room");
   await page.waitUntilGone(".picker .name", "Heat pump");

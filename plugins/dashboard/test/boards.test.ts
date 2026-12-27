@@ -5,10 +5,11 @@ import { startBoards } from "../src/plugin-server/boards.ts";
 import { boardTree, type BoardTree, type Layout } from "../src/types/layout.ts";
 
 // Dashboards, against the real hub.
-const lamp = { key: "c1", x: 0, y: 0, width: 3, height: 2, kind: "object", object: "hue/lamp-3", ports: ["on"] } as const;
+const lamp = { key: "c1", x: 0, y: 0, width: 12, height: 8, kind: "object", object: "hue/lamp-3", ports: ["on"] } as const;
 const kitchen: Layout = {
   screen: "computer",
-  cards: [lamp, { key: "c2", x: 3, y: 0, width: 2, height: 2, kind: "value", object: "hue/sensor", output: "temperature", hidesGraph: true }, { key: "c4", x: 5, y: 0, width: 2, height: 2, kind: "value", object: "hue/plug", output: "power", gauge: { min: 0, max: 2000 } }, { key: "c3", x: 0, y: 2, width: 12, height: 1, kind: "heading", text: "Upstairs" }],
+  columns: 48,
+  cards: [lamp, { key: "c2", x: 12, y: 0, width: 8, height: 8, kind: "value", object: "hue/sensor", output: "temperature", hidesGraph: true }, { key: "c4", x: 20, y: 0, width: 8, height: 8, kind: "value", object: "hue/plug", output: "power", gauge: { min: 0, max: 2000 } }, { key: "c3", x: 0, y: 8, width: 48, height: 4, kind: "heading", text: "Upstairs" }],
 };
 
 let hub: TestHub;
@@ -39,14 +40,14 @@ test("a dashboard is made empty or as a copy, and is there after a restart", asy
   const folder = await ask("dashboard/dashboards:calls.addFolder", { name: "Home" });
   expect([await create(" Living room "), await create("Kitchen", kitchen, folder)]).toEqual(["dashboard/board-1", "dashboard/board-2"]);
   await restart();
-  expect(await boardOf("dashboard/board-1")).toMatchObject({ name: "Living room", type: ["dashboard.board@1"], outputs: { layout: { value: { screen: "computer", cards: [] } } } });
+  expect(await boardOf("dashboard/board-1")).toMatchObject({ name: "Living room", type: ["dashboard.board@1"], outputs: { layout: { value: { screen: "computer", columns: 48, cards: [] } } } });
   expect((await boardOf("dashboard/board-2")).outputs.layout!.value).toEqual(kitchen);
   expect(await treeNow()).toBe("Home(dashboard/board-2) dashboard/board-1");
 });
 
 test("what is saved replaces all that was there, and a number is not used again", async () => {
   const board = await create("Kitchen", kitchen);
-  const after: Layout = { screen: "phone", cards: [{ key: "c1", x: 0, y: 0, width: 2, height: 1, kind: "object", object: "hue/lamp-3" }] };
+  const after: Layout = { screen: "phone", columns: 16, cards: [{ key: "c1", x: 0, y: 0, width: 8, height: 3, kind: "object", object: "hue/lamp-3" }] };
   await ask(`${board}:calls.save`, { layout: after });
   expect((await boardOf(board)).outputs.layout!.value).toEqual(after);
   await ask(`${board}:calls.rename`, { name: "Upstairs" });
@@ -70,13 +71,14 @@ test("only an administrator changes anything, and everybody sees it", async () =
 test("what is no dashboard is refused in words, and changes nothing", async () => {
   const board = await create("Kitchen", kitchen);
   const problemWith = (layout: unknown) => problemOf(ask(`${board}:calls.save`, { layout }));
-  const withCard = (card: object) => problemWith({ screen: "computer", cards: [{ ...lamp, ...card }] });
+  const withCard = (card: object) => problemWith({ screen: "computer", columns: 48, cards: [{ ...lamp, ...card }] });
   expect(await problemWith("nonsense")).toContain("must have a screen and a list of cards");
   expect(await problemWith({ screen: "watch", cards: [] })).toContain("phone, tablet or computer");
-  expect(await problemWith({ screen: "computer", cards: [lamp, { ...lamp, x: 6 }] })).toContain("same key");
-  expect(await problemWith({ screen: "computer", cards: [lamp, { ...lamp, key: "c2", x: 2 }] })).toContain("overlap");
-  expect(await withCard({ x: 10 })).toContain("outside");
-  expect(await withCard({ width: 0 })).toContain("whole numbers");
+  expect(await problemWith({ screen: "computer", columns: 48, cards: [lamp, { ...lamp, x: 24 }] })).toContain("same key");
+  expect(await problemWith({ screen: "computer", columns: 48, cards: [lamp, { ...lamp, key: "c2", x: 8 }] })).toContain("overlap");
+  expect(await withCard({ x: 40 })).toContain("outside");
+  expect(await withCard({ width: 2 })).toContain("at least 3");
+  expect(await problemWith({ screen: "computer", columns: 24, cards: [] })).toContain("48 columns");
   expect(await withCard({ y: 0.5 })).toContain("whole numbers");
   expect(await withCard({ kind: "camera" })).toContain("kind");
   expect(await withCard({ object: "" })).toContain("object");
@@ -87,6 +89,16 @@ test("what is no dashboard is refused in words, and changes nothing", async () =
   expect(await withCard({ name: 5 })).toContain("name");
   expect((await boardOf(board)).outputs.layout!.value).toEqual(kitchen);
   // What does not belong in it is left out.
-  await ask(`${board}:calls.save`, { layout: { screen: "computer", extra: 1, cards: [{ ...lamp, output: "on", extra: 1 }] } });
-  expect((await boardOf(board)).outputs.layout!.value).toEqual({ screen: "computer", cards: [lamp] });
+  await ask(`${board}:calls.save`, { layout: { screen: "computer", columns: 48, extra: 1, cards: [{ ...lamp, output: "on", extra: 1 }] } });
+  expect((await boardOf(board)).outputs.layout!.value).toEqual({ screen: "computer", columns: 48, cards: [lamp] });
+});
+
+test("a dashboard that was saved before the grid was finer is converted when the plugin starts", async () => {
+  const board = await create("Kitchen", kitchen);
+  plugin.close();
+  plugin = await hub.connect("dashboard", { secret: "made-up" });
+  plugin.announce(board.split("/")[1]!, { type: ["dashboard.board@1"], name: "Kitchen", persist: true, outputs: { layout: { value: { screen: "computer", cards: [{ ...lamp, x: 1, y: 1, width: 3, height: 2 }] } } } } as never);
+  await Bun.sleep(100);
+  await restart();
+  expect((await boardOf(board)).outputs.layout!.value).toEqual({ screen: "computer", columns: 48, cards: [{ ...lamp, x: 4, y: 4, width: 12, height: 8 }] });
 });

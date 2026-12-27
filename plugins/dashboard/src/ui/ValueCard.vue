@@ -176,4 +176,11 @@ strong small {
     display: none;
   }
 }
+
+/* The smallest one has room for one line. */
+@container (max-height: 1.9rem) {
+  .name {
+    display: none;
+  }
+}
 </style>

@@ -10,6 +10,8 @@ export interface Fill {
   readonly type: string;
   /** What the user calls this look, when there are several to choose from. */
   readonly title: string;
+  /** How large it is when it is new, in pixels, where the user decides the size afterwards, such as a card on a dashboard. */
+  readonly size?: { readonly width: number; readonly height: number };
   readonly component: Component;
 }
 
@@ -21,8 +23,8 @@ export interface Fill {
  *
  * Which properties the component gets is said where the template is described. In the Explorer, it is the `id` of the object.
  */
-export function fillTemplate({ templateName }: Template<any, any>, { type, title, component }: { type: TypeReference; title: string; component: Component }): Fill {
-  return { template: templateName, type: typeof type === "string" ? type : type.name, title, component };
+export function fillTemplate({ templateName }: Template<any, any>, { type, title, size, component }: { type: TypeReference; title: string; size?: Fill["size"]; component: Component }): Fill {
+  return { template: templateName, type: typeof type === "string" ? type : type.name, title, ...(size && { size }), component };
 }
 
 /** A fill of a plugin that is loaded. */

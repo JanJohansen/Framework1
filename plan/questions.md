@@ -6,9 +6,6 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
-| How fine is the grid of a dashboard? Today, a step is 68 pixels down, and about 140 across on a wide screen | [Ticket 10 of the dashboards](10.1-dashboards/tickets/10-feedback-after-more-use.md) | A quarter of that: 17 pixels down, and 48 columns instead of 12 for a computer. Existing dashboards look the same as before |
-| Does a card use the look that a node has in a flow, for every plugin, when there is no look made for cards? | [Ticket 10 of the dashboards](10.1-dashboards/tickets/10-feedback-after-more-use.md) | Yes, with an adapter. A look for cards comes first, then that of the node, then the generic one, and one can choose another for each card. The marks for links are left out |
-| What does the filter in the list of what can be added go by? | [Ticket 10 of the dashboards](10.1-dashboards/tickets/10-feedback-after-more-use.md) | Where an object comes from, such as Home Assistant, Flows or History, with everything from the start |
 | Who may see and change which dashboards? Until then, everybody sees them and administrators change them | After the first dashboards | Together with the next question |
 | Who may set which inputs? Is a protected object marked with a tag? | Other people than the owner use F1 | A design discussion of its own |
 | Can calls and streams be recorded too? | Nothing | Decide after states and events work |

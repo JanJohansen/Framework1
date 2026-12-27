@@ -13,7 +13,7 @@ import CardDetails from "./CardDetails.vue";
 import CardPicker from "./CardPicker.vue";
 import DashboardTree from "./DashboardTree.vue";
 import { useDraft } from "./drafts.ts";
-import { addCard, changeCard, removeCard, type CardChange, type CardContent } from "./edit-layout.ts";
+import { addCard, changeCard, removeCard, type CardChange, type CardContent, type NewLook } from "./edit-layout.ts";
 import HeadingDetails from "./HeadingDetails.vue";
 import { useRemembered } from "./remembered.ts";
 import { useBoards } from "./use-boards.ts";
@@ -96,8 +96,8 @@ watch([begins, board], () => {
   begins.value = undefined;
   edit();
 });
-function add(content: CardContent, hasLook: boolean) {
-  const { layout: changed, key } = addCard(draft.layout.value!, content, hasLook);
+function add(content: CardContent, look?: NewLook) {
+  const { layout: changed, key } = addCard(draft.layout.value!, content, look);
   draft.change(changed);
   selected.value = key;
 }

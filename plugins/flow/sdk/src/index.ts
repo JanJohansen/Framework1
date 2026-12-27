@@ -4,6 +4,7 @@
  */
 import type { LiveObject } from "@f1/sdk";
 import { defineTemplate } from "@f1/sdk/vue";
+import type { Component } from "vue";
 
 /** An output that is linked to an input of the node. */
 export interface NodeSource {
@@ -88,3 +89,12 @@ export const NodeTemplate = defineTemplate<
     [port: `output:${string}`]: { port: NodePort };
   }
 >("flow.node@1");
+
+/**
+ * The look of a node outside a flow, on a card of a dashboard. The flow plugin offers it, since it knows what a block has linked to it and how it is set. It
+ * shows the slots of `NodeTemplate` in those of `CardTemplate`, so it belongs inside something that provides that one. `look` is the component of the look, and
+ * `name` is what the user calls the card. `onFailed` is called with the reason when the look cannot be drawn.
+ *
+ * `useIsOffered(NodeOnCard)` tells whether the plugin is there.
+ */
+export const NodeOnCard = defineTemplate<{ id: string; look: Component; name?: string; onFailed?: (reason: string) => void }>("flow.node-on-card@1");

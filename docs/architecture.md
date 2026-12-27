@@ -2,7 +2,7 @@
 
 How F1 hangs together. The details of each part are in its [design](design/), and how far each is built is in the [plan](../plan/README.md).
 
-This document structures the ideas behind Framework1 so they can be decided one at a time. Each section separates what comes **from the project owner** (the original ideas in [JJ_Scratchpad.md](../JJ_Scratchpad.md) and later answers) from what is **proposed** to fill a gap. Proposals are suggestions until agreed. Agreed terms are defined in [GLOSSARY.md](../GLOSSARY.md), and decisions that are hard to reverse are recorded in [docs/decisions/](decisions/).
+Each section says what comes **from the project owner** (the original ideas in [JJ_Scratchpad.md](../JJ_Scratchpad.md) and later answers) and what was **proposed** by the assistant to fill a gap, and then agreed. Terms are defined in [GLOSSARY.md](../GLOSSARY.md), and decisions that are hard to reverse are recorded in [docs/decisions/](decisions/).
 
 ## Vision
 
@@ -443,6 +443,8 @@ What follows from this ([ADR 0003](decisions/0003-plugins-extend-ui-with-vue-slo
 
 **From the project owner.** Plugins must be both developed and deployed separately.
 
+The plugins in this repo are compiled as this section says. What it says about plugins from outside the repo, such as the manifest and the fallback, is agreed but [not built](../plan/README.md#later).
+
 **Developing.** Two ways are supported:
 
 | | Only the plugin | With all of F1 |
@@ -542,7 +544,7 @@ What the drawings show:
 - The generic look and property editor are always available, so a plugin without any UI code is still usable.
 - A plugin supplies custom Vue components **per type**. If several of an object's types have a custom look, the first in its `type` list is used. The property editor instead shows one section per type.
 - Custom components receive the object through the client library, so they share subscriptions like everything else.
-- Plugins are built separately, so their components must be loaded at runtime, and they may be built with different versions of Vue. This is the least certain part of the UI and is [investigated first](research/README.md#1-vue-versions-across-plugins).
+- Plugins are built separately, so their components must be loaded at runtime, and they may be built with different versions of Vue. This [has been tried and works](research/README.md#1-vue-versions-across-plugins).
 
 ## Seeing the running architecture
 
@@ -589,6 +591,7 @@ plugins/
     sdk/          The history SDK: what other plugins need to lead to it
   home-assistant/ Everything in Home Assistant as objects
   teamspeak/      A TeamSpeak 3 server, its channels and who is there
+tools/            Runs all tests, and takes pictures of the page with a made-up home
 ```
 
 `server` and `web` are separate folders because one runs in Bun and the other in the browser, but they are started together. During development, `bun run dev` also starts Vite, which updates the page while the code is being edited. An edit in a component of a plugin is shown at once, and the rest of the page keeps its state. Only an edit in the entry point of its UI loads the page again. In daily use, `bun start` serves the finished page, and Vite is not running. It first builds the page, and the UI of each plugin, if their source code has changed. The page and the hub have the same address, `http://localhost:4100`, and `F1_PORT` in `.env` changes the port. Other devices in the home use the IP address of the computer instead of `localhost`, and `bun start` prints it. `bun run administrator-code` prints the code that [approves a new browser](design/protocol.md#who-may-connect). During development, the page has the address that Vite prints.

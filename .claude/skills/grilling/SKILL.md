@@ -10,22 +10,20 @@ Work the tree in **rounds**. The **frontier** is every decision whose prerequisi
 Format a round like so:
 
 ```
-❓ **Q1** - **<question title>**: <question body, might be multiple paragraphs, including multiple choices>
+**1. <question title>.** <question body, might be multiple paragraphs, including multiple choices>
 
-➡️ <your recommended answer>
+*Suggested:* <your recommended answer>
 
----
+**2. <question title>.** <question body, might be multiple paragraphs, including multiple choices>
 
-❓ **Q2** - **<question title>**: <question body, might be multiple paragraphs, including multiple choices>
-
-➡️ <your recommended answer>
+*Suggested:* <your recommended answer>
 ```
 
 Word each question so "yes" accepts your recommended answer.
 
 Each round the user answers reshapes the tree: settled decisions push the frontier outward and unblock questions that depended on them. Recompute the frontier and ask the next round. A question whose answer depends on another question still open in this round belongs to a _later_ round, not this one.
 
-Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, tools, etc.), dispatch a sub-agent to find it; don't ask the user for anything you could look up yourself. Don't block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait for the sub-agent to report; ask the rest of the frontier now. The _decisions_ are the user's: put each to them and wait.
+Finding _facts_ is your job, never the user's. Look up what a frontier question needs before you ask the round, and don't ask the user for anything you could look up yourself. When a fact takes long to find, ask the rest of the frontier now, and leave the questions that depend on it for a later round. The _decisions_ are the user's: put each to them and wait.
 
 Write down what is settled as you go, with `domain-modeling` for terms and decisions, and in the design document for the rest. An answer that is only in the chat is lost.
 

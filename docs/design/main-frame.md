@@ -27,11 +27,6 @@ The top bar has the logo, the title and toolbar of the open view, and the icons 
 
 2026-12-23:
 
-- **Step 5 is built in four parts**, each with its own spec, and the owner tries each one before the next starts:
-  1. The main frame and the admin plugin
-  2. The Explorer, reading only, with the architecture view
-  3. The property editor: configuration, tags, inputs and calls
-  4. Object UI from plugins
 - **The frame belongs to F1** and is not a plugin. It works even if every plugin fails.
 - **A navigation column** on the far left selects the view of a plugin, or the admin page, as in VS Code. A plugin gives its icon and title.
 - **A left and a right panel**, which a view fills when it needs them. The user can resize and collapse them.
@@ -39,7 +34,6 @@ The top bar has the logo, the title and toolbar of the open view, and the icons 
 - **A footer** shows the connection and the status of different things.
 - **The frame is a template with named slots**, which plugins fill, like the [nodes in a flow](../architecture.md#when-one-plugin-builds-on-another).
 - **F1 provides a small set of its own components and a common look**, as a part of the SDK. A plugin is free to make a UI that looks entirely different.
-- **The page with the lamps becomes a plugin** of its own.
 - **The UI of a plugin is trusted.** It has the same rights as the browser it runs in, so in the browser of an administrator it could approve a client. Accepted for now. It must be reconsidered before plugins from strangers are installed.
 - **The top bar and the navigation have the names and the title as in version B, and the panels are flat**, not cards. A button hides the names in the navigation, to make it narrower.
 - **The colours are dark.** The top bar, the navigation and the footer are one connected area without lines between them. The view lies in it with rounded corners on the left. The panels and the content have the same colour, which is the darkest, with a thin line between them.

@@ -6,7 +6,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
-In the suggested order. Everything that is put off until later is added here at once.
+In the suggested order.
 
 1. The owner tries what came of the [feedback on the dashboards](10.1-dashboards/tickets/09-feedback-on-the-first-dashboards.md), step 10. What comes after that is chosen from the list below: pages that fill themselves would follow naturally.
 
@@ -49,7 +49,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 ## Later
 
-The owner wants these later, 2026-12-26. Their order is not decided.
+The owner wants these later. Their order is not decided. Everything that is put off is added here at once.
 
 | # | What | Waits for |
 | --- | --- | --- |
@@ -60,6 +60,7 @@ The owner wants these later, 2026-12-26. Their order is not decided.
 | 5 | [Docker](8.3-docker/spec.md), part 8.3. Its questions are answered. Put off by the owner, 2026-12-26 | The owner wants it |
 | 6 | Pages that fill themselves: all lamps with their states and controls on one page, or the rooms, where one chooses what to see of each, such as its lamps. Perhaps scriptable. The owner's idea, 2026-12-26 | The first dashboards have been used, and a design discussion |
 | 7 | More kinds of cards for dashboards, such as pictures and cameras, and a gauge as a block in flows | The owner chooses which |
+| 8 | [Plugins from outside this repo](../docs/architecture.md#developing-and-deploying-plugins-separately): a manifest, installing and updating, and the fallback with the plugin's own Vue. Agreed in the architecture, and put off by the specs of 4.1 and 5.1 | Somebody makes a plugin outside this repo |
 
 Small things that can be done at any time:
 

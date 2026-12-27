@@ -16,5 +16,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["packages/*/src", "packages/*/test", "packages/*/benchmark", "plugins/*/src/plugin-server", "plugins/*/src/types", "plugins/*/test", "apps/server/src", "apps/server/test", "apps/server/browser-test", "apps/web/build", "apps/web/test"]
+  "include": ["packages/*/src", "packages/*/test", "packages/*/benchmark", "plugins/*/src/plugin-server", "plugins/*/src/types", "plugins/*/test", "apps/server/src", "apps/server/test", "apps/server/browser-test", "apps/web/build", "apps/web/test", "tools"]
 }

@@ -30,7 +30,7 @@ What a reader could expect, but is not included.
 ## Tickets
 | Ticket | Status |
 | --- | --- |
-| 01 [Name](tickets/01-name.md) | Not started |
+| [01 Name](tickets/01-name.md) | Not started |
 ```
 
 Its length follows the part. What F1 *is* goes in the design document, and the spec links to it.
@@ -59,7 +59,7 @@ Do this **before** changing anything.
 
 1. Write each point as one line of a checklist, in the user's meaning. Ten points in a message are ten lines.
 2. Put them in the part that they are about. A new ticket is fine in a part that was finished, whose status then changes.
-3. A point that is put off goes to "Next" in `plan/README.md`, and an unanswered question to `plan/questions.md`.
+3. A point that is put off goes to "Later" in `plan/README.md`, and an unanswered question to `plan/questions.md`.
 4. When it is built, go through the list again, and look at the result for each line before it is ticked.
 
 ## When a ticket is finished

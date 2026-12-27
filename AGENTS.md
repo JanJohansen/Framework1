@@ -52,10 +52,10 @@ The user makes the decisions, and you run the process. [docs/how-we-work.md](doc
 
 - Start a session by reading `plan/README.md` and `plan/questions.md`. Say which step the project is at and what you suggest doing next. The owner starts each one with "Continue with F1". Then also say what was built last and is to be tried, and ask the open questions for what comes next, explained so that they can be answered without the earlier session, each with a suggested answer. Build nothing before the owner has answered.
 - Commit each finished piece of work and push it to the private GitHub repo without asking, directly on `main`, so that the user sees it right away. Only commit when the tests and the type check pass.
-- Ask before moving to the next step, publishing anything where others can see it, adding a dependency or choosing a tool.
+- Ask before moving to the next step, publishing anything where others can see it, adding a dependency, choosing a tool, or changing what F1 may do in the real home, such as a new command to Home Assistant.
 - Say when it is a good time to start a new session, and make sure first that the repo holds everything the next one needs, also the open questions in `plan/questions.md`.
 - Record decisions as they are made. What is only said in the chat is lost.
-- Turn the user's feedback into a ticket before changing anything, one line for each point. Add what is put off to "Next" in `plan/README.md` in the same turn.
+- Turn the user's feedback into a ticket before changing anything, one line for each point. Add what is put off to "Later" in `plan/README.md` in the same turn.
 - Write a status in one place only: that of a part in `plan/README.md`, and that of a ticket in the table of its spec.
 
 ### Design before code
@@ -69,20 +69,14 @@ Before implementing a new package, protocol or public interface, agree on the de
 ### Test-first
 
 - Start every feature and bug fix with a failing test, then make it pass. Run tests with `bun test`, and the type check with `bun run check`.
-- After a change to the page or the UI of a plugin, also run `bun run test:browser`, which tries the finished page in Edge. `bun run test:browser explorer-panel` runs one part. Then take a picture of the page and look at it, since tests do not see that something is cut off or ugly.
+- After a change to the page or the UI of a plugin, also run `bun run test:browser`, which tries the finished page in Edge. `bun run test:browser explorer-panel` runs one part. Then take pictures of the page with `bun run pictures <steps>` and look at them, since tests do not see that something is cut off or ugly. The steps are in `tools/pictures`, and a path to a temporary file with steps works too.
+- Before a commit, `bun run verify` runs the type check and all tests at once. When something with a time limit fails, run it alone before you look for a cause.
 - Tests are in a `test` folder next to the package's `src` folder. The protocol, the hub, the Core DB and the SDK are tested together, in `packages/test-hub/test`.
 - Work is done when the tests and the type check pass. If you could not run them, say so.
 
 ## Skills
 
-The project's skills are in `.claude/skills/<name>/SKILL.md`. If your tool does not load that folder by itself (Google Antigravity does not), use the skills like this:
-
-1. When a task matches a row in the table, read that `SKILL.md` before you start, and follow it.
-2. Paths inside a skill are relative to that skill's folder.
-3. Where a skill says to call the Skill tool with a name, or writes `/<name>`, read `.claude/skills/<name>/SKILL.md` instead.
-4. Where a skill asks for sub-agents and you have none, do those steps yourself, one at a time.
-
-They are few on purpose. Use them when the task matches:
+The project's skills are few on purpose. Use them when the task matches. If your tool does not load them by itself, read `.claude/skills/<name>/SKILL.md` instead of calling a skill.
 
 | Skill | Use it when |
 | --- | --- |

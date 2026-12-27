@@ -9,6 +9,8 @@
     "administrator-code": "bun apps/server/src/administrator-code.ts",
     "test": "bun test",
     "test:browser": "bun apps/server/browser-test/main.ts",
+    "verify": "bun tools/verify.ts",
+    "pictures": "bun tools/pictures.ts",
     "benchmark": "bun packages/core-db/benchmark/main.ts",
     "check": "tsc && vue-tsc --project apps/web && vue-tsc --project plugins"
   },

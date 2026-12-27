@@ -307,7 +307,9 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
     reload: async () => void (await load("Page.reload")),
     click: (selector, text) => clickOn(selector, text),
     async choose(selector, text) {
-      await untilOnPage(described(selector), `!!${finding(selector)}`);
+      // The list can be there before all that is in it, and nothing would then be chosen.
+      const isInList = `[...(${finding(selector)}?.options ?? [])].some((option) => option.text.includes(${JSON.stringify(text)}))`;
+      await untilOnPage(described(selector, text), isInList);
       // The browser draws the open list outside the page, where the mouse of a test cannot reach it.
       await evaluate(`(() => {
         const list = ${finding(selector)};

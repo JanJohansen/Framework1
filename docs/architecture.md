@@ -97,7 +97,7 @@ Users configure an object in its `config` section, and the Core DB keeps it. See
 
 ## Types
 
-**From the project owner.** Plugins and clients register types so the rest of the system knows them. A type name contains a version, so that different iterations of a type can be told apart: `lamp@1`. A type that belongs to a plugin starts with the plugin's name and a dot: `hue.lamp@1`. A small set of types without a prefix is shared by everyone. The version is a whole number that goes up only when a change would break existing users of the type. [Script types](design/script-types.md), which users make, get a new one with every change. Searching for `lamp` finds every version, and `lamp@1` only that one. An object can list both `lamp@1` and `lamp@2`, so that older clients still work. Type information should help both the programmer and the user of the flow editor.
+**From the project owner.** Plugins and clients register types so the rest of the system knows them. A type name contains a version, so that different iterations of a type can be told apart: `lamp@1`. A type that belongs to a plugin starts with the plugin's name and a dot: `hue.lamp@1`. A small set of types without a prefix is shared by everyone. The version is a whole number that goes up only when a change would break existing users of the type. For a shared type, that is every change of what a port means, also one more choice in a list, since F1 has saved the type and refuses another description of it. [Script types](design/script-types.md), which users make, get a new one with every change. Searching for `lamp` finds every version, and `lamp@1` only that one. An object can list both `lamp@1` and `lamp@2`, so that older clients still work. Type information should help both the programmer and the user of the flow editor.
 
 **When two types on one object have a port with the same name**, the object gets one shared port if the definitions are identical. If they differ, the object is refused with a clear error. The author can avoid this by giving the ports different names, such as `lampOn` and `speakerOn`.
 
@@ -268,7 +268,7 @@ F1 itself defines these types, because it needs them to work:
 | `device@1` | None | Something physical in the home, or a service that it uses |
 | `sensor@1`, `push-button@1`, `media-player@1`, `camera@1`, `cover@1`, `lock@1`, `climate@1`, `fan@1`, `vacuum@1`, `siren@1`, `weather@1` | None | What the object is |
 | `plugin-configuration@1` | None | Has the [configuration of its plugin](#configuration-of-a-plugin) as a whole |
-| `agent-tools@1` | `tools`: which of its calls are tools | Gives [AI agents](design/agents.md#how-a-plugin-tells-about-its-tools) tools, which are its calls |
+| `agent-tools@2` | `tools`: which of its calls are tools | Gives [AI agents](design/agents.md#how-a-plugin-tells-about-its-tools) tools, which are its calls |
 
 `rgb-color@1` is a value type based on `record@1`, with `red`, `green` and `blue` from 0 to 255.
 

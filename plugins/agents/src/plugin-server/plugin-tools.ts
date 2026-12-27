@@ -5,7 +5,7 @@ import type { Tool } from "./tool.ts";
 const nameOfTool = /^[a-z][a-z0-9_]{0,63}$/;
 
 /**
- * The tools that the plugins give the agents now. Each call that a plugin has put in the list `tools` of an object with the type `agent-tools@1` is one. The object is
+ * The tools that the plugins give the agents now. Each call that a plugin has put in the list `tools` of an object with the type `agent-tools@2` is one. The object is
  * gone when the plugin is, so nothing has to be remembered. Only plugins can give tools, since an agent does what the description of a tool tells it.
  */
 export async function toolsOfPlugins(f1: Client): Promise<Tool[]> {

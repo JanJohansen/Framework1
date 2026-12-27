@@ -1,9 +1,9 @@
-import type { ObjectSummary } from "@f1/sdk";
+import { agentTools, type ObjectSummary } from "@f1/sdk";
 import type { Tool } from "./tool.ts";
 
 const usualLimit = 50;
 /** What F1 is made of, which is seldom what somebody looks for. They are found when their type is asked for. */
-const hiddenTypes = ["type@1", "value-type@1", "link@1", "agent-tools@1"];
+const hiddenTypes = ["type@1", "value-type@1", "link@1", agentTools.name];
 
 /** The room that an administrator has given it comes before the one that its plugin knows. */
 export function roomsOf({ tags, userTags }: Pick<ObjectSummary, "tags" | "userTags">): readonly string[] {

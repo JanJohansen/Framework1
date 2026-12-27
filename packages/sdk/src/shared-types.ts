@@ -124,7 +124,7 @@ export interface AgentAnswer {
  * The agents get the tools as long as the plugin runs. Each call returns an `AgentAnswer`, and fails with a text that an agent can do something about.
  */
 export const agentTools = defineType({
-  name: "agent-tools@1",
+  name: "agent-tools@2",
   description: "Its calls are tools for AI agents",
   outputs: {
     tools: {

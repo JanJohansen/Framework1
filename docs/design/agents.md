@@ -129,7 +129,7 @@ Each tool that saves something returns the address of the result on the page, so
 
 ## How a plugin tells about its tools
 
-A plugin announces an object with the shared type `agent-tools@1`, such as `dashboard/for-agents`. **Its calls are the tools,** already described as every call is, with [value types](../architecture.md#value-types) for the arguments. Its output `tools` says which calls are tools, what agents call them, and the level of each. The plugin `agents` makes the MCP tools from that at every request. A guide is a tool like the others. How to do it is in the [guide for plugin developers](../plugin-guide.md#tools-for-ai-agents).
+A plugin announces an object with the shared type `agent-tools@2`, such as `dashboard/for-agents`. **Its calls are the tools,** already described as every call is, with [value types](../architecture.md#value-types) for the arguments. Its output `tools` says which calls are tools, what agents call them, and the level of each. The plugin `agents` makes the MCP tools from that at every request. A guide is a tool like the others. How to do it is in the [guide for plugin developers](../plugin-guide.md#tools-for-ai-agents).
 
 - **A new plugin gets tools without a change elsewhere,** and those of a disabled plugin disappear.
 - **Only installed plugins can give tools,** since an agent does what the description of a tool says. The object of another client is passed over.

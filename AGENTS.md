@@ -73,6 +73,7 @@ Before implementing a new package, protocol or public interface, agree on the de
 - After a change to the page or the UI of a plugin, also run `bun run test:browser`, which tries the finished page in Edge. `bun run test:browser explorer-panel` runs one part. Then take pictures of the page with `bun run pictures <steps>` and look at them, since tests do not see that something is cut off or ugly. The steps are in `tools/pictures`, and a path to a temporary file with steps works too.
 - Before a commit, `bun run verify` runs the type check and all tests at once. The tests with a browser and `verify` use only half of the processor, with `leaveRoom` in `tools`, since the owner works on the same computer. When something with a time limit fails, run it alone before you look for a cause.
 - Tests are in a `test` folder next to the package's `src` folder. The protocol, the hub, the Core DB and the SDK are tested together, in `packages/test-hub/test`.
+- A shared type that has been released is never changed in what it means, since homes have saved it. It gets a new version, which is added to `packages/test-hub/test/released-shared-types.json`. Tests begin without saved data, so they do not notice it otherwise.
 - Work is done when the tests and the type check pass. If you could not run them, say so.
 
 ## Skills

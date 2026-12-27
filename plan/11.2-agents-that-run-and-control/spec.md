@@ -34,3 +34,4 @@ Protecting objects from people, rules for each agent about which objects it may 
 | [01 Control](tickets/01-control.md) | Done |
 | [02 Run](tickets/02-run.md) | Done |
 | [03 The first trial at home](tickets/03-the-first-trial-at-home.md) | Not started |
+| [04 F1 starts with the types that a home has saved](tickets/04-saved-types.md) | Done |

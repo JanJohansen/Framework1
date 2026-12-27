@@ -21,6 +21,8 @@ By the owner, 2026-12-27:
 - **It is open to the home network and closed to the internet.**
 - **The official MCP library is used.**
 - **Nothing is hidden from agents at first.** It may become a setting.
+- **No command has to be run to connect an agent.** The key works in any program where an MCP server can be configured, and Admin has examples.
+- **Everything up to ticket 07 is built before the owner tries it,** since only looking is of little interest. Agents deploy nothing.
 - **A client is removed in one step,** after a question, and never by F1 itself.
 
 ## Out of scope
@@ -38,3 +40,4 @@ Deploying flows, controlling devices, choosing what agents do not see, and agent
 | [05 An agent draws flows](tickets/05-an-agent-draws-flows.md) | Not started |
 | [06 An agent makes script types](tickets/06-an-agent-makes-script-types.md) | Not started |
 | [07 Clients that are not used](tickets/07-clients-that-are-not-used.md) | Not started |
+| [08 A key for any program](tickets/08-a-key-for-any-program.md) | Done |

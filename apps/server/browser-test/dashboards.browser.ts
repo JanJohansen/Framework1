@@ -163,7 +163,9 @@ test("a finger moves a card only when the card is selected, since it otherwise s
   await page.click(".toolbar button", "Edit");
   await page.waitFor(".grid.editing");
   const top = `parseFloat(document.querySelector('${card("c1").trim()}').style.top)`;
-  // In the pixels of the screen, where the sheet is smaller than it is drawn.
+  // In the pixels of the screen, where the sheet is smaller than it is drawn. The panels take their room first, which makes it smaller still.
+  await page.waitFor(".right");
+  await settled();
   const scale: number = await page.evaluate(`parseFloat(document.querySelector(".sheet").style.scale)`);
   await page.dragFinger(card("c1"), { x: 0, y: 136 * scale });
   await page.waitFor(card("c1").trim() + ".selected");

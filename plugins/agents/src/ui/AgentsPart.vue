@@ -6,6 +6,8 @@ import { momentText } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import { agentsId, agentType } from "../types/index.ts";
 import AddAgent from "./AddAgent.vue";
+import { addressOfServer } from "./connecting.ts";
+import ConnectProgram from "./ConnectProgram.vue";
 
 defineProps<{ canChange: boolean }>();
 
@@ -14,6 +16,8 @@ const port = f1.subscribe(`${agentsId}:outputs.port.value`);
 const agents = f1.subscribe({ type: agentType }, ["outputs.lastUsed"]);
 const clients = f1.subscribe({ type: "client@1" }, ["outputs.waiting", "outputs.disabled"]);
 const isAdding = ref(false);
+const { hostname } = location;
+const address = computed(() => (typeof port.data === "number" ? addressOfServer(hostname, port.data) : undefined));
 
 const rows = computed(() =>
   Object.values(agents.data)
@@ -30,7 +34,7 @@ const rows = computed(() =>
 
 <template>
   <AdminPartTemplate title="Agents">
-    <p>An AI agent, such as Claude Code, can look around in F1. It cannot change anything in the home. What it reads is sent to the service that runs it.</p>
+    <p>An AI agent, such as Claude or a model on your own computer, can look around in F1. It cannot change anything in the home. What it reads is sent to the service that runs the model, unless that is your own computer.</p>
     <ul v-if="rows.length > 0" aria-label="Agents that have been added">
       <li v-for="row in rows" :key="row.id">
         <span class="name">{{ row.name }}<small>{{ row.client }}</small></span>
@@ -38,15 +42,29 @@ const rows = computed(() =>
       </li>
     </ul>
     <p v-if="rows.length > 0" class="quiet-text">To shut one out, disable it among the clients above.</p>
-    <p v-if="typeof port.data !== 'number'" class="quiet-text">Agents cannot connect right now. The list of plugins says why.</p>
-    <button type="button" :disabled="!canChange || typeof port.data !== 'number'" @click="isAdding = true">Add an agent</button>
-    <AddAgent v-if="isAdding" :port="port.data as number" @close="isAdding = false" />
+    <p v-if="address === undefined" class="quiet-text">Agents cannot connect right now. The list of plugins says why.</p>
+    <button type="button" :disabled="!canChange || address === undefined" @click="isAdding = true">Add an agent</button>
+    <AddAgent v-if="isAdding && address" :address="address" @close="isAdding = false" />
+    <details v-if="address">
+      <summary>How to connect a program</summary>
+      <p class="quiet-text">The key was shown when the agent was added. If it is lost, add another agent.</p>
+      <ConnectProgram :address="address" />
+    </details>
   </AdminPartTemplate>
 </template>
 
 <style scoped>
 p {
   margin: 0 0 0.75rem;
+}
+
+details {
+  margin-top: 1rem;
+}
+
+summary {
+  cursor: pointer;
+  margin-bottom: 0.75rem;
 }
 
 ul {

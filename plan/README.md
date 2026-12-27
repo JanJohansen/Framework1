@@ -12,8 +12,8 @@ In the suggested order.
 2. The owner tries [updating F1](9.1-updating/spec.md) from the page. `bun start` must be stopped and started once by hand to get it.
 3. The owner connects a tablet, with `bun start` and the IP address of the computer.
 4. The owner answers the [questions](questions.md#to-decide) about [card types from plugins](../docs/design/card-types.md), and it is built.
-5. The owner tries [an agent that looks around](11.1-agents/tickets/02-an-agent-connects-and-looks.md): Admin, "Add an agent". `bun start` must be started again to get it.
-6. The rest of [agents](11.1-agents/spec.md) is built, from ticket 03.
+5. The rest of [agents](11.1-agents/spec.md) is built: ticket 08, and then 03 to 07.
+6. The owner tries agents that make dashboards, flows and scripts. `bun start` must be started again to get it.
 7. The owner chooses what comes after that, among what is under [Later](#later).
 
 ## Steps and parts

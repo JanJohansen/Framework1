@@ -127,13 +127,19 @@ How much it takes for each plugin:
 
 Admin has the agents, each with when it was last used, and later its level and what it changed. The part belongs to the plugin `agents`, which fills `AdminPartTemplate` from `@f1/admin-sdk`, so Admin does not know it. An agent is disabled and withdrawn among the clients. The plugin forgets an agent when its client is gone.
 
-"Add an agent" asks for a name, and shows a key once together with the line that connects Claude Code:
+"Add an agent" asks for a name, and shows the address and a key, each with a button that copies it. The owner does not want to run a command, 2026-12-27, so a key can be given to any program where an MCP server can be configured. The key is shown once.
 
-```
-claude mcp add --transport http f1 http://<address of F1>:4101/mcp --header "Authorization: Bearer <key>"
-```
+One chooses a program below that, and gets what to paste and where, with the address and the key filled in. The same can be seen later in the list of agents, without the key. These are what the programs want, according to their documentation and tried where it says so:
 
-The address in the line is the one that the page was opened by. The port is configuration of the plugin. When another program uses it, the plugin says so and tries again by itself.
+| Program | File | List and address | Source |
+| --- | --- | --- | --- |
+| Claude Code, also in VS Code | `~/.claude.json`, or `.mcp.json` in a project | `mcpServers`, `url` and `type: "http"` | [Documentation](https://code.claude.com/docs/en/mcp). The place in `~/.claude.json` was seen in version 2.1.358 |
+| GitHub Copilot in VS Code | "MCP: Open User Configuration" | `servers`, `url` and `type: "http"` | [Documentation](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) |
+| Antigravity | `~/.gemini/config/mcp_config.json` | `mcpServers` and `serverUrl` | [Documentation](https://antigravity.google/docs/mcp) |
+| LM Studio | "Edit mcp.json" | `mcpServers` and `url` | [Documentation](https://lmstudio.ai/docs/app/mcp) |
+| Ollama | None of its own. Another program connects the two, such as [ollmcp](https://github.com/jonigl/mcp-client-for-ollama) | `mcpServers`, `url` and `type: "http"` | We found nothing about MCP servers in the [documentation of Ollama](https://docs.ollama.com/llms.txt) |
+
+The address is the one that the page was opened by. The port is configuration of the plugin. When another program uses it, the plugin says so and tries again by itself.
 
 ## Security of the connection
 

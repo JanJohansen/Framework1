@@ -1,16 +1,16 @@
 <script setup lang="ts">
-/** The window that adds an agent. It asks for a name, and then shows the key together with what connects the agent, which cannot be shown again. */
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
+/** The window that adds an agent. It asks for a name, and then shows the key, which cannot be shown again, together with what connects each program. */
+import { onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 import { useF1 } from "@f1/sdk/vue";
 import { agentsId } from "../types/index.ts";
-import { addressOfServer, isOnlyHere, lineForClaudeCode } from "./connecting.ts";
+import ConnectProgram from "./ConnectProgram.vue";
+import CopyText from "./CopyText.vue";
 
-const { port } = defineProps<{ port: number }>();
+const { address } = defineProps<{ address: string }>();
 const emit = defineEmits<{ close: [] }>();
 
 const f1 = useF1();
 const window = useTemplateRef("window");
-const line = useTemplateRef("line");
 onMounted(() => window.value!.showModal());
 // Then the focus returns to the button that opened it.
 onBeforeUnmount(() => window.value?.close());
@@ -19,9 +19,6 @@ const name = ref("");
 const key = ref<string>();
 const problem = ref("");
 const isAsking = ref(false);
-const isCopied = ref(false);
-const { hostname } = location;
-const address = computed(() => addressOfServer(hostname, port));
 
 async function add() {
   isAsking.value = true;
@@ -36,12 +33,6 @@ async function add() {
   } finally {
     isAsking.value = false;
   }
-}
-
-/** In this way since a browser has no clipboard for a page without encryption, which F1 is on the home network. */
-function copy() {
-  line.value!.select();
-  isCopied.value = document.execCommand("copy");
 }
 </script>
 
@@ -59,12 +50,12 @@ function copy() {
     </form>
     <template v-else>
       <h2>{{ name.trim() }} has been added</h2>
-      <p>Run this line in a terminal on the computer of the agent, to connect Claude Code. <strong>The key in it is shown only now.</strong></p>
-      <textarea ref="line" readonly rows="4" aria-label="The line that connects Claude Code" :value="lineForClaudeCode(address, key)" @focus="line!.select()" />
-      <p>Another program needs the address <code>{{ address }}</code> and the header <code>Authorization</code>, with the text from <code>Bearer</code> on.</p>
-      <p v-if="isOnlyHere(hostname)" class="notice">The address works only on this computer. For an agent on another one, write the IP address of this computer instead of {{ hostname }}.</p>
+      <p>Give the address and the key to the program that is to use F1. <strong>The key is shown only now.</strong></p>
+      <CopyText label="Address" :text="address" />
+      <CopyText label="Key" :text="key" :rows="2" />
+      <h3>How to connect a program</h3>
+      <ConnectProgram :address="address" :agent-key="key" />
       <footer>
-        <button type="button" @click="copy">{{ isCopied ? "Copied" : "Copy the line" }}</button>
         <button type="button" class="primary" @click="window!.close()">Done</button>
       </footer>
     </template>
@@ -103,20 +94,14 @@ label {
   gap: 0.35rem;
 }
 
-textarea {
-  box-sizing: border-box;
-  font-family: monospace;
-  overflow-wrap: anywhere;
-  resize: vertical;
-  width: 100%;
+h3 {
+  color: var(--f1-text);
+  font-size: 1rem;
+  margin: 1.25rem 0 0.5rem;
 }
 
 .problem {
   color: var(--f1-bad);
-}
-
-.notice {
-  color: var(--f1-warning);
 }
 
 footer {

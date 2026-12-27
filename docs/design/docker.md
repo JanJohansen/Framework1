@@ -1,0 +1,87 @@
+# Docker design
+
+**Proposed 2026-12-27, and not approved or built yet.** How F1 runs on the home server, gets new versions and is opened with HTTPS. What the owner has decided is in the [spec](../../plan/8.3-docker/spec.md#decisions).
+
+## The containers
+
+| Container | Does | Can be reached at |
+| --- | --- | --- |
+| `f1` | Runs F1 with all its plugins | Port 4100 for the page and other clients, and 4101 for agents |
+| `caddy` | Has the certificate, and passes `https://f1.johansenweb.dk` on to `f1` | Ports 443 and 80. Port 80 only leads to 443 |
+| `updater` | Looks for new versions on GitHub, makes the image, and starts `f1` with it | Nothing |
+
+**Caddy has a Compose file of its own,** as the owner wants, 2026-12-27, since it may serve other things than F1 later. `f1` and `updater` are together in another. Caddy and `f1` find each other on a Docker network, `proxy`, that is made once and belongs to neither. Each can be stopped, changed and updated without the other.
+
+All ports are for the home network. The router forwards none of them.
+
+Port 4100 stays open beside HTTPS, for small devices and as a way in when something is wrong with the certificate. A browser that uses it is another client than the same browser at the HTTPS address.
+
+## The folders on the server
+
+```
+f1/
+  compose.yaml   made from the example in the repo, and changed by the owner
+  .env           settings, such as the names that F1 is opened by
+  github-key     may only read the repo
+  data/          what F1 has saved, with the backups
+  shared/        what f1 and the updater tell each other
+  repo/          a clone, which only the updater changes
+
+caddy/
+  compose.yaml   made from the example in the repo, and changed by the owner
+  .env           the key to deSEC
+  Dockerfile     Caddy with the module for deSEC
+  Caddyfile      which name leads to which container. F1 is the first
+  data/          the certificates
+
+Both are outside the clone, so that an update never touches what the owner has changed.
+
+## The image
+
+- **It holds everything that runs:** Bun, the packages in the versions of `bun.lock`, and the finished page and plugins. Nothing is built or fetched when the container starts.
+- **It knows which commit it was made from.** The history of Git is not in it.
+- **No secrets and no data are in it.** `data`, `.env` and `.git` are left out when it is made.
+- **F1 does not run as root,** and the data folder belongs to the user that it runs as.
+- **It has time to save when it is stopped,** a minute instead of the 10 seconds that Docker gives.
+
+## A new version
+
+The page looks as [today](updating.md): the red button, what is new, and "Restart with the new version". Only where it comes from is different.
+
+1. The updater fetches from GitHub every 5 minutes, and writes the commits in `shared`. F1 shows those that are newer than its own and change what runs.
+2. When an administrator presses the button, F1 writes in `shared` which commit it wants.
+3. The updater makes the image of that commit while F1 runs. If it fails, F1 goes on, and the page says why.
+4. The updater starts `f1` again with the new image. Open pages load themselves again.
+
+- **F1 has no access to Docker, and the updater has no open port.** Whoever controls Docker controls the whole virtual machine. All that F1 can ask for is a commit that is on `main` in the repo, and the updater checks that it is.
+- **The image before is kept,** and the guide has the command that goes back to it. It is not done automatically, since a new version may have converted what is saved. The backup from the night before may then be needed too.
+- **The updater is not updated by the button.** It is small and seldom changed. The guide has the command.
+- **If the updater does not run,** F1 works as before, and says that it cannot see whether there is a new version.
+
+## HTTPS
+
+- **The certificate is from Let's Encrypt,** and Caddy gets and renews it. The proof is a DNS record that changes each time.
+- **deSEC has the DNS of `f1.johansenweb.dk` and nothing else.** one.com has fixed `NS` and `DS` records for `f1`, and keeps the rest of the domain. The key to deSEC is only given to Caddy.
+- **Something else gets HTTPS** with a few lines in the `Caddyfile` and the network `proxy`. Its name must be one that deSEC has the DNS of. Whether that should be a common one from the start is in the [questions](../../plan/questions.md#to-decide).
+- **The router leads the name to the server at home.** A device that asks another DNS service, such as an Android with "Private DNS", does not see that. If it is needed, deSEC gets a fixed record with the home address of the server. It would tell the internet that address, which cannot be reached from there.
+- **Caddy asks a public DNS service whether its record can be seen,** since the router would answer for the same name.
+- **The name is seen in the public lists of certificates.**
+- **F1 believes what Caddy says about where a browser is,** and nobody else. Otherwise, all clients would be shown with the address of Caddy, or could make up their own.
+
+## Agents
+
+They use `http://f1.johansenweb.dk:4101/mcp`, directly and without HTTPS. The links to pages that they get begin with `https://`.
+
+The plugin answers only the home network, and must therefore see the real address of the sender. Whether Docker shows it is tried on the server, from the home network. If it does not, the container uses the network of the server directly, or the firewall there decides who can reach the port.
+
+## An app on the tablet
+
+With HTTPS, a browser can install F1, and it then opens without the address bar. It needs a name, icons and a small file that describes them. F1 does not work without the server, so nothing is kept for use without a connection.
+
+## What is new in F1
+
+| From outside | For | Goes in |
+| --- | --- | --- |
+| The image of Bun | Running F1 | `f1` and `updater` |
+| Caddy, with its [module for deSEC](https://github.com/caddy-dns/desec) | HTTPS | `caddy` |
+| Git and the command line of Docker | New versions | `updater` |

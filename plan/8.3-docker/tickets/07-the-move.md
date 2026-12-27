@@ -1,0 +1,10 @@
+# 07: The move
+
+**What to build:** F1 on the server has everything from the computer of the owner, and is the one that the home uses.
+
+**Blocked by:** 03, 04, 05
+
+- [ ] The guide gives the order: a backup of both parts, F1 at home is stopped, and only then are they put back on the server, since the flows run at once
+- [ ] Flows, dashboards, history, tags, agents and the settings of the plugins are there
+- [ ] The browsers are approved at the new address, and the agents have the new address
+- [ ] F1 at home starts with an empty data folder, and the old one is kept until the owner trusts the server

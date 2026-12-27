@@ -9,7 +9,7 @@
  */
 import { computed, reactive, ref, shallowRef, watch } from "vue";
 import { colorText, configChangesOf, configRowsOf, shownConfigValue, type ConfigRow, type Described, type LiveObject, type Subscription } from "@f1/sdk";
-import { useF1 } from "@f1/sdk/vue";
+import { tellEditing, useF1 } from "@f1/sdk/vue";
 import ValueControl from "./ValueControl.vue";
 
 const { object: id } = defineProps<{ object: string }>();
@@ -36,6 +36,7 @@ const rows = computed(() => configRowsOf(described.value?.config ?? {}, subscrip
 
 /** What the user has typed or chosen, by field name. */
 const drafts = reactive<Record<string, unknown>>({});
+tellEditing(() => Object.keys(drafts).length > 0);
 /** The problem with a draft, by field name. It is shown next to the field until the draft changes. */
 const problems = ref<Record<string, string>>({});
 /** Why the last save was refused. */

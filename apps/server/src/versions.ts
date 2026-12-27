@@ -1,0 +1,30 @@
+import type { Versions } from "@f1/core";
+
+/** What F1 is made from. A change to anything else, such as a document, is no new version. */
+const ownFiles = ["apps", "packages", "plugins", "package.json", "bun.lock", "bunfig.toml"];
+/** How many changes are told about. */
+const mostNews = 30;
+
+/** The versions of F1 in a folder, each of which is a commit. Nothing is fetched from anywhere, and nothing in the folder is changed. */
+export function versionsIn(folder: string): Versions {
+  async function git(...given: string[]): Promise<string> {
+    // Without the lock, it is never in the way of somebody who commits at the same time.
+    const running = Bun.spawn(["git", "--no-optional-locks", ...given], { cwd: folder, stdin: "ignore", stdout: "pipe", stderr: "pipe", windowsHide: true });
+    const [output, problem, exitCode] = await Promise.all([running.stdout.text(), running.stderr.text(), running.exited]);
+    if (exitCode !== 0) throw new Error(problem.trim());
+    return output.trim();
+  }
+  const current = () => git("rev-parse", "HEAD");
+  // The names are looked for from the top of the folder, also those that are not there.
+  const own = ["--", ...ownFiles.map((name) => `:(top)${name}`)];
+
+  return {
+    current,
+    async newsSince(version) {
+      if ((await current()) === version) return [];
+      const lines = await git("log", `--max-count=${mostNews}`, "--format=%s", `${version}..HEAD`, ...own);
+      return lines === "" ? [] : lines.split("\n");
+    },
+    hasUnfinished: async () => (await git("status", "--porcelain", ...own)) !== "",
+  };
+}

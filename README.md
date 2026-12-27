@@ -21,7 +21,7 @@ docs/                                  plan/
 | --- | --- |
 | **How far are we, and what is next?** | The [plan](plan/README.md). It is the only place that says so |
 | **How does F1 hang together?** | The [architecture](docs/architecture.md) |
-| **How does one part of it work?** | Its design: [Core DB](docs/design/core-db.md), [protocol](docs/design/protocol.md), [SDK](docs/design/framework-sdk.md), [main frame](docs/design/main-frame.md), [Explorer](docs/design/explorer.md), [History](docs/design/history.md), [dashboards](docs/design/dashboards.md), [self-filling cards](docs/design/self-filling-cards.md), [object UI](docs/design/object-ui.md), [flows](docs/design/flows.md), [script types](docs/design/script-types.md), [code editor](docs/design/code-editor.md), [node UI](docs/design/node-ui.md), [export and import](docs/design/export-and-import.md), [backup](docs/design/backup.md), [updating](docs/design/updating.md) (proposed), [Home Assistant](docs/design/home-assistant.md), [TeamSpeak](docs/design/teamspeak.md) |
+| **How does one part of it work?** | Its design: [Core DB](docs/design/core-db.md), [protocol](docs/design/protocol.md), [SDK](docs/design/framework-sdk.md), [main frame](docs/design/main-frame.md), [Explorer](docs/design/explorer.md), [History](docs/design/history.md), [dashboards](docs/design/dashboards.md), [self-filling cards](docs/design/self-filling-cards.md), [object UI](docs/design/object-ui.md), [flows](docs/design/flows.md), [script types](docs/design/script-types.md), [code editor](docs/design/code-editor.md), [node UI](docs/design/node-ui.md), [export and import](docs/design/export-and-import.md), [backup](docs/design/backup.md), [updating](docs/design/updating.md), [Home Assistant](docs/design/home-assistant.md), [TeamSpeak](docs/design/teamspeak.md) |
 | **How do I make a plugin?** | The [guide for plugin developers](docs/plugin-guide.md) |
 | **Why was it decided like this?** | The [decisions](docs/decisions/), and the [research](docs/research/README.md) behind them |
 | **What does a word mean?** | The [glossary](GLOSSARY.md) |
@@ -42,7 +42,7 @@ docs/                                  plan/
 
 | Command | What it does |
 | --- | --- |
-| `bun start` | Starts F1 |
+| `bun start` | Starts F1. When there is a new version, an administrator can [restart it from the page](docs/design/updating.md) |
 | `bun run dev` | Starts F1 for development, where a change to the UI is seen at once |
 | `bun start --demo` | Also starts [the demo plugin](docs/design/object-ui.md#the-demo-plugin), which has made-up objects. `bun run dev --demo` does the same |
 | `bun run administrator-code` | Shows a code that approves a browser and makes it an administrator. Needed for the first one. After that, new browsers are approved under Admin on the page |

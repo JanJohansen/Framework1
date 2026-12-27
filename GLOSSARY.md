@@ -267,6 +267,10 @@ _Avoid_: Password, PIN, token
 A file with what Framework1 has saved at a certain time, either everything but history, or the history. It can be put back.
 _Avoid_: Snapshot, dump, export
 
+**New version**:
+Changes to Framework1 that are committed in the folder that it runs from, after it was started. An administrator restarts Framework1 with it from the page.
+_Avoid_: Release, upgrade, patch
+
 **Admin plugin**:
 The plugin in which an administrator approves, disables and withdraws clients, disables plugins, and handles backups.
 _Avoid_: Management view

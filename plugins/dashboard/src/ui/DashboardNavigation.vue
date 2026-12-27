@@ -1,6 +1,9 @@
 <script setup lang="ts">
-/** The entry of the plugin in the navigation. */
-import { NavigationTemplate } from "@f1/sdk/vue";
+/** The entry of the plugin in the navigation. It is always there, so it also tells the page about drafts, which stay while another view is open. */
+import { NavigationTemplate, tellEditing } from "@f1/sdk/vue";
+import { isAnyEdited } from "./drafts.ts";
+
+tellEditing(isAnyEdited);
 </script>
 
 <template>

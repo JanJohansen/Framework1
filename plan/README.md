@@ -9,8 +9,8 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 In the suggested order.
 
 1. The owner tries [groups](10.2-pages-that-fill-themselves/spec.md), which are cards that fill themselves, and [page links](10.1-dashboards/tickets/12-page-links-and-all-plugins.md).
-2. The owner answers the [questions](questions.md#to-decide) about [updating F1](../docs/design/updating.md) from the page, and it is built.
-3. The owner connects a tablet, with `bun start`.
+2. The owner tries [updating F1](9.1-updating/spec.md) from the page. `bun start` must be stopped and started once by hand to get it.
+3. The owner connects a tablet, with `bun start` and the IP address of the computer.
 4. The owner chooses what comes after that, among what is under [Later](#later).
 
 ## Steps and parts
@@ -21,7 +21,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | --- | --- | --- |
 | **10. Dashboards** | [10.2 Pages that fill themselves](10.2-pages-that-fill-themselves/spec.md): a card that finds its objects by itself, such as all lamps, or everything in a room | Done |
 | | [10.1 Dashboards](10.1-dashboards/spec.md): pages that a user puts together from cards, such as a device, a value or a saved view of history | Done |
-| **9. F1 on the home server** | 9.1 [Updating F1](../docs/design/updating.md): the page says that there is a new version, and a button restarts F1 with it | Design proposed |
+| **9. F1 on the home server** | [9.1 Updating F1](9.1-updating/spec.md): the page says that there is a new version, and a button restarts F1 with it | Done |
 | | [8.2 Backup](8.2-backup/spec.md): what F1 has saved in a file each night, and back again | Done |
 | | [8.7 Settings of plugins in the UI](8.7-plugin-settings/spec.md): the addresses, the token and the login of Home Assistant and TeamSpeak are set in Admin and not in `.env` | Done |
 | | [8.3 Docker](8.3-docker/spec.md): F1 in a container on the home server of the owner, where it starts by itself. The server is x64. F1 is opened by IP address, or by a name that the router of the owner gives it, so the names that F1 accepts must be a setting. A domain may come later, and is undecided | Put off |
@@ -66,7 +66,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 6 | Scripts that decide what a [page that fills itself](10.2-pages-that-fill-themselves/spec.md) shows | It is seen what its choices cannot do |
 | 7 | More types of cards for dashboards, such as pictures and cameras, and a gauge as a block in flows | The owner chooses which |
 | 8 | [Plugins from outside this repo](../docs/architecture.md#developing-and-deploying-plugins-separately): a manifest, installing and updating, and the fallback with the plugin's own Vue. Agreed in the architecture, and put off by the specs of 4.1 and 5.1 | Somebody makes a plugin outside this repo |
-| 9 | Notifications: anything in F1 can create one, such as information, a warning or an alarm that somebody must reset, and it is shown on every computer, phone and tablet with the page. The owner asked for it, 2026-12-27 | A design discussion |
+| 9 | Notifications: anything in F1 can create one, such as information, a warning or an alarm that somebody must reset, and it is shown on every computer, phone and tablet with the page. The mark for a [new version](9.1-updating/spec.md) moves into it. The owner asked for it, 2026-12-27 | A design discussion |
 
 Small things that can be done at any time:
 

@@ -1,4 +1,4 @@
-import { getCurrentInstance, inject, provide, type Component } from "vue";
+import { getCurrentInstance, inject, onScopeDispose, provide, type Component } from "vue";
 import type { Fill } from "./fills.ts";
 import type { Offer } from "./offers.ts";
 import { defineTemplate } from "./templates.ts";
@@ -137,4 +137,29 @@ export function useViewPath(): ChangeViewPath {
   const change = getCurrentInstance() ? inject<ChangeViewPath | undefined>(viewPathPlace, undefined) : undefined;
   if (!change) throw new Error("useViewPath must be called directly in setup of a component that is shown in a view");
   return change;
+}
+
+/** Where the page puts what `tellEditing` uses. */
+const editingPlace = "f1:editing@1";
+/** Takes a function that says whether something is being edited, and returns one that takes it away. */
+type AddEditing = (isEditing: () => boolean) => () => void;
+
+/** For the page: gets what every component tells with `tellEditing`. Call it in `setup` of the page. */
+export function provideEditing(add: AddEditing): void {
+  provide(editingPlace, add);
+}
+
+/**
+ * Tells the page whether the user is in the middle of something that would be lost if the page were loaded again, such as a form that is not saved.
+ * The page then does not do it by itself when F1 has a new version. The function is asked at that moment, for as long as the component is there. What lives longer than
+ * the view belongs in the navigation entry of the plugin, which is always there:
+ *
+ *     tellEditing(() => drafts.size > 0);
+ *
+ * A text field that the cursor is in and an open `<dialog>` need nothing. Call it directly in `setup`.
+ */
+export function tellEditing(isEditing: () => boolean): void {
+  if (!getCurrentInstance()) throw new Error("tellEditing must be called directly in setup of a component");
+  const add = inject<AddEditing | undefined>(editingPlace, undefined);
+  if (add) onScopeDispose(add(isEditing));
 }

@@ -1,27 +1,51 @@
 # Updating F1 design
 
-**Proposed 2026-12-27, and not approved or built yet.** The page says that there is a new version of F1, and a button restarts F1 with it. The owner's idea. What is open is in the [questions](../../plan/questions.md#to-decide).
+The page says that there is a new version of F1, and a button restarts F1 with it. The owner's idea, approved 2026-12-27. How far it is built is in the [plan](../../plan/README.md).
 
 ## What it is for
 
-F1 runs with `bun start`, so that tablets can open it. Today somebody must then stop it and start it again to get what is new. `bun run dev` shows changes at once, but only on the computer that it runs on, and what runs in the server is not updated either.
+F1 runs with `bun start`, so that tablets can open it. `bun run dev` shows changes at once, but only on the computer that it runs on. With the button, nobody has to go to the window of F1 to get what is new.
 
 ## A new version
 
-- **It is a new commit in the folder that F1 runs from.** F1 remembers the commit that it was started with, and looks at which one is there now. Nothing is fetched from the internet.
-- **Files that are changed and not committed do not count,** since they can be half finished. Commits are only made when the tests pass.
-- **F1 shows the first lines of the new commits,** so that one sees what is new.
+- **It is a new commit in the folder that F1 runs from.** F1 remembers the commit that it was started with, and looks every half minute at which one is there now. Nothing is fetched from the internet.
+- **Only what runs counts:** `apps`, `packages`, `plugins` and the files beside them that decide which packages are used. A commit that only changes documents is no new version.
+- **F1 shows the first line of each new commit,** so that one sees what is new.
+- **What is half finished is never taken.** The new version starts from the files in the folder, so F1 is not restarted while files that belong to it are changed and not committed. The button then says so.
 
 ## Updating
 
 - **Administrators see a mark in the top bar,** with what is new and the button "Restart with the new version". Nobody else sees it, and it is not shown on a dashboard that fills the screen.
-- **The new page and plugins are made before anything stops.** If that fails, F1 goes on as it is, and the message says why.
-- **The restart is a new process.** `bun start` becomes a small program that starts F1 and starts it again when it is asked to. If the new version does not start, the message is in its window, since there is no page then.
-- **Flows and plugins stop for the few seconds that it takes.** The clients connect again by themselves, as they do today.
-- **Open pages load themselves again,** so a tablet on the wall gets the new version without anybody touching it. Where something is being edited, there is a message with a button instead.
+- **The new page and plugins are made before anything stops,** in a process of its own with the new code. If that fails, F1 goes on as it is, and the message says why.
+- **F1 keeps the files of its page in memory,** 14 MB, since those on the disk are replaced meanwhile.
+- **The restart is a new process.** `bun start` is a small program that starts F1, and starts it again when it ends with exit code 75. If the new version does not start, the reason is in its window, since there is no page then.
+- **Flows and plugins stop for the few seconds that it takes.** The clients connect again by themselves.
 
-## Not in this part
+`.env` is read when `bun start` begins. A change in it needs that F1 is stopped and started by hand.
+
+## Open pages
+
+A page remembers the version that it came with, and loads itself again when F1 has come back with another. A tablet on the wall gets the new version without anybody touching it, and the address leads to the same view.
+
+Where somebody is editing, a message has a button instead. That is when:
+
+- the cursor is in a text field, or a dialog is open
+- a dashboard has a draft, also while another view is open
+- a configuration is changed and not saved
+- a plugin says so with [`tellEditing`](framework-sdk.md#the-ui-of-a-plugin)
+
+## The object
+
+F1 owns `f1/update`, with the type `update@1`. It is not there during development, or where the folder has no commits.
+
+| | |
+| --- | --- |
+| Outputs | `version`, the commit that runs. `news`, the first lines of the new commits. `hasUnfinished`. `isUpdating`, while the new version is prepared. `error` |
+| Call, for administrators | `update` |
+
+## Not included
 
 - Fetching new versions from GitHub
+- Installing new packages. Whoever commits a new one has installed it in the same folder
 - Docker, where a new version is a new image. A container cannot replace its own, so it is decided in [that part](../../plan/8.3-docker/spec.md)
 - Going back to the version before

@@ -6,9 +6,6 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
-| Is a new version of F1 a new commit in the folder that it runs from? | [Updating F1](../docs/design/updating.md) | Yes. What is half finished is then never taken |
-| Do open pages load themselves again after an update? | [Updating F1](../docs/design/updating.md) | Yes, except where somebody is editing. There, a message with a button |
-| Is the update message built before the notifications, and moved into them later? | [Updating F1](../docs/design/updating.md) | Yes. It is small, and is useful at once |
 | Who may see and change which dashboards? Until then, everybody sees them and administrators change them | After the first dashboards | Together with the next question |
 | Who may set which inputs? Is a protected object marked with a tag? | Other people than the owner use F1 | A design discussion of its own |
 | Can calls and streams be recorded too? | Nothing | Decide after states and events work |

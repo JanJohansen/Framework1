@@ -105,6 +105,17 @@ test("the page is served from the same address, and nothing else on the computer
   }
 });
 
+test("the page stays as it was when F1 started while a new version is made on the disk", async () => {
+  const folder = await makeFolder();
+  await Bun.write(`${folder}/page/index.html`, "<p>The page</p>");
+  await Bun.write(`${folder}/page/assets/index-1a2b.js`, "start()");
+  const { address } = await start({ pageFolder: `${folder}/page` });
+  await rm(`${folder}/page`, { recursive: true });
+  await Bun.write(`${folder}/page/index.html`, "<p>The next page</p>");
+  expect(await (await fetch(address)).text()).toBe("<p>The page</p>");
+  expect(await (await fetch(`${address}/assets/index-1a2b.js`)).text()).toBe("start()");
+});
+
 test("the page can be opened from other devices in the home, and a client there has to be approved", async () => {
   const folder = await makeFolder();
   await Bun.write(`${folder}/index.html`, "<p>The page</p>");

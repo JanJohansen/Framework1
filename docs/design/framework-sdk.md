@@ -351,6 +351,7 @@ changePath("hue/lamp-3");   // #/lamps/hue/lamp-3
 
 - **`path` is the part of the web address that belongs to the view**, and `useViewPath` gives the function that changes it. Any text can be a path. Each change is a step for the back button, unless it is made with `{ replaces: true }`. [What belongs in it](main-frame.md#the-address-shows-the-same-view) is a rule for all of F1.
 - **A tool or a view can open another view** with `useOpenView`, which gives `open(plugin, path?)`, the same function the navigation uses. The search in the top bar uses it to open the Explorer at a chosen object.
+- **What is being edited is told with `tellEditing`,** such as `tellEditing(() => drafts.size > 0)`. The page [loads itself again](updating.md#open-pages) when F1 has a new version, and asks first where that would lose something. A text field that the cursor is in and an open `<dialog>` need nothing. What is kept while the view is closed belongs in the navigation entry, which is always there.
 
 ### What a plugin offers
 

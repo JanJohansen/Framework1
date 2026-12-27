@@ -74,6 +74,7 @@ Every object has a page in the Explorer, a node in a flow and a card on a dashbo
 - **Something that users organise in folders,** such as flows, saved views or dashboards, uses the tree of the SDK: `treeCalls` and `keepTree` in the plugin server, and `TreeControl` from `@f1/sdk/vue` on the page. See [a tree of folders](design/framework-sdk.md#a-tree-of-folders).
 - **Use the [common look](design/main-frame.md#common-look):** the controls of `@f1/sdk/vue` and the variables for colours, so that it fits both dark and light. The styles are `scoped`.
 - **What is seen is in the [address](design/main-frame.md#the-address-shows-the-same-view),** so that it can be copied and followed later.
+- **What is edited and not saved is told to the page** with [`tellEditing`](design/framework-sdk.md#the-ui-of-a-plugin). It otherwise loads itself again when F1 has a new version, and the user loses it.
 - **The Explorer, the flow editor and the dashboards know no plugin.** What is special about yours stays in yours.
 
 ## Tests

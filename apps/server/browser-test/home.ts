@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { createAdministratorCode } from "@f1/core";
+import { createAdministratorCode, type UpdateSource } from "@f1/core";
 import { connect, type Client } from "@f1/sdk";
 import type { FakeTeamSpeak } from "@f1/teamspeak/fake-teamspeak";
 import { startFakeHomeAssistant, type FakeHomeAssistant } from "@f1/home-assistant/fake-home-assistant";
@@ -43,9 +43,11 @@ export interface TestHomeOptions {
   teamSpeak?: FakeTeamSpeak;
   /** Serves the page with Vite, as `bun run dev` does, instead of the finished one. */
   isDevelopment?: boolean;
+  /** Asked each time F1 starts. Without it, F1 tells nobody about new versions. */
+  updates?: () => UpdateSource;
 }
 
-export async function startTestHome({ teamSpeak, plugins = [], isDevelopment = false }: TestHomeOptions = {}): Promise<TestHome> {
+export async function startTestHome({ teamSpeak, plugins = [], isDevelopment = false, updates }: TestHomeOptions = {}): Promise<TestHome> {
   const folder = givenFolder ?? (await mkdtemp(`${tmpdir()}/f1-browser-test-`));
   const dataFolder = `${folder}/data`;
   await mkdir(dataFolder, { recursive: true });
@@ -79,7 +81,7 @@ export async function startTestHome({ teamSpeak, plugins = [], isDevelopment = f
   const uiFolder = plugins.length > 0 ? `${folder}/plugins` : undefined;
   async function start(port: number) {
     if (isDevelopment) return startForDevelopment({ port, dataFolder, plugins: all, preparedFolder, pagePort: 0 });
-    return startServer({ port, dataFolder, ...(await finishFiles(all, uiFolder)) });
+    return startServer({ port, dataFolder, updates: updates?.(), times: { lookEvery: 100 }, ...(await finishFiles(all, uiFolder)) });
   }
   let server: Server = await start(0);
   const { address, hubUrl } = server;

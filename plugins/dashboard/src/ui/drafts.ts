@@ -10,6 +10,9 @@ interface Draft {
 /** What is being edited, by the ID of the dashboard. It is kept while the page is, so that one can look something up elsewhere in F1 and go on. */
 const drafts = shallowReactive(new Map<string, Draft>());
 
+/** Whether any dashboard is being edited, also one that is not shown now. */
+export const isAnyEdited = () => drafts.size > 0;
+
 /** The changes to the dashboard that is open, which nobody else sees before they are saved. `board` is its ID, and `saved` what everybody sees. */
 export function useDraft(board: () => string | undefined, saved: () => Layout | undefined) {
   const draft = computed(() => drafts.get(board() ?? ""));

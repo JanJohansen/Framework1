@@ -1,6 +1,6 @@
 import { networkInterfaces } from "node:os";
 import { resolve } from "node:path";
-import { startBackups, startHub, startPlugins, type Backup, type Backups, type BackupsOptions, type BackupTimes, type HubOptions, type HubTimes, type InstalledPlugin, type PluginTimes, type RestoreOutcome } from "@f1/core";
+import { startBackups, startHub, startPlugins, startUpdates, type Backup, type Backups, type BackupsOptions, type BackupTimes, type HubOptions, type HubTimes, type InstalledPlugin, type PluginTimes, type RestoreOutcome, type UpdateSource, type UpdateTimes } from "@f1/core";
 import { replaceSaved } from "@f1/core-db";
 import { openCoreDb, savedFile } from "./data-folder.ts";
 import { servePageFiles } from "./page-files.ts";
@@ -19,8 +19,10 @@ export interface ServerOptions {
   pageFolder?: string;
   /** The folder with the finished UI of the plugins, which `ui` of each of them leads to. */
   uiFolder?: string;
+  /** For restarting F1 with a new version from the page. Without it, nobody is told that there is one. */
+  updates?: UpdateSource;
   /** Shorter times than in daily use, so that a test does not have to wait for the real ones. */
-  times?: Partial<HubTimes & PluginTimes & BackupTimes>;
+  times?: Partial<HubTimes & PluginTimes & BackupTimes & UpdateTimes>;
 }
 
 /** Everything that F1 consists of on this computer: the Core DB, the hub, the plugins, the backups and the page. */
@@ -70,7 +72,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
 }
 
 /** What is stopped and started again when a backup is put back. */
-async function startParts({ names, plugins, dataFolder, backupFolder, pageFolder, uiFolder, times }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
+async function startParts({ names, plugins, dataFolder, backupFolder, pageFolder, uiFolder, updates, times }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
   const coreDb = openCoreDb(dataFolder, { withHistory: true });
   const respondWithPage = pageFolder || uiFolder ? servePageFiles({ pageFolder, uiFolder }) : undefined;
   let backups: Backups | undefined;
@@ -78,10 +80,12 @@ async function startParts({ names, plugins, dataFolder, backupFolder, pageFolder
   const hub = startHub({ coreDb, isOpenToNetwork: true, names, port, respond, times });
   const processes = await startPlugins(hub, plugins, times);
   backups = await startBackups({ hub, coreDb, folder: resolve(backupFolder ?? `${dataFolder}/backups`), temporaryFolder: `${dataFolder}/temporary`, restartWith, outcome, times });
+  const updating = updates && (await startUpdates({ ...updates, hub, times }));
   return {
     port: Number(new URL(hub.url).port),
     hubUrl: hub.url,
     async stop() {
+      updating?.stop();
       await backups.stop();
       await processes.stop();
       await hub.stop();

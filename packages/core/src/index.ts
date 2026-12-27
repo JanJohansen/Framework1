@@ -5,4 +5,5 @@ export { startHub, type Hub, type HubOptions, type HubTimes, type PluginContact,
 export { announcePlugins, type PluginDescription } from "./plugin-objects.ts";
 export { startPlugins, type InstalledPlugin, type PluginProcesses, type PluginTimes } from "./plugin-processes.ts";
 export { createRequestLog, keptRequestCount, type RequestedAddress, type RequestLog } from "./request-log.ts";
+export { startUpdates, type Updates, type UpdatesOptions, type UpdateSource, type UpdateTimes, type Versions } from "./updates.ts";
 export { createTrafficCounter, type Traffic, type TrafficCount, type TrafficCounter } from "./traffic.ts";

@@ -4,7 +4,7 @@
   "type": "module",
   "workspaces": ["apps/*", "packages/*", "plugins/*", "plugins/*/sdk"],
   "scripts": {
-    "start": "bun apps/server/src/main.ts",
+    "start": "bun apps/server/src/start.ts",
     "dev": "bun apps/server/src/main.ts --development",
     "administrator-code": "bun apps/server/src/administrator-code.ts",
     "test": "bun test",

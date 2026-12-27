@@ -5,17 +5,20 @@ import { provideFills, provideOffers, provideOpenView, provideViewPath, useF1 } 
 import ColourChoice from "./ColourChoice.vue";
 import ConnectionStatus from "./ConnectionStatus.vue";
 import NavigationEntry from "./NavigationEntry.vue";
+import NewVersion from "./NewVersion.vue";
 import { frameKey } from "./places.ts";
 import PluginPlace from "./PluginPlace.vue";
 import { usePluginUis, type LoadedUi } from "./plugin-uis.ts";
 import { useRemembered } from "./remembered.ts";
 import ToolButton from "./ToolButton.vue";
 import { useAddress } from "./use-address.ts";
+import { useReloading } from "./use-reloading.ts";
 
 const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
 const { uis, isLoaded, isInstalled } = usePluginUis(useF1());
 const { address, open, replace } = useAddress();
+const { needsReload, reload } = useReloading();
 const lastPlugin = useRemembered<string>("last-view", "");
 const showsNames = useRemembered<boolean>("shows-names", true);
 const isFullScreen = ref(false);
@@ -70,6 +73,7 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? "Framework1
       <h1>{{ shownTitle }}</h1>
       <span ref="after-title" class="of-view" />
       <div class="tools">
+        <NewVersion />
         <PluginPlace v-for="{ name, title, ui } in withTool" :key="name" :plugin="name" :title="title">
           <component :is="ui!.tool" />
           <template #failed="{ problem }">
@@ -95,7 +99,8 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? "Framework1
       </button>
     </nav>
     <main>
-      <p v-if="outdated.length > 0" class="notice" role="status">There is a new version of {{ outdated.join(" and ") }}. Reload the page to use it.</p>
+      <p v-if="needsReload" class="notice" role="status">There is a new version of Framework1. Save what you are editing, and then load the page again. <button type="button" @click="reload">Load it again</button></p>
+      <p v-else-if="outdated.length > 0" class="notice" role="status">There is a new version of {{ outdated.join(" and ") }}. Reload the page to use it.</p>
       <div v-if="shown" class="shown">
         <PluginPlace :key="shown.name" :plugin="shown.name" :title="shown.title" :problem="shown.problem">
           <component :is="shown.ui.view" v-if="shown.ui?.view" v-bind="pathProperty" />

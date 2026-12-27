@@ -9,7 +9,6 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { connect, type Client } from "../../packages/sdk/src/index.ts";
-import { serveSource, type ServedSource } from "./serve-source.ts";
 
 const root = resolve(import.meta.dir, "../..");
 const image = "f1-test";
@@ -19,13 +18,10 @@ const name = "f1.home.johansenweb.dk";
 const project = `f1-test-${process.pid}`;
 let folder: string;
 let port: number;
-let source: ServedSource;
 
 /** Runs a command and gives what it printed. Fails with that when the command does. */
 async function run(command: string[], cwd = folder): Promise<string> {
-  // Compose on Windows would otherwise look for the address of a repo among the files, and fail. On Linux, both ways work.
-  const env = { ...process.env, ...(process.platform === "win32" && { COMPOSE_BAKE: "false" }) };
-  const running = Bun.spawn(command, { cwd, env, stdout: "pipe", stderr: "pipe" });
+  const running = Bun.spawn(command, { cwd, stdout: "pipe", stderr: "pipe" });
   const [output, problem, exitCode] = await Promise.all([running.stdout.text(), running.stderr.text(), running.exited]);
   if (exitCode !== 0) throw new Error(`${command.join(" ")} ended with ${exitCode}\n${output}${problem}`);
   return output.trim();
@@ -73,18 +69,15 @@ async function connectBrowser(onWaiting?: () => void): Promise<Client> {
 beforeAll(async () => {
   folder = await mkdtemp(`${tmpdir()}/f1-docker-`);
   port = await freePort();
-  source = await serveSource(root, `${folder}/source`);
 
   await copyFile(`${root}/docker/f1/docker-compose.yml`, `${folder}/docker-compose.yml`);
-  await Bun.write(`${folder}/.env`, `GITHUB_TOKEN=${source.token}`);
   // A volume, since SQLite cannot rely on a folder that Windows shares with a container. Docker makes it for root, as it does with a folder.
   await Bun.write(
     `${folder}/docker-compose.override.yml`,
     `services:
   f1:
     image: ${image}
-    build:
-      context: ${source.address}
+    pull_policy: never
     restart: "no"
     ports: !override ["127.0.0.1:${port}:4100"]
     volumes: !override ["data:/data"]
@@ -118,22 +111,18 @@ networks:
     name: ${network}
 `,
   );
-  await Promise.all([compose("up", "--detach", "--build"), composeCaddy("build")]);
+  await Promise.all([
+    run(["docker", "build", "--file", "docker/f1/Dockerfile", "--build-arg", "F1_VERSION=made-up-version", "--tag", image, "."], root),
+    composeCaddy("build"),
+  ]);
+  await compose("up", "--detach");
   await composeCaddy("up", "--detach");
 }, 600_000);
 
 afterAll(async () => {
-  source.stop();
   await composeCaddy("down", "--volumes", "--timeout", "5");
   await compose("down", "--volumes", "--timeout", "5");
   await rm(folder, { recursive: true, force: true });
-}, 60_000);
-
-test("the source is only given to whoever has the token, and the token is not in the image", async () => {
-  expect((await fetch(`${source.address.replace("host.docker.internal", "127.0.0.1").replace(/#.*/, "")}/info/refs?service=git-upload-pack`)).status).toBe(401);
-  expect(source.fetches()).toBeGreaterThan(0);
-  expect(await run(["docker", "history", "--no-trunc", image])).not.toContain(source.token);
-  expect(await run(["docker", "inspect", image])).not.toContain(source.token);
 }, 60_000);
 
 test("the page is served, and nothing is built when F1 starts", async () => {
@@ -152,6 +141,7 @@ test("no secrets, data or history of Git are in the image, and F1 is not root", 
   expect(files).toContain("apps");
   expect(files.filter((file) => file === "data" || file.startsWith(".env") || file === ".git" || file === ".claude" || file === "docs" || file.endsWith(".md"))).toEqual([]);
   expect(await inContainer("id", "-u")).toBe("1000");
+  expect(await inContainer("printenv", "F1_VERSION")).toBe("made-up-version");
 }, 60_000);
 
 test("the time is that of Denmark", async () => {

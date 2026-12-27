@@ -2,7 +2,7 @@
 
 How F1 hangs together. The details of each part are in its [design](design/), and how far each is built is in the [plan](../plan/README.md).
 
-Each section says what comes **from the project owner** (the original ideas in [JJ_Scratchpad.md](../JJ_Scratchpad.md) and later answers) and what was **proposed** by the assistant to fill a gap, and then agreed. Terms are defined in [GLOSSARY.md](../GLOSSARY.md), and decisions that are hard to reverse are recorded in [docs/decisions/](decisions/).
+Each section says what comes **from the project owner** (the original ideas and later answers) and what was **proposed** by the assistant to fill a gap, and then agreed. Terms are defined in [GLOSSARY.md](../GLOSSARY.md), and decisions that are hard to reverse are recorded in [docs/decisions/](decisions/).
 
 ## Vision
 

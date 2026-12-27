@@ -1,18 +1,12 @@
-# F1 on a server. This file and a file .env beside it are all that is needed. In .env is one line, with a token that may only read the repo:
-#   GITHUB_TOKEN=...
-# Start it, and later get the newest version, with: docker compose up -d --build
+# F1 on a server. This file is all that is needed. Start it, and later get the newest version, with: docker compose up -d
 # See docs/docker-guide.md.
 name: f1
 
 services:
   f1:
-    image: f1
-    build:
-      # Fetched from GitHub each time that the image is made.
-      context: https://github.com/JanJohansen/Framework1.git#main
-      dockerfile: docker/f1/Dockerfile
-      # Docker looks for this name when it fetches. The token is not in the image.
-      secrets: [GIT_AUTH_TOKEN]
+    # GitHub makes it from each new version. Write the ID of a commit instead of "latest" to go back to that version.
+    image: ghcr.io/janjohansen/framework1:latest
+    pull_policy: always
     restart: unless-stopped
     # Passes signals on, and cleans up after the processes of the plugins.
     init: true
@@ -50,7 +44,3 @@ networks:
   # Caddy finds F1 here, and is started after it.
   proxy:
     name: proxy
-
-secrets:
-  GIT_AUTH_TOKEN:
-    environment: GITHUB_TOKEN

@@ -4,7 +4,7 @@ Shared instructions for every AI coding assistant in this repo.
 
 Framework1, F1 for short, is a plugin-based framework in a TypeScript monorepo: a Bun backend, a Vue frontend, and a small core that loads nearly everything else as plugins. Plugins and other clients can run in their own processes and share live, typed objects through a central registry.
 
-It is built one ticket at a time. [README.md](README.md) is the guide to all documents. The most important ones are [plan/README.md](plan/README.md) with where the project is and what is next, [docs/architecture.md](docs/architecture.md) with the design of the whole, and [docs/how-we-work.md](docs/how-we-work.md). [JJ_Scratchpad.md](JJ_Scratchpad.md) holds the owner's original ideas. Treat it as background, not as settled decisions, and never commit the owner's changes to it.
+It is built one ticket at a time. [README.md](README.md) is the guide to all documents. The most important ones are [plan/README.md](plan/README.md) with where the project is and what is next, [docs/architecture.md](docs/architecture.md) with the design of the whole, and [docs/how-we-work.md](docs/how-we-work.md). `nogit.JJ_Scratchpad.md` holds the owner's original ideas, if it is there. Treat it as background, not as settled decisions. Files that begin with `nogit.` are private and never committed.
 
 ## Language
 
@@ -52,7 +52,7 @@ Follow the [guide for plugin developers](docs/plugin-guide.md) when you make or 
 The user makes the decisions, and you run the process. [docs/how-we-work.md](docs/how-we-work.md) describes it in full, and says what is written where.
 
 - Start a session by reading `plan/README.md` and `plan/questions.md`. Say which step the project is at and what you suggest doing next. The owner starts each one with "Continue with F1". Then also say what was built last and is to be tried, and ask the open questions for what comes next, explained so that they can be answered without the earlier session, each with a suggested answer. Build nothing before the owner has answered.
-- Commit each finished piece of work and push it to the private GitHub repo without asking, directly on `main`, so that the user sees it right away. Only commit when the tests and the type check pass.
+- Commit each finished piece of work and push it to the GitHub repo without asking. The repo is public, so nothing private goes in it. Push directly on `main`, so that the user sees it right away. Only commit when the tests and the type check pass.
 - Ask before moving to the next step, publishing anything where others can see it, adding a dependency, choosing a tool, or changing what F1 may do in the real home, such as a new command to Home Assistant.
 - Say when it is a good time to start a new session, and make sure first that the repo holds everything the next one needs, also the open questions in `plan/questions.md`.
 - Record decisions as they are made. What is only said in the chat is lost.

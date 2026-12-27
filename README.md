@@ -27,7 +27,6 @@ docs/                                  plan/
 | **What does a word mean?** | The [glossary](GLOSSARY.md) |
 | **What is still undecided?** | The [open questions](plan/questions.md) |
 | **How do we work together?** | [How we work](docs/how-we-work.md). The rules for AI assistants are in [AGENTS.md](AGENTS.md) |
-| **Where did it start?** | [JJ_Scratchpad.md](JJ_Scratchpad.md), the owner's original ideas. They are background, not decisions |
 
 ## The code
 

@@ -1,4 +1,4 @@
-# F1 with everything that it needs. docker-compose.yml makes it from the repo on GitHub.
+# F1 with everything that it needs. GitHub makes it, as .github/workflows/image.yml says.
 # See docs/docker-guide.md.
 
 FROM oven/bun:1.4.2-slim AS built

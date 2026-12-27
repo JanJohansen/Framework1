@@ -1,0 +1,47 @@
+# Makes the image of F1 and publishes it, so that a server only has to download it. See docs/design/docker.md.
+name: Image
+
+on:
+  push:
+    branches: [main]
+    # Only what the image is made from.
+    paths: [apps/**, packages/**, plugins/**, docker/f1/**, package.json, bun.lock, bunfig.toml, tsconfig.json, .github/workflows/image.yml]
+  workflow_dispatch:
+
+# One at a time, so that an older version never becomes the latest.
+concurrency:
+  group: image
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/janjohansen/framework1
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Make the image
+        run: >
+          docker build --file docker/f1/Dockerfile --build-arg F1_VERSION=$GITHUB_SHA
+          --label org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY
+          --label org.opencontainers.image.revision=$GITHUB_SHA
+          --tag $IMAGE:latest --tag $IMAGE:$GITHUB_SHA .
+
+      - name: See that F1 starts and serves its page
+        run: |
+          docker run --detach --init --name f1 --publish 4100:4100 $IMAGE:latest
+          curl --silent --show-error --fail --retry 30 --retry-delay 1 --retry-all-errors http://localhost:4100/ | grep '<title>' || { docker logs f1; exit 1; }
+          docker stop --time 60 f1
+          test "$(docker inspect f1 --format '{{.State.ExitCode}}')" = 0
+
+      - name: Publish it
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io --username $GITHUB_ACTOR --password-stdin
+          docker push $IMAGE:$GITHUB_SHA
+          docker push $IMAGE:latest

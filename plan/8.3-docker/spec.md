@@ -30,7 +30,8 @@ By the owner, 2026-12-27:
 
 By the owner, 2026-12-28:
 
-- **The repo on GitHub becomes public,** and the owner does that. The token for GitHub is then taken out of the Compose file. The whole history was searched for passwords, tokens and keys before, and none were found.
+- **GitHub makes the image and publishes it,** and the server downloads it. This replaces that the image is made on the server and that nothing is published. No token for GitHub is needed.
+- **The repo on GitHub is public.** The whole history was searched for passwords, tokens and keys before, and none were found.
 
 ## Out of scope
 

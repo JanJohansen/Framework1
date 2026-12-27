@@ -4,9 +4,9 @@
 
 **Blocked by:** None
 
-- [x] The image is made from a clone of the repo, and F1 starts without building or fetching anything
+- [x] The image is made from the repo, and F1 starts without building or fetching anything
 - [x] What is saved is still there when the container has been replaced by a new one
-- [x] One Compose file and a token are all that is needed, for F1 and for Caddy. The owner found the first guide too laborious, 2026-12-28
+- [x] One Compose file is all that is needed for F1, and one with a token for Caddy. The owner found the first guide too laborious, 2026-12-28
 - [ ] F1 starts by itself when the server does, and saves everything when it is stopped
 - [x] No secrets, data or history of Git are in the image, and F1 does not run as root
 - [ ] The nightly backup is made at 03:00 Danish time
@@ -17,4 +17,4 @@
 
 **As built:** tried in Docker on the computer of the owner with `bun run test:docker`, 2026-12-27. The clock in the container is that of Denmark, and F1 ends by itself in half a second when it is stopped. With all plugins and without any devices it used 126 MB of memory, and the image takes 573 MB. What is not ticked needs the server.
 
-**Changed 2026-12-28:** Docker fetches the source from GitHub with a token, instead of from a clone. Tried with a Git server that demands a token, also with Compose on Linux. It has not been tried with GitHub itself yet.
+**Changed 2026-12-28:** the repo is public, and GitHub makes the image. The server only downloads it.

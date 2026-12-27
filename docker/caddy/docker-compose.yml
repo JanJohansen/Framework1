@@ -1,6 +1,6 @@
 # Caddy gives F1 HTTPS, and other things too. This file and a file .env beside it are all that is needed. In .env is one line, with a token from deSEC:
 #   DESEC_TOKEN=...
-# Start F1 first, which makes the network. Then start this with: docker compose up -d --build
+# Start F1 first, which makes the network. Then start this with: docker compose up -d
 # See docs/docker-guide.md.
 name: caddy
 

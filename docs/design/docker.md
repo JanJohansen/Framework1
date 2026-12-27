@@ -8,7 +8,7 @@ Approved by the owner, 2026-12-27. How F1 runs on the home server, gets new vers
 | --- | --- | --- |
 | `f1` | Runs F1 with all its plugins | Port 4100 for the page and other clients, and 4101 for agents |
 | `caddy` | Has the certificate, and passes `https://f1.home.johansenweb.dk` on to `f1` | Ports 443 and 80. Port 80 only leads to 443 |
-| `updater` | Looks for new versions on GitHub, makes the image, and starts `f1` with it | Nothing |
+| `updater` | Downloads a new version when it is asked to, and starts `f1` with it | Nothing |
 
 **Caddy has a Compose file of its own,** as the owner wants, 2026-12-27, since it may serve other things than F1 later. `f1` and `updater` are together in another. Caddy and `f1` find each other on a Docker network, `proxy`, that the file of F1 makes. After that, each can be stopped, changed and updated without the other.
 
@@ -21,7 +21,6 @@ Port 4100 stays open beside HTTPS, for small devices and as a way in when someth
 ```
 f1/
   docker-compose.yml   from the repo
-  .env                 a token that may only read the repo on GitHub
   data/                what F1 has saved, with the backups
 
 caddy/
@@ -30,10 +29,12 @@ caddy/
   data/                the certificates
 ```
 
-**One file each is enough,** as the owner asked for, 2026-12-28. Docker fetches the source from GitHub when it makes the image, so there is no clone on the server, and what Caddy needs is written in its Compose file. The token is given to the build as a secret and is not in the image. That of F1 also makes the folder and the network.
+**One file each is enough,** as the owner asked for, 2026-12-28. The image comes from GitHub, and what Caddy needs is written in its Compose file. That of F1 also makes the folder and the network.
 
 ## The image
 
+- **GitHub makes it** from each commit on `main` that changes what runs, as the owner decided 2026-12-28. It is published only when F1 has started from it and served its page. Anybody can download it, as they can the source.
+- **Its names are `latest` and the ID of the commit,** so an older version can be chosen.
 - **It holds everything that runs:** Bun, the packages in the versions of `bun.lock`, and the finished page and plugins. Nothing is built or fetched when the container starts.
 - **It knows which commit it was made from.** The history of Git is not in it.
 - **No secrets and no data are in it.** Only what F1 runs from is let in when it is made, so anything else is left out without being named.
@@ -44,13 +45,13 @@ caddy/
 
 The page looks as [today](updating.md): the red button, what is new, and "Restart with the new version". Only where it comes from is different.
 
-1. The updater fetches from GitHub every 5 minutes, and writes the commits in `shared`. F1 shows those that are newer than its own and change what runs.
-2. When an administrator presses the button, F1 writes in `shared` which commit it wants.
-3. The updater makes the image of that commit while F1 runs. If it fails, F1 goes on, and the page says why.
+1. F1 looks on GitHub for a newer image, and for the commits since its own. Both can be read without a token.
+2. When an administrator presses the button, F1 writes in a folder that it shares with the updater which commit it wants.
+3. The updater downloads the image of that commit while F1 runs. If it fails, F1 goes on, and the page says why.
 4. The updater starts `f1` again with the new image. Open pages load themselves again.
 
-- **F1 has no access to Docker, and the updater has no open port.** Whoever controls Docker controls the whole virtual machine. All that F1 can ask for is a commit that is on `main` in the repo, and the updater checks that it is.
-- **The image before is kept,** and the guide has the command that goes back to it. It is not done automatically, since a new version may have converted what is saved. The backup from the night before may then be needed too.
+- **F1 has no access to Docker, and the updater has no open port.** Whoever controls Docker controls the whole virtual machine. All that F1 can ask for is an image of F1 from the same place, by the ID of its commit.
+- **All images are kept on GitHub,** and the guide says how one goes back. It is not done automatically, since a new version may have converted what is saved. The backup from the night before may then be needed too.
 - **The updater is not updated by the button.** It is small and seldom changed. The guide has the command.
 - **If the updater does not run,** F1 works as before, and says that it cannot see whether there is a new version.
 
@@ -80,4 +81,4 @@ With HTTPS, a browser can install F1, and it then opens without the address bar.
 | --- | --- | --- |
 | The image of Bun | Running F1 | `f1` and `updater` |
 | Caddy, with its [module for deSEC](https://github.com/caddy-dns/desec) | HTTPS | `caddy` |
-| Git and the command line of Docker | New versions | `updater` |
+| The command line of Docker | New versions | `updater` |

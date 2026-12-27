@@ -1,23 +1,17 @@
 # F1 on a server with Docker
 
-F1 and Caddy each need one file, `docker-compose.yml`, and one token in a file `.env` beside it. Docker does the rest. Why it is made like this is in the [design](design/docker.md), and how far it is built is in the [plan](../plan/8.3-docker/spec.md#tickets).
+F1 and Caddy each need one file, `docker-compose.yml`, and Caddy also a token. Docker does the rest. Why it is made like this is in the [design](design/docker.md), and how far it is built is in the [plan](../plan/8.3-docker/spec.md#tickets).
 
 ## F1
 
-1. On GitHub, make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with access to only the repo `Framework1`, and the permission **Contents: Read-only**.
-2. Make a folder on the server, such as `f1`. Put [docker-compose.yml](../docker/f1/docker-compose.yml) in it, and a file `.env` with the token:
-
-   ```
-   GITHUB_TOKEN=github_pat_...
-   ```
-
-3. Start it in that folder. The first time takes some minutes.
+1. Make a folder on the server, such as `f1`, and put [docker-compose.yml](../docker/f1/docker-compose.yml) in it.
+2. Start it in that folder:
 
    ```sh
-   docker compose up -d --build
+   docker compose up -d
    ```
 
-4. Open `http://<IP address of the server>:4100`. The page asks for a code, which this gives:
+3. Open `http://<IP address of the server>:4100`. The page asks for a code, which this gives:
 
    ```sh
    docker compose exec f1 bun run administrator-code
@@ -37,8 +31,10 @@ What F1 saves is in `data` in the same folder. **The router must not forward por
 3. Start it in that folder, after F1:
 
    ```sh
-   docker compose up -d --build
+   docker compose up -d
    ```
+
+   The first time takes a minute or two, since Caddy is made on the server.
 
 Open `https://f1.home.johansenweb.dk` after a minute or two. A browser that was approved at the IP address is a new one here, and is approved again.
 
@@ -49,15 +45,16 @@ Open `https://f1.home.johansenweb.dk` after a minute or two. A browser that was 
 The same command in the folder of F1 fetches the newest version, and starts F1 with it:
 
 ```sh
-docker compose up -d --build
+docker compose up -d
 ```
+
+To go back to an older version, write the ID of its commit instead of `latest` in the Compose file, and run the command again. A newer version may have converted what is saved, so the backup from before can be needed too.
 
 ## When something is wrong
 
 | What | Do |
 | --- | --- |
 | Anything | `docker compose logs` in the folder says what has happened |
-| `could not read Username for 'https://github.com'` | The token in `.env` is missing, wrong or has expired |
 | `network proxy declared as external, but could not be found` | Start F1 before Caddy |
 | A phone or a tablet does not find the name | It asks another DNS service than the router. In Android, that is "Private DNS" in the settings of the network |
 

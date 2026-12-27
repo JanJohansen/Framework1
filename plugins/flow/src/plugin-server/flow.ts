@@ -8,7 +8,7 @@ import { portsOfBlock } from "../types/block-ports.ts";
 import { completeSettings, problemWithSettings, type BlockType, type FindBlockType, type Settings } from "../types/block-types.ts";
 import { isScript, missingTypeText, readVersionName } from "../types/script-types.ts";
 import type { DrawnFlow } from "../types/type-uses.ts";
-import type { StartedNode } from "./thread-messages.ts";
+import type { LogLine, StartedNode } from "./thread-messages.ts";
 import { startThread, type FlowThread, type ThreadTimes } from "./thread.ts";
 
 /** Everybody can see a flow, but a script can do whatever the computer lets it, so only an administrator can change one. */
@@ -67,6 +67,11 @@ export interface FlowOptions {
 /** One flow. It announces its own object and those of its nodes and links, and has a thread for the nodes. */
 export interface Flow {
   drawn(): DrawnFlow;
+  state(): { readonly draftVersion: number; readonly isDisabled: boolean; readonly isRunning: boolean };
+  /** Returns the version of the draft. Fails when it is newer than `basedOn`. Nothing else is checked before the flow is deployed. */
+  saveDraft(drawing: Drawing, basedOn?: number): number;
+  /** What the scripts have written lately, the oldest first. */
+  readLogs(): Promise<readonly LogLine[]>;
   /**
    * Gives nodes of a script type this version of it, in what runs and in the draft. Other changes in the draft stay undeployed. If what runs would not work
    * with it, nothing is changed, and it fails with the reason.
@@ -142,13 +147,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
       disabled: { value: isDisabled },
     },
     onCall: {
-      saveDraft({ drawing, basedOn }) {
-        if (basedOn !== undefined && basedOn !== draftVersion) throw new F1Error("conflict", "The flow has been changed in another window meanwhile");
-        draft = readDrawing(drawing);
-        flow.patch({ outputs: { draft: { value: draft }, draftVersion: { value: ++draftVersion } } });
-        drawingChanged();
-        return draftVersion;
-      },
+      saveDraft: ({ drawing, basedOn }) => saveDraft(readDrawing(drawing), basedOn),
       deploy: () =>
         inTurn(async () => {
           const wanted = draft ?? deployed ?? emptyDrawing;
@@ -194,6 +193,14 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
         }),
     },
   });
+
+  function saveDraft(drawing: Drawing, basedOn?: number): number {
+    if (basedOn !== undefined && basedOn !== draftVersion) throw new F1Error("conflict", `The flow has been changed in another window meanwhile. It was version ${basedOn}, and is now version ${draftVersion}`);
+    draft = drawing;
+    flow.patch({ outputs: { draft: { value: draft }, draftVersion: { value: ++draftVersion } } });
+    drawingChanged();
+    return draftVersion;
+  }
 
   /** What keeps the drawing from running, in words. */
   function problemWith(drawing: Drawing): string | undefined {
@@ -357,6 +364,9 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
   else if (!isDisabled) void run(deployed);
   return {
     drawn: () => ({ id: flowId, name, ...(deployed && { deployed }), ...(draft && { draft }) }),
+    state: () => ({ draftVersion, isDisabled, isRunning: thread !== undefined }),
+    saveDraft,
+    readLogs: async () => (await thread?.readLogs()) ?? [],
     updateNodes: (ids, typeName) =>
       inTurn(async () => {
         const { slug: wanted } = readVersionName(typeName)!;

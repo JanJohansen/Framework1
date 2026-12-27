@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import ts from "typescript";
 import { completeSettings, scriptBlock } from "../src/types/block-types.ts";
-import { declarationsFor, scriptChecks } from "../src/ui/script-declarations.ts";
+import { declarationsFor, scriptChecks } from "../src/types/script-declarations.ts";
 
 const ports = {
   inputs: [{ name: "limit", valueType: "number@1" }, { name: "data", valueType: "json@1" }],

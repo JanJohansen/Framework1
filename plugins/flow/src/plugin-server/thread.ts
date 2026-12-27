@@ -1,4 +1,4 @@
-import type { FromThread, StartedNode, ToThread } from "./thread-messages.ts";
+import type { FromThread, LogLine, StartedNode, ToThread } from "./thread-messages.ts";
 
 /** How long a thread can be silent. A test uses shorter times. */
 export interface ThreadTimes {
@@ -29,6 +29,8 @@ export interface FlowThread {
   /** Finished when the node has done it. Fails with the error of the node, or when the thread ends meanwhile. */
   call(node: string, name: string, given: Record<string, unknown>): Promise<void>;
   setLogWanted(node: string, isWanted: boolean): void;
+  /** The latest lines of all logs, the oldest first. There are none when the thread does not answer. */
+  readLogs(): Promise<readonly LogLine[]>;
   /** Lets the scripts clean up, and ends the thread. What they set meanwhile is still told. */
   stop(): Promise<void>;
   /** Ends the thread at once. */
@@ -43,6 +45,7 @@ export function startThread(nodes: readonly StartedNode[], wantedLogs: readonly 
   const worker = new Worker(new URL("./flow-thread.ts", import.meta.url).href);
   const running = new Int32Array(new SharedArrayBuffer(4));
   const calls = new Map<number, PromiseWithResolvers<void>>();
+  const logRequests = new Map<number, (lines: readonly LogLine[]) => void>();
   let lastRequest = 0;
   let isReady = false;
   let isOver = false;
@@ -60,6 +63,8 @@ export function startThread(nodes: readonly StartedNode[], wantedLogs: readonly 
     worker.terminate();
     for (const { reject } of calls.values()) reject(new Error("The flow has been stopped"));
     calls.clear();
+    for (const answer of logRequests.values()) answer([]);
+    logRequests.clear();
     ending?.resolve();
     return true;
   }
@@ -84,7 +89,10 @@ export function startThread(nodes: readonly StartedNode[], wantedLogs: readonly 
     else if (data.is === "event") events.event(data.node, data.name, data.data);
     else if (data.is === "error") events.error(data.node, data.text);
     else if (data.is === "log") events.log(data.node, data.line);
-    else if (data.is === "called") {
+    else if (data.is === "logs") {
+      logRequests.get(data.request)?.(data.lines);
+      logRequests.delete(data.request);
+    } else if (data.is === "called") {
       const waiting = calls.get(data.request);
       calls.delete(data.request);
       if (data.error === undefined) waiting?.resolve();
@@ -104,6 +112,15 @@ export function startThread(nodes: readonly StartedNode[], wantedLogs: readonly 
       calls.set(request, waiting);
       send({ do: "call", node, name, given, request });
       return waiting.promise;
+    },
+    readLogs() {
+      if (isOver) return Promise.resolve([]);
+      const request = ++lastRequest;
+      // One that hangs is ended after a while, and then answers with nothing too.
+      return new Promise((resolve) => {
+        logRequests.set(request, resolve);
+        send({ do: "logs", request });
+      });
     },
     setLogWanted: (node, isWanted) => send({ do: "log", node, isWanted }),
     async stop() {

@@ -5,7 +5,7 @@
 import { behaviours, type Behaviour, type NodeContext } from "./behaviours.ts";
 import { isScript } from "../types/script-types.ts";
 import { describeError, startScript } from "./script.ts";
-import type { FromThread, StartedNode, ToThread } from "./thread-messages.ts";
+import type { FromThread, LogLine, StartedNode, ToThread } from "./thread-messages.ts";
 
 declare const self: Worker;
 
@@ -28,6 +28,11 @@ const nodes = new Map<string, RunningNode>();
 /** Outputs that have been set but not sent. Of several values in the same moment, only the last matters. */
 const unsent = new Map<string, Record<string, unknown>>();
 const wantedLogs = new Set<string>();
+/** The latest lines of all scripts, so that one can see what happened before one looked. */
+const latestLines: LogLine[] = [];
+const mostLines = 100;
+/** In characters. A script can write something very long. */
+const longestLine = 1000;
 /** Whether the nodes have been asked to clean up. What arrives after that is for the next thread. */
 let isEnding = false;
 let running = new Int32Array(new SharedArrayBuffer(4));
@@ -94,7 +99,12 @@ function start({ id, type, settings, ports, inputs, outputs }: StartedNode, numb
   const { promise, resolve } = Promise.withResolvers<void>();
   node.isStarted = promise;
   void run(node, () => {
-    const script = startScript({ ...context, log: (line) => wantedLogs.has(id) && send({ is: "log", node: id, line }) });
+    const log = (line: string) => {
+      latestLines.push({ node: id, ts: Date.now(), line: line.slice(0, longestLine) });
+      if (latestLines.length > mostLines) latestLines.shift();
+      if (wantedLogs.has(id)) send({ is: "log", node: id, line });
+    };
+    const script = startScript({ ...context, log });
     node.address = script.address;
     node.behaviour = script;
     return script.started;
@@ -119,6 +129,7 @@ self.onmessage = async ({ data }: MessageEvent<ToThread>) => {
     for (const node of data.wantedLogs) wantedLogs.add(node);
     return data.nodes.forEach((node, place) => start(node, place + 1));
   }
+  if (data.do === "logs") return send({ is: "logs", request: data.request, lines: latestLines });
   if (data.do === "log") return void (data.isWanted ? wantedLogs.add(data.node) : wantedLogs.delete(data.node));
   if (data.do === "end") {
     isEnding = true;

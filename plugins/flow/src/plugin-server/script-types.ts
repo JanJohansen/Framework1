@@ -64,6 +64,8 @@ export interface ScriptTypes {
   all(): ReadonlyMap<string, ScriptType>;
   /** Returns the ID of the new type. */
   create(given: NewScriptType): string;
+  /** Saves a new version of a type, by its slug, and returns the number. Fails when there is a newer one than `basedOn`, unless that is meant. */
+  addVersion(slug: string, version: unknown, basedOn: number, evenIfNewer?: boolean): number;
   /**
    * Makes what is missing of a type from a file. `choice` is needed for one that differs from the one here. Returns what each version in the file is called
    * here, by the name that it has in the flows of the file.
@@ -99,6 +101,13 @@ export function startScriptTypes({ f1, saved, flows, versionAdded }: ScriptTypes
     return added.number;
   }
 
+  const addChecked: ScriptTypes["addVersion"] = (slug, version, basedOn, evenIfNewer) => {
+    if (basedOn !== latestOf(types.get(slug)!.type).number && !evenIfNewer) throw new F1Error("conflict", "There is a newer version than the one that was changed");
+    const number = addVersion(slug, readContent(version));
+    versionAdded();
+    return number;
+  };
+
   function announce(type: ScriptType) {
     const slug = slugOf(type.id);
     const current = () => types.get(slug)!.type;
@@ -110,12 +119,7 @@ export function startScriptTypes({ f1, saved, flows, versionAdded }: ScriptTypes
       persist: true,
       outputs: { versions: { value: type.versions }, category: { value: type.category } },
       onCall: {
-        addVersion({ version, basedOn, evenIfNewer }) {
-          if (basedOn !== latestOf(current()).number && !evenIfNewer) throw new F1Error("conflict", "There is a newer version than the one that was changed");
-          const number = addVersion(slug, readContent(version));
-          versionAdded();
-          return number;
-        },
+        addVersion: ({ version, basedOn, evenIfNewer }) => addChecked(slug, version, basedOn, evenIfNewer),
         async updateNodes({ nodes }) {
           const wanted = Map.groupBy(nodes as readonly { flow: string; node: string }[], ({ flow }) => flow);
           const newest = nameOfVersion(slug, latestOf(current()).number);
@@ -159,6 +163,7 @@ export function startScriptTypes({ f1, saved, flows, versionAdded }: ScriptTypes
       announce({ id, name, description: description.trim(), category: nameFrom(category, "A category"), versions: [nextVersion(readContent(version), [], Date.now())] });
       return id;
     },
+    addVersion: addChecked,
     importType({ type: given, state, here, same }, choice) {
       const isNewType = state === "new" || (state === "different" && choice === "type");
       if (isNewType) {

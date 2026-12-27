@@ -83,6 +83,17 @@ type TreeItem =
   | { folder: string; name: string; items: TreeItem[] } // such as "h1"
 ```
 
+## What an agent draws
+
+An [AI agent](agents.md#flows-and-scripts) reads flows and saves drafts with the tools of `flow/for-agents`. It cannot deploy, so nothing in the home changes before the user has pressed "Deploy".
+
+- **The guide is made from the blocks themselves,** in `agent-guide.ts` of the plugin, so that a new block or setting is in it without anybody having to think of it.
+- **An agent writes less than a drawing has.** A link is a text, such as `motion.outputs.on > wait.inputs.on`. A node that stays as it is needs only its ID, and a block only the settings that change.
+- **A new node gets a place by itself,** to the right of what it gets something from. The nodes that are there stay where the user has put them.
+- **The tools check more than deploying does:** that the objects are there, that every port of a link exists and fits the other one, and that the code of a script can be read. All that is wrong is said at once. Where the types in a script do not fit is still found only by [the editor](code-editor.md).
+- **An agent does not overwrite what somebody has changed meanwhile,** since it says in `basedOn` which version it has read.
+- **It reads the errors and the latest lines of the logs.** The thread of a flow keeps the last 100 lines of all its scripts for that, until the flow starts again. Nothing is saved.
+
 ## The objects that a flow makes
 
 What a flow makes itself is called a **block**, such as a toggle or a script. Everything in a flow is a node, whether it is a block or an object that exists without the flow.

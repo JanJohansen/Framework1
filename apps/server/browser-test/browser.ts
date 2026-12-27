@@ -360,6 +360,8 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
     },
     async type(selector, text) {
       await clickOn(selector);
+      // A page that has just been opened can get a text above the field between finding it and the click, and the field has then moved.
+      if (!(await evaluate(`${finding(selector)}?.contains(document.activeElement)`))) await clickOn(selector);
       await evaluate("document.activeElement.select()");
       await send("Input.insertText", { text });
     },

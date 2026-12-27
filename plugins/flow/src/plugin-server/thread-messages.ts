@@ -11,6 +11,14 @@ export interface StartedNode {
   readonly outputs: Readonly<Record<string, unknown>>;
 }
 
+/** What a script has written with `log`. */
+export interface LogLine {
+  readonly node: string;
+  /** Milliseconds since 1970 in UTC. */
+  readonly ts: number;
+  readonly line: string;
+}
+
 /** What the engine tells the thread of a flow. */
 export type ToThread =
   | {
@@ -25,6 +33,8 @@ export type ToThread =
   | { do: "call"; node: string; name: string; given: Record<string, unknown>; request: number }
   /** Whether somebody follows the log of the node, which is not sent otherwise. */
   | { do: "log"; node: string; isWanted: boolean }
+  /** Asks for the latest lines of all logs, which are kept also when nobody follows them. To be answered with `logs`. */
+  | { do: "logs"; request: number }
   /** The flow is about to stop, so the nodes clean up. To be answered with `finished`. */
   | { do: "end" }
   /** To be answered at once, so that the engine knows that the thread does not hang. */
@@ -41,5 +51,6 @@ export type FromThread =
   /** `text` is missing when the node has succeeded again. */
   | { is: "error"; node: string; text?: string }
   | { is: "log"; node: string; line: string }
+  | { is: "logs"; request: number; lines: readonly LogLine[] }
   /** The answer to a call. */
   | { is: "called"; request: number; error?: string };

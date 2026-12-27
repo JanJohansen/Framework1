@@ -334,15 +334,19 @@ export function completeSettings(type: BlockType, given: Settings): Settings {
   return complete;
 }
 
-/** What is wrong with the settings of a block, or `undefined` if it can run. */
-export function problemWithSettings(type: BlockType, given: Settings): string | undefined {
+/** All that is wrong with the settings of a block. It can run when there is nothing. */
+export function problemsWithSettings(type: BlockType, given: Settings): string[] {
   const complete = completeSettings(type, given);
-  for (const [name, field] of Object.entries(type.settings(complete))) {
+  const problems = Object.entries(type.settings(complete)).flatMap(([name, field]) => {
     const problem = given[name] === undefined ? undefined : problemWithValue(field.valueType, given[name]);
-    if (problem !== undefined) return `${field.name ?? name}: ${problem}`;
-  }
-  return type.problem?.(complete);
+    return problem === undefined ? [] : [`${field.name ?? name}: ${problem}`];
+  });
+  const together = type.problem?.(complete);
+  return together === undefined ? problems : [...problems, together];
 }
+
+/** The first of them, or `undefined` if the block can run. */
+export const problemWithSettings = (type: BlockType, given: Settings): string | undefined => problemsWithSettings(type, given)[0];
 
 function typeName(valueType: unknown): SimpleValueType {
   return typeof valueType === "string" && Object.hasOwn(simpleValueTypes, valueType) ? (valueType as SimpleValueType) : "number@1";

@@ -71,7 +71,6 @@ test("an agent is added and approved in one step, and connects with the key that
   await page.click("dialog button", "Done");
   await page.waitUntilGone("dialog");
   await page.waitFor(`${part} li`, "Last used");
-
 });
 
 const heading = (text: string) => ({ type: "heading", text, x: 0, y: 0, width: 32, height: 4 });
@@ -96,6 +95,27 @@ test("an agent makes a dashboard, which is seen at once, and its change of one c
   await page.click(".by-agent button", "Bring back the one before");
   await page.waitFor("[data-card]", "From the user");
   await page.waitUntilGone(".by-agent");
+});
+
+test("an agent draws a flow with a script type of its own, and it runs when the user has looked at it and deployed it", async () => {
+  const code = "function setup() {\n  calls.press.onCall(() => {\n    outputs.times.value = (outputs.times.value ?? 0) + 1;\n    log(\"Pressed\");\n  });\n}";
+  expect(await use("save_script_type", { name: "Counter", calls: [{ name: "press", valueType: "none" }], outputs: [{ name: "times", valueType: "number@1" }], code })).toContain("flow.script.counter@1");
+  const nodes = [{ id: "button", type: "flow.button@1", name: "Press" }, { id: "count", type: "flow.script.counter@1", name: "How often" }];
+  expect(await use("save_flow_draft", { name: "Counting", nodes, links: ["button.outputs.pressed > count.calls.press"] })).toContain("/#/flow/counting");
+  await page.click("nav a", "Admin");
+  await page.waitFor(`${part} summary`, "Has changed");
+  await page.click(`${part} summary`, "Has changed");
+  await page.click(`${part} a`, "Counting");
+  await page.waitFor("[data-node]", "How often");
+  const [first, second]: { left: number; right: number }[] = await page.evaluate(`[...document.querySelectorAll("[data-node]")].map((node) => { const { left, right } = node.getBoundingClientRect(); return { left, right }; })`);
+  expect(first!.right).toBeLessThan(second!.left);
+
+  expect(await use("read_flow", { id: "flow/counting" })).toContain("never been deployed");
+  await page.click(".toolbar button", "Deploy");
+  await page.waitUntilGone(".toolbar", "Not deployed");
+  await page.click("[data-node] button", "Press");
+  await page.waitUntil("the script to have counted", `/times\\s+1/.test(document.querySelector("[data-node=count]").innerText)`);
+  expect(await use("read_flow", { id: "flow/counting" })).toMatch(/It runs[^]*How often: Pressed/);
 });
 
 test("an administrator lets an agent only look, and disables it", async () => {

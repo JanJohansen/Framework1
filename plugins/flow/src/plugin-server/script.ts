@@ -49,9 +49,7 @@ export function startScript(context: ScriptContext): Script {
     emit: () => refuse('Write outputs.name.emit(…) instead of emit("name", …)'),
   };
 
-  // The code begins on the first line, so that the numbers of the lines are right.
-  const functions = ["setup", "cleanup"].map((name) => `${name}: typeof ${name} === "function" ? ${name} : undefined`).join(", ");
-  const code = `export default async function script({ ${Object.keys(given).join(", ")} }) { ${settings.code as string}\nreturn { ${functions} };\n}`;
+  const code = moduleFrom(settings.code as string, Object.keys(given));
   const address = URL.createObjectURL(new File([code], "script.ts", { type: "text/typescript" }));
   let functionsOfUser: Functions = {};
   async function start() {
@@ -68,6 +66,24 @@ export function startScript(context: ScriptContext): Script {
     call: (name, { value }) => Promise.all(runAll(callListeners.get(name), value)),
     cleanup: () => functionsOfUser.cleanup?.(),
   };
+}
+
+/** The file that the code of a user becomes. The code begins on the first line, so that the numbers of the lines are right. */
+function moduleFrom(code: string, names: readonly string[]): string {
+  const functions = ["setup", "cleanup"].map((name) => `${name}: typeof ${name} === "function" ? ${name} : undefined`).join(", ");
+  return `export default async function script({ ${names.join(", ")} }) { ${code}\nreturn { ${functions} };\n}`;
+}
+
+/** What keeps the code from being read, without running any of it. What goes wrong when it runs is not found, and neither are types that do not fit. */
+export function problemsWithCode(code: string): string[] {
+  if (code.trim() === "") return [];
+  try {
+    new Bun.Transpiler({ loader: "ts" }).transformSync(moduleFrom(code, []));
+  } catch (error) {
+    const mistakes = error instanceof AggregateError ? error.errors : [error];
+    return mistakes.map((mistake) => describeError(mistake));
+  }
+  return /\bsetup\b/.test(code) ? [] : ["There must be a function setup(), which runs when the flow starts"];
 }
 
 function refuse(text: string): never {

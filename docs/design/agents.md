@@ -86,8 +86,11 @@ An agent works better with few tools that fit the task than with one for each ca
 | `read_flow` | The drawing that runs and the draft, whether it runs, errors, and the latest lines of the log | Look |
 | `check_flow` | Says all that is wrong with a drawing, and saves nothing | Look |
 | `save_flow_draft` | Makes a flow, or saves the draft of one | Make |
+| `read_script_type` | The ports and the code of the latest version of one, and the flows that use it | Look |
 | `save_script_type` | Makes a script type, or a new version of one | Make |
 | `deploy_flow` | Lets the draft run | Run |
+
+What an agent writes, and what is checked, is in [the design of flows](flows.md#what-an-agent-draws).
 
 ### Dashboards
 
@@ -121,7 +124,7 @@ How much it takes for each plugin:
 
 ## What the other plugins need
 
-- **Flows: a check that says all that is wrong,** as a call. Mistakes in the code of a script are found today only by the editor in the browser. The first version checks what the flow engine checks, and the owner sees the rest when the script is opened.
+- **Flows: a check that says all that is wrong,** which is there. Where the types in a script do not fit is found only by the editor in the browser, so the owner sees that when the script is opened.
 - **Dashboards: a guard against overwriting and one step back,** which are there, as [the design of dashboards](dashboards.md#what-an-agent-changes) says.
 
 ## On the page

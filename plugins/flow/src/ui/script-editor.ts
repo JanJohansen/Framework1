@@ -5,7 +5,7 @@ import { getTypeScriptWorker, typescriptDefaults } from "monaco-editor/languages
 import EditorWorker from "monaco-editor/editor/editor.worker?worker";
 import TypeScriptWorker from "monaco-editor/language/typescript/ts.worker?worker";
 import type { Settings } from "../types/block-types.ts";
-import { declarationsFor, scriptChecks } from "./script-declarations.ts";
+import { declarationsFor, scriptChecks } from "../types/script-declarations.ts";
 import type { Mistake } from "./script-mistakes.ts";
 
 /**

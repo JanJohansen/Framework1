@@ -23,13 +23,15 @@ export function fittingValues(values: DefaultValues, { inputs = {} }: ObjectDefi
   return Object.fromEntries(Object.entries(values).filter(([name, value]) => inputs[name] !== undefined && problemWithValue(inputs[name].valueType, value) === undefined));
 }
 
-/** What is wrong with the default values of a block that has these ports, in words. */
-export function problemWithValues(values: DefaultValues, { inputs = {} }: ObjectDefinition): string | undefined {
-  for (const [name, value] of Object.entries(values)) {
+/** All that is wrong with the default values of a block that has these ports, in words. */
+export function problemsWithValues(values: DefaultValues, { inputs = {} }: ObjectDefinition): string[] {
+  return Object.entries(values).flatMap(([name, value]) => {
     const input = inputs[name];
-    if (!input) return `there is a default value for "${name}", which is not an input`;
+    if (!input) return [`there is a default value for "${name}", which is not an input`];
     const problem = problemWithValue(input.valueType, value);
-    if (problem !== undefined) return `the default value of ${input.name ?? name}: ${problem}`;
-  }
-  return undefined;
+    return problem === undefined ? [] : [`the default value of ${input.name ?? name}: ${problem}`];
+  });
 }
+
+/** The first of them. */
+export const problemWithValues = (values: DefaultValues, ports: ObjectDefinition): string | undefined => problemsWithValues(values, ports)[0];

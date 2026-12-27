@@ -75,6 +75,10 @@ The list can be opened again from the type.
 - **The flow starts again,** as when it is deployed, so the script-local values of all its scripts are reinitialized. A disabled flow stays so.
 - **Each flow is changed for itself.** If one cannot be, it stays as it was, and the list says why.
 
+### When an agent makes it
+
+An [AI agent](agents.md#flows-and-scripts) makes types and new versions with `save_script_type`. No node that exists gets the new version by that: the agent can only put it in a draft, and the user chooses the rest in the list above. A port that keeps its name keeps its `key`, and an agent that gives one another name says the `key` that it had.
+
 ## Renaming a port
 
 When a port of a script gets another name, the code follows: `inputs.old` becomes `inputs.new`. Undo takes back both. It happens when the user leaves the field, so that the names in between do not count. Names that the code takes out in another way, such as `const { old } = inputs`, are not found, and the script then says that there is no such port.

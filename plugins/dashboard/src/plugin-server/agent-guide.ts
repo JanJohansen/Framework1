@@ -47,7 +47,7 @@ Put what belongs together below a heading, such as a room. Put what is used most
 
 Each card has type, x, y, width and height. key is made for you when it is left out.
 
-object: one object with its controls and values. ports chooses which, by name, among inputs, outputs, and calls without arguments, in that order. Without it, the card has the three that matter most, which is usually right. name replaces the name of the object. hides can have "heading".
+object: one object with its controls and values. ports chooses which, by name, among inputs, outputs, and calls without arguments, in that order. An input and an output with the same name are one, which shows the value and changes it. Without ports, the card has the three that matter most, which is usually right. name replaces the name of the object. hides can have "heading".
 
 {"type":"object","object":"home-assistant/device/ceiling","x":0,"y":4,"width":12,"height":12}
 {"type":"object","object":"home-assistant/device/ceiling","name":"Above the table","ports":["on"],"x":12,"y":4,"width":12,"height":8}

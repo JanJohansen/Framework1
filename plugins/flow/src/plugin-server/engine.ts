@@ -7,6 +7,7 @@ import type { TypeChoice } from "../types/import-plan.ts";
 import { typeFolder } from "../types/script-types.ts";
 import { flowType, startFlow, type Flow } from "./flow.ts";
 import { importFile } from "./import-file.ts";
+import { agentsName, startForAgents } from "./for-agents.ts";
 import { freeSlug } from "./names.ts";
 import { startScriptTypes } from "./script-types.ts";
 import { usualThreadTimes, type ThreadTimes } from "./thread.ts";
@@ -89,7 +90,7 @@ export async function startFlowEngine(f1: Client, times: Partial<ThreadTimes> = 
   }
   /** The ID that a new flow with the name gets. `others` are taken too. */
   function freeFlowId(name: string, others: ReadonlySet<string> = new Set()): string {
-    const isTaken = (slug: string) => slug === "engine" || slug === typeFolder || flows.has(`${f1.name}/${slug}`) || others.has(`${f1.name}/${slug}`);
+    const isTaken = (slug: string) => slug === "engine" || slug === agentsName || slug === typeFolder || flows.has(`${f1.name}/${slug}`) || others.has(`${f1.name}/${slug}`);
     return `${f1.name}/${freeSlug(name, "flow", isTaken)}`;
   }
   /** A version that somebody had can now be one that nobody has. */
@@ -108,6 +109,16 @@ export async function startFlowEngine(f1: Client, times: Partial<ThreadTimes> = 
   // A flow that is made later has nothing from before, also when it gets the name of one that has been removed.
   saved.clear();
 
+  function create(given: string, inside?: string): string {
+    refuseWhenStopped();
+    const name = nameFrom(given, "A flow");
+    tree.requireFolder(inside);
+    const flow = freeFlowId(name);
+    start(flow, name);
+    tree.insert({ flow }, inside);
+    return flow;
+  }
+
   /** F1 tells the configuration for the first time when the engine starts. */
   let hasStarted = false;
   const engine = f1.announce("engine", {
@@ -124,15 +135,7 @@ export async function startFlowEngine(f1: Client, times: Partial<ThreadTimes> = 
     onCall: {
       createScriptType: (given) => scriptTypes.create(given),
       removeOldVersions: () => scriptTypes.removeOldVersions(),
-      create({ name: given, inside }) {
-        refuseWhenStopped();
-        const name = nameFrom(given, "A flow");
-        tree.requireFolder(inside);
-        const flow = freeFlowId(name);
-        start(flow, name);
-        tree.insert({ flow }, inside);
-        return flow;
-      },
+      create: ({ name, inside }) => create(name, inside),
       importFile({ file, inside, scriptTypes: choices }) {
         refuseWhenStopped();
         tree.requireFolder(inside);
@@ -155,6 +158,8 @@ export async function startFlowEngine(f1: Client, times: Partial<ThreadTimes> = 
     },
   });
   const tree = keepTree({ shape: flowTree, saved: savedTree, leaves: () => [...flows.keys()], show: (shown) => engine.patch({ outputs: { tree: { value: shown } } }) });
+
+  startForAgents({ f1, flows, scriptTypes, create });
 
   return {
     stop() {

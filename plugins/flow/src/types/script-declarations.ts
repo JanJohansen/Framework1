@@ -1,4 +1,4 @@
-import { problemWithPortName, type ScriptPort, type Settings } from "../types/block-types.ts";
+import { problemWithPortName, type ScriptPort, type Settings } from "./block-types.ts";
 
 /**
  * How strictly a script is checked, as options for TypeScript. The numbers are those of TypeScript for "the latest" and "always a module", since the names
@@ -22,11 +22,11 @@ export function declarationsFor(settings: Settings): string {
     outputs: [...portsIn("outputs", withValue("ScriptOutput")), ...portsIn("events", withValue("ScriptEvent", "ScriptEventWithoutValue"), settings.outputs as readonly ScriptPort[])],
     calls: portsIn("calls", withValue("ScriptCall", "ScriptCallWithoutValue")),
   };
-  return `${common}\n${Object.entries(described).map(([name, ports]) => `declare const ${name}: {\n${ports.join("\n")}\n};`).join("\n")}\n`;
+  return `${scriptDeclarations}\n${Object.entries(described).map(([name, ports]) => `declare const ${name}: {\n${ports.join("\n")}\n};`).join("\n")}\n`;
 }
 
 /** The same for every script. The comments are shown when the user points at something. What belongs to Bun or to a module can be used, but is not checked. */
-const common = `
+export const scriptDeclarations = `
 interface ScriptInput<Value> {
   /** The latest value, or \`undefined\` until the input has been set. */
   readonly value: Value | undefined;

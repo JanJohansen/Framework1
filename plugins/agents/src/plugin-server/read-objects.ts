@@ -1,5 +1,5 @@
-import { F1Error, linkType, momentText, type Client, type Described, type LiveObject } from "@f1/sdk";
-import { typeForAgent, valueForAgent } from "./texts.ts";
+import { F1Error, linkType, momentText, valueTypeText, type Client, type Described, type LiveObject } from "@f1/sdk";
+import { valueForAgent } from "./texts.ts";
 import type { Tool } from "./tool.ts";
 
 const mostObjects = 20;
@@ -46,7 +46,7 @@ async function readObject(f1: Client, id: string): Promise<string> {
     ...section("Tags", tagLines),
     ...section("Errors", errors),
     ...section("Outputs", outputNames.map((output) => outputLine(output, described.outputs[output], outputs[output]))),
-    ...section("Inputs, which can be set", Object.keys(inputs).map((input) => lineOf(input, described.inputs[input], typeForAgent((described.inputs[input] as Port | undefined)?.valueType)))),
+    ...section("Inputs, which can be set", Object.keys(inputs).map((input) => lineOf(input, described.inputs[input], valueTypeText((described.inputs[input] as Port | undefined)?.valueType)))),
     ...section("Calls", Object.keys(calls).map((call) => callLine(call, described.calls[call]))),
     ...section("Links", await linksOf(f1, id)),
   ]
@@ -66,14 +66,14 @@ function lineOf(start: string, port: Port | undefined, type: string): string {
 
 function outputLine(name: string, given: unknown, output: LiveObject["outputs"][string] | undefined): string {
   const port = given as Port | undefined;
-  const type = typeForAgent(port?.valueType);
+  const type = valueTypeText(port?.valueType);
   if (port?.portType === "event") return lineOf(name, port, port.valueType === undefined ? "event" : `event with ${type}`);
   if (output?.value === undefined || output.value === null) return lineOf(output?.onDemand ? `${name} is worked out only while somebody follows it` : `${name} is not known`, port, type);
   return lineOf(`${name} = ${valueForAgent(output.value, port?.valueType)}${output.ts === undefined ? "" : `, since ${momentText(output.ts)}`}`, port, type);
 }
 
 function callLine(name: string, call: Described["calls"][string] | undefined): string {
-  const given = Object.entries(call?.arguments ?? {}).map(([argument, { valueType, optional }]) => `${argument}${optional ? "?" : ""}: ${typeForAgent(valueType)}`);
+  const given = Object.entries(call?.arguments ?? {}).map(([argument, { valueType, optional }]) => `${argument}${optional ? "?" : ""}: ${valueTypeText(valueType)}`);
   return [`${name}(${given.join(", ")})`, call?.description].filter(Boolean).join(" | ");
 }
 

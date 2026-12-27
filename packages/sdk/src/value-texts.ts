@@ -33,3 +33,15 @@ export function exactDurationText(milliseconds: number): string {
   if (left > 0 || parts.length === 0) parts.push(`${left} ms`);
   return parts.join(" ");
 }
+
+/** What a value can be, for whoever has to write one, such as `number from 0 to 100 %`. A choice is given by its value, with its name after it. */
+export function valueTypeText(valueType: unknown): string {
+  if (valueType === undefined) return "anything";
+  const { type, unit, min, max, choices, items, fields } = standardTypeOf(valueType);
+  if (Array.isArray(choices)) return `one of ${choices.map(({ value, name }: { value: unknown; name?: string }) => `${JSON.stringify(value)}${name === undefined ? "" : ` (${name})`}`).join(", ")}`;
+  const name = type.replace(/@\d+$/, "");
+  if (items !== undefined) return `list of ${valueTypeText(items)}`;
+  if (fields !== undefined) return `{ ${Object.entries(fields as object).map(([field, inside]) => `${field}: ${valueTypeText(inside)}`).join(", ")} }`;
+  if (min === undefined && max === undefined) return name;
+  return [name, min !== undefined && `from ${min}`, max !== undefined && `to ${max}`, unit].filter(Boolean).join(" ");
+}

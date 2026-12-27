@@ -4,5 +4,5 @@
 
 **Blocked by:** 05
 
-- [ ] The guide says how a script is written, with examples
-- [ ] No node that exists gets the new version by itself
+- [x] The guide says how a script is written, with examples
+- [x] No node that exists gets the new version by itself

@@ -3,7 +3,7 @@ import type { PictureTools } from "../pictures.ts";
 const minute = 60_000;
 const scrollTo = (distance: number) => `document.querySelector(".content").scrollTo(0, ${distance})`;
 
-/** A dashboard with every kind of card, as it is used, while it is edited, in full screen, in light colours, on a tablet and on a phone. */
+/** A dashboard with every type of card, as it is used, while it is edited, in full screen, in light colours, on a tablet and on a phone. */
 export default async function followSteps({ page, home, owner, takePicture }: PictureTools): Promise<void> {
   const heatPump = await addHeatPump(owner);
   const view = await owner.call("history/views:calls.create", {
@@ -105,28 +105,28 @@ async function deployFlow(owner: PictureTools["owner"], heatPump: string): Promi
 /** The place of each card is its column and row, and then its width and height, each in blocks of four steps. */
 function cardsWith({ heatPump, view, flow, doorbell }: { heatPump: string; view: unknown; flow: string; doorbell: string }) {
   const card = (key: string, [x, y, width, height]: [number, number, number, number], more: object) => ({ key, x: x * 4, y: y * 4, width: width * 4, height: height * 4, ...more });
-  const device = (id: string) => ({ kind: "object", object: `home-assistant/device/${id}` });
-  const value = (output: string, more: object = {}) => ({ kind: "value", object: heatPump, output, ...more });
+  const device = (id: string) => ({ type: "object", object: `home-assistant/device/${id}` });
+  const value = (output: string, more: object = {}) => ({ type: "value", object: heatPump, output, ...more });
   return [
-    card("lamps", [0, 0, 12, 1], { kind: "heading", text: "Lamps" }),
+    card("lamps", [0, 0, 12, 1], { type: "heading", text: "Lamps" }),
     card("lamp", [0, 1, 3, 3], device("lamp")),
     card("floor-lamp", [3, 1, 3, 2], device("floor_lamp")),
     card("outlet", [6, 1, 3, 2], device("left")),
-    card("doorbell", [9, 1, 3, 4], { kind: "object", object: doorbell, ports: ["night", "volume", "light", "sensitivity", "greeting", "find"] }),
-    card("heating", [0, 5, 12, 1], { kind: "heading", text: "Heating" }),
-    card("view", [0, 6, 6, 5], { kind: "object", object: view }),
+    card("doorbell", [9, 1, 3, 4], { type: "object", object: doorbell, ports: ["night", "volume", "light", "sensitivity", "greeting", "find"] }),
+    card("heating", [0, 5, 12, 1], { type: "heading", text: "Heating" }),
+    card("view", [0, 6, 6, 5], { type: "object", object: view }),
     card("warm", [6, 6, 2, 2], value("warm")),
     card("running", [8, 6, 2, 2], value("running")),
     card("mode", [10, 6, 2, 2], value("mode", { name: "Pump mode" })),
     card("warm-low", [6, 8, 2, 1], value("warm")),
-    card("pump", [8, 8, 3, 3], { kind: "object", object: heatPump }),
+    card("pump", [8, 8, 3, 3], { type: "object", object: heatPump }),
     card("gauge", [6, 9, 2, 2], value("warm", { gauge: { min: 0, max: 50 } })),
-    card("graph", [0, 11, 5, 4], { kind: "object", object: `${flow}/graph` }),
-    card("slider", [5, 11, 2, 1.5], { kind: "object", object: `${flow}/slider` }),
-    card("button", [7, 11, 1.25, 1.5], { kind: "object", object: `${flow}/button` }),
-    card("small-button", [8.25, 11, 0.75, 0.75], { kind: "object", object: `${flow}/button`, name: "Go" }),
-    card("call", [7, 12.5, 2, 0.75], { kind: "object", object: heatPump, ports: ["defrost"] }),
-    card("low", [7, 13.25, 2, 1], { kind: "object", object: heatPump, ports: ["running"] }),
+    card("graph", [0, 11, 5, 4], { type: "object", object: `${flow}/graph` }),
+    card("slider", [5, 11, 2, 1.5], { type: "object", object: `${flow}/slider` }),
+    card("button", [7, 11, 1.25, 1.5], { type: "object", object: `${flow}/button` }),
+    card("small-button", [8.25, 11, 0.75, 0.75], { type: "object", object: `${flow}/button`, name: "Go" }),
+    card("call", [7, 12.5, 2, 0.75], { type: "object", object: heatPump, ports: ["defrost"] }),
+    card("low", [7, 13.25, 2, 1], { type: "object", object: heatPump, ports: ["running"] }),
     card("large-gauge", [9, 11, 3, 4], value("warm", { gauge: { min: 10, max: 30 } })),
   ];
 }

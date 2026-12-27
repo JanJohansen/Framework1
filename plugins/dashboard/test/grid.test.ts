@@ -68,7 +68,7 @@ test("as many columns as there is room for, but never more than the dashboard is
   expect([1400, 390].map((width) => columnsFor("phone", width))).toEqual([16, 16]);
 });
 
-test("a screen ends as far down as it is high, less the edge above the cards, and 16:9 is there for each kind", () => {
+test("a screen ends as far down as it is high, less the edge above the cards, and 16:9 is there for each type", () => {
   for (const screen of ["phone", "tablet", "computer"] as const) expect(screenEnds(screen).some(({ name }) => name.startsWith("16:9"))).toBe(true);
   expect(screenEnds("computer")[0]).toEqual({ name: "16:9, 1920 × 1080", y: 1080 - fullScreenEdge });
   // The screen that one sits at, unless it is one of the others.

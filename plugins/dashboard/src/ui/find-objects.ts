@@ -23,15 +23,15 @@ export function sourceNames(all: readonly ObjectSummary[]): (owner: string) => s
 }
 
 /** What an object on a card is, in words: a node that a flow has made, or anything else. It says where it belongs, since the card itself does not. */
-export function aboutObject(id: string, all: readonly ObjectSummary[]): { kind: "Object" | "Flow node"; text: string } {
+export function aboutObject(id: string, all: readonly ObjectSummary[]): { type: "Object" | "Flow node"; text: string } {
   const lastPart = (of: string) => of.slice(of.lastIndexOf("/") + 1);
   const object = all.find((each) => each.id === id);
-  if (!object) return { kind: "Object", text: id };
+  if (!object) return { type: "Object", text: id };
   const name = object.name ?? lastPart(id);
   const flow = object.tags?.flow?.[0];
-  if (flow !== undefined) return { kind: "Flow node", text: `${name}, in the flow ${all.find((each) => each.id === flow)?.name ?? lastPart(flow)}` };
+  if (flow !== undefined) return { type: "Flow node", text: `${name}, in the flow ${all.find((each) => each.id === flow)?.name ?? lastPart(flow)}` };
   const rooms = roomsOf(object).join(", ");
-  return { kind: "Object", text: `${name}, from ${sourcesIn([object], all)[0]!.name}${rooms && `, in ${rooms}`}` };
+  return { type: "Object", text: `${name}, from ${sourcesIn([object], all)[0]!.name}${rooms && `, in ${rooms}`}` };
 }
 
 /** The IDs of the flows that something belongs to. One that has never been deployed has nothing yet. */

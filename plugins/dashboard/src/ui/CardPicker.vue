@@ -34,8 +34,8 @@ const found = computed(() =>
 <template>
   <div class="picker">
     <div class="others">
-      <button type="button" class="quiet" title="A text that divides the dashboard" @click="emit('add', { kind: 'heading', text: 'Heading' })">+ Heading</button>
-      <button type="button" class="quiet" title="A button that leads to another dashboard or page" @click="emit('add', { kind: 'page-link' })">+ Page link</button>
+      <button type="button" class="quiet" title="A text that divides the dashboard" @click="emit('add', { type: 'heading', text: 'Heading' })">+ Heading</button>
+      <button type="button" class="quiet" title="A button that leads to another dashboard or page" @click="emit('add', { type: 'page-link' })">+ Page link</button>
       <button type="button" class="quiet" title="Finds its objects by itself, with the filters below" @click="emit('addGroup', { ...find })">+ Group</button>
     </div>
     <input v-model="search" type="search" aria-label="Search for something to add" placeholder="Search by name or room" />
@@ -45,14 +45,14 @@ const found = computed(() =>
     <ul v-else aria-label="What can be added">
       <li v-for="{ id, name, note, look } in found" :key="id">
         <div class="row">
-          <button type="button" class="quiet name" :title="`Adds ${name}`" @click="emit('add', { kind: 'object', object: id }, look)">
+          <button type="button" class="quiet name" :title="`Adds ${name}`" @click="emit('add', { type: 'object', object: id }, look)">
             <span>{{ name }}</span><small v-if="note">{{ note }}</small>
           </button>
           <button v-if="!look || look.isOfNode" type="button" class="quiet more" :aria-expanded="opened === id" :aria-label="`Values of ${name}`" title="Its values, which can be added one by one" @click="opened = opened === id ? undefined : id">
             Values <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
           </button>
         </div>
-        <PickerValues v-if="opened === id" :object="id" @add="(output) => emit('add', { kind: 'value', object: id, output })" />
+        <PickerValues v-if="opened === id" :object="id" @add="(output) => emit('add', { type: 'value', object: id, output })" />
       </li>
     </ul>
   </div>

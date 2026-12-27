@@ -6,7 +6,7 @@ import type { PartsOfCard } from "./card-parts.ts";
 import { compareNames, objectsOfFlow, roomsOf } from "./find-objects.ts";
 
 /** The shared types that say what something is, as people call several of them. */
-const kindNames: Readonly<Record<string, string>> = {
+const typeNames: Readonly<Record<string, string>> = {
   "light@1": "Lamps",
   "dimmable-light@1": "Lamps that can be dimmed",
   "color-temperature-light@1": "Lamps with warm and cold white",
@@ -25,12 +25,12 @@ const kindNames: Readonly<Record<string, string>> = {
   "siren@1": "Sirens",
   "weather@1": "Weather",
 };
-export const kindName = (type: string) => kindNames[type] ?? type;
+export const typeName = (type: string) => typeNames[type] ?? type;
 
-/** The kinds that at least one of the objects is, sorted by name. */
-export function kindsIn(objects: readonly ObjectSummary[]): { value: string; name: string }[] {
+/** The types that at least one of the objects is, sorted by name. */
+export function typesIn(objects: readonly ObjectSummary[]): { value: string; name: string }[] {
   const types = new Set(objects.flatMap(({ type }) => type));
-  return Object.entries(kindNames).filter(([value]) => types.has(value)).map(([value, name]) => ({ value, name })).sort((first, second) => compareNames(first.name, second.name));
+  return Object.entries(typeNames).filter(([value]) => types.has(value)).map(([value, name]) => ({ value, name })).sort((first, second) => compareNames(first.name, second.name));
 }
 
 /** Those of `listed` that fit everything that is chosen. `all` has the links too, which tell what is in a flow. */
@@ -81,20 +81,23 @@ export function rowsOfGroup(card: GroupCard & Pick<Box, "width">, sections: read
 
 /** The name that the user has given it, or else what it shows. */
 export function titleOfGroup({ name, find: { type, owner, room, flow } }: GroupCard, nameOf: (object: string) => string, nameOfSource: (owner: string) => string): string {
-  const parts = [type && kindName(type), owner && nameOfSource(owner), room, flow && nameOf(flow)].filter(Boolean);
+  const parts = [type && typeName(type), owner && nameOfSource(owner), room, flow && nameOf(flow)].filter(Boolean);
   return name ?? (parts.join(", ") || "Group");
 }
 
-/** What can be chosen for all the cards in a group: every part and port that any of them has. What fills its whole card has nothing to choose. */
+/**
+ * What can be chosen for all the cards in a group: every part that any of them has, and every port once for all that call it the same. A port is therefore named by its label
+ * here. One that not all have says how many do. What fills its whole card has nothing to choose.
+ */
 export function partsOfAll(parts: readonly PartsOfCard[]): PartsOfCard | undefined {
   if (parts.length === 0) return undefined;
-  const ports = new Map(parts.flatMap((each) => each.ports).toReversed().map((port) => [port.name, port]));
-  const names = [...new Set(parts.flatMap((each) => each.ports.map(({ name }) => name)))];
+  const having = Map.groupBy(parts.flatMap((each) => [...new Map(each.ports.map((port) => [port.label, port])).values()]), ({ label }) => label);
+  const labelsShown = parts.flatMap(({ ports, shown }) => ports.filter(({ name }) => shown.includes(name)).map(({ label }) => label));
   return {
     isWhole: parts.every(({ isWhole }) => isWhole),
     parts: [...new Set(parts.flatMap((each) => each.parts))],
-    ports: names.map((name) => ports.get(name)!),
-    shown: [...new Set(parts.flatMap(({ shown }) => shown))],
+    ports: [...having].map(([label, ports]) => ({ ...ports[0]!, name: label, ...(ports.length < parts.length && { note: `${ports.length} of ${parts.length}` }) })),
+    shown: [...new Set(labelsShown)],
   };
 }
 

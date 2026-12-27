@@ -61,7 +61,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 4 | Access rules for dashboards: who may see and change which. The owner wants them, but not at first, 2026-12-26 | Dashboards, and together with 1 |
 | 5 | [Docker](8.3-docker/spec.md), part 8.3. Its questions are answered. Put off by the owner, 2026-12-26 | The owner wants it |
 | 6 | Scripts that decide what a [page that fills itself](10.2-pages-that-fill-themselves/spec.md) shows | It is seen what its choices cannot do |
-| 7 | More kinds of cards for dashboards, such as pictures and cameras, and a gauge as a block in flows | The owner chooses which |
+| 7 | More types of cards for dashboards, such as pictures and cameras, and a gauge as a block in flows | The owner chooses which |
 | 8 | [Plugins from outside this repo](../docs/architecture.md#developing-and-deploying-plugins-separately): a manifest, installing and updating, and the fallback with the plugin's own Vue. Agreed in the architecture, and put off by the specs of 4.1 and 5.1 | Somebody makes a plugin outside this repo |
 
 Small things that can be done at any time:

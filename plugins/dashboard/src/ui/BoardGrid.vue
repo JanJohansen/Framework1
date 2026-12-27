@@ -121,7 +121,7 @@ function press(event: KeyboardEvent, card: Card) {
         v-for="card in cards"
         :key="card.key"
         class="place"
-        :class="[card.kind, { selected: isEditing && selected === card.key }]"
+        :class="[card.type, { selected: isEditing && selected === card.key }]"
         :style="styleOf(card)"
         :data-card="card.key"
         :role="isEditing ? 'button' : undefined"

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { ObjectSummary } from "@f1/sdk";
 import type { Card, GroupCard } from "../src/types/layout.ts";
-import { fitting, kindsIn, partsOfAll, rowsOfGroup, sectionsOf, titleOfGroup } from "../src/ui/group.ts";
+import { fitting, typesIn, partsOfAll, rowsOfGroup, sectionsOf, titleOfGroup } from "../src/ui/group.ts";
 
 const object = (id: string, type: string[], room?: string, more: Partial<ObjectSummary> = {}): ObjectSummary => ({ id, type, owner: id.split("/")[0]!, online: true, ...(room && { tags: { room: [room] } }), ...more });
 const all = [
@@ -13,7 +13,7 @@ const all = [
 ];
 const listed = all.slice(0, 4);
 const find = (what: GroupCard["find"]) => fitting(what, listed, all).map(({ id }) => id);
-const group = (more: Partial<GroupCard> = {}): Card & GroupCard => ({ key: "c1", x: 0, y: 0, width: 32, height: 6, kind: "group", find: { type: "light@1" }, each: { width: 12, height: 8 }, ...more });
+const group = (more: Partial<GroupCard> = {}): Card & GroupCard => ({ key: "c1", x: 0, y: 0, width: 32, height: 6, type: "group", find: { type: "light@1" }, each: { width: 12, height: 8 }, ...more });
 
 test("an object must fit all that is chosen, and nothing is found before something is", () => {
   expect(find({ type: "light@1" })).toEqual(["hue/ceiling", "hue/loose", "zigbee/desk"]);
@@ -23,8 +23,8 @@ test("an object must fit all that is chosen, and nothing is found before somethi
   expect(find({})).toEqual([]);
 });
 
-test("the kinds are the shared types that something has, in words", () => {
-  expect(kindsIn(listed)).toEqual([{ value: "device@1", name: "Devices" }, { value: "light@1", name: "Lamps" }, { value: "switchable@1", name: "Things to turn on and off" }]);
+test("the types are the shared types that something has, in words", () => {
+  expect(typesIn(listed)).toEqual([{ value: "device@1", name: "Devices" }, { value: "light@1", name: "Lamps" }, { value: "switchable@1", name: "Things to turn on and off" }]);
 });
 
 test("a group leaves out what the user does not want, and can be divided by room with the rest last", () => {
@@ -53,14 +53,14 @@ test("a group is called what it shows until the user gives it a name", () => {
   expect(title(group({ find: {} }))).toBe("Group");
 });
 
-test("what can be chosen is what any of the objects has", () => {
-  const port = (name: string) => ({ name, label: name, isSetting: false, isCall: false });
+test("what can be chosen is what any of the objects has, once for all that call it the same", () => {
+  const port = (name: string, label = name) => ({ name, label, isSetting: false, isCall: false });
   const found = partsOfAll([
-    { isWhole: false, parts: ["heading"], ports: [port("on"), port("brightness")], shown: ["on"] },
+    { isWhole: false, parts: ["heading"], ports: [port("on", "On"), port("number-ceiling_level", "Level")], shown: ["on"] },
     { isWhole: true, parts: [], ports: [], shown: [] },
-    { isWhole: false, parts: ["heading", "body"], ports: [port("on"), port("color")], shown: ["color"] },
+    { isWhole: false, parts: ["heading", "body"], ports: [port("on", "On"), port("number-window_level", "Level"), port("color", "Colour")], shown: ["number-window_level"] },
   ]);
-  expect(found).toMatchObject({ isWhole: false, parts: ["heading", "body"], shown: ["on", "color"] });
-  expect(found!.ports.map(({ name }) => name)).toEqual(["on", "brightness", "color"]);
+  expect(found).toMatchObject({ isWhole: false, parts: ["heading", "body"], shown: ["On", "Level"] });
+  expect(found!.ports.map(({ name, label, note }) => [name, label, note])).toEqual([["On", "On", "2 of 3"], ["Level", "Level", "2 of 3"], ["Colour", "Colour", "1 of 3"]]);
   expect(partsOfAll([])).toBeUndefined();
 });

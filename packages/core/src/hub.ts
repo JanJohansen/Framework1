@@ -61,6 +61,8 @@ export interface HubOptions {
   coreDb: CoreDb;
   /** Whether other computers can connect, and not only programs on this one. */
   isOpenToNetwork?: boolean;
+  /** Names that the page may be opened by, besides the IP address and the name of the computer. */
+  names?: readonly string[];
   /** 0 picks a free port. */
   port: number;
   /**
@@ -134,7 +136,7 @@ interface Connection {
 
 type Socket = Bun.ServerWebSocket<Connection>;
 
-export function startHub({ coreDb, isOpenToNetwork = false, port, respond, approveAll = false, times }: HubOptions): Hub {
+export function startHub({ coreDb, isOpenToNetwork = false, names, port, respond, approveAll = false, times }: HubOptions): Hub {
   const { offlineAfter, removedAfter, pingEvery, historyAfter } = { ...usualTimes, ...times };
   const sockets = new Set<Socket>();
   /** For each client that owns objects, the only one of its connections that does. */
@@ -263,7 +265,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, port, respond, appro
     maxRequestBodySize: Number.MAX_SAFE_INTEGER,
     fetch(request, server) {
       if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return respond?.(request, () => server.timeout(request, 0)) ?? expectWebSocket();
-      if (!isFromOwnPage(request.headers)) return new Response("Only the page of Framework1 can connect", { status: 403 });
+      if (!isFromOwnPage(request.headers, names)) return new Response("Only the page of Framework1 can connect", { status: 403 });
       const fromBrowser = request.headers.get("origin") !== null;
       if (server.upgrade(request, { data: { protocol: 0, isEnded: false, silentPings: 0, fromBrowser } })) return;
       return expectWebSocket();

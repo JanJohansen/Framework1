@@ -1,14 +1,14 @@
 import { expect, test } from "bun:test";
-import { emptyLayout, inFineGrid, readLayout, type CardContent, type Layout } from "../src/types/layout.ts";
+import { emptyLayout, converted, readLayout, type CardContent, type Layout } from "../src/types/layout.ts";
 import { addCard, changeCard, changeScreen, moveCard, removeCard } from "../src/ui/edit-layout.ts";
 
-const lamp: CardContent = { kind: "object", object: "hue/lamp" };
-const power: CardContent = { kind: "value", object: "hue/plug", output: "power" };
+const lamp: CardContent = { type: "object", object: "hue/lamp" };
+const power: CardContent = { type: "value", object: "hue/plug", output: "power" };
 const added = (layout: Layout, ...contents: CardContent[]) => contents.reduce((before, content) => addCard(before, content).layout, layout);
 const places = ({ cards }: Layout) => cards.map(({ key, x, y, width, height }) => `${key} ${x},${y} ${width}x${height}`);
 
 test("new cards come beside each other, and a heading below everything", () => {
-  const layout = added(emptyLayout, lamp, power, { kind: "heading", text: "Heating" }, power);
+  const layout = added(emptyLayout, lamp, power, { type: "heading", text: "Heating" }, power);
   expect(places(layout)).toEqual(["c1 0,0 12x12", "c2 12,0 8x8", "c3 0,12 48x4", "c4 20,0 8x8"]);
   expect(readLayout(layout)).toEqual(layout);
 });
@@ -41,15 +41,17 @@ test("a new card has the size that its look says, in whole steps", () => {
 
 test("a dashboard from before the grid was finer looks the same, and is changed only once", () => {
   const before = { screen: "tablet", cards: [{ key: "c1", x: 1, y: 2, width: 3, height: 1, ...lamp }] };
-  const now = inFineGrid(before as never);
+  const now = converted(before as never);
   expect(now).toEqual({ screen: "tablet", columns: 32, cards: [{ key: "c1", x: 4, y: 8, width: 12, height: 4, ...lamp }] } as never);
-  expect(inFineGrid(now)).toBe(now);
+  expect(converted(now)).toBe(now);
+  const { type, ...others } = now.cards[0]!;
+  expect(converted({ ...now, cards: [{ ...others, kind: type }] } as never)).toEqual(now);
   expect(readLayout(before)).toEqual(now);
 });
 
 test("around a group that is higher than the user has made it, cards are where one lets them go", () => {
   const needed = ({ key }: { key: string }) => (key === "c1" ? 20 : 0);
-  const group: CardContent = { kind: "group", find: { type: "light@1" }, each: { width: 12, height: 8 } };
+  const group: CardContent = { type: "group", find: { type: "light@1" }, each: { width: 12, height: 8 } };
   const layout = added(emptyLayout, group, power, power);
   expect(places(layout)).toEqual(["c1 0,0 48x6", "c2 0,6 8x8", "c3 8,6 8x8"]);
   // They are seen in the row 20.

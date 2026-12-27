@@ -8,6 +8,8 @@ import { servePageFiles } from "./page-files.ts";
 export interface ServerOptions {
   /** 0 picks a free port. */
   port: number;
+  /** Names that the page may be opened by on other devices, besides the IP address, such as one that the router gives this computer. */
+  names?: readonly string[];
   plugins: readonly InstalledPlugin[];
   /** The folder with what must survive a restart, such as which clients are approved. It is made if it does not exist. */
   dataFolder: string;
@@ -25,7 +27,7 @@ export interface ServerOptions {
 export interface Server {
   /** Where to open the page on this computer. */
   readonly address: string;
-  /** Where to open it on other devices in the home. There is one for each network that the computer is on. */
+  /** Where to open it on other devices in the home. There is one for each name that is chosen, and for each network that the computer is on. */
   readonly networkAddresses: readonly string[];
   /** The hub, for something else that serves the page. */
   readonly hubUrl: string;
@@ -57,7 +59,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
 
   return {
     address: `http://localhost:${port}`,
-    networkAddresses: ownNetworkAddresses().map((address) => `http://${address}:${port}`),
+    networkAddresses: [...(options.names ?? []), ...ownNetworkAddresses()].map((address) => `http://${address}:${port}`),
     hubUrl: running.hubUrl,
     async stop() {
       hasStopped = true;
@@ -68,12 +70,12 @@ export async function startServer(options: ServerOptions): Promise<Server> {
 }
 
 /** What is stopped and started again when a backup is put back. */
-async function startParts({ plugins, dataFolder, backupFolder, pageFolder, uiFolder, times }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
+async function startParts({ names, plugins, dataFolder, backupFolder, pageFolder, uiFolder, times }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
   const coreDb = openCoreDb(dataFolder, { withHistory: true });
   const respondWithPage = pageFolder || uiFolder ? servePageFiles({ pageFolder, uiFolder }) : undefined;
   let backups: Backups | undefined;
   const respond: HubOptions["respond"] = (request, keepOpen) => backups?.respond(request, keepOpen) ?? respondWithPage?.(request);
-  const hub = startHub({ coreDb, isOpenToNetwork: true, port, respond, times });
+  const hub = startHub({ coreDb, isOpenToNetwork: true, names, port, respond, times });
   const processes = await startPlugins(hub, plugins, times);
   backups = await startBackups({ hub, coreDb, folder: resolve(backupFolder ?? `${dataFolder}/backups`), temporaryFolder: `${dataFolder}/temporary`, restartWith, outcome, times });
   return {

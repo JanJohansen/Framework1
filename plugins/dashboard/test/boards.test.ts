@@ -5,11 +5,11 @@ import { startBoards } from "../src/plugin-server/boards.ts";
 import { boardTree, type BoardTree, type Layout } from "../src/types/layout.ts";
 
 // Dashboards, against the real hub.
-const lamp = { key: "c1", x: 0, y: 0, width: 12, height: 8, kind: "object", object: "hue/lamp-3", ports: ["on"], hides: ["heading"] } as const;
+const lamp = { key: "c1", x: 0, y: 0, width: 12, height: 8, type: "object", object: "hue/lamp-3", ports: ["on"], hides: ["heading"] } as const;
 const kitchen: Layout = {
   screen: "computer",
   columns: 48,
-  cards: [lamp, { key: "c2", x: 12, y: 0, width: 8, height: 8, kind: "value", object: "hue/sensor", output: "temperature", hidesGraph: true }, { key: "c4", x: 20, y: 0, width: 8, height: 8, kind: "value", object: "hue/plug", output: "power", gauge: { min: 0, max: 2000 } }, { key: "c3", x: 0, y: 8, width: 48, height: 4, kind: "heading", text: "Upstairs" }, { key: "c5", x: 28, y: 0, width: 8, height: 4, kind: "page-link", to: "#/dashboard/board-2", name: "Attic" }, { key: "c6", x: 0, y: 12, width: 48, height: 6, kind: "group", find: { type: "light@1", room: "Kitchen" }, leavesOut: ["hue/lamp-4"], each: { width: 12, height: 8, ports: ["on"], look: "generic" }, byRoom: true }],
+  cards: [lamp, { key: "c2", x: 12, y: 0, width: 8, height: 8, type: "value", object: "hue/sensor", output: "temperature", hidesGraph: true }, { key: "c4", x: 20, y: 0, width: 8, height: 8, type: "value", object: "hue/plug", output: "power", gauge: { min: 0, max: 2000 } }, { key: "c3", x: 0, y: 8, width: 48, height: 4, type: "heading", text: "Upstairs" }, { key: "c5", x: 28, y: 0, width: 8, height: 4, type: "page-link", to: "#/dashboard/board-2", name: "Attic" }, { key: "c6", x: 0, y: 12, width: 48, height: 6, type: "group", find: { type: "light@1", room: "Kitchen" }, leavesOut: ["hue/lamp-4"], each: { width: 12, height: 8, ports: ["on"], look: "generic" }, byRoom: true }],
 };
 
 let hub: TestHub;
@@ -47,7 +47,7 @@ test("a dashboard is made empty or as a copy, and is there after a restart", asy
 
 test("what is saved replaces all that was there, and a number is not used again", async () => {
   const board = await create("Kitchen", kitchen);
-  const after: Layout = { screen: "phone", columns: 16, cards: [{ key: "c1", x: 0, y: 0, width: 8, height: 3, kind: "object", object: "hue/lamp-3" }] };
+  const after: Layout = { screen: "phone", columns: 16, cards: [{ key: "c1", x: 0, y: 0, width: 8, height: 3, type: "object", object: "hue/lamp-3" }] };
   await ask(`${board}:calls.save`, { layout: after });
   expect((await boardOf(board)).outputs.layout!.value).toEqual(after);
   await ask(`${board}:calls.rename`, { name: "Upstairs" });
@@ -80,16 +80,16 @@ test("what is no dashboard is refused in words, and changes nothing", async () =
   expect(await withCard({ width: 2 })).toContain("at least 3");
   expect(await problemWith({ screen: "computer", columns: 24, cards: [] })).toContain("48 columns");
   expect(await withCard({ y: 0.5 })).toContain("whole numbers");
-  expect(await withCard({ kind: "camera" })).toContain("kind");
+  expect(await withCard({ type: "camera" })).toContain("type");
   expect(await withCard({ object: "" })).toContain("object");
   expect(await withCard({ ports: [1] })).toContain("ports");
   expect(await withCard({ hides: ["name"] })).toContain("hides");
-  expect(await withCard({ kind: "value" })).toContain("output");
-  expect(await withCard({ kind: "value", output: "power", gauge: { min: 5, max: 5 } })).toContain("gauge");
-  expect(await withCard({ kind: "heading" })).toContain("text");
+  expect(await withCard({ type: "value" })).toContain("output");
+  expect(await withCard({ type: "value", output: "power", gauge: { min: 5, max: 5 } })).toContain("gauge");
+  expect(await withCard({ type: "heading" })).toContain("text");
   expect(await withCard({ name: 5 })).toContain("name");
-  expect(await withCard({ kind: "page-link", to: "javascript:alert(1)" })).toContain("must lead to");
-  const group = { kind: "group", find: { type: "light@1" }, each: { width: 12, height: 8 } };
+  expect(await withCard({ type: "page-link", to: "javascript:alert(1)" })).toContain("must lead to");
+  const group = { type: "group", find: { type: "light@1" }, each: { width: 12, height: 8 } };
   expect(await withCard({ ...group, find: { room: 5 } })).toContain("what it finds");
   expect(await withCard({ ...group, each: { width: 2, height: 8 } })).toContain("from 3 to 48");
   expect(await withCard({ ...group, each: { width: 12, height: 8, hides: ["name"] } })).toContain("hides");

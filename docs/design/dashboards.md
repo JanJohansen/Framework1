@@ -31,10 +31,10 @@ interface Layout {
   cards: Card[];
 }
 type Card = { key: string; x: number; y: number; width: number; height: number } & (
-  | { kind: "object"; object: string; name?: string; ports?: string[]; hides?: ("heading" | "ports" | "body")[]; look?: string }
-  | { kind: "value"; object: string; output: string; name?: string; hidesGraph?: true; gauge?: { min: number; max: number } }
-  | { kind: "heading"; text: string }
-  | { kind: "page-link"; to?: string; name?: string }
+  | { type: "object"; object: string; name?: string; ports?: string[]; hides?: ("heading" | "ports" | "body")[]; look?: string }
+  | { type: "value"; object: string; output: string; name?: string; hidesGraph?: true; gauge?: { min: number; max: number } }
+  | { type: "heading"; text: string }
+  | { type: "page-link"; to?: string; name?: string }
   | Group // See self-filling cards
 );
 ```
@@ -42,7 +42,7 @@ type Card = { key: string; x: number; y: number; width: number; height: number }
 - **All the calls are for administrators.** What a card controls is not: whoever may set an input elsewhere can do so here.
 - **The number of a dashboard that is removed is not used again,** since an address that somebody has kept would otherwise lead to another one.
 - **The plugin server refuses a layout that is wrong,** such as cards that overlap or are outside the grid.
-- **A layout without `columns`** is from when the grid was four times as coarse, before 2026-12-27. The plugin server and the page both convert it, so such a dashboard looks the same, also one from an old backup.
+- **A layout without `columns`** is from when the grid was four times as coarse, before 2026-12-27. The type of a card was called `kind` at first. The plugin server and the page both convert such a dashboard, so it looks the same, also one from an old backup.
 
 ## The grid
 
@@ -77,7 +77,7 @@ type Card = { key: string; x: number; y: number; width: number; height: number }
 ## Editing
 
 - **"Edit" shows a list of what can be added at the left, and what can be changed about the selected card at the right.** Without a selected card, that is the dashboard itself. The controls on the cards do nothing meanwhile.
-- **The list has a search, and filters for the kind, where something comes from, the room and the flow.** It shows everything from the start. Where something comes from is the plugin or other client that owns it, such as Home Assistant or Flows, so a new plugin is there by itself. With a flow, it has the blocks of the flow and the objects that its links join, which are found by the tags `flow` and `links`, so the dashboards do not know the flow plugin. A flow is there when it has been deployed. "Values" beside an object lists its single values.
+- **The list has a search, and filters for the type, where something comes from, the room and the flow.** It shows everything from the start. Where something comes from is the plugin or other client that owns it, such as Home Assistant or Flows, so a new plugin is there by itself. With a flow, it has the blocks of the flow and the objects that its links join, which are found by the tags `flow` and `links`, so the dashboards do not know the flow plugin. A flow is there when it has been deployed. "Values" beside an object lists its single values.
 - **The headline of the right panel says what the card is:** an object, a flow node, a value, a heading, a page link or a group. Below it is where that belongs, such as "Warmth, in the flow Warm water".
 - **One chooses what a card with an object shows:** the heading, the body when its look has one, and each port. What the look has removed cannot be chosen. A look that fills the whole card is one part, so there is nothing to choose. "As from the start" gives back what the look begins with.
 - **Dimmed lines show where a screen ends** when the dashboard fills it. A row is equally high everywhere, so a line is right also while the panels make the grid narrower.
@@ -97,7 +97,7 @@ type Card = { key: string; x: number; y: number; width: number; height: number }
 ## Full screen
 
 - **F11 and the button show only the cards,** without the top bar, the navigation, the panels, the footer and the name of the dashboard. F11, Escape or the button in the corner lead back. The button is seen for three seconds after somebody has moved the mouse or touched the screen.
-- **Only the page changes, and never the browser or its window,** as the owner decided 2026-12-26. It first also filled the screen with the browser, which made F11 and the button do different things in different places. Whoever wants the menus of the browser gone too, such as on a tablet on the wall, installs the page as an app or uses the menu of the browser.
+- **Only the page changes, and never the browser or its window,** as the owner decided 2026-12-26. It first also filled the screen with the browser, which made F11 and the button do different things in different places. Whoever wants the menus of the browser gone too, such as on a tablet on the wall, can use what the browser itself has for it. F1 cannot be installed as an app yet, see the [questions](../../plan/questions.md).
 - **A dashboard that is being edited can fill the screen too,** to see how it will be. The editing goes on afterwards.
 - **It is in the address,** `#/dashboard/board-3:full`, so a tablet can open it that way.
 - **The frame has it as `full-screen`** of [`ViewTemplate`](main-frame.md#four-templates), so any view can use it.

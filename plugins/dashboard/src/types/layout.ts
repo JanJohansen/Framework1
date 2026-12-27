@@ -6,7 +6,7 @@ import { isTarget } from "./page-link.ts";
 export interface Layout {
   /** The screen that it is made for, which decides how many columns it has. */
   readonly screen: Screen;
-  /** How many columns the places are counted in. A layout without it is from when the grid was coarser, and `inFineGrid` converts it. */
+  /** How many columns the places are counted in. A layout without it is from when the grid was coarser, and `converted` converts it. */
   readonly columns: number;
   /** They never overlap. */
   readonly cards: readonly Card[];
@@ -18,7 +18,7 @@ export type CardContent = ObjectCard | ValueCard | HeadingCard | PageLinkCard | 
 
 /** An object, with its controls or with what a plugin shows for its type. */
 export interface ObjectCard {
-  readonly kind: "object";
+  readonly type: "object";
   readonly object: string;
   /** Instead of the name of the object. */
   readonly name?: string;
@@ -36,7 +36,7 @@ export type CardPart = (typeof cardParts)[number];
 
 /** One output in large text. */
 export interface ValueCard {
-  readonly kind: "value";
+  readonly type: "value";
   readonly object: string;
   readonly output: string;
   /** Instead of the names of the object and the output. */
@@ -54,13 +54,13 @@ export interface GaugeLimits {
 
 /** A text that divides the dashboard. */
 export interface HeadingCard {
-  readonly kind: "heading";
+  readonly type: "heading";
   readonly text: string;
 }
 
 /** A button that leads to another page. */
 export interface PageLinkCard {
-  readonly kind: "page-link";
+  readonly type: "page-link";
   /** A place in F1, such as `#/dashboard/board-3`, or a page on the web. Missing until the user has chosen. */
   readonly to?: string;
   /** Instead of the name of the dashboard, or the address. */
@@ -69,7 +69,7 @@ export interface PageLinkCard {
 
 /** Finds its objects by itself, and shows each as a small card. It is higher than the user has made it when it has to be. */
 export interface GroupCard {
-  readonly kind: "group";
+  readonly type: "group";
   /** Instead of what it shows, in words. */
   readonly name?: string;
   readonly hidesName?: true;
@@ -93,7 +93,9 @@ export interface GroupFind {
 }
 
 /** What is the same for every object in a group: the size of its card, in steps of the grid, and what that shows, as in `ObjectCard`. */
-export interface GroupEach extends Pick<ObjectCard, "ports" | "hides"> {
+export interface GroupEach extends Pick<ObjectCard, "hides"> {
+  /** The labels of the ports that are shown, and not their names, since these can be different for each object. */
+  readonly ports?: readonly string[];
   readonly width: number;
   readonly height: number;
   readonly look?: "generic";
@@ -117,10 +119,18 @@ const invalid = (reason: string) => new F1Error("invalid", reason);
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string" && value !== "";
 
-/** The same dashboard in the grid of today, when it was saved in the coarser one. The page needs it too, since it can show what the plugin server has not converted yet. */
-export function inFineGrid(layout: Layout): Layout {
-  if (layout.columns !== undefined) return layout;
-  return { screen: layout.screen, columns: columnsOf[layout.screen], cards: layout.cards.map((card) => ({ ...card, ...finer(card) })) };
+/**
+ * The same dashboard as it is saved today. An earlier version had a coarser grid, and called the type of a card `kind`. The page needs it too, since it can show what the
+ * plugin server has not converted yet.
+ */
+export function converted(layout: Layout): Layout {
+  const isCoarse = layout.columns === undefined;
+  if (!isCoarse && !layout.cards.some((card) => "kind" in card)) return layout;
+  const cards = layout.cards.map((card) => {
+    const { kind, ...rest } = card as Card & { readonly kind?: string };
+    return { ...rest, ...(kind !== undefined && { type: kind }), ...(isCoarse && finer(card)) } as Card;
+  });
+  return { screen: layout.screen, columns: columnsOf[layout.screen], cards };
 }
 const finer = ({ x, y, width, height }: Box): Box => ({ x: x * stepsBefore, y: y * stepsBefore, width: width * stepsBefore, height: height * stepsBefore });
 
@@ -153,31 +163,33 @@ function readCard(value: unknown, columns: number, isCoarse: boolean): Card {
 }
 
 function contentOf(value: Record<string, unknown>, key: string): CardContent {
-  const { kind, object, name, look, output, hidesGraph, gauge, text } = value;
-  if (kind === "heading") {
+  const { object, name, look, output, hidesGraph, gauge, text } = value;
+  // A page that was open before F1 was updated still says `kind`.
+  const type = value.type ?? value.kind;
+  if (type === "heading") {
     if (typeof text !== "string" || text.length > longestName) throw invalid(`The heading "${key}" must have a text of at most ${longestName} letters`);
-    return { kind, text };
+    return { type, text };
   }
-  if (kind !== "object" && kind !== "value" && kind !== "page-link" && kind !== "group") throw invalid(`The card "${key}" has a kind that does not exist`);
+  if (type !== "object" && type !== "value" && type !== "page-link" && type !== "group") throw invalid(`The card "${key}" has a type that does not exist`);
   if (name !== undefined && (typeof name !== "string" || name.length > longestName)) throw invalid(`The name of the card "${key}" must be a text of at most ${longestName} letters`);
   const ownName = isText(name) && { name };
-  if (kind === "page-link") {
+  if (type === "page-link") {
     if (value.to !== undefined && !isTarget(value.to)) throw invalid(`The page link "${key}" must lead to a place in F1, which begins with #/, or to an address that begins with http:// or https://`);
-    return { kind, ...(value.to !== undefined && { to: value.to }), ...ownName };
+    return { type, ...(value.to !== undefined && { to: value.to }), ...ownName };
   }
-  if (kind === "group") return { kind, ...ownName, ...groupOf(value, key) };
+  if (type === "group") return { type, ...ownName, ...groupOf(value, key) };
   if (!isText(object)) throw invalid(`The card "${key}" must have the ID of an object`);
   const named = { object, ...ownName };
-  if (kind === "value") {
+  if (type === "value") {
     if (!isText(output)) throw invalid(`The card "${key}" must have the name of an output`);
     if (gauge !== undefined && !(isRecord(gauge) && Number.isFinite(gauge.min) && Number.isFinite(gauge.max) && (gauge.min as number) < (gauge.max as number))) throw invalid(`The gauge of the card "${key}" must have a lowest value and a higher highest one`);
     const limits = gauge as unknown as GaugeLimits | undefined;
-    return { kind, ...named, output, ...(hidesGraph === true && { hidesGraph: true as const }), ...(limits && { gauge: { min: limits.min, max: limits.max } }) };
+    return { type, ...named, output, ...(hidesGraph === true && { hidesGraph: true as const }), ...(limits && { gauge: { min: limits.min, max: limits.max } }) };
   }
-  return { kind, ...named, ...shownParts(value, key), ...(isText(look) && { look }) };
+  return { type, ...named, ...shownParts(value, key), ...(isText(look) && { look }) };
 }
 
-function groupOf(value: Record<string, unknown>, key: string): Omit<GroupCard, "kind" | "name"> {
+function groupOf(value: Record<string, unknown>, key: string): Omit<GroupCard, "type" | "name"> {
   const { find, leavesOut, each, byRoom, hidesName } = value;
   if (!isRecord(find) || !findNames.every((name) => find[name] === undefined || isText(find[name]))) throw invalid(`The group "${key}" must say what it finds, with texts`);
   if (leavesOut !== undefined && !(Array.isArray(leavesOut) && leavesOut.every(isText))) throw invalid(`What the group "${key}" leaves out must be a list of IDs`);

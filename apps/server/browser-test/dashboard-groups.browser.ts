@@ -14,9 +14,9 @@ const announceLamp = (id: string, name: string, room?: string) =>
     type: ["light@1", "switchable@1"],
     name,
     ...(room && { tags: { room: [room] } }),
-    definition: { outputs: { level: { portType: "state", valueType: "number@1", name: "Level" } } },
+    definition: { outputs: { [`number-${id}_level`]: { portType: "state", valueType: "number@1", name: "Level" } } },
     inputs: { on: {} },
-    outputs: { on: { value: false }, ...(id !== "hall" && { level: { value: 5 } }) },
+    outputs: { on: { value: false }, ...(id !== "hall" && { [`number-${id}_level`]: { value: 5 } }) },
     onInput: { on: () => {} },
   } as never);
 
@@ -43,8 +43,8 @@ async function show(board: string, more = "") {
 const card = (key: string, more = "") => `[data-card="${key}"] ${more}`;
 const item = (object: string, more = "") => `[data-object="test-administrator/${object}"] ${more}`;
 const own = { owner: "test-administrator" };
-const group = (more: object = {}) => ({ key: "c1", x: 0, y: 0, width: 48, height: 6, kind: "group", find: { ...own, room: "Attic" }, each: { width: 12, height: 8 }, ...more });
-const heading = (key: string, [x, y, width]: [number, number, number]) => ({ key, x, y, width, height: 4, kind: "heading", text: key });
+const group = (more: object = {}) => ({ key: "c1", x: 0, y: 0, width: 48, height: 6, type: "group", find: { ...own, room: "Attic" }, each: { width: 12, height: 8 }, ...more });
+const heading = (key: string, [x, y, width]: [number, number, number]) => ({ key, x, y, width, height: 4, type: "heading", text: key });
 const rowOf = (key: string): Promise<number> => page.evaluate(`parseFloat(document.querySelector(${JSON.stringify(card(key).trim())}).style.top) / 17`);
 const untilRow = (key: string, row: number) => page.waitUntil(`${key} in row ${row}`, `Math.round(parseFloat(document.querySelector(${JSON.stringify(card(key).trim())})?.style.top) / 17) === ${row}`);
 const save = async () => {
@@ -56,7 +56,7 @@ test("a group is added with the filters that are chosen, and what it leaves out 
   const board = await make("Lamps", []);
   await show(board);
   await page.click(".toolbar button", "Edit");
-  await page.choose('.picker [aria-label="Kind"]', "Lamps");
+  await page.choose('.picker [aria-label="Type"]', "Lamps");
   await page.choose('.picker [aria-label="Room"]', "Attic");
   await page.waitUntilGone(".picker .name", "Hall lamp");
   await page.click(".picker button", "+ Group");
@@ -65,18 +65,24 @@ test("a group is added with the filters that are chosen, and what it leaves out 
   await page.waitFor(item("window", ".name"), "Window");
   await page.choose('.right [aria-label="Room"]', "All rooms");
   await page.waitFor(item("hall", ".name"), "Hall lamp");
+  // Each lamp has its own name for the port, and it is one choice for all that call it the same. The lamp in the hall has none.
+  expect(await page.evaluate(`[...document.querySelectorAll(".right .ports label")].filter(({ textContent }) => textContent.includes("Level")).map(({ textContent }) => textContent.trim().replace(/\\s+/g, " "))`)).toHaveLength(1);
+  await page.waitFor(".right .ports label", "of");
+  await page.click(".right .ports label", "Level");
+  for (const lamp of ["ceiling", "window"]) await page.waitUntilGone(item(lamp, ".label"), "Level");
+  await page.click(".right .ports label", "Level");
+  for (const lamp of ["ceiling", "window"]) await page.waitFor(item(lamp, ".label"), "Level");
   await page.click(".right .found label", "Window");
   await page.waitUntilGone(item("window"));
   await page.click(".right label", "A heading for each room");
   await page.waitFor(card("c1", "h3"), "Hall");
-  // Chosen once for all of them. The lamp in the hall has no level, and leaves it out.
   await page.click(".right .ports label", "Level");
   await page.waitUntilGone(item("ceiling", ".label"), "Level");
   await page.type('.right .size label:nth-child(2) input', "6");
   await page.waitUntil("lower cards", `Math.round(document.querySelector(${JSON.stringify(item("ceiling").trim())}).getBoundingClientRect().height) === 94`);
   await save();
-  expect(await cardsNow(board)).toMatchObject([{ kind: "group", find: { type: "light@1" }, leavesOut: ["test-administrator/window"], byRoom: true, each: { width: 12, height: 6 } }]);
-  expect(((await cardsNow(board))[0] as { each: { ports: string[] } }).each.ports).not.toContain("level");
+  expect(await cardsNow(board)).toMatchObject([{ type: "group", find: { type: "light@1" }, leavesOut: ["test-administrator/window"], byRoom: true, each: { width: 12, height: 6 } }]);
+  expect(((await cardsNow(board))[0] as { each: { ports: string[] } }).each.ports).not.toContain("Level");
 });
 
 test("a lamp that comes later appears by itself, what is below moves down and back, and the saved places stay", async () => {
@@ -145,7 +151,7 @@ test("a link leads to another dashboard, also in full screen, or to any page", a
   await page.type(".right input[inputmode]", "https://example.com/weather");
   await page.waitFor(card("c2", 'a[target="_blank"]'), "example.com/weather");
   await save();
-  expect(await cardsNow(board)).toMatchObject([{ kind: "page-link", to: `#/${kitchen}` }, { kind: "page-link", to: "https://example.com/weather" }]);
+  expect(await cardsNow(board)).toMatchObject([{ type: "page-link", to: `#/${kitchen}` }, { type: "page-link", to: "https://example.com/weather" }]);
   expect(await findUnreadable(page)).toEqual([]);
   await page.click(card("c1", "a"));
   await page.waitUntil("the kitchen", `location.hash === "#/${kitchen}"`);

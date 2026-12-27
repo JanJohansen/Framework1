@@ -1,7 +1,7 @@
 import { computed, onScopeDispose, ref, watch } from "vue";
 import type { LiveObject, Scope, Subscription } from "@f1/sdk";
 import type { TreeActions, TreeEntry } from "@f1/sdk/vue";
-import { boardsId, boardTree, boardTypeName, inFineGrid, type BoardTree, type Layout } from "../types/layout.ts";
+import { boardsId, boardTree, boardTypeName, converted, type BoardTree, type Layout } from "../types/layout.ts";
 
 export interface Board {
   readonly id: string;
@@ -28,7 +28,7 @@ export function useBoards(f1: Scope) {
   narrow.addEventListener("change", changed);
   onScopeDispose(() => narrow.removeEventListener("change", changed));
 
-  const byId = computed(() => new Map(Object.values(listed.data).flatMap(({ id, name = id, outputs }): [string, Board][] => (outputs?.layout ? [[id, { id, name, layout: inFineGrid(outputs.layout.value as Layout) }]] : []))));
+  const byId = computed(() => new Map(Object.values(listed.data).flatMap(({ id, name = id, outputs }): [string, Board][] => (outputs?.layout ? [[id, { id, name, layout: converted(outputs.layout.value as Layout) }]] : []))));
   const tree = computed(() => boardTree.withLeaves((owner.data?.outputs.tree?.value ?? []) as BoardTree, [...byId.value.keys()]));
   const entries = computed(() => {
     const entriesOf = (items: BoardTree): TreeEntry[] =>

@@ -5,7 +5,7 @@ import { cardParts, type CardPart, type ObjectCard } from "../types/layout.ts";
 import type { PartsOfCard } from "./card-parts.ts";
 
 type Chosen = Pick<ObjectCard, "ports" | "hides">;
-const { chosen, parts } = defineProps<{ chosen: Chosen; /** What there is to choose, which the cards say themselves. */ parts: PartsOfCard }>();
+const { chosen, parts, isForAll = false } = defineProps<{ chosen: Chosen; /** It is for all the cards in a group. */ isForAll?: boolean; /** What there is to choose, which the cards say themselves. */ parts: PartsOfCard }>();
 const emit = defineEmits<{ change: [change: Chosen] }>();
 
 const partNames: Readonly<Record<CardPart, string>> = { heading: "Heading", ports: "Ports", body: "Body" };
@@ -25,10 +25,11 @@ const isChecked = (event: Event) => (event.target as HTMLInputElement).checked;
 <template>
   <p v-if="parts.isWhole">This look fills the whole card, so it has no parts to choose.</p>
   <fieldset v-else-if="parts.parts.length + parts.ports.length > 0">
-    <legend>Shows</legend>
+    <legend>{{ isForAll ? "Every card shows" : "Shows" }}</legend>
+    <p v-if="isForAll" class="hint">A choice is for all the cards in the group. A number, such as “2 of 7”, says how many have it.</p>
     <label v-for="part in parts.parts" :key="part"><input type="checkbox" :checked="!hidden.includes(part)" @change="(event) => showPart(part, isChecked(event))" /> {{ partNames[part] }}</label>
     <div v-if="parts.ports.length > 0" role="group" aria-label="Ports" class="ports">
-      <label v-for="port in parts.ports" :key="port.name" :title="port.description"><input type="checkbox" :checked="parts.shown.includes(port.name)" @change="(event) => choose(port.name, isChecked(event))" /> {{ port.label }}</label>
+      <label v-for="port in parts.ports" :key="port.name" :title="port.description"><input type="checkbox" :checked="parts.shown.includes(port.name)" @change="(event) => choose(port.name, isChecked(event))" /><span>{{ port.label }}<small v-if="port.note">{{ port.note }}</small></span></label>
     </div>
     <button v-if="hasChosen" type="button" title="Shows what the look begins with" @click="emit('change', { ports: undefined, hides: undefined })">As from the start</button>
   </fieldset>
@@ -67,6 +68,16 @@ label + .ports {
   border-top: 1px solid var(--f1-line);
   margin-top: 0.35rem;
   padding-top: 0.35rem;
+}
+
+small {
+  color: var(--f1-quiet);
+  font-size: 0.75rem;
+  margin-left: 0.5rem;
+}
+
+.hint {
+  font-size: 0.85rem;
 }
 
 p {

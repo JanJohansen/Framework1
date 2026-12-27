@@ -33,7 +33,7 @@ test("what can be added comes from plugins and other clients, which are called w
 
 test("an object says what it is and where it belongs, and what a flow has made is a flow node", () => {
   const known = [...all, object("plugin/hue", { type: ["plugin@1"], owner: "f1", name: "Hue lamps" })];
-  expect(aboutObject("hue/lamp", known)).toEqual({ kind: "Object", text: "lamp, from Hue lamps, in Kitchen" });
-  expect(aboutObject("flow/heating/slider", known)).toEqual({ kind: "Flow node", text: "slider, in the flow Heating" });
-  expect(aboutObject("hue/gone", known)).toEqual({ kind: "Object", text: "hue/gone" });
+  expect(aboutObject("hue/lamp", known)).toEqual({ type: "Object", text: "lamp, from Hue lamps, in Kitchen" });
+  expect(aboutObject("flow/heating/slider", known)).toEqual({ type: "Flow node", text: "slider, in the flow Heating" });
+  expect(aboutObject("hue/gone", known)).toEqual({ type: "Object", text: "hue/gone" });
 });

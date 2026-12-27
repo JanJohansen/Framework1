@@ -34,7 +34,7 @@ beforeAll(async () => {
 afterAll(() => home.stop());
 beforeEach(() => page.resize(1280, 900));
 
-type Cards = { key: string; x: number; y: number; width: number; height: number; kind: string }[];
+type Cards = { key: string; x: number; y: number; width: number; height: number; type: string }[];
 const layoutNow = async (id: string) => ((await other.get(id)) as LiveObject).outputs.layout!.value as { screen: string; cards: Cards };
 const placesNow = async (id: string) => (await layoutNow(id)).cards.map(({ key, x, y, width, height }) => `${key} ${x},${y} ${width}x${height}`);
 const make = (name: string, cards: object[], screen = "computer") => other.call("dashboard/dashboards:calls.create", { name, layout: { screen, cards } } as never) as Promise<string>;
@@ -73,8 +73,8 @@ test("a dashboard is made in the tree, and a device and a value are put on it", 
     screen: "computer",
     columns: 48,
     cards: [
-      { key: "c1", x: 0, y: 0, width: 12, height: 12, kind: "object", object: lamp },
-      { key: "c2", x: 12, y: 0, width: 8, height: 8, kind: "value", object: pump, output: "temperature" },
+      { key: "c1", x: 0, y: 0, width: 12, height: 12, type: "object", object: lamp },
+      { key: "c2", x: 12, y: 0, width: 8, height: 8, type: "value", object: pump, output: "temperature" },
     ],
   } as never);
 });
@@ -105,9 +105,9 @@ test("what is on a card is used, and shows what the device does", async () => {
 
 test("a call is a button, and an object that is gone or offline says so", async () => {
   const board = await make("Pump", [
-    { key: "c1", x: 0, y: 0, width: 3, height: 3, kind: "object", object: pump, ports: ["running", "defrost"] },
-    { key: "c2", x: 3, y: 0, width: 3, height: 2, kind: "object", object: "hue/gone", name: "Old lamp" },
-    { key: "c3", x: 6, y: 0, width: 3, height: 2, kind: "value", object: "hue/gone", output: "on" },
+    { key: "c1", x: 0, y: 0, width: 3, height: 3, type: "object", object: pump, ports: ["running", "defrost"] },
+    { key: "c2", x: 3, y: 0, width: 3, height: 2, type: "object", object: "hue/gone", name: "Old lamp" },
+    { key: "c3", x: 6, y: 0, width: 3, height: 2, type: "value", object: "hue/gone", output: "on" },
   ]);
   await goTo(`/${board.split("/")[1]}`);
   await page.waitFor(card("c1", ".value"), "true");
@@ -156,7 +156,7 @@ test("cards are moved and resized with the mouse and the keyboard, and only Save
 });
 
 test("a finger moves a card only when the card is selected, since it otherwise scrolls the page", async () => {
-  const board = await make("Tablet", [{ key: "c1", x: 0, y: 0, width: 3, height: 2, kind: "object", object: lamp }], "tablet");
+  const board = await make("Tablet", [{ key: "c1", x: 0, y: 0, width: 3, height: 2, type: "object", object: lamp }], "tablet");
   await goTo(`/${board.split("/")[1]}`);
   await page.click(".toolbar button", "Edit");
   await page.waitFor(".grid.editing");

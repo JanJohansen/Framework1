@@ -44,9 +44,12 @@ export function portsOf({ outputs, inputs, calls }: Pick<Described, "outputs" | 
 
 const about = (name: string, { name: label, description, group }: AnyPort) => ({ name, label: label ?? labelOf(name), ...(description !== undefined && { description }), isSetting: group === "setting" });
 
-/** The ports that a card shows: those that are `chosen`, or otherwise the first ones that the object has right now. */
+/**
+ * The ports that a card shows: those that are `chosen`, or otherwise the first ones that the object has right now. A card of its own chooses by name. A group chooses by label,
+ * since the name can be different for each object, such as `number-ceiling_on_level` and `number-window_on_level`, which are both "On level".
+ */
 export function shownPorts(ports: readonly CardPort[], chosen: readonly string[] | undefined, object: LiveObject | undefined): CardPort[] {
-  if (chosen !== undefined) return chosen.flatMap((name) => ports.filter((port) => port.name === name));
+  if (chosen !== undefined) return [...new Set(chosen.flatMap((wanted) => ports.filter(({ name, label }) => name === wanted || label === wanted)))];
   return ports.filter((port) => !port.isSetting && port.name !== contactPort && isPresent(port, object)).slice(0, usualCount);
 }
 

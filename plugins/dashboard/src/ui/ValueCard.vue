@@ -134,7 +134,7 @@ small {
   color: var(--f1-quiet);
 }
 
-/* Not every small text on the card, which has the class of its kind around it. */
+/* Not every small text on the card, which has the class of its type around it. */
 strong small {
   font-size: 0.55em;
   margin-left: 0.25em;

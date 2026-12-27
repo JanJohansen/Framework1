@@ -32,7 +32,7 @@ beforeAll(async () => {
 afterAll(() => home.stop());
 beforeEach(() => page.resize(1280, 900));
 
-type Cards = { key: string; x: number; y: number; width: number; height: number; kind: string }[];
+type Cards = { key: string; x: number; y: number; width: number; height: number; type: string }[];
 const layoutNow = async (id: string) => ((await other.get(id)) as LiveObject).outputs.layout!.value as { screen: string; cards: Cards };
 const make = (name: string, cards: object[], screen = "computer") => other.call("dashboard/dashboards:calls.create", { name, layout: { screen, cards } } as never) as Promise<string>;
 async function goTo(path: string) {
@@ -70,7 +70,7 @@ test("everything for a flow is found by the flow, and its graph is a graph on th
 });
 
 test("a number can be a gauge, and lines show where screens end while the dashboard is edited", async () => {
-  const board = await make("Gauge", [{ key: "c1", x: 0, y: 0, width: 2, height: 2, kind: "value", object: pump, output: "temperature" }]);
+  const board = await make("Gauge", [{ key: "c1", x: 0, y: 0, width: 2, height: 2, type: "value", object: pump, output: "temperature" }]);
   await goTo(`/${board.split("/")[1]}`);
   await page.waitFor(card("c1", ".value"), "24.5");
   expect(await page.evaluate(`document.querySelectorAll(".end").length`)).toBe(0);

@@ -346,7 +346,7 @@ What is configured for a plugin as a whole, such as when the flow engine removes
 - **It is the same in Admin and in the Explorer.** Both show `ConfigurationEditor`, which the [page provides](design/main-frame.md#common-look).
 - **It can be changed while the plugin is not running,** since the Core DB keeps it.
 - **What a plugin needs to connect to something outside** is configuration too, such as an address and a token. The window in Admin also shows what is wrong with the plugin, so that a wrong token is seen where it is typed in. [Secrets](decisions/0017-secrets-are-readable-in-the-database.md) are never shown.
-- **`.env` is only for what F1 needs before it can start,** such as `F1_PORT` and `F1_DATA_FOLDER`.
+- **`.env` is only for what F1 needs before it can start,** such as `F1_PORT`, `F1_NAMES` and `F1_DATA_FOLDER`.
 
 ### Disabling a plugin
 
@@ -594,7 +594,7 @@ plugins/
 tools/            Runs all tests, and takes pictures of the page with a made-up home
 ```
 
-`server` and `web` are separate folders because one runs in Bun and the other in the browser, but they are started together. During development, `bun run dev` also starts Vite, which updates the page while the code is being edited. An edit in a component of a plugin is shown at once, and the rest of the page keeps its state. Only an edit in the entry point of its UI loads the page again. In daily use, `bun start` serves the finished page, and Vite is not running. It first builds the page, and the UI of each plugin, if their source code has changed. The page and the hub have the same address, `http://localhost:4100`, and `F1_PORT` in `.env` changes the port. Other devices in the home use the IP address of the computer instead of `localhost`, and `bun start` prints it. `bun run administrator-code` prints the code that [approves a new browser](design/protocol.md#who-may-connect). During development, the page has the address that Vite prints.
+`server` and `web` are separate folders because one runs in Bun and the other in the browser, but they are started together. During development, `bun run dev` also starts Vite, which updates the page while the code is being edited. An edit in a component of a plugin is shown at once, and the rest of the page keeps its state. Only an edit in the entry point of its UI loads the page again. In daily use, `bun start` serves the finished page, and Vite is not running. It first builds the page, and the UI of each plugin, if their source code has changed. The page and the hub have the same address, `http://localhost:4100`, and `F1_PORT` in `.env` changes the port. Other devices in the home use the IP address of the computer instead of `localhost`, and `bun start` prints it. A name that the router gives the computer works when it is in `F1_NAMES` in `.env`, such as `F1_NAMES=f1.home.arpa`, with commas between several. F1 refuses other names, since the owner of a website could make its name lead to F1. `bun run administrator-code` prints the code that [approves a new browser](design/protocol.md#who-may-connect). During development, the page has the address that Vite prints, and only this computer can open it.
 
 A plugin with every part looks like this. A plugin leaves out the folders it does not need.
 

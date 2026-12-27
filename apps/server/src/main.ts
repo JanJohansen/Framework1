@@ -9,7 +9,9 @@ import { finishFiles } from "./finished-files.ts";
 import { pluginsFor } from "./installed-plugins.ts";
 import { startServer } from "./server.ts";
 
-const usual = { port: Number(process.env.F1_PORT || 4100), dataFolder: usualDataFolder, backupFolder: chosenBackupFolder };
+/** Such as `f1.home.arpa, tablet.home.arpa`. */
+const names = (process.env.F1_NAMES ?? "").split(",").map((name) => name.trim()).filter(Boolean);
+const usual = { names, port: Number(process.env.F1_PORT || 4100), dataFolder: usualDataFolder, backupFolder: chosenBackupFolder };
 const isDevelopment = process.argv.includes("--development");
 const plugins = pluginsFor(process.argv);
 const server = isDevelopment ? await startForDevelopment({ ...usual, plugins }) : await startServer({ ...usual, ...(await finishFiles(plugins)) });

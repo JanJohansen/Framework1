@@ -16,20 +16,20 @@ const { object, ports, isGone, valueOf } = useObject(card.object);
 const looksOf = useCardLooks();
 
 const usualName = computed(() => object.value?.name ?? card.object);
-const looks = computed(() => (card.kind === "object" && object.value ? looksOf(object.value) : []));
+const looks = computed(() => (card.type === "object" && object.value ? looksOf(object.value) : []));
 const lookChoices = computed(() => [...looks.value.map(({ key, label }) => ({ value: key, name: label })), { value: genericLook, name: "Generic" }]);
-const look = computed(() => (card.kind === "object" && lookChoices.value.some(({ value }) => value === card.look) ? card.look : lookChoices.value[0]!.value));
+const look = computed(() => (card.type === "object" && lookChoices.value.some(({ value }) => value === card.look) ? card.look : lookChoices.value[0]!.value));
 
 const outputs = computed(() => ports.value.filter(({ output }) => output !== undefined).map(({ name, label }) => ({ value: name, name: label })));
 /** How a value is shown. */
 const shapes = computed(() => {
-  const isNumber = card.kind === "value" && canBeGauge(ports.value.find(({ name }) => name === card.output)?.output?.valueType);
+  const isNumber = card.type === "value" && canBeGauge(ports.value.find(({ name }) => name === card.output)?.output?.valueType);
   return [{ value: "graph", name: "With its last day" }, { value: "plain", name: "Only the value" }, ...(isNumber || gauge.value ? [{ value: "gauge", name: "A gauge" }] : [])];
 });
-const gauge = computed(() => (card.kind === "value" ? card.gauge : undefined));
-const shape = computed(() => (gauge.value ? "gauge" : card.kind === "value" && card.hidesGraph ? "plain" : "graph"));
+const gauge = computed(() => (card.type === "value" ? card.gauge : undefined));
+const shape = computed(() => (gauge.value ? "gauge" : card.type === "value" && card.hidesGraph ? "plain" : "graph"));
 function chooseShape(wanted: string) {
-  if (card.kind !== "value") return;
+  if (card.type !== "value") return;
   const { valueType } = ports.value.find(({ name }) => name === card.output)?.output ?? {};
   emit("change", { hidesGraph: wanted === "plain" ? true : undefined, gauge: wanted === "gauge" ? usualLimits(valueType, valueOf(card.output)) : undefined });
 }
@@ -57,8 +57,8 @@ const nameFrom = (event: Event) => (event.target as HTMLInputElement).value.trim
     <label class="field">Name <input type="text" :maxlength="longestName" :value="card.name ?? ''" :placeholder="usualName" @input="(event) => emit('change', { name: nameFrom(event) })" /></label>
     <p v-if="isGone">There is no such object any more.</p>
     <label v-if="looks.length > 0" class="field">Look <ChoiceControl label="Look" :choices="lookChoices" :model-value="look" @update:model-value="(value) => emit('change', { look: value, ports: undefined, hides: undefined })" /></label>
-    <PartsChooser v-if="card.kind === 'object' && parts" :chosen="card" :parts="parts" @change="({ ports, hides }) => emit('change', { ports, hides })" />
-    <template v-if="card.kind === 'value'">
+    <PartsChooser v-if="card.type === 'object' && parts" :chosen="card" :parts="parts" @change="({ ports, hides }) => emit('change', { ports, hides })" />
+    <template v-if="card.type === 'value'">
       <label class="field">Value <ChoiceControl label="Value" :choices="outputs" :model-value="card.output" @update:model-value="(output) => emit('change', { output, gauge: undefined })" /></label>
       <label class="field">Shown as <ChoiceControl label="Shown as" :choices="shapes" :model-value="shape" @update:model-value="chooseShape" /></label>
       <div v-if="gauge" class="limits">

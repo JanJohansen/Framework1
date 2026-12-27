@@ -6,8 +6,8 @@ A dashboard that finds its objects by itself, such as all lamps, or everything i
 
 Proposed by the assistant and accepted by the owner, 2026-12-27:
 
-- **It is a card on an ordinary dashboard,** and not a new kind of page. A dashboard with only that card is a page that fills itself.
-- **The card is told what to show by kind, by room or by both,** such as the lamps in the kitchen. Single objects can be left out. A new lamp appears by itself.
+- **It is a card on an ordinary dashboard,** and not a new type of page. A dashboard with only that card is a page that fills itself.
+- **The card is told what to show by type, by room or by both,** such as the lamps in the kitchen. Single objects can be left out. A new lamp appears by itself.
 - **Each object is shown with its name and the controls that are chosen once for the whole card,** such as on and brightness. There can be a heading for each room.
 - **The card grows when there are more objects than it has room for,** and pushes the cards below it down. Nothing is hidden.
 - **The new design of cards is used here too,** as the owner asked for: the looks from flows, and choosing which parts are shown.
@@ -31,3 +31,4 @@ By the owner when the design was approved, 2026-12-27:
 | [01 A group that finds its objects](tickets/01-a-group-that-finds-its-objects.md) | Done |
 | [02 The group grows](tickets/02-the-group-grows.md) | Done |
 | [03 What each one shows](tickets/03-what-each-one-shows.md) | Done |
+| [04 Feedback on the first groups](tickets/04-feedback-on-the-first-groups.md) | Done |

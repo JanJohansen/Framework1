@@ -1,5 +1,5 @@
 import { defineType, insideFolder, keepTree, nameFrom, treeCalls, type Client, type LiveObject } from "@f1/sdk";
-import { boardTree, boardTypeName, emptyLayout, inFineGrid, longestName, readLayout, type BoardTree, type Layout } from "../types/layout.ts";
+import { boardTree, boardTypeName, emptyLayout, converted, longestName, readLayout, type BoardTree, type Layout } from "../types/layout.ts";
 
 const nameArgument = { valueType: { type: "string@1", maxLength: longestName } } as const;
 const layoutDescription = "The screen that it is made for, and the cards with their places";
@@ -64,7 +64,7 @@ export async function startBoards(f1: Client): Promise<void> {
       },
     });
   }
-  for (const [id, { type, name, outputs }] of saved) if (type.includes(boardTypeName)) start(id, name ?? id, inFineGrid(outputs.layout!.value as Layout));
+  for (const [id, { type, name, outputs }] of saved) if (type.includes(boardTypeName)) start(id, name ?? id, converted(outputs.layout!.value as Layout));
 
   const before = saved.get(`${f1.name}/dashboards`)?.outputs;
   let made = (before?.made?.value as number | undefined) ?? 0;

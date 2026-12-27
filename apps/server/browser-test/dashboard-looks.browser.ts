@@ -34,7 +34,7 @@ async function show(cards: object[]): Promise<string> {
   await page.reload();
   return board;
 }
-const object = (key: string, id: string, [x, y, width, height]: [number, number, number, number], more: object = {}) => ({ key, x, y, width, height, kind: "object", object: id, ...more });
+const object = (key: string, id: string, [x, y, width, height]: [number, number, number, number], more: object = {}) => ({ key, x, y, width, height, type: "object", object: id, ...more });
 
 test("a button from a flow fills its card, also the smallest one, and presses the button in the flow", async () => {
   await show([object("c1", `${flow}/n1`, [0, 0, 8, 6]), object("c2", `${flow}/n1`, [8, 0, 3, 3], { name: "Go" })]);

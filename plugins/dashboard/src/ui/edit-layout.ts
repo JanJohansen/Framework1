@@ -18,10 +18,10 @@ const usualColumnStep: Readonly<Record<Screen, number>> = { phone: 22, tablet: 3
 /** How large a card is when it is new. A look that does not say anything about it is taken for something large, such as a drawing. */
 export function usualSize(content: CardContent, screen: Screen, look?: NewLook): Pick<Box, "width" | "height"> {
   const columns = columnsOf[screen];
-  if (content.kind === "heading") return { width: columns, height: 4 };
-  if (content.kind === "group") return { width: columns, height: 6 };
-  if (content.kind === "page-link") return { width: 8, height: 4 };
-  if (content.kind === "value") return { width: 8, height: 8 };
+  if (content.type === "heading") return { width: columns, height: 4 };
+  if (content.type === "group") return { width: columns, height: 6 };
+  if (content.type === "page-link") return { width: 8, height: 4 };
+  if (content.type === "value") return { width: 8, height: 8 };
   if (look?.size) {
     const stepsFor = (length: number, step: number) => Math.max(leastSize, Math.ceil((length + gap) / step));
     return { width: Math.min(columns, stepsFor(look.size.width, usualColumnStep[screen])), height: stepsFor(look.size.height, rowStep) };
@@ -35,7 +35,7 @@ export function addCard(layout: Layout, content: CardContent, look?: NewLook, ne
   const cards = grown(layout.cards, needed, columnsOf[screen]);
   const key = `c${Math.max(0, ...cards.map((card) => Number(/^c(\d+)$/.exec(card.key)?.[1] ?? 0))) + 1}`;
   const end = Math.max(0, ...cards.map(({ y, height }) => y + height));
-  const place = firstFreePlace(cards, usualSize(content, screen, look), columnsOf[screen], content.kind === "heading" ? end : 0);
+  const place = firstFreePlace(cards, usualSize(content, screen, look), columnsOf[screen], content.type === "heading" ? end : 0);
   return { layout: toSave(layout, [...cards, { key, ...place, ...content }]), key };
 }
 

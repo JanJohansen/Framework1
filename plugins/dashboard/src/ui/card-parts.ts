@@ -8,7 +8,7 @@ export interface PartsOfCard {
   readonly isWhole: boolean;
   readonly parts: readonly CardPart[];
   /** Those that can be chosen one by one. */
-  readonly ports: readonly CardPort[];
+  readonly ports: readonly (CardPort & { /** Something short about it, such as how many cards of a group have it. */ readonly note?: string })[];
   /** The names of those that are shown right now. */
   readonly shown: readonly string[];
 }

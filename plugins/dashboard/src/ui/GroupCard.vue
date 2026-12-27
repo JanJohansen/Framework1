@@ -29,7 +29,7 @@ const styles = computed(() => {
 /** What a card of its own would have, with what is chosen for all of them. */
 function cardOf(object: string): Card & ObjectContent {
   const { width, height, ...shown } = card.each;
-  return { key: itemKey(card.key, object), x: 0, y: 0, width, height, kind: "object", object, ...shown };
+  return { key: itemKey(card.key, object), x: 0, y: 0, width, height, type: "object", object, ...shown };
 }
 </script>
 

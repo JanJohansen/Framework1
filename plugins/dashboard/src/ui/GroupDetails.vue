@@ -64,7 +64,7 @@ const nameFrom = (event: Event) => (event.target as HTMLInputElement).value.trim
       <p>In the steps of the grid. Four steps are from one line to the next.</p>
       <label v-if="hasLooks || card.each.look" class="check"><input type="checkbox" :checked="card.each.look === genericLook" @change="(event) => changeEach({ look: isChecked(event) ? genericLook : undefined, ports: undefined, hides: undefined })" /> The generic look for all</label>
     </fieldset>
-    <PartsChooser v-if="parts" :chosen="card.each" :parts="parts" @change="({ ports, hides }) => changeEach({ ports, hides })" />
+    <PartsChooser v-if="parts" is-for-all :chosen="card.each" :parts="parts" @change="({ ports, hides }) => changeEach({ ports, hides })" />
     <button type="button" class="danger" @click="emit('remove')">Remove the group</button>
   </div>
 </template>

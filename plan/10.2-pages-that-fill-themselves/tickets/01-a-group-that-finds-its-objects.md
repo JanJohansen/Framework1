@@ -1,6 +1,6 @@
 # 01: A group that finds its objects
 
-**What to build:** a card that finds its objects by kind, room, where they come from and flow, and shows each as a small card.
+**What to build:** a card that finds its objects by type, room, where they come from and flow, and shows each as a small card.
 
 **Blocked by:** None
 

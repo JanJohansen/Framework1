@@ -10,10 +10,10 @@ defineProps<{ card: Card; /** How many columns of the grid it has. */ columns: n
 </script>
 
 <template>
-  <h2 v-if="card.kind === 'heading'">{{ card.text }}</h2>
-  <ValueCard v-else-if="card.kind === 'value'" :key="`${card.object}:${card.output}`" :card="card" />
-  <PageLinkCard v-else-if="card.kind === 'page-link'" :card="card" />
-  <GroupCard v-else-if="card.kind === 'group'" :card="card" :columns="columns" :is-stacked="isStacked" />
+  <h2 v-if="card.type === 'heading'">{{ card.text }}</h2>
+  <ValueCard v-else-if="card.type === 'value'" :key="`${card.object}:${card.output}`" :card="card" />
+  <PageLinkCard v-else-if="card.type === 'page-link'" :card="card" />
+  <GroupCard v-else-if="card.type === 'group'" :card="card" :columns="columns" :is-stacked="isStacked" />
   <ObjectCard v-else :key="card.object" :card="card" />
 </template>
 

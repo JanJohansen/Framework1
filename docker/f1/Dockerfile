@@ -1,0 +1,22 @@
+# F1 with everything that it needs. It is made from the folder of the repo:
+#   docker build --file docker/f1/Dockerfile --tag f1 .
+# See docs/docker-guide.md.
+
+FROM oven/bun:1.4.2-slim AS built
+WORKDIR /f1
+COPY . .
+# The cache is kept between the times that an image is made, and is not in the image.
+RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile --production
+# Fails when the page or a plugin cannot be made, so that there is no image that lacks something.
+RUN bun apps/server/src/prepare.ts
+
+FROM oven/bun:1.4.2-slim
+WORKDIR /f1
+# Belongs to root, so that F1 cannot change its own program.
+COPY --from=built /f1 .
+RUN mkdir /data && chown bun:bun /data
+ARG F1_VERSION=""
+ENV NODE_ENV=production F1_DATA_FOLDER=/data F1_IN_CONTAINER=1 F1_VERSION=$F1_VERSION
+USER bun
+EXPOSE 4100 4101
+CMD ["bun", "apps/server/src/main.ts"]

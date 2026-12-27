@@ -6,8 +6,6 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
-| Does deSEC get a common name, such as `home.johansenweb.dk`, instead of only `f1`? | [Docker](8.3-docker/spec.md), before the records are made at one.com | Yes. F1 is then at `f1.home.johansenweb.dk`, and others can come beside it, such as `ha.home.johansenweb.dk`, without new records at one.com. With `f1` alone, each new name needs its own `NS` and `DS` records there. Changing it later means that all browsers must be approved again |
-| Is the [design for Docker](../docs/design/docker.md) right, with the images of Bun and Caddy, the module for deSEC, and an updater that has Git and the command line of Docker? | [Docker](8.3-docker/spec.md) | Yes |
 | Does a card type from a plugin reuse the way of the node UI, with a small template of its own, instead of the template of nodes? | [Card types from plugins](../docs/design/card-types.md) | Yes. The way is the same, and nodes have ports and links that such a card has not |
 | Does the right panel make the editor from the settings, so that a plugin only makes one when it needs more? | [Card types from plugins](../docs/design/card-types.md) | Yes, both |
 | Are the heading and the page link moved to the same way? | [Card types from plugins](../docs/design/card-types.md) | Yes. The group stays built in, until a plugin wants to make something like it |

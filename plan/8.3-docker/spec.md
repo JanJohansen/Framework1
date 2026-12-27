@@ -25,7 +25,7 @@ By the owner, 2026-12-27:
 - **The domain is `johansenweb.dk`.** The owner controls its DNS, has a static IP address, and sets up the router, which is a UniFi gateway. There is no proxy on the server yet.
 - **Caddy has a Compose file of its own,** since the owner may use it as a proxy for other things later.
 - **HTTPS comes before the move,** with Caddy in a container, since a browser must be approved again at each new address. No port is opened to the internet.
-- **The DNS of the domain is at one.com, and only fixed records are made there.** The usual proof for Let's Encrypt is a record that changes at each renewal, so it is at deSEC, which gets only the name `f1.johansenweb.dk`. The owner can create the fixed `NS` and `DS` records at one.com, and has an account at deSEC.
+- **The DNS of the domain is at one.com, and only fixed records are made there.** The usual proof for Let's Encrypt is a record that changes at each renewal, so it is at deSEC, which gets the name `home.johansenweb.dk`. F1 is at `f1.home.johansenweb.dk`, and other things can come beside it. The owner can create the fixed `NS` and `DS` records at one.com, and has an account at deSEC.
 - **Agents go on using port 4101 directly, without HTTPS,** on the home network.
 
 ## Out of scope
@@ -37,7 +37,7 @@ Opening F1 from outside the home, HTTPS for agents, and going back to the versio
 | Ticket | Status |
 | --- | --- |
 | [01 Names that F1 is opened by](tickets/01-names-that-f1-is-opened-by.md) | Done |
-| [02 F1 in a container](tickets/02-f1-in-a-container.md) | Not started |
+| [02 F1 in a container](tickets/02-f1-in-a-container.md) | Built. To be tried on the server |
 | [03 HTTPS](tickets/03-https.md) | Not started |
 | [04 Agents reach F1 on the server](tickets/04-agents-reach-f1.md) | Not started |
 | [05 A new version from the page](tickets/05-a-new-version-from-the-page.md) | Not started |

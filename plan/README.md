@@ -8,7 +8,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 In the suggested order.
 
-1. The owner approves the [design for Docker](../docs/design/docker.md), and its [tickets](8.3-docker/spec.md#tickets) are built.
+1. The [tickets for Docker](8.3-docker/spec.md#tickets) are built. The owner installs F1 on the server with the [guide](../docs/docker-guide.md), and gives `home.johansenweb.dk` to deSEC.
 2. The owner connects an agent on another computer than the one that runs F1, which is the last line of [11.1](11.1-agents/tickets/02-an-agent-connects-and-looks.md).
 3. The owner chooses what comes after that, among what is under [Later](#later).
 
@@ -27,7 +27,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | **9. F1 on the home server** | [9.1 Updating F1](9.1-updating/spec.md): the page says that there is a new version, and a button restarts F1 with it | Done |
 | | [8.2 Backup](8.2-backup/spec.md): what F1 has saved in a file each night, and back again | Done |
 | | [8.7 Settings of plugins in the UI](8.7-plugin-settings/spec.md): the addresses, the token and the login of Home Assistant and TeamSpeak are set in Admin and not in `.env` | Done |
-| | [8.3 Docker](8.3-docker/spec.md): F1 in a container on the home server of the owner, where it starts by itself. The server is x64. F1 is opened by IP address, or by a name that the router of the owner gives it, so the names that F1 accepts must be a setting. It gets HTTPS at a name in the domain of the owner, and new versions from the page | Design proposed |
+| | [8.3 Docker](8.3-docker/spec.md): F1 in a container on the home server of the owner, where it starts by itself. The server is x64. F1 is opened by IP address, or by a name that the router of the owner gives it, so the names that F1 accepts must be a setting. It gets HTTPS at a name in the domain of the owner, and new versions from the page | Being built |
 | **8. F1 every day** | [8.1 The property panels](8.1-property-panels/spec.md): a better layout of the panel in the flow editor and of the object in the Explorer | Done |
 | | [8.6 TeamSpeak 3](8.6-teamspeak/spec.md): a plugin of its own that reads a server, with its channels, who is in them, and above all how many, and a guide for plugin developers | Done |
 | | [8.5 A history plugin](8.5-history-plugin/spec.md): choosing what is recorded and seeing how much room it takes, and a browser with several values in one drawing, events beside them, and zoom | Done |

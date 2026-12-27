@@ -1,13 +1,13 @@
 # Docker design
 
-**Proposed 2026-12-27, and not approved or built yet.** How F1 runs on the home server, gets new versions and is opened with HTTPS. What the owner has decided is in the [spec](../../plan/8.3-docker/spec.md#decisions).
+Approved by the owner, 2026-12-27. How F1 runs on the home server, gets new versions and is opened with HTTPS. What the owner has decided, and how far it is built, is in the [spec](../../plan/8.3-docker/spec.md). The [guide](../docker-guide.md) tells how it is installed.
 
 ## The containers
 
 | Container | Does | Can be reached at |
 | --- | --- | --- |
 | `f1` | Runs F1 with all its plugins | Port 4100 for the page and other clients, and 4101 for agents |
-| `caddy` | Has the certificate, and passes `https://f1.johansenweb.dk` on to `f1` | Ports 443 and 80. Port 80 only leads to 443 |
+| `caddy` | Has the certificate, and passes `https://f1.home.johansenweb.dk` on to `f1` | Ports 443 and 80. Port 80 only leads to 443 |
 | `updater` | Looks for new versions on GitHub, makes the image, and starts `f1` with it | Nothing |
 
 **Caddy has a Compose file of its own,** as the owner wants, 2026-12-27, since it may serve other things than F1 later. `f1` and `updater` are together in another. Caddy and `f1` find each other on a Docker network, `proxy`, that is made once and belongs to neither. Each can be stopped, changed and updated without the other.
@@ -41,7 +41,7 @@ Both are outside the clone, so that an update never touches what the owner has c
 
 - **It holds everything that runs:** Bun, the packages in the versions of `bun.lock`, and the finished page and plugins. Nothing is built or fetched when the container starts.
 - **It knows which commit it was made from.** The history of Git is not in it.
-- **No secrets and no data are in it.** `data`, `.env` and `.git` are left out when it is made.
+- **No secrets and no data are in it.** Only what F1 runs from is let in when it is made, so anything else is left out without being named.
 - **F1 does not run as root,** and the data folder belongs to the user that it runs as.
 - **It has time to save when it is stopped,** a minute instead of the 10 seconds that Docker gives.
 
@@ -62,8 +62,8 @@ The page looks as [today](updating.md): the red button, what is new, and "Restar
 ## HTTPS
 
 - **The certificate is from Let's Encrypt,** and Caddy gets and renews it. The proof is a DNS record that changes each time.
-- **deSEC has the DNS of `f1.johansenweb.dk` and nothing else.** one.com has fixed `NS` and `DS` records for `f1`, and keeps the rest of the domain. The key to deSEC is only given to Caddy.
-- **Something else gets HTTPS** with a few lines in the `Caddyfile` and the network `proxy`. Its name must be one that deSEC has the DNS of. Whether that should be a common one from the start is in the [questions](../../plan/questions.md#to-decide).
+- **deSEC has the DNS of `home.johansenweb.dk` and nothing else.** one.com has fixed `NS` and `DS` records for `home`, and keeps the rest of the domain. The key to deSEC is only given to Caddy.
+- **Something else gets HTTPS** with a few lines in the `Caddyfile` and the network `proxy`. Its name is beside that of F1, such as `ha.home.johansenweb.dk`, so nothing new is needed at one.com.
 - **The router leads the name to the server at home.** A device that asks another DNS service, such as an Android with "Private DNS", does not see that. If it is needed, deSEC gets a fixed record with the home address of the server. It would tell the internet that address, which cannot be reached from there.
 - **Caddy asks a public DNS service whether its record can be seen,** since the router would answer for the same name.
 - **The name is seen in the public lists of certificates.**
@@ -71,7 +71,7 @@ The page looks as [today](updating.md): the red button, what is new, and "Restar
 
 ## Agents
 
-They use `http://f1.johansenweb.dk:4101/mcp`, directly and without HTTPS. The links to pages that they get begin with `https://`.
+They use `http://f1.home.johansenweb.dk:4101/mcp`, directly and without HTTPS. The links to pages that they get begin with `https://`.
 
 The plugin answers only the home network, and must therefore see the real address of the sender. Whether Docker shows it is tried on the server, from the home network. If it does not, the container uses the network of the server directly, or the firewall there decides who can reach the port.
 

@@ -1,0 +1,27 @@
+# An example of how F1 is started on a server. Copy it out of the repo before you change it. See docs/docker-guide.md.
+name: f1
+
+services:
+  f1:
+    image: f1
+    build:
+      context: ./repo
+      dockerfile: docker/f1/Dockerfile
+    restart: unless-stopped
+    # Passes signals on, and cleans up after the processes of the plugins.
+    init: true
+    # F1 saves everything when it is stopped. Docker would otherwise end it after 10 seconds.
+    stop_grace_period: 1m
+    ports:
+      # The page, and other clients.
+      - "4100:4100"
+      # AI agents. The router must never let the internet reach it.
+      - "4101:4101"
+    environment:
+      # Decides when the nightly backup is made.
+      TZ: Europe/Copenhagen
+      # The names that a browser may open F1 by, besides the IP address of the server, with commas between them.
+      F1_NAMES: ${F1_NAMES:-}
+    volumes:
+      # What F1 has saved, with the backups. The folder must belong to user 1000.
+      - ./data:/data

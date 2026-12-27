@@ -4,12 +4,14 @@
 
 **Blocked by:** None
 
-- [ ] The image is made from a clone of the repo, and F1 starts without building or fetching anything
-- [ ] What is saved is still there when the container has been replaced by a new one
+- [x] The image is made from a clone of the repo, and F1 starts without building or fetching anything
+- [x] What is saved is still there when the container has been replaced by a new one
 - [ ] F1 starts by itself when the server does, and saves everything when it is stopped
-- [ ] No secrets, data or history of Git are in the image, and F1 does not run as root
+- [x] No secrets, data or history of Git are in the image, and F1 does not run as root
 - [ ] The nightly backup is made at 03:00 Danish time
-- [ ] The command for an administrator code works in the container
+- [x] The command for an administrator code works in the container
 - [ ] Home Assistant and TeamSpeak can be reached from it
 - [ ] How much memory F1 with its plugins uses on the server is measured
-- [ ] A guide tells the first installation from beginning to end
+- [x] A guide tells the first installation from beginning to end
+
+**As built:** tried in Docker on the computer of the owner with `bun run test:docker`, 2026-12-27. The clock in the container is that of Denmark, and F1 ends by itself in half a second when it is stopped. With all plugins and without any devices it used 126 MB of memory, and the image takes 573 MB. What is not ticked needs the server.

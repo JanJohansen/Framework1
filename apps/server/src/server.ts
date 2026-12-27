@@ -10,6 +10,8 @@ export interface ServerOptions {
   port: number;
   /** Names that the page may be opened by on other devices, besides the IP address, such as one that the router gives this computer. */
   names?: readonly string[];
+  /** Whether F1 is in a container, whose own network addresses lead nowhere from other devices. */
+  isInContainer?: boolean;
   plugins: readonly InstalledPlugin[];
   /** The folder with what must survive a restart, such as which clients are approved. It is made if it does not exist. */
   dataFolder: string;
@@ -61,7 +63,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
 
   return {
     address: `http://localhost:${port}`,
-    networkAddresses: [...(options.names ?? []), ...ownNetworkAddresses()].map((address) => `http://${address}:${port}`),
+    networkAddresses: [...(options.names ?? []), ...(options.isInContainer ? [] : ownNetworkAddresses())].map((address) => `http://${address}:${port}`),
     hubUrl: running.hubUrl,
     async stop() {
       hasStopped = true;

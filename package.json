@@ -9,6 +9,7 @@
     "administrator-code": "bun apps/server/src/administrator-code.ts",
     "test": "bun test",
     "test:browser": "bun apps/server/browser-test/main.ts",
+    "test:docker": "bun test ./docker/test/f1.docker.ts",
     "verify": "bun tools/verify.ts",
     "pictures": "bun tools/pictures.ts",
     "benchmark": "bun packages/core-db/benchmark/main.ts",

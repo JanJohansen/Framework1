@@ -1,6 +1,6 @@
 # 03: HTTPS
 
-**What to build:** F1 is opened at `https://f1.johansenweb.dk` on the home network, and the browser trusts it.
+**What to build:** F1 is opened at `https://f1.home.johansenweb.dk` on the home network, and the browser trusts it.
 
 **Blocked by:** 02
 

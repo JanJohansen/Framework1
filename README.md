@@ -21,7 +21,7 @@ docs/                                  plan/
 | --- | --- |
 | **How far are we, and what is next?** | The [plan](plan/README.md). It is the only place that says so |
 | **How does F1 hang together?** | The [architecture](docs/architecture.md) |
-| **How does one part of it work?** | Its design: [Core DB](docs/design/core-db.md), [protocol](docs/design/protocol.md), [SDK](docs/design/framework-sdk.md), [main frame](docs/design/main-frame.md), [Explorer](docs/design/explorer.md), [History](docs/design/history.md), [dashboards](docs/design/dashboards.md), [self-filling cards](docs/design/self-filling-cards.md), [dashboards in a format](docs/design/dashboard-formats.md), [card types from plugins](docs/design/card-types.md) (proposed), [object UI](docs/design/object-ui.md), [flows](docs/design/flows.md), [script types](docs/design/script-types.md), [code editor](docs/design/code-editor.md), [node UI](docs/design/node-ui.md), [export and import](docs/design/export-and-import.md), [backup](docs/design/backup.md), [updating](docs/design/updating.md), [Docker](docs/design/docker.md) (proposed), [agents](docs/design/agents.md), [Home Assistant](docs/design/home-assistant.md), [TeamSpeak](docs/design/teamspeak.md) |
+| **How does one part of it work?** | Its design: [Core DB](docs/design/core-db.md), [protocol](docs/design/protocol.md), [SDK](docs/design/framework-sdk.md), [main frame](docs/design/main-frame.md), [Explorer](docs/design/explorer.md), [History](docs/design/history.md), [dashboards](docs/design/dashboards.md), [self-filling cards](docs/design/self-filling-cards.md), [dashboards in a format](docs/design/dashboard-formats.md), [card types from plugins](docs/design/card-types.md) (proposed), [object UI](docs/design/object-ui.md), [flows](docs/design/flows.md), [script types](docs/design/script-types.md), [code editor](docs/design/code-editor.md), [node UI](docs/design/node-ui.md), [export and import](docs/design/export-and-import.md), [backup](docs/design/backup.md), [updating](docs/design/updating.md), [Docker](docs/design/docker.md), [agents](docs/design/agents.md), [Home Assistant](docs/design/home-assistant.md), [TeamSpeak](docs/design/teamspeak.md) |
 | **How do I make a plugin?** | The [guide for plugin developers](docs/plugin-guide.md) |
 | **Why was it decided like this?** | The [decisions](docs/decisions/), and the [research](docs/research/README.md) behind them |
 | **What does a word mean?** | The [glossary](GLOSSARY.md) |
@@ -36,6 +36,7 @@ docs/                                  plan/
 | `apps/` | The server and the page |
 | `packages/` | The core, the Core DB, the protocol, the SDK and a hub for tests |
 | `plugins/` | The plugins, such as Home Assistant and the Explorer |
+| `docker/` | F1 in a container. The [guide](docs/docker-guide.md) tells how it is installed on a server |
 | `tools/` | What helps when F1 is developed, such as running all tests and taking pictures of the page |
 
 ## Commands
@@ -49,5 +50,6 @@ docs/                                  plan/
 | `bun test` | Runs the tests |
 | `bun run check` | Runs the type check |
 | `bun run test:browser` | Tries the finished page in Edge |
+| `bun run test:docker` | Makes the image and tries F1 in a container. It needs Docker, and is no part of `verify` |
 | `bun run verify` | Runs the type check and all of the tests, several at the same time |
 | `bun run pictures dashboards` | Takes pictures of the page with a made-up home, following the steps in `tools/pictures/dashboards.ts` |

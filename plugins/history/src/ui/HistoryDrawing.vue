@@ -32,13 +32,13 @@ const leastGraphHeight = 40;
 
 /** Where each lane is, from above. A graph that is alone gets more room. */
 const placed = computed(() => {
-  const graphs = lanes.filter(({ kind }) => kind === "graph").length;
+  const graphs = lanes.filter(({ type }) => type === "graph").length;
   const usualHeight = graphs === 1 ? 260 : graphs === 2 ? 180 : 140;
   const others = lanes.length * (titleHeight + laneGap) + (lanes.length - graphs) * rowHeight + axisHeight + 6 - laneGap;
   const graphHeight = wantedHeight === undefined ? usualHeight : Math.max(leastGraphHeight, Math.floor((wantedHeight - others) / Math.max(1, graphs)));
   let top = 0;
   return lanes.map((lane) => {
-    const height = lane.kind === "graph" ? graphHeight : rowHeight;
+    const height = lane.type === "graph" ? graphHeight : rowHeight;
     const place = { lane, title: top + 13, top: top + titleHeight, height };
     top += titleHeight + height + laneGap;
     return place;
@@ -48,13 +48,13 @@ const bottom = computed(() => placed.value.reduce((end, { top, height }) => Math
 
 const graphs = computed(() =>
   placed.value.flatMap(({ lane, title, top, height }) => {
-    if (lane.kind !== "graph") return [];
+    if (lane.type !== "graph") return [];
     const y = scaleLinear().domain(lane.domain).nice(5).range([top + height, top]);
     const count = Math.max(2, Math.floor(height / 40));
     return [{ lane, title, top, height, y, ticks: y.ticks(count).map((value) => ({ value, text: y.tickFormat(count)(value), place: Math.round(y(value)) + 0.5 })) }];
   }),
 );
-const rows = computed(() => placed.value.flatMap(({ lane, title, top, height }) => (lane.kind === "row" ? [{ output: lane.output, title, top, height }] : [])));
+const rows = computed(() => placed.value.flatMap(({ lane, title, top, height }) => (lane.type === "row" ? [{ output: lane.output, title, top, height }] : [])));
 
 /** The room for the numbers at the left, which is the same for all, so that the times are below each other. */
 const left = computed(() => (graphs.value.length === 0 ? 1 : Math.max(2, ...graphs.value.flatMap(({ ticks }) => ticks.map(({ text }) => text.length))) * 7.5 + 10));

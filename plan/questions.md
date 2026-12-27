@@ -6,8 +6,9 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
-| What is the word for `number`, `boolean`, `choice`, `text` and `event` in the history, which the code calls `kind`? "Type" alone would be mistaken for the value type, such as `number@1`, which stands beside it | Renaming it in the history | "Value group", such as `valueGroup: "number"`, and "Type of value" on the page as now |
-| Shall F1 be an app that can be installed on a tablet? Android only installs a page that comes over HTTPS, so F1 needs a certificate that the tablet trusts | A tablet on the wall without the bars of the browser | Not yet. Begin with a shortcut and full screen, or a browser made for tablets on walls. Decide together with Docker, where HTTPS can come from a proxy |
+| Is a new version of F1 a new commit in the folder that it runs from? | [Updating F1](../docs/design/updating.md) | Yes. What is half finished is then never taken |
+| Do open pages load themselves again after an update? | [Updating F1](../docs/design/updating.md) | Yes, except where somebody is editing. There, a message with a button |
+| Is the update message built before the notifications, and moved into them later? | [Updating F1](../docs/design/updating.md) | Yes. It is small, and is useful at once |
 | Who may see and change which dashboards? Until then, everybody sees them and administrators change them | After the first dashboards | Together with the next question |
 | Who may set which inputs? Is a protected object marked with a tag? | Other people than the owner use F1 | A design discussion of its own |
 | Can calls and streams be recorded too? | Nothing | Decide after states and events work |

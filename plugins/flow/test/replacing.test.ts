@@ -49,7 +49,7 @@ test("two states never end at the same input, but events do", () => {
   expect(written(words.drawing)).toEqual(["s.outputs.said > o.inputs.text", "s.outputs.said > o.inputs.text"]);
 });
 
-test("without knowing the other end, a port of the same kind is found from what the old device had", () => {
+test("without knowing the other end, a port of the same type is found from what the old device had", () => {
   const { drawing } = replaced({ inputs: { power: state(), level: state("number@1") } }, ["gone.outputs.x > o.inputs.on"], [old(), { id: "gone", x: 0, y: 0, object: "home/gone" }]);
   expect(written(drawing)).toEqual(["gone.outputs.x > o.inputs.power"]);
 });

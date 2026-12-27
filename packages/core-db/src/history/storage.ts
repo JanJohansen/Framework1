@@ -3,7 +3,7 @@ import type { CompactedEntry, History, HistoryEntry, HistoryRequest } from "@f1/
 import { compact, dayLength, days, equalPeriods, hours, joined, type HistoryForm, type Part, type Periods } from "./compacting.ts";
 import { createEarlierHistory, type ToldHistory } from "./earlier-history.ts";
 import type { Period } from "./periods.ts";
-import { kindOf, sizeOf, type PortCount, type PortSize } from "./port-size.ts";
+import { valueGroupOf, sizeOf, type PortCount, type PortSize } from "./port-size.ts";
 import { heardAgain, isSameValue, savedOf, valueOf, type PolicyAges, type Row, type Saved, type Series } from "./saved-entries.ts";
 
 export type { PolicyAges, ToldHistory };
@@ -480,8 +480,8 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
         const count = counted.get(id);
         // One that is new since the counting began is not counted yet.
         if (count === undefined || count.entries + count.compacted === 0) return [];
-        const kind = kindOf(form, last === undefined || last.saved === null ? undefined : valueOf(last.saved));
-        return [{ ...sizeOf(address, form, ages, count, now), ...(kind && { kind }) }];
+        const valueGroup = valueGroupOf(form, last === undefined || last.saved === null ? undefined : valueOf(last.saved));
+        return [{ ...sizeOf(address, form, ages, count, now), ...(valueGroup && { valueGroup }) }];
       });
     },
     close(now) {

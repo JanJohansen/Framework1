@@ -77,7 +77,7 @@ export const NodeTemplate = defineTemplate<
     heading: {};
     icon: {};
     title: {};
-    /** The rows of all ports of a kind. */
+    /** The rows of all ports of a type. */
     inputs: {};
     calls: {};
     outputs: {};

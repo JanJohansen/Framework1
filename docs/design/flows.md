@@ -132,7 +132,7 @@ The plugin server of `flow` is the **flow engine**. It has the connection to F1 
 
 ### Inputs that come as they are needed
 
-A block that takes several inputs of the same kind begins with few, as the owner decided 2026-12-25. When the last one is taken, by a link or by a default value, another one appears below it.
+A block that takes several inputs of the same type begins with few, as the owner decided 2026-12-25. When the last one is taken, by a link or by a default value, another one appears below it.
 
 | Block | From the start | At most |
 | --- | --- | --- |

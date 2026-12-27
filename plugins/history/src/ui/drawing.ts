@@ -97,8 +97,8 @@ function happeningsIn(entries: readonly HistoryEntry[], from: number, to: number
 
 /** What is below each other: a graph for the numbers with the same unit, and a row for each of the others. */
 export type Lane =
-  | { readonly kind: "graph"; readonly key: string; readonly unit: string; readonly outputs: readonly DrawnOutput[]; /** From the lowest to the highest number. */ readonly domain: readonly [number, number]; readonly unknown: readonly Period[] }
-  | { readonly kind: "row"; readonly key: string; readonly output: DrawnOutput };
+  | { readonly type: "graph"; readonly key: string; readonly unit: string; readonly outputs: readonly DrawnOutput[]; /** From the lowest to the highest number. */ readonly domain: readonly [number, number]; readonly unknown: readonly Period[] }
+  | { readonly type: "row"; readonly key: string; readonly output: DrawnOutput };
 
 /** The graphs come first, and otherwise the order is that in which the outputs were chosen. Two units in one graph would cross in places that mean nothing. */
 export function lanesOf(outputs: readonly DrawnOutput[], from: number, to: number): Lane[] {
@@ -109,9 +109,9 @@ export function lanesOf(outputs: readonly DrawnOutput[], from: number, to: numbe
     // A value that never changes is in the middle.
     const room = min === max ? Math.abs(min) * 0.1 || 1 : 0;
     const known = members.flatMap(({ spans }) => spans).sort((first, second) => first.from - second.from);
-    return { kind: "graph", key: `graph ${unit}`, unit, outputs: members, domain: [min - room, max + room], unknown: unknownIn(known, from, to) };
+    return { type: "graph", key: `graph ${unit}`, unit, outputs: members, domain: [min - room, max + room], unknown: unknownIn(known, from, to) };
   });
-  return [...graphs, ...outputs.filter(({ look }) => look !== "line").map((output): Lane => ({ kind: "row", key: output.address, output }))];
+  return [...graphs, ...outputs.filter(({ look }) => look !== "line").map((output): Lane => ({ type: "row", key: output.address, output }))];
 }
 
 type Scale = (value: number) => number;

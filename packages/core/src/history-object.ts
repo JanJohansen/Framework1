@@ -152,8 +152,8 @@ export function createHistoryObject({ coreDb, set, patchLater, listIsReady, askF
             },
             _recorded: {
               portType: "state",
-              valueType: { type: "list@1", items: { type: "record@1", fields: { address: "string@1", kind: "string@1", policy: "string@1", entries: "number@1", bytes: "number@1", expectedBytes: "number@1", since: "number@1" } } },
-              description: "Each output that is recorded or that there is history of, with the kind of its values, its policy and about how much room it takes",
+              valueType: { type: "list@1", items: { type: "record@1", fields: { address: "string@1", valueGroup: "string@1", policy: "string@1", entries: "number@1", bytes: "number@1", expectedBytes: "number@1", since: "number@1" } } },
+              description: "Each output that is recorded or that there is history of, with the value group, its policy and about how much room it takes",
             },
           },
           calls: definitionOf(calls),

@@ -20,7 +20,7 @@ The page makes the file, since it has everything that is needed.
 
 ## The file
 
-One JSON file, such as `Evening lights.f1.json`, whatever is in it, so that there is only one kind to import.
+One JSON file, such as `Evening lights.f1.json`, whatever is in it, so that there is only one type to import.
 
 ```ts
 interface ExportFile {
@@ -49,7 +49,7 @@ Nothing that exists is changed, except that a script type can get a new version.
 - **One call makes everything:** `importFile` of `flow/engine`, which is only [for administrators](protocol.md#calls-that-are-for-administrators). It gets the file with the devices replaced already, and checks all of it before anything is made. A file with something wrong in it therefore leaves nothing behind.
 - **A new script type keeps the numbers of its versions and the keys of its ports,** so that a later file from the same home is recognised.
 - **A node that shows a block of another flow in the file** leads to the new flow.
-- **A file from a newer kind of F1 is refused.** Blocks from an earlier version of the flow plugin become those that there are now.
+- **A file from a newer version of F1 is refused.** Blocks from an earlier version of the flow plugin become those that there are now.
 
 There is an example in [adjacent-rooms.f1.json](../../plugins/flow/examples/adjacent-rooms.f1.json): lights that dim up in the rooms beside the one where somebody moves, from an idea of the owner. Each room is a node of the same script type. The motion sensors are toggles, and no lamps are linked, so that it can be tried without affecting the home.
 

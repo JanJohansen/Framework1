@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The ports of one kind that a user gives a script, such as its inputs. A name counts when the user is done with it, since the links and the code follow
+ * The ports of one type that a user gives a script, such as its inputs. A name counts when the user is done with it, since the links and the code follow
  * it. One that cannot be used is refused in the field, so that two ports are never mixed up in the code.
  */
 import { ref } from "vue";

@@ -45,7 +45,7 @@ const knownTexts: Record<string, KnownText> = {
   "number.matter.off_transition_time": { summary: "Fade-out time", text: "How long the lamp takes to fade out when it is turned off" },
   "select.matter.startup_on_off": whenPowerReturns,
   "select.mqtt.Power-on behavior": whenPowerReturns,
-  "sensor.matter.battery_replacement_description": { text: "The kind of battery that the device uses" },
+  "sensor.matter.battery_replacement_description": { text: "The type of battery that the device uses" },
 
   // Zigbee devices through Zigbee2MQTT
   "number.mqtt.Detection interval": { text: "The time between two detections" },

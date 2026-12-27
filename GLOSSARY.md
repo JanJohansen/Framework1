@@ -99,6 +99,10 @@ _Avoid_: Property, pin, endpoint
 How a port behaves: state, event, call or stream.
 _Avoid_: Kind
 
+**Value group**:
+What the values of an output are in broad terms: number, boolean, choice, text, event or other. The history decides by it how values are kept. A value type is exact, such as `number@1`. The page calls the group "Type of value".
+_Avoid_: Kind, value type
+
 **Port role**:
 What a port is to its object: an input, an output or a call. An event is an output.
 _Avoid_: Port type, side, direction

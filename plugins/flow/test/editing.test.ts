@@ -141,7 +141,7 @@ test("a node of the flow has the ports that its settings give, and its links end
   expect(viewOf({ id: "n1", x: 0, y: 0, type: "flow.delay@1", settings: { onAfter: -1 } }, drawing, undefined, false).problem).toContain("Wait before it becomes true");
 });
 
-test("a block with several inputs of the same kind gets another one when the last one is taken, up to the most that it can have", () => {
+test("a block with several inputs of the same type gets another one when the last one is taken, up to the most that it can have", () => {
   const inputsOf = (type: string, taken: readonly string[], more: object = {}) => {
     const block = { id: "n1", x: 0, y: 0, type, settings: {}, ...more };
     const links = taken.map((input, place) => link(`l${place}`, "lamp.outputs.on", `n1.inputs.${input}`));

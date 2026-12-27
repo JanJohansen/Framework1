@@ -27,7 +27,7 @@ export interface ExportedType {
   readonly versions: readonly ScriptVersion[];
 }
 
-/** Flows and script types as a file, to be read into another F1 or kept as a backup. There is only this one kind, whatever is in it. */
+/** Flows and script types as a file, to be read into another F1 or kept as a backup. There is only this one type, whatever is in it. */
 export interface ExportFile {
   readonly format: "f1.export";
   readonly version: 1;

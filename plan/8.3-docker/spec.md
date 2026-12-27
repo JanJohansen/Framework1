@@ -14,6 +14,8 @@ The owner decided these, 2026-12-26.
 - **The names that F1 is opened by are a setting,** `F1_NAMES` in the Compose file, with a list such as `f1.home, f1.local`. A browser is let in only at a name that F1 knows, for [safety](../../docs/design/protocol.md#who-may-connect). Without the setting, only the IP address works, and the owner has not chosen any names for the server yet.
 - **F1 is moved with a backup.** It is started empty on the server. The two parts are downloaded from the old one under Backup in Admin, and uploaded and put back on the new one. The settings of the plugins come along.
 
+- **HTTPS and installing F1 as an app belong to this part,** decided 2026-12-27. Android installs a page as an app (PWA) only over HTTPS. The idea is a certificate from Let's Encrypt, which needs a name in a domain that the owner has. It can be proved with a record in the DNS of the domain, so F1 does not have to be reachable from the internet. The tablet of the owner is an Android, and may use a kiosk browser. Not decided: which domain, and what gets and renews the certificate, such as a proxy in a container.
+
 ## Tickets
 
 The rest is not divided into tickets yet.

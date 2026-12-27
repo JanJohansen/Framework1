@@ -16,7 +16,7 @@ test("numbers with the same unit share a graph, and the others have a row each",
     drawn({ isEvent: true }, [{ ts: 10, value: "single" }], 4),
   ];
   const lanes = lanesOf(outputs, 0, 100);
-  expect(lanes.map((lane) => (lane.kind === "graph" ? [lane.unit, lane.outputs.length, lane.domain] : lane.output.look))).toEqual([["°C", 2, [18, 24]], ["W", 1, [4.5, 5.5]], "band", "marks"]);
+  expect(lanes.map((lane) => (lane.type === "graph" ? [lane.unit, lane.outputs.length, lane.domain] : lane.output.look))).toEqual([["°C", 2, [18, 24]], ["W", 1, [4.5, 5.5]], "band", "marks"]);
 });
 
 test("a graph is broken where nothing is known, and hatched only where none of its values is", () => {

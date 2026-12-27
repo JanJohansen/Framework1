@@ -409,14 +409,14 @@ test("the size of each port is close to what the file takes, and only what has c
   expect([after.get(all[2]!), after.get(all[3]!), after.get(all[4]!)]).toEqual([500, 501, 1]);
 });
 
-test("the size of a port says what kind of values it has, as far as they show it", () => {
+test("the size of a port says what values it has, as far as they show it", () => {
   const values = { on: ["choice", true], mode: ["choice", "eco"], note: ["other", "x"], place: ["other", { x: 1 }], level: ["number", 5] } as const;
   for (const [name, [form, value]] of Object.entries(values)) {
     record(`hue/a:outputs.${name}`, form);
     storage.save([{ op: "state", address: `hue/a:outputs.${name}`, ts: start, value, now: start }]);
   }
-  const kinds = Object.fromEntries(storage.sizes(start)!.map(({ address, kind }) => [address.split(".")[1], kind]));
-  expect(kinds).toEqual({ on: "boolean", mode: "choice", note: "text", place: "other", level: "number" });
+  const valueGroups = Object.fromEntries(storage.sizes(start)!.map(({ address, valueGroup }) => [address.split(".")[1], valueGroup]));
+  expect(valueGroups).toEqual({ on: "boolean", mode: "choice", note: "text", place: "other", level: "number" });
 });
 
 test("counting stops when its time is over, and goes on the next time", () => {

@@ -107,9 +107,9 @@ export async function startFakeTeamSpeak({ name = "Made-up server", people = [],
     allowsGuests,
     isSilent: false,
     notify(event) {
-      const kind = event.startsWith("notifychannel") ? "channel" : "server";
+      const type = event.startsWith("notifychannel") ? "channel" : "server";
       // People are told about to those who follow either.
-      for (const [socket, { events }] of sockets) if (events.has(kind) || (event.startsWith("notifyclient") && events.size > 0)) socket.write(`${event} clid=1 reasonid=0\n\r`);
+      for (const [socket, { events }] of sockets) if (events.has(type) || (event.startsWith("notifyclient") && events.size > 0)) socket.write(`${event} clid=1 reasonid=0\n\r`);
     },
     disconnect() {
       for (const socket of sockets.keys()) socket.destroy();

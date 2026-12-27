@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /** The list at the left of the browser: every object that there is history of, and inside each the outputs that can be shown. */
 import { computed, reactive, ref, watch } from "vue";
-import type { OutputKind } from "@f1/sdk";
+import type { ValueGroup } from "@f1/sdk";
 import { mostShown, textOfOutput, type OutputPlace } from "./address.ts";
-import { choicesIn, kindsIn, matches, ofKind, type HistoryObject } from "./overview.ts";
+import { choicesIn, valueGroupsIn, matches, ofValueGroup, type HistoryObject } from "./overview.ts";
 import type { Descriptions } from "./use-descriptions.ts";
 
 const { objects, shown, descriptions } = defineProps<{ objects: readonly HistoryObject[]; isLoaded: boolean; shown: readonly OutputPlace[]; descriptions: Descriptions }>();
@@ -14,12 +14,12 @@ const drawnAtOnce = 200;
 
 const search = ref("");
 const room = ref("");
-const kind = ref<OutputKind | "">("");
+const valueGroup = ref<ValueGroup | "">("");
 // What is recorded from now on has no entries at first, and can be chosen anyway.
-const withHistory = computed(() => ofKind(objects, ""));
+const withHistory = computed(() => ofValueGroup(objects, ""));
 const rooms = computed(() => choicesIn(withHistory.value).rooms);
-const kinds = computed(() => kindsIn(objects));
-const found = computed(() => ofKind(objects, kind.value).filter((object) => (room.value === "" || object.rooms.includes(room.value)) && matches(object, search.value)));
+const valueGroups = computed(() => valueGroupsIn(objects));
+const found = computed(() => ofValueGroup(objects, valueGroup.value).filter((object) => (room.value === "" || object.rooms.includes(room.value)) && matches(object, search.value)));
 
 const opened = reactive(new Set<string>());
 const isOpen = (id: string) => opened.has(id) || found.value.length === 1;
@@ -39,9 +39,9 @@ const chosenIn = (id: string) => shown.filter(({ object }) => object === id).len
       <option value="">All rooms</option>
       <option v-for="name in rooms" :key="name">{{ name }}</option>
     </select>
-    <select v-if="kinds.length > 0" v-model="kind" aria-label="Type of value">
+    <select v-if="valueGroups.length > 0" v-model="valueGroup" aria-label="Type of value">
       <option value="">All types</option>
-      <option v-for="{ value, name } in kinds" :key="value" :value="value">{{ name }}</option>
+      <option v-for="{ value, name } in valueGroups" :key="value" :value="value">{{ name }}</option>
     </select>
     <p v-if="!isLoaded">Loading …</p>
     <p v-else-if="withHistory.length === 0">Nothing is recorded yet. An administrator chooses it under “Recording”.</p>

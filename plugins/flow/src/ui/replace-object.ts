@@ -67,8 +67,8 @@ export function replaceObject(drawing: Drawing, ids: ReadonlySet<string>, { obje
   function fits(end: MovingEnd): PortView[] {
     const isTaken = (address: string) => taken.has(`${end.node} ${address}`);
     if (end.other) return fittingPorts(definition, end.side, end.other, findValueType, isTaken);
-    const kindOf = (each: Definition | undefined) => each && ["portType", "valueType", "arguments"].map((part) => (each as Record<string, unknown>)[part]);
-    return ports.filter((port) => port.side === end.side && !(port.portType === "state" && isTaken(port.address)) && (end.before ? isSameData(kindOf(port.definition as Definition), kindOf(end.before)) : port.address === end.address));
+    const comparedPartsOf = (each: Definition | undefined) => each && ["portType", "valueType", "arguments"].map((part) => (each as Record<string, unknown>)[part]);
+    return ports.filter((port) => port.side === end.side && !(port.portType === "state" && isTaken(port.address)) && (end.before ? isSameData(comparedPartsOf(port.definition as Definition), comparedPartsOf(end.before)) : port.address === end.address));
   }
   // One way after the other for all links, so that a link never takes the port that has the name of another one.
   const ways: ((end: MovingEnd, fitting: readonly PortView[]) => readonly PortView[])[] = [

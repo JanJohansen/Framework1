@@ -12,7 +12,7 @@ const lampsAndSensors = [
 
 /**
  * Fills a test home with made-up things that look like those of a real one, so that pictures show long names,
- * many settings, old values and errors. `owner` gets a doorbell with every kind of port, an oven with errors
+ * many settings, old values and errors. `owner` gets a doorbell with every type of port, an oven with errors
  * and a note. The devices are in the made-up Home Assistant, such as `home-assistant/device/lamp`.
  */
 export async function fillHome(home: TestHome, owner: Owner): Promise<void> {
@@ -83,7 +83,7 @@ function addDevices(home: TestHome): void {
   }
 }
 
-/** Has every kind of port, value and setting, also some without a value. */
+/** Has every type of port, value and setting, also some without a value. */
 async function addDoorbell(owner: Owner): Promise<void> {
   const now = Date.now();
   const choice = (...values: string[]) => ({ type: "string@1", choices: values.map((value) => ({ value })) });

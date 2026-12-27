@@ -1,4 +1,4 @@
-import { addressOfOutput, describedConfig, F1Error, isRecord, outputIn, parseAddress, recordingDecision, type Definition, type History, type HistoryRequest, type LiveObject, type OutputDefinition, type OutputKind, type PlainRecord } from "@f1/protocol";
+import { addressOfOutput, describedConfig, F1Error, isRecord, outputIn, parseAddress, recordingDecision, type Definition, type History, type HistoryRequest, type LiveObject, type OutputDefinition, type ValueGroup, type PlainRecord } from "@f1/protocol";
 import { isTypeId } from "../type-objects.ts";
 import type { HistoryForm } from "./compacting.ts";
 import type { HistoryKeeper } from "./history-keeper.ts";
@@ -7,14 +7,14 @@ import type { PolicyAges } from "./storage.ts";
 /** What is said instead of a policy about a port that is not recorded. */
 export const notRecorded = "off";
 
-const kindByType: Readonly<Record<string, Exclude<OutputKind, "event">>> = { "number@1": "number", "boolean@1": "boolean", "enum@1": "choice", "string@1": "text" };
+const valueGroupByType: Readonly<Record<string, Exclude<ValueGroup, "event">>> = { "number@1": "number", "boolean@1": "boolean", "enum@1": "choice", "string@1": "text" };
 
-/** How each kind of value can be compacted. */
-const formByKind: Readonly<Record<OutputKind, HistoryForm>> = { number: "number", boolean: "choice", choice: "choice", event: "event", text: "other", other: "other" };
+/** How each value group can be compacted. */
+const formByValueGroup: Readonly<Record<ValueGroup, HistoryForm>> = { number: "number", boolean: "choice", choice: "choice", event: "event", text: "other", other: "other" };
 
-/** The policy for each kind of value. */
+/** The policy for each value group. */
 type PolicyName = "numbers" | "choices" | "texts";
-const policyByKind: Readonly<Record<Exclude<OutputKind, "event">, PolicyName>> = { number: "numbers", boolean: "choices", choice: "choices", text: "texts", other: "texts" };
+const policyByValueGroup: Readonly<Record<Exclude<ValueGroup, "event">, PolicyName>> = { number: "numbers", boolean: "choices", choice: "choices", text: "texts", other: "texts" };
 
 /** How an output is recorded. */
 interface Recorded {
@@ -42,7 +42,7 @@ export interface Recorder {
   /** The policy of each output that is recorded now, by its address. */
   policies(): Map<string, string>;
   /** What the values of an output are like, or `undefined` when its object is gone or does not have it. */
-  kindOf(address: string): OutputKind | undefined;
+  valueGroupOf(address: string): ValueGroup | undefined;
   /** Fails if what is chosen has the wrong form. */
   checkChoices(id: string, choices: unknown): void;
   read(address: string, request: HistoryRequest): Promise<History>;
@@ -85,26 +85,26 @@ export function createRecorder(objects: ReadonlyMap<string, LiveObject>, keeper:
     return recordingDecision(output, { ofObject: object.recording, ofTypes, suggested }).isRecorded;
   }
 
-  /** It follows from the kind of the values. An event has the policy of the data that it carries, and one without data is like something that is only true. */
-  function policyOf(object: LiveObject, output: string, kind: OutputKind): PolicyName {
-    if (kind !== "event") return policyByKind[kind];
+  /** It follows from the value group. An event has the policy of the data that it carries, and one without data is like something that is only true. */
+  function policyOf(object: LiveObject, output: string, valueGroup: ValueGroup): PolicyName {
+    if (valueGroup !== "event") return policyByValueGroup[valueGroup];
     const [described] = definitionsOf(object, output);
-    return described?.valueType === undefined ? "choices" : policyByKind[kindOfType(described.valueType)];
+    return described?.valueType === undefined ? "choices" : policyByValueGroup[valueGroupOfType(described.valueType)];
   }
 
   /** What the values of an output are like. One that nobody has described is judged by the value it has. */
-  function kindOf(object: LiveObject, output: string): OutputKind {
+  function valueGroupOf(object: LiveObject, output: string): ValueGroup {
     const [described] = definitionsOf(object, output);
     if (described?.portType === "event") return "event";
     if (described === undefined) {
       const { value } = object.outputs[output] ?? {};
       return typeof value === "number" || typeof value === "boolean" ? typeof value as "number" | "boolean" : typeof value === "string" ? "text" : "other";
     }
-    return kindOfType(described.valueType);
+    return valueGroupOfType(described.valueType);
   }
 
-  function kindOfType(valueType: unknown): Exclude<OutputKind, "event"> {
-    return kindByType[basicTypeOf(valueType) ?? ""] ?? "other";
+  function valueGroupOfType(valueType: unknown): Exclude<ValueGroup, "event"> {
+    return valueGroupByType[basicTypeOf(valueType) ?? ""] ?? "other";
   }
 
   /** The name of the standard value type that a value type is made of. */
@@ -121,11 +121,11 @@ export function createRecorder(objects: ReadonlyMap<string, LiveObject>, keeper:
     const found = new Map<string, Recorded>();
     for (const output of new Set([...described, ...Object.keys(object.outputs)])) {
       if (!isRecorded(object, output)) continue;
-      const kind = kindOf(object, output);
-      const policy = policyOf(object, output, kind);
+      const valueGroup = valueGroupOf(object, output);
+      const policy = policyOf(object, output, valueGroup);
       const ages = agesOf(policy);
       if (ages === undefined) continue;
-      const form = formByKind[kind];
+      const form = formByValueGroup[valueGroup];
       found.set(output, { policy, form, ages, isAskedFor: form === "event" || object.outputs[output]?.onDemand === true });
     }
     return found;
@@ -194,12 +194,12 @@ export function createRecorder(objects: ReadonlyMap<string, LiveObject>, keeper:
 
     policies: () => new Map([...recorded].flatMap(([id, outputs]) => [...outputs].map(([output, { policy }]): [string, string] => [addressOfOutput(id, output), policy]))),
 
-    kindOf(address) {
+    valueGroupOf(address) {
       const { id, path } = parseAddress(address);
       const output = outputIn(path);
       const object = objects.get(id);
       if (!object || output === undefined || (!Object.hasOwn(object.outputs, output) && definitionsOf(object, output).length === 0)) return undefined;
-      return kindOf(object, output);
+      return valueGroupOf(object, output);
     },
 
     checkChoices(id, choices) {

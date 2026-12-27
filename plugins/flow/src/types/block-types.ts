@@ -29,7 +29,7 @@ export interface BlockType {
   settings(given: Settings): SettingFields;
   /** Gets settings that are complete, and gives all ports that the block can have. Those of a block in a drawing are found with `portsOfBlock`. */
   ports(settings: Settings): ObjectDefinition;
-  /** Inputs of the same kind, which come one by one as they are needed, in this order. `least` are there from the beginning. */
+  /** Inputs of the same type, which come one by one as they are needed, in this order. `least` are there from the beginning. */
   readonly growing?: { readonly inputs: readonly string[]; readonly least: number };
   /** Why an output with this standard value type cannot be linked to the block, for one whose inputs are plain data but cannot use all of it. */
   refuses?(valueType: string): string | undefined;

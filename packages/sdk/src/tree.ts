@@ -5,14 +5,14 @@ import { F1Error } from "@f1/protocol";
  * in a `Tree<"flow">`. A folder only organises, and does nothing to what is in it. `defineTree` gives the functions, `keepTree` is for the plugin server that owns
  * one, and `TreeControl` from `@f1/sdk/vue` shows it.
  */
-export type Tree<Kind extends string> = readonly TreeItem<Kind>[];
-export type TreeItem<Kind extends string> = TreeLeaf<Kind> | TreeFolder<Kind>;
-export type TreeLeaf<Kind extends string> = { readonly [Name in Kind]: string };
-export interface TreeFolder<Kind extends string> {
+export type Tree<LeafName extends string> = readonly TreeItem<LeafName>[];
+export type TreeItem<LeafName extends string> = TreeLeaf<LeafName> | TreeFolder<LeafName>;
+export type TreeLeaf<LeafName extends string> = { readonly [Name in LeafName]: string };
+export interface TreeFolder<LeafName extends string> {
   /** Such as `h1`. */
   readonly folder: string;
   readonly name: string;
-  readonly items: Tree<Kind>;
+  readonly items: Tree<LeafName>;
 }
 
 /** Where something in the tree is or goes: in a folder, or at the top without one, and before something else there, or last. */
@@ -21,17 +21,17 @@ export interface TreePlace {
   readonly before?: string;
 }
 
-export type TreeShape<Kind extends string> = ReturnType<typeof defineTree<Kind>>;
+export type TreeShape<LeafName extends string> = ReturnType<typeof defineTree<LeafName>>;
 
-/** The functions for a tree whose leaves have the property `kind`. None of them changes the tree that it is given. */
-export function defineTree<Kind extends string>(kind: Kind) {
-  type Items = Tree<Kind>;
-  type Item = TreeItem<Kind>;
-  type Folder = TreeFolder<Kind>;
+/** The functions for a tree whose leaves have the property `leafName`. None of them changes the tree that it is given. */
+export function defineTree<LeafName extends string>(leafName: LeafName) {
+  type Items = Tree<LeafName>;
+  type Item = TreeItem<LeafName>;
+  type Folder = TreeFolder<LeafName>;
 
   const isFolder = (item: Item): item is Folder => "folder" in item;
   /** What an item is found by. The ID of an object has a slash, so that it is never the same as the key of a folder. */
-  const keyOfItem = (item: Item): string => (isFolder(item) ? item.folder : (item as TreeLeaf<Kind>)[kind]);
+  const keyOfItem = (item: Item): string => (isFolder(item) ? item.folder : (item as TreeLeaf<LeafName>)[leafName]);
 
   /** The item with everything in it, or `undefined`. */
   function findItem(tree: Items, key: string): Item | undefined {
@@ -66,7 +66,7 @@ export function defineTree<Kind extends string>(kind: Kind) {
     const wanted = new Set(leaves);
     const kept = (items: Items): Items => items.flatMap((item): Item[] => (isFolder(item) ? [{ ...item, items: kept(item.items) }] : wanted.delete(keyOfItem(item)) ? [item] : []));
     const known = kept(tree);
-    return [...known, ...[...wanted].map((leaf) => ({ [kind]: leaf }) as TreeLeaf<Kind>)];
+    return [...known, ...[...wanted].map((leaf) => ({ [leafName]: leaf }) as TreeLeaf<LeafName>)];
   }
 
   /** The key of a folder that is not there yet. */
@@ -134,7 +134,7 @@ export function defineTree<Kind extends string>(kind: Kind) {
     return { ...(outside !== undefined && { inside: outside }), ...(before !== undefined && { before }) };
   }
 
-  return { kind, isFolder, keyOfItem, findItem, foldersAround, siblingsOf, foldersIn, withLeaves, freeFolder, insertItem, moveItem, renameFolder, removeFolder, stepOf };
+  return { leafName, isFolder, keyOfItem, findItem, foldersAround, siblingsOf, foldersIn, withLeaves, freeFolder, insertItem, moveItem, renameFolder, removeFolder, stepOf };
 }
 
 const nameValue = { type: "string@1", maxLength: 80 } as const;
@@ -167,14 +167,14 @@ export function nameFrom(given: string, what: string): string {
   return name;
 }
 
-export interface KeepTreeOptions<Kind extends string> {
-  shape: TreeShape<Kind>;
+export interface KeepTreeOptions<LeafName extends string> {
+  shape: TreeShape<LeafName>;
   /** The tree from the last time. */
-  saved: Tree<Kind>;
+  saved: Tree<LeafName>;
   /** The IDs of what there is. The tree always has exactly those. */
   leaves(): readonly string[];
   /** Called at once, and after each change, to give the tree to the output that has it. */
-  show(tree: Tree<Kind>): void;
+  show(tree: Tree<LeafName>): void;
 }
 
 /**
@@ -182,10 +182,10 @@ export interface KeepTreeOptions<Kind extends string> {
  *
  *     const kept = keepTree({ shape: defineTree("flow"), saved, leaves: () => [...flows.keys()], show: (tree) => engine.patch({ outputs: { tree: { value: tree } } }) });
  */
-export function keepTree<Kind extends string>({ shape, saved, leaves, show }: KeepTreeOptions<Kind>) {
+export function keepTree<LeafName extends string>({ shape, saved, leaves, show }: KeepTreeOptions<LeafName>) {
   let tree = saved;
   /** Refuses a change that could not be made. */
-  function change(changed: Tree<Kind> | undefined) {
+  function change(changed: Tree<LeafName> | undefined) {
     if (!changed) throw new F1Error("invalid", "It cannot be moved there");
     tree = shape.withLeaves(changed, leaves());
     show(tree);
@@ -203,7 +203,7 @@ export function keepTree<Kind extends string>({ shape, saved, leaves, show }: Ke
     /** Fails when there is no such folder. No folder is the top, which is always there. */
     requireFolder,
     /** Puts something new last in a folder, or at the top. It is one of the leaves already. */
-    insert: (item: TreeItem<Kind>, inside?: string) => change(shape.insertItem(tree, item, { inside })),
+    insert: (item: TreeItem<LeafName>, inside?: string) => change(shape.insertItem(tree, item, { inside })),
     onCall: {
       addFolder({ name, inside }: { name: string; inside?: string }): string {
         requireFolder(inside);

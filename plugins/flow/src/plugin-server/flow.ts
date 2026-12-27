@@ -242,7 +242,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     }
     for (const [id, made] of nodes) {
       const node = drawing.nodes.find((each) => each.id === id);
-      if (node && isBlock(node) && isSameKind(node.type, made.type)) continue;
+      if (node && isBlock(node) && isSameType(node.type, made.type)) continue;
       nodes.delete(id);
       wantedLogs.delete(id);
       remove(id, made.object);
@@ -394,7 +394,7 @@ function nameOf({ nodes }: Drawing, id: string, findType: FindBlockType): string
 }
 
 /** Whether an object of the one type can go on as the other. A script can become a type, get another version, and leave the type, without losing its values. */
-const isSameKind = (first: string, second: string) => first === second || (isScript(first) && isScript(second));
+const isSameType = (first: string, second: string) => first === second || (isScript(first) && isScript(second));
 
 function readSavedNode({ type, definition, inputs = {}, outputs }: LiveObject): MadeNode {
   const values = Object.entries(outputs).filter(([name, { value }]) => name !== "error" && value !== undefined);

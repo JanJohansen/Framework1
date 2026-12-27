@@ -215,7 +215,7 @@ A call without `result` gives the caller `null`. Names of arguments that begin w
 | `record@1` | `fields`, each with a value type of its own |
 | `audio@1` | `formats` that are offered, such as sample rate and channels. For streams |
 | `video@1` | `formats` that are offered, such as resolutions and frame rate. Can include sound. For streams |
-| `bytes@1` | `format`. For streams of any other kind |
+| `bytes@1` | `format`. For streams of any other type |
 
 When a source offers several formats, [the receiver chooses one](design/protocol.md#streams) when it opens the stream.
 
@@ -261,7 +261,7 @@ F1 itself defines these types, because it needs them to work:
 | Type | Outputs | Represents |
 | --- | --- | --- |
 | `switchable@1` | `on`: `boolean@1`, also as an input | Anything that can be turned on and off, such as a lamp or an outlet |
-| `light@1` | None | A lamp of any kind |
+| `light@1` | None | A lamp of any type |
 | `dimmable-light@1` | `brightness`: `number@1`, 0 to 100 %, also as an input | A lamp that can be dimmed |
 | `color-temperature-light@1` | `colorTemperature`: `number@1`, K. Each lamp describes its own input, with its limits | A lamp that can change between warm and cold white |
 | `color-light@1` | `color`: `rgb-color@1`, also as an input | A lamp with colours |
@@ -291,7 +291,7 @@ The live store of all objects: it finds them by type and tag, holds the latest v
 | --- | --- | --- |
 | Client library | [Scopes](design/framework-sdk.md#sharing-subscriptions) in one program, such as the components in a browser tab | Subscription to the hub |
 | Hub | Clients | Subscription to the owner |
-| Owner | Subscribers of any kind | Reason to produce the data at all |
+| Owner | Subscribers of any type | Reason to produce the data at all |
 
 Several tabs in one browser could share a connection too. That can be added inside the client library later without changing the protocol.
 
@@ -309,7 +309,7 @@ The [protocol design](design/protocol.md#subscriptions) has the exact rules, suc
 
 ## Network protocol
 
-**From the project owner.** A defined protocol towards any kind of client.
+**From the project owner.** A defined protocol towards any type of client.
 
 The protocol has a [design document of its own](design/protocol.md). Messages are JSON over WebSocket, and the protocol does not depend on that transport. Stream data is binary and uses a connection of its own, so that a video stream cannot delay a light switch.
 
@@ -512,7 +512,7 @@ It has a [design document of its own](design/explorer.md). The [architecture vie
 
 - The flow engine and the flow editor belong to one plugin: the engine is its plugin server, and the editor is its UI.
 - Agreed: a node that shows an object from another plugin has no object of its own. The flow, which is persistent, stores the ID of the object, what it was called, and the position and links of the node. If the object is missing, the node can still be drawn, marked as missing. Nodes that exist only in the flow have a persistent object.
-- A node either **refers to** an existing object, such as a lamp owned by another plugin, or **is created by** the flow, such as a script node. In the second case the flow engine owns the object. Deleting the first kind of node leaves the lamp alone, and deleting the second removes the object.
+- A node either **refers to** an existing object, such as a lamp owned by another plugin, or **is created by** the flow, such as a script node. In the second case the flow engine owns the object. Deleting the first type of node leaves the lamp alone, and deleting the second removes the object.
 - Agreed: the hub carries the data across every [link](design/protocol.md#links), also between two nodes in the same flow.
 - **From the project owner, 2026-12-25: changes to a flow take effect on an explicit deploy,** and not while it is being edited.
 - **From the project owner, 2026-12-25: each flow runs in a thread of its own** ([ADR 0014](decisions/0014-each-flow-has-a-thread.md)), so an endless loop in a script stops only its own flow.

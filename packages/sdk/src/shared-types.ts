@@ -28,7 +28,7 @@ export const switchable = defineType({
 });
 
 /** Has no ports. It only says what the object is, so that a lamp can be told apart from an outlet. */
-export const light = defineType({ name: "light@1", description: "A lamp of any kind" });
+export const light = defineType({ name: "light@1", description: "A lamp of any type" });
 
 const percent = { type: "number@1", min: 0, max: 100, unit: "%" } as const;
 

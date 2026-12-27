@@ -45,7 +45,7 @@ export default definePluginUi({ fills: [fillTemplate(NodeTemplate, { type: lamp,
 | `node` | Everything inside the frame | Generic |
 | `heading` | The heading | Generic |
 | `icon`, `title` | The two parts of the heading | Generic |
-| `inputs`, `calls`, `outputs` | The rows of all ports of that kind | Generic |
+| `inputs`, `calls`, `outputs` | The rows of all ports of that type | Generic |
 | `input:<name>`, `call:<name>`, `output:<name>` | What is beside the mark of one port: its label and its value | Generic |
 | `body` | Below the ports, with all the space that is left | Nothing |
 

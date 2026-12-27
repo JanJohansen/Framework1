@@ -8,12 +8,10 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 In the suggested order.
 
-1. The owner tries [groups](10.2-pages-that-fill-themselves/spec.md), which are cards that fill themselves, and [page links](10.1-dashboards/tickets/12-page-links-and-all-plugins.md), which can have [an icon and a size of the text](10.1-dashboards/tickets/15-the-look-of-page-links.md).
-2. The owner tries [updating F1](9.1-updating/spec.md) from the page. `bun start` must be stopped and started once by hand to get it.
-3. The owner connects a tablet, with `bun start` and the IP address of the computer.
-4. The owner answers the [questions](questions.md#to-decide) about [card types from plugins](../docs/design/card-types.md), and it is built.
-5. The owner tries [agents](11.1-agents/spec.md) that make dashboards, flows and scripts. `bun start` must be started again to get it.
-6. The owner chooses what comes after that, among what is under [Later](#later).
+1. The owner answers the [questions](questions.md#to-decide) about [agents that run and control](../docs/design/agents.md#run-and-control), part 11.2, and it is built.
+2. The owner connects an agent on another computer than the one that runs F1, which is the last line of [11.1](11.1-agents/tickets/02-an-agent-connects-and-looks.md).
+3. The owner answers the questions about [card types from plugins](../docs/design/card-types.md), and it is built.
+4. The owner chooses what comes after that, among what is under [Later](#later).
 
 ## Steps and parts
 
@@ -21,7 +19,8 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
-| **11. Agents** | [11.1 Agents](11.1-agents/spec.md): an MCP server, so that an AI agent can look around in F1 and make dashboards, flows and scripts | Built. To be tried |
+| **11. Agents** | 11.2 [Agents that run and control](../docs/design/agents.md#run-and-control): an agent deploys flows, and controls devices | Design proposed |
+| | [11.1 Agents](11.1-agents/spec.md): an MCP server, so that an AI agent can look around in F1 and make dashboards, flows and scripts | Built and tried on one computer. Another computer is to be tried |
 | **10. Dashboards** | 10.4 [Card types from plugins](../docs/design/card-types.md): a plugin adds its own types of cards, with settings and an editor | Design proposed |
 | | [10.3 Dashboards in a format](10.3-dashboards-in-a-format/spec.md): a dashboard is made for a format, such as 16:10 lying, and looks the same on every screen | Done |
 | | [10.2 Pages that fill themselves](10.2-pages-that-fill-themselves/spec.md): a card that finds its objects by itself, such as all lamps, or everything in a room | Done |
@@ -72,7 +71,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 7 | More types of cards for dashboards, such as pictures and cameras, and a gauge as a block in flows | The owner chooses which |
 | 8 | [Plugins from outside this repo](../docs/architecture.md#developing-and-deploying-plugins-separately): a manifest, installing and updating, and the fallback with the plugin's own Vue. Agreed in the architecture, and put off by the specs of 4.1 and 5.1 | Somebody makes a plugin outside this repo |
 | 9 | Notifications: anything in F1 can create one, such as information, a warning or an alarm that somebody must reset, and it is shown on every computer, phone and tablet with the page. The mark for a [new version](9.1-updating/spec.md) moves into it. The owner asked for it, 2026-12-27 | A design discussion |
-| 10 | [Agents](../docs/design/agents.md#access) that may deploy flows, and control devices. The owner put it off, 2026-12-27 | Agents that look and make have been used |
+| 10 | Subflows: a flow that is used as a node in other flows, also as a type that is made once and reused in many places, as [script types](../docs/design/script-types.md) are. The owner asked for it, 2026-12-27 | A design discussion |
 | 11 | Choosing what [agents](../docs/design/agents.md#what-leaves-the-home) do not see, such as a plugin with names of people | The owner wants to hold something back |
 
 Small things that can be done at any time:

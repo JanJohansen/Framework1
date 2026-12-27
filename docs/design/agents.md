@@ -58,6 +58,17 @@ Each agent has a level, chosen by an administrator. Each level includes those ab
 - **An agent can be misled by what it reads,** such as a text on a web page or the name of a device. The levels are checked by the plugin, so they hold also then.
 - **No level gives** approving clients, configuration, secrets, backups, updating F1, disabling plugins, or removing flows, script types and dashboards. The owner does that on the page.
 
+### Run and Control
+
+**Proposed 2026-12-27, and not approved or built yet.** The owner wants it next. What is open is in the [questions](../../plan/questions.md#to-decide).
+
+- **No agent gets more by itself.** Those that exist keep their level, and a new one begins with Make, until an administrator chooses another.
+- **`set_input` and `call` do what a user who is not an administrator can do on the page.** Calls that are for administrators are refused, whatever the level is. So are configuration and tags, so an agent cannot remove a protection.
+- **An agent is told what came of it:** the values a moment later, or that the device has not answered.
+- **`deploy_flow` needs the version of the draft that the agent has read,** so that it does not deploy what somebody else has drawn meanwhile. It answers with the errors and the first lines of the log.
+- **What an agent has deployed and controlled is in the list in Admin,** with the time.
+- **A protection is no wall against scripts.** An agent with Run writes code that can use the network of the computer, and could reach a device outside F1.
+
 ### What leaves the home
 
 What an agent reads is sent to the service that runs it. Secrets are never shown, not even to administrators. Nothing else is held back at first, as the owner decided, so an agent also sees the names of people on TeamSpeak. Choosing what agents do not see may come [later](../../plan/README.md#later).

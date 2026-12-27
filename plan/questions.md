@@ -6,6 +6,9 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
+| Is a dashboard made larger or smaller as a whole, with its texts and buttons, so that only the format matters? | [Dashboards in a format](../docs/design/dashboard-formats.md) | Yes. It then looks the same everywhere, also in the editor |
+| What does a screen show that has another format than the dashboard? | [Dashboards in a format](../docs/design/dashboard-formats.md) | The whole width. It scrolls when the screen is too low, and has empty room at the bottom when it is too high |
+| What happens when a tablet is turned? | [Dashboards in a format](../docs/design/dashboard-formats.md) | The same dashboard fills the new width, so it is smaller upright. Somebody who uses both makes a dashboard for each |
 | Who may see and change which dashboards? Until then, everybody sees them and administrators change them | After the first dashboards | Together with the next question |
 | Who may set which inputs? Is a protected object marked with a tag? | Other people than the owner use F1 | A design discussion of its own |
 | Can calls and streams be recorded too? | Nothing | Decide after states and events work |

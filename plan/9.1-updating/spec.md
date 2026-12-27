@@ -28,3 +28,4 @@ Found while it was built:
 | [01 The button that restarts F1](tickets/01-the-button-that-restarts-f1.md) | Done |
 | [02 Open pages load themselves again](tickets/02-open-pages-load-themselves-again.md) | Done |
 | [03 A new version at once](tickets/03-a-new-version-at-once.md) | Done |
+| [04 A mark that is seen](tickets/04-a-mark-that-is-seen.md) | Done |

@@ -86,3 +86,29 @@ test("a card shows the same on a screen that is touched, and no row is cut off",
   };
   expect(relative(await drawn())).toEqual(relative(withMouse));
 });
+
+test("a finger that moves sideways reads the graph of a flow all the way, and one that moves down scrolls", async () => {
+  const flow = (await other.call("flow/engine:calls.create", { name: "Warmth" } as never)) as string;
+  const nodes = [{ id: "stove", x: 0, y: 0, type: "object", object: stove }, { id: "graph", x: 300, y: 0, type: "flow.graph@1", settings: { seconds: "3600" }, name: "Graph" }];
+  await other.call(`${flow}:calls.saveDraft` as never, { drawing: { nodes, links: [{ id: "l1", from: { node: "stove", port: "outputs.warm" }, to: { node: "graph", port: "inputs.value1" } }] } } as never);
+  await other.call(`${flow}:calls.deploy` as never, {} as never);
+  const id = await make("tablet", 32, [{ key: "graph", type: "object", object: `${flow}/graph`, x: 0, y: 0, width: 32, height: 20 }, object("low", 0, 80, 10, ["on"])]);
+  await page.goTo(`${home.address}/#/${id}`);
+  await page.reload();
+  await page.imitateTouch();
+  const plot = '[data-card="graph"] svg.plot';
+  await page.waitFor(plot);
+  await page.evaluate(`void (() => {
+    window.read = [];
+    const plot = document.querySelector('${plot}');
+    new MutationObserver(() => { const line = plot.querySelector(".pointer"); window.read.push(line ? Math.round(line.x1.baseVal.value) : undefined); }).observe(plot, { subtree: true, childList: true, attributes: true, attributeFilter: ["x1"] });
+  })()`);
+  await page.dragFinger(plot, { x: 200, y: 6 });
+  await Bun.sleep(100);
+  const read = ((await page.evaluate("window.read")) as (number | null)[]).filter((place) => typeof place === "number");
+  expect(Math.max(...read) - Math.min(...read)).toBeGreaterThan(180);
+  // It is over when the finger is lifted.
+  await page.waitUntilGone(`${plot} .pointer`);
+  await page.dragFinger(plot, { x: 0, y: -150 });
+  await page.waitUntil("the dashboard to scroll", `[...document.querySelectorAll("*")].some((part) => part.scrollTop > 50)`);
+});

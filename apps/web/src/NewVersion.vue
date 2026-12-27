@@ -37,7 +37,7 @@ async function restart() {
   <ToolButton v-if="isShown" title="New version of Framework1" class="new-version">
     <template #icon>
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 14v4.5A1.5 1.5 0 0 0 6.500 20h11a1.5 1.5 0 0 0 1.5-1.5V14" /></svg>
-      <span class="mark"></span>
+      <span class="text">New version</span>
     </template>
     <div class="content">
       <h2>There is a new version of Framework1</h2>
@@ -57,19 +57,25 @@ async function restart() {
 </template>
 
 <style scoped>
-.new-version :deep(> button) {
-  color: var(--f1-text);
-  position: relative;
+/* Red in dark and in light, so that nobody overlooks it. */
+.new-version :deep(> button),
+.new-version :deep(> button:hover) {
+  background: #c62828;
+  color: #fff;
+  font-weight: 600;
+  gap: 0.4rem;
+  margin-right: 0.4rem;
+  padding-inline: 0.7rem;
 }
 
-.mark {
-  background: var(--f1-accent);
-  border-radius: 50%;
-  height: 0.5rem;
-  position: absolute;
-  right: 0.35rem;
-  top: 0.35rem;
-  width: 0.5rem;
+.new-version :deep(> button:hover) {
+  background: #a91f1f;
+}
+
+@media (max-width: 700px) {
+  .text {
+    display: none;
+  }
 }
 
 .content {

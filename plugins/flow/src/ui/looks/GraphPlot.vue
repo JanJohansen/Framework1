@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The drawing of a graph: a plot for each unit, a band for each boolean below them, and one axis of time. D3 calculates, and Vue draws. Pointing at it gives the
- * moment in `pointed`, and what the values were then is shown where the names are.
+ * moment in `pointed`, and what the values were then is shown where the names are. A finger that moves sideways reads it, and one that moves up or down scrolls.
  */
 import { computed, useId } from "vue";
 import { scaleLinear, scaleTime } from "d3-scale";
@@ -55,7 +55,7 @@ const id = useId();
 </script>
 
 <template>
-  <svg class="plot" :viewBox="`0 0 ${width} ${height}`" :width="width" :height="height" role="img" :aria-label="summary" @pointermove="point" @pointerleave="pointed = undefined">
+  <svg class="plot" :viewBox="`0 0 ${width} ${height}`" :width="width" :height="height" role="img" :aria-label="summary" @pointerdown="point" @pointermove="point" @pointercancel="pointed = undefined" @pointerleave="pointed = undefined">
     <defs>
       <pattern :id="id" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line y2="6" class="hatch" /></pattern>
     </defs>
@@ -94,6 +94,8 @@ const id = useId();
 <style scoped>
 .plot {
   display: block;
+  /* The browser would otherwise take every movement of a finger for scrolling. In the flow editor, the canvas around it takes them all. */
+  touch-action: pan-y;
 }
 
 .ground {

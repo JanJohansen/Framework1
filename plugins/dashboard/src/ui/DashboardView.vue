@@ -313,8 +313,8 @@ path {
   translate: -50%;
 }
 
-/* A dashboard for a small screen is in the middle of a large one. */
+/* All of the screen is for the dashboard, also when it is made for a smaller one. */
 .full :deep(.grid) {
-  margin-inline: auto;
+  max-width: none;
 }
 </style>

@@ -12,7 +12,9 @@ let address: string;
 /** What the made-up folder of F1 has. */
 let folder: { current: string; news: string[]; hasUnfinished: boolean };
 let steps: string[];
+let lookEvery = 10;
 let prepare: () => Promise<void>;
+let tell: () => void;
 
 beforeEach(async () => {
   dataFolder = await mkdtemp(`${tmpdir()}/f1-updating-`);
@@ -20,18 +22,22 @@ beforeEach(async () => {
   folder = { current: "a1", news: [], hasUnfinished: false };
   steps = [];
   prepare = async () => {};
+  await startWith();
+});
+async function startWith() {
   const versions = {
     current: async () => folder.current,
     newsSince: async (version: string) => (version === folder.current ? [] : folder.news),
     hasUnfinished: async () => folder.hasUnfinished,
+    onChange: (listener: () => void) => ((tell = listener), () => (tell = () => {})),
   };
   const updates = { running: "a1", versions, prepare: async () => (steps.push("prepare"), prepare()), restart: () => void steps.push("restart") };
-  const server = await startServer({ port: 0, plugins: [], dataFolder, updates, times: { lookEvery: 10 } });
+  const server = await startServer({ port: 0, plugins: [], dataFolder, updates, times: { lookEvery } });
   address = server.address;
   endings.push(server.stop);
   owner = await connectApproved(server.address, dataFolder);
   endings.push(owner.close);
-});
+}
 afterEach(async () => {
   for (const end of endings.splice(0).reverse()) await end();
 });
@@ -94,6 +100,17 @@ test("what is not finished is never taken, also when it comes while the new vers
   expect(await update()).toBe("done");
   await until(async () => ((await valueOf("error")) as string[]).length === 1);
   expect(steps).toEqual(["prepare"]);
+});
+
+test("it is told at once when the folder says that it has changed", async () => {
+  // Those that are tried here do not wait for the next time that F1 looks by itself.
+  lookEvery = 60_000;
+  await endings.splice(1).reverse().reduce(async (before, end) => (await before, void (await end())), Promise.resolve());
+  await startWith();
+  folder = { ...folder, current: "b2", news: ["New"] };
+  tell();
+  await until(async () => ((await valueOf("news")) as string[]).length === 1);
+  lookEvery = 10;
 });
 
 test("only an administrator can do it", async () => {

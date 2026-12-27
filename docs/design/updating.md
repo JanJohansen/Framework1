@@ -8,7 +8,7 @@ F1 runs with `bun start`, so that tablets can open it. `bun run dev` shows chang
 
 ## A new version
 
-- **It is a new commit in the folder that F1 runs from.** F1 remembers the commit that it was started with, and looks every half minute at which one is there now. Nothing is fetched from the internet.
+- **It is a new commit in the folder that F1 runs from.** F1 remembers the commit that it was started with, and looks at which one is there now as soon as Git has written that there is another. It also looks every half minute, for a computer that does not tell it. Nothing is fetched from the internet.
 - **Only what runs counts:** `apps`, `packages`, `plugins` and the files beside them that decide which packages are used. A commit that only changes documents is no new version.
 - **F1 shows the first line of each new commit,** so that one sees what is new.
 - **What is half finished is never taken.** The new version starts from the files in the folder, so F1 is not restarted while files that belong to it are changed and not committed. The button then says so.

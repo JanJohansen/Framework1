@@ -6,7 +6,7 @@ const updateId = "f1/update";
 
 /** In milliseconds. Tests use a shorter one. */
 export interface UpdateTimes {
-  /** How often F1 looks whether there is a new version. */
+  /** How often F1 looks whether there is a new version, also when nothing has told it to. */
   lookEvery: number;
 }
 
@@ -20,6 +20,8 @@ export interface Versions {
   newsSince(version: string): Promise<string[]>;
   /** Whether files that belong to F1 are changed and are no part of a version yet. */
   hasUnfinished(): Promise<boolean>;
+  /** Calls `listener` soon after there is another version, as far as the computer tells. Returns what ends it. */
+  onChange(listener: () => void): () => void;
 }
 
 /** What F1 needs in order to be restarted with a new version. */
@@ -105,6 +107,11 @@ export async function startUpdates({ hub, running, versions, prepare, restart, t
     if (!hasStopped) timer = setTimeout(lookAgain, lookEvery);
   }
 
+  const stopListening = versions.onChange(async () => {
+    await look();
+    show();
+  });
+
   async function requireFinished() {
     if (await versions.hasUnfinished()) throw new F1Error("conflict", "Files that belong to Framework1 are being changed right now. It can be restarted when they are committed");
   }
@@ -154,6 +161,7 @@ export async function startUpdates({ hub, running, versions, prepare, restart, t
   return {
     stop() {
       hasStopped = true;
+      stopListening();
       clearTimeout(timer);
     },
   };

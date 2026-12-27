@@ -1,7 +1,11 @@
+import { watch } from "node:fs";
+import { basename, dirname, resolve } from "node:path";
 import type { Versions } from "@f1/core";
 
 /** What F1 is made from. A change to anything else, such as a document, is no new version. */
 const ownFiles = ["apps", "packages", "plugins", "package.json", "bun.lock", "bunfig.toml"];
+/** In milliseconds. How long nothing more must have happened, since Git writes several times for one commit. */
+const settlingTime = 200;
 /** How many changes are told about. */
 const mostNews = 30;
 
@@ -24,6 +28,30 @@ export function versionsIn(folder: string): Versions {
       if ((await current()) === version) return [];
       const lines = await git("log", `--max-count=${mostNews}`, "--format=%s", `${version}..HEAD`, ...own);
       return lines === "" ? [] : lines.split("\n");
+    },
+    onChange(listener) {
+      let hasEnded = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let watcher: ReturnType<typeof watch> | undefined;
+      // Git writes a line there each time the folder gets another version.
+      git("rev-parse", "--git-path", "logs/HEAD")
+        .then((path) => {
+          if (hasEnded) return;
+          const file = resolve(folder, path);
+          watcher = watch(dirname(file), (_, name) => {
+            if (name !== null && !name.startsWith(basename(file))) return;
+            clearTimeout(timer);
+            timer = setTimeout(listener, settlingTime);
+          });
+          watcher.on("error", () => watcher?.close());
+        })
+        // F1 then finds it when it looks the next time.
+        .catch(() => {});
+      return () => {
+        hasEnded = true;
+        clearTimeout(timer);
+        watcher?.close();
+      };
     },
     hasUnfinished: async () => (await git("status", "--porcelain", ...own)) !== "",
   };

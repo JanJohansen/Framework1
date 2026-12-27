@@ -49,3 +49,4 @@ By the owner, 2026-12-26:
 | [10 Feedback after more use](tickets/10-feedback-after-more-use.md) | Done |
 | [11 Choosing what a card shows](tickets/11-what-a-card-shows.md) | Done |
 | [12 Page links, and "All plugins"](tickets/12-page-links-and-all-plugins.md) | Done |
+| [13 Dashboards on a tablet](tickets/13-dashboards-on-a-tablet.md) | Done |

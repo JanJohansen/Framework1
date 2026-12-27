@@ -46,7 +46,7 @@ type Card = { key: string; x: number; y: number; width: number; height: number }
 
 ## The grid
 
-| Made for | Columns | Widest |
+| Made for | Columns | Widest, unless it fills the screen |
 | --- | --- | --- |
 | Phone | 16 | 30 rem |
 | Tablet | 32 | 64 rem |
@@ -56,6 +56,7 @@ type Card = { key: string; x: number; y: number; width: number; height: number }
 - **The smallest card is 3 steps wide and high,** which is 43 pixels high. That is enough for a button. A card of up to 4 rows leaves out its heading, so that there is room for what is used on it.
 - **Cards never overlap.** One that is put on others pushes them down, and those push the next ones. While a card is dragged, the others are always where they would be if it was let go there. Empty places stay empty.
 - **When a step across would be less than 17 pixels,** the cards are placed again in the order that they are read, in 32 or in 16 columns. With 16 columns, the cards of a wider dashboard are below each other, and a card with a device is as high as it needs to be. Nothing of this is saved.
+- **What is on a card has the same size on a screen that is touched,** so that a card shows the same on a tablet as where it was made. A control is 32 pixels high there, and not 44 as elsewhere on such a screen. When the cards are below each other on a phone, they grow, and the controls are 44.
 
 ## The cards
 
@@ -98,6 +99,7 @@ type Card = { key: string; x: number; y: number; width: number; height: number }
 
 - **F11 and the button show only the cards,** without the top bar, the navigation, the panels, the footer and the name of the dashboard. F11, Escape or the button in the corner lead back. The button is seen for three seconds after somebody has moved the mouse or touched the screen.
 - **Only the page changes, and never the browser or its window,** as the owner decided 2026-12-26. It first also filled the screen with the browser, which made F11 and the button do different things in different places. Whoever wants the menus of the browser gone too, such as on a tablet on the wall, uses the button of [the main frame](main-frame.md#decided-by-the-owner) for it. F1 cannot be installed as an app yet, which [waits for HTTPS](../../plan/8.3-docker/spec.md).
+- **It takes all of the width,** whichever screen it is made for. The owner asked for it, 2026-12-27.
 - **A dashboard that is being edited can fill the screen too,** to see how it will be. The editing goes on afterwards.
 - **It is in the address,** `#/dashboard/board-3:full`, so a tablet can open it that way.
 - **The frame has it as `full-screen`** of [`ViewTemplate`](main-frame.md#four-templates), so any view can use it.

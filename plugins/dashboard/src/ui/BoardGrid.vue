@@ -186,6 +186,11 @@ function press(event: KeyboardEvent, card: Card) {
   container: card / size;
 }
 
+/* A card is as high as somebody has made it, so what is on it has the same size on a screen that is touched. It would otherwise not have room for its last row. */
+.grid:not(.stacked) .content {
+  --f1-control: 2rem;
+}
+
 .stacked {
   display: flex;
   flex-direction: column;

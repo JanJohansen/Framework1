@@ -89,6 +89,8 @@ export interface Page {
   resize(width: number, height: number): Promise<void>;
   /** Pretends that the user has chosen these colours for the whole device. */
   imitateDevice(colours: "dark" | "light"): Promise<void>;
+  /** Pretends that the screen is one that is touched, such as that of a tablet, where the common look makes controls larger. */
+  imitateTouch(): Promise<void>;
   /** Goes to the page before, as the back button does. */
   goBack(): Promise<void>;
   /** Runs JavaScript in each page that is opened from now on, before anything of the page itself. */
@@ -375,6 +377,7 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
       await send("Input.dispatchKeyEvent", { ...pressed, type: "keyUp" });
     },
     resize,
+    imitateTouch: () => send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 }),
     imitateDevice: (colours) => send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: colours }] }),
     goBack: () => evaluate("history.back()"),
     prepare: async (source) => void (await send("Page.addScriptToEvaluateOnNewDocument", { source })),

@@ -20,6 +20,7 @@ beforeAll(async () => {
         current: async () => folder.version,
         newsSince: async (version) => (version === folder.version ? [] : folder.news),
         hasUnfinished: async () => folder.hasUnfinished,
+        onChange: () => () => {},
       },
       prepare: () => prepare(),
       restart: () => void home.restart(),

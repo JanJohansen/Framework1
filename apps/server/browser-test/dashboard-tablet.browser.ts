@@ -1,0 +1,88 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import type { Client } from "@f1/sdk";
+import type { Page } from "./browser.ts";
+import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
+
+// Dashboards on a screen that is touched: the cards show the same as where they were made, and full screen has all of the width.
+let home: TestHome;
+let page: Page;
+let other: Client;
+
+beforeAll(async () => {
+  home = await startTestHome();
+  other = await home.connectAdministrator();
+  const input = (name: string, valueType: unknown) => ({ portType: "state", valueType, name });
+  const ports = {
+    on: input("On", "boolean@1"),
+    level: input("Level", { type: "number@1", min: 0, max: 100 }),
+    mode: input("Mode", { type: "string@1", choices: [{ value: "heat", name: "Heating" }, { value: "idle", name: "Idle" }] }),
+    colour: input("Colour", "color@1"),
+  };
+  const values = { on: { value: true }, level: { value: 40 }, mode: { value: "heat" }, colour: { value: "#ff8800" } };
+  other.announce("stove", {
+    name: "Stove",
+    type: ["device@1"],
+    tags: { room: ["Cellar"] },
+    definition: { inputs: ports, outputs: { ...ports, warm: input("Temperature", { type: "number@1", unit: "°C" }) }, calls: { clean: { name: "Clean" } } },
+    inputs: values,
+    outputs: { ...values, warm: { value: 21 } },
+    onInput: { on() {}, level() {}, mode() {}, colour() {} },
+    onCall: { clean() {} },
+  } as never);
+  page = await home.openAsAdministrator();
+  await waitForEntries(page, 5);
+});
+afterAll(() => home?.stop());
+
+const stove = "test-administrator/stove";
+const object = (key: string, x: number, y: number, height: number, ports: string[]) => ({ key, type: "object", object: stove, x, y, width: 10, height, ports });
+const make = (screen: string, columns: number, cards: object[]) => other.call("dashboard/dashboards:calls.create", { name: screen, layout: { screen, columns, cards } } as never) as Promise<string>;
+async function show(id: string, more = "") {
+  await page.goTo(`${home.address}/#/${id}${more}`);
+  await page.reload();
+  await page.waitFor("[data-card] .port");
+  await Bun.sleep(300);
+}
+/** Where everything on the cards is. */
+const drawn = (): Promise<string[]> =>
+  page.evaluate(`[...document.querySelectorAll("[data-card] *")].filter((part) => part.checkVisibility() && part.getBoundingClientRect().width > 0).map((part) => { const { left, top, width, height } = part.getBoundingClientRect(); return part.tagName + "." + part.classList + " " + [left, top, width, height].map(Math.round).join(","); })`);
+/** The rows that end below the place they are in. */
+const cutOff = (): Promise<string[]> =>
+  page.evaluate(`[...document.querySelectorAll("[data-card] .port")].filter((port) => port.getBoundingClientRect().bottom > port.closest(".ports").getBoundingClientRect().bottom + 1).map((port) => port.textContent.trim())`);
+const gridWidth = () => page.evaluate(`Math.round(document.querySelector(".grid").getBoundingClientRect().width)`);
+
+test("in full screen, a dashboard has all of the width, whichever screen it is made for", async () => {
+  const wide = 1600;
+  await page.resize(wide, 900);
+  for (const [screen, columns] of [["phone", 16], ["tablet", 32], ["computer", 48]] as const) {
+    const id = await make(screen, columns, [object("a", 0, 0, 7, ["on", "warm"])]);
+    await show(id, ":full");
+    expect([screen, wide - (await gridWidth()) <= 40]).toEqual([screen, true]);
+  }
+});
+
+test("a card shows the same on a screen that is touched, and no row is cut off", async () => {
+  await page.resize(1280, 800);
+  // Each is as high as what is on it, when it is used with a mouse.
+  const id = await make("tablet", 32, [
+    object("rows", 0, 0, 10, ["on", "warm", "mode"]),
+    object("slider", 10, 0, 10, ["level", "on"]),
+    object("button", 20, 0, 3, ["clean"]),
+    object("colour", 20, 3, 8, ["colour", "on"]),
+    { key: "group", type: "group", x: 0, y: 12, width: 32, height: 12, find: { room: "Cellar" }, each: { width: 10, height: 10, ports: ["on", "warm", "mode"] } },
+  ]);
+  await show(id);
+  const [withMouse, cutWithMouse] = [await drawn(), await cutOff()];
+  expect(cutWithMouse).toEqual([]);
+  await page.imitateTouch();
+  await show(id);
+  expect(await page.evaluate(`matchMedia("(pointer: coarse)").matches`)).toBe(true);
+  expect(await cutOff()).toEqual([]);
+  // The frame around the dashboard is larger there, so only how the parts lie to each other is the same.
+  const relative = (parts: string[]) => {
+    const placeOf = (part: string) => part.split(" ").at(-1)!.split(",").map(Number) as [number, number, number, number];
+    const [left, top] = placeOf(parts[0]!);
+    return parts.map((part) => { const [x, y, width, height] = placeOf(part); return `${part.split(" ").slice(0, -1).join(" ")} ${x - left},${y - top} ${width}x${height}`; });
+  };
+  expect(relative(await drawn())).toEqual(relative(withMouse));
+});

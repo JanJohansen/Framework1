@@ -29,7 +29,7 @@ By the owner, 2026-12-26:
 ## Out of scope
 
 - Access rules for who sees and who changes a dashboard
-- Cards that find their objects by themselves, such as all lamps or a room. See [later](../README.md#later)
+- Cards that find their objects by themselves, such as all lamps or a room. They are [part 10.2](../10.2-pages-that-fill-themselves/spec.md)
 - Cards with pictures and cameras
 - Export and import of dashboards. They are in the backup of F1
 
@@ -46,3 +46,4 @@ By the owner, 2026-12-26:
 | [07 Full screen, and headings](tickets/07-full-screen-and-headings.md) | Done |
 | [08 Check and clean up](tickets/08-check-and-clean-up.md) | Done |
 | [09 Feedback on the first dashboards](tickets/09-feedback-on-the-first-dashboards.md) | Done |
+| [10 Feedback after more use](tickets/10-feedback-after-more-use.md) | Waits for the owner's answers |

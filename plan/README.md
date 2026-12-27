@@ -8,7 +8,8 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 In the suggested order.
 
-1. The owner tries what came of the [feedback on the dashboards](10.1-dashboards/tickets/09-feedback-on-the-first-dashboards.md), step 10. What comes after that is chosen from the list below: pages that fill themselves would follow naturally.
+1. The [second feedback on the dashboards](10.1-dashboards/tickets/10-feedback-after-more-use.md), when the owner has answered the [questions](questions.md#to-decide) about it.
+2. The design of [pages that fill themselves](10.2-pages-that-fill-themselves/spec.md), whose main lines are agreed.
 
 ## Steps and parts
 
@@ -16,7 +17,8 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
-| **10. Dashboards** | [10.1 Dashboards](10.1-dashboards/spec.md): pages that a user puts together from cards, such as a device, a value or a saved view of history | Done |
+| **10. Dashboards** | [10.2 Pages that fill themselves](10.2-pages-that-fill-themselves/spec.md): a card that finds its objects by itself, such as all lamps, or everything in a room that is chosen at the top | To be designed |
+| | [10.1 Dashboards](10.1-dashboards/spec.md): pages that a user puts together from cards, such as a device, a value or a saved view of history | Feedback |
 | **9. F1 on the home server** | [8.2 Backup](8.2-backup/spec.md): what F1 has saved in a file each night, and back again | Done |
 | | [8.7 Settings of plugins in the UI](8.7-plugin-settings/spec.md): the addresses, the token and the login of Home Assistant and TeamSpeak are set in Admin and not in `.env` | Done |
 | | [8.3 Docker](8.3-docker/spec.md): F1 in a container on the home server of the owner, where it starts by itself. The server is x64. F1 is opened by IP address, or by a name that the router of the owner gives it, so the names that F1 accepts must be a setting. A domain may come later, and is undecided | Put off |
@@ -58,7 +60,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 3 | A first small device, such as an ESP32, and streams | A design discussion |
 | 4 | Access rules for dashboards: who may see and change which. The owner wants them, but not at first, 2026-12-26 | Dashboards, and together with 1 |
 | 5 | [Docker](8.3-docker/spec.md), part 8.3. Its questions are answered. Put off by the owner, 2026-12-26 | The owner wants it |
-| 6 | Pages that fill themselves: all lamps with their states and controls on one page, or the rooms, where one chooses what to see of each, such as its lamps. Perhaps scriptable. The owner's idea, 2026-12-26 | The first dashboards have been used, and a design discussion |
+| 6 | Scripts that decide what a [page that fills itself](10.2-pages-that-fill-themselves/spec.md) shows | It is seen what its choices cannot do |
 | 7 | More kinds of cards for dashboards, such as pictures and cameras, and a gauge as a block in flows | The owner chooses which |
 | 8 | [Plugins from outside this repo](../docs/architecture.md#developing-and-deploying-plugins-separately): a manifest, installing and updating, and the fallback with the plugin's own Vue. Agreed in the architecture, and put off by the specs of 4.1 and 5.1 | Somebody makes a plugin outside this repo |
 

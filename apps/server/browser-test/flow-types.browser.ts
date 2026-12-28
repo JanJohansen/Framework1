@@ -166,7 +166,8 @@ test("a node whose version is gone says so, and another can be chosen", async ()
   // Nothing has version 3 now, and 1 is only in what undo goes back to.
   await wall.call("flow/engine:calls.removeOldVersions");
   await wall.call("flow/kitchen:calls.saveDraft", { drawing: { nodes: [{ id: "n2", x: 330, y: 0, type: "flow.script.step-counter@1", settings: {} }], links: [] } });
-  await page.waitFor(`${node("flow.script.step-counter@1")}, [data-node] .problem`);
+  // The drawing before has two nodes, and a problem of its own.
+  await page.waitUntil("the new drawing", `document.querySelectorAll("[data-node]").length === 1 && document.querySelector("[data-node] .problem") !== null`);
   await page.click("[data-node] .head");
   await page.waitFor(`${part} select`);
   await page.choose(`${part} select`, "4");

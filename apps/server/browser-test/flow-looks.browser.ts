@@ -73,6 +73,7 @@ test("a port that the look has removed is there while it has a link", async () =
   await page.waitFor(port("Desk lamp", "inputs.text"));
   await add("Blocks", "Script");
   await page.click("button", "Show all");
+  await page.standStill();
   await link(port("Script", "outputs.log"), port("Desk lamp", "inputs.text"));
   await untilLinks(1);
   await page.click(`${node("Desk lamp")} .head`);

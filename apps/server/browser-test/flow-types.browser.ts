@@ -66,6 +66,7 @@ test("the type is put in another flow, where a node begins with its values", asy
   await add("Blocks", "Step counter");
   await page.waitFor(`${node("Step counter")} .input .value`, "= 5");
   await page.click("button", "Show all");
+  await page.standStill();
   await flows.link(port("Wall button", "outputs.pressed"), port("Step counter", "calls.press"));
   await flows.untilLinks(1);
   await page.click(".toolbar button", "Deploy");
@@ -196,8 +197,7 @@ test("on a phone everything is large enough for a finger, and can be read", asyn
   const tooSmall = async () => (await findTooSmall(page)).filter((found) => !found.startsWith("port "));
   expect(await tooSmall()).toEqual([]);
   await page.click("button", "Show all");
-  // The drawing moves, and a click would otherwise hit the node beside.
-  await page.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))");
+  await page.standStill();
   await page.click("[data-node] .head");
   await page.click("button", "Show the right panel");
   await page.waitFor(`${part} .name`);
@@ -208,7 +208,7 @@ test("on a phone everything is large enough for a finger, and can be read", asyn
   expect(await page.evaluate(`document.querySelector("dialog").scrollWidth <= document.querySelector("dialog").clientWidth`)).toBe(true);
   for (const colours of ["dark", "light"] as const) {
     await page.imitateDevice(colours);
-    await page.evaluate("new Promise(requestAnimationFrame)");
+    await page.standStill();
     expect(await findUnreadable(page)).toEqual([]);
   }
 });

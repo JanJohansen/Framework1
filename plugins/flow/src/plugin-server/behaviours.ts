@@ -1,6 +1,5 @@
 import { isHigher, levelOf, notificationLevels, type NotificationGiven, type ObjectDefinition } from "@f1/sdk";
 import type { Settings } from "../types/block-types.ts";
-import type { FoundObject } from "../types/found-objects.ts";
 import type { NodeF1 } from "./node-f1.ts";
 import { isScheduled, untilNextMinute } from "./schedule.ts";
 
@@ -136,12 +135,14 @@ export const behaviours: Readonly<Record<string, (context: NodeContext) => Behav
     async function watch(id: string | null, isOnce: boolean) {
       if (id === null || watched.has(id)) return;
       watched.add(id);
-      const following = f1.follow({ id }, undefined, () => {
-        following.stop();
+      const notification = f1.subscribe({ id });
+      notification.onChange((patch: Record<string, unknown>) => {
+        if (patch[id] !== null) return;
+        notification.cancel();
         watched.delete(id);
         if (isOnce || inputs.active === true || levelOf(level).mustBeAcknowledged) emit("closed", true);
       });
-      await following.ready;
+      await notification.ready;
     }
     const update = async () => (inputs.active === true ? watch(await f1.show({ key: "active", ...given() }), false) : f1.end("active"));
     if (inputs.active !== undefined) void f1.run(update);
@@ -171,23 +172,25 @@ export const behaviours: Readonly<Record<string, (context: NodeContext) => Behav
         show();
       });
     };
-    const following = f1.follow(
-      { type: "notification@1" },
-      ({ id, outputs: found }: FoundObject) => {
+    const notifications = f1.subscribe({ type: "notification@1" }, ["outputs"]);
+    notifications.onChange((patch: object) => {
+      for (const id of Object.keys(patch)) {
+        const found = notifications.data[id]?.outputs as Record<string, { value?: unknown }> | undefined;
+        if (!found) {
+          if (current.delete(id)) showSoon();
+          continue;
+        }
         const values = Object.fromEntries(Object.entries(found).flatMap(([name, { value }]) => (name === "error" || value === undefined ? [] : [[name, value]])));
-        if (from !== "" && String(values.sourceName).toLowerCase() !== from) return;
+        if (from !== "" && String(values.sourceName).toLowerCase() !== from) continue;
         const before = current.get(id);
         current.set(id, { id, ...values });
         showSoon();
         // Those that were there when the flow started are not new.
         if (isReady && (!before || isHigher(values.level, before.level))) emit(`${levelOf(values.level).one}Arrived`, values.title);
-      },
-      ({ id }) => {
-        if (current.delete(id)) showSoon();
-      },
-    );
+      }
+    });
     void f1.run(async () => {
-      await following.ready;
+      await notifications.ready;
       isReady = true;
       show();
     });

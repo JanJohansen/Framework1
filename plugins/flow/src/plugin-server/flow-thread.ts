@@ -156,7 +156,7 @@ self.onmessage = async ({ data }: MessageEvent<ToThread>) => {
   // While `setup` waits for something, it must come before the node is started.
   if (data.do === "answer") return nodesAndF1.answer(data);
   if (isEnding) return;
-  if (data.do === "found" || data.do === "value") return nodesAndF1.receive(data);
+  if (data.do === "change" || data.do === "event" || data.do === "lost") return nodesAndF1.receive(data);
   const node = nodes.get(data.node)!;
   const before = data.do === "input" ? node.inputs[data.name] : undefined;
   if (data.do === "input") node.inputs[data.name] = data.value;

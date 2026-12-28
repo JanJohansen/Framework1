@@ -1,5 +1,4 @@
-import { problemWithValue, type NotificationGiven } from "@f1/sdk";
-import type { FoundObject, ObjectSearch } from "../types/found-objects.ts";
+import { problemWithValue, type HistoryRequest, type NotificationGiven, type ObjectQuery } from "@f1/sdk";
 import type { Behaviour, NodeContext } from "./behaviours.ts";
 
 /** What a script can use besides what every node can. */
@@ -45,23 +44,32 @@ export function startScript(context: ScriptContext): Script {
       const timer = globalThis.setInterval(() => setTimeout(() => run(...arguments_), 0), milliseconds);
       return timer;
     },
-    objects: {
-      find: (search: unknown) => f1.find(readSearch(search, "objects.find")),
-      follow(search: unknown, onChange: (object: FoundObject, before?: FoundObject) => unknown, onGone?: (object: FoundObject) => unknown) {
-        requireFunction(onChange, "objects.follow");
-        return f1.follow(readSearch(search, "objects.follow"), onChange, onGone);
+    // The same names, arguments and results as in the SDK, so that there is one API to learn.
+    f1: {
+      get: (target: unknown, options?: { history?: HistoryRequest }) => f1.get(readTarget(target, "f1.get"), options),
+      describe: (id: string) => f1.describe(id),
+      subscribe(target: unknown, given?: readonly string[] | { history: HistoryRequest }) {
+        const subscription = f1.subscribe(readTarget(target, "f1.subscribe"), given);
+        for (const name of ["onChange", "onEvent", "onLost"] as const) {
+          const set = subscription[name];
+          subscription[name] = (handler: (given: any) => unknown) => {
+            requireFunction(handler, name);
+            set(handler);
+          };
+        }
+        return subscription;
       },
-      followValue(address: string, onValue: (value: unknown) => unknown) {
-        requireFunction(onValue, "objects.followValue");
-        return f1.followValue(address, onValue);
-      },
+      patch: cannotModify,
+      call: cannotModify,
+      announce: cannotModify,
     },
     notifications: {
       // With a key, it is about something that goes on. Without one, it is about something that has happened.
       show: (...told: [string, Omit<NotificationGiven, "key">] | [Omit<NotificationGiven, "key">]) => f1.show(typeof told[0] === "string" ? { ...told[1]!, key: told[0] } : told[0]),
       end: (key?: string) => f1.end(key),
     },
-    // How scripts were written in the first version.
+    // How scripts were written before.
+    objects: new Proxy({}, { get: () => refuse('Write f1.subscribe({ type: "device" }, ["outputs"]) or f1.get(…) instead of objects') }),
     on: () => refuse('Write inputs.name.onChange(…) or calls.name.onCall(…) instead of on("name", …)'),
     emit: () => refuse('Write outputs.name.emit(…) instead of emit("name", …)'),
   };
@@ -127,10 +135,13 @@ function requireFunction(run: unknown, written: string) {
   if (typeof run !== "function") refuse(`${written} needs a function`);
 }
 
-/** An ID by itself finds that object. */
-function readSearch(search: unknown, written: string): ObjectSearch {
-  if (typeof search === "string") return { id: search };
-  return typeof search === "object" && search !== null ? (search as ObjectSearch) : refuse(`${written} needs an ID, or what to look for, such as { type: "device" }`);
+function readTarget(target: unknown, written: string): string | ObjectQuery {
+  if (typeof target === "string" || (typeof target === "object" && target !== null)) return target as string | ObjectQuery;
+  return refuse(`${written} needs an address, such as "hue/lamp-3:outputs.on.value", or a query, such as { type: "device" }`);
+}
+
+function cannotModify(): never {
+  return refuse("A script cannot modify objects yet. Set an output, and link it to what it is to control");
 }
 
 function listenerFor(listeners: Map<string, Listener[]>, name: string, written: string): (run: Listener) => void {

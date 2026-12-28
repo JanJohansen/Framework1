@@ -158,6 +158,7 @@ test("a link leads to where it is drawn, in another flow, and the link is select
   // The same from inside that flow, after the user has looked at something else.
   await page.click(`${node("Desk lamp")} .head`);
   await page.click('[aria-label="Show all"]');
+  await page.standStill();
   await openPanelTab(page, "About");
   await page.click(`${part} section[aria-label="Links to it"] button`, "At night → Desk lamp");
   await page.waitFor("[data-link=l1].selected");

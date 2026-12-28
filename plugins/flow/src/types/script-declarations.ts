@@ -57,8 +57,8 @@ interface ScriptCallWithoutValue {
   /** Runs the function each time the call is made. */
   onCall(run: () => unknown): void;
 }
-/** Which objects to look for. All that is given must fit, and a list means any of them. */
-interface ObjectSearch {
+/** Which objects to find. All that is given must match, and a list means any of them. */
+interface F1Query {
   /** Such as "home-assistant/device/front_door". */
   id?: string | readonly string[];
   /** Such as "device". "device@1" is only that version of the type. */
@@ -72,56 +72,89 @@ interface ObjectSearch {
   /** [true, false] finds every object there is. */
   online?: boolean | readonly boolean[];
 }
-interface FoundPort {
-  /** Missing for an event, for a call, and until there is one. */
+/** An input or output of an object as it is now. Its name, value type and unit are in f1.describe. */
+interface F1Port {
+  /** Missing for an event, and until there is one. */
   readonly value?: any;
   /** When it got the value, in milliseconds since 1970 in UTC. */
   readonly ts?: number;
-  readonly name?: string;
-  readonly description?: string;
-  readonly portType?: "state" | "event";
-  /** Such as "number@1". */
-  readonly valueType?: string;
-  /** Such as "%". */
-  readonly unit?: string;
 }
-/** An object in Framework1, as it is right now. It cannot be changed. */
-interface FoundObject {
+/** What every match of a query has. */
+interface F1Summary {
   /** What tells it from all others, such as "home-assistant/device/front_door". It stays when the object is renamed. */
   readonly id: string;
   readonly type: readonly string[];
   /** What people call it. */
-  readonly name: string;
-  readonly description?: string;
+  readonly name?: string;
   readonly owner: string;
   readonly online: boolean;
-  readonly tags: Readonly<Record<string, readonly string[]>>;
-  readonly userTags: Readonly<Record<string, readonly string[]>>;
+  readonly tags?: Readonly<Record<string, readonly string[]>>;
+  readonly userTags?: Readonly<Record<string, readonly string[]>>;
+}
+/** What a match also has when it is asked for as a part. */
+interface F1Parts {
+  readonly description: string | undefined;
+  readonly definition: any;
+  readonly config: Readonly<Record<string, any>> | undefined;
+  readonly inputs: Readonly<Record<string, F1Port>>;
+  readonly outputs: Readonly<Record<string, F1Port>>;
+  readonly calls: Readonly<Record<string, any>> | undefined;
+}
+type F1Match<Part extends string> = F1Summary & { readonly [Name in keyof F1Parts as Part extends Name | \`\${Name}.\${string}\` ? Name : never]: F1Parts[Name] };
+/** Only what has changed. A part that is gone is null. */
+type F1Patch<Data> = Data extends readonly unknown[] ? Data : Data extends object ? { readonly [Key in keyof Data]?: F1Patch<Data[Key]> | null } : Data;
+/** A port as the types of an object describe it. */
+interface F1PortDescription {
+  readonly name?: string;
+  readonly description?: string;
+  /** Not for a call. */
+  readonly portType?: "state" | "event";
+  /** Such as "number@1", or { type: "number@1", unit: "%" }. */
+  readonly valueType?: any;
+}
+interface F1Described {
+  readonly inputs: Readonly<Record<string, F1PortDescription>>;
+  readonly outputs: Readonly<Record<string, F1PortDescription>>;
+  readonly calls: Readonly<Record<string, { readonly name?: string; readonly description?: string; readonly arguments?: any; readonly result?: any }>>;
   readonly config: Readonly<Record<string, any>>;
-  readonly inputs: Readonly<Record<string, FoundPort>>;
-  readonly outputs: Readonly<Record<string, FoundPort>>;
-  readonly calls: Readonly<Record<string, FoundPort>>;
 }
-interface Following {
-  /** Finished when the function has run for everything that there is now. */
+interface F1Subscription<Data, Change> {
+  /** Always the latest. For a query, all objects that match, by their ID. */
+  readonly data: Data;
+  /** Finished when what there is now has arrived. */
   readonly ready: Promise<void>;
-  /** It stops by itself when the flow does. */
-  stop(): void;
+  /** Runs the function when something has changed, and first with what there is now. An address gives the new value. A query gives a patch: only what has changed, by the ID of the object, and null for one that is gone. */
+  onChange(handler: (change: Change) => unknown): void;
+  /** Runs the function for each event. Only for the address of an event, such as "hue/switch-1:outputs.pressed". */
+  onEvent(handler: (event: { readonly data: any; readonly ts: number; readonly from: string }) => unknown): void;
+  /** Runs the function when events have been lost, with how many, because they came too fast. */
+  onLost(handler: (count: number) => unknown): void;
+  /** It also ends by itself when the flow stops. */
+  cancel(): void;
 }
-/** Finds and follows any objects in Framework1. It only reads: what the script controls goes through its outputs. */
-declare const objects: {
-  /** Finds the objects that fit right now. An ID by itself finds that object. */
-  find(search: ObjectSearch | string): Promise<FoundObject[]>;
-  /**
-   * Runs the function for each object that fits, for each new one, and each time one changes. \`before\` is how it was, and is missing the first time.
-   * \`onGone\` gets an object that is gone or does not fit any more.
-   */
-  follow(search: ObjectSearch | string, onChange: (object: FoundObject, before?: FoundObject) => unknown, onGone?: (object: FoundObject) => unknown): Following;
-  /**
-   * Follows one property or port of one object by its address, such as "hue/lamp-3:outputs.on.value" or "hue/lamp-3:name", and runs the function with what
-   * is there now and each time it changes. For an event, such as "hue/switch-1:outputs.pressed", it runs each time with what the event carries.
-   */
-  followValue(address: string, onValue: (value: any) => unknown): Following;
+/** Which part of what has been recorded. Times are in milliseconds since 1970 in UTC, or a Date. */
+type F1HistoryRequest = { readonly from?: number | Date; readonly to?: number | Date; readonly seconds?: number; readonly maxEntries?: number; readonly [option: string]: unknown };
+interface F1History {
+  readonly from: number;
+  readonly to: number;
+  readonly entries: readonly { readonly ts: number; readonly value?: any; readonly [part: string]: any }[];
+  readonly recording: string;
+}
+/** Reads any object in Framework1, in the same way as plugins and pages do. It only reads: what the script controls goes through its outputs. */
+declare const f1: {
+  /** A whole object, such as "hue/lamp-3", or one property or port of it, such as "hue/lamp-3:outputs.on.value". Fails when it is not there. */
+  get(address: string): Promise<any>;
+  /** What has been recorded of an output, such as "hue/lamp-3:outputs.on". */
+  get(address: string, options: { history: F1HistoryRequest }): Promise<F1History>;
+  /** The objects that match right now, by their ID. */
+  get(query: F1Query): Promise<Readonly<Record<string, F1Summary>>>;
+  /** The ports of an object with their names, value types and units, as its types describe them. */
+  describe(id: string): Promise<F1Described>;
+  /** Subscribes to one object, or to one property or port. */
+  subscribe(address: string): F1Subscription<any, any>;
+  subscribe(address: string, options: { history: F1HistoryRequest }): F1Subscription<F1History | undefined, F1History | undefined>;
+  /** Subscribes to all objects that match, also later ones. Parts are what is wanted of each, such as ["outputs"] or ["outputs.on"]. */
+  subscribe<const Part extends string = never>(query: F1Query, parts?: readonly Part[]): F1Subscription<Readonly<Record<string, F1Match<Part>>>, Readonly<Record<string, F1Patch<F1Match<Part>> | null>>>;
 };
 interface Notification {
   title: string;

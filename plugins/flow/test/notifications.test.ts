@@ -119,76 +119,89 @@ test("administrators are told when a flow has stopped by itself, until it runs a
   await untilTitles();
 });
 
-test("a script finds objects with all that is known about them", async () => {
+test("a script gets objects by their address or a query, and what their types say about them, as any other client", async () => {
   announceSensor("sensor-1", 40);
   const code = `async function setup() {
-    const [sensor] = await objects.find({ type: "home.sensor", tags: { room: "hall" } });
-    const { ts, ...power } = sensor.outputs.power;
-    const lamp = (await objects.find("home/lamp"))[0];
-    let problem = "";
-    try { sensor.outputs.power.value = 3; } catch { problem = "refused"; }
-    outputs.seen.value = { id: sensor.id, name: sensor.name, online: sensor.online, power, event: sensor.outputs.moved.portType, inputs: Object.keys(lamp.inputs), calls: Object.keys(lamp.calls), problem };
+    const found = await f1.get({ type: "home.sensor", tags: { room: "hall" } });
+    const sensor = found["home/sensor-1"];
+    const described = await f1.describe(sensor.id);
+    const problems = [];
+    for (const modify of [() => f1.patch("home/lamp", {}), () => f1.call("home/lamp:calls.blink"), () => f1.announce("lamp", {})]) try { modify(); } catch (error) { problems.push(error.message.slice(0, 29)); }
+    outputs.seen.value = { ids: Object.keys(found), name: sensor.name, online: sensor.online, level: await f1.get("home/sensor-1:outputs.power.value"), whole: (await f1.get("home/sensor-1")).outputs.power.value, power: described.outputs.power, calls: Object.keys((await f1.describe("home/lamp")).calls), problems };
   }`;
   const flow = await flows.runFlow([script(code)]);
   await flows.untilIs(`${flow}/code:outputs.seen.value`, {
-    id: "home/sensor-1",
+    ids: ["home/sensor-1"],
     name: "Sensor sensor-1",
     online: true,
-    power: { value: 40, name: "Battery", portType: "state", valueType: "number@1", unit: "%" },
-    event: "event",
-    inputs: ["on", "level", "effect"],
+    level: 40,
+    whole: 40,
+    power: { portType: "state", valueType: { type: "number@1", unit: "%" }, name: "Battery" },
     calls: ["blink"],
-    problem: "refused",
+    problems: Array(3).fill("A script cannot modify object"),
   });
 });
 
-test("a script follows all objects that fit, also those that come later, and hears when one is gone", async () => {
+test("a script subscribes to a query, and gets a patch when something changes, comes or is gone, while data has all of it", async () => {
   const first = announceSensor("sensor-1", 40);
   const code = `const seen = [];
   const note = (text) => { seen.push(text); outputs.seen.value = [...seen]; };
   async function setup() {
-    const following = objects.follow({ type: "home.sensor@1" },
-      (object, before) => note(object.name + " " + before?.outputs.power.value + " " + object.outputs.power.value),
-      (object) => note(object.name + " is gone"));
-    await following.ready;
+    const sensors = f1.subscribe({ type: "home.sensor@1" }, ["outputs.power.value"]);
+    sensors.onChange((patch) => {
+      for (const [id, change] of Object.entries(patch)) note([id, change?.name ?? null, change?.outputs.power.value ?? null, Object.keys(sensors.data).length]);
+    });
+    await sensors.ready;
     note("ready");
   }`;
   const flow = await flows.runFlow([script(code)]);
   const seen = `${flow}/code:outputs.seen.value`;
-  const expected = ["Sensor sensor-1 undefined 40", "ready"];
+  const expected: unknown[] = [["home/sensor-1", "Sensor sensor-1", 40, 1], "ready"];
   await flows.untilIs(seen, expected);
   const second = announceSensor("sensor-2", 50);
-  await flows.untilIs(seen, [...expected, "Sensor sensor-2 undefined 50"]);
-  await flows.untilIs(`${flow}/code:outputs._follows.value`, 2);
+  expected.push(["home/sensor-2", "Sensor sensor-2", 50, 2]);
+  await flows.untilIs(seen, expected);
+  await flows.untilIs(`${flow}/code:outputs._subscriptions.value`, 2);
   second.patch({ outputs: { power: { value: 49 } } });
-  await flows.untilIs(seen, [...expected, "Sensor sensor-2 undefined 50", "Sensor sensor-2 50 49"]);
+  // Only what is different, so its name is not there again.
+  expected.push(["home/sensor-2", null, 49, 2]);
+  await flows.untilIs(seen, expected);
   first.remove();
-  await flows.untilIs(seen, [...expected, "Sensor sensor-2 undefined 50", "Sensor sensor-2 50 49", "Sensor sensor-1 is gone"]);
-  await flows.untilIs(`${flow}/code:outputs._follows.value`, 1);
+  expected.push(["home/sensor-1", null, null, 1]);
+  await flows.untilIs(seen, expected);
+  await flows.untilIs(`${flow}/code:outputs._subscriptions.value`, 1);
 });
 
-test("a script follows any property or port by its address, also an event, and can stop", async () => {
+test("a script subscribes to any property or port by its address, also an event, and can cancel", async () => {
   const sensor = announceSensor("sensor-1", 40);
   const code = `const seen = [];
   const note = (value) => { seen.push(value); outputs.seen.value = [...seen]; };
   function setup() {
-    const power = objects.followValue("home/sensor-1:outputs.power.value", (value) => { note(value); if (value === 41) power.stop(); });
-    objects.followValue("home/sensor-1:outputs.moved", note);
-    objects.followValue("home/sensor-1:name", note);
+    const power = f1.subscribe("home/sensor-1:outputs.power.value");
+    power.onChange((value) => { note(value); if (power.data === 41) power.cancel(); });
+    f1.subscribe("home/sensor-1:outputs.moved").onEvent(({ data }) => note(data));
+    f1.subscribe("home/sensor-1:name").onChange(note);
   }`;
   const flow = await flows.runFlow([script(code)]);
   const until = async (...wanted: unknown[]) => flows.untilIs(`${flow}/code:outputs.seen.value`, wanted);
   await until(40, "Sensor sensor-1");
   sensor.patch({ outputs: { power: { value: 41 } } });
   await until(40, "Sensor sensor-1", 41);
-  await flows.untilIs(`${flow}/code:outputs._follows.value`, 2);
+  await flows.untilIs(`${flow}/code:outputs._subscriptions.value`, 2);
   sensor.patch({ outputs: { power: { value: 42 } } });
   sensor.emit("moved", "left");
   await until(40, "Sensor sensor-1", 41, "left");
 });
 
-test("what goes wrong while finding is the error of the script, with its line", async () => {
-  const flow = await flows.runFlow([script("function setup() {\n  objects.follow({ colour: 'red' }, () => {});\n}")]);
+test("a script that was written for the API before is told what to write instead", async () => {
+  const flow = await flows.runFlow([script("function setup() {\n  objects.follow({ type: 'device' }, () => {});\n}")]);
+  const errors = async () => (await flows.read(`${flow}/code:outputs.error.value`)) as string[];
+  while ((await errors()).length === 0) await Bun.sleep(5);
+  expect((await errors())[0]).toMatch(/^Line 2: Write f1.subscribe/);
+});
+
+test("what goes wrong while subscribing is the error of the script, with its line", async () => {
+  const flow = await flows.runFlow([script("function setup() {\n  f1.subscribe({ colour: 'red' });\n}")]);
   const errors = async () => (await flows.read(`${flow}/code:outputs.error.value`)) as string[];
   while ((await errors()).length === 0) await Bun.sleep(5);
   expect((await errors())[0]).toMatch(/^Line 2: .*colour/);

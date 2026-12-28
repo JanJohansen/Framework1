@@ -66,15 +66,16 @@ test("the values are recorded with their own time, and there is no gap", async (
 });
 
 test("a value without a time gets the one when it was sent", async () => {
-  let sentAt = 0;
+  let [before, after] = [0, 0];
   await withoutContact(() => {
-    sentAt = Date.now();
+    before = Date.now();
     object.patch({ outputs: { mode: { value: "boost" } } });
     object.patch({ outputs: { mode: { value: "eco" } } });
+    after = Date.now();
   });
   const entries = (await historyOf("mode")) as { ts: number; value: unknown }[];
   expect(entries.map(({ value }) => value)).toEqual(["eco", "boost", "eco"]);
-  expect(Math.abs(entries[2]!.ts - sentAt)).toBeLessThan(10);
+  expect(entries[2]!.ts).toBeWithin(before, after + 1);
 });
 
 test("only a part of a value can have changed, and a part that is gone is gone", async () => {

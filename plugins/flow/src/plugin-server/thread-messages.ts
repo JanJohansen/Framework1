@@ -1,5 +1,4 @@
-import type { NotificationGiven, ObjectDefinition } from "@f1/sdk";
-import type { FoundObject, ObjectSearch } from "../types/found-objects.ts";
+import type { HistoryRequest, NotificationGiven, ObjectDefinition, ObjectQuery, OutputEvent } from "@f1/sdk";
 import type { Settings } from "../types/block-types.ts";
 
 /** A node as its thread gets it: what it is, and the values that it had. */
@@ -20,18 +19,17 @@ export interface LogLine {
   readonly line: string;
 }
 
-/** What a node asks F1 for. The engine has the connection, and answers. What is followed has a number, which the thread chooses. */
+/** What a node asks F1 for. The engine has the connection, and answers. A subscription has a number, which the thread chooses. */
 export type Ask =
   /** Answered with the ID of the notification, or `null` when nobody is to see it. */
   | { what: "show"; given: NotificationGiven }
   /** Without a key, everything that the node has going on is over. */
   | { what: "end"; key?: string }
-  /** Answered with a list of `FoundObject`. */
-  | { what: "find"; search: ObjectSearch }
-  /** Answered when `found` has been sent for all that there are now. */
-  | { what: "follow"; search: ObjectSearch; following: number }
-  /** Answered when `value` has been sent for what there is now. */
-  | { what: "followValue"; address: string; following: number };
+  /** These three are the calls of the SDK with the same names. */
+  | { what: "get"; target: string | ObjectQuery; options?: { history?: HistoryRequest } }
+  | { what: "describe"; id: string }
+  /** Answered when `change` has been sent for what there is now. */
+  | { what: "subscribe"; target: string | ObjectQuery; given?: readonly string[] | { history: HistoryRequest }; subscription: number };
 
 /** What the engine tells the thread of a flow. */
 export type ToThread =
@@ -49,10 +47,11 @@ export type ToThread =
   | { do: "log"; node: string; isWanted: boolean }
   /** The answer to `ask`. */
   | { do: "answer"; request: number; value?: unknown; error?: string }
-  /** Objects that are followed, which are new or have changed, and the IDs of those that are gone. */
-  | { do: "found"; following: number; changed: readonly FoundObject[]; gone: readonly string[] }
-  /** The value at an address that is followed, or what an event there carried. */
-  | { do: "value"; following: number; value: unknown }
+  /** What `onChange` of a subscription gives: a patch for a query, and the new value for an address. */
+  | { do: "change"; subscription: number; change: unknown }
+  | { do: "event"; subscription: number; event: OutputEvent }
+  /** How many events have been lost. */
+  | { do: "lost"; subscription: number; count: number }
   /** The flow is about to stop, so the nodes clean up. To be answered with `finished`. */
   | { do: "end" }
   /** To be answered at once, so that the engine knows that the thread does not hang. */
@@ -73,6 +72,6 @@ export type FromThread =
   | { is: "lines"; lines: readonly LogLine[] }
   /** To be answered with `answer`. */
   | { is: "ask"; node: string; request: number; ask: Ask }
-  | { is: "unfollow"; following: number }
+  | { is: "unsubscribe"; subscription: number }
   /** The answer to a call. */
   | { is: "called"; request: number; error?: string };

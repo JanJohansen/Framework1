@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** How many objects a script follows by itself, since no links show it. Nothing is shown for one that follows none. */
+/** How many objects a script subscribes to, since no links show it. Nothing is shown for one that subscribes to none. */
 import { useF1 } from "@f1/sdk/vue";
 
 const { address } = defineProps<{ address: string }>();
@@ -7,11 +7,11 @@ const count = useF1().subscribe(address as `${string}:${string}`);
 </script>
 
 <template>
-  <p v-if="count.data" class="follows">Subscribed to {{ count.data }} {{ count.data === 1 ? "object" : "objects" }}</p>
+  <p v-if="count.data" class="subscriptions">Subscribed to {{ count.data }} {{ count.data === 1 ? "object" : "objects" }}</p>
 </template>
 
 <style scoped>
-.follows {
+.subscriptions {
   color: var(--f1-quiet);
   font-size: 0.85rem;
   margin: 0;

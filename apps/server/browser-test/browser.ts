@@ -20,10 +20,10 @@ const browserOptions = [
  * In milliseconds. How long one command to the browser can take, and how long a test waits for something on a page. They only end a test that would never
  * finish, so they are far longer than anything needs, also on a busy computer.
  */
-const commandLimit = 60_000;
-const waitLimit = 30_000;
+const commandLimit = 120_000;
+const waitLimit = 120_000;
 /** The same for the browser itself, which starts and ends slower than anything on a page. */
-const browserLimit = 120_000;
+const browserLimit = 240_000;
 
 /** The keys that a test can press, with the numbers that browsers know them by, and the character if they have one. */
 const keys = {

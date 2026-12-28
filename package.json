@@ -7,7 +7,7 @@
     "start": "bun apps/server/src/start.ts",
     "dev": "bun apps/server/src/main.ts --development",
     "administrator-code": "bun apps/server/src/administrator-code.ts",
-    "test": "bun test",
+    "test": "bun test --timeout 120000",
     "test:browser": "bun apps/server/browser-test/main.ts",
     "test:docker": "bun test ./docker/test/f1.docker.ts",
     "verify": "bun tools/verify.ts",

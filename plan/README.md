@@ -6,7 +6,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
-The owner tries the [notifications](12.1-notifications/spec.md), which were built 2026-12-28. The [API of scripts](../docs/design/script-api.md#agreed-f1-in-scripts) is agreed, and is built after what the owner found, which is in the tickets 11 to 13. Also to be tried is the [example that finds low batteries](../plugins/flow/examples/low-batteries.f1.json). After that, the owner chooses from [Later](#later). Suggested: number 12, notifications on a phone where F1 is not open.
+The owner tries the [notifications](12.1-notifications/spec.md), which were built 2026-12-28. What the owner found is built, in the tickets 09, 11, 12 and 13, and so is the first half of the [API of scripts](../docs/design/script-api.md#f1-in-scripts): scripts read with `f1`. Next is ticket 10, scripts that modify objects. Also to be tried is the [example that finds low batteries](../plugins/flow/examples/low-batteries.f1.json). After that, the owner chooses from [Later](#later). Suggested: number 12, notifications on a phone where F1 is not open.
 
 Two things about [Docker](8.3-docker/spec.md#tickets) are seen by themselves: that F1 starts when the server is restarted, and that the certificate is renewed.
 

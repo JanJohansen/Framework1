@@ -1,12 +1,16 @@
-import type { NotificationGiven } from "@f1/sdk";
-import type { FoundObject, ObjectSearch } from "../types/found-objects.ts";
+import { applyPatch, type Described, type HistoryRequest, type NotificationGiven, type ObjectQuery, type OutputEvent } from "@f1/sdk";
 import type { Ask, FromThread, ToThread } from "./thread-messages.ts";
 
-/** Something that a node follows, until it calls `stop` or the flow stops. */
-export interface Following {
-  /** Finished when the node has been told about all that there is now. */
+type Handler<Given> = (given: Given) => unknown;
+
+/** The same as a `Subscription` of the SDK. It lasts until the node calls `cancel` or the flow stops. What goes wrong in a handler is an error of the node. */
+export interface NodeSubscription {
+  readonly data: any;
   readonly ready: Promise<void>;
-  stop(): void;
+  onChange(handler: Handler<any>): void;
+  onEvent(handler: Handler<OutputEvent>): void;
+  onLost(handler: Handler<number>): void;
+  cancel(): void;
 }
 
 /** What a node can use of F1. The thread has no connection, so the engine does it, and nothing but notifications is changed. */
@@ -15,16 +19,15 @@ export interface NodeF1 {
   show(given: NotificationGiven): Promise<string | null>;
   /** Without a key, everything that the node has going on is over. */
   end(key?: string): Promise<void>;
-  find(search: ObjectSearch): Promise<FoundObject[]>;
-  /** Tells about each object that there is, each new one, and each change, with the object as it was before. `onGone` gets the object as it was last. */
-  follow(search: ObjectSearch, onChange?: (object: FoundObject, before?: FoundObject) => unknown, onGone?: (object: FoundObject) => unknown): Following;
-  /** Tells what is at the address now and each time it changes, or each event there. */
-  followValue(address: string, onValue: (value: unknown) => unknown): Following;
+  /** These are the same as in the SDK. */
+  get(target: string | ObjectQuery, options?: { history?: HistoryRequest }): Promise<any>;
+  describe(id: string): Promise<Described>;
+  subscribe(target: string | ObjectQuery, given?: readonly string[] | { history: HistoryRequest }): NodeSubscription;
   /** Runs something that nobody waits for. What goes wrong is an error of the node. */
   run(what: () => unknown): void;
 }
 
-type News = Extract<ToThread, { do: "found" | "value" }>;
+type News = Extract<ToThread, { do: "change" | "event" | "lost" }>;
 
 /** The side of the thread: gives each node its `NodeF1`, and passes on what the engine answers and tells. */
 export function connectNodes(send: (message: FromThread) => void) {
@@ -54,42 +57,54 @@ export function connectNodes(send: (message: FromThread) => void) {
       asked.catch((error: unknown) => run(() => Promise.reject(error)));
       return asked;
     }
-    function followWith(what: (following: number) => Ask, receive: (news: News) => void): Following {
-      const following = ++last;
-      receivers.set(following, receive);
+
+    function subscribe(target: string | ObjectQuery, given?: readonly string[] | { history: HistoryRequest }): NodeSubscription {
+      const isQuery = typeof target !== "string";
+      const subscription = ++last;
+      let data: unknown = isQuery ? {} : undefined;
+      const changeHandlers: Handler<unknown>[] = [];
+      const eventHandlers: Handler<OutputEvent>[] = [];
+      const lostHandlers: Handler<number>[] = [];
+      const tell = <Given>(handlers: readonly Handler<Given>[], what: Given) => {
+        for (const handler of handlers) if (receivers.has(subscription)) run(() => handler(what));
+      };
+      receivers.set(subscription, (news) => {
+        if (news.do === "event") return tell(eventHandlers, news.event);
+        if (news.do === "lost") return tell(lostHandlers, news.count);
+        data = isQuery ? applyPatch(data, news.change) : news.change;
+        tell(changeHandlers, news.change);
+      });
+      const ready = told(ask(node, { what: "subscribe", target, given, subscription }) as Promise<void>);
+      const onlyForEvents = () => {
+        if (isQuery) throw new Error("A query has no events. Subscribe to the address of the event instead");
+      };
       return {
-        ready: told(ask(node, what(following)) as Promise<void>),
-        stop() {
-          if (receivers.delete(following)) send({ is: "unfollow", following });
+        get data() {
+          return data;
+        },
+        ready,
+        onChange: (handler) => void changeHandlers.push(handler),
+        onEvent(handler) {
+          onlyForEvents();
+          eventHandlers.push(handler);
+        },
+        onLost(handler) {
+          onlyForEvents();
+          lostHandlers.push(handler);
+        },
+        cancel() {
+          if (receivers.delete(subscription)) send({ is: "unsubscribe", subscription });
         },
       };
     }
+
     return {
       run,
       show: (given) => told(ask(node, { what: "show", given }) as Promise<string | null>),
       end: (key) => told(ask(node, { what: "end", ...(key !== undefined && { key }) }) as Promise<void>),
-      find: async (search) => frozen((await ask(node, { what: "find", search })) as FoundObject[]),
-      follow(search, onChange, onGone) {
-        const known = new Map<string, FoundObject>();
-        return followWith(
-          (following) => ({ what: "follow", search, following }),
-          (news) => {
-            if (news.do !== "found") return;
-            // Each by itself, so that an error with one of them does not keep the node from the others.
-            for (const object of news.changed) {
-              const before = known.get(object.id);
-              known.set(object.id, frozen(object));
-              if (onChange) run(() => onChange(object, before));
-            }
-            for (const id of news.gone) {
-              const object = known.get(id);
-              known.delete(id);
-              if (object && onGone) run(() => onGone(object));
-            }
-          },
-        );
-      },
-      followValue: (address, onValue) => followWith((following) => ({ what: "followValue", address, following }), (news) => news.do === "value" && run(() => onValue(news.value))),
+      get: (target, options) => ask(node, { what: "get", target, options }),
+      describe: (id) => ask(node, { what: "describe", id }) as Promise<Described>,
+      subscribe,
     };
   }
 
@@ -101,15 +116,6 @@ export function connectNodes(send: (message: FromThread) => void) {
       if (error === undefined) asked?.resolve(value);
       else asked?.reject(error);
     },
-    receive: (news: News) => receivers.get(news.following)?.(news),
+    receive: (news: News) => receivers.get(news.subscription)?.(news),
   };
-}
-
-/** Changing what was found would change nothing in F1, so it is an error instead. */
-function frozen<Value>(value: Value): Value {
-  if (typeof value === "object" && value !== null && !Object.isFrozen(value)) {
-    Object.freeze(value);
-    for (const each of Object.values(value)) frozen(each);
-  }
-  return value;
 }

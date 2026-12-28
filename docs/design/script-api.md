@@ -7,7 +7,7 @@ What the code of a [script](flows.md#scripts) in a flow can use. The editor sugg
 | `inputs`, `outputs`, `calls` | The ports of the node. See [scripts](flows.md#scripts) |
 | `log(…)` | Writes a line in the log of the node |
 | `notifications` | [Shows and ends notifications](#notifications) |
-| `objects` | [Finds objects and subscribes to them](#objects-as-built). It is to be replaced by [`f1`](#agreed-f1-in-scripts) |
+| `f1` | [Reads any object in F1](#f1-in-scripts), as every other client does |
 | `setTimeout`, `setInterval`, `fetch` and the rest of Bun | As usual. Timers end when the flow stops |
 
 ## Notifications
@@ -18,27 +18,17 @@ What the code of a [script](flows.md#scripts) in a flow can use. The editor sugg
 | `notifications.show({ … })` | Shows one without a key, which stays until somebody closes it |
 | `notifications.end(key)` | Ends the one with the key. Without a key, ends all that the node has with one |
 
-## Objects, as built
+## `f1` in scripts
 
-| Call | Does |
-| --- | --- |
-| `objects.find(query)` | Gives the objects that match right now |
-| `objects.follow(query, onChange, onGone)` | Subscribes to the objects that match |
-| `objects.followValue(address, onValue)` | Subscribes to one property or port |
-
-The details are in [notifications](notifications.md#scripts-that-find-objects).
-
-## Agreed: `f1` in scripts
-
-**Decided by the owner, 2026-12-28, and not built yet.** A script gets `f1` as in the [SDK](framework-sdk.md#using-the-objects-of-others), with the same names, arguments and results. A developer then learns one concept, and uses it in plugins, on pages and in scripts, to find any type of object in any system.
+Decided by the owner, 2026-12-28. A script gets `f1` as in the [SDK](framework-sdk.md#using-the-objects-of-others), with the same names, arguments and results. A developer then learns one concept, and uses it in plugins, on pages and in scripts, to find any type of object in any system.
 
 These are three separate concerns:
 
 | Concern | What | Where it belongs |
 | --- | --- | --- |
-| **Changes as patches** | `onChange` of a query gives only what has changed | The [SDK](framework-sdk.md#onchange-of-a-query-gives-a-patch), for everyone |
-| **Reading** | `f1.get`, `f1.subscribe` and `f1.describe` in every script | This page |
-| **Modifying** | `f1.patch`, `f1.call` and `f1.announce`, only where an administrator allows it | This page |
+| **Changes as patches** | `onChange` of a query gives only what has changed. Built | The [SDK](framework-sdk.md#onchange-of-a-query-gives-a-patch), for everyone |
+| **Reading** | `f1.get`, `f1.subscribe` and `f1.describe` in every script. Built | This page |
+| **Modifying** | `f1.patch`, `f1.call` and `f1.announce`, only where an administrator allows it. Not built yet | This page |
 
 ### Reading
 
@@ -47,7 +37,7 @@ These are three separate concerns:
 | `f1.get(address)` | A whole object, or one property or port of it, once |
 | `f1.get(query)` | The objects that match, by their ID, once |
 | `f1.subscribe(address)` | A subscription with `data`, `ready`, `onChange`, `onEvent`, `onLost` and `cancel` |
-| `f1.subscribe(query, parts)` | The same for all objects that match, also later ones, with the parts that are asked for |
+| `f1.subscribe(query, parts)` | The same for all objects that match, also later ones, with the parts that are asked for, such as `["outputs"]` |
 | `f1.describe(id)` | The ports of an object with their names, value types and units |
 
 ```ts
@@ -57,7 +47,7 @@ function setup() {
     for (const id of Object.keys(patch)) {
       const device = devices.data[id];
       const level = device?.outputs.battery?.value;
-      if (level < 15) notifications.show(id, { title: `${device.name} has a low battery`, level: "warning" });
+      if (device && level < 15) notifications.show(id, { title: `${device.name} has a low battery`, level: "warning" });
       else notifications.end(id);
     }
   });
@@ -67,14 +57,20 @@ function setup() {
 }
 ```
 
-- **`objects` is removed,** since it is one day old and only the example uses it.
-- **The names and units of ports** are not a part of each object any more, but come from `f1.describe(id)`, as for every other client.
-- **The panel** says "Subscribed to 23 objects", and the debug output is `_subscriptions` instead of `_follows`.
-- **Subscriptions end** when the flow stops.
+- **`data` has whole objects,** and `onChange` gives only [what has changed](framework-sdk.md#onchange-of-a-query-gives-a-patch), with `null` for an object that is gone.
+- **The first `onChange` comes with what there is now,** also when another script already subscribes to the same.
+- **The names, value types and units of ports** come from `f1.describe(id)`, as for every other client, and are not in each object.
+- **Without parts, a match has only its [basic information](core-db.md#queries-and-index-objects),** such as its name and type. Ask for as little as is needed, since the script is told each time that one of the parts changes.
+- **An error in an event handler** is an error of the node, with its line. So is a subscription that F1 refuses.
+- **The panel** says "Subscribed to 23 objects", since no links show it. It is also the debug output `_subscriptions` of the node.
+- **Subscriptions end** when the flow stops, or with `cancel`.
+- **The flow engine does the work,** in `object-reader.ts`. The thread of a flow has no connection of its own, so it asks the engine, and keeps `data` up to date with the patches.
+- **`f1.patch`, `f1.call` and `f1.announce`** are an error that says that a script cannot modify objects yet.
+- **`objects` is gone,** which scripts had for one day. A script that still has it gets an error that says what to write instead.
 
 ### Modifying
 
-Decided: an administrator can allow a script to modify objects, and the calls that modify are kept apart from those that read. Without the permission, they are an error that says so.
+Not built yet. Decided: an administrator can allow a script to modify objects, and the calls that modify are kept apart from those that read. Without the permission, they are an error that says so.
 
 Approved by the owner for now, 2026-12-28:
 

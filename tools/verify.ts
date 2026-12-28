@@ -20,7 +20,8 @@ const startedAt = performance.now();
 const threads = leaveRoom();
 const failed: string[] = [];
 
-const testCommand = ["bun", "test"];
+/** With the long time limit that is in `package.json`, which only ends a test that hangs. */
+const testCommand = ["bun", "run", "test"];
 
 /** The browser tests that take longest. They are divided first, so that both groups take about equally long. */
 const slowBrowserParts = ["editing", "admin", "demo", "explorer-architecture", "always", "approval", "frame", "failing", "flow-code", "explorer-looks", "explorer-large", "panels"];

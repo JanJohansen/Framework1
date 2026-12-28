@@ -122,6 +122,8 @@ export async function startTestHome({ teamSpeak, agentsPort, plugins = [], isDev
       await page.type("input", await newCode());
       await page.click("button", "Approve");
       await page.waitUntilGone("h1", "Waiting for approval");
+      // It then opens its first entry, which would replace an address that is given before that.
+      await page.waitUntil("its first entry", `location.hash !== ""`);
       return page;
     },
     connectAdministrator(name = "test-administrator") {

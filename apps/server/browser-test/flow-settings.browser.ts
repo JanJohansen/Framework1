@@ -135,6 +135,7 @@ test("a script has ports and code, writes in its log, and says on which line it 
   await page.choose('select[aria-label="Type of call1"]', "Nothing");
   await writeCode(page, script("call1"));
   await page.click("button", "Show all");
+  await page.standStill();
   await link(port("Wall button", "outputs.pressed"), port("Script", "calls.call1"));
   await untilLinks(3);
   // A link follows the port to its new name, and so does the code.
@@ -240,6 +241,7 @@ test("discarding goes back to what runs, and a change from another browser is no
 test("a link says what it carried, and the keys work also when the button that was clicked is gone", async () => {
   const { page, untilLinks } = flows;
   await page.click("button", "Show all");
+  await page.standStill();
   await page.evaluate(`document.querySelector("[data-link]").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 1 }))`);
   await page.waitFor(".details dd", "Wall button");
   await page.waitFor(".details dd", "That it happened");
@@ -256,6 +258,7 @@ test("on a phone, a flow can be looked at and moved around, but not changed", as
   await page.resize(390, 800);
   await page.waitUntilGone(".toolbar button", "Deploy");
   await page.click("button", "Show all");
+  await page.standStill();
   await page.waitFor(`${node("Toggle")} .value`, "true");
   expect(await count("button[data-port]")).toBe(0);
   const before = await placeOf(node("Toggle"));
@@ -295,6 +298,7 @@ test("somebody who is not an administrator can look at everything, and change no
 test("an object is shown in the Explorer with a click", async () => {
   const { page } = flows;
   await page.click("button", "Show all");
+  await page.standStill();
   await page.click(`${node("Desk lamp")} .head`);
   await page.click(".details button", "Show in the Explorer");
   await page.waitFor(".object header h2", "Desk lamp");
@@ -311,7 +315,7 @@ test("everything can be read, in light and in dark", async () => {
     // Each selection shows something else on the right.
     for (const title of ["Script", "Desk lamp"]) {
       await page.click(`${node(title)} .head`);
-      await page.evaluate("new Promise(requestAnimationFrame)");
+      await page.standStill();
       expect(await findUnreadable(page)).toEqual([]);
     }
   }

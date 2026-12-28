@@ -65,6 +65,7 @@ test("a node is dragged to another place, and nothing else moves", async () => {
 test("while a link is drawn, the ports that match light up, the others are dimmed, and one that does not match says why", async () => {
   const { page, count } = flows;
   await page.click("button", "Show all");
+  await page.standStill();
   await page.holdMouse(port("Wall button", "outputs.held"));
   await page.moveMouse({ x: 30, y: 30 });
   await page.waitFor(`${port("Desk lamp", "inputs.on")}.matching`);
@@ -132,8 +133,7 @@ test("undo and redo go back and forth, and a removed node takes its links with i
 test("several are selected by dragging with Shift, and are copied with the links between them", async () => {
   const { page, count } = flows;
   await page.click("button", "Show all");
-  await page.holdMouse(".canvas .drawing", "Shift").catch(() => {});
-  await page.letGoOfMouse();
+  await page.standStill();
   // From the upper left corner of the drawing, which is empty.
   await page.evaluate(`(() => {
     const canvas = document.querySelector(".canvas");
@@ -169,6 +169,7 @@ test("the drawing is moved and zoomed, with the mouse and with the buttons, and 
   for (let turn = 0; turn < 4; turn++) await page.turnWheel(".canvas", 300);
   await untilZoom(20);
   await page.click("button", "Show all");
+  await page.standStill();
   const outside = `[...document.querySelectorAll("[data-node]")].filter((node) => { const [inner, outer] = [node, document.querySelector(".canvas")].map((each) => each.getBoundingClientRect()); return inner.left < outer.left || inner.right > outer.right || inner.top < outer.top || inner.bottom > outer.bottom; }).length`;
   expect(await page.evaluate(outside)).toBe(0);
 });

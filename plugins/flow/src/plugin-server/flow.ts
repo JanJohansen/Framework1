@@ -332,9 +332,9 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     return source.show({ ...ask.given, ...(key !== undefined && { key: `${node}/${key}` }) });
   }
 
-  /** How many objects a script follows, since no links show it. */
-  function showFollowed(id: string, count: number) {
-    if (nodes.get(id)?.ports.outputs?.log) nodes.get(id)!.object!.patch({ outputs: { _follows: { value: count } } });
+  /** How many objects a script subscribes to, since no links show it. */
+  function showSubscriptions(id: string, count: number) {
+    if (nodes.get(id)?.ports.outputs?.log) nodes.get(id)!.object!.patch({ outputs: { _subscriptions: { value: count } } });
   }
 
   /** Makes the objects of the drawing, and starts its nodes. */
@@ -348,9 +348,9 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     lines = [];
     const keep = (more: readonly LogLine[]) => void (lines = [...lines, ...more].slice(-mostLines));
     reader?.close();
-    const ownReader = startReader(f1, (news) => ownThread.tell(news), showFollowed);
+    const ownReader = startReader(f1, (news) => ownThread.tell(news), showSubscriptions);
     reader = ownReader;
-    const ownThread: FlowThread = startThread(own, followed, { ask: (node, ask) => carryOut(node, ask, ownReader), unfollow: ownReader.unfollow, outputs: showOutputs, event: sendEvent, error: showError, log: (node, line) => sendEvent(node, "log", line), lines: keep, ended }, times);
+    const ownThread: FlowThread = startThread(own, followed, { ask: (node, ask) => carryOut(node, ask, ownReader), unsubscribe: ownReader.unsubscribe, outputs: showOutputs, event: sendEvent, error: showError, log: (node, line) => sendEvent(node, "log", line), lines: keep, ended }, times);
     thread = ownThread;
     stoppedBecause();
     // Last, since the values that they carry are for the new nodes. One that is as it was does not repeat what it has carried, but tries again if it was stopped.
@@ -421,7 +421,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
       name: name ?? title,
       persist: true,
       tags: { flow: [flowId] },
-      definition: ports.outputs?.log ? { ...ports, outputs: { ...ports.outputs, _follows: followsPort } } : ports,
+      definition: ports.outputs?.log ? { ...ports, outputs: { ...ports.outputs, _subscriptions: subscriptionsPort } } : ports,
       inputs: Object.fromEntries(Object.entries(inputs).map(([input, value]) => [input, { value }])),
       outputs: { ...outputs },
       onInput: Object.fromEntries(
@@ -543,8 +543,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
   };
 }
 
-const followsPort = { portType: "state", valueType: "number@1", name: "Follows", description: "How many objects the script follows" } as const;
-
+const subscriptionsPort = { portType: "state", valueType: "number@1", name: "Subscriptions", description: "How many objects the script subscribes to" } as const;
 
 /** Whether the block sends notifications. A script does when its code has the word, since that is the only way to them. */
 function canSend({ type: name, settings }: BlockNode, type: BlockType | undefined): boolean {

@@ -640,7 +640,7 @@ A trial with Bun 1.4.2 showed:
 
 - A package can import only packages it has listed as dependencies, and only their public entry point. This enforces the rules above.
 - A plugin can depend on the SDK of the flow plugin without being able to import the flow plugin itself.
-- `bun test` in a plugin's folder runs only that plugin's tests.
+- `bun run test` in a plugin's folder runs only that plugin's tests.
 - `bun run --filter '...@f1/sdk' test` runs the tests of everything that depends on the SDK. This is what to run when something shared has changed.
 - `bun test --changed` is not enough for that. When a shared package changed, it did not run the tests of the plugin that used it.
 

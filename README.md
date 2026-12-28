@@ -46,7 +46,7 @@ docs/                                  plan/
 | `bun run dev` | Starts F1 for development, where a change to the UI is seen at once |
 | `bun start --demo` | Also starts [the demo plugin](docs/design/object-ui.md#the-demo-plugin), which has made-up objects. `bun run dev --demo` does the same |
 | `bun run administrator-code` | Shows a code that approves a browser and makes it an administrator. Needed for the first one. After that, new browsers are approved under Admin on the page |
-| `bun test` | Runs the tests |
+| `bun run test` | Runs the tests |
 | `bun run check` | Runs the type check |
 | `bun run test:browser` | Tries the finished page in Edge |
 | `bun run test:docker` | Makes the image and tries F1, the updater and Caddy in containers. It needs Docker, and is no part of `verify` |

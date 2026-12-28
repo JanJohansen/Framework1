@@ -28,22 +28,31 @@ test("a new script has no mistakes", () => {
   expect(mistakesIn(settings.code as string, settings)).toEqual([]);
 });
 
-test("what a script finds and tells is known, and cannot be changed", () => {
+test("what a script reads with f1 and tells is known, and cannot be changed", () => {
   const code = `function setup() {
-    const following = objects.follow({ type: ["device", "client@1"], tags: { room: "hall" } }, (object, before) => {
-      if (object.outputs.power?.value < 15 && before?.online) notifications.show(object.id, { title: object.name, level: "warning", to: ["role:administrator"], about: object.id });
-    }, ({ id }) => notifications.end(id));
-    following.ready.then(() => following.stop());
-    objects.followValue("hue/lamp:outputs.on.value", (value) => log(value));
+    const devices = f1.subscribe({ type: ["device", "client@1"], tags: { room: "hall" } }, ["outputs.power", "description"]);
+    devices.onChange((patch) => {
+      for (const [id, change] of Object.entries(patch)) {
+        const device = devices.data[id];
+        if (change === null) notifications.end(id);
+        else if (change.outputs?.power?.value < 15 && device.online) notifications.show(id, { title: device.name ?? id, text: device.description, level: "warning", to: ["role:administrator"], about: id });
+      }
+    });
+    devices.ready.then(() => devices.cancel());
+    f1.subscribe("hue/lamp:outputs.on.value").onChange((value) => log(value));
+    f1.subscribe("hue/switch:outputs.pressed").onEvent(({ data, ts }) => log(data, new Date(ts)));
+    f1.get("hue/lamp:outputs.on", { history: { from: new Date(), maxEntries: 5 } }).then(({ entries }) => log(entries.length));
+    f1.describe("hue/lamp").then(({ outputs }) => log(outputs.on.name, outputs.on.valueType?.unit));
     notifications.show({ title: "Once" });
   }`;
   expect(mistakesIn(code)).toEqual([]);
   const wrong = `async function setup() {
-    const [lamp] = await objects.find("hue/lamp");
-    lamp.outputs.on.value = true;
+    const lamps = f1.subscribe({ type: "light" }, ["outputs"]);
+    lamps.data["hue/lamp"].outputs.on.value = true;
+    lamps.data["hue/lamp"].inputs;
     notifications.show("key", { title: "One", level: "loud" });
   }`;
-  expect(mistakesIn(wrong).length).toBe(2);
+  expect(mistakesIn(wrong).length).toBe(3);
 });
 
 test("everything that a script can use is known", () => {

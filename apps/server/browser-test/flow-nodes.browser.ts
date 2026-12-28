@@ -91,7 +91,7 @@ test("a button is pressed for as long as it is held", async () => {
   await page.letGoOfMouse();
   while (seen.length < 2) await Bun.sleep(5);
   // The click that the browser sends then does not press it once more.
-  await page.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
+  await page.standStill();
   await wall.get("wall/lamp");
   expect(seen).toEqual([true, false]);
   expect(asked.splice(1)).toEqual([true]);
@@ -140,6 +140,7 @@ test("on a phone, where the flow cannot be changed, the button works and nothing
   await page.resize(390, 844);
   await page.waitUntilGone(`${node("Button")} .corner`);
   await page.click("button", "Show all");
+  await page.standStill();
   await page.click(`${node("Button")} .press`);
   while (asked.length < 2) await Bun.sleep(10);
   expect(await count(`${node("Slider")} input:enabled`)).toBe(1);
@@ -159,6 +160,7 @@ test("a graph shows what was recorded as soon as it is linked, and what happens 
   await untilAt100();
   await drag(`${node("Graph")} .head`, 300, 0);
   await page.click(`button`, "Show all");
+  await page.standStill();
   expect(await count(`${node("Graph")} [data-port]`)).toBe(1);
   await link(port("Sensors", "outputs.inside"), port("Graph", "inputs.value1"));
   await page.waitFor(`${node("Graph")} .plot .line`);
@@ -182,8 +184,10 @@ test("another unit has a plot of its own, a boolean is a band, and a text cannot
   expect(await count(`${node("Graph")} [data-unit="°C"] [data-value]`)).toBe(2);
   await add("Blocks", "Script");
   await page.click("button", "Show all");
+  await page.standStill();
   await add("Objects", "Wall button");
   await page.click("button", "Show all");
+  await page.standStill();
   await untilLinks(3);
   await link(port("Wall button", "outputs.held"), port("Graph", "inputs.value4"));
   await untilLinks(4);

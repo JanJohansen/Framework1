@@ -126,37 +126,12 @@ When a flow is disabled, its notifications end, since nobody knows any more whet
 
 ## Scripts that find objects
 
-A script in a flow gets two things besides its ports, `objects` and `notifications`. This tells about a battery until it is charged:
+A script in a flow can find any objects by itself with [`f1`](script-api.md#f1-in-scripts), and tell about them with `notifications`. What both can do is in the [script API](script-api.md).
 
-```ts
-function setup() {
-  // Runs for each device that there is, for each new one, and each time one changes.
-  objects.follow({ type: "device" }, (device) => {
-    const battery = device.outputs.battery?.value;
-    if (battery < 15) notifications.show(device.id, { title: `${device.name} has a low battery`, level: "warning", about: device.id });
-    if (battery > 20) notifications.end(device.id);
-  });
-}
-```
-
-| Written | Does |
-| --- | --- |
-| `objects.find(search)` | Gives the objects that fit right now, once |
-| `objects.follow(search, onChange, onGone)` | Runs `onChange` for each object that fits, each new one and each change, with the object as it was before as the second argument. `onGone` gets one that is gone |
-| `objects.followValue(address, onValue)` | Follows any property or port by its [address](protocol.md#subscriptions), such as `hue/lamp-3:outputs.on.value` or `hue/lamp-3:name`, and also an event |
-| `notifications.show(key, notification)` | Shows one while something is the case. Without the key, it is about something that has happened |
-| `notifications.end(key)` | What the key was used for is over. Without a key, all that this script has going on is |
-
-- **A search is a [query](protocol.md#subscriptions) as everywhere in F1:** by `id`, `type`, `tags`, `userTags`, `owner` and `online`. An ID by itself finds that object.
-- **An object has all that F1 knows about it:** its ID, name, types, tags, configuration, and each input, output and call with its value, name, description, value type and unit. A script can therefore recognise what it looks for in any way.
 - **The ID is that of the object in F1,** such as `home-assistant/device/front_door`. It is a good key for a notification about the object, since it is different for each and never changes.
-- **`follow` and `followValue` give something** with `stop()`, and `ready`, which is finished when all that there is now has been told.
 - **There is no other type of script outside of flows.** A flow with one script in it is already a program of its own: it has a thread, a log, a draft and deploy, it can be disabled and exported, and its script can be made a [type](script-types.md). A second type of script would need all of that again.
-- **It reads, and controls nothing.** What a script changes still goes through its ports, so the drawing shows what a flow controls. What it has found is frozen, so an attempt to change it is an error. The owner has decided that an administrator can [allow a script to modify objects](script-api.md#modifying), which is not built yet.
-- **The panel says how many objects a script follows,** since no links show it. It is also in the debug output `_follows` of the node.
-- **The flow engine does the work,** in `object-reader.ts`. It has the connection and passes on only what the script has asked for. What changes within 20 milliseconds is told together. What a script follows ends when its flow stops.
+- **It reads, and controls nothing.** What a script changes still goes through its ports, so the drawing shows what a flow controls. The owner has decided that an administrator can [allow a script to modify objects](script-api.md#modifying), which is not built yet.
 - **Each node has keys of its own,** so two scripts in a flow can use the same.
-- **A value that is only sent [on demand](framework-sdk.md#events-and-on-demand-values)** is missing in an object, and is followed by its address.
 
 **Low batteries is a flow that comes as an example,** [low-batteries.f1.json](../../plugins/flow/examples/low-batteries.f1.json), and is imported and deployed. The script finds outputs of devices with "battery" in their name. It uses the level when its unit is %, and "Battery low" or the text "low" of a device that only says that. The limit is an input.
 

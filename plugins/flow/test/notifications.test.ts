@@ -216,10 +216,14 @@ test("a script sends notifications with keys of its own, and one without", async
 test("the example with low batteries has one notification for each device, until it is charged or gone", async () => {
   const [first, second] = [announceSensor("sensor-1", 10), announceSensor("sensor-2", 40)];
   const warned = flows.home.client.announce("remote", { type: ["device@1"], name: "Remote", definition: { outputs: { low: { portType: "state", name: "Battery low", valueType: "boolean@1" } } }, outputs: { low: { value: true } } });
+  // Some say it with a text.
+  const shed = flows.home.client.announce("shed", { type: ["device@1"], name: "Shed", definition: { outputs: { state: { portType: "state", name: "Battery state", valueType: "string@1" } } }, outputs: { state: { value: "low" } } });
   const file = await Bun.file(`${import.meta.dir}/../examples/low-batteries.f1.json`).json();
   const { flows: made } = (await flows.browser.call("flow/engine:calls.importFile", { file })) as { flows: string[] };
   await flows.browser.call(`${made[0]}:calls.deploy`);
   const low = (name: string) => `${name} has a low battery`;
+  await untilTitles(low("Sensor sensor-1"), low("Remote"), low("Shed"));
+  shed.patch({ outputs: { state: { value: "high" } } });
   await untilTitles(low("Sensor sensor-1"), low("Remote"));
   second.patch({ outputs: { power: { value: 14 } } });
   await untilTitles(low("Sensor sensor-1"), low("Sensor sensor-2"), low("Remote"));

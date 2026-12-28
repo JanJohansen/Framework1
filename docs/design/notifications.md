@@ -158,7 +158,7 @@ function setup() {
 - **Each node has keys of its own,** so two scripts in a flow can use the same.
 - **A value that is only sent [on demand](framework-sdk.md#events-and-on-demand-values)** is missing in an object, and is followed by its address.
 
-**Low batteries is a flow that comes as an example,** [low-batteries.f1.json](../../plugins/flow/examples/low-batteries.f1.json), and is imported and deployed. The script finds outputs of devices with "battery" in their name. It uses the level when its unit is %, and "Battery low" of a device that only says that. The limit is an input.
+**Low batteries is a flow that comes as an example,** [low-batteries.f1.json](../../plugins/flow/examples/low-batteries.f1.json), and is imported and deployed. The script finds outputs of devices with "battery" in their name. It uses the level when its unit is %, and "Battery low" or the text "low" of a device that only says that. The limit is an input.
 
 ## Prepared for one person
 

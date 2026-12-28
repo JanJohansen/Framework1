@@ -89,7 +89,7 @@ async function deployFlow(owner: PictureTools["owner"], heatPump: string): Promi
         { id: "pump", x: 0, y: 0, object: heatPump },
         { id: "graph", x: 300, y: 0, type: "flow.graph@1", settings: { seconds: "86400" }, name: "Warmth" },
         { id: "slider", x: 0, y: 300, type: "flow.slider@1", settings: { unit: "°C" }, name: "Wanted" },
-        { id: "button", x: 0, y: 400, type: "flow.button@1", settings: {}, name: "Boost" },
+        { id: "button", x: 0, y: 400, type: "flow.button@2", settings: {}, name: "Boost" },
       ],
       links: [
         { id: "warm", from: { node: "pump", port: "outputs.warm" }, to: { node: "graph", port: "inputs.value1" } },

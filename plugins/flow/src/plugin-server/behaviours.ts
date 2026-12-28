@@ -30,6 +30,9 @@ export interface Behaviour {
   cleanup?(): unknown;
 }
 
+/** In milliseconds. How long a button is pressed when nobody holds it, so that everything that is linked to it notices. */
+const shortPress = 200;
+
 /**
  * What the ready-made blocks do, by the names of their types in `block-types.ts`. Each function starts a block, with the values that it had before, and
  * returns what happens later. Only a script is made elsewhere, in `script.ts`.
@@ -77,7 +80,30 @@ export const behaviours: Readonly<Record<string, (context: NodeContext) => Behav
     };
   },
 
-  "flow.button@1": ({ emit }) => ({ call: () => emit("pressed", true) }),
+  "flow.button@2"({ set, emit, setTimeout }) {
+    let isHeld = false;
+    let ending: ReturnType<typeof setTimeout> | undefined;
+    const press = () => {
+      clearTimeout(ending);
+      set("pressed", true);
+      emit("clicked", true);
+    };
+    // Whoever held it when the flow stopped cannot let go of it any more.
+    set("pressed", false);
+    return {
+      input(_, value) {
+        if (value === isHeld) return;
+        isHeld = value === true;
+        if (isHeld) return press();
+        clearTimeout(ending);
+        set("pressed", false);
+      },
+      call() {
+        press();
+        ending = setTimeout(() => set("pressed", isHeld), shortPress);
+      },
+    };
+  },
 
   "flow.slider@1"({ settings, inputs, outputs, set }) {
     if (outputs.value === undefined) set("value", inputs.value ?? settings.min);

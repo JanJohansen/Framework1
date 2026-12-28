@@ -6,9 +6,6 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
-| Is the permission to [modify objects](../docs/design/script-api.md#modifying) given to each script node, off from the start, and never by an agent? | [Ticket 10](12.1-notifications/tickets/10-scripts-that-modify-objects.md) | Yes |
-| Does a script get `f1.patch` and `f1.call` first, and `f1.announce` after a design of its own? | [Ticket 10](12.1-notifications/tickets/10-scripts-that-modify-objects.md) | Yes |
-| Does `onChange` of a subscription to one address still give [the new value](../docs/design/framework-sdk.md#agreed-onchange-of-a-query-gives-a-patch), and only that of a query a patch? | [Ticket 09](12.1-notifications/tickets/09-the-changes-of-a-query-are-a-patch.md) | Yes |
 | Does a card type from a plugin reuse the way of the node UI, with a small template of its own, instead of the template of nodes? | [Card types from plugins](../docs/design/card-types.md) | Yes. The way is the same, and nodes have ports and links that such a card has not |
 | Does the right panel make the editor from the settings, so that a plugin only makes one when it needs more? | [Card types from plugins](../docs/design/card-types.md) | Yes, both |
 | Are the heading and the page link moved to the same way? | [Card types from plugins](../docs/design/card-types.md) | Yes. The group stays built in, until a plugin wants to make something like it |

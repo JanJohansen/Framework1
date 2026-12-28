@@ -1,4 +1,4 @@
-import { F1Error, linkType, nameFrom, notificationsFrom, notificationSource, problemWithValue, defineType, type Announcement, type LiveObject, type NotificationSource, type ObjectDefinition, type OwnedObject, type Scope } from "@f1/sdk";
+import { F1Error, linkType, nameFrom, notificationsFrom, notificationSource, problemWithValue, defineType, replacingPatch, type Announcement, type LiveObject, type NotificationSource, type ObjectDefinition, type OwnedObject, type Scope } from "@f1/sdk";
 import { emptyDrawing, endsOfLink, isBlock, isSameData, isSameFlow, problemWithLinks, readDrawing, type Drawing, type BlockNode } from "../types/drawing.ts";
 import { presentTypeOf, withPresentBlocks } from "../types/earlier-blocks.ts";
 import { changeType } from "../types/change-type.ts";
@@ -150,7 +150,13 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
   if (byAgent?.before) byAgent = { ...byAgent, before: savedDrawing(byAgent.before) };
   /** An agent often tries several times, and the user wants back what ran before the first one. */
   const noteAgent = (before: Drawing | undefined) => (byAgent = byAgent ? { ...byAgent, at: Date.now() } : { at: Date.now(), ...(before && { before }) });
-  const shownByAgent = () => (byAgent ? { value: byAgent } : null);
+  /** What each of these outputs has now, so that what a new value lacks is removed from it. A patch would otherwise keep that. */
+  const inOutputs: { deployed?: Drawing; draft?: Drawing; deployedByAgent?: DeployedByAgent } = { deployed, draft, deployedByAgent: byAgent };
+  function replaced<Name extends keyof typeof inOutputs>(output: Name, value: (typeof inOutputs)[Name]) {
+    const change = value === undefined ? null : { value: replacingPatch(inOutputs[output], value) };
+    inOutputs[output] = value;
+    return { [output]: change };
+  }
   for (const [id, object] of saved) {
     if (!id.startsWith(`${flowId}/`) || object.type.includes(notificationSource.name)) continue;
     const part = id.slice(flowId.length + 1);
@@ -193,19 +199,19 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
           const { before } = byAgent;
           const forget = () => {
             byAgent = undefined;
-            return { deployedByAgent: null };
+            return replaced("deployedByAgent", undefined);
           };
           if (before) await letRun(before, forget);
           else await undeploy(forget);
         }),
       keepChange() {
         byAgent = undefined;
-        flow.patch({ outputs: { deployedByAgent: null } });
+        flow.patch({ outputs: replaced("deployedByAgent", undefined) });
         drawingChanged();
       },
       discardDraft() {
         draft = undefined;
-        flow.patch({ outputs: { draft: null, draftVersion: { value: ++draftVersion } } });
+        flow.patch({ outputs: { ...replaced("draft", undefined), draftVersion: { value: ++draftVersion } } });
         drawingChanged();
       },
       restart: () => restart(),
@@ -231,7 +237,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
   function saveDraft(drawing: Drawing, basedOn?: number): number {
     if (basedOn !== undefined && basedOn !== draftVersion) throw new F1Error("conflict", `The flow has been changed in another window meanwhile. It was version ${basedOn}, and is now version ${draftVersion}`);
     draft = drawing;
-    flow.patch({ outputs: { draft: { value: draft }, draftVersion: { value: ++draftVersion } } });
+    flow.patch({ outputs: { ...replaced("draft", draft), draftVersion: { value: ++draftVersion } } });
     drawingChanged();
     return draftVersion;
   }
@@ -245,7 +251,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
         draft = undefined;
         if (isByAgent) noteAgent(before);
         else byAgent = undefined;
-        return { draft: null, deployedByAgent: shownByAgent() };
+        return { ...replaced("draft", undefined), ...replaced("deployedByAgent", byAgent) };
       });
     });
 
@@ -259,7 +265,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     const isSame = deployed !== undefined && thread !== undefined && isSameFlow(deployed, wanted, (type, setting) => findType(type)?.onlySeen?.includes(setting) === true);
     forgetDefaultValues(deployed ?? emptyDrawing, wanted);
     deployed = wanted;
-    flow.patch({ outputs: { deployed: { value: deployed }, ...changed() } });
+    flow.patch({ outputs: { ...replaced("deployed", deployed), ...changed() } });
     drawingChanged();
     keepSource(wanted);
     if (!isSame && !isDisabled) await run(wanted);
@@ -275,7 +281,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     keepSource(emptyDrawing);
     removeUnwanted(emptyDrawing);
     stoppedBecause();
-    flow.patch({ outputs: { deployed: null, ...(draft && { draft: { value: draft } }), draftVersion: { value: ++draftVersion }, running: { value: false }, error: { value: [] }, ...changed() } });
+    flow.patch({ outputs: { ...replaced("deployed", undefined), ...replaced("draft", draft), draftVersion: { value: ++draftVersion }, running: { value: false }, error: { value: [] }, ...changed() } });
     drawingChanged();
   }
 
@@ -446,8 +452,10 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
   function showOutputs(id: string, values: Record<string, unknown>) {
     const node = nodes.get(id)!;
     const ts = Date.now();
+    // What a record had before, and the new one lacks, is removed. A patch would otherwise keep it.
+    const changes = Object.entries(values).map(([output, value]) => [output, { value: replacingPatch(node.outputs[output]?.value, value) }]);
     for (const [output, value] of Object.entries(values)) node.outputs[output] = { value, ts };
-    node.object!.patch({ outputs: Object.fromEntries(Object.entries(values).map(([output, value]) => [output, { value }])) });
+    node.object!.patch({ outputs: Object.fromEntries(changes) });
   }
 
   function sendEvent(id: string, event: string, data: unknown) {
@@ -522,7 +530,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
         draft &&= updated(draft);
         // What was tried in the draft can be what runs now.
         if (draft && deployed && isSameData(draft, deployed)) draft = undefined;
-        flow.patch({ outputs: { ...(deployed && { deployed: { value: deployed } }), draft: draft ? { value: draft } : null, draftVersion: { value: ++draftVersion }, deployedByAgent: shownByAgent() } });
+        flow.patch({ outputs: { ...replaced("deployed", deployed), ...replaced("draft", draft), draftVersion: { value: ++draftVersion }, ...replaced("deployedByAgent", byAgent) } });
         drawingChanged();
         if (deployed) keepSource(deployed);
         if (isChanged && !isDisabled) await run(running);

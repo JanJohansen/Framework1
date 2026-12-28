@@ -164,8 +164,38 @@ test("a schedule is on as soon as it is deployed", async () => {
   await flows.untilIs(`${flow}/n2:outputs.on.value`, false);
 });
 
+test("a button is pressed for as long as it is held, and a call presses it for a moment", async () => {
+  const flow = await flows.runFlow([block("n1", "button@2"), theLamp], linked("n1.pressed > lamp.on"));
+  await flows.untilIs(`${flow}/n1:outputs.pressed.value`, false);
+  await flows.settled();
+  flows.asked.length = 0;
+  let clicks = 0;
+  const events = flows.browser.subscribe(`${flow}/n1:outputs.clicked`);
+  events.onEvent(() => clicks++);
+  await events.ready;
+  const hold = (value: boolean) => flows.browser.patch(`${flow}/n1`, { inputs: { pressed: { value } } });
+  await hold(true);
+  await flows.settled();
+  expect([flows.asked, clicks]).toEqual([[{ on: true }], 1]);
+  await hold(false);
+  await flows.settled();
+  expect([flows.asked, clicks]).toEqual([[{ on: true }, { on: false }], 1]);
+  await flows.browser.call(`${flow}/n1:calls.press`);
+  await flows.untilIs(`${flow}/n1:outputs.pressed.value`, false);
+  await flows.settled();
+  expect([flows.asked.slice(2), clicks]).toEqual([[{ on: true }, { on: false }], 2]);
+});
+
+test("a button that was held when the flow stopped is not pressed when it starts again", async () => {
+  const flow = await flows.runFlow([block("n1", "button@2")]);
+  await flows.browser.patch(`${flow}/n1`, { inputs: { pressed: { value: true } } });
+  await flows.untilIs(`${flow}/n1:outputs.pressed.value`, true);
+  await flows.restartEngine();
+  await flows.untilIs(`${flow}/n1:outputs.pressed.value`, false);
+});
+
 test("a button sends an event that turns something on each time it is pressed", async () => {
-  const flow = await flows.runFlow([block("n1", "button"), block("n2", "toggle"), theLamp], linked("n1.pressed > n2.toggle()", "n1.pressed > lamp.on"));
+  const flow = await flows.runFlow([block("n1", "button@2"), block("n2", "toggle"), theLamp], linked("n1.clicked > n2.toggle()", "n1.clicked > lamp.on"));
   await flows.browser.call(`${flow}/n1:calls.press`);
   await flows.untilIs(`${flow}/n2:outputs.on.value`, true);
   await flows.browser.call(`${flow}/n1:calls.press`);

@@ -43,6 +43,20 @@ test("a draft changes nothing until it is deployed, and is then gone", async () 
   expect(await flows.object(`${flow}/l1`)).toMatchObject({ name: "Switch → Lamp", from: "home/switch:outputs.on", tags: { flow: [flow] } });
 });
 
+test("a flow that no longer hides the ports without a link shows them also when it has been deployed", async () => {
+  const flow = await create("Test");
+  const drawingOf = async (which: "draft" | "deployed") => (await flows.object(flow)).outputs[which]?.value;
+  const shown = { nodes: [theSwitch], links: [] };
+  await save(flow, { ...shown, hidesUnlinked: true });
+  await deploy(flow);
+  expect(await drawingOf("deployed")).toMatchObject({ hidesUnlinked: true });
+  await save(flow, { ...shown, hidesUnlinked: true });
+  await save(flow, shown);
+  expect(await drawingOf("draft")).not.toHaveProperty("hidesUnlinked");
+  await deploy(flow);
+  expect(await drawingOf("deployed")).not.toHaveProperty("hidesUnlinked");
+});
+
 test("a draft can be discarded, and one that is based on an old version is refused", async () => {
   const flow = await create("Test");
   expect(await save(flow, { nodes: [theSwitch], links: [] }, 0)).toBe(1);
@@ -190,6 +204,30 @@ test("after F1 has been started again, everything runs as before, and only what 
     await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     flows = await startFlows();
   }
+});
+
+test("a flow with the earlier button, whose output was an event, has the present one and does the same", async () => {
+  const flow = await flows.runFlow([block("n1", "button@2"), theLamp], linked("n1.clicked > lamp.blink()"));
+  const drawing = (await flows.read(`${flow}:outputs.deployed.value`)) as Drawing;
+  const earlier = {
+    ...drawing,
+    nodes: drawing.nodes.map((node) => (node.id === "n1" ? { ...node, type: "flow.button@1", hidden: ["outputs.pressed"] } : node)),
+    links: [{ ...drawing.links[0]!, from: { node: "n1", port: "outputs.pressed" } }],
+  };
+  await flows.restartEngine(async () => {
+    const before = await flows.hub.connect("flow", { secret: "made-up" });
+    await before.patch(flow, { outputs: { deployed: { value: earlier } } });
+    await before.patch(`${flow}/n1`, { type: ["flow.button@1"], outputs: { clicked: null, pressed: null } });
+    before.close();
+  });
+  await flows.untilIs(`${flow}:outputs.running.value`, true);
+  const present = drawing.nodes.map((node) => (node.id === "n1" ? { ...node, hidden: ["outputs.clicked"] } : node));
+  expect(await flows.read(`${flow}:outputs.deployed.value`)).toEqual({ ...drawing, nodes: present });
+  await flows.settled();
+  expect(flows.asked).toEqual([]);
+  await flows.browser.call(`${flow}/n1:calls.press`);
+  await flows.settled();
+  expect(flows.asked).toEqual(["blink"]);
 });
 
 test("a flow with the earlier block for all, any or none has And and Or instead, and an input that nothing is linked to does not count", async () => {

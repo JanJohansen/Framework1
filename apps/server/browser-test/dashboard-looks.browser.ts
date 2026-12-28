@@ -14,7 +14,7 @@ beforeAll(async () => {
   home = await startTestHome({ plugins: [demoPlugin] });
   other = await home.connectAdministrator();
   flow = (await other.call("flow/engine:calls.create", { name: "Warm water" } as never)) as string;
-  const nodes = [{ id: "n1", x: 0, y: 0, type: "flow.button@1", settings: {}, name: "Boost" }, { id: "n2", x: 0, y: 300, type: "flow.slider@1", settings: { min: 10, max: 30, unit: "°C" }, name: "Wanted" }];
+  const nodes = [{ id: "n1", x: 0, y: 0, type: "flow.button@2", settings: {}, name: "Boost" }, { id: "n2", x: 0, y: 300, type: "flow.slider@1", settings: { min: 10, max: 30, unit: "°C" }, name: "Wanted" }];
   await other.call(`${flow}:calls.saveDraft` as never, { drawing: { nodes, links: [] } } as never);
   await other.call(`${flow}:calls.deploy` as never, {} as never);
   page = await home.openAsAdministrator();
@@ -48,7 +48,7 @@ test("a button from a flow fills its card, also the smallest one, and presses th
     expect([around.width - button.width, around.height - button.height].map(Math.round)).toEqual([14, 14]);
   }
   let isPressed = false;
-  other.subscribe(`${flow}/n1:outputs.pressed`).onEvent(() => (isPressed = true));
+  other.subscribe(`${flow}/n1:outputs.clicked`).onEvent(() => (isPressed = true));
   await Bun.sleep(200);
   await page.click(card("c2", ".press"));
   await page.waitUntilGone(card("c2", '[role="alert"]'));

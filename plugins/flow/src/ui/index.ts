@@ -12,7 +12,7 @@ export default definePluginUi({
   navigation: FlowNavigation,
   view: FlowView,
   fills: [
-    fillTemplate(NodeTemplate, { type: "flow.button@1", title: "Button", size: { width: 140, height: 80 }, component: ButtonNode }),
+    fillTemplate(NodeTemplate, { type: "flow.button@2", title: "Button", size: { width: 140, height: 80 }, component: ButtonNode }),
     fillTemplate(NodeTemplate, { type: "flow.slider@1", title: "Slider", size: { width: 280, height: 90 }, component: SliderNode }),
     fillTemplate(NodeTemplate, { type: "flow.graph@1", title: "Graph", size: { width: 460, height: 280 }, component: GraphNode }),
   ],

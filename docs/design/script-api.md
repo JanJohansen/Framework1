@@ -76,7 +76,7 @@ function setup() {
 
 Decided: an administrator can allow a script to modify objects, and the calls that modify are kept apart from those that read. Without the permission, they are an error that says so.
 
-Proposed, and to be approved before it is built:
+Approved by the owner for now, 2026-12-28:
 
 - **The permission belongs to the node,** as "May modify objects" in its panel. It is off from the start, also when a flow or a script type is imported.
 - **The engine checks it,** in one place that all three calls go through, and not the thread that runs the script.

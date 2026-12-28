@@ -53,6 +53,15 @@ function setup() {
   expect(flows.asked).toEqual([{ level: 42 }, "blink"]);
 });
 
+test("an output that is a record has only what it was set to last", async () => {
+  const settings = { calls: [{ name: "next", valueType: "none" }], outputs: [{ name: "found", valueType: "json@1" }], code: `function setup() { outputs.found.value = { first: 1, both: 1 }; calls.next.onCall(() => { outputs.found.value = { both: 2 }; }); }` };
+  const flow = await flows.runFlow([block("n1", "script", settings)]);
+  await flows.untilIs(`${flow}/n1:outputs.found.value`, { first: 1, both: 1 });
+  await flows.browser.call(`${flow}/n1:calls.next`);
+  await flows.settled();
+  expect(await flows.read(`${flow}/n1:outputs.found.value`)).toEqual({ both: 2 });
+});
+
 test("onSet runs each time an input is set, and onChange only when it is another value", async () => {
   const code = `let set = 0, changed = 0;
 const show = () => (outputs.text.value = set + " " + changed);

@@ -51,7 +51,7 @@ The same, but only in the evening:
 
 A button that switches a lamp, through a script that counts:
 
-{"name":"A button that counts","nodes":[{"id":"button","type":"flow.button@1","name":"Press"},{"id":"count","type":"flow.script@1","name":"Every second press","settings":{"calls":[{"name":"press","valueType":"none"}],"outputs":[{"name":"presses","valueType":"number@1"},{"name":"on","valueType":"boolean@1"}],"code":"function setup() {\\n  calls.press.onCall(() => {\\n    // The output still has its value when the flow starts again.\\n    outputs.presses.value = (outputs.presses.value ?? 0) + 1;\\n    outputs.on.value = outputs.presses.value % 2 === 1;\\n    log(\\"Presses:\\", outputs.presses.value);\\n  });\\n}"}},{"id":"lamp","object":"home-assistant/device/ceiling"}],"links":["button.outputs.pressed > count.calls.press","count.outputs.on > lamp.inputs.on"]}`;
+{"name":"A button that counts","nodes":[{"id":"button","type":"flow.button@2","name":"Press"},{"id":"count","type":"flow.script@1","name":"Every second press","settings":{"calls":[{"name":"press","valueType":"none"}],"outputs":[{"name":"presses","valueType":"number@1"},{"name":"on","valueType":"boolean@1"}],"code":"function setup() {\\n  calls.press.onCall(() => {\\n    // The output still has its value when the flow starts again.\\n    outputs.presses.value = (outputs.presses.value ?? 0) + 1;\\n    outputs.on.value = outputs.presses.value % 2 === 1;\\n    log(\\"Presses:\\", outputs.presses.value);\\n  });\\n}"}},{"id":"lamp","object":"home-assistant/device/ceiling"}],"links":["button.outputs.clicked > count.calls.press","count.outputs.on > lamp.inputs.on"]}`;
 
 const scripts = `## Scripts
 

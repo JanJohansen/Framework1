@@ -135,7 +135,7 @@ The plugin server of `flow` is the **flow engine**. It has the connection to F1 
 | And, Or | `a`, `b`, … | `result`, `becameTrue`, `becameFalse` | Whether the result is the opposite |
 | Delay | `on`, and `pulse`, which makes it true for a while | `on` | How long to wait before it becomes true, and before it becomes false |
 | Schedule | | `on`, and the events `started` and `ended` | From, to, and which days |
-| Button | `press` | `pressed`, an event | |
+| Button | `pressed`, and `press`, which presses it for a moment | `pressed`, a state that is true for as long as it is held, and `clicked`, an event each time it is pressed | |
 | Slider | `value` | `value` | The lowest and the highest value, the step and the unit |
 | Graph | `value1` to `value4` | | How much time |
 | Send notification | `active`, `text`, and `send` | `closed`, an event | The title, the text, the level and who gets it |
@@ -144,6 +144,9 @@ The plugin server of `flow` is the **flow engine**. It has the connection to F1 
 
 - **Send notification and Notifications** are described with the [notifications](notifications.md#in-flows).
 - **Button, Slider and Graph** have [looks of their own](node-ui.md).
+- **A click presses the button for 0.2 seconds,** and holding it presses it until it is let go of. It begins when the pointer has been still for 0.2 seconds, since dragging it moves the node and must not press it.
+- **Until 2026-12-28, `pressed` was an event.** Flows from before then have it as `clicked`, so they do the same as before. The owner wanted a state.
+- **If the page loses its contact with F1 while the button is held,** it stays pressed until somebody presses it again or the flow starts again.
 - **A state cannot be linked to a call,** so the events `becameTrue` and `becameFalse` are what a block uses to start something.
 - **These events carry whether it is true.** "Became true" carries `true` and "Became false" carries `false`, so they can turn a lamp on and off as well as start something. The same goes for `matched`, `notMatched`, and the events of a schedule.
 - **The result when a flow starts is not an event,** so nothing is started just because F1 has been.

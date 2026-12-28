@@ -58,23 +58,43 @@ test("every node is resized by its corner in steps of the grid, and a double cli
   await page.waitUntilGone(node("Toggle"));
 });
 
-test("a button is the whole node with one output, and turns a lamp on when the flow is deployed", async () => {
+test("a button is the whole node with its two outputs, and turns a lamp on when the flow is deployed", async () => {
   const { page, add, asked, count, link, untilDeployed } = flows;
   await add("Objects", "Desk lamp");
   await drag(`${node("Desk lamp")} .head`, 0, 200);
   await add("Blocks", "Button");
   await page.waitFor(`${node("Button")} .press[disabled]`, "Not deployed");
-  expect([await count(`${node("Button")} .head`), await count(`${node("Button")} [data-port]`)]).toEqual([0, 1]);
-  // Its mark is at the edge, where the link ends.
+  expect([await count(`${node("Button")} .head`), await count(`${node("Button")} [data-port]`)]).toEqual([0, 2]);
+  // Their marks are at the edge, where a link ends.
   const distance = `(() => { const [node, port] = [${JSON.stringify(node("Button"))}, ${JSON.stringify(port("Button", "outputs.pressed"))}].map((each) => document.querySelector(each).getBoundingClientRect()); return Math.abs(node.right - (port.left + port.width / 2)); })()`;
   expect(await page.evaluate(distance)).toBeLessThan(1);
-  await link(port("Button", "outputs.pressed"), port("Desk lamp", "inputs.on"));
+  await link(port("Button", "outputs.clicked"), port("Desk lamp", "inputs.on"));
   await page.click(".toolbar button", "Deploy");
   await untilDeployed();
   await page.waitUntilGone(`${node("Button")} .press[disabled]`);
   await page.click(`${node("Button")} .press`);
   await page.waitFor(`${node("Desk lamp")} .output .value`, "true");
   expect(asked).toEqual([true]);
+});
+
+test("a button is pressed for as long as it is held", async () => {
+  const { page, asked, wall } = flows;
+  const id = Object.values(await wall.get({ type: "flow.button@2" }))[0]!.id;
+  const pressed = wall.subscribe(`${id}:outputs.pressed.value`);
+  const seen: unknown[] = [];
+  await pressed.ready;
+  while (pressed.data !== false) await Bun.sleep(5);
+  pressed.onChange((value) => seen.push(value));
+  await page.holdMouse(`${node("Button")} .press`);
+  while (seen.length < 1) await Bun.sleep(5);
+  expect(seen).toEqual([true]);
+  await page.letGoOfMouse();
+  while (seen.length < 2) await Bun.sleep(5);
+  // The click that the browser sends then does not press it once more.
+  await page.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
+  await wall.get("wall/lamp");
+  expect(seen).toEqual([true, false]);
+  expect(asked.splice(1)).toEqual([true]);
 });
 
 test("dragging the button moves it and does not press it, and a click also selects it", async () => {

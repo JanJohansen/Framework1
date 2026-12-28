@@ -79,11 +79,11 @@ test("what is copied is put in with new IDs and the links between it", () => {
 const layout = (more: object) => ({ hasHeading: true, marksOnly: false, hasBody: false, removed: [], minWidth: 0, minHeight: 0, ...more });
 
 test("a look can remove the heading and the ports, but not one that has a link", () => {
-  const button = { id: "n1", x: 0, y: 0, type: "flow.button@1", settings: {} };
-  const alone = viewOf(button, { nodes: [], links: [] }, undefined, false, undefined, layout({ hasHeading: false, marksOnly: true, removed: ["calls"], minWidth: 120, minHeight: 60 }));
+  const button = { id: "n1", x: 0, y: 0, type: "flow.button@2", settings: {} };
+  const alone = viewOf(button, { nodes: [], links: [] }, undefined, false, undefined, layout({ hasHeading: false, marksOnly: true, removed: ["inputs", "calls"], minWidth: 120, minHeight: 60 }));
   expect(alone).toMatchObject({ inputs: [], width: 120, height: 60, bodyTop: 0, bodyHeight: 60 });
-  expect(placeOfPort(alone, "outputs.pressed")).toEqual({ x: 120, y: 30 });
-  const pressed = viewOf(button, { nodes: [], links: [link("l1", "n2.outputs.sent", "n1.calls.press")] }, undefined, false, undefined, layout({ removed: ["calls"] }));
+  expect(["outputs.pressed", "outputs.clicked"].map((each) => placeOfPort(alone, each))).toEqual([{ x: 120, y: 15 }, { x: 120, y: 45 }]);
+  const pressed = viewOf(button, { nodes: [], links: [link("l1", "n2.outputs.sent", "n1.calls.press")] }, undefined, false, undefined, layout({ removed: ["inputs", "calls"] }));
   expect(pressed.inputs.map(({ address }) => address)).toEqual(["calls.press"]);
 });
 

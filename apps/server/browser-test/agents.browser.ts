@@ -100,8 +100,8 @@ test("an agent makes a dashboard, which is seen at once, and its change of one c
 test("an agent draws a flow with a script type of its own, and it runs when the user has looked at it and deployed it", async () => {
   const code = "function setup() {\n  calls.press.onCall(() => {\n    outputs.times.value = (outputs.times.value ?? 0) + 1;\n    log(\"Pressed\");\n  });\n}";
   expect(await use("save_script_type", { name: "Counter", calls: [{ name: "press", valueType: "none" }], outputs: [{ name: "times", valueType: "number@1" }], code })).toContain("flow.script.counter@1");
-  const nodes = [{ id: "button", type: "flow.button@1", name: "Press" }, { id: "count", type: "flow.script.counter@1", name: "How often" }];
-  expect(await use("save_flow_draft", { name: "Counting", nodes, links: ["button.outputs.pressed > count.calls.press"] })).toContain("/#/flow/counting");
+  const nodes = [{ id: "button", type: "flow.button@2", name: "Press" }, { id: "count", type: "flow.script.counter@1", name: "How often" }];
+  expect(await use("save_flow_draft", { name: "Counting", nodes, links: ["button.outputs.clicked > count.calls.press"] })).toContain("/#/flow/counting");
   await page.click("nav a", "Admin");
   await page.waitFor(`${part} summary`, "Has changed");
   await page.click(`${part} summary`, "Has changed");
@@ -142,7 +142,7 @@ test("an agent that may run deploys a change, and the user brings back what ran 
   while (!(await (await askForTools(agent)).text()).includes('"name":"deploy_flow"')) if (Date.now() > latest) throw new Error("The agent did not get the tool");
   const id = "flow/counting";
   const version = Number(/version (\d+)/.exec(await use("read_flow", { id }))![1]);
-  await use("save_flow_draft", { id, basedOn: version, nodes: [{ id: "button" }, { id: "count" }, { id: "extra", type: "flow.button@1", name: "Extra" }], links: ["button.outputs.pressed > count.calls.press"] });
+  await use("save_flow_draft", { id, basedOn: version, nodes: [{ id: "button" }, { id: "count" }, { id: "extra", type: "flow.button@2", name: "Extra" }], links: ["button.outputs.clicked > count.calls.press"] });
   expect(await use("deploy_flow", { id, basedOn: version + 1 })).toContain("It runs");
   await page.waitFor(`${part} summary`, "Last did something in the home");
   await page.click(`${part} summary`, "Last did something in the home");

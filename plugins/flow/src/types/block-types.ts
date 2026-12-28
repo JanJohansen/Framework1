@@ -173,15 +173,16 @@ const schedule: BlockType = {
 };
 
 const button: BlockType = {
-  name: "flow.button@1",
+  name: "flow.button@2",
   title: "Button",
   category: "Controls",
-  description: "A button in the flow, which sends an event when it is pressed. It has the name of the node",
+  description: "A button in the flow, which is on for as long as it is pressed. It has the name of the node",
   size: { width: 140, height: 80 },
   settings: () => ({}),
   ports: () => ({
-    calls: { press: { name: "Press", description: "Does the same as pressing it" } },
-    outputs: { pressed: event("Pressed", "Carries true") },
+    inputs: { pressed: { portType: "state", valueType: "boolean@1", name: "Pressed", description: "Holds it down, or lets go of it" } },
+    calls: { press: { name: "Press", description: "Presses it for a moment" } },
+    outputs: { pressed: { portType: "state", valueType: "boolean@1", name: "Pressed", description: "Whether it is pressed right now" }, clicked: event("Clicked", "Each time it is pressed. Carries true") },
   }),
 };
 

@@ -36,4 +36,7 @@ Users, notifications on a phone where F1 is not open, and muting a single device
 | [07 The API of scripts is that of F1](tickets/07-the-api-of-scripts-is-that-of-f1.md) | Next, after 09 |
 | [08 A second input of a script](tickets/08-a-second-input-of-a-script.md) | Done |
 | [09 The changes of a query are a patch](tickets/09-the-changes-of-a-query-are-a-patch.md) | Next |
-| [10 Scripts that modify objects](tickets/10-scripts-that-modify-objects.md) | Waits for the owner to approve [how it is allowed](../../docs/design/script-api.md#modifying) |
+| [10 Scripts that modify objects](tickets/10-scripts-that-modify-objects.md) | After 07 |
+| [11 The ports that a node shows after a deploy](tickets/11-the-ports-that-a-node-shows.md) | Done |
+| [12 The button has a state](tickets/12-the-button-has-a-state.md) | Done |
+| [13 Tests that do not depend on the load](tickets/13-tests-that-do-not-depend-on-the-load.md) | Next |

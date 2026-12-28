@@ -125,8 +125,8 @@ export async function startFlows({ file, times }: { file?: string; times?: Parti
 export const probe = "probe";
 
 let nextPlace = 0;
-/** A block, as it is drawn. */
-export const block = (id: string, type: string, settings: Record<string, unknown> = {}): BlockNode => ({ id, x: nextPlace++, y: 0, type: `flow.${type}@1`, settings });
+/** A block, as it is drawn. The version of the type is 1 when the name has none. */
+export const block = (id: string, type: string, settings: Record<string, unknown> = {}): BlockNode => ({ id, x: nextPlace++, y: 0, type: `flow.${type}${type.includes("@") ? "" : "@1"}`, settings });
 /** The two nodes of the made-up home. */
 export const theSwitch: DrawnNode = { id: "source", x: 0, y: 0, object: "home/switch", name: "Switch" };
 export const theLamp: DrawnNode = { id: "lamp", x: 0, y: 0, object: "home/lamp", name: "Lamp" };

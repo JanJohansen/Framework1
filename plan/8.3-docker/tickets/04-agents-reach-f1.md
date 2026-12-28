@@ -4,9 +4,11 @@
 
 **Blocked by:** 03
 
-- [ ] It connects with the name and port 4101
+- [x] It connects with the name and port 4101
 - [ ] The links to pages that it gets begin with `https://`, and work
 - [ ] The plugin sees the real address of the sender, tried on the server. If Docker hides it, one of the ways in the design is used
 - [x] An address outside the home network is still refused
 
 **As built:** the links begin with `https://` when there is a proxy and the agent uses a name in `F1_NAMES`, and tests cover that. The rest is tried on the server.
+
+**Tried by the owner 2026-12-28:** an agent on the computer of the owner is connected to F1 on the server. The links and the address of the sender have not been looked at.

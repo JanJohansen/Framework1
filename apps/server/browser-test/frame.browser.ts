@@ -201,6 +201,19 @@ test("the button is not there in a browser that cannot hide its menus", async ()
   expect(await phone.evaluate(`document.querySelector("header button[title*='menus of the browser']") === null`)).toBe(true);
 });
 
+test("the browser offers to install F1 as an app, with its name and icon", async () => {
+  expect(await page.findInstallProblems()).toEqual([]);
+  const app = await page.evaluate(`fetch(document.querySelector("link[rel=manifest]").href).then((answer) => answer.json())`);
+  expect(app).toMatchObject({ name: "Framework1", short_name: "F1", display: "standalone" });
+  const wrong = await page.evaluate(`Promise.all(${JSON.stringify(app.icons)}.map(async ({ src, sizes }) => {
+    const icon = new Image();
+    icon.src = src;
+    await icon.decode();
+    return sizes === "any" || icon.width + "x" + icon.height === sizes ? [] : [src];
+  })).then((found) => found.flat())`);
+  expect(wrong).toEqual([]);
+});
+
 test("the footer tells whether the page is connected", async () => {
   await page.waitFor("footer [role=status]", "Connected");
   await home.restart(() => page.waitFor("footer [role=status]", "No connection. Trying again"));

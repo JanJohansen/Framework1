@@ -1,4 +1,6 @@
 import type { UpdateSource } from "@f1/core";
+import { publishedVersions } from "./published-versions.ts";
+import { updaterIn } from "./updater.ts";
 import { versionsIn } from "./versions.ts";
 
 /** How much of what went wrong is shown on the page. The rest is in the window of F1. */
@@ -31,5 +33,28 @@ export async function updatesFor(programArguments: readonly string[], restart: (
       if (exitCode !== 0) throw new Error(problem === undefined ? `The window of Framework1 says why (exit code ${exitCode})` : Bun.stripANSI(problem).slice(0, longestProblem));
     },
     restart,
+  };
+}
+
+/**
+ * The same for F1 in a container, which was made from the commit `running`. A new version is another image there, and the updater starts F1 with it.
+ * `folder` is what F1 shares with the updater.
+ */
+export function updatesInContainer(running: string, folder = "/updater"): UpdateSource {
+  const published = publishedVersions({ running });
+  const updater = updaterIn(folder);
+  return {
+    running,
+    versions: {
+      ...published,
+      async newsSince(version) {
+        // Nobody is told about a version that they cannot get.
+        await updater.requireRunning();
+        return published.newsSince(version);
+      },
+    },
+    prepare: async () => updater.start(await published.current()),
+    // The updater does it.
+    restart() {},
   };
 }

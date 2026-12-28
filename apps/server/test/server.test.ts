@@ -105,6 +105,16 @@ test("the page is served from the same address, and nothing else on the computer
   }
 });
 
+test("the browser keeps what has an address that changes with its content, and asks for the rest each time", async () => {
+  const folder = await makeFolder();
+  for (const path of ["index.html", "app.webmanifest", "icon-192.png", "assets/index-1a2b.js"]) await Bun.write(`${folder}/${path}`, "{}");
+  const { address } = await start({ pageFolder: folder });
+  const howLong = async (path: string) => (await fetch(`${address}/${path}`)).headers.get("cache-control");
+  expect(await Promise.all(["", "index.html", "app.webmanifest", "icon-192.png"].map(howLong))).toEqual(["no-cache", "no-cache", "no-cache", "no-cache"]);
+  expect(await howLong("assets/index-1a2b.js")).toContain("immutable");
+  expect((await fetch(`${address}/app.webmanifest`)).headers.get("content-type")).toContain("application/manifest+json");
+});
+
 test("the page stays as it was when F1 started while a new version is made on the disk", async () => {
   const folder = await makeFolder();
   await Bun.write(`${folder}/page/index.html`, "<p>The page</p>");

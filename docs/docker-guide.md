@@ -42,13 +42,42 @@ Open `https://f1.home.johansenweb.dk` after about five minutes. Until Caddy has 
 
 ## A new version
 
-The same command in the folder of F1 fetches the newest version, and starts F1 with it:
+When there is one, administrators see a red button at the top of the page, with what is new. "Restart with the new version" fetches it and starts F1 with it.
+
+**The Compose file changes seldom,** and the button does not change it. When it has, put the new one from the repo in the folder of F1, and run this there. It also updates the updater, and fetches the newest version of F1:
 
 ```sh
 docker compose up -d
 ```
 
-To go back to an older version, write the ID of its commit instead of `latest` in the Compose file, and run the command again. A newer version may have converted what is saved, so the backup from before can be needed too.
+**To go back to an older version,** write the ID of its commit instead of `latest` in the Compose file, and run the command again. Until `latest` is there again, the button only says that a version has been chosen. A newer version may have converted what is saved, so the backup from before can be needed too.
+
+## F1 as an app
+
+It must be opened with HTTPS. On an Android tablet or phone, open `https://f1.home.johansenweb.dk` in Chrome, and choose "Install app" or "Add to home screen" in the menu of Chrome. In Edge and Chrome on a computer, there is an icon for it in the address bar.
+
+F1 is then opened with its own icon and without the address bar, and shows what was open last. A browser that is approved already does not have to be approved again. New versions come by themselves, as in the browser.
+
+## Moving F1 from another computer
+
+Everything comes along: flows, dashboards, history, tags, agents, and the settings of the plugins with the token of Home Assistant. **What is in F1 on the server is replaced,** also which browsers and agents are approved there. F1 on the server saves how it was first, so it can be undone.
+
+1. Update both to the newest version. A backup from a newer version may not work in an older one.
+2. In the old F1, open Backup in Admin. Choose "Download now", and then "Download history now".
+3. **Stop the old F1.** The flows run on the server as soon as they are there, and two would control the same lamps.
+4. On the server, open Backup in Admin. Choose "Upload a backup" with the file `framework1-….sqlite`, and then "Put back" beside it in the list.
+5. The page now asks for approval, since the server only knows the browsers from the old F1. Get a code in the folder of F1, and write it on the page:
+
+   ```sh
+   docker compose exec f1 bun run administrator-code
+   ```
+
+6. Upload and put back `history-….sqlite` in the same way. F1 asks Home Assistant for the time between the download and now.
+7. See in Admin that each plugin has a green dot. An address with `localhost` must be changed to the IP address of the server.
+8. Approve the other browsers and the tablet in Admin.
+9. In the settings of each agent, change the address to `http://f1.home.johansenweb.dk:4101/mcp`. It keeps its key from the old F1. One that was added on the server before the move is gone, and is added again.
+
+**To use the old F1 for something else afterwards,** such as development, give its folder `data` another name first, such as `data-before-the-move`. It then starts empty. Keep that folder until you trust the server. If the old F1 is started with it, its flows run again.
 
 ## When something is wrong
 
@@ -56,6 +85,7 @@ To go back to an older version, write the ID of its commit instead of `latest` i
 | --- | --- |
 | Anything | `docker compose logs` in the folder says what has happened |
 | `network proxy declared as external, but could not be found` | Start F1 before Caddy |
+| The page never says that there is a new version | Look at `Update` in the Explorer, which says why, and at `docker compose logs updater`. The updater needs that F1 was started with `docker compose up -d` in the folder with the Compose file |
 | A phone or a tablet does not find the name | It asks another DNS service than the router. In Android, that is "Private DNS" in the settings of the network |
 
 ## The DNS

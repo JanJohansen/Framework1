@@ -8,8 +8,8 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 In the suggested order.
 
-1. The [tickets for Docker](8.3-docker/spec.md#tickets) are built. The owner installs F1 on the server with the [guide](../docs/docker-guide.md).
-2. The owner connects an agent on another computer than the one that runs F1, which is the last line of [11.1](11.1-agents/tickets/02-an-agent-connects-and-looks.md).
+1. The owner replaces the Compose file of F1 on the server, and tries [the button for a new version](../docs/docker-guide.md#a-new-version) and [F1 as an app](../docs/docker-guide.md#f1-as-an-app) on the tablet.
+2. The owner [moves F1 to the server](../docs/docker-guide.md#moving-f1-from-another-computer). The [tickets for Docker](8.3-docker/spec.md#tickets) are then finished.
 3. The owner chooses what comes after that, among what is under [Later](#later).
 
 ## Steps and parts
@@ -19,7 +19,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | Step | Part | Status |
 | --- | --- | --- |
 | **11. Agents** | [11.2 Agents that run and control](11.2-agents-that-run-and-control/spec.md): an agent deploys flows, and controls devices | Done |
-| | [11.1 Agents](11.1-agents/spec.md): an MCP server, so that an AI agent can look around in F1 and make dashboards, flows and scripts | Built and tried on one computer. Another computer is to be tried |
+| | [11.1 Agents](11.1-agents/spec.md): an MCP server, so that an AI agent can look around in F1 and make dashboards, flows and scripts | Done |
 | **10. Dashboards** | 10.4 [Card types from plugins](../docs/design/card-types.md): a plugin adds its own types of cards, with settings and an editor. The design is proposed | Put off |
 | | [10.3 Dashboards in a format](10.3-dashboards-in-a-format/spec.md): a dashboard is made for a format, such as 16:10 lying, and looks the same on every screen | Done |
 | | [10.2 Pages that fill themselves](10.2-pages-that-fill-themselves/spec.md): a card that finds its objects by itself, such as all lamps, or everything in a room | Done |

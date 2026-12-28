@@ -12,9 +12,9 @@ export function servePageFiles({ pageFolder, uiFolder }: { pageFolder?: string; 
     const { pathname } = new URL(request.url);
     const file = files.get(pathname === "/" ? "/index.html" : pathname);
     if (!file) return new Response("Not found", { status: 404 });
-    // The other files have an address that changes with their content.
-    const isPage = pathname === "/" || pathname === "/index.html";
-    return new Response(file.content, { headers: { "Content-Type": file.type, "Cache-Control": isPage ? "no-cache" : "max-age=31536000, immutable" } });
+    // Those in folders have an address that changes with their content. The page itself has not, and neither has what describes F1 as an app.
+    const neverChanges = pathname.lastIndexOf("/") > 0;
+    return new Response(file.content, { headers: { "Content-Type": file.type, "Cache-Control": neverChanges ? "max-age=31536000, immutable" : "no-cache" } });
   };
 }
 

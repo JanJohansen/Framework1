@@ -17,4 +17,6 @@
 
 **As built:** tried in Docker on the computer of the owner with `bun run test:docker`, 2026-12-27. The clock in the container is that of Denmark, and F1 ends by itself in half a second when it is stopped. With all plugins and without any devices it used 126 MB of memory, and the image takes 573 MB. What is not ticked needs the server.
 
+**Tried on the server by the owner 2026-12-28:** F1 runs, a restart is very fast, and the browsers connect again. What is not ticked has not been looked at.
+
 **Changed 2026-12-28:** the repo is public, and GitHub makes the image. The server only downloads it.

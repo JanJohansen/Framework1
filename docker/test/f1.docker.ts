@@ -1,23 +1,35 @@
 /**
  * Tries F1 and Caddy in containers, with the Compose files that homes get. Caddy makes the certificate itself here, since the real one needs a real domain.
+ * F1 is started from a container that plays the server, with its folder in a volume, since the updater needs a folder with an address as on Linux.
+ * The images are in a registry of the test instead of on GitHub.
  * It needs Docker, so it is run on its own with `bun run test:docker`
  * and is no part of `bun run verify`.
  */
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { copyFile, mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { connect, type Client } from "../../packages/sdk/src/index.ts";
+import { connectApproved } from "../../apps/server/test/approved-client.ts";
+import { startServer } from "../../apps/server/src/server.ts";
+import { connect, type Client, type LiveObject } from "../../packages/sdk/src/index.ts";
 
 const root = resolve(import.meta.dir, "../..");
-const image = "f1-test";
+/** Two versions of F1, which are the same but for the commit that they say they are made from. */
+const versions = ["a".repeat(40), "b".repeat(40)] as const;
 const caddyImage = "f1-test-caddy";
 /** As in the Compose files. Only the containers of the test look for it. */
 const name = "f1.home.johansenweb.dk";
 const project = `f1-test-${process.pid}`;
+/** The container that plays the server, and the volume with its folder. */
+const server = `${project}-server`;
+const registry = `${project}-registry`;
 let folder: string;
+/** The folder of F1 on the server. */
+let serverFolder: string;
 let port: number;
+/** The image of F1, without a version. */
+let image: string;
 
 /** Runs a command and gives what it printed. Fails with that when the command does. */
 async function run(command: string[], cwd = folder): Promise<string> {
@@ -26,11 +38,26 @@ async function run(command: string[], cwd = folder): Promise<string> {
   if (exitCode !== 0) throw new Error(`${command.join(" ")} ended with ${exitCode}\n${output}${problem}`);
   return output.trim();
 }
-const compose = (...given: string[]) => run(["docker", "compose", "--project-name", project, ...given]);
+const onServer = (...command: string[]) => run(["docker", "exec", server, ...command]);
+const compose = (...given: string[]) => onServer("docker", "compose", "--project-name", project, ...given);
 const composeCaddy = (...given: string[]) => run(["docker", "compose", "--project-name", `${project}-caddy`, ...given], `${folder}/caddy`);
 /** That of F1 makes it, and that of Caddy expects it. */
 const network = `${project}-proxy`;
 const inContainer = (...command: string[]) => compose("exec", "-T", "f1", ...command);
+
+/** Asks the updater as F1 does it, and gives why it failed. When it works, the container that asks is gone, which is told too. */
+const askForVersion = (commit: string) =>
+  inContainer("bun", "-e", `await (await import("/f1/apps/server/src/updater.ts")).updaterIn("/updater").start("${commit}").catch(({ message }) => console.log(message))`).catch(() => "F1 was stopped");
+
+/** Makes this version the latest one in the registry. */
+async function publish(version: string) {
+  const tags = ["latest", version].map((tag) => `${image}:${tag}`);
+  const labels = [`org.opencontainers.image.revision=${version}`, "org.opencontainers.image.source=https://github.com/JanJohansen/Framework1"];
+  await run(["docker", "build", "--file", "docker/f1/Dockerfile", "--build-arg", `F1_VERSION=${version}`, ...labels.flatMap((label) => ["--label", label]), ...tags.flatMap((tag) => ["--tag", tag]), "."], root);
+  for (const tag of tags) await run(["docker", "push", "--quiet", tag]);
+  // The server has to download it.
+  await run(["docker", "rmi", ...tags]);
+}
 
 async function freePort(): Promise<number> {
   const server = createServer();
@@ -70,26 +97,30 @@ beforeAll(async () => {
   folder = await mkdtemp(`${tmpdir()}/f1-docker-`);
   port = await freePort();
 
-  await copyFile(`${root}/docker/f1/docker-compose.yml`, `${folder}/docker-compose.yml`);
-  // A volume, since SQLite cannot rely on a folder that Windows shares with a container. Docker makes it for root, as it does with a folder.
+  const registryPort = await freePort();
+  image = `localhost:${registryPort}/f1-test`;
+  await run(["docker", "run", "--detach", "--rm", "--name", registry, "--publish", `127.0.0.1:${registryPort}:5000`, "registry:3"]);
+
+  await run(["docker", "volume", "create", server]);
+  serverFolder = await run(["docker", "volume", "inspect", server, "--format", "{{.Mountpoint}}"]);
+  const socket = "/var/run/docker.sock:/var/run/docker.sock";
+  await run(["docker", "run", "--detach", "--rm", "--init", "--name", server, "--volume", socket, "--volume", `${server}:${serverFolder}`, "--workdir", serverFolder, "docker:29.10.2-cli", "sleep", "infinity"]);
   await Bun.write(
     `${folder}/docker-compose.override.yml`,
     `services:
   f1:
-    image: ${image}
-    pull_policy: never
+    image: ${image}:latest
     restart: "no"
     ports: !override ["127.0.0.1:${port}:4100"]
-    volumes: !override ["data:/data"]
-  folder:
-    volumes: !override [{ type: volume, source: data, target: /data, volume: { nocopy: true } }]
-volumes:
-  data:
+  updater:
+    restart: "no"
 networks:
   proxy:
     name: ${network}
 `,
   );
+  await run(["docker", "cp", `${root}/docker/f1/docker-compose.yml`, `${server}:${serverFolder}/docker-compose.yml`]);
+  await run(["docker", "cp", `${folder}/docker-compose.override.yml`, `${server}:${serverFolder}/docker-compose.override.yml`]);
 
   const caddyFile = await Bun.file(`${root}/docker/caddy/docker-compose.yml`).text();
   await Bun.write(`${folder}/caddy/docker-compose.yml`, caddyFile.replace(/^( +)tls \{[^]*?^\1\}/m, "$1tls internal"));
@@ -111,17 +142,17 @@ networks:
     name: ${network}
 `,
   );
-  await Promise.all([
-    run(["docker", "build", "--file", "docker/f1/Dockerfile", "--build-arg", "F1_VERSION=made-up-version", "--tag", image, "."], root),
-    composeCaddy("build"),
-  ]);
+  await Promise.all([publish(versions[0]), composeCaddy("build")]);
   await compose("up", "--detach");
   await composeCaddy("up", "--detach");
 }, 600_000);
 
 afterAll(async () => {
   await composeCaddy("down", "--volumes", "--timeout", "5");
-  await compose("down", "--volumes", "--timeout", "5");
+  await compose("down", "--volumes", "--timeout", "5", "--rmi", "local").catch(console.error);
+  await run(["docker", "stop", "--timeout", "1", server, registry]);
+  await run(["docker", "volume", "rm", server]);
+  await run(["docker", "rmi", `${image}:latest`]);
   await rm(folder, { recursive: true, force: true });
 }, 60_000);
 
@@ -137,11 +168,11 @@ test("the page is served, and nothing is built when F1 starts", async () => {
 }, 60_000);
 
 test("no secrets, data or history of Git are in the image, and F1 is not root", async () => {
-  const files = (await run(["docker", "run", "--rm", image, "ls", "-A", "/f1"])).split(/\s+/);
+  const files = (await run(["docker", "run", "--rm", `${image}:latest`, "ls", "-A", "/f1"])).split(/\s+/);
   expect(files).toContain("apps");
   expect(files.filter((file) => file === "data" || file.startsWith(".env") || file === ".git" || file === ".claude" || file === "docs" || file.endsWith(".md"))).toEqual([]);
   expect(await inContainer("id", "-u")).toBe("1000");
-  expect(await inContainer("printenv", "F1_VERSION")).toBe("made-up-version");
+  expect(await inContainer("printenv", "F1_VERSION")).toBe(versions[0]);
 }, 60_000);
 
 test("the time is that of Denmark", async () => {
@@ -198,3 +229,82 @@ test("an approved client is still approved when the container is replaced, and F
   (await connectBrowser(() => (hasWaited = true))).close();
   expect(hasWaited).toBe(false);
 }, 120_000);
+
+test("what F1 on another computer has saved is moved here with its backups", async () => {
+  const home = await startServer({ port: 0, plugins: [], dataFolder: `${folder}/home` });
+  const atHome = await connectApproved(home.address, `${folder}/home`);
+  await atHome.patch("policy/numbers", { userTags: { room: ["Kitchen"] } });
+  // There is no backup of the history before something is recorded.
+  await atHome.announce("lamp", { type: ["lamp@1"], definition: { outputs: { on: { portType: "state", valueType: "boolean@1", recording: true } } }, outputs: { on: { value: true } } });
+  /** Lets this client use a file address of F1 once, as the page does it. */
+  async function addressFor(client: Client, address: string, name: string, given: object) {
+    const key = crypto.randomUUID() + crypto.randomUUID();
+    await client.call(`f1/backup:calls.${name}`, { ...given, key });
+    return `${address}/backups/${key}`;
+  }
+  const copies = new Map<string, Blob>();
+  for (const part of ["framework1", "history"]) {
+    const copy = await fetch(await addressFor(atHome, home.address, "prepareCopy", { part }));
+    if (!copy.ok) throw new Error(await copy.text());
+    copies.set(part, await copy.blob());
+  }
+  atHome.close();
+  await home.stop();
+
+  for (const [part, copy] of copies) {
+    // Is approved again when F1 here knows only those from home.
+    const browser = await connectBrowser();
+    const address = `http://127.0.0.1:${port}`;
+    const name = `${part}-2026-12-28-120000-downloaded.sqlite`;
+    const uploaded = await fetch(`${await addressFor(browser, address, "prepareUpload", {})}?name=${name}`, { method: "POST", body: copy });
+    expect({ part, answer: await uploaded.text(), status: uploaded.status }).toEqual({ part, answer: "", status: 204 });
+    await browser.call("f1/backup:calls.restore", { backup: name.replace("downloaded", "uploaded") });
+    const restored = async () => ((await browser.get("f1/backup")) as LiveObject).outputs?.restored?.value as { part: string } | undefined;
+    for (const until = Date.now() + 15_000; (await restored().catch(() => undefined))?.part !== part; await Bun.sleep(50)) {
+      if (Date.now() > until) throw new Error(`The backup was not put back. ${await compose("logs", "f1")}`);
+    }
+    expect(((await browser.get("policy/numbers")) as LiveObject).userTags).toEqual({ room: ["Kitchen"] });
+    browser.close();
+  }
+}, 60_000);
+
+test("the updater cannot be reached from the network, and F1 cannot reach Docker", async () => {
+  const updater = await compose("ps", "--quiet", "updater");
+  expect(await run(["docker", "inspect", updater, "--format", "{{.HostConfig.NetworkMode}} {{len .HostConfig.PortBindings}}"])).toBe("none 0");
+  expect(await inContainer("sh", "-c", "ls /var/run/docker.sock 2>&1 || true")).toContain("No such file");
+  expect(await inContainer("sh", "-c", "touch /updater/answered/state 2>&1 || true")).toContain("Read-only");
+}, 60_000);
+
+test("a version that cannot be fetched is told about, and F1 goes on", async () => {
+  expect(await askForVersion("c".repeat(40))).toContain("not found");
+  expect(await askForVersion("latest")).toBe("This is not the ID of a commit");
+  expect((await pageAnswers()).status).toBe(200);
+  expect(await inContainer("printenv", "F1_VERSION")).toBe(versions[0]);
+}, 60_000);
+
+test("the updater starts F1 with another version, and what F1 has saved is still there", async () => {
+  await publish(versions[1]);
+  const before = await run(["docker", "inspect", await compose("ps", "--quiet", "f1"), "--format", "{{.Image}}"]);
+  expect(await askForVersion(versions[1])).toBe("F1 was stopped");
+
+  let hasWaited = false;
+  (await connectBrowser(() => (hasWaited = true))).close();
+  expect(hasWaited).toBe(false);
+  expect(await inContainer("printenv", "F1_VERSION")).toBe(versions[1]);
+  // The old image is removed a moment later.
+  for (const until = Date.now() + 15_000; Date.now() < until; await Bun.sleep(200)) {
+    if (!(await run(["docker", "image", "inspect", before]).then(() => true, () => false))) break;
+  }
+  await expect(run(["docker", "image", "inspect", before])).rejects.toThrow("No such image");
+
+  // Somebody who does it by hand gets the same, and F1 is not disturbed.
+  const running = await compose("ps", "--quiet", "f1");
+  await compose("up", "--detach");
+  expect(await compose("ps", "--quiet", "f1")).toBe(running);
+}, 180_000);
+
+test("a version that is chosen in the Compose file is not replaced", async () => {
+  await onServer("sed", "-i", `s/f1-test:latest/f1-test:${versions[1]}/`, "docker-compose.override.yml");
+  expect(await askForVersion(versions[0])).toContain('Write "latest" there');
+  expect(await inContainer("printenv", "F1_VERSION")).toBe(versions[1]);
+}, 60_000);

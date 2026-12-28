@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Framework1 in the middle, and what is linked to it, in the colours of the port types. The PNG files are made from this one with `bun tools/make-icons.ts`. -->
+  <rect id="ground" width="512" height="512" rx="112" fill="#14171c" />
+  <g transform="translate(0 32)">
+    <g fill="none" stroke-width="22" stroke-linecap="round">
+      <path d="M256 256V122" stroke="#5890ff" />
+      <path d="M256 256 140 323" stroke="#f5b942" />
+      <path d="M256 256l116 67" stroke="#3ecfb8" />
+    </g>
+    <circle cx="256" cy="112" r="42" fill="#5890ff" />
+    <circle cx="131" cy="328" r="42" fill="#f5b942" />
+    <circle cx="381" cy="328" r="42" fill="#3ecfb8" />
+    <circle cx="256" cy="256" r="78" fill="#eceff4" />
+    <path d="M233 226l30-20v100" fill="none" stroke="#14171c" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+</svg>

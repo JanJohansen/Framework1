@@ -45,15 +45,18 @@ caddy/
 
 The page looks as [today](updating.md): the red button, what is new, and "Restart with the new version". Only where it comes from is different.
 
-1. F1 looks on GitHub for a newer image, and for the commits since its own. Both can be read without a token.
+1. F1 looks on GitHub every five minutes for a newer image, and for the commits since its own when there is one. Both can be read without a token. F1 never waits for the answer, so it starts as fast without the internet.
 2. When an administrator presses the button, F1 writes in a folder that it shares with the updater which commit it wants.
 3. The updater downloads the image of that commit while F1 runs. If it fails, F1 goes on, and the page says why.
-4. The updater starts `f1` again with the new image. Open pages load themselves again.
+4. The updater starts `f1` again with the new image, as `docker compose up -d` does it. Open pages load themselves again. The old image is then removed from the server, which would otherwise fill its disk.
 
 - **F1 has no access to Docker, and the updater has no open port.** Whoever controls Docker controls the whole virtual machine. All that F1 can ask for is an image of F1 from the same place, by the ID of its commit.
 - **All images are kept on GitHub,** and the guide says how one goes back. It is not done automatically, since a new version may have converted what is saved. The backup from the night before may then be needed too.
-- **The updater is not updated by the button.** It is small and seldom changed. The guide has the command.
-- **If the updater does not run,** F1 works as before, and says that it cannot see whether there is a new version.
+- **The updater is not updated by the button.** It is a short script in the Compose file of F1, so a server still needs only that file. It is seldom changed. The guide has the command.
+- **They talk through files in two folders,** and each can only write in its own. The updater has no network at all.
+- **What is new also has the commits that only change documents,** when there is a new image too. None of them gives a new version on its own.
+- **When the Compose file asks for a certain version,** the button does not replace it, and the page says so.
+- **If the updater does not run,** F1 works as before, and `f1/update` says in `error` that it cannot see whether there is a new version.
 
 ## HTTPS
 
@@ -73,12 +76,16 @@ The plugin answers only the home network, and must therefore see the real addres
 
 ## An app on the tablet
 
-With HTTPS, a browser can install F1, and it then opens without the address bar. It needs a name, icons and a small file that describes them. F1 does not work without the server, so nothing is kept for use without a connection.
+With HTTPS, a browser can install F1, and it then opens without the address bar. `apps/web/public` has what it needs: `app.webmanifest` with the name and the colours, and the icons. `bun tools/make-icons.ts` makes the PNG files from `icon.svg`.
+
+- **It opens what was open last,** such as the dashboard. The browser and the app are the same client, so it is approved once.
+- **F1 does not work without the server,** so nothing is kept for use without a connection.
 
 ## What is new in F1
 
 | From outside | For | Goes in |
 | --- | --- | --- |
-| The image of Bun | Running F1 | `f1` and `updater` |
+| The image of Bun | Running F1 | `f1` |
 | Caddy, with its [module for deSEC](https://github.com/caddy-dns/desec) | HTTPS | `caddy` |
-| The command line of Docker | New versions | `updater` |
+| The image with the command line of Docker | New versions | `updater` |
+| The image of a registry | Images that `bun run test:docker` publishes to itself | Only in that test |

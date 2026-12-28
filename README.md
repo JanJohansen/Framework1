@@ -49,6 +49,6 @@ docs/                                  plan/
 | `bun test` | Runs the tests |
 | `bun run check` | Runs the type check |
 | `bun run test:browser` | Tries the finished page in Edge |
-| `bun run test:docker` | Makes the image and tries F1 and Caddy in containers. It needs Docker, and is no part of `verify` |
+| `bun run test:docker` | Makes the image and tries F1, the updater and Caddy in containers. It needs Docker, and is no part of `verify` |
 | `bun run verify` | Runs the type check and all of the tests, several at the same time |
 | `bun run pictures dashboards` | Takes pictures of the page with a made-up home, following the steps in `tools/pictures/dashboards.ts` |

@@ -8,7 +8,7 @@ F1 runs with `bun start`, so that tablets can open it. `bun run dev` shows chang
 
 ## A new version
 
-- **It is a new commit in the folder that F1 runs from.** F1 remembers the commit that it was started with, and looks at which one is there now as soon as Git has written that there is another. It also looks every half minute, for a computer that does not tell it. Nothing is fetched from the internet.
+- **It is a new commit in the folder that F1 runs from,** except [in a container](#in-a-container). F1 remembers the commit that it was started with, and looks at which one is there now as soon as Git has written that there is another. It also looks every half minute, for a computer that does not tell it. Nothing is fetched from the internet.
 - **Only what runs counts:** `apps`, `packages`, `plugins` and the files beside them that decide which packages are used. A commit that only changes documents is no new version.
 - **F1 shows the first line of each new commit,** so that one sees what is new.
 - **What is half finished is never taken.** The new version starts from the files in the folder, so F1 is not restarted while files that belong to it are changed and not committed. The button then says so.
@@ -23,6 +23,10 @@ F1 runs with `bun start`, so that tablets can open it. `bun run dev` shows chang
 
 `.env` is read when `bun start` begins. A change in it needs that F1 is stopped and started by hand.
 
+## In a container
+
+F1 on a server is an image and has no Git. A new version is then a newer image on GitHub, and a container beside F1 starts it. The page and the object are the same. See the [Docker design](docker.md#a-new-version).
+
 ## Open pages
 
 A page remembers the version that it came with, and loads itself again when F1 has come back with another. A tablet on the wall gets the new version without anybody touching it, and the address leads to the same view.
@@ -36,7 +40,7 @@ Where somebody is editing, a message has a button instead. That is when:
 
 ## The object
 
-F1 owns `f1/update`, with the type `update@1`. It is not there during development, or where the folder has no commits.
+F1 owns `f1/update`, with the type `update@1`. It is not there during development, or where F1 does not know its commit.
 
 | | |
 | --- | --- |
@@ -45,7 +49,6 @@ F1 owns `f1/update`, with the type `update@1`. It is not there during developmen
 
 ## Not included
 
-- Fetching new versions from GitHub
+- Fetching new versions from GitHub to the folder
 - Installing new packages. Whoever commits a new one has installed it in the same folder
-- Docker, where a new version is a new image. A container cannot replace its own, so it is decided in [that part](../../plan/8.3-docker/spec.md)
 - Going back to the version before

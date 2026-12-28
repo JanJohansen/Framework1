@@ -101,6 +101,8 @@ export interface Page {
   waitUntilGone(selector: string, text?: string): Promise<void>;
   /** Waits until JavaScript in the page gives something that counts as true. `what` is what it is waiting for. */
   waitUntil(what: string, condition: string): Promise<void>;
+  /** Why the browser does not offer to install the page as an app. Empty when it does. */
+  findInstallProblems(): Promise<string[]>;
   /** All text that the page shows. */
   text(): Promise<string>;
   /** Runs JavaScript in the page, and returns the result, or that of its promise. */
@@ -387,6 +389,13 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
     waitFor: async (selector, text) => void (await untilOnPage(described(selector, text), `!!${finding(selector, text)}`)),
     waitUntilGone: async (selector, text) => void (await untilOnPage(`${described(selector, text)} to be gone`, `!${finding(selector, text)}`)),
     waitUntil: async (what, condition) => void (await untilOnPage(what, condition)),
+    async findInstallProblems() {
+      const { errors } = await send("Page.getAppManifest");
+      const { installabilityErrors } = await send("Page.getInstallabilityErrors");
+      const ids = installabilityErrors.map(({ errorId }: { errorId: string }) => errorId);
+      // Each page of a test is as in a private window, where nothing can be installed.
+      return [...errors.map(({ message }: { message: string }) => message), ...ids.filter((id: string) => id !== "in-incognito")];
+    },
     text: () => evaluate("document.body.innerText"),
     evaluate,
   };

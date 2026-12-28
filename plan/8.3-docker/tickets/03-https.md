@@ -18,4 +18,4 @@
 
 **The DNS** has been set up by the owner, and deSEC answers for `home.johansenweb.dk` with a correct `DS` record, 2026-12-28.
 
-**Tried on the server 2026-12-28:** the token and the DNS are right, but the first certificate failed, since Caddy looked for its record too early. It waits three minutes instead. With that, the certificate came, and the owner has opened the page at `https://f1.home.johansenweb.dk`. Left to see: that it is renewed, that a phone and the tablet can open the page, and the network address of each client in Admin.
+**Tried on the server 2026-12-28:** the token and the DNS are right, but the first certificate failed, since Caddy looked for its record too early. It waits three minutes instead. With that, the certificate came, and the owner has opened the page at `https://f1.home.johansenweb.dk`. The tablet opens it too, 2026-12-28. Left to see: that it is renewed, that a phone can open the page, and the network address of each client in Admin.

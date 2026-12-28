@@ -3,25 +3,33 @@
  * Otherwise the finished page is served, after it and the UI of the plugins have been built if their source code has changed.
  * `--demo` adds a plugin with made-up objects. `bun start` runs it through `start.ts`, which can start it again with a new version.
  */
+import type { UpdateSource } from "@f1/core";
 import { chosenBackupFolder, usualDataFolder } from "./data-folder.ts";
 import { startForDevelopment } from "./development.ts";
 import { finishFiles } from "./finished-files.ts";
 import { pluginsFor } from "./installed-plugins.ts";
 import { restartCode } from "./keep-running.ts";
 import { startServer } from "./server.ts";
-import { updatesFor } from "./updates.ts";
+import { updatesFor, updatesInContainer } from "./updates.ts";
 
 /** Such as `f1.home.arpa, tablet.home.arpa`. */
 const names = (process.env.F1_NAMES ?? "").split(",").map((name) => name.trim()).filter(Boolean);
 const usual = { names, proxy: process.env.F1_PROXY || undefined, isInContainer: process.env.F1_IN_CONTAINER === "1", port: Number(process.env.F1_PORT || 4100), dataFolder: usualDataFolder, backupFolder: chosenBackupFolder };
 const isDevelopment = process.argv.includes("--development");
 const plugins = pluginsFor(process.argv);
-/** Only when somebody is there who starts F1 again. It comes first, so that a commit while the page is built is seen as new. */
-const updates = !isDevelopment && process.send ? await updatesFor(process.argv.slice(2), () => stop(restartCode)) : undefined;
+const updates = await findUpdates();
 const server = isDevelopment ? await startForDevelopment({ ...usual, plugins }) : await startServer({ ...usual, updates, ...(await finishFiles(plugins)) });
 
 console.log(`Framework1 is running${isDevelopment ? " for development" : ""}. Open ${server.address}`);
 if (server.networkAddresses.length > 0) console.log(`On other devices in the home: ${server.networkAddresses.join(" or ")}`);
+
+/** Only when somebody is there who starts F1 again. It is called before the page is built, so that a commit meanwhile is seen as new. */
+async function findUpdates(): Promise<UpdateSource | undefined> {
+  if (isDevelopment) return undefined;
+  // An image that somebody makes by hand does not know its commit.
+  if (usual.isInContainer) return process.env.F1_VERSION ? updatesInContainer(process.env.F1_VERSION) : undefined;
+  return process.send ? updatesFor(process.argv.slice(2), () => stop(restartCode)) : undefined;
+}
 
 let isStopping = false;
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"] as const) {

@@ -1,0 +1,97 @@
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { publishedVersions } from "../src/published-versions.ts";
+
+/** What a made-up GitHub has: the commit that the latest image is made from, and the commits since the one that runs, the oldest first. */
+let latest: string;
+let commits: string[];
+let status: string;
+let isGone: boolean;
+let asked: string[];
+let github: Bun.Server<undefined>;
+let end = () => {};
+
+beforeEach(() => {
+  [latest, commits, status, isGone, asked] = ["a1", [], "ahead", false, []];
+  github = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: answer });
+});
+afterEach(async () => {
+  end();
+  await github.stop(true);
+});
+
+function answer(request: Request): Response {
+  const { pathname } = new URL(request.url);
+  asked.push(pathname);
+  if (isGone) return new Response("Down", { status: 503 });
+  if (pathname === "/token") return Response.json({ token: "anybody" });
+  if (pathname.startsWith("/v2/")) {
+    if (request.headers.get("authorization") !== "Bearer anybody") return new Response("Who?", { status: 401 });
+    const what = pathname.replace("/v2/janjohansen/framework1/", "");
+    if (what === "manifests/latest") {
+      const manifests = [{ digest: "sha256:other", platform: { os: "unknown", architecture: "unknown" } }, { digest: `sha256:image-${latest}`, platform: { os: "linux", architecture: "amd64" } }];
+      return Response.json({ manifests }, { headers: { "docker-content-digest": `sha256:list-${latest}` } });
+    }
+    if (what === `manifests/sha256:image-${latest}`) return Response.json({ config: { digest: "sha256:about" } });
+    if (what === "blobs/sha256:about") return Response.json({ config: { Labels: { "org.opencontainers.image.revision": latest } } });
+  }
+  if (pathname === `/repos/JanJohansen/Framework1/compare/a1...${latest}`) return Response.json({ status, commits: commits.map((message) => ({ commit: { message } })) });
+  return new Response("Not found", { status: 404 });
+}
+
+/** Looks from now on, and tells how often something was new. */
+function look(lookEvery = 5) {
+  const address = github.url.origin;
+  const versions = publishedVersions({ running: "a1", registry: address, api: address, lookEvery });
+  const told = { count: 0 };
+  end = versions.onChange(() => void told.count++);
+  return { versions, told };
+}
+async function until(isTrue: () => unknown) {
+  while (!(await isTrue())) await Bun.sleep(5);
+}
+
+test("a new image is found, with the first line of each commit since the one that runs, the latest first", async () => {
+  const { versions, told } = look();
+  await until(() => asked.length > 8);
+  expect(await versions.newsSince("a1")).toEqual([]);
+  expect(told.count).toBe(0);
+  commits = ["The second\n\nMore about it", "The third"];
+  latest = "c3";
+  await until(() => told.count > 0);
+  expect(await versions.newsSince("a1")).toEqual(["The third", "The second"]);
+  expect(await versions.current()).toBe("c3");
+});
+
+test("GitHub is only asked about the commits when there is another image", async () => {
+  [latest, commits] = ["b2", ["New"]];
+  look();
+  await until(() => asked.filter((path) => path.endsWith("manifests/latest")).length > 4);
+  expect(asked.filter((path) => path.includes("/compare/")).length).toBe(1);
+});
+
+test("an image that is older than what runs is no new version", async () => {
+  [latest, status] = ["b2", "behind"];
+  const { versions } = look();
+  await until(() => asked.filter((path) => path.endsWith("manifests/latest")).length > 1);
+  expect(await versions.newsSince("a1")).toEqual([]);
+});
+
+test("F1 does not wait for GitHub, says when it cannot be reached, and finds it again", async () => {
+  isGone = true;
+  const { versions, told } = look();
+  expect(await versions.newsSince("a1")).toEqual([]);
+  await until(() => told.count > 0);
+  await expect(versions.newsSince("a1")).rejects.toThrow("503");
+  [latest, commits, isGone] = ["b2", ["New"], false];
+  await until(() => versions.newsSince("a1").then((news) => news.length === 1, () => false));
+});
+
+test("nothing is asked any more when it has ended", async () => {
+  look();
+  await until(() => asked.length > 0);
+  end();
+  await Bun.sleep(30);
+  const before = asked.length;
+  await Bun.sleep(30);
+  expect(asked.length).toBe(before);
+});

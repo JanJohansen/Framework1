@@ -8,4 +8,4 @@
 - [x] An administrator gives a client a name when it is approved, and later. Its ID and its approval stay
 - [x] The Explorer uses the name too
 - [x] An agent shows the address that it connects from, and not 127.0.0.1, which is that of the plugin `agents`
-- [ ] The tablet of the owner tells its model
+- [x] The tablet of the owner tells its model, "SM-X210, Chrome"

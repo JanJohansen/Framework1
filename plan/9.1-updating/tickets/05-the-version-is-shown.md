@@ -6,4 +6,4 @@
 
 - [x] Admin says which version F1 runs, such as `2026-12-28.3`, with the short ID of the commit. The owner wants a date and a number, 2026-12-28
 - [x] Somebody whose page is older is told so. The frame did it already in every view, and the page is otherwise loaded again by itself
-- [ ] The version is right on the server, where GitHub has made it
+- [x] The version is right on the server, where GitHub has made it

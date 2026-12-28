@@ -72,7 +72,7 @@ The page looks as [today](updating.md): the red button, what is new, and "Restar
 
 They use `http://f1.home.johansenweb.dk:4101/mcp`, directly and without HTTPS. The links to pages that they get begin with `https://`.
 
-The plugin answers only the home network, and must therefore see the real address of the sender. Whether Docker shows it is tried on the server, from the home network. If it does not, the container uses the network of the server directly, or the firewall there decides who can reach the port.
+The plugin answers only the home network, and must therefore see the real address of the sender. Docker on the server of the owner shows it, as was seen 2026-12-28. Where it does not, the container can use the network of the server directly, or the firewall there can decide who reaches the port.
 
 ## An app on the tablet
 

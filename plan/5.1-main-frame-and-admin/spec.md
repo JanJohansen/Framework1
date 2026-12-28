@@ -290,3 +290,4 @@ The new rules are in the design documents since the approval: the calls and `dis
 | 16 [The admin plugin](tickets/16-the-admin-plugin.md) | Done |
 | 17 [The health of plugins](tickets/17-the-health-of-plugins.md) | Done |
 | 18 [Hiding the browser](tickets/18-hiding-the-browser.md) | Done |
+| 19 [Names of clients](tickets/19-names-of-clients.md) | Not started |

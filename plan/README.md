@@ -9,7 +9,8 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 In the suggested order.
 
 1. The owner goes through what is left of [the move](8.3-docker/tickets/07-the-move.md) and the other [tickets for Docker](8.3-docker/spec.md#tickets), which are then finished.
-2. The owner chooses what comes after that, among what is under [Later](#later).
+2. [The version is shown](9.1-updating/tickets/05-the-version-is-shown.md) and [names of clients](5.1-main-frame-and-admin/tickets/19-names-of-clients.md), when the owner has answered the [question](questions.md#to-decide) about names.
+3. The owner chooses what comes after that, among what is under [Later](#later).
 
 ## Steps and parts
 
@@ -23,7 +24,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | | [10.3 Dashboards in a format](10.3-dashboards-in-a-format/spec.md): a dashboard is made for a format, such as 16:10 lying, and looks the same on every screen | Done |
 | | [10.2 Pages that fill themselves](10.2-pages-that-fill-themselves/spec.md): a card that finds its objects by itself, such as all lamps, or everything in a room | Done |
 | | [10.1 Dashboards](10.1-dashboards/spec.md): pages that a user puts together from cards, such as a device, a value or a saved view of history | Done |
-| **9. F1 on the home server** | [9.1 Updating F1](9.1-updating/spec.md): the page says that there is a new version, and a button restarts F1 with it | Done |
+| **9. F1 on the home server** | [9.1 Updating F1](9.1-updating/spec.md): the page says that there is a new version, and a button restarts F1 with it | Done, but for a new ticket |
 | | [8.2 Backup](8.2-backup/spec.md): what F1 has saved in a file each night, and back again | Done |
 | | [8.7 Settings of plugins in the UI](8.7-plugin-settings/spec.md): the addresses, the token and the login of Home Assistant and TeamSpeak are set in Admin and not in `.env` | Done |
 | | [8.3 Docker](8.3-docker/spec.md): F1 in a container on the home server of the owner, where it starts by itself. The server is x64. F1 is opened by IP address, or by a name that the router of the owner gives it, so the names that F1 accepts must be a setting. It gets HTTPS at a name in the domain of the owner, and new versions from the page | Being built |
@@ -40,7 +41,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | | [6.3 The flow editor](6.3-flow-editor/spec.md): drawing them, with the generic node look and property editor | Done |
 | | [6.4 Script types](6.4-script-types/spec.md): a script that is made once and used in many flows, in versions, and default values for inputs | Done |
 | | [6.5 Export and import](6.5-export-and-import/spec.md): flows and script types as files, and replacing a device with all its links | Done |
-| **5. The page** | [5.1 Main frame and admin plugin](5.1-main-frame-and-admin/spec.md) | Done |
+| **5. The page** | [5.1 Main frame and admin plugin](5.1-main-frame-and-admin/spec.md) | Done, but for a new ticket |
 | | [5.2 The Explorer](5.2-explorer/spec.md): everything that exists, and how it is connected | Done |
 | | [5.3 The property editor](5.3-property-editor/spec.md): configuration, tags, inputs and calls | Done |
 | | [5.4 Object UI from plugins](5.4-object-ui-from-plugins/spec.md): a plugin decides how its own objects look | Done |

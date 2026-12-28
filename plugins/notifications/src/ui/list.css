@@ -1,0 +1,54 @@
+section {
+  margin: 0 auto;
+  max-width: 60rem;
+}
+
+section > p {
+  margin: 0.75rem 1rem;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+li {
+  align-items: start;
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+
+li + li {
+  border-top: 1px solid var(--f1-line);
+}
+
+.what {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.text,
+.refusal {
+  margin: 0.15rem 0;
+  white-space: pre-line;
+}
+
+.refusal {
+  color: var(--f1-bad);
+}
+
+small {
+  display: block;
+  color: var(--f1-quiet);
+}
+
+a {
+  color: var(--f1-text);
+}
+
+li > button {
+  flex: none;
+}

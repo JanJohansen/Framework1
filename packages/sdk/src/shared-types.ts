@@ -57,6 +57,27 @@ export const colorLight = defineType({
 
 // The rest have no ports. They say what an object is, so that it can be found and can get a look of its own.
 
+/** Something that people are told, for as long as it is current. F1 owns them all. `level` is a text, so that there can be more levels without a new version of the type. */
+export const notification = defineType({
+  name: "notification@1",
+  description: "Something that people are told",
+  outputs: {
+    title: { portType: "state", valueType: "string@1", name: "Title" },
+    text: { portType: "state", valueType: "string@1", name: "Text", description: "More about it. Missing when the title says it all" },
+    level: { portType: "state", valueType: "string@1", name: "Level", description: "How serious it is, such as information, warning or alarm" },
+    to: { portType: "state", valueType: { type: "list@1", items: "string@1" }, name: "To", description: "Who gets it, such as role:administrator" },
+    source: { portType: "state", valueType: "string@1", name: "Source", description: "The ID of what it comes from" },
+    sourceName: { portType: "state", valueType: "string@1", name: "Name of the source" },
+    about: { portType: "state", valueType: "string@1", name: "About", description: "The ID of the object that it is about. Missing when there is none" },
+    leadsTo: { portType: "state", valueType: "string@1", name: "Leads to", description: "The place in F1 where more can be seen. Missing when there is none" },
+    startedAt: { portType: "state", valueType: "date-time@1", name: "Started at" },
+    endedAt: { portType: "state", valueType: "date-time@1", name: "Ended at", description: "When its cause was gone. Missing while it goes on" },
+  },
+});
+
+/** Where notifications come from. Made with `notificationsFrom`, which also describes what an administrator can choose. */
+export const notificationSource = defineType({ name: "notification-source@1", description: "Something that notifications come from" });
+
 export const device = defineType({ name: "device@1", description: "Something physical in the home, or a service that it uses" });
 export const sensor = defineType({ name: "sensor@1", description: "Something that measures or notices, such as a thermometer or a motion sensor" });
 export const pushButton = defineType({ name: "push-button@1", description: "Something with buttons to press, such as a remote control or a doorbell" });

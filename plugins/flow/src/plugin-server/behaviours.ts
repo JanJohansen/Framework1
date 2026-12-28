@@ -1,5 +1,7 @@
-import type { ObjectDefinition } from "@f1/sdk";
+import { isHigher, levelOf, notificationLevels, type NotificationGiven, type ObjectDefinition } from "@f1/sdk";
 import type { Settings } from "../types/block-types.ts";
+import type { FoundObject } from "../types/found-objects.ts";
+import type { NodeF1 } from "./node-f1.ts";
 import { isScheduled, untilNextMinute } from "./schedule.ts";
 
 /** What a block can use while it runs. */
@@ -15,6 +17,8 @@ export interface NodeContext {
   emit(event: string, data?: unknown): void;
   /** As the normal one, but an error in the function is an error of the block. */
   setTimeout(run: () => unknown, milliseconds: number): ReturnType<typeof setTimeout>;
+  /** What the node can find in F1, and tell people. */
+  readonly f1: NodeF1;
 }
 
 /** What a block does when something arrives. Most have nothing to clean up, since the whole thread ends when the flow does. */
@@ -95,6 +99,72 @@ export const behaviours: Readonly<Record<string, (context: NodeContext) => Behav
       setTimeout(() => look(false), untilNextMinute(now));
     };
     look(true);
+    return {};
+  },
+
+  "flow.send-notification@1"({ settings, inputs, emit, f1 }) {
+    const { title, text, level, to } = settings as { title: string; text: string; level: NotificationGiven["level"]; to: string };
+    const given = () => ({ title, text: (inputs.text as string | undefined) ?? text, level, to: [to === "administrators" ? "role:administrator" : "role:everybody"] as const });
+    const watched = new Set<string>();
+    /** Tells when somebody has closed it. One that ends by itself is gone too, but only an alarm waits for somebody then. */
+    async function watch(id: string | null, isOnce: boolean) {
+      if (id === null || watched.has(id)) return;
+      watched.add(id);
+      const following = f1.follow({ id }, undefined, () => {
+        following.stop();
+        watched.delete(id);
+        if (isOnce || inputs.active === true || levelOf(level).mustBeAcknowledged) emit("closed", true);
+      });
+      await following.ready;
+    }
+    const update = async () => (inputs.active === true ? watch(await f1.show({ key: "active", ...given() }), false) : f1.end("active"));
+    if (inputs.active !== undefined) void f1.run(update);
+    return {
+      input: (name) => (name === "active" || inputs.active === true ? update() : undefined),
+      call: async () => watch(await f1.show(given()), true),
+    };
+  },
+
+  "flow.notifications@1"({ settings, outputs, set, emit, f1 }) {
+    const from = (settings.from as string).trim().toLowerCase();
+    const current = new Map<string, Record<string, unknown>>();
+    const show = () => {
+      const list = [...current.values()].sort((first, second) => (second.startedAt as number) - (first.startedAt as number));
+      if (Bun.deepEquals(list, outputs.list)) return;
+      set("list", list);
+      for (const { value, several } of notificationLevels) set(several, list.filter(({ level }) => levelOf(level).value === value).length);
+    };
+    let isReady = false;
+    let willShow = false;
+    // Several often change in the same moment.
+    const showSoon = () => {
+      if (!isReady || willShow) return;
+      willShow = true;
+      queueMicrotask(() => {
+        willShow = false;
+        show();
+      });
+    };
+    const following = f1.follow(
+      { type: "notification@1" },
+      ({ id, outputs: found }: FoundObject) => {
+        const values = Object.fromEntries(Object.entries(found).flatMap(([name, { value }]) => (name === "error" || value === undefined ? [] : [[name, value]])));
+        if (from !== "" && String(values.sourceName).toLowerCase() !== from) return;
+        const before = current.get(id);
+        current.set(id, { id, ...values });
+        showSoon();
+        // Those that were there when the flow started are not new.
+        if (isReady && (!before || isHigher(values.level, before.level))) emit(`${levelOf(values.level).one}Arrived`, values.title);
+      },
+      ({ id }) => {
+        if (current.delete(id)) showSoon();
+      },
+    );
+    void f1.run(async () => {
+      await following.ready;
+      isReady = true;
+      show();
+    });
     return {};
   },
 };

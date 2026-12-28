@@ -29,7 +29,7 @@ beforeAll(async () => {
   announced.patch({ outputs: { temperature: { value: 24.5, ts: now - 30 * minute } } });
   page = await home.openAsAdministrator();
   // A page that has just come opens its first entry, which would replace an address that is given before that.
-  await waitForEntries(page, 5);
+  await waitForEntries(page, 6);
 });
 afterAll(() => home.stop());
 beforeEach(() => page.resize(1280, 900));
@@ -292,7 +292,7 @@ test("everything can be read in dark and in light, and somebody who is no admini
   const visitor = await home.openPage();
   await visitor.waitFor("h1", "Waiting for approval");
   await other.call(`client/${await visitor.evaluate(`localStorage.getItem("f1.name")`)}:calls.approve`, {});
-  await waitForEntries(visitor, 5);
+  await waitForEntries(visitor, 6);
   await visitor.goTo(`${home.address}/#/dashboard/board-1`);
   await visitor.waitFor(card("c1"));
   await visitor.waitUntilGone(".toolbar button", "Edit");

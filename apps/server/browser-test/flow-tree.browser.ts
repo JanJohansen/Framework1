@@ -142,7 +142,7 @@ test("blocks are listed by category, and objects by room, type, plugin or nothin
   const groups = () => page.evaluate(`[...document.querySelectorAll(".group .title")].map((title) => title.textContent)`);
   await page.click("[role=tab]", "Blocks");
   await page.waitFor(".entry", "Schedule");
-  expect(await groups()).toEqual(["Logic", "Time", "Values", "Controls", "Script", "Display"]);
+  expect(await groups()).toEqual(["Logic", "Time", "Values", "Controls", "Script", "Display", "Notifications"]);
   await page.click(".group", "Time");
   await page.waitUntilGone(".entry", "Schedule");
   // Some are still expanded, so all are collapsed first.

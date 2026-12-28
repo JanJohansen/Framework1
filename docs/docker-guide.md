@@ -42,7 +42,7 @@ Open `https://f1.home.johansenweb.dk` after about five minutes. Until Caddy has 
 
 ## A new version
 
-When there is one, administrators see a red button at the top of the page, with what is new. "Restart with the new version" fetches it and starts F1 with it.
+When there is one, administrators get a notification that leads to Admin, where they see what is new. "Restart with the new version" fetches it and starts F1 with it.
 
 **You see which version runs** at the top of Admin, such as `2026-12-28.3`, which is the third of that day. Beside it is the beginning of the ID of its commit.
 
@@ -52,7 +52,7 @@ When there is one, administrators see a red button at the top of the page, with 
 docker compose up -d
 ```
 
-**To go back to an older version,** write the ID of its commit instead of `latest` in the Compose file, and run the command again. Until `latest` is there again, the button only says that a version has been chosen. A newer version may have converted what is saved, so the backup from before can be needed too.
+**To go back to an older version,** write the ID of its commit instead of `latest` in the Compose file, and run the command again. Until `latest` is there again, Admin only says that a version has been chosen. A newer version may have converted what is saved, so the backup from before can be needed too.
 
 ## F1 as an app
 

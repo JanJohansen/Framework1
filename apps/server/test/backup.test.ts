@@ -88,6 +88,9 @@ test("a backup that cannot be made is told about, and another folder can be chos
   await until(async () => (await problems()).length > 0);
   expect((await problems())[0]).toContain("backup");
   expect((await outputs()).folder!.value).toContain("a-file");
+  const told = owner.subscribe({ type: "notification@1" }, ["outputs"]);
+  await until(async () => Object.keys(told.data).length > 0);
+  expect(Object.values(told.data)[0]!.outputs).toMatchObject({ level: { value: "warning" }, to: { value: ["role:administrator"] }, title: { value: "There is a problem with the backups" } });
 });
 
 test("a backup and a new copy are downloaded, by an administrator and only once", async () => {

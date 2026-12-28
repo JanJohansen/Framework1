@@ -5,6 +5,7 @@
 import { behaviours, type Behaviour, type NodeContext } from "./behaviours.ts";
 import { isScript } from "../types/script-types.ts";
 import { describeError, startScript } from "./script.ts";
+import { connectNodes } from "./node-f1.ts";
 import type { FromThread, LogLine, StartedNode, ToThread } from "./thread-messages.ts";
 
 declare const self: Worker;
@@ -40,6 +41,7 @@ let isEnding = false;
 let running = new Int32Array(new SharedArrayBuffer(4));
 
 const send = (message: FromThread) => self.postMessage(message);
+const nodesAndF1 = connectNodes(send);
 
 function sendOutputs() {
   for (const [node, values] of unsent) send({ is: "outputs", node, values });
@@ -109,6 +111,7 @@ function start({ id, type, settings, ports, inputs, outputs }: StartedNode, numb
       send({ is: "event", node: id, name, ...(data !== undefined && { data }) });
     },
     setTimeout: (what, milliseconds) => setTimeout(() => void run(node, what), milliseconds),
+    f1: nodesAndF1.forNode(id, (what) => void run(node, what)),
   };
   if (!isScript(type)) return void run(node, () => (node.behaviour = behaviours[type]!(context)));
   const { promise, resolve } = Promise.withResolvers<void>();
@@ -150,7 +153,10 @@ self.onmessage = async ({ data }: MessageEvent<ToThread>) => {
     sendOutputs();
     return send({ is: "finished" });
   }
+  // While `setup` waits for something, it must come before the node is started.
+  if (data.do === "answer") return nodesAndF1.answer(data);
   if (isEnding) return;
+  if (data.do === "found" || data.do === "value") return nodesAndF1.receive(data);
   const node = nodes.get(data.node)!;
   const before = data.do === "input" ? node.inputs[data.name] : undefined;
   if (data.do === "input") node.inputs[data.name] = data.value;

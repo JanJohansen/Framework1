@@ -120,6 +120,7 @@ The plugin server of `flow` is the **flow engine**. It has the connection to F1 
 - **A flow that is stopped cleans up first.** That happens when it is deployed again, restarted, disabled or removed. The scripts have one second for it, and what they set still arrives. When F1 itself stops, or when a script has made the flow stop, nothing is cleaned up.
 - **The thread notes which node it is about to run.** When it has not answered for 5 seconds, the engine stops it. The flow says which node it was, `running` is false, and its nodes have no inputs or calls until it is deployed or restarted. Other flows notice nothing.
 - **A thread that ends by itself** is treated in the same way.
+- **Administrators get a [notification](notifications.md)** when a flow has stopped by itself. It ends when the flow runs again, or is disabled or removed.
 - **An error in a node** is shown in the output `error` of the node, until the node succeeds the next time.
 - **What a stopped flow still does:** links directly between two devices are carried by the hub, and go on.
 - **After a restart of F1,** all flows start. Each node begins with the values that it had.
@@ -137,8 +138,11 @@ The plugin server of `flow` is the **flow engine**. It has the connection to F1 
 | Button | `press` | `pressed`, an event | |
 | Slider | `value` | `value` | The lowest and the highest value, the step and the unit |
 | Graph | `value1` to `value4` | | How much time |
+| Send notification | `active`, `text`, and `send` | `closed`, an event | The title, the text, the level and who gets it |
+| Notifications | | For each level, how many there are and an event when one arrives, and `list` | Only from one source |
 | Script | Those that the user makes | Those that the user makes, and `log` | The ports and the code |
 
+- **Send notification and Notifications** are described with the [notifications](notifications.md#in-flows).
 - **Button, Slider and Graph** have [looks of their own](node-ui.md).
 - **A state cannot be linked to a call,** so the events `becameTrue` and `becameFalse` are what a block uses to start something.
 - **These events carry whether it is true.** "Became true" carries `true` and "Became false" carries `false`, so they can turn a lamp on and off as well as start something. The same goes for `matched`, `notMatched`, and the events of a schedule.
@@ -201,7 +205,8 @@ Every port is an object that is found by its name:
 
 - **A new script has a template** with one input, one output and both hooks, which works as it is. Below the code are instructions, and a snippet for each port that is inserted with a click. **These texts use the terms of developers,** since only they write scripts.
 - **A script can be made a type,** which can then be used in every flow. See [script types](script-types.md).
-- **There is [an example](export-and-import.md#importing)** that can be imported, with a script type and a flow with three nodes of it.
+- **There are [examples](export-and-import.md#importing)** that can be imported.
+- **A script can find objects by itself and tell people something,** with `objects` and `notifications`. See [scripts that find objects](notifications.md#scripts-that-find-objects).
 - **`onSet` is for an event that is linked to an input,** such as a button that is pressed twice and gives the same text both times.
 - **It is written in [an editor](code-editor.md)** that suggests the ports, underlines mistakes, and can be opened in a large window.
 - **The functions can be `async`,** and timers such as `setTimeout` can be used. They end when the flow stops.
@@ -210,7 +215,7 @@ Every port is an object that is found by its name:
 - **When the flow starts, the inputs have their latest values,** but the functions run only when something new comes. What shall be right from the start is set in `setup`.
 - **The code outside of the hooks** runs before `setup`.
 - **An error says on which line it was.**
-- **It reaches the rest of F1 only through its ports,** so the drawing shows what affects what. This is not a protection: the code can use everything in Bun, such as files and the network.
+- **It controls the rest of F1 only through its ports,** so the drawing shows what it affects. What it finds with `objects` can only be read. This is not a protection: the code can use everything in Bun, such as files and the network.
 
 ## The flow editor
 

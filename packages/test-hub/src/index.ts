@@ -1,4 +1,4 @@
-import { announcePlugins, createAdministratorCode, startHub, type HubTimes, type SubscriptionCount } from "@f1/core";
+import { announcePlugins, createAdministratorCode, startHub, startNotifications, type HubTimes, type SubscriptionCount } from "@f1/core";
 import { createCoreDb } from "@f1/core-db";
 import { connect, type Client, type ConnectOptions } from "@f1/sdk";
 
@@ -51,6 +51,7 @@ export async function startTestHub({ approveAll = true, file, plugins, pluginSec
   const described = plugins?.map((plugin) => (typeof plugin === "string" ? { name: plugin } : plugin)).map(({ name, hasServer }) => ({ name, title: name, hasServer }));
   if (pluginSecret !== undefined) for (const { name } of described ?? []) hub.admitPlugin(name, pluginSecret);
   if (described) await announcePlugins(hub, described);
+  await startNotifications({ hub, coreDb });
   const clients: Client[] = [];
   /** Connected when it is needed the first time. */
   let administrator: Promise<Client> | undefined;

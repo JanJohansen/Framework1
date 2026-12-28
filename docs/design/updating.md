@@ -23,7 +23,7 @@ F1 runs with `bun start`, so that tablets can open it. `bun run dev` shows chang
 
 ## Updating
 
-- **Administrators see a red button in the top bar,** "New version", with what is new and the button "Restart with the new version". Nobody else sees it, and it is not shown on a dashboard that fills the screen.
+- **Administrators get a [notification](notifications.md)** about a new version. It leads to Admin, where what is new and the button "Restart with the new version" are, also after the notification is closed. Until 2026-12-28, it was a red button in the top bar.
 - **The new page and plugins are made before anything stops,** in a process of its own with the new code. If that fails, F1 goes on as it is, and the message says why.
 - **F1 keeps the files of its page in memory,** 14 MB, since those on the disk are replaced meanwhile.
 - **The restart is a new process.** `bun start` is a small program that starts F1, and starts it again when it ends with exit code 75. If the new version does not start, the reason is in its window, since there is no page then.

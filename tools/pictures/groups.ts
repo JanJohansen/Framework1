@@ -32,7 +32,7 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   };
 
   // A page that has just come opens its first entry, which would replace an address that is given before that.
-  await waitForEntries(page, 5);
+  await waitForEntries(page, 6);
   await page.resize(1400, 950);
   await show(lamps);
   await takePicture("groups");

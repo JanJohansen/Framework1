@@ -6,7 +6,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
-Notifications, which the owner chose 2026-12-28. The [design](../docs/design/notifications.md) is proposed, and waits for the owner to approve it and to answer the last [questions](questions.md#notifications). Nothing is built before that.
+The owner tries the [notifications](12.1-notifications/spec.md), which were built 2026-12-28, and the [example that finds low batteries](../plugins/flow/examples/low-batteries.f1.json). Feedback becomes tickets first. After that, the owner chooses from [Later](#later). Suggested: number 12, notifications on a phone where F1 is not open.
 
 Two things about [Docker](8.3-docker/spec.md#tickets) are seen by themselves: that F1 starts when the server is restarted, and that the certificate is renewed.
 
@@ -16,6 +16,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
+| **12. Notifications** | [12.1 Notifications](12.1-notifications/spec.md): F1 tells people that something has happened, flows send notifications, and scripts find objects by themselves | Done |
 | **11. Agents** | [11.2 Agents that run and control](11.2-agents-that-run-and-control/spec.md): an agent deploys flows, and controls devices | Done |
 | | [11.1 Agents](11.1-agents/spec.md): an MCP server, so that an AI agent can look around in F1 and make dashboards, flows and scripts | Done |
 | **10. Dashboards** | 10.4 [Card types from plugins](../docs/design/card-types.md): a plugin adds its own types of cards, with settings and an editor. The design is proposed | Put off |
@@ -67,12 +68,11 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 6 | Scripts that decide what a [page that fills itself](10.2-pages-that-fill-themselves/spec.md) shows | It is seen what its choices cannot do |
 | 7 | More types of cards for dashboards, such as pictures and cameras, and a gauge as a block in flows | The owner chooses which |
 | 8 | [Plugins from outside this repo](../docs/architecture.md#developing-and-deploying-plugins-separately): a manifest, installing and updating, and the fallback with the plugin's own Vue. Agreed in the architecture, and put off by the specs of 4.1 and 5.1 | Somebody makes a plugin outside this repo |
-| 9 | Notifications: anything in F1 can create one, such as information, a warning or an alarm that somebody must reset, and it is shown on every computer, phone and tablet with the page. The mark for a [new version](9.1-updating/spec.md) moves into it. The owner asked for it, 2026-12-27, and added 2026-12-28: they go to different roles, such as new versions and perhaps errors to administrators, and low batteries to everybody. Some must be acknowledged. Others are only a mark somewhere, with or without a popup. Popups are in a corner and stack. A notification center is for seeing and managing them | The owner approves the [design](../docs/design/notifications.md) |
 | 10 | Subflows: a flow that is used as a node in other flows, also as a type that is made once and reused in many places, as [script types](../docs/design/script-types.md) are. The owner asked for it, 2026-12-27 | A design discussion |
 | 11 | Choosing what [agents](../docs/design/agents.md#what-leaves-the-home) do not see, such as a plugin with names of people | The owner wants to hold something back |
 | 12 | Notifications on a phone where F1 is not open, through web push or the app of Home Assistant. The owner finds it interesting, 2026-12-28 | Notifications |
 | 13 | Notifications to one person. The owner wants F1 to be prepared for it, 2026-12-28 | Users, and together with 1 |
-| 14 | Scripts that find objects by themselves also control them. That they [find and read them](../docs/design/notifications.md#scripts-that-find-objects) is proposed with the notifications | Somebody needs it |
+| 14 | Scripts that find objects by themselves also control them. That they [find and read them](../docs/design/notifications.md#scripts-that-find-objects) came with the notifications | Somebody needs it |
 | 15 | Using F1 for an AI harness, and not only for homes. The owner said it 2026-12-28, so nothing in the core may be only about homes | A design discussion |
 | 16 | Muting the notifications about a single device | It is seen whether it is needed |
 

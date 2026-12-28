@@ -17,16 +17,6 @@ What is not decided yet, and what must be investigated first. A question is remo
 | Can two clients exchange stream data directly? | Nothing | Decide when the server becomes a bottleneck |
 | Which other [shared types](../docs/architecture.md#shared-types) should exist? | Nothing | Decide when there are concrete examples |
 
-### Notifications
-
-The owner has answered the earlier questions, 2026-12-28, and the answers are in the proposed [design](../docs/design/notifications.md). What is left:
-
-| # | Question | Suggested answer |
-| --- | --- | --- |
-| 1 | Is each notification an object of its own, with one object, `f1/notifications`, that has the calls? | Yes. One can then be followed by itself, and later be for one person only |
-| 2 | Can a script in a flow find objects and send notifications, instead of a new type of script outside of flows? | Yes. A flow with one script is already a program of its own |
-| 3 | Does such a script only read, while what it controls still goes through its ports? | Yes, at first. The drawing then still shows what a flow controls |
-
 ## To investigate
 
 | Question | Before | How |

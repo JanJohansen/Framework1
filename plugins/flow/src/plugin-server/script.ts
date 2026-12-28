@@ -1,4 +1,5 @@
-import { problemWithValue } from "@f1/sdk";
+import { problemWithValue, type NotificationGiven } from "@f1/sdk";
+import type { FoundObject, ObjectSearch } from "../types/found-objects.ts";
 import type { Behaviour, NodeContext } from "./behaviours.ts";
 
 /** What a script can use besides what every node can. */
@@ -25,7 +26,7 @@ interface Functions {
  * code is TypeScript. It is loaded as a file of its own, which exists only in memory, since the lines in its errors are then those that the user sees.
  */
 export function startScript(context: ScriptContext): Script {
-  const { settings, log, setTimeout } = context;
+  const { settings, log, setTimeout, f1 } = context;
   const changeListeners = new Map<string, Listener[]>();
   const setListeners = new Map<string, Listener[]>();
   const callListeners = new Map<string, Listener[]>();
@@ -43,6 +44,22 @@ export function startScript(context: ScriptContext): Script {
       // One that cannot be started again from within would hide its errors from the node.
       const timer = globalThis.setInterval(() => setTimeout(() => run(...arguments_), 0), milliseconds);
       return timer;
+    },
+    objects: {
+      find: (search: unknown) => f1.find(readSearch(search, "objects.find")),
+      follow(search: unknown, onChange: (object: FoundObject, before?: FoundObject) => unknown, onGone?: (object: FoundObject) => unknown) {
+        requireFunction(onChange, "objects.follow");
+        return f1.follow(readSearch(search, "objects.follow"), onChange, onGone);
+      },
+      followValue(address: string, onValue: (value: unknown) => unknown) {
+        requireFunction(onValue, "objects.followValue");
+        return f1.followValue(address, onValue);
+      },
+    },
+    notifications: {
+      // With a key, it is about something that goes on. Without one, it is about something that has happened.
+      show: (...told: [string, Omit<NotificationGiven, "key">] | [Omit<NotificationGiven, "key">]) => f1.show(typeof told[0] === "string" ? { ...told[1]!, key: told[0] } : told[0]),
+      end: (key?: string) => f1.end(key),
     },
     // How scripts were written in the first version.
     on: () => refuse('Write inputs.name.onChange(…) or calls.name.onCall(…) instead of on("name", …)'),
@@ -71,7 +88,8 @@ export function startScript(context: ScriptContext): Script {
 /** The file that the code of a user becomes. The code begins on the first line, so that the numbers of the lines are right. */
 function moduleFrom(code: string, names: readonly string[]): string {
   const functions = ["setup", "cleanup"].map((name) => `${name}: typeof ${name} === "function" ? ${name} : undefined`).join(", ");
-  return `export default async function script({ ${names.join(", ")} }) { ${code}\nreturn { ${functions} };\n}`;
+  // The function inside lets the code have variables with the names of what it is given.
+  return `export default ({ ${names.join(", ")} }) => (async function script() { ${code}\nreturn { ${functions} };\n})()`;
 }
 
 /** What keeps the code from being read, without running any of it. What goes wrong when it runs is not found, and neither are types that do not fit. */
@@ -105,9 +123,19 @@ function portsByName(word: "input" | "output" | "call", described: object | unde
   });
 }
 
+function requireFunction(run: unknown, written: string) {
+  if (typeof run !== "function") refuse(`${written} needs a function`);
+}
+
+/** An ID by itself finds that object. */
+function readSearch(search: unknown, written: string): ObjectSearch {
+  if (typeof search === "string") return { id: search };
+  return typeof search === "object" && search !== null ? (search as ObjectSearch) : refuse(`${written} needs an ID, or what to look for, such as { type: "device" }`);
+}
+
 function listenerFor(listeners: Map<string, Listener[]>, name: string, written: string): (run: Listener) => void {
   return (run) => {
-    if (typeof run !== "function") refuse(`${written} needs a function`);
+    requireFunction(run, written);
     listeners.set(name, [...(listeners.get(name) ?? []), run]);
   };
 }

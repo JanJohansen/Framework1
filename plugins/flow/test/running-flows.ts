@@ -24,7 +24,7 @@ export interface RunningFlows {
   /** An administrator. */
   browser: Client;
   asked: unknown[];
-  home: { switch: ReturnType<typeof announceSwitch> };
+  home: { switch: ReturnType<typeof announceSwitch>; client: Client };
   plugin: Client;
   engine: FlowEngine;
   /** Starts the engine again, as after an update of the plugin. `whileAway` runs when it is gone. */
@@ -72,7 +72,7 @@ export async function startFlows({ file, times }: { file?: string; times?: Parti
     const browser = await hub.connect("browser", { secret: "another", onWaiting: async (_, enter) => enter(await hub.createAdministratorCode()) });
     browser.onError((error) => console.error("browser:", error.message));
     const plugin = await hub.connect("flow", { secret: "made-up" });
-    return { hub, browser, plugin, home: { switch: switched }, engine: await startFlowEngine(plugin, times) };
+    return { hub, browser, plugin, home: { switch: switched, client: home }, engine: await startFlowEngine(plugin, times) };
   }
 
   const flows: RunningFlows = {

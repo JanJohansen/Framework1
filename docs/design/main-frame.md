@@ -31,7 +31,7 @@ The top bar has the logo, the title and toolbar of the open view, and the icons 
 - **A navigation column** on the far left selects the view of a plugin, or the admin page, as in VS Code. A plugin gives its icon and title.
 - **A left and a right panel**, which a view fills when it needs them. The user can resize and collapse them.
 - **What a panel shows is up to the view.** The right panel is not always the property editor.
-- **A footer** shows the connection and the status of different things.
+- **A footer** shows the connection and the status of different things. At its right is the bell of the [notifications](notifications.md#on-the-page), whose popups are in a corner of the page. Both belong to the frame, so they work also when a plugin fails.
 - **The frame is a template with named slots**, which plugins fill, like the [nodes in a flow](../architecture.md#when-one-plugin-builds-on-another).
 - **F1 provides a small set of its own components and a common look**, as a part of the SDK. A plugin is free to make a UI that looks entirely different.
 - **The UI of a plugin is trusted.** It has the same rights as the browser it runs in, so in the browser of an administrator it could approve a client. Accepted for now. It must be reconsidered before plugins from strangers are installed.

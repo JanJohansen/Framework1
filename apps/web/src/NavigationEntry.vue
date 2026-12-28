@@ -99,5 +99,13 @@ a:hover {
     flex: 1;
     min-width: 2.75rem;
   }
+
+  /* The longest names have room for a whole word, also when there are six. */
+  .name {
+    font-size: 0.65rem;
+    letter-spacing: -0.02em;
+    max-width: none;
+    white-space: nowrap;
+  }
 }
 </style>

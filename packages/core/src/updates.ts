@@ -1,8 +1,11 @@
 import { F1Error } from "@f1/protocol";
 import type { Hub } from "./hub.ts";
+import type { Notifications } from "./notifications.ts";
 import { callsOn, definitionOf, type OwnCalls } from "./own-calls.ts";
 
 const updateId = "f1/update";
+/** How many lines of what is new a notification has. */
+const mostNews = 5;
 
 /** In milliseconds. Tests use a shorter one. */
 export interface UpdateTimes {
@@ -39,6 +42,8 @@ export interface UpdateSource {
 
 export interface UpdatesOptions extends UpdateSource {
   hub: Hub;
+  /** Tells administrators that there is a new version. */
+  notifications?: Notifications;
   times?: Partial<UpdateTimes>;
 }
 
@@ -64,7 +69,7 @@ const updateType = {
   },
 };
 
-export async function startUpdates({ hub, running, release, versions, prepare, restart, times }: UpdatesOptions): Promise<Updates> {
+export async function startUpdates({ hub, notifications, running, release, versions, prepare, restart, times }: UpdatesOptions): Promise<Updates> {
   const { lookEvery } = { ...usualTimes, ...times };
   let news: readonly string[] = [];
   let hasUnfinished = false;
@@ -90,6 +95,15 @@ export async function startUpdates({ hub, running, release, versions, prepare, r
     if (hasStopped || now === last) return;
     last = now;
     hub.patch(updateId, { outputs: shown() }).catch(console.error);
+    tell();
+  }
+  const source = await notifications?.ownSource("new-versions", { name: "New versions", description: "Tells administrators that there is a new version of Framework1" });
+  /** The latest change is the key, so that somebody who has closed it is told when there is something newer. */
+  function tell() {
+    const [latest] = news;
+    const more = news.length - mostNews;
+    const text = [...news.slice(0, mostNews), ...(more > 0 ? [`and ${more} more`] : [])].join("\n");
+    source?.now(latest === undefined ? [] : [{ key: latest, title: "There is a new version of Framework1", text, to: ["role:administrator"], about: updateId, leadsTo: "#/admin" }]);
   }
 
   async function look() {
@@ -160,6 +174,7 @@ export async function startUpdates({ hub, running, release, versions, prepare, r
   await hub.announce("type/update@1", { ...updateType, definition: { ...updateType.definition, calls: definitionOf(calls) } });
   await hub.announce(updateId, { type: ["update@1"], name: "Update", outputs: shown(), calls: callsOn(calls) });
   last = JSON.stringify(shown());
+  tell();
   timer = setTimeout(lookAgain, lookEvery);
 
   return {

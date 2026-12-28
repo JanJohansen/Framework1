@@ -43,7 +43,7 @@ caddy/
 
 ## A new version
 
-The page looks as [today](updating.md): the red button, what is new, and "Restart with the new version". Only where it comes from is different.
+The page looks as [today](updating.md): the notification, what is new, and "Restart with the new version". Only where it comes from is different.
 
 1. F1 looks on GitHub every five minutes for a newer image, and for the commits since its own when there is one. Both can be read without a token. F1 never waits for the answer, so it starts as fast without the internet.
 2. When an administrator presses the button, F1 writes in a folder that it shares with the updater which commit it wants.

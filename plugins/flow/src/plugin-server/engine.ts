@@ -1,4 +1,4 @@
-import { defineType, F1Error, insideFolder, keepTree, nameFrom, pluginConfiguration, treeCalls, type Client, type LiveObject } from "@f1/sdk";
+import { defineType, F1Error, insideFolder, keepTree, nameFrom, notificationsFrom, pluginConfiguration, treeCalls, type Client, type LiveObject } from "@f1/sdk";
 import { flowTypes } from "../types/flow-types.ts";
 import { flowTree, treeFromSaved } from "../types/flow-tree.ts";
 import type { Drawing } from "../types/drawing.ts";
@@ -9,6 +9,7 @@ import { flowType, startFlow, type Flow } from "./flow.ts";
 import { importFile } from "./import-file.ts";
 import { toolsName, startForAgents } from "./for-agents.ts";
 import { freeSlug } from "./names.ts";
+import { report } from "./report.ts";
 import { startScriptTypes } from "./script-types.ts";
 import { usualThreadTimes, type ThreadTimes } from "./thread.ts";
 
@@ -79,6 +80,15 @@ export async function startFlowEngine(f1: Client, times: Partial<ThreadTimes> = 
   const saved = await readSaved(f1);
   let isStopped = false;
 
+  const stoppedFlows = notificationsFrom(f1, "engine/stopped-flows", { name: "Flows that stop", description: "Tells administrators when a flow has stopped by itself" });
+  // Every flow is started again now.
+  stoppedFlows.end().catch(report);
+  function tellStopped(id: string, reason: string | undefined) {
+    const { name = id } = flows.get(id)?.drawn() ?? {};
+    const told = reason === undefined ? stoppedFlows.end(id) : stoppedFlows.show({ key: id, title: `The flow “${name}” has stopped`, text: reason, level: "warning", to: ["role:administrator"], about: id, leadsTo: `#/${id}` });
+    told.catch(report);
+  }
+
   const slugOfFlow = (id: string) => id.slice(f1.name.length + 1);
   function start(id: string, name: string, firstDraft?: Drawing) {
     const removed = () => {
@@ -86,7 +96,7 @@ export async function startFlowEngine(f1: Client, times: Partial<ThreadTimes> = 
       tree.refresh();
       drawingsChanged();
     };
-    flows.set(id, startFlow({ f1, slug: slugOfFlow(id), name, firstDraft, saved, times: { ...usualThreadTimes, ...times }, findType: scriptTypes.find, drawingChanged: drawingsChanged, removed }));
+    flows.set(id, startFlow({ f1, slug: slugOfFlow(id), name, firstDraft, saved, times: { ...usualThreadTimes, ...times }, findType: scriptTypes.find, drawingChanged: drawingsChanged, removed, stoppedBecause: (reason) => tellStopped(id, reason) }));
   }
   /** The ID that a new flow with the name gets. `others` are taken too. */
   function freeFlowId(name: string, others: ReadonlySet<string> = new Set()): string {

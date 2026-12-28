@@ -1,0 +1,59 @@
+{
+  "format": "f1.export",
+  "version": 1,
+  "madeAt": 1798416000000,
+  "tree": [
+    {
+      "flow": "flow/low-batteries"
+    }
+  ],
+  "flows": [
+    {
+      "id": "flow/low-batteries",
+      "name": "Low batteries",
+      "drawing": {
+        "nodes": [
+          {
+            "id": "batteries",
+            "x": 0,
+            "y": 0,
+            "name": "Find low batteries",
+            "type": "flow.script.low-batteries@1",
+            "settings": {},
+            "values": {
+              "limit": 15
+            }
+          }
+        ],
+        "links": []
+      }
+    }
+  ],
+  "scriptTypes": [
+    {
+      "slug": "low-batteries",
+      "name": "Low batteries",
+      "description": "Tells when the battery of any device is low, with one notification for each",
+      "category": "Notifications",
+      "versions": [
+        {
+          "number": 1,
+          "madeAt": 1798416000000,
+          "inputs": [
+            {
+              "key": "limit",
+              "name": "limit",
+              "valueType": "number@1",
+              "startsWith": 15
+            }
+          ],
+          "calls": [],
+          "outputs": [],
+          "events": [],
+          "code": "// Finds the devices that have a battery, by the names\n// of their outputs, and tells when one is low.\nconst devices = { type: \"device\" };\nconst charged = 5; // Above the limit, in %.\n\nfunction check(object: FoundObject) {\n  const batteries = Object.values(object.outputs)\n    .filter(({ name, value }) =>\n      /battery/i.test(name ?? \"\") && value !== undefined);\n  // Some devices have a level, and some only say so.\n  const levels = batteries\n    .filter(({ unit }) => unit === \"%\")\n    .map(({ value }) => value);\n  const saysLow = batteries.some(({ name, value }) =>\n    /battery low/i.test(name ?? \"\") && value === true);\n  if (batteries.length === 0) return;\n\n  const limit = inputs.limit.value ?? 15;\n  const level = Math.min(...levels);\n  if (saysLow || level < limit) {\n    notifications.show(object.id, {\n      title: `${object.name} has a low battery`,\n      text: levels.length > 0 ? `${level} %` : undefined,\n      level: \"warning\",\n      about: object.id,\n    });\n  } else if (levels.length === 0 || level > limit + charged) {\n    notifications.end(object.id);\n  }\n}\n\nfunction setup() {\n  // Runs for each device that there is, for each\n  // new one, and each time one of them changes.\n  objects.follow(devices, check, (object) =>\n    notifications.end(object.id));\n\n  inputs.limit.onChange(async () => {\n    for (const object of await objects.find(devices)) check(object);\n  });\n}\n"
+        }
+      ]
+    }
+  ],
+  "objects": {}
+}

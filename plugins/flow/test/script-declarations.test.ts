@@ -28,6 +28,24 @@ test("a new script has no mistakes", () => {
   expect(mistakesIn(settings.code as string, settings)).toEqual([]);
 });
 
+test("what a script finds and tells is known, and cannot be changed", () => {
+  const code = `function setup() {
+    const following = objects.follow({ type: ["device", "client@1"], tags: { room: "hall" } }, (object, before) => {
+      if (object.outputs.power?.value < 15 && before?.online) notifications.show(object.id, { title: object.name, level: "warning", to: ["role:administrator"], about: object.id });
+    }, ({ id }) => notifications.end(id));
+    following.ready.then(() => following.stop());
+    objects.followValue("hue/lamp:outputs.on.value", (value) => log(value));
+    notifications.show({ title: "Once" });
+  }`;
+  expect(mistakesIn(code)).toEqual([]);
+  const wrong = `async function setup() {
+    const [lamp] = await objects.find("hue/lamp");
+    lamp.outputs.on.value = true;
+    notifications.show("key", { title: "One", level: "loud" });
+  }`;
+  expect(mistakesIn(wrong).length).toBe(2);
+});
+
 test("everything that a script can use is known", () => {
   const code = `let count = 0;
     const answer = await fetch("http://localhost/");
@@ -65,4 +83,10 @@ test("what does not fit the ports is a mistake", () => {
 
 test("a port with a name that cannot be used does not make everything else wrong", () => {
   expect(mistakesIn("inputs.limit.value;", { ...ports, inputs: [...ports.inputs, { name: "not good", valueType: "number@1" }, { name: "limit", valueType: "string@1" }] })).toEqual([]);
+});
+
+test("the example that finds low batteries has no mistakes", async () => {
+  const { scriptTypes } = await Bun.file(`${import.meta.dir}/../examples/low-batteries.f1.json`).json();
+  const [version] = scriptTypes[0].versions;
+  expect(mistakesIn(version.code, version)).toEqual([]);
 });

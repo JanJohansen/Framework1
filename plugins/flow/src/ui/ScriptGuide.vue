@@ -19,6 +19,7 @@ const examples = computed(() => examplesFor(settings));
     </ul>
     <p>Script-local values are declared at the top level, outside the hooks. They are reinitialized each time the flow starts, while output values persist.</p>
     <p><code>inputs.name.value</code> is <code>undefined</code> until the input has been set. Use a default, such as <code>inputs.name.value ?? 5</code>.</p>
+    <p><code>objects</code> finds and follows any object in Framework1, with its properties and ports, and <code>notifications</code> tells people something. What is found is read-only: use outputs to control something, so that the drawing shows it.</p>
     <p>Insert adds the snippet at the cursor.</p>
     <ul class="examples">
       <li v-for="{ title, code } in examples" :key="title">

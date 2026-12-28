@@ -214,6 +214,16 @@ const { outputs, inputs, calls, callOuts, config } = await f1.describe("home-ass
 - An object that does not exist gives `not-found`. A type that is missing is left out, since the rest is still useful.
 - For the object of a type, such as `type/lamp@1`, it describes the type object itself, which has no ports.
 
+### Telling people something
+
+```ts
+const doors = notificationsFrom(f1, "doors", { name: "Doors", description: "Tells about doors that are open" });
+await doors.show({ key: "front", title: "The front door is open", level: "warning", to: ["role:everybody"] });
+await doors.end("front");
+```
+
+`notificationsFrom` announces a [source](notifications.md#sources), where an administrator can disable it. `show` gives the ID of the notification, or `null` when nobody is to see it. Without a key, it is about something that has happened, and stays until somebody closes it. `end` without a key ends everything that goes on, and `remove` does that and removes the source.
+
 ## Sharing subscriptions
 
 **From the project owner.** There is one client for the whole page and a small one, a **scope**, for each component. The scope is a universal concept and not a part of Vue: every subscription belongs to one, and it decides how long the subscription lives ([ADR 0006](../decisions/0006-scopes-end-subscriptions.md)).

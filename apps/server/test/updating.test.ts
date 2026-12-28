@@ -63,6 +63,22 @@ test("it tells which version runs, and what is new when there is something", asy
   expect(await valueOf("version")).toBe("a1");
 });
 
+test("administrators are told about each new version", async () => {
+  const told = async () => {
+    const ids = Object.keys(await owner.get({ type: "notification@1" }));
+    return Promise.all(ids.map(async (id) => ((await owner.get(id)) as LiveObject).outputs));
+  };
+  expect(await told()).toEqual([]);
+  await commit("The second", "The first");
+  await until(async () => (await told()).length === 1);
+  expect((await told())[0]).toMatchObject({ title: { value: "There is a new version of Framework1" }, text: { value: "The second\nThe first" }, to: { value: ["role:administrator"] }, leadsTo: { value: "#/admin" } });
+  await owner.call("f1/notifications:calls.close", { id: Object.keys(await owner.get({ type: "notification@1" }))[0] });
+  await commit("The third", "The second", "The first");
+  await until(async () => (await told()).length === 1);
+  await commit();
+  await until(async () => (await told()).length === 0);
+});
+
 test("F1 is restarted when the new version has been prepared", async () => {
   await commit("New");
   let finish = () => {};

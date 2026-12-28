@@ -31,7 +31,7 @@ test("a new browser waits with its code, and is let in with an administrator cod
   await page.type("input", await home.createAdministratorCode());
   await page.click("button", "Approve");
   await page.waitFor("body", "Explorer");
-  expect(await loadedPlugins(page)).toEqual(["admin", "dashboard", "explorer", "flow", "history"]);
+  expect(await loadedPlugins(page)).toEqual(["admin", "dashboard", "explorer", "flow", "history", "notifications"]);
 
   await page.reload();
   await page.waitFor("body", "Explorer");

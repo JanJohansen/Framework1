@@ -24,6 +24,7 @@
         "@f1/flow": "workspace:*",
         "@f1/history": "workspace:*",
         "@f1/home-assistant": "workspace:*",
+        "@f1/notifications": "workspace:*",
         "@f1/teamspeak": "workspace:*",
         "@f1/web": "workspace:*",
       },
@@ -289,6 +290,19 @@
         "@f1/test-hub": "workspace:*",
       },
     },
+    "plugins/notifications": {
+      "name": "@f1/notifications",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "vue": "3.5.48",
+      },
+      "peerDependencies": {
+        "vue": "^3.5.0",
+      },
+    },
     "plugins/teamspeak": {
       "name": "@f1/teamspeak",
       "version": "0.0.0",
@@ -338,6 +352,8 @@
     "@f1/history-sdk": ["@f1/history-sdk@workspace:plugins/history/sdk"],
 
     "@f1/home-assistant": ["@f1/home-assistant@workspace:plugins/home-assistant"],
+
+    "@f1/notifications": ["@f1/notifications@workspace:plugins/notifications"],
 
     "@f1/protocol": ["@f1/protocol@workspace:packages/protocol"],
 

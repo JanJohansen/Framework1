@@ -279,6 +279,30 @@ _Avoid_: Snapshot, dump, export
 Changes to Framework1 that are committed in the folder that it runs from, after it was started. An administrator restarts Framework1 with it from the page.
 _Avoid_: Release, upgrade, patch
 
+**Notification**:
+Something that people are told, such as that a battery is low. It is current until it is closed or its cause is gone, and is then an earlier one.
+_Avoid_: Message, alert, toast
+
+**Level**:
+How serious a notification is: information, warning or alarm.
+_Avoid_: Severity, priority
+
+**Source**:
+What notifications come from, such as one flow. An administrator can disable it, and choose its level and who gets it.
+_Avoid_: Channel, sender
+
+**Acknowledge**:
+To close an alarm, which says that somebody has seen it. An alarm stays until then, also when its cause is gone.
+_Avoid_: Confirm, dismiss
+
+**Popup**:
+A notification in the corner of the page.
+_Avoid_: Toast, snackbar
+
+**Notification center**:
+The plugin that shows the current notifications, the earlier ones and the sources.
+_Avoid_: Inbox
+
 **Admin plugin**:
 The plugin in which an administrator approves, disables and withdraws clients, disables plugins, and handles backups.
 _Avoid_: Management view

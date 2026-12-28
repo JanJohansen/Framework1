@@ -1,4 +1,4 @@
-import { F1Error, linkType, nameFrom, problemWithValue, defineType, type Announcement, type LiveObject, type ObjectDefinition, type OwnedObject, type Scope } from "@f1/sdk";
+import { F1Error, linkType, nameFrom, notificationsFrom, notificationSource, problemWithValue, defineType, type Announcement, type LiveObject, type NotificationSource, type ObjectDefinition, type OwnedObject, type Scope } from "@f1/sdk";
 import { emptyDrawing, endsOfLink, isBlock, isSameData, isSameFlow, problemWithLinks, readDrawing, type Drawing, type BlockNode } from "../types/drawing.ts";
 import { presentTypeOf, withPresentBlocks } from "../types/earlier-blocks.ts";
 import { changeType } from "../types/change-type.ts";
@@ -8,7 +8,9 @@ import { portsOfBlock } from "../types/block-ports.ts";
 import { completeSettings, problemWithSettings, type BlockType, type FindBlockType, type Settings } from "../types/block-types.ts";
 import { isScript, missingTypeText, readVersionName } from "../types/script-types.ts";
 import type { DrawnFlow } from "../types/type-uses.ts";
-import type { LogLine, StartedNode } from "./thread-messages.ts";
+import { report } from "./report.ts";
+import { startReader, type ObjectReader } from "./object-reader.ts";
+import type { Ask, LogLine, StartedNode } from "./thread-messages.ts";
 import { startThread, type FlowThread, type ThreadTimes } from "./thread.ts";
 
 /** How many lines of the logs of a flow are kept. */
@@ -80,6 +82,8 @@ export interface FlowOptions {
   drawingChanged(): void;
   /** The flow has been removed. */
   removed(): void;
+  /** The flow has stopped by itself, with the reason. Without one, that is over. */
+  stoppedBecause(reason?: string): void;
 }
 
 /** One flow. It announces its own object and those of its nodes and links, and has a thread for the nodes. */
@@ -121,13 +125,17 @@ interface MadeLink {
 }
 
 /** Announces the flow and runs what was deployed. */
-export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, drawingChanged, removed }: FlowOptions): Flow {
+export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, drawingChanged, removed, stoppedBecause }: FlowOptions): Flow {
   const flowId = `${f1.name}/${slug}`;
   const nodes = new Map<string, MadeNode>();
   const links = new Map<string, MadeLink>();
   /** The scripts whose log somebody follows. */
   const wantedLogs = new Set<string>();
   let thread: FlowThread | undefined;
+  /** What the nodes find in F1, for as long as the thread is there. */
+  let reader: ObjectReader | undefined;
+  /** What the notifications of the flow come from, while what is deployed can send any. */
+  let source: NotificationSource | undefined;
   let lines: readonly LogLine[] = [];
   /** Whether the flow has been removed, or the engine is stopping. */
   let isOver = false;
@@ -144,7 +152,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
   const noteAgent = (before: Drawing | undefined) => (byAgent = byAgent ? { ...byAgent, at: Date.now() } : { at: Date.now(), ...(before && { before }) });
   const shownByAgent = () => (byAgent ? { value: byAgent } : null);
   for (const [id, object] of saved) {
-    if (!id.startsWith(`${flowId}/`)) continue;
+    if (!id.startsWith(`${flowId}/`) || object.type.includes(notificationSource.name)) continue;
     const part = id.slice(flowId.length + 1);
     if (object.type.includes(linkType)) links.set(part, { from: object.from!, to: object.to! });
     else {
@@ -205,12 +213,15 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
       rename({ name: given }) {
         name = nameFrom(given, "A flow");
         flow.patch({ name });
+        source?.rename(name);
       },
       remove: () =>
         inTurn(async () => {
           await thread?.stop();
           isOver = true;
+          keepSource(emptyDrawing);
           removeUnwanted(emptyDrawing);
+          stoppedBecause();
           flow.remove();
           removed();
         }),
@@ -250,6 +261,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     deployed = wanted;
     flow.patch({ outputs: { deployed: { value: deployed }, ...changed() } });
     drawingChanged();
+    keepSource(wanted);
     if (!isSame && !isDisabled) await run(wanted);
   }
 
@@ -260,7 +272,9 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     thread = undefined;
     draft ??= deployed;
     deployed = undefined;
+    keepSource(emptyDrawing);
     removeUnwanted(emptyDrawing);
+    stoppedBecause();
     flow.patch({ outputs: { deployed: null, ...(draft && { draft: { value: draft } }), draftVersion: { value: ++draftVersion }, running: { value: false }, error: { value: [] }, ...changed() } });
     drawingChanged();
   }
@@ -293,6 +307,30 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     return problemWithLinks(flowId, drawing);
   }
 
+  /** Announces the source of the notifications when the drawing can send any, so that an administrator finds it before there is one. */
+  function keepSource(drawing: Drawing) {
+    const sends = drawing.nodes.some((node) => isBlock(node) && canSend(node, findType(node.type)));
+    if (sends) source ??= notificationsFrom(f1, `${slug}/notification-source`, { name, description: "What this flow tells people" });
+    else if (source) {
+      source.remove().catch(report);
+      source = undefined;
+    }
+  }
+
+  /** Each node has keys of its own, so that two of them can use the same. */
+  async function carryOut(node: string, ask: Ask, from: ObjectReader): Promise<unknown> {
+    if (ask.what !== "show" && ask.what !== "end") return from.ask(node, ask);
+    if (!source) throw new Error("The flow cannot send notifications");
+    if (ask.what === "end") return source.end(ask.key === undefined ? { startsWith: `${node}/` } : `${node}/${ask.key}`);
+    const { key } = ask.given;
+    return source.show({ ...ask.given, ...(key !== undefined && { key: `${node}/${key}` }) });
+  }
+
+  /** How many objects a script follows, since no links show it. */
+  function showFollowed(id: string, count: number) {
+    if (nodes.get(id)?.ports.outputs?.log) nodes.get(id)!.object!.patch({ outputs: { _follows: { value: count } } });
+  }
+
   /** Makes the objects of the drawing, and starts its nodes. */
   async function run(drawing: Drawing): Promise<void> {
     if (thread) await thread.stop();
@@ -303,7 +341,12 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     const own = drawing.nodes.filter(isBlock).map((node) => announceNode(node, drawing));
     lines = [];
     const keep = (more: readonly LogLine[]) => void (lines = [...lines, ...more].slice(-mostLines));
-    thread = startThread(own, followed, { outputs: showOutputs, event: sendEvent, error: showError, log: (node, line) => sendEvent(node, "log", line), lines: keep, ended }, times);
+    reader?.close();
+    const ownReader = startReader(f1, (news) => ownThread.tell(news), showFollowed);
+    reader = ownReader;
+    const ownThread: FlowThread = startThread(own, followed, { ask: (node, ask) => carryOut(node, ask, ownReader), unfollow: ownReader.unfollow, outputs: showOutputs, event: sendEvent, error: showError, log: (node, line) => sendEvent(node, "log", line), lines: keep, ended }, times);
+    thread = ownThread;
+    stoppedBecause();
     // Last, since the values that they carry are for the new nodes. One that is as it was does not repeat what it has carried, but tries again if it was stopped.
     for (const link of drawing.links) {
       const ends = endsOfLink(flowId, drawing, link)!;
@@ -332,6 +375,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
       if (node && isBlock(node) && isSameType(node.type, made.type)) continue;
       nodes.delete(id);
       wantedLogs.delete(id);
+      source?.end({ startsWith: `${id}/` }).catch(report);
       remove(id, made.object);
     }
   }
@@ -371,7 +415,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
       name: name ?? title,
       persist: true,
       tags: { flow: [flowId] },
-      definition: ports,
+      definition: ports.outputs?.log ? { ...ports, outputs: { ...ports.outputs, _follows: followsPort } } : ports,
       inputs: Object.fromEntries(Object.entries(inputs).map(([input, value]) => [input, { value }])),
       outputs: { ...outputs },
       onInput: Object.fromEntries(
@@ -419,6 +463,9 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     await thread?.stop();
     if (isOver) return;
     closePorts();
+    // Nobody knows any more whether what they are about goes on.
+    source?.end().catch(report);
+    stoppedBecause();
     for (const { object } of links.values()) object?.patch({ outputs: { disabled: { value: true } } });
     flow.patch({ outputs: { running: { value: false }, error: { value: [] } } });
   }
@@ -426,6 +473,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
   /** The thread is gone, so that nothing can be asked of the nodes until the flow is started again. */
   function closePorts() {
     thread = undefined;
+    reader?.close();
     const noPorts = (ports: object | undefined) => Object.fromEntries(Object.keys(ports ?? {}).map((port) => [port, null]));
     for (const { object, ports } of nodes.values()) object?.patch({ inputs: noPorts(ports.inputs), calls: noPorts(ports.calls) });
   }
@@ -437,9 +485,11 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     const seconds = Math.round((times.checkEvery * times.missedChecks) / 1000);
     const text = reason === "hangs" ? `Stopped, because ${who} was busy for more than ${seconds} seconds, perhaps in a loop that never ends` : `Stopped, because ${who} ended the flow`;
     flow.patch({ outputs: { running: { value: false }, error: { value: [text] } } });
+    stoppedBecause(text);
     if (hanging !== undefined) showError(hanging, reason === "hangs" ? "This stopped the flow, because it did not finish" : "This ended the flow");
   }
 
+  if (deployed) keepSource(deployed);
   if (!deployed) removeUnwanted(emptyDrawing);
   else if (!isDisabled) void run(deployed);
   return {
@@ -474,13 +524,24 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
         if (draft && deployed && isSameData(draft, deployed)) draft = undefined;
         flow.patch({ outputs: { ...(deployed && { deployed: { value: deployed } }), draft: draft ? { value: draft } : null, draftVersion: { value: ++draftVersion }, deployedByAgent: shownByAgent() } });
         drawingChanged();
+        if (deployed) keepSource(deployed);
         if (isChanged && !isDisabled) await run(running);
       }),
     stop() {
       isOver = true;
       thread?.kill();
+      reader?.close();
     },
   };
+}
+
+const followsPort = { portType: "state", valueType: "number@1", name: "Follows", description: "How many objects the script follows" } as const;
+
+
+/** Whether the block sends notifications. A script does when its code has the word, since that is the only way to them. */
+function canSend({ type: name, settings }: BlockNode, type: BlockType | undefined): boolean {
+  if (name === "flow.send-notification@1") return true;
+  return type !== undefined && isScript(name) && /\bnotifications\b/.test(String(completeSettings(type, settings).code));
 }
 
 /** What the user calls the node, or else what it is. */

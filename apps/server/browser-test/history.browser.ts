@@ -39,7 +39,7 @@ beforeAll(async () => {
   gone.remove();
   page = await home.openAsAdministrator();
   // A page that has just come opens its first entry, which would replace an address that is given before that.
-  await waitForEntries(page, 5);
+  await waitForEntries(page, 6);
 });
 
 afterAll(async () => {
@@ -307,7 +307,7 @@ test("a browser that is no administrator sees it all, and can change nothing", a
   const visitor = await home.openPage();
   await visitor.waitFor("h1", "Waiting for approval");
   await other.call(`client/${await visitor.evaluate(`localStorage.getItem("f1.name")`)}:calls.approve`, {});
-  await waitForEntries(visitor, 5);
+  await waitForEntries(visitor, 6);
   await visitor.goTo(`${home.address}/#/history/recording`);
   await visitor.click(".recording .object", "Heat pump");
   await visitor.waitFor('[data-output="temperature"]', "As the plugin suggests: Recorded");

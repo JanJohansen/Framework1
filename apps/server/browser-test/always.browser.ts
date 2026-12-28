@@ -45,7 +45,7 @@ function fail() {
 beforeAll(async () => {
   home = await startTestHome({ plugins: [await writePlugin(folder, "clock", clock), await writePlugin(folder, "clumsy", clumsy)] });
   page = await home.openAsAdministrator();
-  await waitForEntries(page, 6);
+  await waitForEntries(page, 7);
 });
 
 afterAll(async () => {
@@ -87,7 +87,7 @@ test("the small window is closed by its content, with Escape and by a click outs
 test("a status or a tool that fails says so in its own place, and the rest goes on", async () => {
   await page.click("nav a", "clumsy");
   await page.waitFor("footer", "clumsy !");
-  expect(await page.evaluate(`[...document.querySelectorAll("footer [title]")].map(({ title }) => title)`)).toEqual(["No status today"]);
+  expect(await page.evaluate(`[...document.querySelectorAll("footer [title]")].map(({ title }) => title)`)).toEqual(["No status today", "No notifications"]);
   await page.click("header button", "Hammer");
   await page.click("[popover] button", "Hit");
   await page.click("header button", "clumsy does not work");

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, spyOn, test, type Mock } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import type { Client } from "@f1/sdk";
+import { notification, type Client } from "@f1/sdk";
 import { startServer, type ServerOptions } from "../src/server.ts";
 import { connectApproved } from "./approved-client.ts";
 
@@ -118,6 +118,23 @@ test("a plugin that hangs is stopped, and then restarted", async () => {
   expect(errors.slice(-2)).toEqual([["The plugin did not answer and was stopped"], []]);
 });
 
+test("administrators are told about a plugin that has stopped and is not back at once, until it works again", async () => {
+  await start("crashing-plugin.ts", { tellAfter: 10 });
+  const told = browser.subscribe({ type: notification }, ["outputs"]);
+  await until(() => Object.keys(told.data).length === 1);
+  expect(Object.values(told.data)[0]!.outputs).toMatchObject({ title: { value: "The plugin Test plugin has stopped" }, text: { value: "The plugin has stopped (exit code 1)" }, level: { value: "warning" }, to: { value: ["role:administrator"] } });
+  await browser.call("plugin/test:calls.setDisabled", { value: true });
+  await until(() => Object.keys(told.data).length === 0);
+});
+
+test("nobody is told about one that is back at once", async () => {
+  const { order, currentProcess } = await startObedient({ tellAfter: 4000 });
+  const first = currentProcess();
+  await order("crash");
+  await until(() => currentProcess() !== first);
+  expect(await browser.get({ type: notification })).toEqual({});
+});
+
 test("a plugin that never connects is stopped too", async () => {
   await start("silent-plugin.ts", { connectWithin: 60 });
   const error = browser.subscribe("plugin/test:outputs.error.value");
@@ -129,7 +146,7 @@ test("a plugin that crashes again and again is restarted after 1, 2 and 4 second
   const pauses: number[] = [];
   const realSetTimeout = globalThis.setTimeout;
   // Timers that have nothing to do with the restarts. They are known by lengths that nothing else has.
-  const others = { connectWithin: 12_345, historyAfter: 54_321, backupAfter: 65_432 };
+  const others = { connectWithin: 12_345, historyAfter: 54_321, backupAfter: 65_432, tellAfter: 43_210 };
   const waiting = spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void, pause: number) => {
     if (Object.values(others).includes(pause)) return realSetTimeout(run, pause);
     pauses.push(pause);

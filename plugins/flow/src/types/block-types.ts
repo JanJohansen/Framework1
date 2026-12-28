@@ -1,4 +1,4 @@
-import { problemWithValue, type Choice, type ConfigFieldDefinition, type ObjectDefinition, type ValueTypeReference } from "@f1/sdk";
+import { notificationLevels, problemWithValue, type Choice, type ConfigFieldDefinition, type ObjectDefinition, type ValueTypeReference } from "@f1/sdk";
 
 export type Settings = Readonly<Record<string, unknown>>;
 /** A setting, described like the configuration of an object. `width` is how much of a row in the panel it needs, so that those that belong together are beside each other. */
@@ -38,7 +38,7 @@ export interface BlockType {
 }
 
 /** The usual categories of blocks, in the order in which they are listed. Others come after them. */
-export const categoryOrder = ["Logic", "Time", "Values", "Controls", "Script", "Display", "Audio", "AI"] as const;
+export const categoryOrder = ["Logic", "Time", "Values", "Controls", "Script", "Display", "Notifications", "Audio", "AI"] as const;
 
 const choicesOf = (names: Readonly<Record<string, string>>): Choice[] => Object.entries(names).map(([value, name]) => ({ value, name }));
 const choice = (names: Readonly<Record<string, string>>) => ({ type: "enum@1", choices: choicesOf(names) }) as const;
@@ -228,6 +228,50 @@ const graph: BlockType = {
   growing: { inputs: graphInputs, least: 1 },
 };
 
+const sendNotification: BlockType = {
+  name: "flow.send-notification@1",
+  title: "Send notification",
+  category: "Notifications",
+  description: "Tells people something, on every page of Framework1 that is open: for as long as something is the case, or once each time something happens",
+  settings: () => ({
+    title: { name: "Title", valueType: { type: "string@1", maxLength: 200 }, default: "Notification from a flow" },
+    text: { name: "Text", description: "Is not used when the input has one", valueType: { type: "string@1", maxLength: 2000, multiline: true }, default: "" },
+    level: { name: "Level", description: "Information goes away from the corner by itself. An alarm stays until somebody acknowledges it", valueType: choice(Object.fromEntries(notificationLevels.map(({ value, name }) => [value, name]))), default: "warning", width: "half" },
+    to: { name: "Who gets it", valueType: choice({ everybody: "Everybody", administrators: "Administrators" }), default: "everybody", width: "half" },
+  }),
+  ports: () => ({
+    inputs: {
+      active: { portType: "state", valueType: "boolean@1", name: "Active", description: "The notification is there while this is true" },
+      text: { portType: "state", valueType: "string@1", name: "Text", description: "A text that is made in the flow, in place of the one in the settings" },
+    },
+    calls: { send: { name: "Send", description: "Sends one that stays until somebody closes it" } },
+    outputs: { closed: event("Closed", "Somebody has closed or acknowledged it. Carries true") },
+  }),
+  problem: ({ title }) => ((title as string).trim() === "" ? "Title: write what the notification says" : undefined),
+};
+
+const listNotifications: BlockType = {
+  name: "flow.notifications@1",
+  title: "Notifications",
+  category: "Notifications",
+  description: "Tells which notifications there are now, and when one arrives, such as to turn on a lamp when there is an alarm",
+  settings: () => ({
+    from: { name: "Only from", description: "The name of a source, as in the notification center, such as the name of a flow. Empty for all of them", valueType: "string@1", default: "" },
+  }),
+  ports: () => ({
+    outputs: {
+      // A new level gets its own ports.
+      ...Object.fromEntries(
+        notificationLevels.flatMap(({ name, one, several }) => [
+          [several, { portType: "state" as const, valueType: "number@1", name: one === several ? name : `${name}s`, description: "How many there are now" }],
+          [`${one}Arrived`, { portType: "event" as const, valueType: "string@1", name: `${name} arrived`, description: "Carries the title" }],
+        ]),
+      ),
+      list: { portType: "state", valueType: "json@1", name: "List", description: "All of them, the newest first" },
+    },
+  }),
+};
+
 /** The ports of a script, as the user makes them. Their names are shown just as they are written, since the code uses them. */
 export interface ScriptPort {
   /** What a port of a script type is recognised by when it gets another name. */
@@ -314,7 +358,7 @@ export function problemWithPortName(name: string, others: readonly string[]): st
 }
 
 /** In the order that the editor shows them. */
-export const blockTypes: readonly BlockType[] = [toggle, setValue, compare, and, or, delay, schedule, button, slider, graph, scriptBlock];
+export const blockTypes: readonly BlockType[] = [toggle, setValue, compare, and, or, delay, schedule, button, slider, graph, sendNotification, listNotifications, scriptBlock];
 
 /** Finds a type of block by its name. */
 export type FindBlockType = (name: string) => BlockType | undefined;

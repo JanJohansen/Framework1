@@ -51,7 +51,7 @@ Nothing that exists is changed, except that a script type can get a new version.
 - **A node that shows a block of another flow in the file** leads to the new flow.
 - **A file from a newer version of F1 is refused.** Blocks from an earlier version of the flow plugin become those that there are now.
 
-There is an example in [adjacent-rooms.f1.json](../../plugins/flow/examples/adjacent-rooms.f1.json): lights that dim up in the rooms beside the one where somebody moves, from an idea of the owner. Each room is a node of the same script type. The motion sensors are toggles, and no lamps are linked, so that it can be tried without affecting the home.
+There are two examples. [low-batteries.f1.json](../../plugins/flow/examples/low-batteries.f1.json) has a script that finds all devices with a [low battery](notifications.md#scripts-that-find-objects) and tells about them. The other is [adjacent-rooms.f1.json](../../plugins/flow/examples/adjacent-rooms.f1.json): lights that dim up in the rooms beside the one where somebody moves, from an idea of the owner. Each room is a node of the same script type. The motion sensors are toggles, and no lamps are linked, so that it can be tried without affecting the home.
 
 ## Devices that do not exist here
 

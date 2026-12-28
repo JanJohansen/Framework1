@@ -1,6 +1,6 @@
 import { networkInterfaces } from "node:os";
 import { resolve } from "node:path";
-import { startBackups, startHub, startPlugins, startUpdates, type Backup, type Backups, type BackupsOptions, type BackupTimes, type HubOptions, type HubTimes, type InstalledPlugin, type PluginTimes, type RestoreOutcome, type UpdateSource, type UpdateTimes } from "@f1/core";
+import { startBackups, startHub, startNotifications, startPlugins, startUpdates, type Backup, type Backups, type BackupsOptions, type BackupTimes, type HubOptions, type HubTimes, type InstalledPlugin, type PluginTimes, type RestoreOutcome, type UpdateSource, type UpdateTimes } from "@f1/core";
 import { replaceSaved } from "@f1/core-db";
 import { openCoreDb, savedFile } from "./data-folder.ts";
 import { servePageFiles } from "./page-files.ts";
@@ -85,9 +85,10 @@ async function startParts({ names, proxy, plugins, dataFolder, backupFolder, pag
   let backups: Backups | undefined;
   const respond: HubOptions["respond"] = (request, keepOpen) => backups?.respond(request, keepOpen) ?? respondWithPage?.(request);
   const hub = startHub({ coreDb, isOpenToNetwork: true, names, proxy, port, respond, times });
-  const processes = await startPlugins(hub, plugins, times);
-  backups = await startBackups({ hub, coreDb, folder: resolve(backupFolder ?? `${dataFolder}/backups`), temporaryFolder: `${dataFolder}/temporary`, restartWith, outcome, times });
-  const updating = updates && (await startUpdates({ ...updates, hub, times }));
+  const notifications = await startNotifications({ hub, coreDb });
+  const processes = await startPlugins(hub, plugins, times, notifications);
+  backups = await startBackups({ hub, coreDb, folder: resolve(backupFolder ?? `${dataFolder}/backups`), temporaryFolder: `${dataFolder}/temporary`, restartWith, outcome, notifications, times });
+  const updating = updates && (await startUpdates({ ...updates, hub, notifications, times }));
   return {
     port: Number(new URL(hub.url).port),
     hubUrl: hub.url,

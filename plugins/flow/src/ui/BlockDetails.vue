@@ -14,6 +14,7 @@ import GraphSources from "./GraphSources.vue";
 import FlowWindow from "./FlowWindow.vue";
 import PanelSection from "./PanelSection.vue";
 import ScriptCode from "./ScriptCode.vue";
+import ScriptFollows from "./ScriptFollows.vue";
 import ScriptGuide from "./ScriptGuide.vue";
 import ScriptLog from "./ScriptLog.vue";
 import ScriptNotes from "./ScriptNotes.vue";
@@ -64,6 +65,7 @@ async function closeLarge() {
   <div v-show="tab === 'settings' || tab === 'script'" class="part" role="tabpanel" :aria-label="hasCode ? 'Script' : 'Settings'">
     <p v-if="type?.description && !hasCode" class="hint">{{ type.description }}</p>
     <ScriptTypePart v-if="hasCode" :node="node" :editor="editor" />
+    <ScriptFollows v-if="hasCode && editor.madeObject(node.id)" :key="node.id" :address="`${editor.flowId}/${node.id}:outputs._follows.value`" />
     <p v-if="isLarge" class="hint">The rest is in the large window.</p>
     <!-- The parts of a script are moved to the large window and back, so that the cursor, what can be undone and the lines of the log are kept. -->
     <Teleport :to="left" :disabled="!left">

@@ -27,7 +27,7 @@ beforeAll(async () => {
   announced.patch({ outputs: { temperature: { value: 24.5, ts: now - 30 * minute } } });
   page = await home.openAsAdministrator();
   // A page that has just come opens its first entry, which would replace an address that is given before that.
-  await waitForEntries(page, 5);
+  await waitForEntries(page, 6);
 });
 afterAll(() => home.stop());
 beforeEach(() => page.resize(1280, 900));

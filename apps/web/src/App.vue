@@ -6,13 +6,15 @@ import BrowserHider from "./BrowserHider.vue";
 import ColourChoice from "./ColourChoice.vue";
 import ConnectionStatus from "./ConnectionStatus.vue";
 import NavigationEntry from "./NavigationEntry.vue";
-import NewVersion from "./NewVersion.vue";
+import NotificationBell from "./NotificationBell.vue";
+import NotificationPopups from "./NotificationPopups.vue";
 import { frameKey } from "./places.ts";
 import PluginPlace from "./PluginPlace.vue";
 import { usePluginUis, type LoadedUi } from "./plugin-uis.ts";
 import { useRemembered } from "./remembered.ts";
 import ToolButton from "./ToolButton.vue";
 import { useAddress } from "./use-address.ts";
+import { useNotifications } from "./use-notifications.ts";
 import { useReloading } from "./use-reloading.ts";
 
 const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
@@ -23,6 +25,9 @@ const { needsReload, reload } = useReloading();
 const lastPlugin = useRemembered<string>("last-view", "");
 const showsNames = useRemembered<boolean>("shows-names", true);
 const isFullScreen = ref(false);
+const notifications = useNotifications();
+const popupCorner = useRemembered<string>("popup-corner", "bottom-right");
+const bell = useTemplateRef("bell");
 const navigationTitles = shallowReactive(new Map<string, string>());
 const viewTitles = shallowReactive(new Map<string, string>());
 
@@ -74,7 +79,6 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? "Framework1
       <h1>{{ shownTitle }}</h1>
       <span ref="after-title" class="of-view" />
       <div class="tools">
-        <NewVersion />
         <PluginPlace v-for="{ name, title, ui } in withTool" :key="name" :plugin="name" :title="title">
           <component :is="ui!.tool" />
           <template #failed="{ problem }">
@@ -119,7 +123,15 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? "Framework1
         <template #failed="{ problem }"><span :title="problem">{{ title }} !</span></template>
       </PluginPlace>
       <span ref="in-footer" class="in-footer" />
+      <!-- When the footer is hidden, it is in the corner instead, as long as there is something to tell. -->
+      <Teleport to="body" :disabled="!isFullScreen">
+        <span v-show="!isFullScreen || notifications.current.value.length > 0" class="bell-place" :class="{ alone: isFullScreen }">
+          <NotificationBell ref="bell" v-model:corner="popupCorner" :notifications="notifications" :has-center="isInstalled('notifications')" />
+        </span>
+      </Teleport>
     </footer>
+    <!-- The notification center shows the same in the middle of the page. -->
+    <NotificationPopups v-if="!(current === 'notifications' && !address?.path)" :notifications="notifications" :corner="popupCorner" @show-all="bell?.open()" />
   </div>
 </template>
 
@@ -254,6 +266,15 @@ footer {
 
 .in-footer {
   margin-left: auto;
+}
+
+.alone {
+  background: var(--f1-frame);
+  border-radius: 0.6rem 0 0;
+  bottom: 0;
+  position: fixed;
+  right: 0;
+  z-index: 999;
 }
 
 /* Only the view is left. What the frame has is still there, since a view puts things in it. */

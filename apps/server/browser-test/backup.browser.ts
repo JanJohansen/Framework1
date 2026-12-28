@@ -11,7 +11,7 @@ let made: string;
 beforeAll(async () => {
   home = await startTestHome();
   page = await home.openAsAdministrator();
-  await waitForEntries(page, 5);
+  await waitForEntries(page, 6);
   const hour: number = await page.evaluate(`new Date(${new Date(2026, 11, 20, 3).getTime()}).getHours()`);
   made = `2026-12-20 ${String(hour).padStart(2, "0")}:00`;
   await page.click("nav a", "Admin");
@@ -95,7 +95,7 @@ test("somebody else can only read, and everything can be used on a phone and in 
   const other = await home.openPage();
   await other.waitFor("h1", "Waiting for approval");
   await page.click("[aria-label='Waiting for approval'] li button.primary", "Approve");
-  await waitForEntries(other, 5);
+  await waitForEntries(other, 6);
   await other.click("nav a", "Admin");
   await other.waitFor(rows, made);
   expect(await other.evaluate(`document.querySelectorAll("${card} :is(.actions, li) :is(button, input):enabled").length`)).toBe(0);

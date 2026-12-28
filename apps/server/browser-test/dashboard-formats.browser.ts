@@ -12,7 +12,7 @@ beforeAll(async () => {
   home = await startTestHome();
   other = await home.connectAdministrator();
   page = await home.openAsAdministrator();
-  await waitForEntries(page, 5);
+  await waitForEntries(page, 6);
 });
 afterAll(() => home?.stop());
 

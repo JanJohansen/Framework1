@@ -32,7 +32,7 @@ import { isFromOwnPage } from "./origin.ts";
 import { createSenderFinder } from "./proxy.ts";
 import { createOutbox, type Outbox } from "./outbox.ts";
 import { createOwnerRequests } from "./owner-requests.ts";
-import { answerOwnCall, type OwnCalls } from "./own-calls.ts";
+import { answerOwnCall, type OwnCalls, type WriteNow } from "./own-calls.ts";
 import { createOwnOnDemand } from "./own-on-demand.ts";
 import { createRequestLog } from "./request-log.ts";
 import { createTrafficCounter } from "./traffic.ts";
@@ -101,6 +101,10 @@ export interface Hub {
   get(address: string): Promise<unknown>;
   /** Answers the calls on an object that F1 itself owns, or on all whose IDs begin with a prefix, such as `plugin`. */
   answerCalls(idOrPrefix: string, calls: OwnCalls): void;
+  /** Does something when it is its turn among the messages, so that nothing comes in between. Finished when it is done, and never if the hub is stopped before. */
+  inTurn(step: (write: WriteNow) => Promise<void>): Promise<void>;
+  /** Calls `listener` each time an administrator has changed the configuration of an object, before the next message is handled. */
+  onConfigured(listener: (id: string, write: WriteNow) => Promise<void>): void;
   /** Lets in an installed plugin with this name and secret. To be called at once, before a client can ask for the name. */
   admitPlugin(name: string, secret: string, contact?: PluginContact): void;
   /**
@@ -185,6 +189,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
   /** The clients that were connected when the types were last looked through. */
   let connectedBefore = new Set<string>();
   let lastRequest = 0;
+  const configuredListeners: ((id: string, write: WriteNow) => Promise<void>)[] = [];
   /** One series for everything that owners are asked, since they answer all of it with the same form of reply. */
   const nextRequest = () => ++lastRequest;
   const ownerRequests = createOwnerRequests<Socket>({
@@ -484,10 +489,10 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
     const name = callIn(path)!;
     if (ownerOf(id) === frameworkName) {
       const change = async (changes: object) => applied(id, await coreDb.patch({ id, data: changes, from: frameworkName }));
-      const afterwards = await answerOwnCall(ownCalls, { id, call: name, given: data, isAdministrator: await clients.isAdministrator(client), change });
+      const afterwards = await answerOwnCall(ownCalls, { id, call: name, given: data, client, isAdministrator: await clients.isAdministrator(client), change, write: writeNow });
       requestLog.note(client, address);
-      send(caller, { op: "reply", request, data: null });
-      return afterwards?.();
+      send(caller, { op: "reply", request, data: typeof afterwards === "object" ? afterwards.result : null });
+      return typeof afterwards === "function" ? afterwards() : undefined;
     }
     const owner = ownerRequests.ownerOf(id);
     if (!owner) throw new F1Error("offline", `"${ownerOf(id)}" is not connected`);
@@ -567,6 +572,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
       await applied(id, await coreDb.configure({ id, data: data.config }));
       // Before the rest, which can be refused.
       await tellConfig(id, client, true);
+      for (const listener of configuredListeners) await listener(id, writeNow);
     }
     if (Object.hasOwn(data, "userTags")) await applied(id, await coreDb.tagAsUser({ id, data: data.userTags }));
     if (Object.hasOwn(data, "recording")) await applied(id, await coreDb.chooseRecording({ id, data: data.recording }));
@@ -717,6 +723,10 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
     return promise;
   }
 
+  async function writeNow(id: string, data: object | null): Promise<void> {
+    await applied(id, await coreDb[data === null ? "patch" : "set"]({ id, data, from: frameworkName }));
+  }
+
   function send(socket: Socket, message: HubMessage) {
     socket.data.outbox!.send(message);
   }
@@ -741,6 +751,12 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
     patch: (id, data) => write("patch", id, data),
     get: (address) => coreDb.get(address),
     answerCalls: (idOrPrefix, calls) => void ownCalls.set(idOrPrefix, calls),
+    inTurn(step) {
+      const { promise, resolve, reject } = Promise.withResolvers<void>();
+      inOrder(() => step(writeNow).then(resolve, reject));
+      return promise;
+    },
+    onConfigured: (listener) => void configuredListeners.push(listener),
     admitPlugin(name, secret, contact) {
       clients.admitPlugin(name, secret, contact?.connectionsChanged);
       if (contact) pluginContacts.set(name, contact);

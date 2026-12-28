@@ -14,6 +14,7 @@ export const installedPlugins: readonly PluginPackage[] = [
   { name: "dashboard", title: "Dashboards", serverFile: pathOf("@f1/dashboard/plugin-server"), uiFile: pathOf("@f1/dashboard/ui") },
   { name: "flow", title: "Flows", serverFile: pathOf("@f1/flow/plugin-server"), uiFile: pathOf("@f1/flow/ui") },
   { name: "history", title: "History", serverFile: pathOf("@f1/history/plugin-server"), uiFile: pathOf("@f1/history/ui") },
+  { name: "notifications", title: "Notifications", uiFile: pathOf("@f1/notifications/ui") },
   { name: "agents", title: "Agents", serverFile: pathOf("@f1/agents/plugin-server"), uiFile: pathOf("@f1/agents/ui") },
   { name: "explorer", title: "Explorer", uiFile: pathOf("@f1/explorer/ui") },
 ];

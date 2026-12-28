@@ -51,6 +51,13 @@ A plugin has a plugin server, UI or both, and leaves out the folders that it doe
 - **Suggest `recording: true` only for what somebody would want to look back at,** and agree on it with the owner. Names of people are not recorded unless the owner chooses it. An administrator can choose any other output later. How long it is kept follows from the value type. See [choosing what is recorded](design/core-db.md#choosing-what-is-recorded).
 - **Patch only what has changed.** A patch changes only what is in it, also inside a value that is an object. A property that the value is not to have any more must therefore be `null`. A list is replaced as a whole.
 
+## Notifications
+
+- **Tell people only what they can do something about,** with [`notificationsFrom`](design/framework-sdk.md#telling-people-something). Announce the source when the plugin starts, so that an administrator finds it before there is anything to tell.
+- **Give a key when something goes on,** and end it when it is over. Then it goes away by itself, and is told about once.
+- **Choose the level by what it asks for:** information needs nothing, a warning should be looked at, and an alarm must be seen by somebody. What is only for those who run F1 goes to `role:administrator`.
+- **A value that somebody might want to be told about** is only an output with a good name and unit. A [script](design/notifications.md#scripts-that-find-objects) can then find it, so the plugin does not have to decide what is too low.
+
 ## A connection to something outside
 
 - **One module sends everything,** and it has a fixed list of what may be sent. A login or a token can often do far more than the plugin should.

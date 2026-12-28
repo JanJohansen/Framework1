@@ -26,7 +26,7 @@ beforeAll(async () => {
   pump.patch({ outputs: { temperature: { value: 24, ts: now - 30 * minute } } });
   page = await home.openAsAdministrator();
   // A page that has just come opens its first entry, which would replace an address that is given before that.
-  await waitForEntries(page, 5);
+  await waitForEntries(page, 6);
 });
 afterAll(() => home.stop());
 beforeEach(() => page.resize(1280, 900));
@@ -197,7 +197,7 @@ test("a browser that is no administrator saves views too", async () => {
   const visitor = await home.openPage();
   await visitor.waitFor("h1", "Waiting for approval");
   await other.call(`client/${await visitor.evaluate(`localStorage.getItem("f1.name")`)}:calls.approve`, {});
-  await waitForEntries(visitor, 5);
+  await waitForEntries(visitor, 6);
   await visitor.goTo(`${home.address}/#/history/browse:show=test-administrator/pump.running`);
   await visitor.click(".controls button", "Save view");
   await visitor.type("form.card input[type=text]", "Of a visitor");

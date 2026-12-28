@@ -10,7 +10,7 @@ let page: Page;
 beforeAll(async () => {
   home = await startTestHome();
   page = await home.openAsAdministrator();
-  await waitForEntries(page, 5);
+  await waitForEntries(page, 6);
   await page.click("nav a", "Explorer");
   await page.waitFor(".objects", "Reading lamp");
 });

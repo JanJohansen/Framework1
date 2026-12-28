@@ -1,4 +1,4 @@
-import type { FromThread, LogLine, StartedNode, ToThread } from "./thread-messages.ts";
+import type { Ask, FromThread, LogLine, StartedNode, ToThread } from "./thread-messages.ts";
 
 /** How long a thread can be silent. A test uses shorter times. */
 export interface ThreadTimes {
@@ -22,6 +22,9 @@ export interface ThreadEvents {
   log(node: string, line: string): void;
   /** The same for all logs, also those that nobody follows. */
   lines(lines: readonly LogLine[]): void;
+  /** A node wants something from F1. It gets what the promise gives, also while it cleans up. */
+  ask(node: string, ask: Ask): Promise<unknown>;
+  unfollow(following: number): void;
   /** The thread has ended, because it did not answer or by itself. `node` is the one that it was running, if that is known. */
   ended(reason: "hangs" | "ended", node: string | undefined): void;
 }
@@ -32,6 +35,8 @@ export interface FlowThread {
   /** Finished when the node has done it. Fails with the error of the node, or when the thread ends meanwhile. */
   call(node: string, name: string, given: Record<string, unknown>): Promise<void>;
   setLogWanted(node: string, isWanted: boolean): void;
+  /** What is new about something that a node follows. */
+  tell(news: Extract<ToThread, { do: "found" | "value" }>): void;
   /** Lets the scripts clean up, and ends the thread. What they set meanwhile is still told. */
   stop(): Promise<void>;
   /** Ends the thread at once. */
@@ -88,7 +93,14 @@ export function startThread(nodes: readonly StartedNode[], wantedLogs: readonly 
     else if (data.is === "error") events.error(data.node, data.text);
     else if (data.is === "log") events.log(data.node, data.line);
     else if (data.is === "lines") events.lines(data.lines);
-    else if (data.is === "called") {
+    else if (data.is === "unfollow") events.unfollow(data.following);
+    else if (data.is === "ask") {
+      const { request } = data;
+      events.ask(data.node, data.ask).then(
+        (value) => send({ do: "answer", request, value }),
+        (error: Error) => send({ do: "answer", request, error: error.message }),
+      );
+    } else if (data.is === "called") {
       const waiting = calls.get(data.request);
       calls.delete(data.request);
       if (data.error === undefined) waiting?.resolve();
@@ -110,6 +122,7 @@ export function startThread(nodes: readonly StartedNode[], wantedLogs: readonly 
       return waiting.promise;
     },
     setLogWanted: (node, isWanted) => send({ do: "log", node, isWanted }),
+    tell: send,
     async stop() {
       if (isOver) return;
       // One that has not been loaded yet has nothing to clean up.

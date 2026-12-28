@@ -30,7 +30,7 @@ beforeAll(async () => {
     onCall: { clean() {} },
   } as never);
   page = await home.openAsAdministrator();
-  await waitForEntries(page, 5);
+  await waitForEntries(page, 6);
 });
 afterAll(() => home?.stop());
 

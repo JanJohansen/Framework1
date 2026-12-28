@@ -28,17 +28,18 @@ beforeAll(async () => {
     }),
   });
   page = await home.openAsAdministrator();
-  await waitForEntries(page, 5);
+  await waitForEntries(page, 6);
   tablet = await home.openPage();
   await tablet.waitFor("h1", "Waiting for approval");
   await page.click("nav a", "Admin");
   await page.click("[aria-label='Waiting for approval'] li button.primary", "Approve");
-  await waitForEntries(tablet, 5);
+  await waitForEntries(tablet, 6);
 });
 afterAll(() => home?.stop());
 
-const mark = "header button[title='New version of Framework1']";
-const button = "header .new-version button.primary";
+const popup = ".popups .notification";
+const place = "main [aria-label='New version']";
+const button = `${place} button.primary`;
 const notice = "main > .notice";
 
 function commit(version: string, ...news: string[]) {
@@ -48,7 +49,7 @@ function commit(version: string, ...news: string[]) {
 /** Something that is gone when a page is loaded again. */
 const remember = (which: Page) => which.evaluate("void (window.isStill = true)");
 const isStill = (which: Page) => which.evaluate("window.isStill === true");
-const waitUntilLoaded = (which: Page) => which.waitUntil("the page to be loaded again", "window.isStill === undefined && document.querySelectorAll('nav a').length === 5");
+const waitUntilLoaded = (which: Page) => which.waitUntil("the page to be loaded again", "window.isStill === undefined && document.querySelectorAll('nav a').length === 6");
 /** The connection was gone for a moment, which the browser writes in its console. */
 const forgetProblems = () => [page, tablet].forEach(({ problems }) => problems.splice(0));
 
@@ -56,30 +57,35 @@ test("Admin says which version runs", async () => {
   await page.waitFor("[aria-label='Version of Framework1']", "2026-12-28.a");
 });
 
-test("a new version is marked for an administrator, and for nobody else", async () => {
-  expect(await page.evaluate(`document.querySelector("${mark}") === null`)).toBe(true);
+test("an administrator is told about a new version, and nobody else is", async () => {
+  expect(await page.evaluate(`document.querySelector("${popup}") === null`)).toBe(true);
   commit("b", "Lamps can blink", "The history is faster");
-  await page.waitFor(mark);
-  await page.click(mark);
-  await page.waitFor("header .new-version li", "Lamps can blink");
-  await page.waitFor("header .new-version li", "The history is faster");
-  expect(await tablet.evaluate(`document.querySelector("${mark}") === null`)).toBe(true);
+  await page.waitFor(popup, "Lamps can blink");
+  await page.click("nav a", "Explorer");
+  await page.click(`${popup} a`, "There is a new version");
+  await page.waitFor(`${place} li`, "Lamps can blink");
+  await page.waitFor(`${place} li`, "The history is faster");
+  await page.click(`${popup} button`, "Close");
+  await page.waitUntilGone(popup);
+  // What is new can be read and used also when nobody is told any more.
+  await page.waitFor(button);
+  expect(await tablet.evaluate(`document.querySelector("${popup}") === null`)).toBe(true);
 });
 
 test("the button waits while files are changed that are not committed", async () => {
   folder.hasUnfinished = true;
-  await page.waitFor("header .new-version", "are being changed right now");
+  await page.waitFor(place, "are being changed right now");
   expect(await page.evaluate(`document.querySelector("${button}").disabled`)).toBe(true);
   expect(await findUnreadable(page)).toEqual([]);
   folder.hasUnfinished = false;
-  await page.waitFor("header .new-version", "stop for a few seconds");
+  await page.waitFor(place, "stop for a few seconds");
 });
 
 test("one that cannot be prepared is told about, and F1 goes on", async () => {
   prepare = () => Promise.reject(new Error("A bracket is missing"));
   await remember(page);
   await page.click(button);
-  await page.waitFor("header .new-version [role=alert]", "A bracket is missing");
+  await page.waitFor(`${place} [role=alert]`, "A bracket is missing");
   expect(await isStill(page)).toBe(true);
   expect(await findUnreadable(page)).toEqual([]);
 });
@@ -91,11 +97,11 @@ test("F1 restarts with the new version, and every open page loads itself again a
   let finish = () => {};
   prepare = () => new Promise((done) => (finish = done));
   await page.click(button);
-  await page.waitFor("header .new-version [role=status]", "is being prepared");
+  await page.waitFor(`${place} [role=status]`, "is being prepared");
   finish();
   await Promise.all([waitUntilLoaded(page), waitUntilLoaded(tablet)]);
   expect(await tablet.evaluate("location.href")).toBe(address);
-  expect(await page.evaluate(`document.querySelector("${mark}") === null`)).toBe(true);
+  expect(await page.evaluate(`document.querySelector("${place}") === null`)).toBe(true);
   forgetProblems();
 });
 
@@ -135,8 +141,8 @@ test("everything can be read and used on a phone and in light", async () => {
   await page.click("label", "Light");
   await page.press("Escape");
   await page.resize(390, 760);
-  await page.click(mark);
-  await page.waitFor("header .new-version li", "A very long line");
+  await page.click("nav a", "Admin");
+  await page.waitFor(`${place} li`, "A very long line");
   expect(await findUnreadable(page)).toEqual([]);
   expect(await findTooSmall(page)).toEqual([]);
   expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(390);

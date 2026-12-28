@@ -19,6 +19,7 @@ Three goals drive the design:
 - TypeScript everywhere, in one monorepo. Version 6 for now, because `vue-tsc`, which checks the types in Vue files, does not work with version 7 yet (`vue-tsc` 3.4.4 with TypeScript 7.1.2, tried on 2026-12-23).
 - Bun on the backend, Vue on the frontend.
 - A small core that loads nearly everything else as plugins, and never depends on one.
+- The core is as independent as possible and makes no assumptions about what F1 is used for. It gives a framework to any application, whether that is a home or an AI harness. The owner decided it, 2026-12-28.
 - The Core DB, a live key-object store with indexing, is a fixed part of F1 with an interface of its own. It is not a plugin.
 - The Core DB is designed in detail before anything is built on top of it.
 - Clients hold only the latest value of each state they subscribe to.

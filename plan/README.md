@@ -72,7 +72,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 11 | Choosing what [agents](../docs/design/agents.md#what-leaves-the-home) do not see, such as a plugin with names of people | The owner wants to hold something back |
 | 12 | Notifications on a phone where F1 is not open, through web push or the app of Home Assistant. The owner finds it interesting, 2026-12-28 | Notifications |
 | 13 | Notifications to one person. The owner wants F1 to be prepared for it, 2026-12-28 | Users, and together with 1 |
-| 14 | Flows and scripts that find objects by themselves and read their values, such as all windows. The owner suggested it, 2026-12-28 | A design discussion |
+| 14 | Scripts that find objects by themselves also control them. That they [find and read them](../docs/design/notifications.md#scripts-that-find-objects) is proposed with the notifications | Somebody needs it |
 | 15 | Using F1 for an AI harness, and not only for homes. The owner said it 2026-12-28, so nothing in the core may be only about homes | A design discussion |
 | 16 | Muting the notifications about a single device | It is seen whether it is needed |
 

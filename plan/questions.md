@@ -19,15 +19,13 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 ### Notifications
 
-The owner answered the first ten questions 2026-12-28, and the answers are in the proposed [design](../docs/design/notifications.md). What is left:
+The owner has answered the earlier questions, 2026-12-28, and the answers are in the proposed [design](../docs/design/notifications.md). What is left:
 
 | # | Question | Suggested answer |
 | --- | --- | --- |
-| 1 | Does the core keep the notifications, with the notification center as a plugin? | Yes. The core itself has things to tell, and they must be seen when plugins fail. History is divided in the same way |
-| 2 | Are low batteries found by a small plugin of their own? And is a way for flows and scripts to find objects a part of its own afterwards? | Yes, both |
-| 3 | When a warning is closed while the battery is still low, does it stay closed? | Yes, until the battery has been above 20 % and is low again |
-| 4 | Is it right that information stays in the notification center, with a green bell, after its popup has gone away? | Yes, until somebody closes it |
-| 5 | Does the red button for a new version go away, so that the notification leads to Admin, where the restart is? | Yes |
+| 1 | Is each notification an object of its own, with one object, `f1/notifications`, that has the calls? | Yes. One can then be followed by itself, and later be for one person only |
+| 2 | Can a script in a flow find objects and send notifications, instead of a new type of script outside of flows? | Yes. A flow with one script is already a program of its own |
+| 3 | Does such a script only read, while what it controls still goes through its ports? | Yes, at first. The drawing then still shows what a flow controls |
 
 ## To investigate
 

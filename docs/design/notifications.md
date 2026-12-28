@@ -19,6 +19,12 @@ Anything in F1 can tell people something: that there is a new version, that a fl
 - **A popup is in the lower right corner,** and the place can perhaps be changed. It is red for an alarm, yellow for a warning and green for information. The green one goes away by itself.
 - **A bell at the right of the footer** has the same colours, and says that there is something in the notification center.
 - **Administrators choose which sources are enabled.**
+- **The core keeps the notifications,** and the notification center is a plugin. The core is a framework for any use and assumes nothing about it, and notifications belong in such a framework.
+- **What is closed while its cause remains stays closed** until the cause has been gone and returns.
+- **Information stays in the notification center after its popup has gone away,** with a green bell, until somebody closes it.
+- **The red button for a new version goes away.** Its notification leads to Admin, where the restart is.
+- **The block that lists notifications has outputs for each level.**
+- **A whole plugin is too much for low batteries.** The owner would rather have a script that finds objects and sends notifications.
 - **Reaching a phone where F1 is not open** is a part of its own, later. So is muting a single device, if it is wanted at all.
 
 ## What is where
@@ -29,11 +35,24 @@ Anything in F1 can tell people something: that there is a new version, that a fl
 | **Main frame** | The bell and the popups |
 | **Framework SDK** | Sending a notification from a plugin, and the list of levels |
 | **Plugin `notifications`** | The notification center: what is there now, the earlier ones, and the sources |
-| **Plugin `flow`** | The blocks, and telling that a flow has stopped |
-| **Plugin `batteries`** | Finding low batteries |
+| **Plugin `flow`** | The blocks, what scripts can do, and telling that a flow has stopped |
+| **A script in a flow** | Finding low batteries |
 
 - **The core keeps them because it needs them itself.** It is the core that knows that a plugin has stopped or a backup has failed, and it never depends on a plugin. They must also be seen when every plugin fails. History is divided in the same way.
 - **What looks for something is always outside of the core.** The core knows nothing about batteries.
+
+## How they are represented
+
+**Each notification is an object of its own, and one object has the calls.**
+
+| Object | Has |
+| --- | --- |
+| `f1/notifications` | The calls `show`, `end`, `close` and `earlier`, which gives the earlier ones. For each level, how many there are now |
+| `f1/notification-17` | One that is current, with the type `notification@1`. It is gone when it is closed or has ended, and is then among the earlier ones, which are saved in a table and are not objects |
+
+- **A sender uses the calls and owns nothing.** The notification then remains when the sender stops, which may be just what it is about.
+- **One list on one object was considered.** A change to one notification would send the whole list again, since F1 replaces an array as a whole. It could also never be decided who may see which notification, as is needed when they are to one person.
+- **Few see the calls.** Plugins have a function in the SDK, flows have a block, and scripts have `notifications`.
 
 ## A notification
 
@@ -43,7 +62,7 @@ Each one that is current is a live object of F1, such as `f1/notification-17`, w
 | --- | --- |
 | `title`, `text` | What is told |
 | `level` | `information`, `warning` or `alarm` |
-| `to` | Who gets it: a list such as `["role:administrator"]` or `["role:everybody"]`. One person can later be `user:…` |
+| `to` | Its targets: a list of roles, and later also of users, such as `["role:administrator", "user:anna"]`. Whoever is in any of them gets it. For now there are `role:administrator` and `role:everybody` |
 | `source` | The source that it comes from |
 | `about` | The object that it is about, if any |
 | `leadsTo` | A place in F1 that is opened with a click, if any |
@@ -96,25 +115,35 @@ Every flow with a block for sending is a source, called what the flow is called.
 | Block | Inputs and calls | Outputs | Settings |
 | --- | --- | --- | --- |
 | Send notification | `active`: there while it is true, and ends when it is false. `send`: once. `text`, for a text that is made in the flow | `closed`, an event | The title, the text, the level and who gets it |
-| Notifications | | `count`, `highestLevel`, `list`, and the event `arrived` | Which levels and sources |
+| Notifications | | For each level, how many there are and an event when one arrives: `alarms` and `alarmArrived`, `warnings` and `warningArrived`, `information` and `informationArrived`. Also `list`, with all of them | Which sources |
 
-The second can turn on a lamp when there is an alarm.
+The second can turn on a lamp when there is an alarm. Its outputs are made from the list of levels, so a new level gets its own.
 
-## Low batteries
+## Scripts that find objects
 
-Three ways were considered:
+Proposed 2026-12-28, after the owner found a plugin too much for low batteries. A script in a flow gets two things besides its ports, `objects` and `notifications`:
 
-| Way | For | Against |
-| --- | --- | --- |
-| **A flow** | Can be made as soon as there is a block | Each device must be linked by hand, and a new one is forgotten |
-| **A script that finds objects** | Users can make and change it, and it is useful for much else, such as "all windows are closed" | F1 has no such API. Today, a script reaches F1 only through its ports, so that the drawing shows what affects what |
-| **A small plugin** | Finds every battery by itself, also new ones, with what plugins can already do | Needs a programmer to change more than its settings |
+```ts
+function setup() {
+  // Runs for each battery that there is, for each new one, and each time one changes.
+  objects.followOutputs({ type: "device@1", measures: "battery" }, (output) => {
+    const { id, name } = output.object;
+    if (output.value < inputs.limit.value) {
+      notifications.show(id, { level: "warning", title: `${name} has a low battery`, about: id });
+    } else if (output.value > inputs.limit.value + 5) {
+      notifications.end(id);
+    }
+  });
+}
+```
 
-**Proposed: a small plugin of its own,** `batteries`. It can be disabled where F1 is used for something else.
+- **There is no other type of script outside of flows.** A flow with one script in it is already a program of its own: it has a thread, a log, a draft and deploy, it can be disabled and exported, and its script can be made a [type](script-types.md). A second type of script would need all of that again.
+- **It reads, and controls nothing.** What a script changes still goes through its ports, so the drawing shows what a flow controls, and agents cannot get around what is [protected](agents.md#what-is-protected). Whether scripts may also set inputs and run calls by themselves is decided when somebody needs it.
+- **The node says what it follows,** such as "Follows 23 outputs", with the list, since no links show it.
+- **The flow engine does the work.** It has the connection and passes on only what the script has asked for, as it does with ports. What a script follows ends when its flow stops.
+- **An output can say what it measures,** with `measures: "battery"` in its definition. The Home Assistant plugin is the one that knows it. To the core it is only a text.
 
-It must know which outputs are about a battery. Only the Home Assistant plugin knows today, and the names of ports are different for each device. Proposed: a port can say what it measures in its definition, `measures: "battery"`, and any plugin can say so.
-
-**A script that finds objects is worth making too,** as [a part of its own](../../plan/README.md#later). It could be a block "Find objects", with a query as its setting and what it finds as an output. The drawing would then still show what the flow depends on.
+**Low batteries is then a flow that comes as an example,** and is imported and deployed. The script has the limit as an input, and also uses what a device itself says about its battery.
 
 ## Prepared for one person
 

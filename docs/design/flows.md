@@ -138,12 +138,13 @@ The plugin server of `flow` is the **flow engine**. It has the connection to F1 
 | Button | `pressed`, and `press`, which presses it for a moment | `pressed`, a state that is true for as long as it is held, and `clicked`, an event each time it is pressed | |
 | Slider | `value` | `value` | The lowest and the highest value, the step and the unit |
 | Graph | `value1` to `value4` | | How much time |
+| Log | `write`, and `clear` | | How the time is written, and how many lines are kept |
 | Send notification | `active`, `text`, and `send` | `closed`, an event | The title, the text, the level and who gets it |
 | Notifications | | For each level, how many there are and an event when one arrives, and `list` | Only from one source |
 | Script | Those that the user makes | Those that the user makes, and `log` | The ports and the code |
 
 - **Send notification and Notifications** are described with the [notifications](notifications.md#in-flows).
-- **Button, Slider and Graph** have [looks of their own](node-ui.md).
+- **Button, Slider, Graph and [Log](node-ui.md#the-block-log)** have [looks of their own](node-ui.md).
 - **A click presses the button for 0.2 seconds,** and holding it presses it until it is let go of. It begins when the pointer has been still for 0.2 seconds, since dragging it moves the node and must not press it.
 - **Until 2026-12-28, `pressed` was an event.** Flows from before then have it as `clicked`, so they do the same as before. The owner wanted a state.
 - **If the page loses its contact with F1 while the button is held,** it stays pressed until somebody presses it again or the flow starts again.
@@ -204,7 +205,7 @@ Every port is an object that is found by its name:
 | Output that is an event | | `outputs.wasReset.emit("by hand")` | |
 | Call | | | `calls.reset.onCall(…)` |
 
-`log(...)` writes a line in the output `log`, which the editor shows. `console.log` does the same.
+`log(...)` writes a line in the output `log`, which the editor shows, and which can be linked to the block [Log](node-ui.md#the-block-log). `console.log` does the same.
 
 - **A new script has a template** with one input, one output and both hooks, which works as it is. Below the code are instructions, and a snippet for each port that is inserted with a click. **These texts use the terms of developers,** since only they write scripts.
 - **A script can be made a type,** which can then be used in every flow. See [script types](script-types.md).

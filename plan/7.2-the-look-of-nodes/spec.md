@@ -46,3 +46,4 @@ Blocks from other plugins, the property editor of the Explorer in the flow edito
 | [06 Check and clean up](tickets/06-check-and-clean-up.md) | Done |
 | [07 Simpler nodes](tickets/07-simpler-nodes.md) | Done |
 | [08 Tighter nodes](tickets/08-tighter-nodes.md) | Done |
+| [09 The log](tickets/09-the-log.md) | Done |

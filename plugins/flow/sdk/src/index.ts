@@ -60,6 +60,7 @@ export type NodeSpace = { width: number; height: number };
  *
  * Left out, a slot has the generic look, and one that is filled with nothing is removed. A port that has a link is always there. Dragging what is in a slot
  * moves the node, also when it is a button, while fields, sliders and what has the attribute `data-own-pointer` keep the pointer for themselves.
+ * What scrolls has the attribute `data-own-wheel`, since the wheel would otherwise zoom.
  * The component itself gets the property `node`, which is a `NodeInfo`.
  */
 export const NodeTemplate = defineTemplate<

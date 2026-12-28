@@ -30,6 +30,8 @@ const pointers = new Map<number, Place>();
 const steady = 4;
 /** What keeps the pointer for itself in the look of a node, since it is used by dragging or by writing in it. */
 const ownPointer = "input, textarea, select, [data-own-pointer]";
+/** What scrolls with the wheel by itself, as long as there is more than it has room for. */
+const ownWheel = "[data-own-wheel]";
 /** In pixels. How near a port the pointer has to be, for the port to be meant. */
 const near = 24;
 
@@ -61,6 +63,8 @@ function begin(event: PointerEvent) {
     action.value = undefined;
     return;
   }
+  // A text that was selected in a node is not what the keys are about any more.
+  if (!(event.target as Element).closest(ownPointer)) getSelection()?.removeAllRanges();
   // So that the keys work on what was clicked.
   canvas.value!.focus({ preventScroll: true });
   const port = closest(event, "port");
@@ -211,6 +215,9 @@ function finish(event: PointerEvent) {
 }
 
 function wheel(event: WheelEvent) {
+  const scrolling = (event.target as Element).closest(ownWheel);
+  if (scrolling && !event.ctrlKey && scrolling.scrollHeight > scrolling.clientHeight) return;
+  event.preventDefault();
   // A wheel can count in pixels, lines or pages.
   const distance = event.deltaY * (event.deltaMode === 0 ? 1 : event.deltaMode === 1 ? 33 : 300);
   editor.zoomBy(Math.exp(-Math.max(-300, Math.min(300, distance)) * (event.ctrlKey ? 0.006 : 0.0015)), placeOf(event));
@@ -226,6 +233,8 @@ function key(event: KeyboardEvent) {
   if (at !== document.body && (!at.closest('[data-plugin="flow"]') || at.closest("input, textarea, select, [data-own-keys]"))) return;
   const { key: pressed, shiftKey } = event;
   const isCommand = event.ctrlKey || event.metaKey;
+  // The browser copies a text that is selected in a node.
+  if (isCommand && pressed.toLowerCase() === "c" && getSelection()?.isCollapsed === false) return;
   const step = steps[pressed];
   const commands: Record<string, () => void> = {
     z: shiftKey ? editor.redo : editor.undo,
@@ -296,7 +305,7 @@ const choosePort = (node: string, port: PortView) => beginLink({ node, port: por
     @pointermove="move"
     @pointerup="finish"
     @pointercancel="finish"
-    @wheel.prevent="wheel"
+    @wheel="wheel"
     @dragover.prevent
     @drop.prevent="drop"
   >

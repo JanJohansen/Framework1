@@ -6,6 +6,7 @@ const at = (...parts: [number, number, number, number?, number?, number?]) => ne
 test("a moment is the year, the month and the day, and then the time in 24 hours", () => {
   const time = at(2026, 2, 5, 14, 5, 9);
   expect([dayText(time), clockText(time), clockText(time, "minutes"), momentText(time), momentText(time, "minutes")]).toEqual(["2026-03-05", "14:05:09", "14:05", "2026-03-05 14:05:09", "2026-03-05 14:05"]);
+  expect([clockText(time + 7, "milliseconds"), momentText(time + 120, "milliseconds")]).toEqual(["14:05:09.007", "2026-03-05 14:05:09.120"]);
   // Not 24:00, which some browsers write.
   expect(momentText(at(2026, 0, 1), "minutes")).toBe("2026-01-01 00:00");
 });

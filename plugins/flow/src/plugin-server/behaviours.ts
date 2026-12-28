@@ -112,6 +112,9 @@ export const behaviours: Readonly<Record<string, (context: NodeContext) => Behav
   // Whoever looks at it reads what is linked to it.
   "flow.graph@1": () => ({}),
 
+  // The engine keeps the lines, since they stay when the thread ends. See `kept-lines.ts`.
+  "flow.log@1": () => ({}),
+
   "flow.schedule@1"({ settings, outputs, set, emit, setTimeout }) {
     // It looks at the clock each minute instead of waiting for the whole time, since the clock can be changed and the computer can sleep.
     const look = (isStart: boolean) => {

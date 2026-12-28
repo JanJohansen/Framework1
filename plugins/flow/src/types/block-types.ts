@@ -229,6 +229,28 @@ const graph: BlockType = {
   growing: { inputs: graphInputs, least: 1 },
 };
 
+const lineTimes = { none: "None", seconds: "14:05:09", milliseconds: "14:05:09.120", local: "Date and time, local", utc: "Date and time, UTC (ISO 8601)" };
+
+const log: BlockType = {
+  name: "flow.log@1",
+  title: "Log",
+  category: "Display",
+  description: "Shows the lines that scripts write with log, the latest at the bottom. Link the output log of a script to Write",
+  size: { width: 480, height: 240 },
+  onlySeen: ["time"],
+  settings: () => ({
+    time: { name: "Time", description: "How the time of each line is written", valueType: choice(lineTimes), default: "seconds" },
+    lines: { name: "Lines", description: "How many are kept, the latest ones. They are gone when F1 is started again", valueType: { type: "number@1", min: 10, max: 5000, step: 1 }, default: 1000 },
+  }),
+  ports: () => ({
+    calls: {
+      write: { name: "Write", description: "Adds a line, such as from the output log of a script", arguments: { value: { valueType: "json@1" } } },
+      clear: { name: "Clear", description: "Removes all lines, for everybody" },
+    },
+  }),
+  problem: ({ lines }) => (Number.isInteger(lines) ? undefined : "Lines: it must be a whole number"),
+};
+
 const sendNotification: BlockType = {
   name: "flow.send-notification@1",
   title: "Send notification",
@@ -359,7 +381,7 @@ export function problemWithPortName(name: string, others: readonly string[]): st
 }
 
 /** In the order that the editor shows them. */
-export const blockTypes: readonly BlockType[] = [toggle, setValue, compare, and, or, delay, schedule, button, slider, graph, sendNotification, listNotifications, scriptBlock];
+export const blockTypes: readonly BlockType[] = [toggle, setValue, compare, and, or, delay, schedule, button, slider, graph, log, sendNotification, listNotifications, scriptBlock];
 
 /** Finds a type of block by its name. */
 export type FindBlockType = (name: string) => BlockType | undefined;

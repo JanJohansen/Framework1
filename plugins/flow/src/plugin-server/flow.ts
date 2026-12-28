@@ -10,6 +10,7 @@ import { isScript, missingTypeText, readVersionName } from "../types/script-type
 import type { DrawnFlow } from "../types/type-uses.ts";
 import { report } from "./report.ts";
 import { startReader, type ObjectReader } from "./object-reader.ts";
+import { createKeptLines, type KeptLines } from "./kept-lines.ts";
 import type { Ask, LogLine, StartedNode } from "./thread-messages.ts";
 import { startThread, type FlowThread, type ThreadTimes } from "./thread.ts";
 
@@ -116,6 +117,8 @@ interface MadeNode {
   /** The latest values of its inputs. */
   readonly inputs: Record<string, unknown>;
   readonly outputs: Record<string, { value: unknown; ts: number }>;
+  /** What a block Log has. */
+  readonly lines?: KeptLines;
 }
 
 interface MadeLink {
@@ -131,6 +134,8 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
   const links = new Map<string, MadeLink>();
   /** The scripts whose log somebody follows. */
   const wantedLogs = new Set<string>();
+  /** What scripts have written before F1 has asked for their logs, for those whose log is linked to something. `setup` runs that early the first time. */
+  const heldBack = new Map<string, string[]>();
   let thread: FlowThread | undefined;
   /** What the nodes find in F1, for as long as the thread is there. */
   let reader: ObjectReader | undefined;
@@ -345,12 +350,15 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     // Announcing a node ends what somebody follows for a moment, and `setup` can write in the log before it has begun again.
     const followed = [...wantedLogs];
     const own = drawing.nodes.filter(isBlock).map((node) => announceNode(node, drawing));
+    const linkedLogs = own.map(({ id }) => id).filter((id) => nodes.get(id)!.ports.outputs?.log && drawing.links.some(({ from }) => from.node === id && from.port === "outputs.log"));
+    heldBack.clear();
+    for (const id of linkedLogs) if (!wantedLogs.has(id)) heldBack.set(id, []);
     lines = [];
     const keep = (more: readonly LogLine[]) => void (lines = [...lines, ...more].slice(-mostLines));
     reader?.close();
     const ownReader = startReader(f1, (news) => ownThread.tell(news), showSubscriptions);
     reader = ownReader;
-    const ownThread: FlowThread = startThread(own, followed, { ask: (node, ask) => carryOut(node, ask, ownReader), unsubscribe: ownReader.unsubscribe, outputs: showOutputs, event: sendEvent, error: showError, log: (node, line) => sendEvent(node, "log", line), lines: keep, ended }, times);
+    const ownThread: FlowThread = startThread(own, [...new Set([...followed, ...linkedLogs])], { ask: (node, ask) => carryOut(node, ask, ownReader), unsubscribe: ownReader.unsubscribe, outputs: showOutputs, event: sendEvent, error: showError, log: sendLine, lines: keep, ended }, times);
     thread = ownThread;
     stoppedBecause();
     // Last, since the values that they carry are for the new nodes. One that is as it was does not repeat what it has carried, but tries again if it was stopped.
@@ -381,6 +389,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
       if (node && isBlock(node) && isSameType(node.type, made.type)) continue;
       nodes.delete(id);
       wantedLogs.delete(id);
+      made.lines?.stop();
       source?.end({ startsWith: `${id}/` }).catch(report);
       remove(id, made.object);
     }
@@ -410,20 +419,25 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     const before = nodes.get(id);
     const { inputs: kept, outputs } = keepFitting(before, ports);
     const inputs = { ...kept, ...defaultValuesOf(drawing, node) };
-    const object = f1.announce(`${slug}/${id}`, announcementOf(type, name, ports, inputs, outputs, id) as unknown as Announcement);
-    nodes.set(id, { type: typeName, object, ports, inputs, outputs });
+    const lines = typeName === logBlock ? (before?.lines ?? createKeptLines(settings.lines as number, (changes) => nodes.get(id)?.object?.patch({ outputs: { _lines: { value: changes } } }))) : undefined;
+    const object = f1.announce(`${slug}/${id}`, announcementOf(type, name, ports, inputs, outputs, id, lines) as unknown as Announcement);
+    nodes.set(id, { type: typeName, object, ports, inputs, outputs, ...(lines && { lines }) });
+    // Afterwards, so that those who look already are told which ones are gone.
+    lines?.setMost(settings.lines as number);
     return { id, type: typeName, settings, ports, inputs, outputs: Object.fromEntries(Object.entries(outputs).map(([output, { value }]) => [output, value])) };
   }
 
-  function announcementOf({ name: typeName, title, description }: BlockType, name: string | undefined, ports: ObjectDefinition, inputs: MadeNode["inputs"], outputs: MadeNode["outputs"], id: string) {
+  function announcementOf({ name: typeName, title, description }: BlockType, name: string | undefined, ports: ObjectDefinition, inputs: MadeNode["inputs"], outputs: MadeNode["outputs"], id: string, lines: KeptLines | undefined) {
+    const own = lines && { write: ({ value }: Record<string, unknown>) => lines.write(value), clear: () => lines.clear() };
+    const debugPorts = { ...(ports.outputs?.log && { _subscriptions: subscriptionsPort }), ...(lines && { _lines: linesPort }) };
     return {
       type: [{ name: typeName, description }],
       name: name ?? title,
       persist: true,
       tags: { flow: [flowId] },
-      definition: ports.outputs?.log ? { ...ports, outputs: { ...ports.outputs, _subscriptions: subscriptionsPort } } : ports,
+      definition: Object.keys(debugPorts).length > 0 ? { ...ports, outputs: { ...ports.outputs, ...debugPorts } } : ports,
       inputs: Object.fromEntries(Object.entries(inputs).map(([input, value]) => [input, { value }])),
-      outputs: { ...outputs },
+      outputs: { ...outputs, ...(lines && { _lines: { onDemand: true, value: lines.showAll() } }) },
       onInput: Object.fromEntries(
         Object.keys(ports.inputs ?? {}).map((input) => [
           input,
@@ -433,12 +447,15 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
           },
         ]),
       ),
-      onCall: Object.fromEntries(Object.keys(ports.calls ?? {}).map((call) => [call, (values: Record<string, unknown>) => thread?.call(id, call, values)])),
+      onCall: own ?? Object.fromEntries(Object.keys(ports.calls ?? {}).map((call) => [call, (values: Record<string, unknown>) => thread?.call(id, call, values)])),
       ...(ports.outputs?.log && {
         whileNeeded: {
           log() {
             wantedLogs.add(id);
             thread?.setLogWanted(id, true);
+            const held = heldBack.get(id) ?? [];
+            heldBack.delete(id);
+            for (const line of held) sendEvent(id, "log", line);
             return () => {
               wantedLogs.delete(id);
               thread?.setLogWanted(id, false);
@@ -460,6 +477,13 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
 
   function sendEvent(id: string, event: string, data: unknown) {
     nodes.get(id)!.object!.emit(event, data);
+  }
+
+  function sendLine(id: string, line: string) {
+    const held = heldBack.get(id);
+    if (!held) return sendEvent(id, "log", line);
+    held.push(line);
+    if (held.length > mostHeldBack) held.shift();
   }
 
   function showError(id: string, text: string | undefined) {
@@ -537,12 +561,17 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
       }),
     stop() {
       isOver = true;
+      for (const { lines } of nodes.values()) lines?.stop();
       thread?.kill();
       reader?.close();
     },
   };
 }
 
+const logBlock = "flow.log@1";
+/** How many lines of a script wait until F1 asks for its log. */
+const mostHeldBack = 1000;
+const linesPort = { portType: "state", valueType: "json@1", name: "Lines", description: "The lines that are kept, by their numbers, each with its time and its text" } as const;
 const subscriptionsPort = { portType: "state", valueType: "number@1", name: "Subscriptions", description: "How many objects the script subscribes to" } as const;
 
 /** Whether the block sends notifications. A script does when its code has the word, since that is the only way to them. */

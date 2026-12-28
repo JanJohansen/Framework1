@@ -5,6 +5,7 @@ import FlowNavigation from "./FlowNavigation.vue";
 import FlowView from "./FlowView.vue";
 import ButtonNode from "./looks/ButtonNode.vue";
 import GraphNode from "./looks/GraphNode.vue";
+import LogNode from "./looks/LogNode.vue";
 import SliderNode from "./looks/SliderNode.vue";
 import NodeOnCard from "./on-card/NodeOnCard.vue";
 
@@ -15,6 +16,7 @@ export default definePluginUi({
     fillTemplate(NodeTemplate, { type: "flow.button@2", title: "Button", size: { width: 140, height: 80 }, component: ButtonNode }),
     fillTemplate(NodeTemplate, { type: "flow.slider@1", title: "Slider", size: { width: 280, height: 90 }, component: SliderNode }),
     fillTemplate(NodeTemplate, { type: "flow.graph@1", title: "Graph", size: { width: 460, height: 280 }, component: GraphNode }),
+    fillTemplate(NodeTemplate, { type: "flow.log@1", title: "Log", size: { width: 480, height: 280 }, component: LogNode }),
   ],
   offers: [offerTemplate(NodeOnCardTemplate, NodeOnCard)],
 });

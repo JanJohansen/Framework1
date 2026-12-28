@@ -11,12 +11,14 @@ export function dayText(time: number): string {
   return `${String(date.getFullYear()).padStart(4, "0")}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 }
 
-export type Precision = "seconds" | "minutes";
+export type Precision = "milliseconds" | "seconds" | "minutes";
 
 /** The time of day, such as `14:05:09`. */
 export function clockText(time: number, precision: Precision = "seconds"): string {
   const date = new Date(time);
-  return `${two(date.getHours())}:${two(date.getMinutes())}${precision === "seconds" ? `:${two(date.getSeconds())}` : ""}`;
+  const seconds = precision === "minutes" ? "" : `:${two(date.getSeconds())}`;
+  const milliseconds = precision === "milliseconds" ? `.${String(date.getMilliseconds()).padStart(3, "0")}` : "";
+  return `${two(date.getHours())}:${two(date.getMinutes())}${seconds}${milliseconds}`;
 }
 
 /** Such as `2026-12-26 14:05:09`. */

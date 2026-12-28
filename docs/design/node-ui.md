@@ -92,6 +92,7 @@ The property `node` is plain data that changes with the node:
 - **What a plugin shows belongs to the node,** so dragging it moves the node, and the wheel zooms.
 - **A button is pressed with a click, and moves the node when it is dragged.** A node that is only a button can therefore be moved too.
 - **Fields, sliders and what has the attribute `data-own-pointer`** keep the pointer for themselves.
+- **What scrolls has the attribute `data-own-wheel`.** The wheel then scrolls it when there is something to scroll, and zooms with Ctrl.
 - **Clicking anything in a node also selects it,** so that its settings are at the right.
 
 ## The size of a node
@@ -162,6 +163,36 @@ It is in the category Display, and is 360 × 240 pixels when it is new.
 
 - **D3 calculates, and Vue draws.** `d3-scale`, which the Explorer uses already, makes the axes, and `d3-shape` makes the lines and areas. `d3-shape` is new. The package `d3` contains 30 of them, and the rest mostly changes the page by itself or is for maps and networks.
 - **What turns history into lines moves from the Explorer to the framework SDK,** such as the times in which nothing is known. The graph in the Explorer and the one in a node then never disagree.
+
+## The block Log
+
+Decided by the owner, 2026-12-28. It is in the category Display, is 480 × 240 pixels when it is new, and shows what scripts write. An event of the output `log` is linked to its call `write`.
+
+```
++----------------------------------------------+
+| ≡ Battery log                        [Clear] |
+◆ Write                                        |
+◆ Clear                                        |
+| 14:05:09 Checking 23 devices                 |
+| 14:05:09 Front door: 12 %                    |
+| 14:05:10 Garden sensor: 84 %                 |
+|                              [↓ 3 new lines] |
++----------------------------------------------+
+```
+
+| Setting | Is |
+| --- | --- |
+| Time | None, `14:05:09`, `14:05:09.120`, `2026-12-28 14:05:09.120` in the time zone of the reader, or `2026-12-28T13:05:09.120Z`, which is ISO 8601 in UTC. The second one from the start |
+| Lines | How many are kept, from 10 to 5,000. 1,000 from the start |
+
+- **Any event that carries a value can be linked to `write`.** What is not a text is written as JSON. It is a call and not an input, since an input would not notice the same line twice.
+- **It follows the end.** Whoever scrolls up stays where they are, and a button says how many new lines there are and leads back to the end.
+- **The text can be selected and copied,** so the node is moved by its heading. The wheel scrolls the lines when there are more than there is room for, and Ctrl with the wheel zooms.
+- **"Clear" and the call `clear` do the same,** for everybody.
+- **The lines belong to the block and not to the page,** so they are the same for everybody, and are also those from when no page was open. They stay when the flow is deployed again, and are gone when F1 or the flow plugin is started again.
+- **The flow engine keeps them,** in `kept-lines.ts`, since the thread ends each time the flow is deployed. They are in the debug output `_lines`, which is [on demand](framework-sdk.md#events-and-on-demand-values), so they are never saved and are sent only to those who look at them. Each line has a number, so only new and removed lines are sent, at most ten times a second.
+- **A line has at most 1,000 characters,** as in the other log of a script.
+- **What `setup` writes** the first time is written before F1 has asked for the log. The engine holds it back until F1 does.
 
 ## The demo plugin
 

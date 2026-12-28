@@ -16,3 +16,5 @@
 **As built 2026-12-28:** tried with `bun run test:docker`, where the updater fetches a version from a registry of the test and starts F1 with it, on a made-up server with real folders. F1 looks every five minutes, and GitHub took less than a minute to make an image, so the button should come within 10. That is seen on the server.
 
 **To get the button,** the owner replaces the Compose file of F1 on the server once, and runs `docker compose up -d`.
+
+**Seen on the server 2026-12-28:** the button came after a push that changes what runs. That it does not come after one that only changes documents is still to be seen.

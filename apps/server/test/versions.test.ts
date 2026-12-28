@@ -77,3 +77,21 @@ test("a folder without versions says so", async () => {
     await rm(empty, { recursive: true, force: true });
   }
 });
+
+test("a version is called by its day and its number among those of that day, whatever only changes documents", async () => {
+  const commitOn = async (date: string, file: string) => {
+    await Bun.write(`${folder}/${file}`, crypto.randomUUID());
+    await git("add", "-A");
+    const committing = Bun.spawn(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "Changed"], { cwd: folder, stdout: "ignore", stderr: "inherit", env: { ...process.env, GIT_COMMITTER_DATE: date, GIT_AUTHOR_DATE: date } });
+    expect(await committing.exited).toBe(0);
+  };
+  const { release } = versionsIn(folder);
+  // The day is that of whoever made it, which is another one in UTC.
+  await commitOn("2090-01-02T00:30:00+01:00", "apps/main.ts");
+  expect(await release()).toBe("2090-01-02.1");
+  await commitOn("2090-01-02T12:00:00+01:00", "packages/core.ts");
+  await commitOn("2090-01-02T13:00:00+01:00", "docs.md");
+  expect(await release()).toBe("2090-01-02.2");
+  await commitOn("2090-01-03T12:00:00+01:00", "plugins/lamp.ts");
+  expect(await release()).toBe("2090-01-03.1");
+});

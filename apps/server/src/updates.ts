@@ -21,6 +21,8 @@ export async function updatesFor(programArguments: readonly string[], restart: (
   }
   return {
     running,
+    // F1 can do without it.
+    release: await versions.release().catch(() => undefined),
     versions,
     async prepare() {
       let problem: string | undefined;
@@ -37,14 +39,15 @@ export async function updatesFor(programArguments: readonly string[], restart: (
 }
 
 /**
- * The same for F1 in a container, which was made from the commit `running`. A new version is another image there, and the updater starts F1 with it.
+ * The same for F1 in a container, which was made from the commit `running`, which people call `release`. A new version is another image there, and the updater starts F1 with it.
  * `folder` is what F1 shares with the updater.
  */
-export function updatesInContainer(running: string, folder = "/updater"): UpdateSource {
+export function updatesInContainer(running: string, release?: string, folder = "/updater"): UpdateSource {
   const published = publishedVersions({ running });
   const updater = updaterIn(folder);
   return {
     running,
+    release,
     versions: {
       ...published,
       async newsSince(version) {

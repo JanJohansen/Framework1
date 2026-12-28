@@ -13,6 +13,14 @@ F1 runs with `bun start`, so that tablets can open it. `bun run dev` shows chang
 - **F1 shows the first line of each new commit,** so that one sees what is new.
 - **What is half finished is never taken.** The new version starts from the files in the folder, so F1 is not restarted while files that belong to it are changed and not committed. The button then says so.
 
+## What a version is called
+
+`2026-12-28.3` is the third version that was made that day. The owner did not want to read the ID of a commit, 2026-12-28. Admin shows it at the top, with the first seven characters of the ID beside it.
+
+- **Only commits that GitHub makes an image of are counted,** which also are those that change what runs. The day is where the commit was made.
+- **It is only for people.** F1, the pages and the updater go on using the ID of the commit, which is never the same for two versions.
+- **In a container, it is made with the image,** and otherwise from Git when F1 starts. Both count the same files.
+
 ## Updating
 
 - **Administrators see a red button in the top bar,** "New version", with what is new and the button "Restart with the new version". Nobody else sees it, and it is not shown on a dashboard that fills the screen.
@@ -44,7 +52,7 @@ F1 owns `f1/update`, with the type `update@1`. It is not there during developmen
 
 | | |
 | --- | --- |
-| Outputs | `version`, the commit that runs. `news`, the first lines of the new commits. `hasUnfinished`. `isUpdating`, while the new version is prepared. `error` |
+| Outputs | `version`, the commit that runs. `release`, what people call it. `news`, the first lines of the new commits. `hasUnfinished`. `isUpdating`, while the new version is prepared. `error` |
 | Call, for administrators | `update` |
 
 ## Not included

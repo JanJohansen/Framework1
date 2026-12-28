@@ -4,12 +4,20 @@ import type { Match } from "@f1/sdk";
 export const clientParts = ["description", "outputs.waiting", "outputs.administrator", "outputs.disabled", "outputs.connections", "outputs.lastConnected", "outputs.networkAddress", "outputs.type", "outputs.code"] as const;
 export const pluginParts = ["calls", "outputs.disabled", "outputs.error"] as const;
 
+/** How long the name of a client can be. F1 refuses a longer one. */
+export const longestName = 60;
+
 export type ClientMatch = Match<unknown, (typeof clientParts)[number]>;
 export type PluginMatch = Match<unknown, (typeof pluginParts)[number]>;
 
 export interface ShownClient {
   readonly id: string;
+  /** What the client calls itself, such as `browser-59b8`. No other client has it. */
   readonly name: string;
+  /** What an administrator calls it, such as `Kitchen tablet`. */
+  readonly givenName?: string;
+  /** What it is called on the page. */
+  readonly title: string;
   readonly description?: string;
   /** What the device shows while it waits for approval. */
   readonly code?: string;
@@ -51,25 +59,37 @@ export function readClients(matches: Readonly<Record<string, ClientMatch>>, plug
   const clients = Object.values(matches)
     .map((match) => ({ client: readClient(match), isWaiting: match.outputs.waiting?.value === true }))
     .filter(({ client }) => !pluginNames.has(client.name))
-    .sort((first, second) => compare(first.client.name, second.client.name));
+    .sort((first, second) => compare(first.client.title, second.client.title) || compare(first.client.name, second.client.name));
   const withWaiting = (wanted: boolean) => clients.filter(({ isWaiting }) => isWaiting === wanted).map(({ client }) => client);
   return { waiting: withWaiting(true), approved: withWaiting(false) };
 }
 
-function readClient({ id, description, outputs }: ClientMatch): ShownClient {
+function readClient({ id, name: givenName, description, outputs }: ClientMatch): ShownClient {
+  const name = id.slice("client/".length);
+  const isBrowser = outputs.type?.value === "browser";
   const [code, lastConnected, address] = [outputs.code?.value, outputs.lastConnected?.value, outputs.networkAddress?.value];
   return {
     id,
-    name: id.slice("client/".length),
+    name,
+    ...(givenName !== undefined && { givenName }),
+    // The name of a browser is made up, so what it says about itself tells more.
+    title: givenName ?? (isBrowser ? description : undefined) ?? name,
     ...(description !== undefined && { description }),
     ...(typeof code === "string" && { code }),
     isAdministrator: outputs.administrator?.value === true,
     isDisabled: outputs.disabled?.value === true,
     connections: Number(outputs.connections?.value ?? 0),
-    isBrowser: outputs.type?.value === "browser",
+    isBrowser,
     ...(typeof lastConnected === "number" && { lastConnected }),
     ...(typeof address === "string" && { address }),
   };
+}
+
+/** What tells one client from another, besides its title. */
+export function aboutClient({ name, title, description, address, isBrowser }: ShownClient): string {
+  // A program on the computer of F1 can speak for somebody else, as the plugin for agents does.
+  const isElsewhere = isBrowser || !/^(127\.|::1$)/.test(address ?? "");
+  return [name, description, isElsewhere && address].filter((text) => text && text !== title).join(", ");
 }
 
 /** Whether nobody could approve others any more without this client. F1 then refuses to disable it. For a browser, only another browser counts, since a program approves nobody. */

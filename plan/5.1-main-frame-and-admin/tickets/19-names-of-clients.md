@@ -1,8 +1,11 @@
 # 19: Names of clients
 
-**What to build:** one sees in Admin which tablet, phone or computer each client is. The owner asked for it, 2026-12-28, since `browser-59b8` says nothing. How is a [question](../../questions.md#to-decide) that the owner has not answered.
+**What to build:** one sees in Admin which tablet, phone or computer each client is. The owner asked for it, 2026-12-28, since `browser-59b8` says nothing. The owner approved how, the same day.
 
-**Blocked by:** The answer of the owner
+**Blocked by:** None
 
-- [ ] A client has a name that a person has chosen, or that says what the device is, such as its make or model
-- [ ] An agent shows the address that it connects from, and not 127.0.0.1, which is that of the plugin `agents`
+- [x] A browser says what it is, such as "SM-X200, Chrome" or "Windows, Edge"
+- [x] An administrator gives a client a name when it is approved, and later. Its ID and its approval stay
+- [x] The Explorer uses the name too
+- [x] An agent shows the address that it connects from, and not 127.0.0.1, which is that of the plugin `agents`
+- [ ] The tablet of the owner tells its model

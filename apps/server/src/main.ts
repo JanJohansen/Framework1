@@ -27,7 +27,7 @@ if (server.networkAddresses.length > 0) console.log(`On other devices in the hom
 async function findUpdates(): Promise<UpdateSource | undefined> {
   if (isDevelopment) return undefined;
   // An image that somebody makes by hand does not know its commit.
-  if (usual.isInContainer) return process.env.F1_VERSION ? updatesInContainer(process.env.F1_VERSION) : undefined;
+  if (usual.isInContainer) return process.env.F1_VERSION ? updatesInContainer(process.env.F1_VERSION, process.env.F1_RELEASE || undefined) : undefined;
   return process.send ? updatesFor(process.argv.slice(2), () => stop(restartCode)) : undefined;
 }
 

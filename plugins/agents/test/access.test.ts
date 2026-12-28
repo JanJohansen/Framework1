@@ -38,6 +38,14 @@ test("each agent is a client of its own, which is an administrator, and its late
   await until(async () => Date.now() - Number(await used()) < 60_000);
 });
 
+test("it is shown where on the network an agent is, and not where the plugin is", async () => {
+  const key = await running.add("Claude");
+  const address = () => running.administrator.get("agents/agent-claude:outputs.networkAddress.value").catch(() => undefined);
+  expect(await address()).toBeUndefined();
+  await useTool(running.address(), key, "find_objects");
+  await until(async () => (await address()) === "127.0.0.1");
+});
+
 test("only an administrator can add an agent, and two cannot have the same name", async () => {
   const other = await running.connectApproved("tablet");
   expect(other.call("agents/agents:calls.add", { name: "Claude" })).rejects.toThrow("administrator");

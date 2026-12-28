@@ -15,6 +15,7 @@ const client = f1.subscribe(`client/${clientName}`) as Subscription<LiveObject |
 
 const name = computed(() => agent.data?.name ?? clientName);
 const level = computed(() => (agent.data?.config?.level as string | undefined) ?? agentType.config.level.default);
+const address = computed(() => agent.data?.outputs.networkAddress?.value as string | undefined);
 const changes = computed(() => (agent.data?.outputs.changes?.value ?? []) as readonly AgentChange[]);
 const actions = computed(() => (agent.data?.outputs.actions?.value ?? []) as readonly AgentAction[]);
 const state = computed(() => {
@@ -38,7 +39,7 @@ async function changeLevel(wanted: string) {
 
 <template>
   <li>
-    <span class="name">{{ name }}<small>{{ clientName }}</small></span>
+    <span class="name">{{ name }}<small>{{ [clientName, address].filter(Boolean).join(", ") }}</small></span>
     <span class="moment">{{ state }}</span>
     <ChoiceControl :label="`What ${name} can do`" :choices="agentLevels" :model-value="level" :disabled="!canChange" @update:model-value="changeLevel" />
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>

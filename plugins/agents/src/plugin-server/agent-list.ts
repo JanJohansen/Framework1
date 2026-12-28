@@ -30,8 +30,8 @@ export interface AgentListOptions {
 export interface AgentList {
   /** Makes an agent whose client waits for approval. The key is not kept, so this is the only time that it is known. */
   add(name: string): Promise<{ key: string; client: string }>;
-  /** Answers a request with the agent that has the key. */
-  answer(request: Request, key: string | undefined): Promise<Response>;
+  /** Answers a request with the agent that has the key. `sender` is its address on the network. */
+  answer(request: Request, key: string | undefined, sender: string): Promise<Response>;
   stop(): void;
 }
 
@@ -47,6 +47,7 @@ interface Agent {
   connection?: Promise<Client>;
   handler?: McpHttpHandler;
   notedUse: number;
+  notedAddress?: string;
   changes: readonly AgentChange[];
   actions: readonly AgentAction[];
 }
@@ -57,8 +58,8 @@ export async function openAgentList({ f1, url, pageAt, tools }: AgentListOptions
   /** Those that are being added. */
   const reserved = new Set<string>();
 
-  function start(slug: string, name: string, keyHash: string, { lastUsed, changes = [], actions = [] }: { lastUsed?: number; changes?: readonly AgentChange[]; actions?: readonly AgentAction[] } = {}): Agent {
-    const outputs = { keyHash: { value: keyHash }, changes: { value: [...changes] }, actions: { value: [...actions] }, ...(lastUsed !== undefined && { lastUsed: { value: lastUsed } }) };
+  function start(slug: string, name: string, keyHash: string, { lastUsed, networkAddress, changes = [], actions = [] }: { lastUsed?: number; networkAddress?: string; changes?: readonly AgentChange[]; actions?: readonly AgentAction[] } = {}): Agent {
+    const outputs = { keyHash: { value: keyHash }, changes: { value: [...changes] }, actions: { value: [...actions] }, ...(lastUsed !== undefined && { lastUsed: { value: lastUsed } }), ...(networkAddress !== undefined && { networkAddress: { value: networkAddress } }) };
     const { promise: isConfigured, resolve } = Promise.withResolvers<void>();
     const object = f1.announce(slug, { type: [agentType], name, persist: true, tags: { client: [`client/${slug}`] }, outputs, onConfig: () => resolve() });
     const clientObject = f1.subscribe(`client/${slug}`) as Agent["clientObject"];
@@ -133,11 +134,12 @@ export async function openAgentList({ f1, url, pageAt, tools }: AgentListOptions
     throw new F1Error("offline", "Framework1 is not ready. Try again in a moment");
   }
 
-  function noteUse(agent: Agent) {
+  function noteUse(agent: Agent, sender: string) {
     const now = Date.now();
-    if (now - agent.notedUse < noteUseEvery) return;
+    if (now - agent.notedUse < noteUseEvery && sender === agent.notedAddress) return;
     agent.notedUse = now;
-    agent.object.patch({ outputs: { lastUsed: { value: now } } });
+    agent.notedAddress = sender;
+    agent.object.patch({ outputs: { lastUsed: { value: now }, networkAddress: { value: sender } } });
   }
 
   /** The same thing is there only once, however many times the agent has changed it. */
@@ -153,7 +155,7 @@ export async function openAgentList({ f1, url, pageAt, tools }: AgentListOptions
   }
 
   const saved = await Promise.all(Object.keys(await f1.get({ owner: f1.name, type: agentType.name })).map((id) => f1.get(id) as Promise<LiveObject>));
-  for (const { id, name, outputs } of saved) start(id.slice(f1.name.length + 1), name ?? id, outputs.keyHash!.value as string, { lastUsed: outputs.lastUsed?.value as number | undefined, changes: outputs.changes?.value as AgentChange[] | undefined, actions: outputs.actions?.value as AgentAction[] | undefined });
+  for (const { id, name, outputs } of saved) start(id.slice(f1.name.length + 1), name ?? id, outputs.keyHash!.value as string, { lastUsed: outputs.lastUsed?.value as number | undefined, networkAddress: outputs.networkAddress?.value as string | undefined, changes: outputs.changes?.value as AgentChange[] | undefined, actions: outputs.actions?.value as AgentAction[] | undefined });
 
   return {
     async add(given) {
@@ -178,7 +180,7 @@ export async function openAgentList({ f1, url, pageAt, tools }: AgentListOptions
       }
     },
 
-    async answer(request, key) {
+    async answer(request, key, sender) {
       const hash = hashOfKey(key ?? "");
       const [slug, agent] = [...agents].find(([, { keyHash }]) => isSameHash(keyHash, hash)) ?? [];
       if (!key || !slug || !agent) return new Response("The key is missing or wrong", { status: 401, headers: { "www-authenticate": "Bearer" } });
@@ -188,7 +190,7 @@ export async function openAgentList({ f1, url, pageAt, tools }: AgentListOptions
       } catch (error) {
         return new Response((error as Error).message, { status: error instanceof F1Error && error.code === "not-allowed" ? 403 : 503 });
       }
-      noteUse(agent);
+      noteUse(agent, sender);
       agent.handler ??= createAgentHandler({
         client: () => client,
         // Until F1 has told the configuration, which takes a moment after a start, the agent can only look.

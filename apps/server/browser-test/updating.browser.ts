@@ -16,6 +16,7 @@ beforeAll(async () => {
   home = await startTestHome({
     updates: () => ({
       running: folder.version,
+      release: `2026-12-28.${folder.version}`,
       versions: {
         current: async () => folder.version,
         newsSince: async (version) => (version === folder.version ? [] : folder.news),
@@ -50,6 +51,10 @@ const isStill = (which: Page) => which.evaluate("window.isStill === true");
 const waitUntilLoaded = (which: Page) => which.waitUntil("the page to be loaded again", "window.isStill === undefined && document.querySelectorAll('nav a').length === 5");
 /** The connection was gone for a moment, which the browser writes in its console. */
 const forgetProblems = () => [page, tablet].forEach(({ problems }) => problems.splice(0));
+
+test("Admin says which version runs", async () => {
+  await page.waitFor("[aria-label='Version of Framework1']", "2026-12-28.a");
+});
 
 test("a new version is marked for an administrator, and for nobody else", async () => {
   expect(await page.evaluate(`document.querySelector("${mark}") === null`)).toBe(true);

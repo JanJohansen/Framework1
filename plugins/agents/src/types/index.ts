@@ -31,6 +31,7 @@ export const agentType = defineType({
   description: "An AI agent that may use Framework1. Disable or remove its client in Admin to shut it out",
   outputs: {
     lastUsed: { portType: "state", valueType: "date-time@1", name: "Last used", description: "When it last asked for something, within a minute" },
+    networkAddress: { portType: "state", valueType: "string@1", name: "Network address", description: "Where on the network it last asked from" },
     changes: {
       portType: "state",
       valueType: { type: "list@1", items: { type: "record@1", fields: { at: "date-time@1", name: "string@1", link: "string@1" } } },

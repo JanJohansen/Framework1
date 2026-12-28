@@ -1,19 +1,23 @@
 <script setup lang="ts">
 /** A client that waits for approval, with what it can be recognised by. */
-import type { ShownClient } from "./clients.ts";
+import { ref } from "vue";
+import { aboutClient, longestName, type ShownClient } from "./clients.ts";
 import { useCalls } from "./use-calls.ts";
 
 const { client, canChange } = defineProps<{ client: ShownClient; canChange: boolean }>();
 const { call, problem } = useCalls(() => client.id);
+const name = ref("");
+const approve = (administrator: boolean) => call("approve", { administrator, ...(name.value.trim() && { name: name.value }) });
 </script>
 
 <template>
   <li>
     <strong v-if="client.code" class="code">{{ client.code }}</strong>
-    <span class="who">{{ client.name }}<small v-if="client.description">{{ client.description }}</small></span>
+    <span class="who">{{ client.title }}<small v-if="aboutClient(client)">{{ aboutClient(client) }}</small></span>
+    <input v-model="name" :aria-label="`Name of ${client.name}`" placeholder="Name, such as Kitchen tablet" autocomplete="off" :maxlength="longestName" :disabled="!canChange" />
     <span class="choices">
-      <button type="button" :disabled="!canChange" @click="call('approve', { administrator: true })">Approve as administrator</button>
-      <button type="button" class="primary" :disabled="!canChange" @click="call('approve')">Approve</button>
+      <button type="button" :disabled="!canChange" @click="approve(true)">Approve as administrator</button>
+      <button type="button" class="primary" :disabled="!canChange" @click="approve(false)">Approve</button>
     </span>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
   </li>
@@ -43,6 +47,11 @@ li + li {
 .who {
   flex: 1 1 8rem;
   overflow-wrap: anywhere;
+}
+
+input {
+  flex: 1 1 14rem;
+  min-width: 0;
 }
 
 small {

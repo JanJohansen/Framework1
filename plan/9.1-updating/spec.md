@@ -29,4 +29,4 @@ Found while it was built:
 | [02 Open pages load themselves again](tickets/02-open-pages-load-themselves-again.md) | Done |
 | [03 A new version at once](tickets/03-a-new-version-at-once.md) | Done |
 | [04 A mark that is seen](tickets/04-a-mark-that-is-seen.md) | Done |
-| [05 The version is shown](tickets/05-the-version-is-shown.md) | Not started |
+| [05 The version is shown](tickets/05-the-version-is-shown.md) | Built. To be seen on the server |

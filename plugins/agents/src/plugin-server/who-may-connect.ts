@@ -10,9 +10,11 @@ for (const [network, length] of [["fc00::", 7], ["fe80::", 10]] as const) homeAd
 /** What a proxy adds. Behind one, the address of the sender is that of the proxy, and says nothing about where the request came from. */
 const proxyHeaders = ["forwarded", "via", "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "x-forwarded-port", "x-forwarded-server", "x-real-ip", "cf-connecting-ip"];
 
+/** An IPv4 address has something in front of it on a connection that can be of both sorts. */
+export const plainAddress = (address: string) => address.replace(/^::ffff:(?=\d+\.)/i, "");
+
 export function isHomeAddress(address: string): boolean {
-  // An IPv4 address is written like this on a connection that can be of both sorts.
-  const plain = address.replace(/^::ffff:(?=\d+\.)/i, "");
+  const plain = plainAddress(address);
   const version = isIP(plain);
   return version !== 0 && homeAddresses.check(plain, version === 4 ? "ipv4" : "ipv6");
 }

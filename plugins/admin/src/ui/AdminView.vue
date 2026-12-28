@@ -10,6 +10,7 @@ import { groupUnused, isLastAdministrator } from "./clients.ts";
 import PluginRow from "./PluginRow.vue";
 import RemoveClients from "./RemoveClients.vue";
 import { useAdministration } from "./use-administration.ts";
+import RunningVersion from "./RunningVersion.vue";
 import WaitingClient from "./WaitingClient.vue";
 
 const { own, isLoaded, waiting, approved, plugins, isAdministrator, canChange } = useAdministration();
@@ -24,6 +25,7 @@ const isRemoving = ref(false);
   <ViewTemplate title="Admin">
     <p v-if="!isLoaded">Loading …</p>
     <template v-else>
+      <RunningVersion />
       <p v-if="!isAdministrator" class="notice">This browser is not an administrator, so nothing can be changed here. An administrator can make it one, in the list of clients.</p>
       <section class="card" aria-label="Waiting for approval">
         <h2 class="card-heading">Waiting for approval</h2>

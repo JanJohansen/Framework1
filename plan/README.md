@@ -9,7 +9,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 In the suggested order.
 
 1. The owner goes through what is left of [the move](8.3-docker/tickets/07-the-move.md) and the other [tickets for Docker](8.3-docker/spec.md#tickets), which are then finished.
-2. [The version is shown](9.1-updating/tickets/05-the-version-is-shown.md) and [names of clients](5.1-main-frame-and-admin/tickets/19-names-of-clients.md), when the owner has answered the [question](questions.md#to-decide) about names.
+2. The owner tries [the version in Admin](9.1-updating/tickets/05-the-version-is-shown.md) and [names of clients](5.1-main-frame-and-admin/tickets/19-names-of-clients.md).
 3. The owner chooses what comes after that, among what is under [Later](#later).
 
 ## Steps and parts

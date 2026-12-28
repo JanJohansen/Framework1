@@ -6,7 +6,7 @@ import { findObjects } from "./find-objects.ts";
 import { toolsOfPlugins } from "./plugin-tools.ts";
 import { readHistory } from "./read-history.ts";
 import { readObjects } from "./read-objects.ts";
-import { whyRefused } from "./who-may-connect.ts";
+import { plainAddress, whyRefused } from "./who-may-connect.ts";
 
 /** What there is for every agent with the level for it, whichever plugins there are. */
 const commonTools = [findObjects, readObjects, readHistory, setInput, makeCall];
@@ -51,7 +51,7 @@ export async function startAgents({ f1, url, names = [], hasProxy = false, first
     const refusal = whyRefused(request.headers, sender, names);
     if (refusal !== undefined) return new Response(refusal, { status: 403 });
     if (new URL(request.url).pathname !== "/mcp") return new Response("Agents connect to /mcp", { status: 404 });
-    return list.answer(request, /^Bearer (\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1]);
+    return list.answer(request, /^Bearer (\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1], plainAddress(sender));
   }
 
   function show(problem?: string) {

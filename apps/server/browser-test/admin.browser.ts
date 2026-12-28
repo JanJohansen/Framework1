@@ -63,7 +63,7 @@ test("the badge tells that somebody waits, and the client is approved after comp
 
 test("installed plugins are not among the clients", async () => {
   await page.waitFor(pluginRows, "Home Assistant");
-  const names: string[] = await page.evaluate(`[...document.querySelectorAll("${clientRows} .name")].map(({ textContent }) => textContent)`);
+  const names: string[] = await page.evaluate(`[...document.querySelectorAll("${clientRows} .name")].map((name) => name.parentElement.textContent.match(/browser-[0-9a-f]+/)[0])`);
   expect(names.sort()).toEqual([ownName, otherName].sort());
   await page.waitFor(clientRows, "This browser");
 });
@@ -84,11 +84,33 @@ test("a browser that is not an administrator can read the lists, but not change 
 });
 
 test("a client can be approved as an administrator at once", async () => {
-  const name: string = await page.evaluate(`document.querySelector("${waitingList} .who").firstChild.data`);
+  const name: string = await page.evaluate(`document.querySelector("${waitingList} .who").textContent.match(/browser-[0-9a-f]+/)[0]`);
   await page.click(`${waitingList} button`, "Approve as administrator");
   await waitForSwitch(page, `${name} is an administrator`, "checked");
   await page.click("main [role=switch]", `${name} is an administrator`);
   await waitForSwitch(page, `${name} is an administrator`, "unchecked");
+});
+
+test("a browser says what it is, and is given a name when it is approved and later", async () => {
+  await page.waitFor(`${clientRows} .name`, "Edge");
+  const tablet = await home.openPage();
+  const tabletName = await nameOf(tablet);
+  await page.waitFor(waitingList, tabletName);
+  await page.type(`${waitingList} input`, "Kitchen tablet");
+  await page.click(`${waitingList} button.primary`, "Approve");
+  await page.waitFor(`${clientRows} .name`, "Kitchen tablet");
+  await page.waitFor(clientRows, tabletName);
+
+  await page.click('[aria-label="Rename Kitchen tablet"]');
+  await page.waitFor("dialog h2", "Rename Kitchen tablet");
+  expect(await findUnreadable(page)).toEqual([]);
+  await page.type("dialog input", "Hall tablet");
+  await page.click("dialog button", "Save");
+  await page.waitUntilGone("dialog");
+  await page.waitFor(`${clientRows} .name`, "Hall tablet");
+  await page.waitFor('[aria-label="Remove Hall tablet"]');
+  // Nothing has to be approved again.
+  await tablet.waitFor("nav a", "Explorer");
 });
 
 test("the last administrator cannot be disabled or stop being one, and the hub refuses it too", async () => {

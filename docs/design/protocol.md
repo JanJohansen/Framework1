@@ -140,11 +140,12 @@ Every client must be approved by a user before it can do anything, from the firs
 
 Each approved client is a persistent object, such as `client/kitchen-tablet`, with the type `client@1`. F1 owns it. It shows whether the client is waiting, whether it is an administrator and how many connections it has, and `code` while it waits. `lastConnected` says when it last connected or disconnected, and `networkAddress` from where on the network, so that one that is not used can be recognised. The output `disabled` tells whether it has been shut out. F1 saves only a hash of each secret.
 
-It also has four calls, so the admin plugin needs nothing special in the core:
+It also has five calls, so the admin plugin needs nothing special in the core:
 
 | Call | Arguments | Refused when |
 | --- | --- | --- |
-| `approve` | `administrator`, optional | The client is not waiting |
+| `approve` | `administrator` and `name`, optional | The client is not waiting |
+| `rename` | `name` | The client is not approved |
 | `setAdministrator` | `value` | The client is not approved, or it is the last administrator |
 | `setDisabled` | `value` | The client is not approved, or it is the last administrator |
 | `withdraw` | None | The client is not approved, or it is the last administrator |
@@ -152,8 +153,16 @@ It also has four calls, so the admin plugin needs nothing special in the core:
 - **They are calls and not inputs**, because whoever asks must learn at once whether it was refused. An input tells only that the value was passed on.
 - **Only an administrator that is not disabled may make them.** Everyone else gets `not-allowed`. What cannot be done now gives `conflict`, with a text that a page can show.
 - **The last administrator** is the only approved administrator that is not disabled. For a browser, only other browsers count, since a program that is an administrator, such as an [AI agent](agents.md), approves nobody. Whether it is connected does not matter.
-- **The client object of an installed plugin refuses all four**, with `conflict`. [Its plugin is disabled instead](../architecture.md#disabling-a-plugin).
+- **The client object of an installed plugin refuses all five**, with `conflict`. [Its plugin is disabled instead](../architecture.md#disabling-a-plugin).
 - Everything is saved before the caller gets the answer.
+
+### What a client is called
+
+The owner asked for names that say which tablet or phone a client is, 2026-12-28.
+
+- **An administrator gives it a name,** such as "Kitchen tablet", when it is approved or later with `rename`. It is the `name` of the client object, so every view can show it. An empty one takes it away.
+- **Its own name stays,** such as `browser-59b8`, which is in its ID and which the approval belongs to. Nothing has to be approved again.
+- **Without a name, a browser is shown by its description,** such as "SM-X200, Chrome" or "Windows, Edge". The page makes it from what the browser tells, and sends it each time it connects. Chrome and Edge tell the model mostly on Android, and only over HTTPS.
 
 ### What F1 tells about a client
 

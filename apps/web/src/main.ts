@@ -3,6 +3,7 @@ import * as sdk from "@f1/sdk/vue";
 import { createApp, type App } from "vue";
 import MainPage from "./App.vue";
 import { followColours } from "./colours.ts";
+import { describeThisBrowser } from "./describe-browser.ts";
 import ChoiceControl from "./controls/ChoiceControl.vue";
 import ColorControl from "./controls/ColorControl.vue";
 import ConfigurationEditor from "./controls/ConfigurationEditor.vue";
@@ -61,7 +62,7 @@ const pauseBetweenAttempts = 2000;
 /** Connects, and shows the page or why it cannot be shown. */
 async function start() {
   try {
-    const f1 = await connect({ onWaiting: showWaitingScreen });
+    const f1 = await connect({ description: await describeThisBrowser(), onWaiting: showWaitingScreen });
     showPlugins(f1);
     f1.onConnection((state) => {
       if (state === "connected" && isWaiting) showPlugins(f1);

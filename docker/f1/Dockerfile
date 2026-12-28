@@ -19,7 +19,8 @@ WORKDIR /f1
 COPY --from=built /f1 .
 RUN mkdir /data && chown bun:bun /data
 ARG F1_VERSION=""
-ENV NODE_ENV=production F1_DATA_FOLDER=/data F1_IN_CONTAINER=1 F1_VERSION=$F1_VERSION
+ARG F1_RELEASE=""
+ENV NODE_ENV=production F1_DATA_FOLDER=/data F1_IN_CONTAINER=1 F1_VERSION=$F1_VERSION F1_RELEASE=$F1_RELEASE
 USER bun
 EXPOSE 4100 4101
 CMD ["bun", "apps/server/src/main.ts"]

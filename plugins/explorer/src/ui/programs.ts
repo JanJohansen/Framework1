@@ -16,6 +16,8 @@ export type ProgramType = "plugin" | "browser" | "device";
 export interface ClientFacts {
   /** The ID of the client object, such as `client/kitchen`. */
   readonly id: string;
+  /** What an administrator calls it. */
+  readonly name?: string;
   /** Missing until F1 has said, which is only if the client has never connected since F1 started. */
   readonly type?: ProgramType;
   readonly connections?: number;
@@ -114,7 +116,7 @@ function programOf(client: ClientFacts, plugin: PluginFacts | undefined, type: P
   const isDisabled = plugin?.disabled ?? client.disabled ?? false;
   return {
     id: client.id,
-    name: plugin?.title ?? nameOf(client.id),
+    name: plugin?.title ?? client.name ?? nameOf(client.id),
     type,
     isConnected,
     isDisabled,

@@ -3,7 +3,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 import { momentText } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
-import type { ClientGroup } from "./clients.ts";
+import { aboutClient, type ClientGroup } from "./clients.ts";
 
 const { groups } = defineProps<{ groups: readonly ClientGroup[] }>();
 const emit = defineEmits<{ close: [] }>();
@@ -41,7 +41,7 @@ async function remove() {
 
 <template>
   <dialog ref="window" class="card" aria-label="Remove clients" @close="emit('close')" @click.self="window!.close()">
-    <h2>{{ only ? `Remove ${only.name}?` : "Remove clients that are not used" }}</h2>
+    <h2>{{ only ? `Remove ${only.title}?` : "Remove clients that are not used" }}</h2>
     <p v-if="only && only.connections > 0" class="warning">It is connected now.</p>
     <p>{{ only ? "It is" : "They are" }} forgotten, and must be approved again to use F1. This cannot be undone.</p>
     <template v-if="!only">
@@ -51,7 +51,7 @@ async function remove() {
         </legend>
         <label v-for="client in group.clients" :key="client.id">
           <input v-model="chosen" type="checkbox" :value="client.id" />
-          <span>{{ client.name }} <small>{{ [client.description, client.lastConnected ? momentText(client.lastConnected, "minutes") : "not known when it was last connected"].filter(Boolean).join(", ") }}</small></span>
+          <span>{{ client.title }} <small>{{ [aboutClient(client), client.lastConnected ? momentText(client.lastConnected, "minutes") : "not known when it was last connected"].filter(Boolean).join(", ") }}</small></span>
         </label>
       </fieldset>
     </template>

@@ -3,8 +3,9 @@
 import { computed, ref } from "vue";
 import { momentText } from "@f1/sdk";
 import AskingSwitch from "./AskingSwitch.vue";
-import type { ShownClient } from "./clients.ts";
+import { aboutClient, type ShownClient } from "./clients.ts";
 import RemoveClients from "./RemoveClients.vue";
+import RenameClient from "./RenameClient.vue";
 import { useCalls } from "./use-calls.ts";
 
 const { client, canChange, isLast } = defineProps<{
@@ -17,8 +18,10 @@ const { client, canChange, isLast } = defineProps<{
 }>();
 const { call, problem } = useCalls(() => client.id);
 const isAsking = ref(false);
-/** What tells one browser from another. */
-const about = computed(() => [client.description, client.address].filter(Boolean).join(", "));
+const isRenaming = ref(false);
+/** Tells the clients apart for a screen reader, since two browsers without a name can have the same title. */
+const label = computed(() => client.givenName ?? client.name);
+const about = computed(() => aboutClient(client));
 const connected = computed(() => {
   if (client.connections > 0) return client.connections === 1 ? "Connected" : `Connected ${client.connections} times`;
   // F1 did not save it from the beginning.
@@ -31,20 +34,22 @@ const connected = computed(() => {
     <td>
       <div class="client">
         <div class="about">
-          <span class="name">{{ client.name }}</span> <small v-if="isOwn">This browser</small>
+          <span class="name">{{ client.title }}</span> <small v-if="isOwn">This browser</small>
           <small v-if="about" class="line">{{ about }}</small>
           <small class="line">{{ connected }}</small>
         </div>
+        <button type="button" :disabled="!canChange" :aria-label="`Rename ${label}`" @click="isRenaming = true">Rename …</button>
         <!-- Not for one's own browser, which would shut out whoever clicks it, nor for the last administrator, which F1 refuses. -->
-        <button v-if="!isOwn && !isLast" type="button" :disabled="!canChange" :aria-label="`Remove ${client.name}`" @click="isAsking = true">Remove …</button>
+        <button v-if="!isOwn && !isLast" type="button" :disabled="!canChange" :aria-label="`Remove ${label}`" @click="isAsking = true">Remove …</button>
       </div>
+      <RenameClient v-if="isRenaming" :client="client" @close="isRenaming = false" />
       <RemoveClients v-if="isAsking" :groups="[{ title: '', clients: [client] }]" @close="isAsking = false" />
     </td>
     <td :title="isLast ? 'The last administrator must stay one' : undefined">
-      <AskingSwitch :is-on="client.isAdministrator" :label="`${client.name} is an administrator`" :disabled="!canChange || isLast" @ask="(value) => call('setAdministrator', { value })" />
+      <AskingSwitch :is-on="client.isAdministrator" :label="`${label} is an administrator`" :disabled="!canChange || isLast" @ask="(value) => call('setAdministrator', { value })" />
     </td>
     <td :title="isLast ? 'The last administrator cannot be disabled' : undefined">
-      <AskingSwitch :is-on="!client.isDisabled" :label="`${client.name} is enabled`" :disabled="!canChange || isLast" @ask="(value) => call('setDisabled', { value: !value })" />
+      <AskingSwitch :is-on="!client.isDisabled" :label="`${label} is enabled`" :disabled="!canChange || isLast" @ask="(value) => call('setDisabled', { value: !value })" />
     </td>
   </tr>
   <!-- In a row of its own, since there is little room for a text under the name on a phone. -->

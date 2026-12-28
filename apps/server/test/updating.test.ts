@@ -31,7 +31,7 @@ async function startWith() {
     hasUnfinished: async () => folder.hasUnfinished,
     onChange: (listener: () => void) => ((tell = listener), () => (tell = () => {})),
   };
-  const updates = { running: "a1", versions, prepare: async () => (steps.push("prepare"), prepare()), restart: () => void steps.push("restart") };
+  const updates = { running: "a1", release: "2026-12-28.3", versions, prepare: async () => (steps.push("prepare"), prepare()), restart: () => void steps.push("restart") };
   const server = await startServer({ port: 0, plugins: [], dataFolder, updates, times: { lookEvery } });
   address = server.address;
   endings.push(server.stop);
@@ -55,6 +55,7 @@ async function commit(...news: string[]) {
 
 test("it tells which version runs, and what is new when there is something", async () => {
   expect(await valueOf("version")).toBe("a1");
+  expect(await valueOf("release")).toBe("2026-12-28.3");
   expect(await valueOf("news")).toEqual([]);
   expect(await update()).toBe("not-found");
   await commit("The second", "The first");

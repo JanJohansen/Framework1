@@ -6,7 +6,6 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
-| How does a client get a name that a person understands? | [Names of clients](5.1-main-frame-and-admin/tickets/19-names-of-clients.md) | The page suggests one from the browser, such as "SM-X200, Chrome", which can be changed while it waits for approval, and by an administrator in Admin at any time. The ID, such as `browser-59b8`, stays, since the approval belongs to it. Chrome and Edge tell the model only over HTTPS, and mostly on Android. Otherwise the suggestion is the system and the browser, such as "Windows, Edge" |
 | Does a card type from a plugin reuse the way of the node UI, with a small template of its own, instead of the template of nodes? | [Card types from plugins](../docs/design/card-types.md) | Yes. The way is the same, and nodes have ports and links that such a card has not |
 | Does the right panel make the editor from the settings, so that a plugin only makes one when it needs more? | [Card types from plugins](../docs/design/card-types.md) | Yes, both |
 | Are the heading and the page link moved to the same way? | [Card types from plugins](../docs/design/card-types.md) | Yes. The group stays built in, until a plugin wants to make something like it |

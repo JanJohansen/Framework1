@@ -28,6 +28,8 @@ export interface Versions {
 export interface UpdateSource {
   /** The version that F1 was started with. */
   readonly running: string;
+  /** What people call it, such as `2026-12-28.3`. Missing when it is not known. */
+  readonly release?: string;
   readonly versions: Versions;
   /** Makes everything that the new version needs, without disturbing the one that runs. Fails with a text for a person if it cannot be done. */
   prepare(): Promise<void>;
@@ -54,6 +56,7 @@ const updateType = {
   definition: {
     outputs: {
       version: { portType: "state", valueType: "string@1", description: "The version that runs. Open pages load themselves again when it has become another" },
+      release: { portType: "state", valueType: "string@1", description: "What people call the version that runs: the day that it was made, and its number among those of that day. Missing when it is not known" },
       news: { portType: "state", valueType: { type: "list@1", items: "string@1" }, description: "What is new in the version that Framework1 can be restarted with, the latest first. Empty when there is none" },
       hasUnfinished: { portType: "state", valueType: "boolean@1", name: "Has unfinished changes", description: "Whether files that belong to Framework1 are being changed right now. It is then not restarted, since it would take what is half finished" },
       isUpdating: { portType: "state", valueType: "boolean@1", description: "Whether the new version is being prepared" },
@@ -61,7 +64,7 @@ const updateType = {
   },
 };
 
-export async function startUpdates({ hub, running, versions, prepare, restart, times }: UpdatesOptions): Promise<Updates> {
+export async function startUpdates({ hub, running, release, versions, prepare, restart, times }: UpdatesOptions): Promise<Updates> {
   const { lookEvery } = { ...usualTimes, ...times };
   let news: readonly string[] = [];
   let hasUnfinished = false;
@@ -74,6 +77,7 @@ export async function startUpdates({ hub, running, versions, prepare, restart, t
 
   const shown = () => ({
     version: { value: running },
+    ...(release !== undefined && { release: { value: release } }),
     news: { value: news },
     hasUnfinished: { value: hasUnfinished },
     isUpdating: { value: isUpdating },

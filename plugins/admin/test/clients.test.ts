@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { groupUnused, isLastAdministrator, readClients, readPlugins, type ClientMatch, type PluginMatch } from "../src/ui/clients.ts";
+import { aboutClient, groupUnused, isLastAdministrator, readClients, readPlugins, type ClientMatch, type PluginMatch } from "../src/ui/clients.ts";
 
 function match(name: string, outputs: Record<string, unknown> = {}, description?: string): [string, ClientMatch] {
   const all = { waiting: false, administrator: false, disabled: false, connections: 1, ...outputs };
@@ -17,7 +17,7 @@ test("clients are sorted by name, without the installed plugins, and those that 
     match("Tablet 2", { administrator: true, connections: 2 }),
     match("phone", { disabled: true, connections: 0 }),
   );
-  expect(waiting).toEqual([{ id: "client/new", name: "new", description: "Edge on Windows", code: "482 913", isBrowser: false, isAdministrator: false, isDisabled: false, connections: 1 }]);
+  expect(waiting).toEqual([{ id: "client/new", name: "new", title: "new", description: "Edge on Windows", code: "482 913", isBrowser: false, isAdministrator: false, isDisabled: false, connections: 1 }]);
   expect(approved.map(({ name }) => name)).toEqual(["phone", "Tablet 2", "tablet 10"]);
   expect(approved[1]).toMatchObject({ id: "client/Tablet 2", isAdministrator: true, isDisabled: false, connections: 2 });
   expect(approved[0]).toMatchObject({ isDisabled: true, connections: 0 });
@@ -90,4 +90,22 @@ test("a plugin has the configuration of its own objects, also while it is not ru
   const object = (id: string, name?: string) => [id, { id, name, type: ["plugin-configuration@1"], owner: id.split("/")[0]!, online: false, outputs: {} }] as const;
   const plugins = readPlugins(Object.fromEntries([plugin("flow", "Flows"), plugin("hue", "Hue")]), Object.fromEntries([object("hue/bridge-10", "Bridge 10"), object("hue/bridge-9", "Bridge 9"), object("flow/engine")]));
   expect(plugins.map(({ configured }) => configured)).toEqual([[{ id: "flow/engine", name: "flow/engine" }], [{ id: "hue/bridge-9", name: "Bridge 9" }, { id: "hue/bridge-10", name: "Bridge 10" }]]);
+});
+
+test("a client is shown by the name that it has been given, then by what its browser says, and otherwise by its ID", () => {
+  const named = ([id, client]: [string, ClientMatch], name: string): [string, ClientMatch] => [id, { ...client, name }];
+  const { approved } = read(
+    named(match("browser-1", { type: "browser" }, "SM-X200, Chrome"), "Kitchen tablet"),
+    match("browser-2", { type: "browser" }, "Windows, Edge"),
+    match("agent-claude", { type: "device", networkAddress: "127.0.0.1" }, "The AI agent Claude"),
+    match("browser-3", { type: "browser", networkAddress: "192.168.1.9" }),
+  );
+  expect(approved.map((client) => [client.title, aboutClient(client)])).toEqual([
+    // The address is that of the plugin for agents, and says nothing about the agent.
+    ["agent-claude", "The AI agent Claude"],
+    ["browser-3", "192.168.1.9"],
+    ["Kitchen tablet", "browser-1, SM-X200, Chrome"],
+    ["Windows, Edge", "browser-2"],
+  ]);
+  expect(approved.map(({ givenName }) => givenName)).toEqual([undefined, undefined, "Kitchen tablet", undefined]);
 });

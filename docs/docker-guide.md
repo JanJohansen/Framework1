@@ -44,6 +44,8 @@ Open `https://f1.home.johansenweb.dk` after about five minutes. Until Caddy has 
 
 When there is one, administrators see a red button at the top of the page, with what is new. "Restart with the new version" fetches it and starts F1 with it.
 
+**You see which version runs** at the top of Admin, such as `2026-12-28.3`, which is the third of that day. Beside it is the beginning of the ID of its commit.
+
 **The Compose file changes seldom,** and the button does not change it. When it has, put the new one from the repo in the folder of F1, and run this there. It also updates the updater, and fetches the newest version of F1:
 
 ```sh

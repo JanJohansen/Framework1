@@ -154,7 +154,7 @@ How much it takes for each plugin:
 
 ## On the page
 
-Admin has the agents, each with when it was last used, its level, the latest 20 things that it has made or changed, and what it has done in the home, with links. The level is configuration of the agent, such as `agents/agent-claude`, and is Make until somebody chooses another one. The part belongs to the plugin `agents`, which fills `AdminPartTemplate` from `@f1/admin-sdk`, so Admin does not know it. An agent is disabled and removed among the clients. The plugin forgets an agent when its client is gone.
+Admin has the agents, each with when it was last used, where on the network it asked from, its level, the latest 20 things that it has made or changed, and what it has done in the home, with links. The level is configuration of the agent, such as `agents/agent-claude`, and is Make until somebody chooses another one. The part belongs to the plugin `agents`, which fills `AdminPartTemplate` from `@f1/admin-sdk`, so Admin does not know it. An agent is disabled and removed among the clients. The plugin forgets an agent when its client is gone.
 
 "Add an agent" asks for a name, and shows the address and a key, each with a button that copies it. The owner does not want to run a command, 2026-12-27, so a key can be given to any program where an MCP server can be configured. The key is shown once.
 

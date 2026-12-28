@@ -48,12 +48,12 @@ test("a button from a flow fills its card, also the smallest one, and presses th
     expect([around.width - button.width, around.height - button.height].map(Math.round)).toEqual([14, 14]);
   }
   let isPressed = false;
-  other.subscribe(`${flow}/n1:outputs.clicked`).onEvent(() => (isPressed = true));
-  await Bun.sleep(200);
+  const clicks = other.subscribe(`${flow}/n1:outputs.clicked`);
+  clicks.onEvent(() => (isPressed = true));
+  await clicks.ready;
   await page.click(card("c2", ".press"));
   await page.waitUntilGone(card("c2", '[role="alert"]'));
-  for (let tries = 0; !isPressed && tries < 200; tries++) await Bun.sleep(10);
-  expect(isPressed).toBe(true);
+  while (!isPressed) await Bun.sleep(5);
 });
 
 test("a slider from a flow has its settings and moves the one in the flow, and its name leads there", async () => {

@@ -16,11 +16,14 @@ const browserOptions = [
   "--remote-debugging-port=0",
 ];
 
-/** In milliseconds. How long one command to the browser can take, and how long a test waits for something on a page. */
-const commandLimit = 5000;
-const waitLimit = 5000;
-/** How long the browser can take to end and let go of its files, which has nothing to do with the page. */
-const endLimit = 15_000;
+/**
+ * In milliseconds. How long one command to the browser can take, and how long a test waits for something on a page. They only end a test that would never
+ * finish, so they are far longer than anything needs, also on a busy computer.
+ */
+const commandLimit = 60_000;
+const waitLimit = 30_000;
+/** The same for the browser itself, which starts and ends slower than anything on a page. */
+const browserLimit = 120_000;
 
 /** The keys that a test can press, with the numbers that browsers know them by, and the character if they have one. */
 const keys = {
@@ -101,6 +104,10 @@ export interface Page {
   waitUntilGone(selector: string, text?: string): Promise<void>;
   /** Waits until JavaScript in the page gives something that counts as true. `what` is what it is waiting for. */
   waitUntil(what: string, condition: string): Promise<void>;
+  /** Waits until nothing in the page glides or fades any more, and what has changed has been drawn. */
+  standStill(): Promise<void>;
+  /** Holds the timers of the page that are set with exactly this many milliseconds from now on. They run each time the test calls the function that it gives. */
+  holdTimers(milliseconds: number): Promise<() => Promise<void>>;
   /** Why the browser does not offer to install the page as an app. Empty when it does. */
   findInstallProblems(): Promise<string[]>;
   /** All text that the page shows. */
@@ -122,7 +129,7 @@ export async function startBrowser(folder: string): Promise<Browser> {
   const profile = profileIn(folder);
   const program = await findBrowser();
   Bun.spawn([program, ...browserOptions, `--user-data-dir=${profile}`, "about:blank"], { stdout: "ignore", stderr: "ignore" });
-  const connection = await connectTo(await until("the browser to start", () => addressOf(profile)));
+  const connection = await connectTo(await until("the browser to start", () => addressOf(profile), browserLimit));
 
   return {
     async openPage(address) {
@@ -149,7 +156,7 @@ export async function closeBrowserIn(folder: string): Promise<void> {
     );
   }
   // Windows refuses this for as long as the browser runs.
-  await until("the browser to end", () => rm(profile, { recursive: true, force: true }).then(() => true, () => undefined), endLimit);
+  await until("the browser to end", () => rm(profile, { recursive: true, force: true }).then(() => true, () => undefined), browserLimit);
 }
 
 function profileIn(folder: string): string {
@@ -299,11 +306,43 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
     await send("Input.dispatchMouseEvent", { ...mouse, type: "mouseReleased" });
   }
 
+  /** What glides for ever, such as a sign that something is being loaded, is not waited for. */
+  const standStill = () =>
+    untilOnPage(
+      "the page to stand still",
+      `(async () => {
+        const gliding = () => document.getAnimations().filter((each) => each.playState === "running" && Number.isFinite(each.effect?.getComputedTiming().endTime));
+        await Promise.all(gliding().map((each) => each.finished.catch(() => {})));
+        const place = () => [...document.querySelectorAll("body *")].map((each) => { const { x, y, width, height } = each.getBoundingClientRect(); return [x, y, width, height]; }).join();
+        const before = place();
+        for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
+        return gliding().length === 0 && place() === before;
+      })()`,
+    );
+
+  async function holdTimers(milliseconds: number) {
+    await evaluate(`(() => {
+      const { setTimeout, clearTimeout } = window;
+      const held = ((window.heldTimers ??= {})[${milliseconds}] = new Map());
+      let last = 0;
+      window.setTimeout = (run, pause, ...given) => {
+        if (pause !== ${milliseconds}) return setTimeout(run, pause, ...given);
+        const timer = "held ${milliseconds} " + ++last;
+        held.set(timer, () => run(...given));
+        return timer;
+      };
+      window.clearTimeout = (timer) => held.delete(timer) || clearTimeout(timer);
+    })()`);
+    return () => evaluate(`(() => { const held = window.heldTimers[${milliseconds}]; const runs = [...held.values()]; held.clear(); for (const run of runs) run(); })()`) as Promise<void>;
+  }
+
   /** Where the mouse is while its button is held down. */
   let mouse = { x: 0, y: 0, modifiers: 0 };
 
   return {
     problems,
+    standStill,
+    holdTimers,
     async goTo(address) {
       if (await load("Page.navigate", { url: address })) return;
       // The browser answers before the page has the new address, and what comes next could overtake it.

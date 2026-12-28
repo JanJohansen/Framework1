@@ -20,22 +20,14 @@ const startedAt = performance.now();
 const threads = leaveRoom();
 const failed: string[] = [];
 
-/** A test usually has 5 seconds, which is too little for some of them while everything else is tested too. */
-const testCommand = ["bun", "test", "--timeout", "20000"];
-
-/** These measure how fast something is or have short time limits, so they fail when the computer is busy. They run last, one at a time. */
-const testsThatRunAlone = [
-  "packages/test-hub/test/reconnecting.test.ts",
-  "plugins/explorer/test/filters.test.ts",
-  "plugins/flow/test/script-declarations.test.ts",
-];
+const testCommand = ["bun", "test"];
 
 /** The browser tests that take longest. They are divided first, so that both groups take about equally long. */
 const slowBrowserParts = ["editing", "admin", "demo", "explorer-architecture", "always", "approval", "frame", "failing", "flow-code", "explorer-looks", "explorer-large", "panels"];
 
 await mkdir(outputFolder, { recursive: true });
 const wantedBrowserParts = process.argv.slice(2);
-const tests = findFiles("{apps,packages,plugins}/**/test/**/*.test.ts").filter((file) => !testsThatRunAlone.includes(file));
+const tests = findFiles("{apps,packages,plugins}/**/test/**/*.test.ts");
 const isHubTest = (file: string) => file.startsWith("packages/test-hub/");
 
 await Promise.all([
@@ -46,7 +38,7 @@ await Promise.all([
   runHubTests(tests.filter(isHubTest)),
 ]);
 
-// After the other tests, since the load would make those with time limits fail.
+// After the other tests, since a browser needs much of the processor and everything would only take longer.
 if (wantedBrowserParts.length > 0) {
   if (wantedBrowserParts[0] !== "none") await run("browser", ["bun", "run", "test:browser", ...wantedBrowserParts]);
 } else {
@@ -56,8 +48,6 @@ if (wantedBrowserParts.length > 0) {
   const slowestFirst = [...slowBrowserParts.filter((part) => parts.includes(part)), ...parts.filter((part) => !slowBrowserParts.includes(part))];
   await Promise.all(divide(slowestFirst, 2).map((group, index) => run(`browser-${index + 1}`, ["bun", "run", "test:browser", ...group])));
 }
-
-for (const file of testsThatRunAlone) await run(nameOf(file), ["bun", "test", file]);
 
 console.log(`\n${failed.length === 0 ? "Everything passed" : `FAILED: ${failed.join(", ")}`} in ${seconds()} s. The complete output is in ${resolve(outputFolder)}`);
 process.exit(failed.length === 0 ? 0 : 1);

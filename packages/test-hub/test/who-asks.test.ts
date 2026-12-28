@@ -1,14 +1,17 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { createRequestLog } from "@f1/core";
-import { startTestHub, type TestHub } from "@f1/test-hub";
+import { holdTimers, startTestHub, type HeldTimers, type TestHub } from "@f1/test-hub";
 import type { Client, Subscription } from "@f1/sdk";
 import { expectError, settle } from "./helpers.ts";
 
 let hub: TestHub;
+/** F1 computes these outputs once a second, which is when the test says so. */
+let seconds: HeldTimers;
 let reader: Client;
 let plugin: Client;
 
 beforeEach(async () => {
+  seconds = holdTimers(1000);
   hub = await startTestHub();
   reader = await hub.connect("reader");
   plugin = await hub.connect("hue");
@@ -16,7 +19,16 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await hub.stop();
+  seconds.release();
 });
+
+/** Lets this many seconds pass, one at a time, and waits until the reader has what came of each. */
+async function pass(count: number): Promise<void> {
+  for (let second = 0; second < count; second++) {
+    seconds.pass();
+    await settle(reader);
+  }
+}
 
 /** Follows what a client has used, as the hub computes it. The subscription lasts until the test ends. */
 async function requestsOf(name: string): Promise<Subscription<{ address: string; ts: number }[]>> {
@@ -89,7 +101,7 @@ test("the requests are forgotten when the last connection of the client ends, an
   otherTab.close();
   await settle(reader);
   // The value is checked once a second, so a new subscriber can get what was there up to a second ago.
-  await Bun.sleep(1100);
+  await pass(1);
   expect((await requestsOf("browser-1")).data).toEqual([]);
 });
 
@@ -108,11 +120,11 @@ test("the requests are sent at most once a second, and only when they change", a
 
   for (let count = 0; count < 3; count++) await browser.patch("hue/lamp-3", { inputs: { on: { value: count % 2 === 0 } } });
   await settle(browser);
-  await Bun.sleep(1100);
+  await pass(1);
   expect(sent.length).toBe(1);
   expect(sent[0]).toHaveLength(1);
 
-  await Bun.sleep(2200);
+  await pass(2);
   expect(sent.length).toBe(1);
 });
 

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { defineType, type Client, type LiveObject } from "@f1/sdk";
 import type { Page } from "./browser.ts";
-import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
+import { settle, startTestHome, waitForEntries, type TestHome } from "./home.ts";
 
 // Finding what is to be on a dashboard, graphs from flows, gauges, and the lines that show where screens end.
 let home: TestHome;
@@ -23,7 +23,7 @@ beforeAll(async () => {
     outputs: { temperature: { value: 20, ts: now - 50 * minute }, running: { value: true, ts: now - 50 * minute } },
     onCall: { defrost: () => announced.patch({ outputs: { running: { value: false } } }) },
   } as never);
-  await Bun.sleep(200);
+  await settle(other);
   announced.patch({ outputs: { temperature: { value: 24.5, ts: now - 30 * minute } } });
   page = await home.openAsAdministrator();
   // A page that has just come opens its first entry, which would replace an address that is given before that.

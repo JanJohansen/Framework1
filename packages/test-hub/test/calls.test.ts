@@ -153,6 +153,7 @@ test("calls do not wait for each other, none is skipped, and messages from other
 
 test("an owner that disappears during a call gives result-unknown, and is not asked again when it returns", async () => {
   let count = 0;
+  const tooLate = Promise.withResolvers<string>();
   const relay = await startRelay(hub.url);
   const owner = await connect({ url: relay.url, name: "sonos" });
   owner.announce("kitchen", {
@@ -160,7 +161,7 @@ test("an owner that disappears during a call gives result-unknown, and is not as
     onCall: {
       play: () => {
         count++;
-        return count === 1 ? Bun.sleep(50).then(() => "too late") : "played";
+        return count === 1 ? tooLate.promise : "played";
       },
     },
   });
@@ -172,7 +173,8 @@ test("an owner that disappears during a call gives result-unknown, and is not as
   while (owner.connection !== "connected") await Bun.sleep(1);
   await settle(owner);
   relay.takeSent();
-  await Bun.sleep(60);
+  tooLate.resolve("too late");
+  await Bun.sleep(1);
   // The answer to the first call belongs to a connection that is gone.
   expect(relay.takeSent()).toEqual([]);
   expect(count).toBe(1);
@@ -201,16 +203,17 @@ test("a caller that loses its own connection during a call gets result-unknown, 
 
 test("the caller can set a time limit, which the owner is told, and an answer that comes later is ignored", async () => {
   const given: unknown[] = [];
-  announceLamp(async (received) => {
+  const tooLate = Promise.withResolvers<string>();
+  announceLamp((received) => {
     given.push(received);
-    await Bun.sleep(30);
-    return "too late";
+    return tooLate.promise;
   });
   await settle(plugin);
   await expectError(browser.call(blink, { times: 3, f1Timeout: 10 }), "timeout");
   expect(given).toEqual([{ times: 3, f1Timeout: 10 }]);
-  await Bun.sleep(40);
-  expect(await browser.call(blink, { f1Timeout: 5000 })).toBe("too late");
+  tooLate.resolve("too late");
+  await settle(plugin, browser);
+  expect(await browser.call(blink, { f1Timeout: 600_000 })).toBe("too late");
   for (const f1Timeout of [0, -1, "5000" as never]) await expectError(browser.call(blink, { f1Timeout }), "invalid");
 });
 

@@ -96,14 +96,16 @@ test("filters and search work together", () => {
   expect(namesOf(filterRows(home, { selection: { "tag:room": ["kitchen"] }, search: "light" }))).toEqual(["Ceiling"]);
 });
 
-test("a large home is filtered and counted quickly", () => {
-  const many = rowsOf(
+test("a large home is filtered and counted without looking at an object more than a few times", () => {
+  let looks = 0;
+  const all = rowsOf(
     ...Array.from({ length: 3000 }, (_, number) => object(`hue/lamp-${number}`, { name: `Lamp ${number}`, type: [number % 2 ? "light@1" : "outlet@1"], tags: { room: [`room ${number % 30}`], floor: [`${number % 4}`] } })),
   );
-  const started = performance.now();
+  // How long it takes depends on the computer, and how much it does depends only on the code.
+  const many = all.map((row) => new Proxy(row, { get: (from, name) => (looks++, Reflect.get(from, name)) }));
   const shown = filterRows(many, { selection: { "tag:room": ["room 3", "room 4"], "tag:floor": ["1"] }, search: "lamp 1" });
   groupsOf(many, { selection: { type: ["light@1"] }, search: "lamp" });
-  expect(performance.now() - started).toBeLessThan(100);
+  expect(looks / many.length).toBeLessThan(50);
   expect(shown.length).toBeGreaterThan(0);
 });
 

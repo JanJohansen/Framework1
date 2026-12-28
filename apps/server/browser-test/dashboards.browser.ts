@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { defineType, type Client, type LiveObject } from "@f1/sdk";
 import type { Page } from "./browser.ts";
-import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
+import { settle, startTestHome, waitForEntries, type TestHome } from "./home.ts";
 import { findTooSmall, findUnreadable } from "./usable.ts";
 
 // Dashboards: making one, using what is on it, arranging the cards, narrow screens, saved views of history, folders and the full screen.
@@ -25,7 +25,7 @@ beforeAll(async () => {
     outputs: { temperature: { value: 20, ts: now - 50 * minute }, running: { value: true, ts: now - 50 * minute } },
     onCall: { defrost: () => announced.patch({ outputs: { running: { value: false } } }) },
   } as never);
-  await Bun.sleep(200);
+  await settle(other);
   announced.patch({ outputs: { temperature: { value: 24.5, ts: now - 30 * minute } } });
   page = await home.openAsAdministrator();
   // A page that has just come opens its first entry, which would replace an address that is given before that.
@@ -47,7 +47,7 @@ const card = (key: string, more = "") => `[data-card="${key}"] ${more}`;
 const places = (): Promise<string[]> =>
   page.evaluate(`[...document.querySelectorAll("[data-card]")].map((card) => { const { left, top, width } = card.getBoundingClientRect(); return card.dataset.card + " " + Math.round(left) + "," + Math.round(top) + " " + Math.round(width); })`);
 /** The cards glide to their places. */
-const settled = () => Bun.sleep(200);
+const settled = () => page.standStill();
 
 test("a dashboard is made in the tree, and a device and a value are put on it", async () => {
   await goTo("");

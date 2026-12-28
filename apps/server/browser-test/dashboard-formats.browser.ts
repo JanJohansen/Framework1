@@ -23,7 +23,7 @@ async function show(id: string, more = "") {
   await page.goTo(`${home.address}/#/${id}${more}`);
   await page.reload();
   await page.waitFor("[data-card]");
-  await Bun.sleep(300);
+  await page.standStill();
 }
 interface Place { left: number; top: number; right: number; bottom: number }
 const placeOf = (selector: string): Promise<Place> => page.evaluate(`(() => { const { left, top, right, bottom } = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { left, top, right, bottom }; })()`);
@@ -102,11 +102,11 @@ test("a card follows the mouse, whatever the size of the sheet", async () => {
   await show(id);
   await page.click(".toolbar button", "Edit");
   await page.waitFor(".grid.editing");
-  await Bun.sleep(200);
+  await page.standStill();
   const before = await placeOf('[data-card="a"]');
   await page.holdMouse('[data-card="a"]');
   await page.moveMouse({ x: 200, y: 150 });
-  await Bun.sleep(300);
+  await page.standStill();
   const after = await placeOf('[data-card="a"]');
   await page.letGoOfMouse();
   // Cards are only in whole steps, of which half of one is at most 20 pixels.
@@ -126,7 +126,7 @@ test("a saved view of history is read where the mouse is, although the dashboard
     const { left, top, width, height } = svg.getBoundingClientRect();
     const wanted = left + width * 0.8;
     svg.dispatchEvent(new PointerEvent("pointermove", { clientX: wanted, clientY: top + height / 2, bubbles: true }));
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    while (!svg.querySelector(".pointer")) await new Promise(requestAnimationFrame);
     return [wanted, svg.querySelector(".pointer").getBoundingClientRect().left];
   })()`);
   expect(Math.abs(read! - wanted!)).toBeLessThan(2);

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, spyOn, test, type Mock } from "bun:test"
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { notification, type Client } from "@f1/sdk";
+import { holdTimers } from "@f1/test-hub";
 import { startServer, type ServerOptions } from "../src/server.ts";
 import { connectApproved } from "./approved-client.ts";
 
@@ -21,6 +22,13 @@ beforeEach(async () => {
 afterEach(async () => {
   for (const end of endings.splice(0).reverse()) await end();
 });
+
+/** Lets the test decide when this time has passed. */
+function hold(milliseconds: number) {
+  const timers = holdTimers(milliseconds);
+  endings.push(timers.release);
+  return timers;
+}
 
 /** Starts F1 with one of the test plugins, and an approved browser. */
 async function start(serverFile: string, times?: ServerOptions["times"], uiProblem?: string) {
@@ -110,9 +118,16 @@ test("what F1 says about a plugin and what the plugin says itself are shown toge
 });
 
 test("a plugin that hangs is stopped, and then restarted", async () => {
-  const { order, errors, currentProcess } = await startObedient({ pingEvery: 40 });
+  const pingEvery = 12_345;
+  const pings = hold(pingEvery);
+  const { order, errors, currentProcess } = await startObedient({ pingEvery });
   const first = currentProcess();
   await order("hang");
+  while (isRunning(first)) {
+    pings.pass();
+    // The browser has answered when its next message has arrived.
+    for (let round = 0; round < 2; round++) await browser.get("plugin/test");
+  }
   await until(() => currentProcess() !== first);
   expect(isRunning(first)).toBe(false);
   expect(errors.slice(-2)).toEqual([["The plugin did not answer and was stopped"], []]);
@@ -128,10 +143,13 @@ test("administrators are told about a plugin that has stopped and is not back at
 });
 
 test("nobody is told about one that is back at once", async () => {
-  const { order, currentProcess } = await startObedient({ notifyAfter: 4000 });
+  const notifyAfter = 12_345;
+  const waiting = hold(notifyAfter);
+  const { order, currentProcess } = await startObedient({ notifyAfter });
   const first = currentProcess();
   await order("crash");
   await until(() => currentProcess() !== first);
+  expect(waiting.waiting).toBe(0);
   expect(await browser.get({ type: notification })).toEqual({});
 });
 
@@ -163,12 +181,16 @@ test("a plugin that crashes again and again is restarted after 1, 2 and 4 second
 });
 
 test("a plugin that has worked for a while is restarted at once again", async () => {
-  const { order, currentProcess } = await startObedient({ steadyAfter: 0 });
+  const steadyAfter = 12_345;
+  const steady = hold(steadyAfter);
+  // The pause before the second restart in a row. It never passes here, so the plugin comes back only when there is no pause.
+  const pause = hold(1000);
+  const { order, currentProcess } = await startObedient({ steadyAfter });
   for (let crashes = 0; crashes < 3; crashes++) {
     const previous = currentProcess();
-    const crashedAt = performance.now();
+    steady.pass();
     await order("crash");
     await until(() => currentProcess() !== previous);
-    expect(performance.now() - crashedAt).toBeLessThan(1000);
   }
+  expect(pause.waiting).toBe(0);
 });

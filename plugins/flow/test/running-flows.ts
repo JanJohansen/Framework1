@@ -1,5 +1,5 @@
 import { defineType, type Client, type LiveObject } from "@f1/sdk";
-import { startTestHub, type TestHub } from "@f1/test-hub";
+import { startTestHub, type HeldTimers, type TestHub } from "@f1/test-hub";
 import { startFlowEngine, type FlowEngine } from "../src/plugin-server/engine.ts";
 import type { ThreadTimes } from "../src/plugin-server/thread.ts";
 import type { DrawnLink, DrawnNode, BlockNode } from "../src/types/drawing.ts";
@@ -48,7 +48,13 @@ type SwitchOutputs = { on?: { value: boolean }; level?: { value: number } };
 
 const announceSwitch = (client: Client, outputs: SwitchOutputs = {}) => client.announce("switch", { type: [switchType], name: "Switch", outputs });
 
-export async function startFlows({ file, times }: { file?: string; times?: Partial<ThreadTimes> } = {}): Promise<RunningFlows> {
+/**
+ * So long that they never pass in a test, however busy the computer is. A test about a thread that hangs or never cleans up lets them pass itself, with
+ * `holdTimers(threadTimes.checkEvery)`.
+ */
+export const threadTimes: ThreadTimes = { checkEvery: 60_001, missedChecks: 5, cleanup: 120_001 };
+
+export async function startFlows({ file }: { file?: string } = {}): Promise<RunningFlows> {
   const asked: unknown[] = [];
   const options = { file, approveAll: false, plugins: ["flow", "home"], pluginSecret: "made-up" };
 
@@ -72,7 +78,7 @@ export async function startFlows({ file, times }: { file?: string; times?: Parti
     const browser = await hub.connect("browser", { secret: "another", onWaiting: async (_, enter) => enter(await hub.createAdministratorCode()) });
     browser.onError((error) => console.error("browser:", error.message));
     const plugin = await hub.connect("flow", { secret: "made-up" });
-    return { hub, browser, plugin, home: { switch: switched, client: home }, engine: await startFlowEngine(plugin, times) };
+    return { hub, browser, plugin, home: { switch: switched, client: home }, engine: await startFlowEngine(plugin, threadTimes) };
   }
 
   const flows: RunningFlows = {
@@ -83,7 +89,7 @@ export async function startFlows({ file, times }: { file?: string; times?: Parti
       flows.plugin.close();
       await whileAway?.();
       flows.plugin = await flows.hub.connect("flow", { secret: "made-up" });
-      flows.engine = await startFlowEngine(flows.plugin, times);
+      flows.engine = await startFlowEngine(flows.plugin, threadTimes);
     },
     async restartAll(outputs) {
       flows.engine.stop();
@@ -119,6 +125,29 @@ export async function startFlows({ file, times }: { file?: string; times?: Parti
     },
   };
   return flows;
+}
+
+/**
+ * Lets the time pass until a thread that never ends has been stopped. Wait for `whenBusy` first. `others` are flows that go on: their threads get
+ * the time to answer each check.
+ */
+export async function stopHanging(flows: RunningFlows, hanging: string, checks: HeldTimers, others: string[] = []): Promise<void> {
+  while ((await flows.read(`${hanging}:outputs.running.value`)) !== false) {
+    checks.pass();
+    for (const other of others) await flows.browser.call(`${other}/${probe}:calls.send`);
+  }
+}
+
+/** Code for a script, which tells that it is reached. Get what is told with `whenBusy` before it can run. */
+export const sayBusy = `new BroadcastChannel("busy").postMessage("now");`;
+export function whenBusy(): Promise<void> {
+  const channel = new BroadcastChannel("busy");
+  return new Promise((resolve) => {
+    channel.onmessage = () => {
+      channel.close();
+      resolve();
+    };
+  });
 }
 
 /** A node that is in every flow, and does nothing that matters. When it has answered, its thread has done everything that came before. */

@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import type { LiveObject } from "@f1/sdk";
-import { block, linked, problemOf, startFlows, theSwitch, type RunningFlows } from "./running-flows.ts";
+import { holdTimers } from "@f1/test-hub";
+import { block, linked, problemOf, sayBusy, startFlows, stopHanging, theSwitch, threadTimes, whenBusy, type RunningFlows } from "./running-flows.ts";
 
 // What flows tell people, and what scripts find by themselves.
 let flows: RunningFlows;
 beforeEach(async () => {
-  flows = await startFlows({ times: { checkEvery: 160, missedChecks: 5, cleanup: 300 } });
+  flows = await startFlows();
 });
 afterEach(() => flows.stop());
 
@@ -103,8 +104,13 @@ test("the block Notifications has a number and an event for each level, and can 
 });
 
 test("administrators are told when a flow has stopped by itself, until it runs again", async () => {
-  const flow = await flows.runFlow([theSwitch, script("function setup() { inputs.limit.onChange(() => { while (true) {} }); }")], linked("source.level > code.limit"), "Endless");
+  const checks = holdTimers(threadTimes.checkEvery);
+  const busy = whenBusy();
+  const flow = await flows.runFlow([theSwitch, script(`function setup() { inputs.limit.onChange(() => { ${sayBusy} while (true) {} }); }`)], linked("source.level > code.limit"), "Endless");
   flows.home.switch.patch({ outputs: { level: { value: 1 } } });
+  await busy;
+  await stopHanging(flows, flow, checks);
+  checks.release();
   await untilTitles("The flow “Endless” has stopped");
   const [id] = Object.keys(await flows.browser.get({ type: "notification@1" }));
   const { outputs } = await flows.object(id!);

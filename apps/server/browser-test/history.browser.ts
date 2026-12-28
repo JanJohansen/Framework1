@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { defineType, type Client, type LiveObject, type OwnedObject } from "@f1/sdk";
 import type { Page } from "./browser.ts";
-import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
+import { settle, startTestHome, waitForEntries, type TestHome } from "./home.ts";
 import { findTooSmall, findUnreadable } from "./usable.ts";
 
 // The History plugin: browsing several outputs, and choosing what is recorded.
@@ -33,7 +33,7 @@ beforeAll(async () => {
     outputs: Object.fromEntries(Object.entries({ temperature: 20, outside: 5, power: 900, running: true, free: 48 }).map(([name, value]) => [name, { value, ts: now - 50 * minute }])),
   } as never);
   const gone = other.announce("gone", { name: "Old sensor", type: ["sensor@1"], definition: { outputs: { level: state("Level", "number@1", true) } }, outputs: { level: { value: 1, ts: now - 40 * minute } } } as never);
-  await Bun.sleep(200);
+  await settle(other);
   pump.patch({ outputs: { temperature: { value: 24, ts: now - 30 * minute }, running: { value: false, ts: now - 30 * minute } } });
   pump.emitAt(now - 5 * minute, "pressed", "single");
   gone.remove();

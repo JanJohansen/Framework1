@@ -41,7 +41,7 @@ async function show(id: string, more = "") {
   await page.goTo(`${home.address}/#/${id}${more}`);
   await page.reload();
   await page.waitFor("[data-card] .port");
-  await Bun.sleep(300);
+  await page.standStill();
 }
 /** Where everything on the cards is. */
 const drawn = (): Promise<string[]> =>
@@ -105,7 +105,7 @@ test("a finger that moves sideways reads the graph of a flow all the way, and on
     new MutationObserver(() => { const line = plot.querySelector(".pointer"); window.read.push(line ? Math.round(line.x1.baseVal.value) : undefined); }).observe(plot, { subtree: true, childList: true, attributes: true, attributeFilter: ["x1"] });
   })()`);
   await page.dragFinger(plot, { x: 200, y: 6 });
-  await Bun.sleep(100);
+  await page.standStill();
   const read = ((await page.evaluate("window.read")) as (number | null)[]).filter((place) => typeof place === "number");
   expect(Math.max(...read) - Math.min(...read)).toBeGreaterThan(180);
   // It is over when the finger is lifted.

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { dimmableLight, light, switchable, type Client, type OwnedObject } from "@f1/sdk";
 import type { Page } from "./browser.ts";
-import { openTab, startTestHome, type TestHome } from "./home.ts";
+import { openTab, settle, startTestHome, type TestHome } from "./home.ts";
 
 let home: TestHome;
 let page: Page;
@@ -29,7 +29,7 @@ beforeAll(async () => {
   // Another device, which is closed, so that its objects go offline.
   const temporary = await home.connectAdministrator("kiln-device");
   temporary.announce("kiln", { type: [light], name: "Kiln lamp" });
-  await Bun.sleep(300);
+  await settle(temporary);
   temporary.close();
   page = await home.openAsAdministrator();
   await page.click("nav a", "Explorer");

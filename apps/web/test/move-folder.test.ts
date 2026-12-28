@@ -1,4 +1,6 @@
 import { expect, test } from "bun:test";
+import { exists, mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { moveFolder } from "../build/move-folder.ts";
 
 /** Stands in for the move of the system, which fails with each of the codes before it succeeds. */
@@ -27,4 +29,16 @@ test("waiting does not help against other errors", async () => {
   const { move, moves } = failingMove("ENOENT");
   await expect(moveFolder("unfinished", "finished", { move, longest: 1000 })).rejects.toThrow("ENOENT");
   expect(moves).toHaveLength(1);
+});
+
+test("when another program has made the same folder meanwhile, that one is kept", async () => {
+  const folder = await mkdtemp(`${tmpdir()}/f1-move-folder-`);
+  for (const name of ["finished", "unfinished"]) {
+    await mkdir(`${folder}/${name}`);
+    await Bun.write(`${folder}/${name}/index.js`, name);
+  }
+  await moveFolder(`${folder}/unfinished`, `${folder}/finished`, { longest: 60 });
+  expect(await Bun.file(`${folder}/finished/index.js`).text()).toBe("finished");
+  expect(await exists(`${folder}/unfinished`)).toBe(false);
+  await rm(folder, { recursive: true, force: true, maxRetries: 5 });
 });

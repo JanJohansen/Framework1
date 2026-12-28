@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { Database } from "bun:sqlite";
 import { defineType, type LiveObject } from "@f1/sdk";
-import { startTestHub, type TestHub } from "@f1/test-hub";
+import { holdTimers, startTestHub, type TestHub } from "@f1/test-hub";
 import { expectError, settle, until } from "./helpers.ts";
 
 // What an owner marks as persistent is there again after a restart of F1, until its owner takes it over.
@@ -95,7 +95,11 @@ test("an owner can remove what was saved for it without announcing it again", as
   await expectError((await hub.connect("reader")).get("acme/counter"), "not-found");
 });
 
+/** How long F1 collects changed values before it saves them. */
+const savedAfter = 5000;
+
 test("what an object is, is saved at once, and its values a little later", async () => {
+  const saving = holdTimers(savedAfter);
   const { plugin, object } = await announceCounter(3);
   expect(savedInFile()?.outputs.count?.value).toBe(3);
   object.patch({ outputs: { count: { value: 4 } } });
@@ -104,14 +108,19 @@ test("what an object is, is saved at once, and its values a little later", async
   object.patch({ name: "Other" });
   await settle(plugin);
   expect(savedInFile()).toMatchObject({ name: "Other", outputs: { count: { value: 4 } } });
+  saving.release();
 });
 
 test("a value is saved within seconds, also when F1 does not stop properly", async () => {
+  const saving = holdTimers(savedAfter);
   const { plugin, object } = await announceCounter(3);
   object.patch({ outputs: { count: { value: 5 } } });
   await settle(plugin);
+  expect(savedInFile()?.outputs.count?.value).toBe(3);
+  saving.pass();
+  saving.release();
   await until(() => savedInFile()?.outputs.count?.value === 5);
-}, 10_000);
+});
 
 test("a type that only a saved object uses is kept", async () => {
   await announceCounter(3);

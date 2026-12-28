@@ -132,7 +132,7 @@ test("an owner that fails is asked again later, and does not hold up others", as
   const count = failing.asked.length;
   await Bun.sleep(50);
   expect(failing.asked.length).toBe(count);
-}, 10_000);
+});
 
 test("outputs that fail every time do not hold up the others of the same owner", async () => {
   const names = ["a", "b", "c", "d", "e"];
@@ -151,7 +151,7 @@ test("outputs that fail every time do not hold up the others of the same owner",
   } as never);
   await until(() => asked.size === names.length);
   await until(async () => (await fetching()).toFetch === 0 && ((await fetching()).notFetched as unknown[]).length === 4);
-}, 10_000);
+});
 
 test("an output that the owner has no history of is not asked about again, and stays unknown", async () => {
   const { asked } = announce(await connectApproved("acme"), () => {
@@ -177,7 +177,7 @@ for (const [what, answer, reason] of [
     await until(async () => ((await fetching()).notFetched as unknown[]).length > 0);
     expect(((await fetching()).notFetched as { reason: string }[])[0]!.reason).toContain(reason);
     expect(await entriesOf("temperature")).toHaveLength(1);
-  }, 10_000);
+  });
 }
 
 test("it tells how many are done and left, and when it was finished", async () => {

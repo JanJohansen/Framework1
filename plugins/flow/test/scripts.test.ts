@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { blockTypeOf } from "../src/types/block-types.ts";
-import { linked, block, problemOf, startFlows, theLamp, theSwitch, type RunningFlows } from "./running-flows.ts";
+import { holdTimers } from "@f1/test-hub";
+import { block, linked, problemOf, sayBusy, startFlows, stopHanging, theLamp, theSwitch, threadTimes, whenBusy, type RunningFlows } from "./running-flows.ts";
 
 // What a script can do, and what happens when it goes wrong or never ends.
 let flows: RunningFlows;
 beforeEach(async () => {
-  flows = await startFlows({ times: { checkEvery: 160, missedChecks: 5, cleanup: 300 } });
+  flows = await startFlows();
 });
 afterEach(() => flows.stop());
 
@@ -105,8 +106,16 @@ async function cleanup() {
 });
 
 test("a cleanup that never finishes does not keep the flow from being deployed", async () => {
+  const cleanups = holdTimers(threadTimes.cleanup);
   const flow = await flows.runFlow([script("n1", `function setup() {}\nfunction cleanup() { while (true); }`), script("n2", `function setup() {}\nconst cleanup = () => new Promise(() => {});`)]);
-  await flows.redraw(flow, [inSetup("n1", `outputs.text.value = "new";`)]);
+  let isDeployed = false;
+  const deploying = flows.redraw(flow, [inSetup("n1", `outputs.text.value = "new";`)]).then(() => void (isDeployed = true));
+  while (!isDeployed) {
+    if (cleanups.waiting > 0) cleanups.pass();
+    await Bun.sleep(1);
+  }
+  await deploying;
+  cleanups.release();
   await flows.untilIs(`${flow}/n1:outputs.text.value`, "new");
   expect(await flows.read(`${flow}:outputs.running.value`)).toBe(true);
 });
@@ -260,14 +269,18 @@ test("the example with adjacent rooms: motion lights a room up, and dims up the 
 });
 
 test("a script with an endless loop stops its own flow, which says so, and no other", async () => {
+  const checks = holdTimers(threadTimes.checkEvery);
   const other = await flows.runFlow([theSwitch, block("n1", "toggle"), theLamp], linked("source.pressed > n1.toggle()", "n1.on > lamp.on"), "Other");
-  const nodes = [block("n1", "toggle"), { ...script("n2", `function setup() { calls.press.onCall(() => { while (true); }); }`), name: "Busy" }];
+  const nodes = [block("n1", "toggle"), { ...script("n2", `function setup() { calls.press.onCall(() => { ${sayBusy} while (true); }); }`), name: "Busy" }];
   const flow = await flows.runFlow(nodes, linked("n1.on > n2.level").slice(1), "Hanging");
+  const busy = whenBusy();
   const pressing = problemOf(flows.browser.call(`${flow}/n2:calls.press`));
+  await busy;
   flows.home.switch.emit("pressed");
   await flows.untilIs("home/lamp:outputs.on.value", true);
+  await stopHanging(flows, flow, checks, [other]);
+  checks.release();
   expect(await pressing).toContain("has been stopped");
-  await flows.untilIs(`${flow}:outputs.running.value`, false);
   expect((await errorsOf(flow))[0]).toContain("“Busy” was busy");
   expect((await errorsOf(`${flow}/n2`))[0]).toContain("did not finish");
   expect(await problemOf(flows.browser.call(`${flow}/n1:calls.toggle`))).toContain('has no call "toggle" right now');

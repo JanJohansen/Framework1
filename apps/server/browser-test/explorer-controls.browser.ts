@@ -105,20 +105,22 @@ test("a slider and a colour are sent once when the user stops, and not for every
   await page.waitFor(".object .slider", "not set yet");
   await page.waitFor("#input-glow", "not set yet");
 
+  const stopMoving = await page.holdTimers(400);
   await page.evaluate(`document.querySelector("#input-level").focus()`);
   for (let step = 0; step < 3; step++) await page.press("ArrowRight");
   await page.waitFor(".object .slider .value", "3%");
   expect(asked).toEqual([]);
-  while (asked.length === 0) await Bun.sleep(20);
-  await Bun.sleep(100);
+  await stopMoving();
+  while (asked.length === 0) await Bun.sleep(5);
   expect(asked).toEqual([3]);
 
   await page.click("#input-glow");
   await page.click(".color button", "Red");
+  await stopMoving();
   await page.waitUntil("the colour that was chosen", `document.querySelector("#input-glow").ariaLabel === "Colour: #ff3b30"`);
   await page.drag(".color .field", 60);
-  while (asked.length < 3) await Bun.sleep(20);
-  await Bun.sleep(100);
+  await stopMoving();
+  while (asked.length < 3) await Bun.sleep(5);
   expect(asked[1]).toEqual({ red: 255, green: 59, blue: 48 });
   // The middle of the field is a light cyan, and 60 pixels further it is a light violet. How much red it has depends on the width of the field.
   const violet = asked[2] as { red: number; green: number; blue: number };
@@ -130,7 +132,8 @@ test("a slider and a colour are sent once when the user stops, and not for every
   await page.press("ArrowRight");
   const chosen = await page.evaluate(`document.querySelector("#input-glow").ariaLabel`);
   patch({ outputs: { glow: { value: { red: 255, green: 0, blue: 0 }, ts: Date.now() + 1000 } } });
-  while (asked.length < 4) await Bun.sleep(20);
+  await stopMoving();
+  while (asked.length < 4) await Bun.sleep(5);
   const { red, green, blue } = asked[3] as { red: number; green: number; blue: number };
   expect(`Colour: #${[red, green, blue].map((part) => part.toString(16).padStart(2, "0")).join("")}`).toBe(chosen);
   await page.press("Escape");

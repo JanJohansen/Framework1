@@ -126,11 +126,7 @@ test("the user reads and changes the notes that an agent has written about a scr
   await page.waitUntil("the notes", `document.querySelector('${notes}')?.value === "Counts how often it is pressed."`);
   await page.type(notes, "Counts.\nIt begins at 0.");
   await page.waitUntil("the notes to have changed", `document.querySelector('${notes}').value.includes("begins")`);
-  const saved = Date.now() + 5000;
-  while (!(await use("read_script_type", { id })).includes("It begins at 0.")) {
-    if (Date.now() > saved) throw new Error("The notes were not saved");
-    await Bun.sleep(100);
-  }
+  while (!(await use("read_script_type", { id })).includes("It begins at 0.")) await Bun.sleep(20);
   expect(await use("read_script_type", { id })).toContain("version 1");
   expect(await findUnreadable(page)).toEqual([]);
 });
@@ -138,8 +134,7 @@ test("the user reads and changes the notes that an agent has written about a scr
 test("an agent that may run deploys a change, and the user brings back what ran before", async () => {
   await page.click("nav a", "Admin");
   await page.choose(`[aria-label="What Claude can do"]`, "Run");
-  const latest = Date.now() + 5000;
-  while (!(await (await askForTools(agent)).text()).includes('"name":"deploy_flow"')) if (Date.now() > latest) throw new Error("The agent did not get the tool");
+  while (!(await (await askForTools(agent)).text()).includes('"name":"deploy_flow"')) await Bun.sleep(20);
   const id = "flow/counting";
   const version = Number(/version (\d+)/.exec(await use("read_flow", { id }))![1]);
   await use("save_flow_draft", { id, basedOn: version, nodes: [{ id: "button" }, { id: "count" }, { id: "extra", type: "flow.button@2", name: "Extra" }], links: ["button.outputs.clicked > count.calls.press"] });
@@ -165,8 +160,7 @@ test("an administrator lets an agent only look, and disables it", async () => {
   await page.click("nav a", "Admin");
   await page.choose(`[aria-label="What Claude can do"]`, "Look");
   await page.waitUntil("the choice to be saved", `document.querySelector('[aria-label="What Claude can do"]').textContent.includes("Look")`);
-  await Bun.sleep(200);
-  expect(await (await askForTools(agent)).text()).not.toContain('"name":"save_dashboard"');
+  while ((await (await askForTools(agent)).text()).includes('"name":"save_dashboard"')) await Bun.sleep(20);
   await page.click("main [role=switch]", "agent-claude is enabled");
   await page.waitFor(`${part} li`, "Disabled");
   expect((await askForTools(agent)).status).toBe(403);

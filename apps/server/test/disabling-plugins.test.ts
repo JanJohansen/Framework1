@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import type { InstalledPlugin } from "@f1/core";
 import type { Client, F1Error } from "@f1/sdk";
+import { holdTimers } from "@f1/test-hub";
 import { startServer, type Server } from "../src/server.ts";
 import { connectApproved } from "./approved-client.ts";
 
@@ -116,20 +117,21 @@ test("a plugin stays disabled when F1 is started again, until it is enabled", as
 });
 
 test("a restart that was waiting is cancelled, and what was wrong is no longer shown", async () => {
+  const pause = holdTimers(1000);
+  endings.push(pause.release);
   await start(pluginIn("crashing-plugin.ts"));
   // It is started at once the first time, and then waits for a second.
   await until(() => started.mock.calls.length === 2);
   await (started.mock.results[1]!.value as Bun.Subprocess).exited;
   while ((await errorOf()) === undefined || ((await errorOf()) as string[]).length === 0) await Bun.sleep(1);
+  await until(() => pause.waiting === 1);
   await setDisabled(true);
-  await Bun.sleep(1200);
+  expect(pause.waiting).toBe(0);
   expect(started).toHaveBeenCalledTimes(2);
   expect(await errorOf()).toEqual([]);
   // It is a new beginning, so the plugin does not have to wait for its next chance.
-  const enabledAt = performance.now();
   await setDisabled(false);
   await until(() => started.mock.calls.length === 4);
-  expect(performance.now() - enabledAt).toBeLessThan(900);
 });
 
 test("only an administrator can disable a plugin", async () => {

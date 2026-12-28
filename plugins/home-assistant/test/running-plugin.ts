@@ -32,6 +32,9 @@ export interface RunningPlugin {
   stop(): Promise<void>;
 }
 
+/** How long an object looks online after its owner has gone, in the hub of these tests. */
+export const offlineAfter = 50;
+
 /** Short enough to wait for. */
 export const shortTimes: Partial<PluginTimes> = { retryAfter: 2, rereadAfter: 20, historyRest: 0 };
 
@@ -76,7 +79,7 @@ export function deviceOfEntity(entityId: string) {
 
 /** Finished when the objects of the home are there. */
 export async function runPlugin(madeUp: FakeHome, times: Partial<PluginTimes> = {}): Promise<RunningPlugin> {
-  const hub = await startTestHub({ plugins: ["home-assistant"], times: { historyAfter: 20, offlineAfter: 50 } });
+  const hub = await startTestHub({ plugins: ["home-assistant"], times: { historyAfter: 20, offlineAfter } });
   const browser = await hub.connect("browser-1");
   const home = startFakeHomeAssistant(madeUp);
   let f1: Client;

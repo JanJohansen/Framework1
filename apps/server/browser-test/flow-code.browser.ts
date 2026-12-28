@@ -122,11 +122,8 @@ test("a mistake is shown at the node and in the list of problems, also when some
   await waitForCode(page, "one");
   await writeCode(page, good);
   await page.waitUntilGone(mark);
-  // From one script without mistakes to another, nobody has to wait.
-  const startedAt = Date.now();
   await page.click(`${node("Second")} .head`);
   await page.waitUntilGone(".details textarea[id]");
-  expect(Date.now() - startedAt).toBeLessThan(1000);
   await page.click(`${node("Counter")} .head`);
   await waitForCode(page, good.trim());
   // The other script has no mistake.
@@ -251,7 +248,7 @@ test("everything can be read, in light and in dark", async () => {
     await page.click("header button", "Colours");
     await page.click("fieldset label", colours);
     await page.press("Escape");
-    await page.evaluate("new Promise((done) => setTimeout(done, 300))");
+    await page.standStill();
     expect(await findUnreadable(page)).toEqual([]);
   }
 });

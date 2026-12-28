@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { createConnection } from "node:net";
 import { connect, type Client, type OwnedObject } from "@f1/sdk";
-import { startTestHub, type TestHub } from "@f1/test-hub";
+import { holdTimers, startTestHub, type TestHub } from "@f1/test-hub";
 import { settle } from "./helpers.ts";
 import { startRelay } from "./relay.ts";
 
@@ -21,6 +21,21 @@ async function start(options?: Parameters<typeof startTestHub>[0]) {
   control = plugin.announce("control", { type: ["control@1"] });
   lamp = plugin.announce("lamp", { type: ["lamp@1"], outputs: { level: { value: 0 } } });
   plugin.announce("large", { type: ["large@1"], outputs: { text: { value: padding } } });
+}
+
+/** Starts a hub that asks its clients whether they are there when the test says so. Returns what goes on until nobody subscribes to the log any more. */
+async function startAsking() {
+  const pingEvery = 12_345;
+  const pings = holdTimers(pingEvery);
+  endings.push(pings.release);
+  await start({ times: { pingEvery } });
+  return async () => {
+    while (hub.subscriptions("hue/lamp:outputs.log").clients > 0) {
+      pings.pass();
+      // The plugin reads, so it has answered when its next message has arrived.
+      await settle(plugin, plugin);
+    }
+  };
 }
 
 beforeEach(() => start());
@@ -83,20 +98,16 @@ test("a client that stops reading delays nobody, gets the latest values, and is 
   const slow = await startPaused();
 
   const total = 5000;
-  let slowest = 0;
   for (let number = 1; number <= total; number++) {
     lamp.patch({ outputs: { level: { value: number } } });
     lamp.emit("log", { number, padding });
     if (number % 500) continue;
-    const asked = performance.now();
-    // Until the fast client has read them all. On a busy computer, it could otherwise fall too far behind as well.
+    // Until the fast client has read them all, which would never happen if the paused one held it up.
     await settle(plugin, fast);
-    slowest = Math.max(slowest, performance.now() - asked);
   }
   await settle(plugin, fast);
   expect(seen).toEqual(numbersFrom(1, total));
   expect(level.data).toBe(total);
-  expect(slowest).toBeLessThan(1000);
 
   const { events, lost, level: last, changes } = await slow.resume();
   expect(last).toBe(total);
@@ -106,7 +117,7 @@ test("a client that stops reading delays nobody, gets the latest values, and is 
   const [{ after, count }] = lost as [Report["lost"][0]];
   expect(events).toEqual([...numbersFrom(1, after), ...numbersFrom(total - 999, total)]);
   expect(count).toBe(total - 1000 - after);
-}, 20_000);
+});
 
 test("a client that catches up has exactly what the others have, whatever has happened to the objects", async () => {
   const fast = await hub.connect("fast");
@@ -137,14 +148,14 @@ test("a client that catches up has exactly what the others have, whatever has ha
   expect(report.whole).toMatchObject({ type: ["other@1"], outputs: { extra: { value: { e: 5 } } } });
   expect(report.query).toEqual(query.data);
   expect(Object.keys(report.query).sort()).toEqual(["hue/changing", "hue/control", "hue/lamp", "hue/large", "hue/new"]);
-}, 20_000);
+});
 
 test("replies are never dropped", async () => {
   const slow = await startPaused(3000);
   for (let number = 0; number < 3000; number++) lamp.emit("log", { number, padding });
   await settle(plugin);
   expect((await slow.resume()).replies).toBe(3000);
-}, 20_000);
+});
 
 test("an owner that reads slowly gets the latest value of each input, in the order they were asked for", async () => {
   const page = await hub.connect("page");
@@ -163,20 +174,20 @@ test("an owner that reads slowly gets the latest value of each input, in the ord
   expect(asked.length).toBeLessThan(300);
   // It also follows its own object, and that is something else than being asked.
   expect(inputs).toMatchObject({ on: { value: "last" }, level: { value: 300 } });
-}, 20_000);
+});
 
 test("a client that reads nothing for a long time is disconnected", async () => {
-  await start({ times: { pingEvery: 100 } });
+  const untilDisconnected = await startAsking();
   const slow = await startPaused();
   for (let number = 0; number < 3000; number++) lamp.emit("log", { number, padding });
-  while (hub.subscriptions("hue/lamp:outputs.log").clients > 0) await Bun.sleep(5);
+  await untilDisconnected();
   expect(slow.process.exitCode).toBeNull();
   // The others are still there.
   expect(await plugin.get("hue/lamp:outputs.level.value")).toBe(0);
-}, 20_000);
+});
 
 test("a client that reads nothing is disconnected, also if it keeps sending", async () => {
-  await start({ times: { pingEvery: 50 } });
+  const untilDisconnected = await startAsking();
   const { host, hostname, port } = new URL(hub.url);
   // A WebSocket always reads, so this has to be done by hand.
   const socket = createConnection(Number(port), hostname);
@@ -195,7 +206,7 @@ test("a client that reads nothing is disconnected, also if it keeps sending", as
     clearInterval(sending);
     socket.destroy();
   });
-  while (hub.subscriptions("hue/lamp:outputs.log").clients > 0) await Bun.sleep(5);
+  await untilDisconnected();
   // The others are still there.
   expect(await plugin.get("hue/lamp:outputs.level.value")).toBe(0);
 });

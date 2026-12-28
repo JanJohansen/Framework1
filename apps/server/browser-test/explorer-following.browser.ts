@@ -60,23 +60,17 @@ afterAll(async () => {
   await home.stop();
 });
 
-/** Waits until a condition on the owner's side is true, since the test and the owner share one process. */
-async function until(condition: () => boolean, what: string) {
-  const deadline = Date.now() + 5000;
-  while (!condition()) {
-    if (Date.now() > deadline) throw new Error(`Timed out waiting for ${what}`);
-    await Bun.sleep(20);
-  }
+/** Waits until a condition on the owner's side is true, since the test and the owner share one process. The time limit of the test ends it if it never is. */
+async function until(condition: () => boolean) {
+  while (!condition()) await Bun.sleep(5);
 }
 
 /** Emits an event until the page shows it, since F1 has to ask for events before the owner sends them. */
 async function emitUntilShown(data: string) {
-  const deadline = Date.now() + 5000;
   while (true) {
     tide.emit("pressed", data);
     await Bun.sleep(100);
     if ((await eventsShown()).includes(data)) return;
-    if (Date.now() > deadline) throw new Error(`Timed out waiting for the event ${data}`);
   }
 }
 
@@ -90,7 +84,7 @@ const panelText = (): Promise<string> => page.evaluate(`document.querySelector("
 test("an object that is opened shows its on-demand values as they change, without a button, and not its debug ports", async () => {
   await choose("Tide lamp");
   await page.waitFor(".object h2", "Tide lamp");
-  await until(() => trafficStarts === 1, "the owner to start traffic");
+  await until(() => trafficStarts === 1);
   await page.waitFor(".object .reading", "tick");
   expect(await page.evaluate(`${row("Traffic")}.querySelector(".reading").textContent`)).toMatch(/^tick \d+$/);
   expect(await page.evaluate(`${row("Traffic")}.querySelector(".time").textContent`)).toBe("just now");
@@ -124,21 +118,21 @@ test("the debug ports are in a tab of their own, and are followed only while it 
   expect(await page.evaluate(`[...document.querySelectorAll(".object .port .name")].map((name) => name.textContent).includes("_pulse")`)).toBe(false);
   await openTab(page, "Debug");
   await page.waitFor(".object .port", "_pulse");
-  await until(() => pulseStarts === 1, "the owner to start the debug port");
+  await until(() => pulseStarts === 1);
   await openTab(page, "Control");
-  await until(() => pulseStops === 1, "the owner to stop the debug port");
+  await until(() => pulseStops === 1);
   expect(trafficStops).toBe(0);
 });
 
 test("choosing another object ends what was followed at the owner", async () => {
   await choose("Spare lamp");
   await page.waitFor(".object h2", "Spare lamp");
-  await until(() => trafficStops === 1, "the owner to stop traffic after another object was chosen");
+  await until(() => trafficStops === 1);
 });
 
 test("a value that the object no longer has is not followed, and is followed again when it is back", async () => {
   await choose("Tide lamp");
-  await until(() => trafficStarts === 2, "the owner to start traffic again");
+  await until(() => trafficStarts === 2);
   tide.patch({ outputs: { traffic: null } });
   await page.waitFor(".object .port", "not there right now");
   tide.patch({ outputs: { traffic: { onDemand: true } } });
@@ -148,7 +142,7 @@ test("a value that the object no longer has is not followed, and is followed aga
 test("leaving the Explorer ends what the object follows at the owner", async () => {
   const [starts, stops] = [trafficStarts, trafficStops];
   await page.click("nav a", "Admin");
-  await until(() => trafficStops > stops, "the owner to stop traffic after the view was left");
+  await until(() => trafficStops > stops);
   expect(trafficStops).toBe(starts);
   expect(await panelText()).toBe("");
 });

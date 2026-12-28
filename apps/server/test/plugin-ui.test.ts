@@ -245,4 +245,4 @@ test("the plugins of this repo can be compiled, and contain no Vue of their own"
   const code = await Bun.file(`${folder}/finished${explorer.ui!.replace("/plugins", "")}`).text();
   expect(new Set(new Bun.Transpiler({ loader: "js" }).scanImports(code).map(({ path }) => path))).toEqual(new Set(["vue"]));
   expect(compiled.find(({ name }) => name === "home-assistant")).not.toHaveProperty("ui");
-}, 20_000);
+});

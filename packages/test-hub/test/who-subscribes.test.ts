@@ -1,19 +1,31 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { startTestHub, type TestHub } from "@f1/test-hub";
+import { holdTimers, startTestHub, type HeldTimers, type TestHub } from "@f1/test-hub";
 import type { Client, Subscription } from "@f1/sdk";
 import { expectError, settle } from "./helpers.ts";
 
 let hub: TestHub;
+/** F1 computes these outputs once a second, which is when the test says so. */
+let seconds: HeldTimers;
 let reader: Client;
 
 beforeEach(async () => {
+  seconds = holdTimers(1000);
   hub = await startTestHub();
   reader = await hub.connect("reader");
 });
 
 afterEach(async () => {
   await hub.stop();
+  seconds.release();
 });
+
+/** Lets this many seconds pass, one at a time, and waits until the reader has what came of each. */
+async function pass(count: number): Promise<void> {
+  for (let second = 0; second < count; second++) {
+    seconds.pass();
+    await settle(reader);
+  }
+}
 
 /** Follows what a client subscribes to, as the hub computes it. The subscription lasts until the test ends. */
 async function listedBy(name: string): Promise<Subscription<string[]>> {
@@ -78,11 +90,11 @@ test("it is sent only when it has changed, and at most once a second", async () 
   // Five subscriptions in a row are sent together, not one message each.
   for (const number of [1, 2, 3, 4, 5]) browser.subscribe(`hue/lamp-${number}:outputs.on`);
   await settle(browser);
-  await Bun.sleep(1100);
+  await pass(1);
   expect(sent.length).toBe(1);
   expect(sent[0]).toHaveLength(5);
 
   // Nothing new, so nothing is sent.
-  await Bun.sleep(2200);
+  await pass(2);
   expect(sent.length).toBe(1);
 });

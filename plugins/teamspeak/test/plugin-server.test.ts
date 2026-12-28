@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import type { Client, LiveObject } from "@f1/sdk";
-import { startTestHub, type TestHub } from "@f1/test-hub";
+import { holdTimers, startTestHub, type TestHub } from "@f1/test-hub";
 import { startPluginServer, type PluginServer, type PluginTimes } from "../src/plugin-server/plugin-server.ts";
 import { startFakeTeamSpeak, type FakeTeamSpeak, type FakeTeamSpeakOptions } from "./fake-teamspeak.ts";
 
@@ -9,7 +9,7 @@ let fake: FakeTeamSpeak;
 let plugin: PluginServer;
 let browser: Client;
 
-const shortTimes: PluginTimes = { commandEvery: 1, answerWithin: 200, retryAfter: 5, rereadEvery: 60_000 };
+const shortTimes: PluginTimes = { commandEvery: 1, answerWithin: 12_345, retryAfter: 5, rereadEvery: 60_000 };
 const anna = { id: 11, name: "Anna", channel: 1 };
 const bo = { id: 12, name: "Bo", channel: 2 };
 const channels = [{ id: 1, name: "Lobby" }, { id: 7, name: "[cspacer]Games" }, { id: 2, name: "Chess" }, { id: 3, name: "Fast chess", parent: 2 }];
@@ -140,11 +140,16 @@ test("without contact, nobody knows who is there, and it comes back by itself wi
 });
 
 test("a server that says nothing any longer is discovered", async () => {
-  await run({}, { rereadEvery: 20, answerWithin: 50 });
+  const limits = holdTimers(shortTimes.answerWithin);
+  await run({}, { rereadEvery: 20 });
   const server = await follow("server");
   await waitUntil(() => server.values().connected === true);
   fake.isSilent = true;
-  await waitUntil(() => server.values().connected === false);
+  await waitUntil(() => {
+    if (limits.waiting > 0) limits.pass();
+    return server.values().connected === false;
+  });
+  limits.release();
   expect((await pluginError())[0]).toContain("did not answer");
 });
 

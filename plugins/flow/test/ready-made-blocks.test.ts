@@ -135,7 +135,7 @@ test("a delay goes off a while after its input, and not when that comes back in 
 });
 
 test("a delay that was waiting begins again when the engine is started again", async () => {
-  const flow = await flows.runFlow([theSwitch, block("n1", "delay", { offAfter: 600 })], linked("source.on > n1.on"));
+  const flow = await flows.runFlow([theSwitch, block("n1", "delay", { offAfter: 2000 })], linked("source.on > n1.on"));
   turn({ on: true });
   await flows.untilIs(`${flow}/n1:outputs.on.value`, true);
   turn({ on: false });
@@ -144,7 +144,7 @@ test("a delay that was waiting begins again when the engine is started again", a
   const restarted = performance.now();
   await flows.restartEngine();
   await flows.untilIs(`${flow}/n1:outputs.on.value`, false);
-  expect(performance.now() - restarted).toBeGreaterThan(590);
+  expect(performance.now() - restarted).toBeGreaterThan(1990);
 });
 
 test("a schedule is on between its two times, on its days, also past midnight", () => {

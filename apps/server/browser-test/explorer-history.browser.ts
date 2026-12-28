@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { defineType, type Client, type OwnedObject } from "@f1/sdk";
 import type { Page } from "./browser.ts";
-import { openTab, startTestHome, type TestHome } from "./home.ts";
+import { openTab, settle, startTestHome, waitForEntries, type TestHome } from "./home.ts";
 import { findTooSmall, findUnreadable } from "./usable.ts";
 
 // The clock of an output, and the window that it opens.
@@ -37,7 +37,7 @@ beforeAll(async () => {
       free: { value: 48, ts: now - 50 * minute },
     },
   } as never);
-  await Bun.sleep(200);
+  await settle(other);
   // Nothing is known of the temperature for ten minutes.
   pump.patch({ outputs: { temperature: { value: null, ts: now - 40 * minute }, running: { value: false, ts: now - 30 * minute }, mode: { value: "boost", ts: now - 10 * minute } } });
   pump.patch({ outputs: { temperature: { value: 24, ts: now - 30 * minute } } });
@@ -189,8 +189,7 @@ test("recording starts also when a whole type is not recorded, whatever the plug
 
 test("the history of an event is a list also when its object is gone", async () => {
   const gone = other.announce("gone", { type: [boiler] });
-  await other.get("test-administrator/gone");
-  await Bun.sleep(100);
+  await settle(other);
   gone.emitAt(Date.now() - minute, "rung");
   await other.get("test-administrator/gone");
   gone.remove();
@@ -261,7 +260,7 @@ test("a browser that is no administrator sees the history and how it is recorded
   const visitor = await home.openPage();
   await visitor.waitFor("h1", "Waiting for approval");
   await other.call(`client/${await visitor.evaluate(`localStorage.getItem("f1.name")`)}:calls.approve`, {});
-  await visitor.waitFor("body", "Explorer");
+  await waitForEntries(visitor, 6);
   await visitor.goTo(`${home.address}${objectAddress}:history:temperature:day`);
   await visitor.waitFor("dialog footer", "Recorded, and kept as Numbers");
   expect(await visitor.evaluate(`document.querySelectorAll("dialog footer :is(button, select)").length`)).toBe(0);

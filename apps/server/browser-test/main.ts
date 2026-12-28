@@ -10,8 +10,8 @@ import { installedPlugins } from "../src/installed-plugins.ts";
 import { leaveRoom } from "../../../tools/leave-room.ts";
 import { closeBrowserIn } from "./browser.ts";
 
-/** In milliseconds. How long a part can take before it is stopped. */
-const partLimit = 50_000;
+/** In milliseconds. How long a part can take before it is stopped. It only ends one that would never finish. */
+const partLimit = 600_000;
 /**
  * How many run at the same time. Each has a whole browser, and with too many of them, some would wait too long for theirs. `bun run verify`
  * runs two groups, and so twice as many.
@@ -42,7 +42,7 @@ process.exit(results.every(Boolean) ? 0 : 1);
 async function runPart(part: string): Promise<boolean> {
   const partFolder = `${folder}/${part}`;
   await mkdir(partFolder);
-  const running = Bun.spawn([process.execPath, "test", "--timeout", "20000", `./${part}.browser.ts`], {
+  const running = Bun.spawn([process.execPath, "test", "--timeout", "120000", `./${part}.browser.ts`], {
     cwd: import.meta.dir,
     env: { ...process.env, F1_BROWSER_TEST_FOLDER: partFolder },
     stdout: "pipe",

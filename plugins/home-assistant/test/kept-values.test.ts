@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { createEarlierHistory } from "../src/plugin-server/earlier-history.ts";
 import { portName } from "../src/plugin-server/entity-ports.ts";
 
@@ -47,15 +47,25 @@ test("what Home Assistant says about the very beginning counts, and not what was
 });
 
 test("the pauses follow from how long Home Assistant took to answer", async () => {
-  const timeFor = async (took: number) => {
+  const rested = spyOn(Bun, "sleep").mockImplementation((() => Promise.resolve()) as never);
+  const clock = spyOn(performance, "now");
+  /** How long it rested in all, when each of six answers took so many milliseconds. */
+  const restFor = async (took: number) => {
+    rested.mockClear();
+    let now = 0;
+    clock.mockImplementation(() => now);
     const sensor = { state: "on", attributes: { device_class: "door" }, changedAt: from, updatedAt: from };
-    const command = async () => (await Bun.sleep(took), {});
+    const command = async () => ((now += took), {});
     const answer = createEarlierHistory({ command, stateOf: () => sensor, lastKnown: async () => undefined, rest: 1 });
-    const began = performance.now();
     for (let index = 0; index < 6; index++) await answer({ entityId: "binary_sensor.door", output: "binary_sensor-door", address: "home-assistant/device/door:outputs.binary_sensor-door", asShown: (ports) => ports, period: { from: from + index, to: from + minute } });
-    return performance.now() - began;
+    return rested.mock.calls.reduce((sum, [milliseconds]) => sum + (milliseconds as number), 0);
   };
-  // Six answers of 60 ms, and nearly as long to rest. Those that take no time need no pauses.
-  expect(await timeFor(60)).toBeGreaterThan(600);
-  expect(await timeFor(0)).toBeLessThan(300);
+  try {
+    // As long as the answers took, except the last one. Those that take no time need no pauses.
+    expect(await restFor(60)).toBe(5 * 60);
+    expect(await restFor(0)).toBe(0);
+  } finally {
+    rested.mockRestore();
+    clock.mockRestore();
+  }
 });

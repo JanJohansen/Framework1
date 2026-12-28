@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { connect, defineType, type Client, type F1Error, type OwnedObject } from "@f1/sdk";
-import { startTestHub, type TestHub } from "@f1/test-hub";
+import { holdTimers, startTestHub, type HeldTimers, type TestHub } from "@f1/test-hub";
 import { expectError, settle, until } from "./helpers.ts";
 import { connectRawClient } from "./raw-client.ts";
 import { startRelay, type Relay } from "./relay.ts";
 
 const lampType = defineType({ name: "hue.lamp@1", outputs: { on: { portType: "state", valueType: "boolean@1" } } });
 const on = "hue/lamp-3:outputs.on.value";
+
+const [offlineAfter, removedAfter] = [60, 61];
 
 const endings: (() => unknown)[] = [];
 let hub: TestHub;
@@ -27,11 +29,18 @@ afterEach(async () => {
   for (const end of endings.splice(0).reverse()) await end();
 });
 
-/** Times that are short enough to wait for, and long enough to connect again in between. */
+/** Times that are short enough to wait for, and that `hold` can tell from each other. */
 async function startHub(options: Parameters<typeof startTestHub>[0] = {}): Promise<TestHub> {
-  const started = await startTestHub({ times: { offlineAfter: 60, removedAfter: 60 }, ...options });
+  const started = await startTestHub({ times: { offlineAfter, removedAfter }, ...options });
   endings.push(started.stop);
   return started;
+}
+
+/** Lets the test decide when this time has passed. */
+function hold(milliseconds: number): HeldTimers {
+  const timers = holdTimers(milliseconds);
+  endings.push(timers.release);
+  return timers;
 }
 
 async function connectThroughRelay(name: string, options: object = {}): Promise<Client> {
@@ -168,7 +177,7 @@ test("a client tries again at once, then after 1, 2 and 4 seconds, and then ever
   }) as typeof setTimeout);
   try {
     // The timers of the hub are not what this is about.
-    const attempts = () => pauses.filter((pause) => pause !== 60);
+    const attempts = () => pauses.filter((pause) => pause !== offlineAfter && pause !== removedAfter);
     relay.refuse();
     await until(() => attempts().length >= 6);
     expect(attempts().slice(0, 6)).toEqual([0, 1000, 2000, 4000, 5000, 5000]);
@@ -204,6 +213,7 @@ test("objects are offline a while after their owner has gone, and are removed la
 });
 
 test("a quick interruption cannot be seen by others", async () => {
+  const offline = hold(offlineAfter);
   announceLamp();
   await settle(plugin);
   const lamp = browser.subscribe("hue/lamp-3");
@@ -212,12 +222,14 @@ test("a quick interruption cannot be seen by others", async () => {
   lamp.onChange((data) => seen.push(data));
   await interrupt(plugin);
   await settle(plugin);
-  await Bun.sleep(100);
-  await settle(browser);
+  expect(offline.waiting).toBe(1);
+  offline.pass();
+  await settle(plugin, browser);
   expect(seen).toEqual([]);
 });
 
 test("an object that is offline is online again when its owner returns, and is then not removed", async () => {
+  const removal = hold(removedAfter);
   announceLamp();
   await settle(plugin);
   const lamp = browser.subscribe("hue/lamp-3:online");
@@ -226,8 +238,9 @@ test("an object that is offline is online again when its owner returns, and is t
   await until(() => lamp.data === false);
   relay.leadTo(hub.url);
   await until(() => lamp.data === true);
-  await Bun.sleep(100);
-  await settle(browser);
+  expect(removal.waiting).toBe(1);
+  removal.pass();
+  await settle(plugin, browser);
   expect(lamp.data).toBe(true);
 });
 
@@ -330,61 +343,72 @@ test("a client that is no longer approved waits again, and one that is refused s
   thief.close();
 });
 
-/** Checks the connection a thousand times as often. The timers of the hub stay as they are. */
-function checkOften() {
-  const realSetInterval = globalThis.setInterval;
-  const often = spyOn(globalThis, "setInterval").mockImplementation(((run: () => void, pause: number) => {
-    return realSetInterval(run, pause === 5000 ? 5 : pause);
-  }) as typeof setInterval);
-  endings.push(() => often.mockRestore());
-}
+/** How often a client checks its connection. It gives up when nothing has come between four of them. */
+const checkEvery = 5000;
 
 test("a connection that goes silent without being closed is noticed, and made again", async () => {
-  checkOften();
+  const checks = hold(checkEvery);
   const speaker = (await hub.connect("sonos")).announce("speaker", { type: ["speaker@1"], outputs: { volume: { value: 1 } } });
   const page = await connectThroughRelay("page");
   const volume = page.subscribe("sonos/speaker:outputs.volume.value");
   await volume.ready;
   const states: string[] = [];
   page.onConnection((state) => states.push(state));
-  // That nothing happens does not mean that the connection is lost.
-  await Bun.sleep(100);
+  // That nothing happens does not mean that the connection is lost, since the client then asks for an answer.
+  relay.takeSent();
+  for (let round = 0; round < 5; round++) {
+    checks.pass();
+    checks.pass();
+    await settle(page);
+  }
+  expect(relay.takeSent().filter((message) => (message as { op: string }).op === "ping")).toHaveLength(5);
   expect(states).toEqual([]);
 
   relay.freeze();
   speaker.patch({ outputs: { volume: { value: 2 } } });
+  for (let round = 0; round < 4; round++) checks.pass();
   await until(() => volume.data === 2);
   expect(states).toEqual(["connecting", "connected"]);
 });
 
 test("an attempt to connect that gets no answer is given up, and so is waiting for approval at a hub that is gone", async () => {
-  checkOften();
+  const checks = hold(checkEvery);
   const strict = await startHub({ approveAll: false });
   relay.leadTo(strict.url);
   const waiting = Promise.withResolvers<void>();
   const page = connect({ url: relay.url, name: "page", secret: "made-up", onWaiting: () => waiting.resolve() });
   const refused = expectError(page, "offline");
   await waiting.promise;
-  await Bun.sleep(100);
+  relay.takeSent();
+  checks.pass();
+  checks.pass();
+  await until(() => relay.takeSent().length > 0);
   expect(await Promise.race([refused, "still waiting"])).toBe("still waiting");
   relay.freeze();
+  for (let round = 0; round < 4; round++) checks.pass();
   await refused;
 
   relay.holdBack();
-  await expectError(connect({ url: relay.url, name: "page" }), "offline");
+  const another = expectError(connect({ url: relay.url, name: "page" }), "offline");
+  for (let round = 0; round < 4; round++) checks.pass();
+  await another;
 });
 
 test("a client that hangs is disconnected, and one that is only quiet is not", async () => {
-  const strict = await startHub({ times: { offlineAfter: 10, pingEvery: 30 } });
+  const pings = hold(12_345);
+  const strict = await startHub({ times: { offlineAfter, pingEvery: 12_345 } });
   const quiet = await strict.connect("quiet");
   const program = Bun.spawn([process.execPath, `${import.meta.dir}/hanging-client.ts`, strict.url], { stdout: "pipe", stderr: "inherit" });
   endings.push(() => program.kill());
   await program.stdout.getReader().read();
-  await until(async () => (await quiet.get("hanging/object:online")) === false);
-  expect(program.exitCode).toBeNull();
-
   const states: string[] = [];
   quiet.onConnection((state) => states.push(state));
-  await Bun.sleep(200);
+  // It gives up when none of three has been answered. The quiet client has answered when its next message has arrived.
+  for (let round = 0; round < 6; round++) {
+    pings.pass();
+    await settle(quiet, quiet);
+  }
+  await until(async () => (await quiet.get("hanging/object:online")) === false);
+  expect(program.exitCode).toBeNull();
   expect(states).toEqual([]);
 });

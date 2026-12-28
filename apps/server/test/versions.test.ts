@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import { holdTimers } from "@f1/test-hub";
 import { versionsIn } from "../src/versions.ts";
 
 let folder: string;
@@ -49,24 +50,25 @@ test("only files that belong to F1 count as unfinished, also new ones", async ()
 });
 
 test("a new version is told about at once, and not after the end", async () => {
+  // Git writes several times for one commit, so it waits until nothing more happens.
+  const settling = holdTimers(200);
   let count = 0;
   const stop = versionsIn(folder).onChange(() => count++);
   // Until it listens, which takes a moment.
-  while (count === 0) {
-    await commit("apps/main.ts", crypto.randomUUID());
-    await Bun.sleep(400);
-  }
-  const before = count;
-  const startedAt = performance.now();
+  while (settling.waiting === 0) await commit("apps/main.ts", crypto.randomUUID());
+  expect(count).toBe(0);
+  settling.pass();
+  expect(count).toBe(1);
   await commit("apps/main.ts", "Another");
-  while (count === before) await Bun.sleep(5);
-  expect(performance.now() - startedAt).toBeLessThan(2000);
-  await Bun.sleep(400);
+  while (settling.waiting === 0) await Bun.sleep(5);
+  // However often Git has written, it is one timer.
+  expect(settling.waiting).toBe(1);
   stop();
-  const after = count;
+  expect(settling.waiting).toBe(0);
   await commit("apps/main.ts", "One more");
-  await Bun.sleep(400);
-  expect(count).toBe(after);
+  settling.pass();
+  settling.release();
+  expect(count).toBe(1);
 });
 
 test("a folder without versions says so", async () => {

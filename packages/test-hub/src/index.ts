@@ -2,6 +2,7 @@ import { announcePlugins, createAdministratorCode, startHub, startNotifications,
 import { createCoreDb } from "@f1/core-db";
 import { connect, type Client, type ConnectOptions } from "@f1/sdk";
 
+export { holdTimers, type HeldTimers } from "./held-timers.ts";
 export type { SubscriptionCount };
 
 /**

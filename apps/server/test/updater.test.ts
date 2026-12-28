@@ -6,7 +6,9 @@ import { updaterIn } from "../src/updater.ts";
 /** Those that the updater in docker/f1/docker-compose.yml shares with F1. The updater itself is tried in docker/test. */
 let folder: string;
 const commit = "c".repeat(40);
-const times = { lookEvery: 5, answersWithin: 200, aliveFor: 200 };
+const times = { lookEvery: 5, answersWithin: 600_000, aliveFor: 600_000 };
+/** Shorter than any answer takes. */
+const atOnce = -1;
 
 beforeEach(async () => {
   folder = await mkdtemp(`${tmpdir()}/f1-updater-`);
@@ -16,6 +18,11 @@ beforeEach(async () => {
 afterEach(() => rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
 
 const isAlive = () => Bun.write(`${folder}/answered/alive`, "");
+/** The updater has said nothing for a long time. */
+async function die() {
+  const longAgo = new Date(Date.now() - 2 * times.aliveFor);
+  await utimes(`${folder}/answered/alive`, longAgo, longAgo);
+}
 const wanted = () => Bun.file(`${folder}/asked/version`).text().catch(() => "");
 async function nextRequest(before = "") {
   while (true) {
@@ -34,8 +41,7 @@ test("it is known whether the updater runs", async () => {
   await expect(updater.requireRunning()).rejects.toThrow("updater does not run");
   await isAlive();
   await updater.requireRunning();
-  const longAgo = new Date(Date.now() - 60_000);
-  await utimes(`${folder}/answered/alive`, longAgo, longAgo);
+  await die();
   await expect(updater.requireRunning()).rejects.toThrow("updater does not run");
   await expect(updaterIn(`${folder}/nowhere`, times).requireRunning()).rejects.toThrow("updater does not run");
 });
@@ -69,12 +75,13 @@ test("the same version can be asked for again, and the earlier answer does not c
 
 test("an updater that does not answer, or is gone meanwhile, is told about, and does not find the request later", async () => {
   await isAlive();
-  const updater = updaterIn(folder, { ...times, answersWithin: 30, aliveFor: 60_000 });
+  const updater = updaterIn(folder, { ...times, answersWithin: atOnce });
   await expect(updater.start(commit)).rejects.toThrow("updater does not answer");
   expect(await wanted()).toBe("");
 
   const asking = updaterIn(folder, times).start(commit).catch(({ message }) => message);
   await answer(await nextRequest(), "downloading");
+  await die();
   expect(await asking).toContain("updater does not run");
   expect(await wanted()).toBe("");
 });

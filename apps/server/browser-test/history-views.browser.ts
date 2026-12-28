@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { defineType, type Client, type LiveObject } from "@f1/sdk";
 import type { Page } from "./browser.ts";
-import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
+import { settle, startTestHome, waitForEntries, type TestHome } from "./home.ts";
 import { findTooSmall, findUnreadable } from "./usable.ts";
 
 // Saved views of history: saving what is seen in Browse, opening it again, changing it, and organising the views in folders.
@@ -22,7 +22,7 @@ beforeAll(async () => {
     definition: { outputs: { temperature: state("Temperature", { type: "number@1", unit: "°C" }), running: state("Running", "boolean@1") } },
     outputs: { temperature: { value: 20, ts: now - 50 * minute }, running: { value: true, ts: now - 50 * minute } },
   } as never);
-  await Bun.sleep(200);
+  await settle(other);
   pump.patch({ outputs: { temperature: { value: 24, ts: now - 30 * minute } } });
   page = await home.openAsAdministrator();
   // A page that has just come opens its first entry, which would replace an address that is given before that.

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, spyOn, test, type Mock } from "bun:test";
 import type { Client } from "@f1/sdk";
-import { startTestHub, type TestHub } from "@f1/test-hub";
+import { holdTimers, startTestHub, type TestHub } from "@f1/test-hub";
 import { connectToHomeAssistant } from "../src/plugin-server/home-assistant-connection.ts";
 import { startPluginServer, type PluginServer, type PluginTimes } from "../src/plugin-server/plugin-server.ts";
 import { readSettings } from "../src/plugin-server/settings.ts";
@@ -165,12 +165,24 @@ test("the plugin tries again after 1, 2 and 4 seconds and so on, up to once a mi
 });
 
 test("a Home Assistant that has stopped answering counts as a lost connection", async () => {
-  const pluginSays = await start({ times: { ...shortTimes, pingEvery: 20 } });
+  const pingEvery = 12_345;
+  const pings = holdTimers(pingEvery);
+  const pluginSays = await start({ times: { ...shortTimes, pingEvery } });
   await plugin!.ready;
+  const lamp = `home-assistant/device/${deviceIdFor("light.reading_lamp")}:outputs.on.value` as const;
   // It answers the pings, so the connection is not lost.
-  await waitUntil(() => home.received.filter((type) => type === "ping").length > 2);
+  for (let count = 1; count <= 3; count++) {
+    pings.pass();
+    await waitUntil(() => home.received.filter((type) => type === "ping").length === count);
+    // What Home Assistant says next arrives after its answer to the ping.
+    home.change("light.reading_lamp", { state: count % 2 ? "off" : "on" });
+    while ((await f1.get(lamp)) !== (count % 2 === 0)) await Bun.sleep(1);
+  }
   expect(home.received.filter((type) => type === "auth")).toHaveLength(1);
   home.freeze();
+  pings.pass();
+  pings.pass();
+  pings.release();
   await pluginSays((text) => text.startsWith("No answer from"));
 });
 

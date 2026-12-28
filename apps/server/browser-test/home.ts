@@ -85,7 +85,7 @@ export async function startTestHome({ teamSpeak, agentsPort, plugins = [], isDev
   const uiFolder = plugins.length > 0 ? `${folder}/plugins` : undefined;
   async function start(port: number) {
     if (isDevelopment) return startForDevelopment({ port, dataFolder, plugins: all, preparedFolder, pagePort: 0 });
-    return startServer({ port, dataFolder, updates: updates?.(), times: { lookEvery: 100 }, ...(await finishFiles(all, uiFolder)) });
+    return startServer({ port, dataFolder, updates: updates?.(), times: { lookEvery: 100, connectWithin: 600_000 }, ...(await finishFiles(all, uiFolder)) });
   }
   let server: Server = await start(0);
   const { address, hubUrl } = server;
@@ -163,16 +163,25 @@ function homeEntity(entityId: string, areaId: string, deviceId: string) {
 
 /** Opens a tab of the selected object, such as Configuration. The one that was open stays so when another object is selected. */
 export async function openTab(page: Page, name: string): Promise<void> {
-  // The tabs move while an object that has just come is still being filled in, and the mouse would then hit what is beside the tab.
-  const place = `(() => { const tab = [...document.querySelectorAll(".object [role=tab]")].find((each) => each.textContent.includes(${JSON.stringify(name)})); const box = tab?.getBoundingClientRect(); return box ? box.x + "," + box.y : ""; })()`;
-  await page.waitUntil(`the tab ${name} to stand still`, `new Promise((done) => { const before = ${place}; setTimeout(() => done(before !== "" && before === ${place}), 100); })`);
-  await page.click(".object [role=tab]", name);
-  await page.waitFor('.object [role=tab][aria-selected="true"]', name);
+  // The tabs move while an object that has just come is still being filled in, and the mouse then hits what is beside the tab.
+  const isOpen = `[...document.querySelectorAll('.object [role=tab][aria-selected="true"]')].some((tab) => tab.textContent.includes(${JSON.stringify(name)}))`;
+  do {
+    await page.click(".object [role=tab]", name);
+    await page.standStill();
+  } while (!(await page.evaluate(isOpen)));
 }
 
-/** Until all plugins have come, the entries in the navigation can still move, and a click can hit the one next to it. */
+/** Until F1 has done everything that the client has sent, such as to announce an object. */
+export async function settle(client: Client): Promise<void> {
+  await client.get("nobody/nothing" as string).catch(() => {});
+}
+
+/**
+ * Until all plugins have come, the entries in the navigation can still move, and a click can hit the one next to it. A page that has just come also opens its
+ * first entry, which would replace an address that is given before that.
+ */
 export function waitForEntries(page: Page, count: number): Promise<void> {
-  return page.waitUntil(`${count} entries in the navigation`, `document.querySelectorAll("nav a").length === ${count}`);
+  return page.waitUntil(`${count} entries in the navigation`, `document.querySelectorAll("nav a").length === ${count} && location.hash !== ""`);
 }
 
 /** Windows can hold on to the files of a program for a moment after it has ended, and Bun does not try again by itself. */

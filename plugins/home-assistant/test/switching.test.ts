@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, expect, spyOn, test, type Mock } from "bun:test";
 import { F1Error, type Client } from "@f1/sdk";
 import { portName } from "../src/plugin-server/entity-ports.ts";
+import { holdTimers } from "@f1/test-hub";
 import type { PluginTimes } from "../src/plugin-server/plugin-server.ts";
 import type { FakeHome, FakeHomeAssistant } from "./fake-home-assistant.ts";
-import { deviceIdFor, runPlugin, withDeviceForEachEntity, type FollowedObject, type RunningPlugin } from "./running-plugin.ts";
+import { deviceIdFor, offlineAfter, runPlugin, withDeviceForEachEntity, type FollowedObject, type RunningPlugin } from "./running-plugin.ts";
 import { waitUntil } from "./wait-until.ts";
 
 let running: RunningPlugin;
@@ -232,10 +233,15 @@ test("a lamp that is missing after a restart of Home Assistant cannot be switche
 });
 
 test("when Home Assistant does not answer a command in time, the lamp says so", async () => {
-  await start({ "light.reading_lamp": simple }, { answerWithin: 50 });
+  const answerWithin = 12_345;
+  const limits = holdTimers(answerWithin);
+  await start({ "light.reading_lamp": simple }, { answerWithin });
   const lamp = await running.followPorts("light.reading_lamp");
   home.freeze();
   await turn(true);
+  await waitUntil(() => home.calls.length === 1);
+  limits.pass();
+  limits.release();
   await lamp.until((object) => (object?.outputs.error?.value as string[]).length > 0);
   expect(lamp.data?.outputs.error?.value).toEqual([`${on}: Home Assistant did not answer`]);
   // The connection may still be there, so the lamp can be tried again.
@@ -254,12 +260,14 @@ test("a command that is under way when the connection is lost leaves no message 
 });
 
 test("while the plugin is gone, a request fails at once, and it is forgotten when the plugin returns", async () => {
+  const offline = holdTimers(offlineAfter);
   await start({ "light.reading_lamp": simple });
   const stopped = running.crash();
   await waitUntil(() => running.f1.connection === "closed");
   while ((await browser.get("client/home-assistant:outputs.connections.value")) !== 0) await Bun.sleep(1);
   // The lamp still looks online for a moment, so that a quick restart is not visible.
   expect(await browser.get(`${deviceOfLamp}:online`)).toBe(true);
+  offline.release();
   expect(await errorOf(turn(true))).toBe("offline");
   await stopped.start();
   await expectCalls(0);

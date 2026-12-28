@@ -1,3 +1,6 @@
 [install]
 # Gives each package only the dependencies it lists, so that the module borders hold.
 linker = "isolated"
+
+[test]
+preload = ["./tools/test-setup.ts"]

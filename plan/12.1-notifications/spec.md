@@ -39,4 +39,4 @@ Users, notifications on a phone where F1 is not open, and muting a single device
 | [10 Scripts that modify objects](tickets/10-scripts-that-modify-objects.md) | After 07 |
 | [11 The ports that a node shows after a deploy](tickets/11-the-ports-that-a-node-shows.md) | Done |
 | [12 The button has a state](tickets/12-the-button-has-a-state.md) | Done |
-| [13 Tests that do not depend on the load](tickets/13-tests-that-do-not-depend-on-the-load.md) | Next |
+| [13 Tests that do not depend on the load](tickets/13-tests-that-do-not-depend-on-the-load.md) | Done |

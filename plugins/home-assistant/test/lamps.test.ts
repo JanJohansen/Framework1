@@ -171,8 +171,12 @@ describe("after a restart of the plugin, a lamp that is off", () => {
     home.change("light.reading_lamp", { state: "off", attributes: { brightness: null, color_temp_kelvin: null }, changed: seconds(since + 1000) });
     await lamp.until((object) => object?.outputs.on?.value === false);
     const plugin = running.crash();
-    await Bun.sleep(100);
-    Object.assign(past, meanwhile(Date.now() - 50));
+    // F1 notices after a while that the plugin is gone, and what is recorded in Home Assistant is then from after that.
+    let gap: number | undefined;
+    await waitUntil(async () => (gap = (await historyNow()).findLast((entry) => "missing" in entry)?.ts) !== undefined);
+    Object.assign(past, meanwhile(gap! + 1));
+    // Also the last of it is over when the plugin is there again.
+    await Bun.sleep(10);
     await plugin.start();
     return { since, lamp };
   }
@@ -189,7 +193,7 @@ describe("after a restart of the plugin, a lamp that is off", () => {
     const { lamp } = await restart((then) => ({
       "light.reading_lamp": [
         { state: "on", attributes: { ...modes, brightness: 255, color_temp_kelvin: 4000 }, changed: seconds(then) },
-        { state: "off", attributes: { ...modes, brightness: null, color_temp_kelvin: null }, changed: seconds(then + 20) },
+        { state: "off", attributes: { ...modes, brightness: null, color_temp_kelvin: null }, changed: seconds(then + 1) },
       ],
     }));
     await lamp.until((object) => object?.outputs.colorTemperature?.value === 4000);

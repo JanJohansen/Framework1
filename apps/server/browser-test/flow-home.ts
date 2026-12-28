@@ -93,7 +93,11 @@ export async function startFlowHome(options?: TestHomeOptions): Promise<FlowHome
     count: (selector) => page.evaluate(`document.querySelectorAll(${JSON.stringify(selector)}).length`),
     placeOf: (selector) => page.evaluate(`(({ x, y }) => ({ x, y }))(document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect())`),
     drawing: async (which) => ((await wall.get(`flow/hall-light:outputs.${which}`)) as { value: SavedDrawing }).value,
-    untilDeployed: () => untilStatus("Deployed"),
+    async untilDeployed() {
+      await untilStatus("Deployed");
+      // The status changes before what ran earlier has stopped, and that would still get what a test does next.
+      await page.waitUntilGone('.toolbar [aria-busy="true"]');
+    },
     untilSaved: () => untilStatus("Not deployed"),
     untilLinks: (count) => page.waitUntil(`${count} links`, `document.querySelectorAll("[data-link]").length === ${count}`),
     async create(name) {

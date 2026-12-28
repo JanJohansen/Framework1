@@ -194,12 +194,14 @@ test("on a phone everything is large enough for a finger, and can be read", asyn
   const { page } = flows;
   await page.resize(390, 844);
   await page.waitUntilGone(".toolbar button", "Deploy");
+  // A phone shows what runs, and not the draft with one node, also when the draft was being saved as the page became narrow.
+  await page.waitUntil("the drawing that runs", `document.querySelectorAll("[data-node]").length === 2`);
   // The drawing can be enlarged with two fingers, and its ports with it.
   const tooSmall = async () => (await findTooSmall(page)).filter((found) => !found.startsWith("port "));
   expect(await tooSmall()).toEqual([]);
   await page.click("button", "Show all");
   await page.standStill();
-  await page.click("[data-node] .head");
+  await page.click(`${node("Pulse counter")} .head`);
   await page.click("button", "Show the right panel");
   await page.waitFor(`${part} .name`);
   expect(await tooSmall()).toEqual([]);

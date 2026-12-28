@@ -6,5 +6,5 @@ const { editor } = defineProps<{ editor: Editor }>();
 </script>
 
 <template>
-  <button type="button" class="primary" :title="editor.isDisabled.value ? 'Let what is drawn run as soon as the flow is enabled' : 'Let what is drawn run'" :disabled="!editor.canEdit.value || !editor.hasDraft.value || editor.isBusy.value" @click="editor.deploy()">Deploy</button>
+  <button type="button" class="primary" :title="editor.isDisabled.value ? 'Let what is drawn run as soon as the flow is enabled' : 'Let what is drawn run'" :aria-busy="editor.isBusy.value" :disabled="!editor.canEdit.value || !editor.hasDraft.value || editor.isBusy.value" @click="editor.deploy()">Deploy</button>
 </template>

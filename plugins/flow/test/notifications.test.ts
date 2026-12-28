@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import type { LiveObject } from "@f1/sdk";
 import { holdTimers } from "@f1/test-hub";
+import { behaviours } from "../src/plugin-server/behaviours.ts";
+import { connectNodes } from "../src/plugin-server/node-f1.ts";
 import { block, linked, problemOf, sayBusy, startFlows, stopHanging, theSwitch, threadTimes, whenBusy, type RunningFlows } from "./running-flows.ts";
 
 // What flows tell people, and what scripts find by themselves.
@@ -47,6 +49,21 @@ test("a block shows a notification while its input is true, and tells when someb
   await close();
   await flows.untilIs(`${flow}/n2:outputs.on.value`, true);
   expect(await titles()).toEqual([]);
+});
+
+test("a block also tells it when somebody has closed the notification before the block could subscribe to it", async () => {
+  const emitted: string[] = [];
+  const nodes = connectNodes(async (message) => {
+    if (message.is !== "ask") return;
+    // The engine is in another thread, so it never answers in the same moment.
+    await Promise.resolve();
+    // The subscription finds nothing, since the notification is gone.
+    if (message.ask.what === "subscribe") nodes.receive({ do: "change", subscription: message.ask.subscription, change: {} });
+    nodes.answer({ do: "answer", request: message.request, value: message.ask.what === "show" ? "notification/1" : undefined });
+  });
+  const context = { settings: { title: "The gate is open", text: "", level: "warning", to: "everybody" }, inputs: { active: true }, outputs: {}, emit: (name: string) => emitted.push(name), f1: nodes.forNode("n1", (what) => what()) };
+  await behaviours["flow.send-notification@1"]!(context as unknown as Parameters<(typeof behaviours)[string]>[0]).input!("active", true, false);
+  expect(emitted).toEqual(["closed"]);
 });
 
 test("a block sends one each time it is asked to, with the text from the flow", async () => {

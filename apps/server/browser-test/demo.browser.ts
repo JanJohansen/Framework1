@@ -75,6 +75,7 @@ test("in a flow, the heat pump has a node of its own, and the wanted temperature
   await page.click(".tree .new button", "+ Flow");
   await page.type('[aria-label="Name of the new flow"]', "Warmth");
   await page.click(".tree form button", "Create");
+  await page.waitFor("header", "Warmth");
   await page.click("[role=tab]", "Objects");
   await page.type(".left-panel input[type=search]", "heat pump");
   await page.click(".left-panel .entry", "Made-up heat pump");

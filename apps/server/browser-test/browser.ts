@@ -300,10 +300,37 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
     );
   }
 
+  /**
+   * Clicks on what fits. It can move between finding it and the click, such as when a list above it grows, and something else would then be
+   * clicked. The page therefore checks what the mouse is pressed on, and lets nothing notice a click on something else, which is tried again.
+   */
   async function clickOn(selector: string, text?: string, clickCount = 1) {
-    const mouse = { ...(await pointOn(selector, text)), button: "left", clickCount };
-    await send("Input.dispatchMouseEvent", { ...mouse, type: "mousePressed" });
-    await send("Input.dispatchMouseEvent", { ...mouse, type: "mouseReleased" });
+    for (;;) {
+      const mouse = { ...(await pointOn(selector, text)), button: "left", clickCount };
+      await evaluate(`(() => {
+        const types = ["pointerdown", "mousedown", "pointerup", "mouseup", "click", "dblclick"];
+        let hasMissed = false;
+        const check = (event) => {
+          if (event.type === "pointerdown") {
+            const found = ${finding(selector, text)};
+            hasMissed = !found || !(found.contains(event.target) || event.target.contains(found));
+          }
+          if (!hasMissed) return;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        };
+        for (const type of types) window.addEventListener(type, check, true);
+        window.endClick = () => {
+          for (const type of types) window.removeEventListener(type, check, true);
+          delete window.endClick;
+          return hasMissed;
+        };
+      })()`);
+      await send("Input.dispatchMouseEvent", { ...mouse, type: "mousePressed" });
+      await send("Input.dispatchMouseEvent", { ...mouse, type: "mouseReleased" });
+      // A click that opens another page has hit, and the check is gone with the page before.
+      if (!(await evaluate("window.endClick?.() ?? false").catch(() => false))) return;
+    }
   }
 
   /** What glides for ever, such as a sign that something is being loaded, is not waited for. */

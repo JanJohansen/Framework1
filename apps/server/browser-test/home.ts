@@ -26,7 +26,7 @@ export interface TestHome {
   openPage(): Promise<Page>;
   /** Does the same, and enters an administrator code. */
   openAsAdministrator(): Promise<Page>;
-  /** A client without a page that is an administrator, for what a test needs done from somewhere else. A second one with the same name takes over the first, so another name is given for another device. */
+  /** A client without a page that is an administrator, when flows and dashboards can be called, for what a test needs done from somewhere else. A second one with the same name takes over the first, so another name is given for another device. */
   connectAdministrator(name?: string): Promise<Client>;
   /** What the command on the computer of the server prints. */
   createAdministratorCode(): Promise<string>;
@@ -126,8 +126,11 @@ export async function startTestHome({ teamSpeak, agentsPort, plugins = [], isDev
       await page.waitUntil("its first entry", `location.hash !== ""`);
       return page;
     },
-    connectAdministrator(name = "test-administrator") {
-      return connect({ url: hubUrl, name, secret: "made-up", onWaiting: async (_, enter) => enter(await newCode()) });
+    async connectAdministrator(name = "test-administrator") {
+      const client = await connect({ url: hubUrl, name, secret: "made-up", onWaiting: async (_, enter) => enter(await newCode()) });
+      // The plugins have programs of their own, which can start later than this. These are the objects that tests call.
+      for (const id of ["flow/engine", "dashboard/dashboards"]) while ((await client.get(`${id}:online` as string).catch(() => false)) !== true) await Bun.sleep(5);
+      return client;
     },
     async restart(whileAway) {
       await server.stop();

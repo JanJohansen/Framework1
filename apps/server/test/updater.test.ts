@@ -33,7 +33,15 @@ async function nextRequest(before = "") {
 }
 async function answer(request: string, ...lines: string[]) {
   await Bun.write(`${folder}/answered/new`, [request, ...lines, ""].join("\n"));
-  await rename(`${folder}/answered/new`, `${folder}/answered/state`);
+  // The real updater runs on Linux. Windows replaces no file while F1 reads it, which it does all the time here.
+  while (true) {
+    try {
+      return await rename(`${folder}/answered/new`, `${folder}/answered/state`);
+    } catch (error) {
+      if (!["EPERM", "EACCES", "EBUSY"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error;
+      await Bun.sleep(1);
+    }
+  }
 }
 
 test("it is known whether the updater runs", async () => {

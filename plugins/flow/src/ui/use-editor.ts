@@ -77,6 +77,8 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
   /** While the draft is being saved: whether all of it was. */
   let running: Promise<boolean> | undefined;
   const isUnsaved = ref(false);
+  /** The same as `running`, for what is to happen when it is over. */
+  const isSaving = ref(false);
   let saving: ReturnType<typeof setTimeout> | undefined;
 
   function show(next: Drawing) {
@@ -103,7 +105,12 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
   /** Finished when everything has been saved, also what is changed meanwhile, or with `false` when that is not possible. */
   function save(): Promise<boolean> {
     clearTimeout(saving);
-    return (running ??= saveAll().finally(() => (running = undefined)));
+    if (running) return running;
+    isSaving.value = true;
+    return (running = saveAll().finally(() => {
+      running = undefined;
+      isSaving.value = false;
+    }));
   }
   async function saveAll(): Promise<boolean> {
     while (isUnsaved.value) {
@@ -134,7 +141,8 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
   const isAnswered = ref(false);
   Promise.all([flow.ready, rights.ready, types.ready]).then(() => (isAnswered.value = true));
   watch(
-    [onServer, () => Number(flow.data?.outputs.draftVersion?.value ?? 0), isAnswered],
+    // Also when everything has been saved, since what the server has can have changed meanwhile, such as when the page became so narrow that it shows what runs.
+    [onServer, () => Number(flow.data?.outputs.draftVersion?.value ?? 0), isAnswered, isSaving],
     ([latest, latestVersion]) => {
       if (!isAnswered.value) return;
       const isFirst = !isLoaded.value;

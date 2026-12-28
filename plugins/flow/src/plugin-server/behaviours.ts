@@ -136,8 +136,9 @@ export const behaviours: Readonly<Record<string, (context: NodeContext) => Behav
       if (id === null || watched.has(id)) return;
       watched.add(id);
       const notification = f1.subscribe({ id });
-      notification.onChange((patch: Record<string, unknown>) => {
-        if (patch[id] !== null) return;
+      notification.onChange(() => {
+        // The first change has nothing in it when somebody closed it before this subscription was there.
+        if (notification.data[id] !== undefined) return;
         notification.cancel();
         watched.delete(id);
         if (isOnce || inputs.active === true || levelOf(level).mustBeAcknowledged) emit("closed", true);

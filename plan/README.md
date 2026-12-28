@@ -6,7 +6,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
-The owner chooses what comes now, among what is under [Later](#later). Notifications are suggested, since F1 now runs all the time. They begin with a design discussion.
+Notifications, which the owner chose 2026-12-28. The design discussion has begun, and its [questions](questions.md#notifications) wait for answers. Nothing is built before that.
 
 Two things about [Docker](8.3-docker/spec.md#tickets) are seen by themselves: that F1 starts when the server is restarted, and that the certificate is renewed.
 
@@ -67,7 +67,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 6 | Scripts that decide what a [page that fills itself](10.2-pages-that-fill-themselves/spec.md) shows | It is seen what its choices cannot do |
 | 7 | More types of cards for dashboards, such as pictures and cameras, and a gauge as a block in flows | The owner chooses which |
 | 8 | [Plugins from outside this repo](../docs/architecture.md#developing-and-deploying-plugins-separately): a manifest, installing and updating, and the fallback with the plugin's own Vue. Agreed in the architecture, and put off by the specs of 4.1 and 5.1 | Somebody makes a plugin outside this repo |
-| 9 | Notifications: anything in F1 can create one, such as information, a warning or an alarm that somebody must reset, and it is shown on every computer, phone and tablet with the page. The mark for a [new version](9.1-updating/spec.md) moves into it. The owner asked for it, 2026-12-27 | A design discussion |
+| 9 | Notifications: anything in F1 can create one, such as information, a warning or an alarm that somebody must reset, and it is shown on every computer, phone and tablet with the page. The mark for a [new version](9.1-updating/spec.md) moves into it. The owner asked for it, 2026-12-27, and added 2026-12-28: they go to different roles, such as new versions and perhaps errors to administrators, and low batteries to everybody. Some must be acknowledged. Others are only a mark somewhere, with or without a popup. Popups are in a corner and stack. A notification center is for seeing and managing them | Answers to the [questions](questions.md#notifications) |
 | 10 | Subflows: a flow that is used as a node in other flows, also as a type that is made once and reused in many places, as [script types](../docs/design/script-types.md) are. The owner asked for it, 2026-12-27 | A design discussion |
 | 11 | Choosing what [agents](../docs/design/agents.md#what-leaves-the-home) do not see, such as a plugin with names of people | The owner wants to hold something back |
 

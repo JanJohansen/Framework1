@@ -61,6 +61,28 @@ test("it suggests the ports of the script and what they can do, also a port that
   await page.click("button", "Remove output1");
 });
 
+test("an input that the code uses before it is added is no mistake when it has been added, and can be deployed", async () => {
+  const { page, untilDeployed } = flows;
+  const mark = `${node("Counter")} .mistake`;
+  await page.click("button", "Add to Inputs");
+  await page.waitFor(port("Counter", "inputs.input1"));
+  // The name is so close to the other one that TypeScript points at where that one is declared.
+  await writeCode(page, "function setup() {\n  inputs.input2.onChange((value) => log(value));\n}\n");
+  await page.waitFor(mark, "Property 'input2' does not exist");
+  await page.click("button", "Add to Inputs");
+  await page.waitFor(port("Counter", "inputs.input2"));
+  await page.waitUntilGone(mark);
+  await page.waitUntilGone(underlined);
+  await page.click(".toolbar button", "Deploy");
+  await untilDeployed();
+  // Also when one is taken away again.
+  await page.click("button", "Remove input2");
+  await page.waitFor(mark, "Property 'input2' does not exist");
+  await writeCode(page, good);
+  await page.waitUntilGone(mark);
+  await page.click("button", "Remove input1");
+});
+
 test("a mistake is underlined until it is corrected", async () => {
   const { page } = flows;
   await writeCode(page, wrong);

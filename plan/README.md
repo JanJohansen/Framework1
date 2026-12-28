@@ -6,7 +6,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
-The owner tries the [notifications](12.1-notifications/spec.md), which were built 2026-12-28. The [API of scripts](../docs/design/script-api.md) is proposed, and waits for the owner. Also to be tried is the [example that finds low batteries](../plugins/flow/examples/low-batteries.f1.json). After that, the owner chooses from [Later](#later). Suggested: number 12, notifications on a phone where F1 is not open.
+The owner tries the [notifications](12.1-notifications/spec.md), which were built 2026-12-28. The [API of scripts](../docs/design/script-api.md#agreed-f1-in-scripts) is agreed in the main lines, and is built next, when the owner has answered three [questions](questions.md). Also to be tried is the [example that finds low batteries](../plugins/flow/examples/low-batteries.f1.json). After that, the owner chooses from [Later](#later). Suggested: number 12, notifications on a phone where F1 is not open.
 
 Two things about [Docker](8.3-docker/spec.md#tickets) are seen by themselves: that F1 starts when the server is restarted, and that the certificate is renewed.
 
@@ -72,7 +72,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 11 | Choosing what [agents](../docs/design/agents.md#what-leaves-the-home) do not see, such as a plugin with names of people | The owner wants to hold something back |
 | 12 | Notifications on a phone where F1 is not open, through web push or the app of Home Assistant. The owner finds it interesting, 2026-12-28 | Notifications |
 | 13 | Notifications to one person. The owner wants F1 to be prepared for it, 2026-12-28 | Users, and together with 1 |
-| 14 | Scripts that find objects by themselves also control them. That they [find and read them](../docs/design/notifications.md#scripts-that-find-objects) came with the notifications | Somebody needs it |
+| 14 | `f1.announce` in [scripts](../docs/design/script-api.md#modifying), so that a script has objects of its own | A design discussion |
 | 15 | Using F1 for an AI harness, and not only for homes. The owner said it 2026-12-28, so nothing in the core may be only about homes | A design discussion |
 | 16 | Muting the notifications about a single device | It is seen whether it is needed |
 

@@ -187,6 +187,23 @@ await f1.call("hue/lamp-3:calls.blink", { times: 3 });
 - `onLost` gets the number of events that were dropped because the program [read too slowly](protocol.md#when-a-client-reads-too-slowly). They are missing just before the next event. Without a listener, a warning is written to the console. States need nothing like it, since the latest value always arrives.
 - After `cancel`, `data` keeps the last value it had.
 
+### Agreed: `onChange` of a query gives a patch
+
+**Decided by the owner, 2026-12-28, and not built yet.** Today, `onChange` of a query gives all matches each time one of them changes. It is to give only what has changed, in the same format as every other [patch](core-db.md#operations). The hub [already sends it so](core-db.md#queries-and-index-objects).
+
+```ts
+lamps.onChange((patch) => ...);
+// { "hue/lamp-3": { outputs: { on: { value: true, ts: 1798416000000 } } },   changed: only what is different
+//   "hue/lamp-7": { id: "hue/lamp-7", name: "Desk", ... },                    new: all of it
+//   "hue/lamp-9": null }                                                     removed, or does not match any more
+```
+
+- **`lamps.data` still has all matches,** and is updated before the listeners are called. `lamps.data["hue/lamp-3"]` is therefore the whole lamp.
+- **The first call** has all matches, since everything is new then.
+- **Changes that arrive together** are one patch.
+- **In Vue,** `data` stays reactive and complete, so a template needs no change.
+- **Proposed:** a subscription to one address is as before, and gives the new value, such as `true` for `hue/lamp-3:outputs.on.value`.
+
 ### History
 
 ```ts

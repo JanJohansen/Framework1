@@ -44,6 +44,8 @@ typescriptDefaults.setCompilerOptions({ ...scriptChecks, lib: ["esnext"], allowN
 // It would otherwise fade `setup` and `cleanup`, since nothing in the script itself uses them.
 typescriptDefaults.setDiagnosticsOptions({ noSuggestionDiagnostics: true });
 
+/** The file that declares the ports. */
+const portsAddress = Uri.parse("file:///ports.d.ts");
 let lastScript = 0;
 /** The scripts that were left before their last change had been checked. */
 let leaving: Promise<void> = Promise.resolve();
@@ -69,8 +71,10 @@ export function createScriptEditor(place: HTMLElement, { code, settings, isReadO
     if (text === described) return;
     described = text;
     isChanged = true;
+    // Monaco makes a model of the file when a mistake points at a port that is declared in it. The check would keep using that copy.
+    editors.getModel(portsAddress)?.dispose();
     // A new version of the same file takes the place of the earlier one.
-    ports = typescriptDefaults.addExtraLib(text, "file:///ports.d.ts");
+    ports = typescriptDefaults.addExtraLib(text, portsAddress.toString());
   }
   setPorts(settings);
 

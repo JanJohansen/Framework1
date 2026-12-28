@@ -15,10 +15,13 @@ Anything in F1 can tell people something, and it is seen on every page that is o
 By the owner, 2026-12-28, besides those in the [design](../../docs/design/notifications.md#decided-by-the-owner):
 
 - **What a script can find is generic:** any object, and any property or port of it. A way to find only outputs that measure something was proposed first, and was too special.
+- **A script gets `f1` as in the SDK,** so that a developer only learns one concept.
+- **`onChange` of a query gives a patch** with what has changed or was removed, and not all matches.
+- **An administrator can allow a script to modify objects.** The calls that modify are kept apart from those that read.
 
 ## Out of scope
 
-Users, notifications on a phone where F1 is not open, muting a single device, and scripts that control what they find.
+Users, notifications on a phone where F1 is not open, and muting a single device.
 
 ## Tickets
 
@@ -30,4 +33,7 @@ Users, notifications on a phone where F1 is not open, muting a single device, an
 | [04 Blocks in flows](tickets/04-blocks-in-flows.md) | Done |
 | [05 Scripts that find objects](tickets/05-scripts-that-find-objects.md) | Done |
 | [06 Technical terms](tickets/06-technical-terms.md) | Done |
-| [07 The API of scripts is that of F1](tickets/07-the-api-of-scripts-is-that-of-f1.md) | Waits for the owner to approve the [design](../../docs/design/script-api.md) |
+| [07 The API of scripts is that of F1](tickets/07-the-api-of-scripts-is-that-of-f1.md) | Next, after 09 |
+| [08 A second input of a script](tickets/08-a-second-input-of-a-script.md) | Done |
+| [09 The changes of a query are a patch](tickets/09-the-changes-of-a-query-are-a-patch.md) | Next |
+| [10 Scripts that modify objects](tickets/10-scripts-that-modify-objects.md) | Waits for the owner to approve [how it is allowed](../../docs/design/script-api.md#modifying) |

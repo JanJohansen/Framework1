@@ -86,25 +86,32 @@ export function createBackupFolder(folder: string): BackupFolder {
 
 const two = (number: number) => String(number).padStart(2, "0");
 
+/** What a name begins with. */
+const nameOf: Record<SavedPart, string> = { framework1: "framework1", history: "framework1-history" };
+
+/** Backups of history were called `history-…` until 2026-12-28, and homes have such files. This gives the name that one would have now. */
+const nameAsNow = (name: string) => name.replace(/^history-/, `${nameOf.history}-`);
+
 /** The time in it is that of the computer. `reason` is also `downloaded`, for a copy that is not kept in the folder. */
 export function backupName(part: SavedPart, reason: BackupReason | "downloaded", ts: number): string {
   const date = new Date(ts);
   const day = [date.getFullYear(), two(date.getMonth() + 1), two(date.getDate())].join("-");
-  return `${part}-${day}-${two(date.getHours())}${two(date.getMinutes())}${two(date.getSeconds())}-${reason}.sqlite`;
+  return `${nameOf[part]}-${day}-${two(date.getHours())}${two(date.getMinutes())}${two(date.getSeconds())}-${reason}.sqlite`;
 }
 
-/** `undefined` for a name that `backupName` does not give. */
+/** `undefined` for a name that `backupName` does not give, and has not given before. */
 export function readBackupName(name: string): BackupName | undefined {
-  const [, part, reason] = /^(framework1|history)-[\d-]+-(nightly|before-restoring|uploaded)\.sqlite$/.exec(name) ?? [];
+  const [, history, reason] = /^framework1(-history)?-[\d-]+-(nightly|before-restoring|uploaded)\.sqlite$/.exec(nameAsNow(name)) ?? [];
+  const part: SavedPart = history ? "history" : "framework1";
   const ts = timeIn(name);
   // Also a time that does not exist gives another name back.
-  if (ts === undefined || backupName(part as SavedPart, reason as BackupReason, ts) !== name) return undefined;
-  return { part: part as SavedPart, reason: reason as BackupReason, ts };
+  if (ts === undefined || backupName(part, reason as BackupReason, ts) !== nameAsNow(name)) return undefined;
+  return { part, reason: reason as BackupReason, ts };
 }
 
 /** When a backup was made, by its name. A browser can have added something to the end of it. */
 export function timeIn(name: string): number | undefined {
-  const found = /^(?:framework1|history)-(\d{4})-(\d\d)-(\d\d)-(\d\d)(\d\d)(\d\d)-/.exec(name);
+  const found = /^framework1(?:-history)?-(\d{4})-(\d\d)-(\d\d)-(\d\d)(\d\d)(\d\d)-/.exec(nameAsNow(name));
   if (!found) return undefined;
   const [year, month, day, hours, minutes, seconds] = found.slice(1).map(Number) as [number, number, number, number, number, number];
   return new Date(year, month - 1, day, hours, minutes, seconds).getTime();

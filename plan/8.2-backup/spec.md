@@ -39,3 +39,4 @@ Chosen while designing it, and easy to change:
 | [01 A backup each night](tickets/01-a-backup-each-night.md) | Done |
 | [02 Downloading and uploading](tickets/02-downloading-and-uploading.md) | Done |
 | [03 Putting one back](tickets/03-putting-one-back.md) | Done |
+| [04 The name of a backup of history](tickets/04-the-name-of-history.md) | Done |

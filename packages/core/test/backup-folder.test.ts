@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { createBackupFolder, lastNight, readBackupName } from "../src/backup-folder.ts";
+import { backupName, createBackupFolder, lastNight, readBackupName, timeIn } from "../src/backup-folder.ts";
 
 let folder: string;
 
@@ -22,7 +22,13 @@ test("a backup is made for the latest 03:00 that has been", () => {
 
 test("a name says what a backup is, and a name that F1 has not given says nothing", () => {
   expect(readBackupName("framework1-2026-12-26-030000-nightly.sqlite")).toEqual({ part: "framework1", reason: "nightly", ts: time(26) });
-  expect(readBackupName("history-2026-12-26-141502-before-restoring.sqlite")).toEqual({ part: "history", reason: "before-restoring", ts: new Date(2026, 11, 26, 14, 15, 2).getTime() });
+  const history = { part: "history", reason: "before-restoring", ts: new Date(2026, 11, 26, 14, 15, 2).getTime() } as const;
+  expect(readBackupName("framework1-history-2026-12-26-141502-before-restoring.sqlite")).toEqual(history);
+  expect(backupName("history", "before-restoring", history.ts)).toBe("framework1-history-2026-12-26-141502-before-restoring.sqlite");
+  // As it was called until 2026-12-28.
+  expect(readBackupName("history-2026-12-26-141502-before-restoring.sqlite")).toEqual(history);
+  expect(timeIn("framework1-history-2026-12-26-030000-downloaded (1).sqlite")).toBe(time(26));
+  expect(timeIn("history-2026-12-26-030000-downloaded.sqlite")).toBe(time(26));
   for (const name of ["framework1-2026-12-24-before-5.5-08.sqlite", "framework1-2026-12-26-030000-nightly.sqlite.part", "../framework1-2026-12-26-030000-nightly.sqlite", "framework1-2026-13-45-996000-nightly.sqlite"]) {
     expect(readBackupName(name)).toBeUndefined();
   }
@@ -46,6 +52,14 @@ test("the latest are kept for each part and reason, and other files are never to
     "history-2026-12-22-030000-nightly.sqlite",
   ]);
   expect(backups.list()).toHaveLength(6);
+});
+
+test("backups of history with the name from before are counted with the new ones", async () => {
+  for (const name of ["history-2026-12-20", "history-2026-12-21", "framework1-history-2026-12-22"]) await write(`${name}-030000-nightly.sqlite`);
+  const backups = createBackupFolder(folder);
+  await backups.read();
+  await backups.keepLatest("history", "nightly", 2);
+  expect(backups.list().map(({ name }) => name)).toEqual(["framework1-history-2026-12-22-030000-nightly.sqlite", "history-2026-12-21-030000-nightly.sqlite"]);
 });
 
 test("a backup gets its name when it is finished, and two from the same second get different names", async () => {

@@ -255,7 +255,7 @@ test("what F1 on another computer has saved is moved here with its backups", asy
     // Is approved again when F1 here knows only those from home.
     const browser = await connectBrowser();
     const address = `http://127.0.0.1:${port}`;
-    const name = `${part}-2026-12-28-120000-downloaded.sqlite`;
+    const name = `${part === "history" ? "framework1-history" : part}-2026-12-28-120000-downloaded.sqlite`;
     const uploaded = await fetch(`${await addressFor(browser, address, "prepareUpload", {})}?name=${name}`, { method: "POST", body: copy });
     expect({ part, answer: await uploaded.text(), status: uploaded.status }).toEqual({ part, answer: "", status: 204 });
     await browser.call("f1/backup:calls.restore", { backup: name.replace("downloaded", "uploaded") });

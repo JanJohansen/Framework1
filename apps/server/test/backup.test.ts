@@ -162,10 +162,10 @@ test("only the history is put back from a backup of it", async () => {
   const announce = (value: boolean) => owner.announce("lamp", { type: ["lamp@1"], definition: { outputs: { on: { portType: "state", valueType: "boolean@1", recording: true } } }, outputs: { on: { value } } });
   const lamp = announce(true);
   await setTag("first");
-  await (await upload(await (await download("prepareCopy", { part: "history" })).blob(), "history-2026-12-20-030000-nightly.sqlite")).text();
+  await (await upload(await (await download("prepareCopy", { part: "history" })).blob(), "framework1-history-2026-12-20-030000-nightly.sqlite")).text();
   await setTag("second");
   await owner.call("f1/history:calls.delete", { target: "browser-1/lamp" });
-  await call("restore", { backup: "history-2026-12-20-030000-uploaded.sqlite" });
+  await call("restore", { backup: "framework1-history-2026-12-20-030000-uploaded.sqlite" });
   await until(async () => (await outputs()).restored?.value !== undefined);
   expect(await tag()).toBe("second");
   expect((await backups()).some(({ part, reason }) => part === "history" && reason === "before-restoring")).toBe(true);

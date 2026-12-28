@@ -8,8 +8,8 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 In the suggested order.
 
-1. The owner replaces the Compose file of F1 on the server, and tries [the button for a new version](../docs/docker-guide.md#a-new-version) and [F1 as an app](../docs/docker-guide.md#f1-as-an-app) on the tablet.
-2. The owner [moves F1 to the server](../docs/docker-guide.md#moving-f1-from-another-computer). The [tickets for Docker](8.3-docker/spec.md#tickets) are then finished.
+1. The owner tries [the button for a new version](../docs/docker-guide.md#a-new-version) with the new name of the backups of history. The Compose file on the server is replaced already.
+2. The owner goes through what is left of [the move](8.3-docker/tickets/07-the-move.md) and the other [tickets for Docker](8.3-docker/spec.md#tickets), which are then finished.
 3. The owner chooses what comes after that, among what is under [Later](#later).
 
 ## Steps and parts

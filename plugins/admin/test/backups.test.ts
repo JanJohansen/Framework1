@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { partText, readBackups, reasonText } from "../src/ui/backups.ts";
 
-const backup = { name: "history-2026-12-26-030000-nightly.sqlite", part: "history", reason: "nightly", ts: 1, bytes: 2 } as const;
+const backup = { name: "framework1-history-2026-12-26-030000-nightly.sqlite", part: "history", reason: "nightly", ts: 1, bytes: 2 } as const;
 
 test("the object says which backups there are, and what is wrong", () => {
   const outputs = { backups: { value: [backup] }, folder: { value: "D:/copies" }, isRestoring: { value: false }, error: { value: ["The disk is full"] } };

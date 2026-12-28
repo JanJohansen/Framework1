@@ -21,12 +21,13 @@ Backups are in `backups` in the data folder. `F1_BACKUP_FOLDER` in `.env` choose
 
 ```
 framework1-2026-12-26-030000-nightly.sqlite
-history-2026-12-26-030000-nightly.sqlite
+framework1-history-2026-12-26-030000-nightly.sqlite
 framework1-2026-12-26-141502-before-restoring.sqlite
 framework1-2026-12-20-030000-uploaded.sqlite
 ```
 
 - **F1 only looks at files with such a name.** Anything else in the folder is never shown or deleted.
+- **Backups of history were called `history-…` until 2026-12-28.** F1 still knows them, and treats them like the new ones.
 - **A copy gets its name when it is finished.** Until then it ends in `.part`, so half a copy never looks like a backup.
 - **How many are kept:** the last 14 nightly ones, which can be changed, and the last three for each of the other two reasons. Each part is counted on its own.
 - **The time is that of the computer where F1 runs.** The page shows it in the time zone of the browser.

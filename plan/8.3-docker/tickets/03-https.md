@@ -11,7 +11,7 @@
 - [x] `http://` leads to `https://`
 - [x] Caddy has its own Compose file, and F1 and Caddy can each be stopped and started without the other
 - [x] The guide shows how something else than F1 gets HTTPS
-- [ ] Nothing can be reached from the internet
+- [x] Nothing can be reached from the internet
 - [x] The guide says what to create at deSEC, at one.com and in the router
 
 **As built:** tried on the computer of the owner with a certificate that Caddy made itself, 2026-12-27. The settings for deSEC are accepted by Caddy, but no certificate has been fetched with them yet. What is not ticked needs the server and the domain. F1 finds Caddy by the name in `F1_PROXY`.

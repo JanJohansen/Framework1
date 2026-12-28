@@ -12,3 +12,5 @@
 **As built:** the links begin with `https://` when there is a proxy and the agent uses a name in `F1_NAMES`, and tests cover that. The rest is tried on the server.
 
 **Tried by the owner 2026-12-28:** an agent on the computer of the owner is connected to F1 on the server. The links and the address of the sender have not been looked at.
+
+**After the move 2026-12-28:** the agent of the owner is refused, since the server answers 401 to its key. It was probably added on the server before the move, which replaced the agents there. The owner adds it again.

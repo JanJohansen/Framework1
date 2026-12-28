@@ -160,7 +160,7 @@ The function runs when the first subscriber comes, and the one it returns when t
 ```ts
 const lamps = f1.subscribe({ type: switchable }, ["outputs.on"]);
 lamps.data["home-assistant/light.reading_lamp"]?.outputs.on?.value;
-lamps.onChange((data) => ...);
+lamps.onChange((patch) => ...);
 lamps.cancel();
 
 const log = f1.subscribe("flow/script-1:outputs.log");
@@ -181,15 +181,15 @@ await f1.call("hue/lamp-3:calls.blink", { times: 3 });
 - **A call without a result gives `null`.** The argument `f1Timeout` is the longest time to wait, in milliseconds.
 - `get`, `patch` and `call` work as in the [Core DB design](core-db.md#operations). An error is thrown as an `F1Error` with the `code` from the protocol.
 - **Errors that nobody waits for go to `f1.onError((error, { about, address }) => ...)`**, such as an announced object that is refused. `announce`, and `patch` and `remove` on its handle, return nothing to wait for. A subscription that is refused is told there too, unless the author waits for `ready`. Without a listener, these errors are written to the console.
-- `onChange` is also called when the first data arrives, and with `undefined` when the object is gone. A listener that throws does not stop the others, and its error is written to the console.
-- If another part of the program already subscribes to the same address, `data` is there at once, and `onChange` is first called for the next change. Read `data` first, and then listen.
+- `onChange` is also called when the first data arrives, and with `undefined` when the object is gone. An event handler that throws does not stop the others, and its error is written to the console.
+- If another part of the program already subscribes to the same address, `data` is there at once, and `onChange` is first called for the next change. Read `data` first, and then set the event handler.
 - `onEvent` gets `{ data, ts, from }`: what the event carries, when it happened, and the name of the client that sent it.
-- `onLost` gets the number of events that were dropped because the program [read too slowly](protocol.md#when-a-client-reads-too-slowly). They are missing just before the next event. Without a listener, a warning is written to the console. States need nothing like it, since the latest value always arrives.
+- `onLost` gets the number of events that were dropped because the program [read too slowly](protocol.md#when-a-client-reads-too-slowly). They are missing just before the next event. Without an event handler, a warning is written to the console. States need nothing like it, since the latest value always arrives.
 - After `cancel`, `data` keeps the last value it had.
 
-### Agreed: `onChange` of a query gives a patch
+### `onChange` of a query gives a patch
 
-**Decided by the owner, 2026-12-28, and not built yet.** Today, `onChange` of a query gives all matches each time one of them changes. It is to give only what has changed, in the same format as every other [patch](core-db.md#operations). The hub [already sends it so](core-db.md#queries-and-index-objects).
+Decided by the owner, 2026-12-28. The patch has only what has changed, in the same format as every other [patch](core-db.md#operations).
 
 ```ts
 lamps.onChange((patch) => ...);
@@ -198,11 +198,20 @@ lamps.onChange((patch) => ...);
 //   "hue/lamp-9": null }                                                     removed, or does not match any more
 ```
 
-- **`lamps.data` still has all matches,** and is updated before the listeners are called. `lamps.data["hue/lamp-3"]` is therefore the whole lamp.
-- **The first call** has all matches, since everything is new then.
+- **`lamps.data` still has all matches,** and is updated before the handlers are called. `lamps.data["hue/lamp-3"]` is therefore the whole lamp, and most programs never apply a patch themselves.
+- **The first call** has all matches, since everything is new then. It is `{}` when nothing matches.
 - **Changes that arrive together** are one patch.
 - **In Vue,** `data` stays reactive and complete, so a template needs no change.
-- **Proposed:** a subscription to one address is as before, and gives the new value, such as `true` for `hue/lamp-3:outputs.on.value`.
+- **A subscription to one address** gives the new value, such as `true` for `hue/lamp-3:outputs.on.value`.
+- **`patchInPlace(objects, patch)`** applies the patch to objects that the program keeps in a place of its own. It changes the objects themselves and only where the patch has something, so when they are reactive in Vue, only what shows that is drawn again. `applyPatch(objects, patch)` gives a changed copy instead, and leaves the objects as they were.
+
+### Event handlers
+
+Decided by the owner, 2026-12-28: `onChange` is only called when a value has changed. The name for the function that is given is proposed.
+
+- **The function that is given to `onChange`, `onEvent` and `onLost` is an event handler:** it is called each time that something happens, until the subscription ends. An event handler is one type of callback, which is any function that is given to other code to be called. The documents say "event handler", since that says when it is called.
+- **A value that is set to what it already is, is no change.** `onChange` of `hue/lamp-3:outputs.on.value` is then not called. The time of the output is another one, though, so `onChange` of `hue/lamp-3:outputs.on` is called each time the owner sets it.
+- **The inputs of a script have both** `onChange` and `onSet`, which is called each time.
 
 ### History
 

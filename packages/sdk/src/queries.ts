@@ -1,5 +1,6 @@
 import { applyPatch, F1Error, parseAddress, queryId, type InputState, type LiveObject, type ObjectSummary, type OutputState } from "@f1/protocol";
 import type { State, TypeReference, ValueOf } from "./define.ts";
+import { patchBetween, type PatchOf } from "./patches.ts";
 import { callListener, type AddressSubscription, type Subscription } from "./subscriptions.ts";
 
 type OneOrMore<Value> = Value | readonly Value[];
@@ -44,8 +45,11 @@ export type Match<Types, Part extends string> = ObjectSummary &
   ([PortsIn<Part, "inputs">] extends [never] ? {} : { inputs: { [Name in PortsIn<Part, "inputs">]?: InputState } }) &
   ([PortsIn<Part, "outputs">] extends [never] ? {} : { outputs: { [Name in PortsIn<Part, "outputs">]?: State<ValueIn<TypeIn<Types>, Name>> } });
 
-/** The matches of a query, by their ID. `data` is empty until they have arrived. */
-export type QuerySubscription<Types, Part extends string> = Subscription<Record<string, Match<Types, Part>>, never>;
+/**
+ * The matches of a query, by their ID. `data` is empty until they have arrived. `onChange` gives only what has changed since the last time, by the ID of the object: all
+ * of one that is new, only the difference of one that was there, and `null` for one that is gone or no longer matches.
+ */
+export type QuerySubscription<Types, Part extends string> = Subscription<Record<string, Match<Types, Part>>, never, Record<string, PatchOf<Match<Types, Part>> | null>>;
 
 type AnyMatch = ObjectSummary & { inputs?: Record<string, InputState>; outputs?: Record<string, OutputState> };
 
@@ -72,15 +76,19 @@ export function subscribeToQuery(
   subscribe: (address: string) => AddressSubscription,
   query: ObjectQuery,
   parts: readonly string[],
-): Subscription<Record<string, AnyMatch>, never> {
+): Subscription<Record<string, AnyMatch>, never, Record<string, PatchOf<AnyMatch> | null>> {
   for (const part of parts) requirePart(part);
   const summaries = subscribe(idOfQuery(query));
   const followed = new Map<string, Followed>();
-  const listeners: ((data: Record<string, AnyMatch>) => void)[] = [];
+  const listeners: ((patch: Record<string, PatchOf<AnyMatch> | null>) => void)[] = [];
   let data: Record<string, AnyMatch> = {};
   /** The matches that have changed since the data was put together. */
   const changed = new Set<string>();
-  let hasNews = false;
+  /** What the listeners know, and the matches that can be different since then. */
+  let told: Record<string, AnyMatch> = {};
+  const toTell = new Set<string>();
+  /** Nobody has been told of the first answer yet, which can be that nothing matches. */
+  let isFirst = false;
   let willTell = false;
   let isCancelled = false;
 
@@ -91,10 +99,16 @@ export function subscribeToQuery(
     queueMicrotask(() => {
       willTell = false;
       refresh();
-      if (!hasNews) return;
-      hasNews = false;
+      const patch = Object.fromEntries([...toTell].flatMap((id) => {
+        const change = patchBetween(told[id], data[id]) as PatchOf<AnyMatch> | null | undefined;
+        return change === undefined ? [] : [[id, change]];
+      }));
+      told = data;
+      toTell.clear();
+      if (!isFirst && Object.keys(patch).length === 0) return;
+      isFirst = false;
       for (const listener of listeners) {
-        if (!isCancelled) callListener(listener, data);
+        if (!isCancelled) callListener(listener, patch);
       }
     });
   }
@@ -139,7 +153,7 @@ export function subscribeToQuery(
       if (!match && !Object.hasOwn(data, id)) continue;
       const { [id]: _, ...others } = data;
       data = match ? { ...data, [id]: assemble(match) } : others;
-      hasNews = true;
+      toTell.add(id);
     }
     changed.clear();
   }
@@ -147,7 +161,7 @@ export function subscribeToQuery(
   summaries.onChange(review);
   summaries.onAnswer(() => {
     if (followed.size > 0) return;
-    hasNews = true;
+    isFirst = true;
     tellLater();
   });
   review();

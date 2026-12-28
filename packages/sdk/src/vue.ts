@@ -56,7 +56,7 @@ function withReactiveData(scope: Scope): Scope {
 function reactiveSubscription(subscription: Subscription<unknown>): Subscription<unknown> {
   // Every change gives new data instead of changing the old, so Vue does not have to look inside it.
   const data = shallowRef(subscription.data);
-  subscription.onChange((changed) => (data.value = changed));
+  subscription.onChange(() => (data.value = subscription.data));
   return {
     get data() {
       return data.value;

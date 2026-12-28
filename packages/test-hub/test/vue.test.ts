@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { connect, light, switchable, type Client, type OwnedObject } from "@f1/sdk";
+import { connect, light, patchInPlace, switchable, type Client, type OwnedObject } from "@f1/sdk";
 import { provideF1, useF1 } from "@f1/sdk/vue";
 import { startTestHub, type TestHub } from "@f1/test-hub";
-import { computed, defineComponent, h, nextTick, ref, type Component } from "vue";
+import { computed, defineComponent, h, nextTick, reactive, ref, type Component } from "vue";
 import { expectError, settle } from "./helpers.ts";
 import { startRelay, type Relay } from "./relay.ts";
 import { loadSeparateSdk } from "./separate-sdk.ts";
@@ -67,6 +67,28 @@ test("a component shows data that changes, and its subscription ends with it", a
   unmount();
   await settle(page);
   expect(hub.subscriptions(`${on}.value`).clients).toBe(0);
+});
+
+test("the patch of a query, applied to reactive objects of the program itself, draws again only what shows what has changed", async () => {
+  const own = reactive<Record<string, { name?: string; outputs?: { on?: { value?: boolean } } }>>({});
+  const drawn: string[] = [];
+  const row = (id: string) => defineComponent({ setup: () => () => (drawn.push(id), h("p", `${own[id]?.name} ${own[id]?.outputs?.on?.value}`)) });
+  plugin.announce("spot", { type: [switchable], name: "Spot", outputs: { on: { value: true } } });
+  await settle(plugin);
+  const [reading, spot] = [row("hue/reading"), row("hue/spot")];
+  const { text } = mount({
+    setup() {
+      useF1().subscribe({ type: switchable }, ["outputs.on"]).onChange((patch) => patchInPlace(own, patch));
+      return () => [h(reading), h(spot)];
+    },
+  });
+  await settlePage();
+  expect(text()).toBe("Reading lamp falseSpot true");
+  drawn.length = 0;
+  lamp.patch({ outputs: { on: { value: true } } });
+  await settlePage();
+  expect(text()).toBe("Reading lamp trueSpot true");
+  expect(drawn).toEqual(["hue/reading"]);
 });
 
 test("a component can compute from a query, and follows objects that come and go", async () => {

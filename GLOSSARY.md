@@ -29,6 +29,10 @@ _Avoid_: Primary entity
 The description of ports and configuration, on a type or on a single object. An object has what its types and its own definition describe together.
 _Avoid_: Schema, declaration
 
+**Event handler**:
+A function that is given to `onChange`, `onEvent` and the like, and is called each time that something happens. It is one type of callback, which is any function that is given to other code to be called.
+_Avoid_: Callback, listener
+
 **Tag**:
 A named list of texts on a live object, used to find it, such as room with the value living room. Anything other than the type that is worth finding objects by can be a tag.
 _Avoid_: Label, attribute, metadata

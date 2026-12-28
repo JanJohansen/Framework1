@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { connect, defineType, light, switchable, type Client, type ObjectQuery } from "@f1/sdk";
+import { connect, defineType, light, patchInPlace, switchable, type Client, type ObjectQuery } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { expectError, settle } from "./helpers.ts";
 import { connectRawClient } from "./raw-client.ts";
@@ -99,7 +99,11 @@ test("an object appears, changes and disappears for the subscriber when it start
   await announceHome();
   const kitchen = browser.subscribe({ type: "light@1", tags: { room: "kitchen" } });
   const seen: string[][] = [];
-  kitchen.onChange((data) => seen.push(Object.keys(data)));
+  const patches: unknown[] = [];
+  kitchen.onChange((patch) => {
+    patches.push(patch);
+    seen.push(Object.keys(kitchen.data));
+  });
   await kitchen.ready;
 
   const lamp = hue.announce("spot", { type: ["light@1"], tags: { room: ["kitchen"] } });
@@ -131,6 +135,57 @@ test("an object appears, changes and disappears for the subscriber when it start
   expect(kitchen.data).toEqual({});
   const both = ["hue/ceiling", "hue/spot"];
   expect(seen).toEqual([["hue/ceiling"], both, both, ["hue/ceiling"], both, ["hue/ceiling"], []]);
+  // Only what has changed: all of what is new, only the difference of what was there, and null for what is gone.
+  const spot = { id: "hue/spot", type: ["light@1"], owner: "hue", online: true };
+  expect(patches).toEqual([
+    { "hue/ceiling": expect.objectContaining({ id: "hue/ceiling" }) },
+    { "hue/spot": { ...spot, tags: { room: ["kitchen"] } } },
+    { "hue/spot": { name: "Spot" } },
+    { "hue/spot": null },
+    { "hue/spot": { ...spot, name: "Spot", tags: { room: ["hall", "kitchen"] } } },
+    { "hue/spot": null },
+    { "hue/ceiling": null },
+  ]);
+});
+
+test("the patches of a query, applied one after the other, give the same objects as its data", async () => {
+  const lamp = hue.announce("reading", { type: ["light@1"], outputs: { on: { value: true }, error: { value: ["a", "b"] } } });
+  const lamps = browser.subscribe({ type: "light" }, ["outputs"]);
+  const own = {};
+  lamps.onChange((patch) => patchInPlace(own, patch));
+  await lamps.ready;
+  await settle(hue, browser);
+  lamp.patch({ outputs: { on: { value: false }, error: { value: ["b"] } }, name: "Reading lamp" });
+  hue.announce("candle", { type: ["light@1"] });
+  await settle(hue, browser, browser);
+  expect(Object.keys(own)).toEqual(["hue/reading", "hue/candle"]);
+  expect(own).toEqual(lamps.data);
+  lamp.patch({ name: null, outputs: { on: null } });
+  await settle(hue, browser);
+  expect(own).toEqual(lamps.data);
+  lamp.remove();
+  await settle(hue, browser);
+  expect(Object.keys(own)).toEqual(["hue/candle"]);
+});
+
+test("onChange of a value is only called when it is another one, and that of its output each time it is set, which its time shows", async () => {
+  const lamp = hue.announce("reading", { type: ["light@1"], outputs: { on: { value: true }, level: { value: 1 } } });
+  await settle(hue);
+  const on = browser.subscribe("hue/reading:outputs.on.value");
+  const output = browser.subscribe("hue/reading:outputs.on");
+  const [changed, set]: unknown[][] = [[], []];
+  on.onChange((value) => changed!.push(value));
+  output.onChange((state) => set!.push((state as { value: unknown }).value));
+  await Promise.all([on.ready, output.ready]);
+  for (const [place, value] of [true, true, false].entries()) {
+    lamp.patch({ outputs: { on: { value, ts: Date.now() + 1000 * (place + 1) } } });
+    await settle(hue, browser);
+  }
+  // Another output is not this one.
+  lamp.patch({ outputs: { level: { value: 2 } } });
+  await settle(hue, browser);
+  expect(changed).toEqual([true, false]);
+  expect(set).toEqual([true, true, true, false]);
 });
 
 test("onChange is called when the first answer arrives, also if nothing matches", async () => {
@@ -157,7 +212,7 @@ test("with a list of parts, the subscriber gets them for every match, also for m
 
   // A match is shown together with its parts, so nobody takes a value on its way for one that is missing.
   const seen: unknown[] = [];
-  lamps.onChange((data) => seen.push(data["hue/spot"]?.outputs.on?.value));
+  lamps.onChange((patch) => seen.push(patch["hue/spot"]?.outputs?.on?.value));
   const spot = hue.announce("spot", { type: [light, switchable], outputs: { on: { value: true } } });
   await settle(hue, browser, browser);
   expect(seen).toEqual([true]);
@@ -175,10 +230,10 @@ test("several parts that change in one message are told about once", async () =>
   await lamps.ready;
   await settle(browser);
   const seen: unknown[] = [];
-  lamps.onChange((data) => seen.push(data["hue/reading"]?.outputs));
+  lamps.onChange((patch) => seen.push(patch["hue/reading"]));
   lamp.patch({ outputs: { on: { value: true }, brightness: { value: 50 } } });
   await settle(hue, browser);
-  expect(seen).toEqual([{ on: { value: true }, brightness: { value: 50, ts: expect.any(Number) } }]);
+  expect(seen).toEqual([{ outputs: { on: { value: true }, brightness: { value: 50, ts: expect.any(Number) } } }]);
 });
 
 test("cancelling a query, or closing its scope, also cancels the parts of every match", async () => {
@@ -188,7 +243,7 @@ test("cancelling a query, or closing its scope, also cancels the parts of every 
   const lamps = scope.subscribe({ type: "light@1" }, ["outputs.on"]);
   await lamps.ready;
   const seen: unknown[] = [];
-  lamps.onChange((data) => seen.push(data));
+  lamps.onChange((patch) => seen.push(patch));
   expect(hub.subscriptions("hue/reading:outputs.on").clients).toBe(1);
 
   scope.close();

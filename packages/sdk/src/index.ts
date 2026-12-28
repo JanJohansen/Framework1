@@ -27,6 +27,7 @@ export { clockFrom, clockText, dayText, midnightsIn, momentText, periodText, tic
 export type { WhileNeeded } from "./owned-objects.ts";
 export { notificationsFrom, type NotificationSource } from "./notifications.ts";
 export type { PluginObject } from "./own-plugin.ts";
+export { patchInPlace, type PatchOf } from "./patches.ts";
 export type { Match, ObjectQuery, QuerySubscription } from "./queries.ts";
 export type { Announcement, CallArguments, Changes, ErrorListener, OwnedObject, Scope } from "./scope.ts";
 export {
@@ -65,4 +66,4 @@ export type { Subscription } from "./subscriptions.ts";
 export { exactDurationText, valueText, valueTypeText } from "./value-texts.ts";
 export { colorText, colorValue, controlFor, standardTypeOf, type AnyValueType, type ControlType, type RgbColor, type StandardValueType } from "./value-types.ts";
 export { isForRole, isHigher, levelOf, notificationLevels, notificationSourceConfig, type LoggedNotification, type NotificationGiven, type NotificationLevel, type NotificationLevelName, type NotificationTarget } from "@f1/protocol";
-export { addressOfOutput, describedConfig, F1Error, linkType, problemWithValue, readLinkEnds, replacingPatch, recordingDecision, whyNotLinked, type ConfigDefinition, type CompactedEntry, type EarlierHistory, type ErrorCode, type History, type HistoryEntry, type HistoryPeriod, type InputState, type LinkableOutput, type LinkableTarget, type LiveObject, type ObjectPatch, type ObjectSummary, type ValueGroup, type OutputState, type RecordedOutput, type RecordingChoices, type RecordingDecision } from "@f1/protocol";
+export { addressOfOutput, applyPatch, describedConfig, F1Error, linkType, problemWithValue, readLinkEnds, replacingPatch, recordingDecision, whyNotLinked, type ConfigDefinition, type CompactedEntry, type EarlierHistory, type ErrorCode, type History, type HistoryEntry, type HistoryPeriod, type InputState, type LinkableOutput, type LinkableTarget, type LiveObject, type ObjectPatch, type ObjectSummary, type ValueGroup, type OutputState, type RecordedOutput, type RecordingChoices, type RecordingDecision } from "@f1/protocol";

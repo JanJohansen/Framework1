@@ -6,22 +6,24 @@ import { isSameData } from "./same-data.ts";
  * What an author gets from `subscribe`. Read `data` for the latest value, and use `onChange` to hear when
  * it changes, or `onEvent` when the address leads to an event. It lasts until `cancel` is called or its
  * scope is closed. If another part of the program already subscribes to the address, `data` is there at
- * once, and `onChange` is first called for the next change.
+ * once, and `onChange` is first called for the next change. `Change` is what `onChange` gives: the new value for an address, and a patch for a query.
+ *
+ * The functions that are given to it are event handlers: each is called every time that something happens, until the subscription ends.
  */
-export interface Subscription<Data, Missing = undefined> {
+export interface Subscription<Data, Missing = undefined, Change = Data | Missing> {
   /** Always the latest, until it is cancelled. `undefined` until it has arrived, and while it does not exist. */
   readonly data: Data | Missing;
   /** Waits for the first answer, also if the answer is that there is nothing yet. */
   readonly ready: Promise<void>;
-  /** Called each time the data has changed, with `undefined` when it is gone. */
-  onChange(listener: (data: Data | Missing) => void): void;
+  /** Called each time the data has changed, and not when it is set to what it already is. `data` is up to date then. An address gives the new value, or `undefined` when it is gone. A query gives a patch with only what has changed. */
+  onChange(handler: (change: Change) => void): void;
   /** Called once for each event, when the address leads to an output that is an event. */
-  onEvent(listener: (event: OutputEvent) => void): void;
+  onEvent(handler: (event: OutputEvent) => void): void;
   /**
    * Called when events have been lost, because this program read them too slowly. They are missing between
-   * the event before and the one after. Without a listener, it is written to the console.
+   * the event before and the one after. Without a handler, it is written to the console.
    */
-  onLost(listener: (count: number) => void): void;
+  onLost(handler: (count: number) => void): void;
   cancel(): void;
 }
 

@@ -36,7 +36,7 @@ These are three separate concerns:
 
 | Concern | What | Where it belongs |
 | --- | --- | --- |
-| **Changes as patches** | `onChange` of a query gives only what has changed | The [SDK](framework-sdk.md#agreed-onchange-of-a-query-gives-a-patch), for everyone |
+| **Changes as patches** | `onChange` of a query gives only what has changed | The [SDK](framework-sdk.md#onchange-of-a-query-gives-a-patch), for everyone |
 | **Reading** | `f1.get`, `f1.subscribe` and `f1.describe` in every script | This page |
 | **Modifying** | `f1.patch`, `f1.call` and `f1.announce`, only where an administrator allows it | This page |
 

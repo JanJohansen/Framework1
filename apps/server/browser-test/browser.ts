@@ -300,22 +300,33 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
     );
   }
 
+  /** How often a click is tried on something that moves. */
+  const mostTries = 20;
   /**
    * Clicks on what fits. It can move between finding it and the click, such as when a list above it grows, and something else would then be
    * clicked. The page therefore checks what the mouse is pressed on, and lets nothing notice a click on something else, which is tried again.
+   * When it moves before the mouse is released, the browser gives it no click, and that is tried again too.
    */
   async function clickOn(selector: string, text?: string, clickCount = 1) {
-    for (;;) {
+    for (let tries = 0; tries < mostTries; tries++) {
       const mouse = { ...(await pointOn(selector, text)), button: "left", clickCount };
       await evaluate(`(() => {
         const types = ["pointerdown", "mousedown", "pointerup", "mouseup", "click", "dblclick"];
-        let hasMissed = false;
+        let found, pressed;
+        let [hasMissed, hasMoved] = [false, false];
         const check = (event) => {
           if (event.type === "pointerdown") {
-            const found = ${finding(selector, text)};
-            hasMissed = !found || !(found.contains(event.target) || event.target.contains(found));
+            found = ${finding(selector, text)};
+            pressed = event.target;
+            hasMissed = !found || !(found.contains(pressed) || pressed.contains(found));
           }
-          if (!hasMissed) return;
+          // What is gone has been clicked, such as a menu that closes when the mouse is pressed.
+          // The event itself can go to something else, which has asked for all that the mouse does while its button is held.
+          if (event.type === "mouseup" && !hasMissed) {
+            const released = document.elementFromPoint(event.clientX, event.clientY);
+            hasMoved = found?.isConnected === true && released !== pressed && !found.contains(released);
+          }
+          if (!hasMissed && !(hasMoved && event.type === "click")) return;
           event.preventDefault();
           event.stopImmediatePropagation();
         };
@@ -323,7 +334,7 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
         window.endClick = () => {
           for (const type of types) window.removeEventListener(type, check, true);
           delete window.endClick;
-          return hasMissed;
+          return hasMissed || hasMoved;
         };
       })()`);
       await send("Input.dispatchMouseEvent", { ...mouse, type: "mousePressed" });
@@ -331,6 +342,7 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
       // A click that opens another page has hit, and the check is gone with the page before.
       if (!(await evaluate("window.endClick?.() ?? false").catch(() => false))) return;
     }
+    throw new Error(`${described(selector, text)} moved away from the mouse ${mostTries} times`);
   }
 
   /** What glides for ever, such as a sign that something is being loaded, is not waited for. */

@@ -169,7 +169,8 @@ test("the patches of a query, applied one after the other, give the same objects
 });
 
 test("onChange of a value is only called when it is another one, and that of its output each time it is set, which its time shows", async () => {
-  const lamp = hue.announce("reading", { type: ["light@1"], outputs: { on: { value: true }, level: { value: 1 } } });
+  // Times that have passed. F1 changes one in the future to now, and two within the same millisecond would then be the same.
+  const lamp = hue.announce("reading", { type: ["light@1"], outputs: { on: { value: true, ts: 1700000000000 }, level: { value: 1 } } });
   await settle(hue);
   const on = browser.subscribe("hue/reading:outputs.on.value");
   const output = browser.subscribe("hue/reading:outputs.on");
@@ -178,7 +179,7 @@ test("onChange of a value is only called when it is another one, and that of its
   output.onChange((state) => set!.push((state as { value: unknown }).value));
   await Promise.all([on.ready, output.ready]);
   for (const [place, value] of [true, true, false].entries()) {
-    lamp.patch({ outputs: { on: { value, ts: Date.now() + 1000 * (place + 1) } } });
+    lamp.patch({ outputs: { on: { value, ts: 1700000001000 + 1000 * place } } });
     await settle(hue, browser);
   }
   // Another output is not this one.

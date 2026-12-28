@@ -14,6 +14,8 @@ let trafficStops = 0;
 let pulseStarts = 0;
 let pulseStops = 0;
 let ticks = 0;
+/** Whether the lamp has the output `traffic`. One that was set after it was removed would be back. */
+let hasTraffic = true;
 
 beforeAll(async () => {
   home = await startTestHome();
@@ -34,6 +36,7 @@ beforeAll(async () => {
       traffic: () => {
         trafficStarts++;
         const timer = setInterval(() => {
+          if (!hasTraffic) return;
           ticks++;
           tide.patch({ outputs: { traffic: { value: `tick ${ticks}`, ts: Date.now() } } });
         }, 50);
@@ -133,8 +136,10 @@ test("choosing another object ends what was followed at the owner", async () => 
 test("a value that the object no longer has is not followed, and is followed again when it is back", async () => {
   await choose("Tide lamp");
   await until(() => trafficStarts === 2);
+  hasTraffic = false;
   tide.patch({ outputs: { traffic: null } });
   await page.waitFor(".object .port", "not there right now");
+  hasTraffic = true;
   tide.patch({ outputs: { traffic: { onDemand: true } } });
   await page.waitFor(".object .reading", "tick");
 });

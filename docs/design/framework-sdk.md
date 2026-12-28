@@ -214,10 +214,10 @@ const { outputs, inputs, calls, callOuts, config } = await f1.describe("home-ass
 - An object that does not exist gives `not-found`. A type that is missing is left out, since the rest is still useful.
 - For the object of a type, such as `type/lamp@1`, it describes the type object itself, which has no ports.
 
-### Telling people something
+### Notifications
 
 ```ts
-const doors = notificationsFrom(f1, "doors", { name: "Doors", description: "Tells about doors that are open" });
+const doors = notificationsFrom(f1, "doors", { name: "Doors", description: "Notifications about doors that are open" });
 await doors.show({ key: "front", title: "The front door is open", level: "warning", to: ["role:everybody"] });
 await doors.end("front");
 ```

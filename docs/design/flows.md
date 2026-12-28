@@ -206,7 +206,7 @@ Every port is an object that is found by its name:
 - **A new script has a template** with one input, one output and both hooks, which works as it is. Below the code are instructions, and a snippet for each port that is inserted with a click. **These texts use the terms of developers,** since only they write scripts.
 - **A script can be made a type,** which can then be used in every flow. See [script types](script-types.md).
 - **There are [examples](export-and-import.md#importing)** that can be imported.
-- **A script can find objects by itself and tell people something,** with `objects` and `notifications`. See [scripts that find objects](notifications.md#scripts-that-find-objects).
+- **A script can find objects by itself and tell people something,** with `objects` and `notifications`. See the [script API](script-api.md).
 - **`onSet` is for an event that is linked to an input,** such as a button that is pressed twice and gives the same text both times.
 - **It is written in [an editor](code-editor.md)** that suggests the ports, underlines mistakes, and can be opened in a large window.
 - **The functions can be `async`,** and timers such as `setTimeout` can be used. They end when the flow stops.

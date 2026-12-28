@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -52,6 +52,16 @@ function announce(owner: Client, answer: (output: string, period: HistoryPeriod)
     },
   });
   return { object, asked };
+}
+/** The same, for a test that counts the outputs of one round. F1 asks only about what is old enough, so outputs that are a millisecond apart can come in two rounds. */
+async function announceInOneRound(owner: Client, answer: Parameters<typeof announce>[1]) {
+  setSystemTime(new Date());
+  try {
+    announce(owner, answer);
+    await settle(owner);
+  } finally {
+    setSystemTime();
+  }
 }
 const nothing: EarlierHistory = { entries: [] };
 const entriesOf = async (output: string, id = "acme/a") => (await administrator.get(`${id}:outputs.${output}`, { history: {} })).entries;
@@ -173,7 +183,7 @@ for (const [what, answer, reason] of [
 test("it tells how many are done and left, and when it was finished", async () => {
   const acme = await connectApproved("acme");
   const answers: (() => void)[] = [];
-  announce(acme, () => new Promise((resolve) => answers.push(() => resolve(nothing))));
+  await announceInOneRound(acme, () => new Promise((resolve) => answers.push(() => resolve(nothing))));
   const status = () => outputsOf(administrator, "f1/history");
   await until(() => answers.length === 1);
   await until(async () => (await status()).toFetch === 2);
@@ -190,7 +200,7 @@ test("it tells how many are done and left, and when it was finished", async () =
 
 test("what an owner that has gone was not asked about waits, and is not taken for finished", async () => {
   const acme = await connectApproved("acme");
-  announce(acme, () => new Promise(() => {}));
+  await announceInOneRound(acme, () => new Promise(() => {}));
   await until(async () => (await fetching()).toFetch === 2);
   acme.close();
   await until(async () => (await outputsOf(administrator, "f1/history")).waiting === 2);

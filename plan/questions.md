@@ -6,6 +6,7 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
+| Is the [API of scripts](../docs/design/script-api.md#proposed-f1-in-scripts) the read-only part of the SDK, called `f1`, with one addition: listeners for each object of a query? | [Ticket 07](12.1-notifications/tickets/07-the-api-of-scripts-is-that-of-f1.md) | Yes. The addition is also made in the SDK, so that plugins and scripts keep the same API |
 | Does a card type from a plugin reuse the way of the node UI, with a small template of its own, instead of the template of nodes? | [Card types from plugins](../docs/design/card-types.md) | Yes. The way is the same, and nodes have ports and links that such a card has not |
 | Does the right panel make the editor from the settings, so that a plugin only makes one when it needs more? | [Card types from plugins](../docs/design/card-types.md) | Yes, both |
 | Are the heading and the page link moved to the same way? | [Card types from plugins](../docs/design/card-types.md) | Yes. The group stays built in, until a plugin wants to make something like it |

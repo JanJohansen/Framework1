@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Where notifications come from. An administrator chooses which sources are enabled, how serious their notifications are and who gets them. */
+/** Where notifications come from. An administrator chooses which sources are enabled, the level of their notifications and the recipients. */
 import { computed, ref } from "vue";
 import { notificationSource, notificationSourceConfig } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
@@ -38,7 +38,7 @@ async function change(id: string, field: Field, event: Event) {
     <p v-if="problem" class="refusal" role="alert">{{ problem }}</p>
     <table>
       <thead>
-        <tr><th>Name</th><th>Enabled</th><th>Level</th><th>Who gets them</th></tr>
+        <tr><th>Name</th><th>Enabled</th><th>Level</th><th>Recipients</th></tr>
       </thead>
       <tbody>
         <tr v-for="source in sources" :key="source.id">
@@ -53,7 +53,7 @@ async function change(id: string, field: Field, event: Event) {
             </select>
           </td>
           <td>
-            <select :value="source.to" :disabled="!canChange" :aria-label="`Who gets ${source.name}`" @change="change(source.id, 'to', $event)">
+            <select :value="source.to" :disabled="!canChange" :aria-label="`Recipients of ${source.name}`" @change="change(source.id, 'to', $event)">
               <option v-for="choice in notificationSourceConfig.to.valueType.choices" :key="choice.value" :value="choice.value">{{ choice.name }}</option>
             </select>
           </td>

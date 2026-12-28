@@ -22,7 +22,7 @@ beforeAll(async () => {
   await page.click("[aria-label='Waiting for approval'] li button.primary", "Approve");
   await waitForEntries(tablet, 6);
   sender = await home.connectAdministrator("office");
-  source = notificationsFrom(sender, "doors", { name: "Doors", description: "Tells about the doors" });
+  source = notificationsFrom(sender, "doors", { name: "Doors", description: "Notifications about the doors" });
 });
 afterAll(async () => {
   sender?.close();
@@ -66,7 +66,7 @@ test("at most three popups are shown, with the most serious first, and an alarm 
   expect(await findUnreadable(page)).toEqual([]);
   await source.end();
   // Its cause is gone, and somebody must still have seen it.
-  await page.waitFor(`${popup}[data-level=alarm]`, "Over since");
+  await page.waitFor(`${popup}[data-level=alarm]`, "Ended");
   expect(await count(page)).toBe(1);
   await page.click(`${popup} button`, "Acknowledge");
   await page.waitUntilGone(popup);
@@ -74,23 +74,25 @@ test("at most three popups are shown, with the most serious first, and an alarm 
 
 test("information goes away by itself and stays in the notification center", async () => {
   await page.evaluate("void (window.realTimeout = setTimeout, window.setTimeout = (run, time, ...given) => realTimeout(run, time === 8000 ? 300 : time, ...given))");
+  // A popup under the mouse stays.
+  await page.moveMouse({ x: 700, y: 300 });
   await source.show({ title: "The post has come" });
   await page.waitFor(`${popup}[data-level=information]`, "The post has come");
   await page.waitUntilGone(popup);
   await page.click(`${bell}[data-level=information]`);
   await page.waitFor(".bell .window", "The post has come");
   await page.click(".bell .window a", "Notification center");
-  await page.waitFor("main [aria-label=Now] li", "The post has come");
+  await page.waitFor("main [aria-label='Current notifications'] li", "The post has come");
   expect(await findUnreadable(page)).toEqual([]);
-  await page.click("main [aria-label=Now] li button", "Close");
-  await page.waitFor("main [aria-label=Now]", "There is nothing to tell");
+  await page.click("main [aria-label='Current notifications'] li button", "Close");
+  await page.waitFor("main [aria-label='Current notifications']", "No current notifications");
 });
 
-test("the earlier ones say who closed them, and the tab is in the address", async () => {
-  await page.click(".parts button", "Earlier");
-  await page.waitFor("main [aria-label=Earlier] li", "The post has come");
-  await page.waitFor("main [aria-label=Earlier] li", "closed");
-  expect(await page.evaluate("location.hash")).toBe("#/notifications/earlier");
+test("the log says who closed each one, and the tab is in the address", async () => {
+  await page.click(".parts button", "Notification log");
+  await page.waitFor("main [aria-label='Notification log'] li", "The post has come");
+  await page.waitFor("main [aria-label='Notification log'] li", "closed");
+  expect(await page.evaluate("location.hash")).toBe("#/notifications/log");
   expect(await findUnreadable(page)).toEqual([]);
 });
 
@@ -135,7 +137,7 @@ test("each browser chooses the corner, and everything can be used on a phone", a
   expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(390);
 });
 
-test("the example that finds low batteries is a flow, whose panel says how many devices it follows", async () => {
+test("the example that finds low batteries is a flow, whose panel says how many devices it subscribes to", async () => {
   sender.announce("remote", { type: ["device@1"], name: "Remote", definition: { outputs: { battery: { portType: "state", name: "Battery", valueType: { type: "number@1", unit: "%" } } } }, outputs: { battery: { value: 8 } } });
   const file = await Bun.file(`${import.meta.dir}/../../../plugins/flow/examples/low-batteries.f1.json`).json();
   const { flows } = (await sender.call("flow/engine:calls.importFile", { file })) as { flows: string[] };
@@ -144,5 +146,5 @@ test("the example that finds low batteries is a flow, whose panel says how many 
   await page.goTo(`${home.address}/#/flow/low-batteries:selected=batteries`);
   await page.waitFor(popup, "Remote has a low battery");
   const devices = Object.keys(await sender.get({ type: "device" })).length;
-  await page.waitFor(".details", `Follows ${devices} objects that the code finds`);
+  await page.waitFor(".details", `Subscribed to ${devices} objects`);
 });

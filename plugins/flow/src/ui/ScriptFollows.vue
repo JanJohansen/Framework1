@@ -7,7 +7,7 @@ const count = useF1().subscribe(address as `${string}:${string}`);
 </script>
 
 <template>
-  <p v-if="count.data" class="follows">Follows {{ count.data }} {{ count.data === 1 ? "object" : "objects" }} that the code finds</p>
+  <p v-if="count.data" class="follows">Subscribed to {{ count.data }} {{ count.data === 1 ? "object" : "objects" }}</p>
 </template>
 
 <style scoped>

@@ -232,12 +232,12 @@ const sendNotification: BlockType = {
   name: "flow.send-notification@1",
   title: "Send notification",
   category: "Notifications",
-  description: "Tells people something, on every page of Framework1 that is open: for as long as something is the case, or once each time something happens",
+  description: "Shows a notification on every page of Framework1 that is open: while the input Active is true, or once each time Send is called",
   settings: () => ({
     title: { name: "Title", valueType: { type: "string@1", maxLength: 200 }, default: "Notification from a flow" },
     text: { name: "Text", description: "Is not used when the input has one", valueType: { type: "string@1", maxLength: 2000, multiline: true }, default: "" },
     level: { name: "Level", description: "Information goes away from the corner by itself. An alarm stays until somebody acknowledges it", valueType: choice(Object.fromEntries(notificationLevels.map(({ value, name }) => [value, name]))), default: "warning", width: "half" },
-    to: { name: "Who gets it", valueType: choice({ everybody: "Everybody", administrators: "Administrators" }), default: "everybody", width: "half" },
+    to: { name: "Recipients", valueType: choice({ everybody: "Everybody", administrators: "Administrators" }), default: "everybody", width: "half" },
   }),
   ports: () => ({
     inputs: {
@@ -254,7 +254,7 @@ const listNotifications: BlockType = {
   name: "flow.notifications@1",
   title: "Notifications",
   category: "Notifications",
-  description: "Tells which notifications there are now, and when one arrives, such as to turn on a lamp when there is an alarm",
+  description: "The current notifications, and an event when one arrives, such as to turn on a lamp when there is an alarm",
   settings: () => ({
     from: { name: "Only from", description: "The name of a source, as in the notification center, such as the name of a flow. Empty for all of them", valueType: "string@1", default: "" },
   }),

@@ -13,11 +13,11 @@ export interface PluginTimes {
   connectWithin: number;
   /** How long a plugin must have been connected before the next failure is a new one, and not the same again. */
   steadyAfter: number;
-  /** How long a plugin can be stopped before administrators are told. One that is back at once is not worth it. */
-  tellAfter: number;
+  /** How long a plugin can be stopped before administrators are notified. One that is back at once is not worth it. */
+  notifyAfter: number;
 }
 
-const usualTimes: PluginTimes = { connectWithin: 30_000, steadyAfter: 60_000, tellAfter: 5_000 };
+const usualTimes: PluginTimes = { connectWithin: 30_000, steadyAfter: 60_000, notifyAfter: 5_000 };
 const longestPause = 60_000;
 
 /**
@@ -30,8 +30,8 @@ export interface PluginProcesses {
 }
 
 export async function startPlugins(hub: Hub, plugins: readonly InstalledPlugin[], times?: Partial<PluginTimes>, notifications?: Notifications): Promise<PluginProcesses> {
-  const source = await notifications?.ownSource("stopped-plugins", { name: "Plugins that stop", description: "Tells administrators when a plugin has stopped and does not come back at once" });
-  /** Why each plugin that administrators are told about has stopped, by its name. */
+  const source = await notifications?.ownSource("stopped-plugins", { name: "Stopped plugins", description: "Notifies administrators when a plugin has stopped and does not come back at once" });
+  /** Why each plugin that administrators are notified about has stopped, by its name. */
   const stopped = new Map<string, { title: string; reason: string }>();
   function tellStopped(name: string, title: string, reason: string | undefined) {
     if (reason === undefined ? !stopped.delete(name) : stopped.get(name)?.reason === reason) return;
@@ -69,7 +69,7 @@ interface WatchedPlugin {
 }
 
 /** The name of the plugin is reserved for it at once, so that no other client can ask for it. */
-function watchPlugin(hub: Hub, { name, title, serverFile, uiProblem }: Omit<InstalledPlugin, "ui"> & { serverFile: string }, { connectWithin, steadyAfter, tellAfter }: PluginTimes, tell: (reason: string | undefined) => void): WatchedPlugin {
+function watchPlugin(hub: Hub, { name, title, serverFile, uiProblem }: Omit<InstalledPlugin, "ui"> & { serverFile: string }, { connectWithin, steadyAfter, notifyAfter }: PluginTimes, notify: (reason: string | undefined) => void): WatchedPlugin {
   const secret = createSecret();
   let running: Bun.Subprocess | undefined;
   /** Whether the plugin is to run, which it does not while it waits for a restart. */
@@ -85,7 +85,7 @@ function watchPlugin(hub: Hub, { name, title, serverFile, uiProblem }: Omit<Inst
   let restarting: Timer | undefined;
   let waitingForConnection: Timer | undefined;
   let becomingSteady: Timer | undefined;
-  let telling: Timer | undefined;
+  let notifying: Timer | undefined;
   let latestReason = "";
 
   hub.admitPlugin(name, secret, {
@@ -94,11 +94,11 @@ function watchPlugin(hub: Hub, { name, title, serverFile, uiProblem }: Omit<Inst
       isConnected = count > 0;
       if (!isConnected) return waitForConnection();
       clearTimeout(waitingForConnection);
-      clearTimeout(telling);
-      telling = undefined;
+      clearTimeout(notifying);
+      notifying = undefined;
       becomingSteady = setTimeout(() => {
         failures = 0;
-        tell(undefined);
+        notify(undefined);
       }, steadyAfter);
       // This comes before anything that the plugin says about itself on the new connection.
       if (showsReason) showReason(undefined);
@@ -126,17 +126,17 @@ function watchPlugin(hub: Hub, { name, title, serverFile, uiProblem }: Omit<Inst
     clearTimeout(becomingSteady);
     if (isEnding) {
       showReason(undefined);
-      tell(undefined);
+      notify(undefined);
       if (isWanted) startProcess();
       return;
     }
     console.error(`${title}: ${reason}`);
     showReason(reason);
     latestReason = reason;
-    telling ??= setTimeout(() => {
-      telling = undefined;
-      tell(latestReason);
-    }, tellAfter);
+    notifying ??= setTimeout(() => {
+      notifying = undefined;
+      notify(latestReason);
+    }, notifyAfter);
     restarting = setTimeout(startProcess, pauseAfter(failures++));
   }
 
@@ -171,12 +171,12 @@ function watchPlugin(hub: Hub, { name, title, serverFile, uiProblem }: Omit<Inst
       isWanted = false;
       isEnding = true;
       clearTimeout(restarting);
-      clearTimeout(telling);
-      telling = undefined;
+      clearTimeout(notifying);
+      notifying = undefined;
       const last = running;
       // It was waiting to be started again, and the reason for that makes no difference any more.
       if (!last) {
-        tell(undefined);
+        notify(undefined);
         return showReason(undefined);
       }
       last.kill(signal);

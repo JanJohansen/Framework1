@@ -1,10 +1,10 @@
 <script setup lang="ts">
-/** The view of the plugin, with its three parts. Which one is open is in the web address, such as `#/notifications/earlier`. */
+/** The view of the plugin, with its three parts. Which one is open is in the web address, such as `#/notifications/log`. */
 import { computed } from "vue";
 import type { LiveObject, Subscription } from "@f1/sdk";
 import { useF1, useViewPath, ViewTemplate } from "@f1/sdk/vue";
 import CurrentPart from "./CurrentPart.vue";
-import EarlierPart from "./EarlierPart.vue";
+import LogPart from "./LogPart.vue";
 import SourcesPart from "./SourcesPart.vue";
 
 const { path } = defineProps<{ path?: string }>();
@@ -14,8 +14,8 @@ const me = f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefi
 const isAdministrator = computed(() => me.data?.outputs?.administrator?.value === true);
 
 const parts = [
-  { path: "", name: "Now" },
-  { path: "earlier", name: "Earlier" },
+  { path: "", name: "Current notifications" },
+  { path: "log", name: "Notification log" },
   { path: "sources", name: "Sources" },
 ];
 /** An address that cannot be understood leads to the first. */
@@ -30,7 +30,7 @@ const open = computed(() => parts.find((part) => part.path === path)?.path ?? ""
       </div>
     </template>
     <CurrentPart v-if="open === ''" :is-administrator="isAdministrator" />
-    <EarlierPart v-else-if="open === 'earlier'" />
+    <LogPart v-else-if="open === 'log'" />
     <SourcesPart v-else :can-change="isAdministrator && f1.connection === 'connected'" />
   </ViewTemplate>
 </template>

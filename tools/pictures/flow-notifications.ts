@@ -11,7 +11,7 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   const { flows } = (await owner.call("flow/engine:calls.importFile", { file })) as { flows: string[] };
   await owner.call(`${flows[0]}:calls.deploy`);
   await page.goTo(`${home.address}/#/flow/low-batteries:selected=batteries`);
-  await page.waitFor(".details", "Follows");
+  await page.waitFor(".details", "Subscribed to");
   await page.waitFor(".popups");
   await takePicture("flow-low-batteries");
   const gate = (await owner.call("flow/engine:calls.create", { name: "Gate" })) as string;

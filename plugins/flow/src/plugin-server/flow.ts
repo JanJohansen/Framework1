@@ -310,7 +310,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
   /** Announces the source of the notifications when the drawing can send any, so that an administrator finds it before there is one. */
   function keepSource(drawing: Drawing) {
     const sends = drawing.nodes.some((node) => isBlock(node) && canSend(node, findType(node.type)));
-    if (sends) source ??= notificationsFrom(f1, `${slug}/notification-source`, { name, description: "What this flow tells people" });
+    if (sends) source ??= notificationsFrom(f1, `${slug}/notification-source`, { name, description: "Notifications from this flow" });
     else if (source) {
       source.remove().catch(report);
       source = undefined;

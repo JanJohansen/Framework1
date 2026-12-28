@@ -29,3 +29,5 @@ Users, notifications on a phone where F1 is not open, muting a single device, an
 | [03 The notification center](tickets/03-the-notification-center.md) | Done |
 | [04 Blocks in flows](tickets/04-blocks-in-flows.md) | Done |
 | [05 Scripts that find objects](tickets/05-scripts-that-find-objects.md) | Done |
+| [06 Technical terms](tickets/06-technical-terms.md) | Done |
+| [07 The API of scripts is that of F1](tickets/07-the-api-of-scripts-is-that-of-f1.md) | Waits for the owner to approve the [design](../../docs/design/script-api.md) |

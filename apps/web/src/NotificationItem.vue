@@ -14,7 +14,7 @@ defineEmits<{ close: []; followed: [] }>();
       <a v-if="notification.leadsTo" :href="notification.leadsTo" class="title" @click="$emit('followed')">{{ notification.title }}</a>
       <strong v-else class="title">{{ notification.title }}</strong>
       <p v-if="notification.text" class="text">{{ notification.text }}</p>
-      <p v-if="notification.endedAt" class="text">Over since {{ momentText(notification.endedAt) }}</p>
+      <p v-if="notification.endedAt" class="text">Ended {{ momentText(notification.endedAt) }}</p>
       <small>{{ notification.sourceName }}, {{ momentText(notification.startedAt) }}</small>
       <p v-if="refusal" class="refusal" role="alert">{{ refusal }}</p>
     </div>

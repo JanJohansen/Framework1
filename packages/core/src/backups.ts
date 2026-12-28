@@ -20,7 +20,7 @@ export interface BackupTimes {
 const usualTimes: BackupTimes = { backupAfter: 60_000 };
 /** How long F1 waits after one that failed, since trying can take long and keep the disk busy. */
 const tryAgainAfter = 60 * 60_000;
-/** What is told in a notification. Whoever puts back or downloads a backup is told on the page where it is done. */
+/** The steps whose failure gives a notification. Whoever puts back or downloads a backup sees it on the page where it is done. */
 const toldProblems = ["folder", "framework1", "history", "deleting"];
 /** How many are kept of those that are not made at night, for each part. */
 const keptOthers = 3;
@@ -38,7 +38,7 @@ export interface BackupsOptions {
   /** Stops everything, puts the file `copy` in the place of what is saved, and starts again. `copy` has been checked, and is in the temporary folder. */
   restartWith(copy: string, backup: Backup): void;
   outcome?: RestoreOutcome;
-  /** Tells administrators when a backup of the night could not be made. */
+  /** Notifies administrators when a backup of the night could not be made. */
   notifications?: Notifications;
   times?: Partial<BackupTimes>;
 }
@@ -118,10 +118,10 @@ export async function startBackups({ hub, coreDb, folder, temporaryFolder, resta
   function show() {
     if (hasStopped) return;
     hub.patch(backupId, { outputs: shown() }).catch(console.error);
-    tell();
+    notify();
   }
-  const source = await notifications?.ownSource("failed-backups", { name: "Backups that fail", description: "Tells administrators when the backup of the night could not be made" });
-  const tell = () =>
+  const source = await notifications?.ownSource("failed-backups", { name: "Failed backups", description: "Notifies administrators when the backup of the night could not be made" });
+  const notify = () =>
     source?.now([...problems].flatMap(([key, problem]) => (toldProblems.includes(key) ? [{ key, title: "There is a problem with the backups", text: problem, level: "warning", to: ["role:administrator"], about: backupId, leadsTo: "#/admin" }] : [])));
 
   /** Remembers why something failed, for as long as it has not succeeded. */
@@ -301,7 +301,7 @@ export async function startBackups({ hub, coreDb, folder, temporaryFolder, resta
   hub.answerCalls(backupId, calls);
   await hub.announce("type/backup@1", { ...backupType, definition: { ...backupType.definition, calls: definitionOf(calls) } });
   await hub.announce(backupId, { type: ["backup@1"], name: "Backup", outputs: shown(), calls: callsOn(calls) });
-  tell();
+  notify();
   timer = setTimeout(review, backupAfter);
 
   return {

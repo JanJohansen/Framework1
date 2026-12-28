@@ -4,7 +4,7 @@ import type { PictureTools } from "../pictures.ts";
 
 /** The popups of all levels, the window of the bell, and the notification center with its three parts, also in light colours and on a phone. */
 export default async function followSteps({ page, home, owner, takePicture }: PictureTools): Promise<void> {
-  const batteries = notificationsFrom(owner, "batteries", { name: "Low batteries", description: "Tells when the battery of a device is low" });
+  const batteries = notificationsFrom(owner, "batteries", { name: "Low batteries", description: "Notifications about devices with a low battery" });
   const doors = notificationsFrom(owner, "doors", { name: "Doors and windows" });
   await waitForEntries(page, 6);
   await page.resize(1400, 900);
@@ -23,9 +23,9 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   await page.waitFor("main li");
   await takePicture("notifications-now");
   await page.click("main li:nth-child(3) button");
-  await page.evaluate(`void (location.hash = "#/notifications/earlier")`);
+  await page.evaluate(`void (location.hash = "#/notifications/log")`);
   await page.waitFor("main li");
-  await takePicture("notifications-earlier");
+  await takePicture("notifications-log");
   await page.evaluate(`void (location.hash = "#/notifications/sources")`);
   await page.waitFor("main table select");
   await takePicture("notifications-sources");

@@ -135,7 +135,7 @@ interface Notification {
   /** A place in Framework1 that it leads to, such as "#/admin". */
   leadsTo?: string;
 }
-/** Tells people something, on every page of Framework1 that is open. */
+/** Shows notifications on every page of Framework1 that is open. */
 declare const notifications: {
   /**
    * Shows a notification while something is the case, until \`end\` is called with the same key. The same key again changes it and makes no new one. The key is

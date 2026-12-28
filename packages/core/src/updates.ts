@@ -42,7 +42,7 @@ export interface UpdateSource {
 
 export interface UpdatesOptions extends UpdateSource {
   hub: Hub;
-  /** Tells administrators that there is a new version. */
+  /** Notifies administrators that there is a new version. */
   notifications?: Notifications;
   times?: Partial<UpdateTimes>;
 }
@@ -95,11 +95,11 @@ export async function startUpdates({ hub, notifications, running, release, versi
     if (hasStopped || now === last) return;
     last = now;
     hub.patch(updateId, { outputs: shown() }).catch(console.error);
-    tell();
+    notify();
   }
-  const source = await notifications?.ownSource("new-versions", { name: "New versions", description: "Tells administrators that there is a new version of Framework1" });
-  /** The latest change is the key, so that somebody who has closed it is told when there is something newer. */
-  function tell() {
+  const source = await notifications?.ownSource("new-versions", { name: "New versions", description: "Notifies administrators when there is a new version of Framework1" });
+  /** The latest change is the key, so that somebody who has closed it gets another when there is something newer. */
+  function notify() {
     const [latest] = news;
     const more = news.length - mostNews;
     const text = [...news.slice(0, mostNews), ...(more > 0 ? [`and ${more} more`] : [])].join("\n");
@@ -174,7 +174,7 @@ export async function startUpdates({ hub, notifications, running, release, versi
   await hub.announce("type/update@1", { ...updateType, definition: { ...updateType.definition, calls: definitionOf(calls) } });
   await hub.announce(updateId, { type: ["update@1"], name: "Update", outputs: shown(), calls: callsOn(calls) });
   last = JSON.stringify(shown());
-  tell();
+  notify();
   timer = setTimeout(lookAgain, lookEvery);
 
   return {

@@ -254,8 +254,8 @@ F1 itself defines these types, because it needs them to work:
 | `client@1` | A connected program or device, with its version and computer. F1 itself is one of them. An administrator [approves, disables and withdraws it](design/protocol.md#who-may-connect) with calls |
 | `plugin@1` | An installed plugin: what is wrong with it, where its UI is, and whether it is [disabled](#disabling-a-plugin) |
 | `recording-policy@1` | How recorded history is compacted and deleted as it ages |
-| `notification@1` | Something that people are told right now. See [notifications](design/notifications.md) |
-| `notification-source@1` | What notifications come from, where an administrator chooses who gets them |
+| `notification@1` | A current notification. See [notifications](design/notifications.md) |
+| `notification-source@1` | What notifications come from, where an administrator chooses the recipients |
 
 ### Shared types
 

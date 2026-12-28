@@ -29,7 +29,7 @@ export interface Notifications {
 }
 
 /**
- * Follows what people are told. What comes while the page is open gets a popup, and so does what is there already when the page is opened, except what goes away
+ * Subscribes to the current notifications. One that comes while the page is open gets a popup, and so does what is there already when the page is opened, except what goes away
  * by itself. Call it once, in `setup` of the page.
  */
 export function useNotifications(): Notifications {
@@ -48,7 +48,7 @@ export function useNotifications(): Notifications {
       .sort((first, second) => Number(isHigher(second.level.value, first.level.value)) - Number(isHigher(first.level.value, second.level.value)) || second.startedAt - first.startedAt),
   );
 
-  /** The level that each had when it was last seen, since one that becomes more serious is told again. */
+  /** The level that each had when it was last seen, since one that becomes more serious gets a popup again. */
   const seen = new Map<string, string>();
   const withPopup = shallowReactive(new Set<string>());
   const timers = new Map<string, ReturnType<typeof setTimeout>>();

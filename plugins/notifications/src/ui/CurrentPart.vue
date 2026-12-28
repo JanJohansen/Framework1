@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** What there is to tell now. Closing something here closes it on every page. */
+/** The current notifications. Closing one here closes it on every page. */
 import { computed, reactive } from "vue";
 import { isForRole, isHigher, levelOf, momentText, notification } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
@@ -38,9 +38,9 @@ const canCloseAll = computed(() => current.value.filter(({ level }) => !levelOf(
 </script>
 
 <template>
-  <section class="card" aria-label="Now">
-    <h2 class="card-heading">Now</h2>
-    <p v-if="current.length === 0">There is nothing to tell.</p>
+  <section class="card" aria-label="Current notifications">
+    <h2 class="card-heading">Current notifications</h2>
+    <p v-if="current.length === 0">No current notifications.</p>
     <ul>
       <li v-for="each in current" :key="each.id">
         <LevelMark :level="each.level" />
@@ -48,7 +48,7 @@ const canCloseAll = computed(() => current.value.filter(({ level }) => !levelOf(
           <a v-if="each.leadsTo" :href="each.leadsTo"><strong>{{ each.title }}</strong></a>
           <strong v-else>{{ each.title }}</strong>
           <p v-if="each.text" class="text">{{ each.text }}</p>
-          <small>{{ each.sourceName }}, since {{ momentText(each.startedAt) }}<template v-if="each.endedAt">, over {{ momentText(each.endedAt) }}</template></small>
+          <small>{{ each.sourceName }}, since {{ momentText(each.startedAt) }}<template v-if="each.endedAt">, ended {{ momentText(each.endedAt) }}</template></small>
           <p v-if="refusals[each.id]" class="refusal" role="alert">{{ refusals[each.id] }}</p>
         </div>
         <button type="button" @click="close(each.id)">{{ levelOf(each.level).mustBeAcknowledged ? "Acknowledge" : "Close" }}</button>

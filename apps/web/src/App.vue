@@ -123,7 +123,7 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? "Framework1
         <template #failed="{ problem }"><span :title="problem">{{ title }} !</span></template>
       </PluginPlace>
       <span ref="in-footer" class="in-footer" />
-      <!-- When the footer is hidden, it is in the corner instead, as long as there is something to tell. -->
+      <!-- When the footer is hidden, it is in the corner instead, as long as there are current notifications. -->
       <Teleport to="body" :disabled="!isFullScreen">
         <span v-show="!isFullScreen || notifications.current.value.length > 0" class="bell-place" :class="{ alone: isFullScreen }">
           <NotificationBell ref="bell" v-model:corner="popupCorner" :notifications="notifications" :has-center="isInstalled('notifications')" />

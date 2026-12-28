@@ -1,16 +1,16 @@
 import type { CoreDb } from "@f1/core-db";
-import { F1Error, isForRole, isHigher, levelOf, notificationLevels, notificationSourceConfig, ownerOf, roles, type EarlierNotification, type LiveObject, type NotificationGiven } from "@f1/protocol";
+import { F1Error, isForRole, isHigher, levelOf, notificationLevels, notificationSourceConfig, ownerOf, roles, type LoggedNotification, type LiveObject, type NotificationGiven } from "@f1/protocol";
 import type { Hub } from "./hub.ts";
 import { callsOn, definitionOf, type AskedBy, type OwnCalls, type WriteNow } from "./own-calls.ts";
 
 const notificationsId = "f1/notifications";
-/** Where they are saved. The earlier ones are apart, since they are many and change seldom. */
+/** Where they are saved. The log is apart, since it is long and changes seldom. */
 const savedCurrent = "notifications";
-const savedEarlier = "earlier-notifications";
+const savedLog = "earlier-notifications";
 
 /** In milliseconds. */
 const keptFor = 90 * 24 * 60 * 60_000;
-const mostEarlier = 2000;
+const mostLogged = 2000;
 /** How many of one source can be current, so that a sender with a mistake cannot fill every page. */
 const mostOfSource = 100;
 
@@ -26,7 +26,7 @@ interface Current {
   readonly to: readonly string[];
 }
 /** `key` is there while its cause can come to an end, so that it is known which one it is. */
-type Earlier = EarlierNotification & { readonly key?: string };
+type Logged = LoggedNotification & { readonly key?: string };
 
 /** What an administrator has chosen for a source. */
 interface Choices {
@@ -35,14 +35,14 @@ interface Choices {
   readonly to?: string;
 }
 
-/** What F1 itself tells from one source. */
+/** A source of F1 itself. */
 export interface OwnSource {
-  /** Tells what is the case right now, each with a key. What was the case before and is not among them has ended. */
+  /** Shows a notification for each of these cases, and ends those that are not among them any more. */
   now(cases: readonly (NotificationGiven & { readonly key: string })[]): void;
 }
 
 /**
- * Keeps what people are told. Each notification that is current is an object, such as `f1/notification-17`, and clients show, end and close them with the calls of
+ * Keeps the current notifications and the notification log. Each notification that is current is an object, such as `f1/notification-17`, and clients show, end and close them with the calls of
  * `f1/notifications`. `startNotifications` makes the objects again that were current when F1 was stopped. F1 itself uses `ownSource`. See docs/design/notifications.md.
  */
 export interface Notifications {
@@ -53,11 +53,11 @@ export interface Notifications {
 const text = "string@1";
 const showArguments = {
   source: { valueType: text, description: "The ID of the source, which the caller must own" },
-  key: { valueType: text, optional: true, description: "What tells it from the others of the source while something is the case. The same key changes the notification. Without one, it stays until somebody closes it" },
+  key: { valueType: text, optional: true, description: "Identifies the notification within its source while its cause lasts. The same key changes the notification. Without one, it stays until somebody closes it" },
   title: { valueType: { type: text, maxLength: 200 } },
   text: { valueType: { type: text, maxLength: 2000 }, optional: true },
   level: { valueType: { type: "enum@1", choices: notificationLevels.map(({ value, name }) => ({ value, name })) }, optional: true, description: "Information if it is left out" },
-  to: { valueType: { type: "list@1", items: text }, optional: true, description: "Who gets it: role:administrator or role:everybody. Everybody if it is left out" },
+  to: { valueType: { type: "list@1", items: text }, optional: true, description: "The recipients: role:administrator or role:everybody. Everybody if it is left out" },
   about: { valueType: text, optional: true, description: "The ID of the object that it is about" },
   leadsTo: { valueType: text, optional: true, description: "A place in Framework1, such as #/admin" },
 } as const;
@@ -67,10 +67,10 @@ export async function startNotifications({ hub, coreDb }: { hub: Hub; coreDb: Co
   let last = saved?.last ?? 0;
   const current = new Map((saved?.current ?? []).map((each) => [each.id, each]));
   /** The latest first. */
-  let earlier = ((await coreDb.getPrivate(savedEarlier)) ?? []) as Earlier[];
+  let log = ((await coreDb.getPrivate(savedLog)) ?? []) as Logged[];
 
   const saveCurrent = () => coreDb.savePrivate(savedCurrent, { last, current: [...current.values()] });
-  const saveEarlier = () => coreDb.savePrivate(savedEarlier, earlier);
+  const saveLog = () => coreDb.savePrivate(savedLog, log);
 
   const objectOf = ({ sent, source, sourceName, startedAt, endedAt, level, to }: Current) => {
     const { title, text, about, leadsTo } = sent;
@@ -88,16 +88,16 @@ export async function startNotifications({ hub, coreDb }: { hub: Hub; coreDb: Co
   }
 
   /** It is not current any more. `closing` says who closed it, if anybody did. */
-  async function moveToEarlier({ id, source, sourceName, sent, startedAt, endedAt, level, to }: Current, closing: { closedAt?: number; closedBy?: string }, write: WriteNow) {
+  async function moveToLog({ id, source, sourceName, sent, startedAt, endedAt, level, to }: Current, closing: { closedAt?: number; closedBy?: string }, write: WriteNow) {
     const now = Date.now();
     const { key, title, text, about, leadsTo } = sent;
     const isOngoing = key !== undefined && endedAt === undefined && closing.closedAt !== undefined;
     const ended = key === undefined ? undefined : (endedAt ?? (isOngoing ? undefined : now));
-    const entry: Earlier = { id, title, text, level, to, source, sourceName, about, leadsTo, startedAt, endedAt: ended, ...closing, ...(isOngoing && { isOngoing, key }) };
-    earlier = [entry, ...earlier].filter((each) => (each.closedAt ?? each.endedAt ?? each.startedAt) > now - keptFor).slice(0, mostEarlier);
+    const entry: Logged = { id, title, text, level, to, source, sourceName, about, leadsTo, startedAt, endedAt: ended, ...closing, ...(isOngoing && { isOngoing, key }) };
+    log = [entry, ...log].filter((each) => (each.closedAt ?? each.endedAt ?? each.startedAt) > now - keptFor).slice(0, mostLogged);
     current.delete(id);
     // First, since one that is in both places is better than one that is in none.
-    await saveEarlier();
+    await saveLog();
     await saveCurrent();
     await write(id, null);
     await write(notificationsId, ownObject());
@@ -123,7 +123,7 @@ export async function startNotifications({ hub, coreDb }: { hub: Hub; coreDb: Co
       if (!Bun.deepEquals(changed, before)) await put(changed, write);
       return before.id;
     }
-    const closed = key === undefined ? undefined : earlier.find((each) => each.isOngoing && each.source === source && each.key === key);
+    const closed = key === undefined ? undefined : log.find((each) => each.isOngoing && each.source === source && each.key === key);
     if (closed && !isHigher(shown.level, closed.level)) return null;
     if (ofSource.length >= mostOfSource) throw new F1Error("conflict", `"${sourceName}" has ${mostOfSource} notifications already that nobody has closed`);
     if (closed) await endClosed((each) => each === closed);
@@ -133,22 +133,22 @@ export async function startNotifications({ hub, coreDb }: { hub: Hub; coreDb: Co
   }
 
   /** What was closed while its cause remained is over now. */
-  async function endClosed(isOver: (entry: Earlier) => boolean) {
-    if (!earlier.some((each) => each.isOngoing && isOver(each))) return;
+  async function endClosed(isOver: (entry: Logged) => boolean) {
+    if (!log.some((each) => each.isOngoing && isOver(each))) return;
     const now = Date.now();
-    earlier = earlier.map((each) => {
+    log = log.map((each) => {
       if (!each.isOngoing || !isOver(each)) return each;
       const { key, isOngoing, ...others } = each;
       return { ...others, endedAt: now };
     });
-    await saveEarlier();
+    await saveLog();
   }
 
   /** The cause of those whose key fits is gone. One that must be acknowledged stays. */
   async function end(source: string, isOver: (key: string) => boolean, write: WriteNow) {
     for (const each of [...current.values()]) {
       if (each.source !== source || each.sent.key === undefined || !isOver(each.sent.key)) continue;
-      if (!levelOf(each.level).mustBeAcknowledged) await moveToEarlier(each, {}, write);
+      if (!levelOf(each.level).mustBeAcknowledged) await moveToLog(each, {}, write);
       else if (each.endedAt === undefined) await put({ ...each, endedAt: Date.now() }, write);
     }
     await endClosed((each) => each.source === source && isOver(each.key!));
@@ -200,18 +200,18 @@ export async function startNotifications({ hub, coreDb }: { hub: Hub; coreDb: Co
         // Two people can close it at the same moment.
         if (!found) return;
         if (!isForRole(found.to, isAdministrator)) throw new F1Error("not-allowed", "Only an administrator can close this notification");
-        await moveToEarlier(found, { closedAt: Date.now(), closedBy: await nameOf(client) }, write);
+        await moveToLog(found, { closedAt: Date.now(), closedBy: await nameOf(client) }, write);
       },
     },
-    earlier: {
+    log: {
       isForEverybody: true,
       definition: {
         description: "Returns the notifications that are not current any more, the latest first",
-        arguments: { most: { valueType: { type: "number@1", min: 1, max: mostEarlier }, optional: true, description: "How many. 200 if it is left out" } },
+        arguments: { most: { valueType: { type: "number@1", min: 1, max: mostLogged }, optional: true, description: "How many. 200 if it is left out" } },
         result: "json@1",
       },
       async carryOut(_name, { most = 200 }, _change, { isAdministrator }) {
-        const seen = earlier.filter(({ to }) => isForRole(to, isAdministrator)).slice(0, most as number);
+        const seen = log.filter(({ to }) => isForRole(to, isAdministrator)).slice(0, most as number);
         return { result: seen.map(({ key, ...entry }) => entry) };
       },
     },
@@ -222,14 +222,14 @@ export async function startNotifications({ hub, coreDb }: { hub: Hub; coreDb: Co
     if (ofSource.length === 0) return;
     const choices = await choicesFor(id);
     for (const each of ofSource) {
-      if (choices.enabled === false) await moveToEarlier(each, {}, write);
+      if (choices.enabled === false) await moveToLog(each, {}, write);
       else await put({ ...each, ...shownAs(each.sent, choices) }, write);
     }
   });
 
   const outputs = Object.fromEntries(notificationLevels.map(({ name, several }) => [several, { portType: "state", valueType: "number@1", name: several === "information" ? name : `${name}s`, description: "How many there are now" }]));
   hub.answerCalls(notificationsId, calls);
-  await hub.announce("type/notifications@1", { type: ["type@1"], description: "What people are told by Framework1 and everything in it", definition: { outputs, calls: definitionOf(calls) } });
+  await hub.announce("type/notifications@1", { type: ["type@1"], description: "The current notifications, and the calls to show, end and close them", definition: { outputs, calls: definitionOf(calls) } });
   await hub.announce(notificationsId, ownObject());
   for (const each of current.values()) await hub.announce(each.id, objectOf(each));
 

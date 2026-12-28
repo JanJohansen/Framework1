@@ -6,7 +6,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
-The owner tries the [notifications](12.1-notifications/spec.md), which were built 2026-12-28, and the [example that finds low batteries](../plugins/flow/examples/low-batteries.f1.json). Feedback becomes tickets first. After that, the owner chooses from [Later](#later). Suggested: number 12, notifications on a phone where F1 is not open.
+The owner tries the [notifications](12.1-notifications/spec.md), which were built 2026-12-28. The [API of scripts](../docs/design/script-api.md) is proposed, and waits for the owner. Also to be tried is the [example that finds low batteries](../plugins/flow/examples/low-batteries.f1.json). After that, the owner chooses from [Later](#later). Suggested: number 12, notifications on a phone where F1 is not open.
 
 Two things about [Docker](8.3-docker/spec.md#tickets) are seen by themselves: that F1 starts when the server is restarted, and that the certificate is renewed.
 
@@ -16,7 +16,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
-| **12. Notifications** | [12.1 Notifications](12.1-notifications/spec.md): F1 tells people that something has happened, flows send notifications, and scripts find objects by themselves | Done |
+| **12. Notifications** | [12.1 Notifications](12.1-notifications/spec.md): F1 tells people that something has happened, flows send notifications, and scripts find objects by themselves | Being built |
 | **11. Agents** | [11.2 Agents that run and control](11.2-agents-that-run-and-control/spec.md): an agent deploys flows, and controls devices | Done |
 | | [11.1 Agents](11.1-agents/spec.md): an MCP server, so that an AI agent can look around in F1 and make dashboards, flows and scripts | Done |
 | **10. Dashboards** | 10.4 [Card types from plugins](../docs/design/card-types.md): a plugin adds its own types of cards, with settings and an editor. The design is proposed | Put off |

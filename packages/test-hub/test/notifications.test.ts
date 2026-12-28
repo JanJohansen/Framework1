@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { notification, notificationsFrom, type Client, type EarlierNotification } from "@f1/sdk";
+import { notification, notificationsFrom, type Client, type LoggedNotification } from "@f1/sdk";
 import { startTestHub, type TestHub } from "../src/index.ts";
 
 let folder: string;
@@ -34,7 +34,7 @@ afterEach(async () => {
 const show = (given: Record<string, unknown> = {}, client = sender) => client.call("f1/notifications:calls.show", { source: "home/batteries", key: "door", title: "The door has a low battery", level: "warning", ...given });
 const end = (given: Record<string, unknown> = { key: "door" }) => sender.call("f1/notifications:calls.end", { source: "home/batteries", ...given });
 const close = (id: string, client = administrator) => client.call("f1/notifications:calls.close", { id });
-const earlier = async (client = administrator) => (await client.call("f1/notifications:calls.earlier")) as EarlierNotification[];
+const log = async (client = administrator) => (await client.call("f1/notifications:calls.log")) as LoggedNotification[];
 /** What is current, by the titles. */
 async function current() {
   const ids = Object.keys(await administrator.get({ type: notification.name }));
@@ -42,13 +42,13 @@ async function current() {
   return all.map(({ id, outputs }) => ({ id, ...Object.fromEntries(Object.entries(outputs).map(([name, { value }]) => [name, value])) })) as { id: string; title: string; level: string; to: string[]; endedAt?: number }[];
 }
 
-test("a notification is an object until its cause is gone, and is then among the earlier ones", async () => {
+test("a notification is an object until its cause is gone, and is then in the log", async () => {
   await show({ about: "home/door", leadsTo: "#/explorer/home/door" });
   expect(await current()).toMatchObject([{ title: "The door has a low battery", level: "warning", to: ["role:everybody"], source: "home/batteries", about: "home/door", leadsTo: "#/explorer/home/door" }]);
   expect(((await administrator.get("f1/notifications")) as any).outputs).toMatchObject({ alarms: { value: 0 }, warnings: { value: 1 }, information: { value: 0 } });
   await end();
   expect(await current()).toEqual([]);
-  expect(await earlier()).toMatchObject([{ title: "The door has a low battery", sourceName: "Low batteries", endedAt: expect.any(Number) }]);
+  expect(await log()).toMatchObject([{ title: "The door has a low battery", sourceName: "Low batteries", endedAt: expect.any(Number) }]);
 });
 
 test("the same key changes a notification, and one without a key is a new one each time", async () => {
@@ -67,7 +67,7 @@ test("an alarm stays when its cause is gone, until somebody acknowledges it", as
   expect(alarm).toMatchObject({ level: "alarm", endedAt: expect.any(Number) });
   await close(alarm!.id);
   expect(await current()).toEqual([]);
-  expect(await earlier()).toMatchObject([{ closedBy: "owner", closedAt: expect.any(Number), endedAt: expect.any(Number) }]);
+  expect(await log()).toMatchObject([{ closedBy: "owner", closedAt: expect.any(Number), endedAt: expect.any(Number) }]);
 });
 
 test("what is closed stays closed until its cause has been gone, unless it becomes more serious", async () => {
@@ -75,12 +75,12 @@ test("what is closed stays closed until its cause has been gone, unless it becom
   await close((await current())[0]!.id);
   await show({ title: "Still low" });
   expect(await current()).toEqual([]);
-  expect((await earlier())[0]!.isOngoing).toBe(true);
+  expect((await log())[0]!.isOngoing).toBe(true);
   await show({ level: "alarm" });
   expect(await current()).toMatchObject([{ level: "alarm" }]);
   await close((await current())[0]!.id);
   await end();
-  expect((await earlier()).some(({ isOngoing }) => isOngoing)).toBe(false);
+  expect((await log()).some(({ isOngoing }) => isOngoing)).toBe(false);
   await show();
   expect(await current()).toHaveLength(1);
 });
@@ -95,20 +95,20 @@ test("all of it is there after a restart", async () => {
   expect(await current()).toMatchObject([{ title: "The window has a low battery" }]);
   await show();
   expect(await current()).toHaveLength(1);
-  expect(await earlier()).toMatchObject([{ closedBy: "owner" }]);
+  expect(await log()).toMatchObject([{ closedBy: "owner" }]);
 });
 
-test("only an administrator closes or reads earlier ones of what is for administrators", async () => {
+test("only an administrator closes or reads the log of what is for administrators", async () => {
   await show({ to: ["role:administrator"] });
   const guest = await connectGuest();
   const { id } = (await current())[0]!;
   await expect(close(id, guest)).rejects.toMatchObject({ code: "not-allowed" });
   await close(id);
-  expect(await earlier(guest)).toEqual([]);
-  expect(await earlier()).toHaveLength(1);
+  expect(await log(guest)).toEqual([]);
+  expect(await log()).toHaveLength(1);
   await show({ key: "all" });
   await close((await current())[0]!.id, guest);
-  expect(await earlier(guest)).toHaveLength(1);
+  expect(await log(guest)).toHaveLength(1);
 });
 
 test("a client uses only its own sources, and what cannot be shown is refused", async () => {

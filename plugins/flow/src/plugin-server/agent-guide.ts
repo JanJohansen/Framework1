@@ -68,7 +68,7 @@ The code is TypeScript, with two functions that F1 calls:
 
 An input has no value until it has been set, so use inputs.level.value ?? 0. A variable outside the functions begins again each time the flow starts, while an output keeps its value. A loop that never ends stops the flow. What throws an error is shown on the node, with its line. Do not write import. A user who opens the script also sees where the types do not fit, which you are not told, so be careful with them.
 
-With objects, a script finds and follows any objects by itself, such as everything that has a battery, without links to them. Use links when it is about few objects that are known, since the user sees them in the drawing. What is found can only be read, so everything that is controlled goes through the outputs. With notifications it tells people something. Give a key when it is about something that goes on, and end it with the same key.
+With objects, a script finds and follows any objects by itself, such as everything that has a battery, without links to them. Use links when it is about few objects that are known, since the user sees them in the drawing. What is found can only be read, so everything that is controlled goes through the outputs. With notifications it shows notifications. Give a key when it is about something that lasts, and end it with the same key.
 
 This is what a script can use, besides inputs, outputs and calls with the names of its ports, and what Bun has:
 

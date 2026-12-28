@@ -1,6 +1,6 @@
 # Script type design
 
-How a script is made once and used in many places. It builds on the [flow design](flows.md). The owner decided [the main lines](../../plan/6.4-script-types/spec.md#decisions), 2026-12-25. How far it is built is in the [plan](../../plan/README.md). Terms are defined in the [glossary](../../GLOSSARY.md).
+How a script is made once and used in many places. It builds on the [flow design](flows.md). What the code can use is in the [script API](script-api.md). The owner decided [the main lines](../../plan/6.4-script-types/spec.md#decisions), 2026-12-25. How far it is built is in the [plan](../../plan/README.md). Terms are defined in the [glossary](../../GLOSSARY.md).
 
 ## What a script type is
 

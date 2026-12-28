@@ -54,7 +54,7 @@ export function isForRole(to: readonly string[], isAdministrator: boolean): bool
 /** What a sender says about a notification. */
 export interface NotificationGiven {
   /**
-   * What tells it from the others of the same source, while something is the case, such as the ID of a device whose battery is low. The same key changes the
+   * Identifies it within its source while its cause lasts, such as the ID of a device whose battery is low. The same key changes the
    * notification, and `end` with it says that it is over. Without a key, it is about something that has happened, and stays until somebody closes it.
    */
   readonly key?: string;
@@ -70,8 +70,8 @@ export interface NotificationGiven {
   readonly leadsTo?: string;
 }
 
-/** A notification that is not current any more. The times are milliseconds since 1970 in UTC. */
-export interface EarlierNotification {
+/** A notification in the log, which is not current any more. The times are milliseconds since 1970 in UTC. */
+export interface LoggedNotification {
   readonly id: string;
   readonly title: string;
   readonly text?: string;
@@ -98,6 +98,6 @@ export const notificationSourceConfig = {
   to: {
     valueType: { type: "enum@1", choices: [asSent, { value: "administrators", name: "Administrators" }, { value: "everybody", name: "Everybody" }] },
     default: asSent.value,
-    name: "Who gets them",
+    name: "Recipients",
   },
 } as const satisfies Record<string, ConfigDefinition>;

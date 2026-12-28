@@ -2,7 +2,7 @@
 
 **Approved by the owner 2026-12-28.** The [decisions](#decided-by-the-owner) are the owner's own, and the rest was proposed by the assistant.
 
-Anything in F1 can tell people something: that there is a new version, that a flow has stopped, or that a battery is low. It is shown on every page that is open, whatever F1 is used for. Nothing here is about homes in particular.
+Anything in F1 can show a notification: that there is a new version, that a flow has stopped, or that a battery is low. It is shown on every page that is open, whatever F1 is used for. Nothing here is about homes in particular.
 
 ## Decided by the owner
 
@@ -10,7 +10,7 @@ Anything in F1 can tell people something: that there is a new version, that a fl
 
 - **Two roles for now:** administrators, and everybody. The design is prepared for notifications to one person.
 - **Three levels,** and it is easy to add more: information, warning and alarm.
-- **Closing counts everywhere.** A role is for the whole system, so what is closed in one place is closed in all others, and moves to the earlier notifications.
+- **Closing counts everywhere.** A role is for the whole system, so what is closed in one place is closed in all others, and moves to the notification log.
 - **One whose cause is gone ends by itself.** An alarm stays until it is also acknowledged.
 - **Administrators are told** about a new version, a plugin or a flow that has stopped, and a backup that failed.
 - **Flows have a block that sends a notification,** and perhaps one that lists them.
@@ -32,11 +32,11 @@ Anything in F1 can tell people something: that there is a new version, that a fl
 
 | Where | What |
 | --- | --- |
-| **Core** | Keeping the notifications and the earlier ones, who may close them, the sources and what administrators have chosen for them. It also makes those about F1 itself |
+| **Core** | Keeping the current notifications and the notification log, who may close them, the sources and what administrators have chosen for them. It also makes those about F1 itself |
 | **Main frame** | The bell and the popups |
 | **Framework SDK** | Sending a notification from a plugin, and the list of levels |
-| **Plugin `notifications`** | The notification center: what is there now, the earlier ones, and the sources |
-| **Plugin `flow`** | The blocks, what scripts can do, and telling that a flow has stopped |
+| **Plugin `notifications`** | The notification center: the current notifications, the notification log and the sources |
+| **Plugin `flow`** | The blocks, what scripts can do, and the notification that a flow has stopped |
 | **A script in a flow** | Finding low batteries |
 
 - **The core keeps them because it needs them itself.** It is the core that knows that a plugin has stopped or a backup has failed, and it never depends on a plugin. They must also be seen when every plugin fails. History is divided in the same way.
@@ -48,8 +48,8 @@ Anything in F1 can tell people something: that there is a new version, that a fl
 
 | Object | Has |
 | --- | --- |
-| `f1/notifications` | The calls `show`, `end`, `close` and `earlier`, which gives the earlier ones. For each level, how many there are now |
-| `f1/notification-17` | One that is current, with the type `notification@1`. It is gone when it is closed or has ended, and is then among the earlier ones, which are saved as one list and are not objects |
+| `f1/notifications` | The calls `show`, `end`, `close` and `log`, which gives the notification log. For each level, how many there are now |
+| `f1/notification-17` | One that is current, with the type `notification@1`. It is gone when it is closed or has ended, and is then in the notification log, whose entries are saved as one list and are not objects |
 
 - **A sender uses the calls and owns nothing.** The notification then remains when the sender stops, which may be just what it is about.
 - **One list on one object was considered.** A change to one notification would send the whole list again, since F1 replaces an array as a whole. It could also never be decided who may see which notification, as is needed when they are to one person.
@@ -61,7 +61,7 @@ Each one that is current is a live object of F1, such as `f1/notification-17`, w
 
 | Output | Is |
 | --- | --- |
-| `title`, `text` | What is told |
+| `title`, `text` | What the notification says |
 | `level` | `information`, `warning` or `alarm` |
 | `to` | Its targets: a list of roles, and later also of users, such as `["role:administrator", "user:anna"]`. Whoever is in any of them gets it. For now there are `role:administrator` and `role:everybody` |
 | `source` | The source that it comes from |
@@ -87,12 +87,12 @@ There are two ways to send one:
 
 ## Closing
 
-- **To close is to move it to the earlier ones,** on every page at once. The earlier ones say which client did it and when.
+- **To close is to move it to the notification log,** on every page at once. The log says which client did it and when.
 - **An alarm has the button "Acknowledge"** where others have "Close". It does the same.
-- **What is closed while its cause remains does not come back** until the cause has been gone and returns, or it has become more serious. A battery that is still low is thus told about once. The notification center shows that it still goes on.
+- **What is closed while its cause remains does not come back** until the cause has been gone and returns, or it has become more serious. A battery that is still low thus gives one notification. The notification center shows that it still goes on.
 - **A green popup that goes away is not closed.** It is still in the notification center.
 - **Whoever gets a notification can close it.** Only administrators can close what is for administrators, and the core checks it.
-- **Earlier ones are kept for 90 days,** and at most 2000 of them.
+- **The log is kept for 90 days,** with at most 2000 entries.
 - **A source can have 100 that are current.** More are refused, so that a sender with a mistake does not fill every page.
 
 ## On the page
@@ -111,7 +111,7 @@ A source is what notifications come from, such as "Low batteries", "Backup" or o
 
 It has a [configuration](core-db.md#configuration), which only administrators change: whether it is enabled, its level and who gets it. What the sender says counts as long as nothing is chosen. A source that is disabled makes no notifications, and those that it has are closed.
 
-Every flow that can send is a source, called what the flow is called. F1 has the sources "New versions", "Backups that fail" and "Plugins that stop", and the flow plugin has "Flows that stop". A plugin that is back within 5 seconds is not told about.
+Every flow that can send is a source, called what the flow is called. F1 has the sources "New versions", "Failed backups" and "Stopped plugins", and the flow plugin has "Stopped flows". A plugin that is back within 5 seconds is not told about.
 
 ## In flows
 
@@ -122,7 +122,7 @@ Every flow that can send is a source, called what the flow is called. F1 has the
 
 The second can turn on a lamp when there is an alarm, with Compare after `alarms`. An event carries the title. Those that are there when the flow starts are counted, but have not arrived. Its outputs are made from the list of levels, so a new level gets its own.
 
-When a flow is disabled, what it tells about ends, since nobody knows any more whether it goes on. The same goes for a node that is removed.
+When a flow is disabled, its notifications end, since nobody knows any more whether it goes on. The same goes for a node that is removed.
 
 ## Scripts that find objects
 

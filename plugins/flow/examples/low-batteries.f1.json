@@ -33,7 +33,7 @@
     {
       "slug": "low-batteries",
       "name": "Low batteries",
-      "description": "Tells when the battery of any device is low, with one notification for each",
+      "description": "Shows a notification for each device whose battery is low",
       "category": "Notifications",
       "versions": [
         {

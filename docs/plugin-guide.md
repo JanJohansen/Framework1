@@ -53,10 +53,10 @@ A plugin has a plugin server, UI or both, and leaves out the folders that it doe
 
 ## Notifications
 
-- **Tell people only what they can do something about,** with [`notificationsFrom`](design/framework-sdk.md#telling-people-something). Announce the source when the plugin starts, so that an administrator finds it before there is anything to tell.
-- **Give a key when something goes on,** and end it when it is over. Then it goes away by itself, and is told about once.
+- **Show a notification only when somebody can do something about it,** with [`notificationsFrom`](design/framework-sdk.md#notifications). Announce the source when the plugin starts, so that an administrator finds it before there is a notification.
+- **Give a key when something goes on,** and end it when it is over. Then it goes away by itself, and is shown once.
 - **Choose the level by what it asks for:** information needs nothing, a warning should be looked at, and an alarm must be seen by somebody. What is only for those who run F1 goes to `role:administrator`.
-- **A value that somebody might want to be told about** is only an output with a good name and unit. A [script](design/notifications.md#scripts-that-find-objects) can then find it, so the plugin does not have to decide what is too low.
+- **A value that somebody might want a notification about** is only an output with a good name and unit. A [script](design/notifications.md#scripts-that-find-objects) can then find it, so the plugin does not have to decide what is too low.
 
 ## A connection to something outside
 

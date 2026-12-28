@@ -26,8 +26,8 @@ defineExpose({ open: () => place.value?.showPopover() });
     </button>
     <div :id="id" ref="place" popover class="window" role="dialog" aria-label="Notifications" @toggle="isOpen = ($event as ToggleEvent).newState === 'open'">
       <template v-if="isOpen">
-        <h2>Notifications</h2>
-        <p v-if="count === 0">There is nothing to tell.</p>
+        <h2>Current notifications</h2>
+        <p v-if="count === 0">No current notifications.</p>
         <NotificationItem v-for="each in notifications.current.value" :key="each.id" :notification="each" :refusal="notifications.refusals[each.id]" @close="notifications.close(each.id)" @followed="close" />
         <footer>
           <a v-if="hasCenter" href="#/notifications" @click="close">Notification center</a>

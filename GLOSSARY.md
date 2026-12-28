@@ -280,7 +280,7 @@ Changes to Framework1 that are committed in the folder that it runs from, after 
 _Avoid_: Release, upgrade, patch
 
 **Notification**:
-Something that people are told, such as that a battery is low. It is current until it is closed or its cause is gone, and is then an earlier one.
+A message to people, such as that a battery is low. It is current until it is closed or its cause is gone, and is then in the notification log.
 _Avoid_: Message, alert, toast
 
 **Level**:
@@ -288,7 +288,7 @@ How serious a notification is: information, warning or alarm.
 _Avoid_: Severity, priority
 
 **Source**:
-What notifications come from, such as one flow. An administrator can disable it, and choose its level and who gets it.
+What notifications come from, such as one flow. An administrator can disable it, and choose its level and recipients.
 _Avoid_: Channel, sender
 
 **Acknowledge**:
@@ -299,8 +299,12 @@ _Avoid_: Confirm, dismiss
 A notification in the corner of the page.
 _Avoid_: Toast, snackbar
 
+**Notification log**:
+The notifications that are not current any more, with when each one ended, and who closed it.
+_Avoid_: Earlier ones, history
+
 **Notification center**:
-The plugin that shows the current notifications, the earlier ones and the sources.
+The plugin that shows the current notifications, the notification log and the sources.
 _Avoid_: Inbox
 
 **Admin plugin**:

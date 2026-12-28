@@ -6,9 +6,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
-In the suggested order.
-
-1. The owner chooses what comes after that, among what is under [Later](#later).
+The owner chooses what comes now, among what is under [Later](#later). Notifications are suggested, since F1 now runs all the time. They begin with a design discussion.
 
 Two things about [Docker](8.3-docker/spec.md#tickets) are seen by themselves: that F1 starts when the server is restarted, and that the certificate is renewed.
 

@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-- [ ] The button comes within 10 minutes after a push that changes what runs, and not after one that only changes documents
+- [x] The button comes within 10 minutes after a push that changes what runs, and not after one that only changes documents
 - [x] F1 goes on while the image is made, and is only gone while it restarts
 - [x] When the image cannot be made, F1 goes on and the page says why
 - [x] Only a commit on `main` in the repo can be started
@@ -17,4 +17,4 @@
 
 **To get the button,** the owner replaces the Compose file of F1 on the server once, and runs `docker compose up -d`.
 
-**Seen on the server 2026-12-28:** the button came after a push that changes what runs. That it does not come after one that only changes documents is still to be seen.
+**Seen on the server 2026-12-28:** the button came after a push that changes what runs. It did not come after two that only changed documents.

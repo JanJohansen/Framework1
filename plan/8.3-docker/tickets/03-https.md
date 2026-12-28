@@ -5,7 +5,7 @@
 **Blocked by:** 02
 
 - [ ] The certificate comes by itself, and is renewed without anybody doing anything
-- [ ] A computer, a phone and the tablet can open the page
+- [x] A computer, a phone and the tablet can open the page
 - [x] The network address of each client in Admin is its own, and not that of Caddy
 - [x] A client cannot make up its address
 - [x] `http://` leads to `https://`

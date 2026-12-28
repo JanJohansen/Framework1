@@ -40,7 +40,7 @@ const sorted = computed(() => Object.values(agents.data).sort((first, second) =>
         <dt>Run</dt>
         <dd>It can also deploy flows. A script in a flow can do whatever the computer lets it, so give this only to an agent that you trust.</dd>
       </dl>
-      <p class="quiet-text">To keep something out of reach, such as a freezer, open it in the Explorer and give it the user tag “{{ protectedTag }}”, with any value. No agent can then control it, or deploy a flow that has a link to it. To shut an agent out, disable it among the clients above.</p>
+      <p class="quiet-text">To keep something out of reach, such as a freezer, open it in the Explorer and give it the user tag “{{ protectedTag }}”, with any value. No agent can then control it, or deploy a flow that has a link to it. To shut an agent out for a while, disable it among the clients above. To remove it, choose “Remove” there.</p>
     </template>
     <p v-if="address === undefined" class="quiet-text">Agents cannot connect right now. The list of plugins says why.</p>
     <button type="button" :disabled="!canChange || address === undefined" @click="addingAt = address">Add an agent</button>

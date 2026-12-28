@@ -125,7 +125,7 @@ What an agent writes, and what is checked, is in [the design of flows](flows.md#
 | `read_dashboard` | What is on it | Look |
 | `save_dashboard` | Makes a dashboard, or changes one | Make |
 
-Each tool that saves something returns the address of the result on the page, so that the owner can open it.
+Each tool that saves something returns the address of the result on the page, so that the owner can open it. An agent that has only looked is told the address of the page in the instructions of the MCP server, and after each text with a place such as `#/dashboard/board-3`.
 
 ## How a plugin tells about its tools
 

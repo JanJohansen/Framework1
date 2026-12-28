@@ -27,12 +27,12 @@ const forAgents = defineType({
   },
 });
 
-function announceTools(owner: Client) {
+function announceTools(owner: Client, guide = "Dig first") {
   owner.announce("for-agents", {
     type: [agentTools, forAgents],
     outputs: { tools: { value: [{ call: "guide", name: "read_garden_guide", level: "look" }, { call: "plant", name: "plant", level: "make" }] } },
     onCall: {
-      guide: (): AgentAnswer => ({ text: "Dig first" }),
+      guide: (): AgentAnswer => ({ text: guide }),
       plant(given): AgentAnswer {
         if (given.plant === "stone") throw new Error("A stone does not grow");
         planted.push(given);
@@ -94,6 +94,20 @@ test("behind a proxy, the address on the page is the one with HTTPS, and that of
   const answer = await resultOf(await send(running.address(), "tools/call", { name: "plant", arguments: { plant: "rose" } }, { ...withKey(key), host: "f1.example.com:4101" }));
   expect(answer.content[0].text).toBe("Planted rose\nThe user can open it at https://f1.example.com/#/garden/rose");
   expect(await use("plant", { plant: "rose" })).toContain("at http://127.0.0.1:");
+});
+
+test("an agent that has only looked also knows the whole address of a place in F1", async () => {
+  await running.stop();
+  running = await runAgents({ names: ["f1.example.com"], hasProxy: true });
+  key = await running.add("Claude");
+  garden = await running.connectPlugin("garden");
+  announceTools(garden, "The rose is at #/garden/rose");
+  await until(async () => (await names()).includes("plant"));
+  const headers = { ...withKey(key), host: "f1.example.com:4101" };
+  const { instructions } = await resultOf(await send(running.address(), "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } }, headers));
+  expect(instructions).toContain("https://f1.example.com/#/explorer/");
+  const guide = await resultOf(await send(running.address(), "tools/call", { name: "read_garden_guide", arguments: {} }, headers));
+  expect(guide.content[0].text).toBe("The rose is at #/garden/rose\n\nFor the user, write https://f1.example.com/ in front of a place that begins with #/");
 });
 
 test("what cannot be done is said in words, and changes nothing", async () => {

@@ -4,13 +4,25 @@ How to make a plugin for F1, from an empty folder to one that is installed and t
 
 The guide says what to do, and the design documents say how F1 works. It is followed when a plugin is made or changed. **When a plugin shows that something here is missing or wrong, the guide is corrected in the same piece of work.**
 
-The [TeamSpeak plugin](../plugins/teamspeak/) is a small example of a plugin that connects to something outside F1, and the [demo plugin](../plugins/demo/) of one with UI.
+The [TeamSpeak plugin](../plugins/teamspeak/) is a small example of a plugin that connects to something outside F1, and the [plugin template](../plugins/plugin-template/) has everything that a plugin can have, also UI. A new plugin [begins with a copy of it](#begin-with-the-plugin-template).
 
 ## Before the code
 
 1. **Look at what there is outside.** Read the documentation, and then try it by only reading. What was found goes in `docs/research/`, without addresses, names of people or passwords.
 2. **Agree with the owner on the objects:** what becomes an object, which ports it has, what they are called, what is recorded, and what the plugin may change.
 3. **Write a design** in `docs/design/<plugin>.md`, and a spec with tickets in `plan/`, as in [how we work](how-we-work.md).
+
+## Begin with the plugin template
+
+The [plugin template](../plugins/plugin-template/) works as it is, so a copy can be tried at once.
+
+1. **Choose a name** of small letters, digits and `-`, such as `my-plugin`. It never changes, since the IDs of the objects and the types begin with it.
+2. **Copy the folder** `plugins/plugin-template` to `plugins/my-plugin`, without `node_modules`.
+3. **Replace `plugin-template` with the name** in all files of the copy.
+4. **[Install it](#the-package),** and start F1. Its made-up tank and bell are then in the Explorer.
+5. **Replace the made-up objects with your own,** one at a time, and remove what the plugin does not need: `src/ui`, or `src/plugin-server`, with its line in `exports`.
+
+`bun start --template` starts F1 with the template itself.
 
 ## The package
 
@@ -26,7 +38,7 @@ plugins/teamspeak/
 
 A plugin has a plugin server, UI or both, and leaves out the folders that it does not need.
 
-1. **`package.json`** has the name `@f1/<plugin>` and the entry points in `exports`: `./plugin-server` for `main.ts` and `./ui` for `index.ts`. Copy that of the TeamSpeak plugin, or of the demo plugin when there is UI.
+1. **`package.json`** has the name `@f1/<plugin>` and the entry points in `exports`: `./plugin-server` for `main.ts` and `./ui` for `index.ts`. Leave out the one that the plugin does not have.
 2. **It depends only on SDKs:** `@f1/sdk`, and the SDK of another plugin when it puts something in the UI of that one: `@f1/explorer-sdk`, `@f1/flow-sdk`, `@f1/dashboard-sdk`, `@f1/history-sdk` or `@f1/admin-sdk`. A plugin of an app can also depend on the SDK of that app, such as `@home/sdk`. Never on the core or on another plugin. `@f1/test-hub` is a development dependency. A dependency from outside needs a yes from the owner.
 3. **Install it** with a line in `apps/server/src/installed-plugins.ts`, `"@f1/<plugin>": "workspace:*"` in `apps/server/package.json`, and `bun install`. Nothing else in F1 knows its name.
 

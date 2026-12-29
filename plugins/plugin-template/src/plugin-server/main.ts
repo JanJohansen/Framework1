@@ -1,11 +1,11 @@
-/** The program that F1 starts when the demo is wanted. */
+/** The program that F1 starts for the plugin. */
 import { connect } from "@f1/sdk";
-import { startDemo } from "./demo.ts";
+import { startMadeUpObjects } from "./made-up-objects.ts";
 
 const f1 = await connect();
 f1.onError((error, { about, address }) => {
-  console.error(`Demo plugin: ${about} ${address}: ${error.message}`);
+  console.error(`${f1.name}: ${about} ${address}: ${error.message}`);
   // A lost connection comes back by itself. This one does not.
   if (f1.connection === "closed") process.exit(1);
 });
-await startDemo(f1);
+await startMadeUpObjects(f1);

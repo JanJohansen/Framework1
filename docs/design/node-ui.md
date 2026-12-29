@@ -194,9 +194,9 @@ Decided by the owner, 2026-12-28. It is in the category Display, is 480 × 240 p
 - **A line has at most 1,000 characters,** as in the other log of a script.
 - **What `setup` writes** the first time is written before F1 has asked for the log. The engine holds it back until F1 does.
 
-## The demo plugin
+## The plugin template
 
-The made-up heat pump has a node with a body of its own: how warm it is, and buttons for the wanted temperature. It is made by a plugin that knows nothing about the flow editor but its SDK.
+The made-up tank has a node with a body of its own: how full it is, and buttons for the wanted level. It is made by a plugin that knows nothing about the flow editor but its SDK.
 
 ## Not in this part
 

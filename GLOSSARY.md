@@ -328,8 +328,12 @@ The part of a plugin that runs in its own process, connects as a client and owns
 _Avoid_: Server, program, backend
 
 **Template**:
-A named component with slots that one plugin provides and other plugins can fill, such as `flow.node@1`. In full: a template with slots. The `<template>` in Vue code is always called a Vue template.
+A named component with slots that one plugin provides and other plugins can fill, such as `flow.node@1`. In full: a template with slots. The `<template>` in Vue code is always called a Vue template, and what a new plugin is made from is a plugin template.
 _Avoid_: Frame, layout, skeleton
+
+**Plugin template**:
+The plugin in `plugins/plugin-template`, which one copies to begin a new plugin. It works as it is, with made-up objects that show everything that a plugin can have. It is not a template with slots, and is always called by both words.
+_Avoid_: Demo, demo plugin, example plugin
 
 **Main frame**:
 What is always on the page whichever plugin is shown: the top bar, the navigation column, the panels and the footer. It belongs to Framework1, and plugins place their UI in it.

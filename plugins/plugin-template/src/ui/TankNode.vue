@@ -1,27 +1,27 @@
 <script setup lang="ts">
-/** The heat pump as a node in a flow: how warm it is inside, with buttons for the wanted temperature, below the usual ports. Its service code is left out. */
+/** The tank as a node in a flow: how full it is, with buttons for the wanted level, below the usual ports. Its service code is left out. */
 import { computed } from "vue";
 import { NodeTemplate, type NodeInfo } from "@f1/flow-sdk";
 import { useInputs } from "./use-inputs.ts";
 
 const { node } = defineProps<{ node: NodeInfo }>();
 const { problems, valueOf, set } = useInputs(node.objectId, () => node.object);
-const indoor = computed(() => node.object?.outputs.indoor?.value as number | undefined);
+const level = computed(() => node.object?.outputs.level?.value as number | undefined);
 const target = computed(() => valueOf("target") as number | undefined);
 const isWorking = computed(() => node.object?.outputs.running?.value === true);
-const step = (by: number) => target.value !== undefined && set("target", Math.min(28, Math.max(15, target.value + by)));
+const step = (by: number) => target.value !== undefined && set("target", Math.min(90, Math.max(10, target.value + by)));
 </script>
 
 <template>
   <NodeTemplate :min-width="220" :min-height="70">
     <template #output:serviceCode />
     <template #body>
-      <div class="climate" :class="{ working: isWorking }">
-        <strong>{{ indoor === undefined ? "–" : indoor.toFixed(1) }}<small>°C inside</small></strong>
+      <div class="level" :class="{ working: isWorking }">
+        <strong>{{ level === undefined ? "–" : level.toFixed(1) }}<small>% full</small></strong>
         <span class="wanted" :title="problems[0]">
-          <button type="button" aria-label="Colder" :disabled="target === undefined" @click="step(-1)">−</button>
-          <span>{{ target === undefined ? "–" : `${target}°` }}</span>
-          <button type="button" aria-label="Warmer" :disabled="target === undefined" @click="step(1)">+</button>
+          <button type="button" aria-label="Less" :disabled="target === undefined" @click="step(-5)">−</button>
+          <span>{{ target === undefined ? "–" : `${target} %` }}</span>
+          <button type="button" aria-label="More" :disabled="target === undefined" @click="step(5)">+</button>
         </span>
       </div>
     </template>
@@ -29,7 +29,7 @@ const step = (by: number) => target.value !== undefined && set("target", Math.mi
 </template>
 
 <style scoped>
-.climate {
+.level {
   align-items: center;
   border-top: 1px solid var(--f1-line);
   box-sizing: border-box;

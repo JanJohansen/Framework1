@@ -14,29 +14,29 @@ const { failure, isAsking, ask } = useAsking();
 const boost = (minutes: number) => ask(() => f1.call(`${id}:calls.boost`, { minutes }));
 
 const numberOf = (object: LiveObject, output: string) => Number(object.outputs[output]?.value ?? 0);
-const degrees = (object: LiveObject, output: string) => `${numberOf(object, output).toFixed(1)} °C`;
+const textOf = (object: LiveObject, output: string, unit: string) => `${numberOf(object, output).toFixed(1)} ${unit}`;
 
 /** The ports of the table. */
-const ports = ["on", "target", "mode", "outdoor", "indoor", "power", "running"];
+const ports = ["on", "target", "mode", "usage", "level", "power", "running"];
 
 /** What the pump does, in a few words. */
 function summaryOf(object: LiveObject): string {
   if (object.outputs.on?.value !== true) return "Turned off";
   if (object.outputs.running?.value !== true) return "Resting";
-  return object.outputs.mode?.value === "cool" ? "Cooling the house" : "Heating the house";
+  return object.outputs.mode?.value === "empty" ? "Emptying the tank" : "Filling the tank";
 }
 </script>
 
 <template>
   <ObjectTemplate>
     <template #control="{ object }">
-      <div class="house" :class="{ working: object.outputs.running?.value === true }">
-        <span>Outside<strong>{{ degrees(object, "outdoor") }}</strong></span>
+      <div class="drawing" :class="{ working: object.outputs.running?.value === true }">
+        <span>Used<strong>{{ textOf(object, "usage", "%/h") }}</strong></span>
         <span class="pump"><span class="flow" aria-hidden="true"></span>{{ summaryOf(object) }}</span>
-        <span>Inside<strong>{{ degrees(object, "indoor") }}</strong></span>
+        <span>Level<strong>{{ textOf(object, "level", "%") }}</strong></span>
       </div>
       <Card title="Full power">
-        <Row name="For how long" description="Warms the house as fast as it can">
+        <Row name="For how long" description="Fills or empties it as fast as it can">
           <span class="boosts">
             <button v-for="minutes in [15, 30, 60]" :key="minutes" type="button" :disabled="isAsking" @click="boost(minutes)">{{ minutes }} min</button>
           </span>
@@ -44,14 +44,14 @@ function summaryOf(object: LiveObject): string {
         </Row>
       </Card>
       <PortTable :ports="ports" />
-      <Card title="Inside, the last day" spaced><HistoryGraph output="indoor" /></Card>
+      <Card title="Level, the last day" spaced><HistoryGraph output="level" /></Card>
     </template>
     <template #links />
   </ObjectTemplate>
 </template>
 
 <style scoped>
-.house {
+.drawing {
   align-items: center;
   background: var(--f1-card);
   border: 1px solid var(--f1-line);
@@ -62,7 +62,7 @@ function summaryOf(object: LiveObject): string {
   padding: 1rem;
 }
 
-.house > span {
+.drawing > span {
   color: var(--f1-quiet);
   display: grid;
   font-size: 0.85rem;
@@ -71,7 +71,7 @@ function summaryOf(object: LiveObject): string {
   text-align: center;
 }
 
-.house strong {
+.drawing strong {
   color: var(--f1-text);
   font-size: 1.35rem;
   font-variant-numeric: tabular-nums;
@@ -79,7 +79,7 @@ function summaryOf(object: LiveObject): string {
   white-space: nowrap;
 }
 
-/* The heat that is moved, from the left to the right. */
+/* What is moved, from the left to the right. */
 .flow {
   background: var(--f1-line);
   border-radius: 1rem;

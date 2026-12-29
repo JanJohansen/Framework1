@@ -4,8 +4,8 @@
 
 **Blocked by:** [01](01-the-types-for-homes.md)
 
-- [ ] Its objects have nothing to do with homes, and use only types of its own
-- [ ] It still shows everything that the demo does: objects, configuration, history, looks in the Explorer and in flows, and tests
-- [ ] A copy with another name works without anything else than what the guide says
-- [ ] It is not started in daily use
-- [ ] The glossary says what a plugin template is, apart from a template with slots
+- [x] Its objects have nothing to do with homes, and use only types of its own
+- [x] It still shows everything that the demo does: objects, configuration, history, looks in the Explorer and in flows, and tests
+- [x] A copy with another name works without anything else than what the guide says
+- [x] It is not started in daily use
+- [x] The glossary says what a plugin template is, apart from a template with slots

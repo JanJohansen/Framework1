@@ -193,9 +193,9 @@ test("a plugin finds what others show in its template, also when a plugin comes 
   );
   app.mount(root);
   expect(textOf(root)).toBe("hue hue.lamp@1 Lamp. ");
-  fills.value = [...fills.value, { ...lamp, plugin: "demo", title: "Other" }];
+  fills.value = [...fills.value, { ...lamp, plugin: "acme", title: "Other" }];
   await nextTick();
-  expect(textOf(root)).toBe("hue hue.lamp@1 Lamp. demo hue.lamp@1 Other. ");
+  expect(textOf(root)).toBe("hue hue.lamp@1 Lamp. acme hue.lamp@1 Other. ");
 });
 
 test("a plugin places what another one offers, as long as that one is there", async () => {

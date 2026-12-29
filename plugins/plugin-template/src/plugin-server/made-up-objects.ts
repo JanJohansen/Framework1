@@ -1,21 +1,20 @@
 import { F1Error, type Client } from "@f1/sdk";
-import { climate, device, pushButton, switchable } from "@home/sdk";
-import { doorbell, heatPump } from "../types/index.ts";
-import { heatPumpAfter, isRunning, outdoorAt, powerOf, type HeatPumpSettings, type HeatPumpState } from "./heat-pump.ts";
+import { bell, tank } from "../types/index.ts";
+import { tankAfter, isRunning, usageAt, powerOf, type TankSettings, type TankState } from "./tank.ts";
 
 const minute = 60 * 1000;
 const day = 24 * 60 * minute;
 
 /** The times that a test needs to be shorter. In milliseconds. */
-export interface DemoTimes {
-  /** How often the heat pump looks at the temperature. */
+export interface ObjectTimes {
+  /** How often the pump looks at the level. */
   readonly step: number;
-  /** How long the doorbell rings. */
+  /** How long the bell rings. */
   readonly ring: number;
 }
 
 /** What is running. `stop` ends the timers, and the objects go offline when the client is closed. */
-export interface Demo {
+export interface MadeUpObjects {
   stop(): void;
 }
 
@@ -23,13 +22,13 @@ export interface Demo {
  * Announces the made-up objects, and lets them live. The first time, a day of history is made up too, so that there is something to see. It is
  * finished when the objects are there.
  */
-export async function startDemo(f1: Client, { step = 10_000, ring = 3000 }: Partial<DemoTimes> = {}): Promise<Demo> {
-  const stopHeatPump = await startHeatPump(f1, step);
-  const stopDoorbell = await startDoorbell(f1, ring);
+export async function startMadeUpObjects(f1: Client, { step = 10_000, ring = 3000 }: Partial<ObjectTimes> = {}): Promise<MadeUpObjects> {
+  const stopTank = await startTank(f1, step);
+  const stopBell = await startBell(f1, ring);
   return {
     stop() {
-      stopHeatPump();
-      stopDoorbell();
+      stopTank();
+      stopBell();
     },
   };
 }
@@ -43,28 +42,28 @@ async function hasHistory(f1: Client, address: string): Promise<boolean> {
   return (history?.entries.length ?? 0) > 0;
 }
 
-async function startHeatPump(f1: Client, step: number): Promise<() => void> {
-  const isFirstTime = !(await hasHistory(f1, `${f1.name}/heat-pump:outputs.indoor`));
+async function startTank(f1: Client, step: number): Promise<() => void> {
+  const isFirstTime = !(await hasHistory(f1, `${f1.name}/tank:outputs.level`));
   let lastStep = isFirstTime ? Date.now() - day : Date.now();
-  let settings: HeatPumpSettings = { tolerance: 0.5, maximumPower: 2000 };
-  let state: HeatPumpState = { on: true, mode: "heat", target: 21, indoor: 20.8, running: false };
+  let settings: TankSettings = { tolerance: 2, maximumPower: 2000 };
+  let state: TankState = { on: true, mode: "fill", target: 60, level: 59.5, running: false };
 
   /** All that is measured, as it was at the time. */
   const measured = (ts: number) => ({
     on: { value: state.on, ts },
     target: { value: state.target, ts },
     mode: { value: state.mode, ts },
-    indoor: { value: Math.round(state.indoor * 10) / 10, ts },
-    outdoor: { value: Math.round(outdoorAt(ts) * 10) / 10, ts },
+    level: { value: Math.round(state.level * 10) / 10, ts },
+    usage: { value: Math.round(usageAt(ts) * 10) / 10, ts },
     running: { value: state.running, ts },
     power: { value: powerOf(state, settings, ts), ts },
   });
 
-  const object = f1.announce("heat-pump", {
-    type: [heatPump, switchable, climate, device],
-    name: "Made-up heat pump",
+  const object = f1.announce("tank", {
+    type: [tank],
+    name: "Made-up tank",
     description: "Shows how a plugin can decide what its objects look like. It has two looks",
-    tags: { room: ["Living room"], floor: ["Ground floor"] },
+    tags: { area: ["North"], building: ["Main building"] },
     outputs: { ...measured(lastStep), serviceCode: { value: "7F-03-A1" } },
     onInput: {
       on: (on) => change({ on }),
@@ -89,13 +88,13 @@ async function startHeatPump(f1: Client, step: number): Promise<() => void> {
   });
 
   function goOnTo(ts: number) {
-    state = heatPumpAfter(state, settings, ts, ts - lastStep);
+    state = tankAfter(state, settings, ts, ts - lastStep);
     lastStep = ts;
     object.patch({ outputs: measured(ts) });
   }
 
   /** What somebody asks for counts at once, and not only at the next step. */
-  function change(changes: Partial<HeatPumpState>) {
+  function change(changes: Partial<TankState>) {
     const ts = Date.now();
     state = { ...state, ...changes };
     state = { ...state, running: isRunning(state, settings, ts) };
@@ -107,16 +106,16 @@ async function startHeatPump(f1: Client, step: number): Promise<() => void> {
   return () => clearInterval(timer);
 }
 
-async function startDoorbell(f1: Client, ring: number): Promise<() => void> {
-  let isFirstTime = !(await hasHistory(f1, `${f1.name}/doorbell:outputs.pressed`));
-  let settings = { greeting: "Somebody is at the door", quiet: false };
+async function startBell(f1: Client, ring: number): Promise<() => void> {
+  let isFirstTime = !(await hasHistory(f1, `${f1.name}/bell:outputs.pressed`));
+  let settings = { greeting: "Somebody has rung the bell", quiet: false };
   let silence: Timer | undefined;
 
-  const object = f1.announce("doorbell", {
-    type: [doorbell, pushButton, device],
-    name: "Made-up doorbell",
+  const object = f1.announce("bell", {
+    type: [bell],
+    name: "Made-up bell",
     description: "Shows how a plugin can add something of its own, and be told about its configuration",
-    tags: { room: ["Hall"], floor: ["Ground floor"] },
+    tags: { area: ["Entrance"], building: ["Main building"] },
     outputs: { ringing: { value: false } },
     whileNeeded: {
       // F1 records the event from now on. Before that, nobody would get what happened earlier.

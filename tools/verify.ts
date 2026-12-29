@@ -24,7 +24,7 @@ const failed: string[] = [];
 const testCommand = ["bun", "run", "test"];
 
 /** The browser tests that take longest. They are divided first, so that both groups take about equally long. */
-const slowBrowserParts = ["editing", "admin", "demo", "explorer-architecture", "always", "approval", "frame", "failing", "flow-code", "explorer-looks", "explorer-large", "panels"];
+const slowBrowserParts = ["editing", "admin", "plugin-template", "explorer-architecture", "always", "approval", "frame", "failing", "flow-code", "explorer-looks", "explorer-large", "panels"];
 
 await mkdir(outputFolder, { recursive: true });
 const wantedBrowserParts = process.argv.slice(2);

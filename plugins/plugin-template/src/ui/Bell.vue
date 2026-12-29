@@ -14,14 +14,14 @@ const press = () => ask(() => f1.call(`${id}:calls.press`));
   <ObjectTemplate>
     <template #control="{ object }">
       <div class="bell" :class="{ ringing: object.outputs.ringing?.value === true }">
-        <button type="button" :disabled="isAsking" aria-label="Press the doorbell" @click="press">
+        <button type="button" :disabled="isAsking" aria-label="Press the bell" @click="press">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 4h16l-2-4V9a6 6 0 0 0-6-6Zm-2 16a2 2 0 0 0 4 0" /></svg>
         </button>
         <p v-if="failure" class="failure" role="alert">{{ failure }}</p>
         <p v-else role="status">{{ object.outputs.ringing?.value === true ? "Ringing" : "Press it to see what happens" }}</p>
       </div>
       <PortTable :ports="['ringing']" />
-      <Card title="Visitors, the last day" spaced><HistoryGraph output="pressed" /></Card>
+      <Card title="Pressed, the last day" spaced><HistoryGraph output="pressed" /></Card>
     </template>
   </ObjectTemplate>
 </template>

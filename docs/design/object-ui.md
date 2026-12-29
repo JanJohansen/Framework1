@@ -77,7 +77,7 @@ This has a tab "Control" of its own, with three of the ports in the usual table,
 | | `HistoryGraph` | The history of an output: a graph, a band or a list, as in the history window. `range` is an hour, a day, a week, a month or a year, up to now, and `object` is for the output of another object |
 
 - **All controls work the same way:** `label`, `v-model` and `disabled`. A slider tells the value when the user lets go, and not all the way.
-- **A control shows what it is given,** and cannot know that a value was refused. Give it what the user asked for until the object has it or has refused it, as `use-inputs.ts` in the demo plugin does.
+- **A control shows what it is given,** and cannot know that a value was refused. Give it what the user asked for until the object has it or has refused it, as `use-inputs.ts` in the plugin template does.
 - **Those of the Explorer work only inside an object that the Explorer shows,** which can also be [in another plugin](explorer.md#in-other-plugins). Elsewhere, there is a short text in their place.
 
 ## How it is connected
@@ -86,14 +86,14 @@ This has a tab "Control" of its own, with three of the ports in the usual table,
 - **Styles stay where they belong.** Those of the plugin count only in what it fills, and those of the Explorer only in the rest, although the two are inside each other. The SDK marks the borders each time a plugin provides a template, so neither has to think of it.
 - **The UI of a plugin is compiled again when a plugin SDK that it uses has changed,** or any other package that it depends on, directly or through another, and that is developed next to it.
 
-## The demo plugin
+## The plugin template
 
-`plugins/demo` has made-up objects that show what is possible. It is only there when F1 is started with `--demo`, such as `bun start --demo` or `bun run dev --demo`, so that a real home has no made-up objects. When F1 is started without it again, the objects are gone. What was set on them and their history stay, as for any plugin that is removed.
+`plugins/plugin-template` has made-up objects that show what is possible. One [copies it](../plugin-guide.md#begin-with-the-plugin-template) to begin a new plugin. It is only there when F1 is started with `--template`, such as `bun start --template` or `bun run dev --template`, so that there are no made-up objects in daily use. When F1 is started without it again, the objects are gone. What was set on them and their history stay, as for any plugin that is removed.
 
 | Object | Look | Shows |
 | --- | --- | --- |
-| Made-up heat pump | "Heat pump" | A tab "Control" of its own with some of the ports in the usual table, no tab "Links", and the rest generic. Its ports also show the heading for [settings](core-db.md#settings) in the generic look |
+| Made-up tank | "Tank" | A tab "Control" of its own with some of the ports in the usual table, no tab "Links", and the rest generic. Its ports also show the heading for [settings](core-db.md#settings) in the generic look |
 | | "Control panel" | A look that is entirely its own, with the controls of F1 and a history graph. It shows what the owner refuses, such as another mode while the pump is at full power |
-| Made-up doorbell | "Doorbell" | A large button and a list of visitors in the tab "Control", and a generic tab "Configuration" with a value that it refuses: an empty greeting |
+| Made-up bell | "Bell" | A large button and a list of when it was pressed in the tab "Control", and a generic tab "Configuration" with a value that it refuses: an empty greeting |
 
 The first time, it makes up a day of history, so that the graphs have something to show.

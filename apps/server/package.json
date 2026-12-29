@@ -12,12 +12,12 @@
     "@f1/core": "workspace:*",
     "@f1/core-db": "workspace:*",
     "@f1/dashboard": "workspace:*",
-    "@f1/demo": "workspace:*",
     "@f1/explorer": "workspace:*",
     "@f1/flow": "workspace:*",
     "@f1/history": "workspace:*",
     "@f1/home-assistant": "workspace:*",
     "@f1/notifications": "workspace:*",
+    "@f1/plugin-template": "workspace:*",
     "@f1/teamspeak": "workspace:*",
     "@f1/web": "workspace:*"
   },

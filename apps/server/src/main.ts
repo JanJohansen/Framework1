@@ -1,7 +1,7 @@
 /**
  * Starts all of F1. `--development` serves the page with Vite, which updates it while it is edited.
  * Otherwise the finished page is served, after it and the UI of the plugins have been built if their source code has changed.
- * `--demo` adds a plugin with made-up objects. `bun start` runs it through `start.ts`, which can start it again with a new version.
+ * `--template` adds the plugin template, which has made-up objects. `bun start` runs it through `start.ts`, which can start it again with a new version.
  */
 import type { UpdateSource } from "@f1/core";
 import { chosenBackupFolder, usualDataFolder } from "./data-folder.ts";

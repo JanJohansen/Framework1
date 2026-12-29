@@ -12,19 +12,19 @@ test("the first type of the object that has a look decides, and the others can b
 });
 
 test("of several for the same type, that of the owner is first, and then the plugin that was installed first", () => {
-  const fills = [fill("demo", "light@1"), fill("hue", "light@1"), fill("other", "light@1")];
-  expect(titles(looksFor(["light@1"], "hue", fills))).toEqual(["light@1 by hue", "light@1 by demo", "light@1 by other"]);
-  expect(titles(looksFor(["light@1"], "home-assistant", fills))).toEqual(["light@1 by demo", "light@1 by hue", "light@1 by other"]);
+  const fills = [fill("acme", "light@1"), fill("hue", "light@1"), fill("other", "light@1")];
+  expect(titles(looksFor(["light@1"], "hue", fills))).toEqual(["light@1 by hue", "light@1 by acme", "light@1 by other"]);
+  expect(titles(looksFor(["light@1"], "home-assistant", fills))).toEqual(["light@1 by acme", "light@1 by hue", "light@1 by other"]);
 });
 
 test("a title that two have says which plugin it is from", () => {
-  const looks = looksFor(["light@1"], "hue", [fill("hue", "light@1", "Lamp"), fill("demo", "light@1", "Lamp"), fill("demo", "light@1", "Large lamp")]);
-  expect(looks.map(({ label }) => label)).toEqual(["Lamp (hue)", "Lamp (demo)", "Large lamp"]);
+  const looks = looksFor(["light@1"], "hue", [fill("hue", "light@1", "Lamp"), fill("acme", "light@1", "Lamp"), fill("acme", "light@1", "Large lamp")]);
+  expect(looks.map(({ label }) => label)).toEqual(["Lamp (hue)", "Lamp (acme)", "Large lamp"]);
 });
 
 test("the choice of the user counts for all objects with the same types, also the generic look, until the chosen look is gone", () => {
   const types = ["hue.lamp@1", "light@1"];
-  const looks = looksFor(types, "hue", [fill("hue", "hue.lamp@1"), fill("demo", "light@1")]);
+  const looks = looksFor(types, "hue", [fill("hue", "hue.lamp@1"), fill("acme", "light@1")]);
   expect(lookFor(types, looks)).toBe(looks[0]);
   chooseLook(types, looks[1]!.key);
   expect(lookFor(["hue.lamp@1", "light@1"], looks)).toBe(looks[1]);

@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
- * A look that is entirely its own, for the same type as `HeatPump.vue`. It does not use the template of the object, and follows the object itself, as any
+ * A look that is entirely its own, for the same type as `Tank.vue`. It does not use the template of the object, and follows the object itself, as any
  * other program does. The controls and the graph are those that the rest of F1 has.
  */
 import { computed } from "vue";
 import { Card, HistoryGraph } from "@f1/explorer-sdk";
 import type { LiveObject, Subscription } from "@f1/sdk";
 import { ChoiceControl, SliderControl, SwitchControl, useF1 } from "@f1/sdk/vue";
-import { heatPump } from "../types/index.ts";
+import { tank } from "../types/index.ts";
 import { useInputs } from "./use-inputs.ts";
 
 const { id } = defineProps<{ id: string }>();
@@ -18,16 +18,16 @@ const { problems, valueOf, set } = useInputs(id, () => live.data);
 const outputs = computed(() => live.data?.outputs ?? {});
 const isOn = computed(() => valueOf("on") === true);
 const target = computed(() => Number(valueOf("target") ?? lowest));
-const indoor = computed(() => Number(outputs.value.indoor?.value ?? lowest));
+const level = computed(() => Number(outputs.value.level?.value ?? lowest));
 const mode = computed(() => String(valueOf("mode") ?? ""));
 
-const { min: lowest, max: highest } = heatPump.inputs.target.valueType;
-const { choices } = heatPump.inputs.mode.valueType;
+const { min: lowest, max: highest } = tank.inputs.target.valueType;
+const { choices } = tank.inputs.mode.valueType;
 
 /** The dial goes three quarters of the way around, and begins at the lower left. */
 const radius = 80;
 const around = 2 * Math.PI * radius;
-const shareOf = (temperature: number) => Math.max(0, Math.min(1, (temperature - lowest) / (highest - lowest)));
+const shareOf = (level: number) => Math.max(0, Math.min(1, (level - lowest) / (highest - lowest)));
 const lengthOf = (share: number) => `${share * 0.75 * around} ${around}`;
 const markAngle = computed(() => 135 + shareOf(target.value) * 270);
 </script>
@@ -38,20 +38,20 @@ const markAngle = computed(() => 135 + shareOf(target.value) * 270);
       <h2>{{ live.data?.name }}</h2>
       <SwitchControl label="On" :model-value="isOn" @update:model-value="set('on', $event)" />
     </header>
-    <svg viewBox="-100 -100 200 185" role="img" :aria-label="`${indoor} °C inside, and ${target} °C is wanted`">
+    <svg viewBox="-100 -100 200 185" role="img" :aria-label="`${level} % full, and ${target} % is wanted`">
       <g transform="rotate(135)">
         <circle class="track" :r="radius" :stroke-dasharray="lengthOf(1)" />
-        <circle v-if="shareOf(indoor) > 0" class="filled" :r="radius" :stroke-dasharray="lengthOf(shareOf(indoor))" />
+        <circle v-if="shareOf(level) > 0" class="filled" :r="radius" :stroke-dasharray="lengthOf(shareOf(level))" />
       </g>
       <line class="mark" :x1="radius - 13" :x2="radius + 13" :transform="`rotate(${markAngle})`" />
-      <text class="indoor" y="10">{{ indoor.toFixed(1) }}°</text>
-      <text class="wanted" y="36">{{ isOn ? `${target}° wanted` : "Turned off" }}</text>
+      <text class="level" y="10">{{ level.toFixed(0) }} %</text>
+      <text class="wanted" y="36">{{ isOn ? `${target} % wanted` : "Turned off" }}</text>
     </svg>
     <div class="controls">
-      <label for="demo-target">Wanted</label>
-      <SliderControl id="demo-target" label="Wanted temperature" :min="lowest" :max="highest" :step="0.5" unit="°C" :disabled="!isOn" :model-value="target" @update:model-value="set('target', $event)" />
-      <label for="demo-mode">Mode</label>
-      <ChoiceControl id="demo-mode" label="Mode" :choices="choices" :disabled="!isOn" :model-value="mode" @update:model-value="set('mode', $event)" />
+      <label for="tank-target">Wanted</label>
+      <SliderControl id="tank-target" label="Wanted level" :min="lowest" :max="highest" :step="1" unit="%" :disabled="!isOn" :model-value="target" @update:model-value="set('target', $event)" />
+      <label for="tank-mode">Mode</label>
+      <ChoiceControl id="tank-mode" label="Mode" :choices="choices" :disabled="!isOn" :model-value="mode" @update:model-value="set('mode', $event)" />
     </div>
     <p v-if="live.data?.online === false" role="status">It is offline, so this may be outdated.</p>
     <p v-for="problem in problems" :key="problem" class="failure" role="alert">{{ problem }}</p>
@@ -117,7 +117,7 @@ text {
   text-anchor: middle;
 }
 
-.indoor {
+.level {
   font-size: 40px;
   font-weight: 600;
 }

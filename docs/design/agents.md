@@ -141,7 +141,7 @@ How much it takes for each plugin:
 
 | Plugin | Has to do |
 | --- | --- |
-| Home Assistant, TeamSpeak, the demo, and most new ones | Nothing. Their objects, names, descriptions and units are enough |
+| Home Assistant, TeamSpeak, the plugin template, and most new ones | Nothing. Their objects, names, descriptions and units are enough |
 | One whose calls take simple arguments, such as text and numbers | A list of the calls, and a few lines of guide |
 | Dashboards | A guide to the cards and the grid, with examples, which is there |
 | Flows | The most: a guide to drawings and scripts, a list of blocks that is made from the blocks themselves, and the check |

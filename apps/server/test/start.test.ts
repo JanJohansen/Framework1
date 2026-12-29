@@ -11,7 +11,7 @@ async function runWith(program: string): Promise<{ code: number; starts: string[
       appendFileSync(${JSON.stringify(`${folder}/starts.txt`)}, process.argv.slice(2).join(" ") + "\\n");
       const count = readFileSync(${JSON.stringify(`${folder}/starts.txt`)}, "utf8").trim().split("\\n").length;
       ${program}`);
-    const code = await keepRunning(`${folder}/f1.ts`, ["--demo"]).ended;
+    const code = await keepRunning(`${folder}/f1.ts`, ["--development"]).ended;
     return { code, starts: (await Bun.file(`${folder}/starts.txt`).text()).trim().split("\n") };
   } finally {
     await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
@@ -19,8 +19,8 @@ async function runWith(program: string): Promise<{ code: number; starts: string[
 }
 
 test("F1 is started again with the same arguments when it asks for it, and not otherwise", async () => {
-  expect(await runWith(`process.exit(count < 3 ? ${restartCode} : 0);`)).toEqual({ code: 0, starts: ["--demo", "--demo", "--demo"] });
-  expect(await runWith("process.exit(1);")).toEqual({ code: 1, starts: ["--demo"] });
+  expect(await runWith(`process.exit(count < 3 ? ${restartCode} : 0);`)).toEqual({ code: 0, starts: ["--development", "--development", "--development"] });
+  expect(await runWith("process.exit(1);")).toEqual({ code: 1, starts: ["--development"] });
 });
 
 test("F1 is asked to stop, so that it can save first", async () => {

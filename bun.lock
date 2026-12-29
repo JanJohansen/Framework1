@@ -29,12 +29,12 @@
         "@f1/core": "workspace:*",
         "@f1/core-db": "workspace:*",
         "@f1/dashboard": "workspace:*",
-        "@f1/demo": "workspace:*",
         "@f1/explorer": "workspace:*",
         "@f1/flow": "workspace:*",
         "@f1/history": "workspace:*",
         "@f1/home-assistant": "workspace:*",
         "@f1/notifications": "workspace:*",
+        "@f1/plugin-template": "workspace:*",
         "@f1/teamspeak": "workspace:*",
         "@f1/web": "workspace:*",
       },
@@ -178,23 +178,6 @@
         "vue": "^3.5.0",
       },
     },
-    "plugins/demo": {
-      "name": "@f1/demo",
-      "version": "0.0.0",
-      "dependencies": {
-        "@f1/explorer-sdk": "workspace:*",
-        "@f1/flow-sdk": "workspace:*",
-        "@f1/sdk": "workspace:*",
-        "@home/sdk": "workspace:*",
-      },
-      "devDependencies": {
-        "@f1/test-hub": "workspace:*",
-        "vue": "3.5.48",
-      },
-      "peerDependencies": {
-        "vue": "^3.5.0",
-      },
-    },
     "plugins/explorer": {
       "name": "@f1/explorer",
       "version": "0.0.0",
@@ -318,6 +301,22 @@
         "vue": "^3.5.0",
       },
     },
+    "plugins/plugin-template": {
+      "name": "@f1/plugin-template",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/explorer-sdk": "workspace:*",
+        "@f1/flow-sdk": "workspace:*",
+        "@f1/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "@f1/test-hub": "workspace:*",
+        "vue": "3.5.48",
+      },
+      "peerDependencies": {
+        "vue": "^3.5.0",
+      },
+    },
     "plugins/teamspeak": {
       "name": "@f1/teamspeak",
       "version": "0.0.0",
@@ -352,8 +351,6 @@
 
     "@f1/dashboard-sdk": ["@f1/dashboard-sdk@workspace:plugins/dashboard/sdk"],
 
-    "@f1/demo": ["@f1/demo@workspace:plugins/demo"],
-
     "@f1/explorer": ["@f1/explorer@workspace:plugins/explorer"],
 
     "@f1/explorer-sdk": ["@f1/explorer-sdk@workspace:plugins/explorer/sdk"],
@@ -369,6 +366,8 @@
     "@f1/home-assistant": ["@f1/home-assistant@workspace:plugins/home-assistant"],
 
     "@f1/notifications": ["@f1/notifications@workspace:plugins/notifications"],
+
+    "@f1/plugin-template": ["@f1/plugin-template@workspace:plugins/plugin-template"],
 
     "@f1/protocol": ["@f1/protocol@workspace:packages/protocol"],
 

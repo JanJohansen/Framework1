@@ -19,12 +19,12 @@ export const installedPlugins: readonly PluginPackage[] = [
   { name: "explorer", title: "Explorer", uiFile: pathOf("@f1/explorer/ui") },
 ];
 
-/** Has made-up objects that show what a plugin can do. A real home does not want them. */
-export const demoPlugin: PluginPackage = { name: "demo", title: "Demo", serverFile: pathOf("@f1/demo/plugin-server"), uiFile: pathOf("@f1/demo/ui") };
+/** What a new plugin is made from. It has made-up objects that show what a plugin can do, which are of no use in daily use. */
+export const pluginTemplate: PluginPackage = { name: "plugin-template", title: "Plugin template", serverFile: pathOf("@f1/plugin-template/plugin-server"), uiFile: pathOf("@f1/plugin-template/ui") };
 
-/** The plugins that F1 is started with. `--demo` among the arguments of the command adds the demo. */
+/** The plugins that F1 is started with. `--template` among the arguments of the command adds the plugin template. */
 export function pluginsFor(commandArguments: readonly string[]): readonly PluginPackage[] {
-  return commandArguments.includes("--demo") ? [...installedPlugins, demoPlugin] : installedPlugins;
+  return commandArguments.includes("--template") ? [...installedPlugins, pluginTemplate] : installedPlugins;
 }
 
 function pathOf(entryPoint: string): string {

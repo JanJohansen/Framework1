@@ -597,12 +597,12 @@ plugins/
   flow/           Flow engine and flow editor
     sdk/          The flow SDK: what other plugins need to provide nodes
   admin/          Approve, disable and withdraw clients, and disable plugins
-  demo/           Made-up objects that show what a plugin can do, only with `--demo`
   explorer/       Browse all objects, and configure them in the property editor
     sdk/          The Explorer SDK: what other plugins need to provide object UI
   history/        Browse what has been recorded, and choose what is
     sdk/          The history SDK: what other plugins need to lead to it
   home-assistant/ Everything in Home Assistant as objects
+  plugin-template/ What a new plugin is made from, with made-up objects that show what a plugin can do. Only with `--template`
   teamspeak/      A TeamSpeak 3 server, its channels and who is there
 tools/            Runs all tests, and takes pictures of the page with a made-up home
 ```

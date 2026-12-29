@@ -16,7 +16,7 @@ The owner tries the [notifications](12.1-notifications/spec.md), which were buil
 - **The print shop,** a made-up app: `bun run print-shop`, and then `http://localhost:4200`. It has its own look, logo and switch.
 - **The plugin template:** `bun start --template` shows its tank and bell, with a control of their own for a strength.
 
-The owner has tried the most of it, 2026-12-29, and found that it works well. The points that the owner had are built, in the tickets 14 and 15.
+The owner has tried the most of it, 2026-12-29, and found that it works well. The points that the owner had are built, in the tickets 14 and 15, and the owner has confirmed Admin and MCP after a restart, the same day.
 
 **Next is an [orchestrator of agents](../docs/design/orchestrator.md),** part 14.1, as the owner decided 2026-12-29. Its design is proposed, and is agreed before anything is built. Its [questions](questions.md#to-decide) are to the owner.
 

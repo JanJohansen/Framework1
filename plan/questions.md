@@ -6,6 +6,7 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
+| What is built after the [framework and apps](13.1-the-framework-and-apps/spec.md)? | The next part | First what the owner finds when trying it. Then an [orchestrator of agents](README.md#later) as the first real app besides Home 1, beginning with a design discussion, since it shows what the framework still lacks. Calling the agents plugin MCP is best done before it, so that the word "agent" is free |
 | What may a script that is allowed to modify objects change? | [Scripts that modify objects](12.1-notifications/tickets/10-scripts-that-modify-objects.md) | What a user who is not an administrator can on the page: inputs, and calls that are not for administrators. No configuration, no tags, and nothing is removed |
 | Does a node keep that permission when it gets a new version of its script type? | [Scripts that modify objects](12.1-notifications/tickets/10-scripts-that-modify-objects.md) | Yes when a user chooses the version, and no when an agent does |
 | May such a script modify an object with the tag `protected`? | [Scripts that modify objects](12.1-notifications/tickets/10-scripts-that-modify-objects.md) | Yes. Agents then cannot control a node that has the permission, or anything that leads to it, since they could reach the object through it |

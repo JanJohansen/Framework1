@@ -6,7 +6,17 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
-The owner tries the [notifications](12.1-notifications/spec.md), which were built 2026-12-28. What the owner found is built, in the tickets 09, 11, 12 and 13, and so is the first half of the [API of scripts](../docs/design/script-api.md#f1-in-scripts): scripts read with `f1`. Ticket 10, scripts that modify objects, is put off. Also to be tried is the block [Log](7.2-the-look-of-nodes/tickets/09-the-log.md), which shows what scripts write. The [example that finds low batteries](../plugins/flow/examples/low-batteries.f1.json) and the block Button work, as the owner confirmed 2026-12-29. So does [one command for a lamp](4.4-controlling-devices/tickets/06-one-command-for-a-lamp.md), confirmed the same day. Next is [the framework and apps](13.1-the-framework-and-apps/spec.md), which separates F1 from homes. The design is agreed and the tickets are written. When the owner has approved the tickets, the first to build is [the types for homes](13.1-the-framework-and-apps/tickets/01-the-types-for-homes.md).
+The owner tries the [notifications](12.1-notifications/spec.md), which were built 2026-12-28. What the owner found is built, in the tickets 09, 11, 12 and 13, and so is the first half of the [API of scripts](../docs/design/script-api.md#f1-in-scripts): scripts read with `f1`. Ticket 10, scripts that modify objects, is put off. Also to be tried is the block [Log](7.2-the-look-of-nodes/tickets/09-the-log.md), which shows what scripts write. The [example that finds low batteries](../plugins/flow/examples/low-batteries.f1.json) and the block Button work, as the owner confirmed 2026-12-29. So does [one command for a lamp](4.4-controlling-devices/tickets/06-one-command-for-a-lamp.md), confirmed the same day.
+
+[The framework and apps](13.1-the-framework-and-apps/spec.md) was built 2026-12-29, and is to be tried too:
+
+- **The home** works as before after a restart, with everything that it has saved, and is called Home 1.
+- **Plugins in Admin:** each has an icon, can be removed and added again, and Home Assistant can be there several times. A plugin that is put in `data/plugins` is found with "Look again".
+- **Tags:** the lists have a filter for each tag, and a group on a dashboard can be of any type.
+- **The print shop,** a made-up app: `bun run print-shop`, and then `http://localhost:4200`. It has its own look, logo and switch.
+- **The plugin template:** `bun start --template` shows its tank and bell, with a control of their own for a strength.
+
+What comes after it is a [question](questions.md#to-decide) to the owner.
 
 Two things about [Docker](8.3-docker/spec.md#tickets) are seen by themselves: that F1 starts when the server is restarted, and that the certificate is renewed.
 
@@ -16,7 +26,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
-| **13. A framework for any app** | [13.1 The framework and apps](13.1-the-framework-and-apps/spec.md): the framework knows nothing about homes, the home automation app Home 1 is built on top of it, and plugins are found and then added by an administrator. The design is agreed | Being built |
+| **13. A framework for any app** | [13.1 The framework and apps](13.1-the-framework-and-apps/spec.md): the framework knows nothing about homes, the home automation app Home 1 is built on top of it, and plugins are found and then added by an administrator. The design is agreed | Done |
 | **12. Notifications** | [12.1 Notifications](12.1-notifications/spec.md): F1 tells people that something has happened, flows send notifications, and scripts find objects by themselves | Being built |
 | **11. Agents** | [11.2 Agents that run and control](11.2-agents-that-run-and-control/spec.md): an agent deploys flows, and controls devices | Done |
 | | [11.1 Agents](11.1-agents/spec.md): an MCP server, so that an AI agent can look around in F1 and make dashboards, flows and scripts | Done |
@@ -74,16 +84,18 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 12 | Notifications on a phone where F1 is not open, through web push or the app of Home Assistant. The owner finds it interesting, 2026-12-28 | Notifications |
 | 13 | Notifications to one person. The owner wants F1 to be prepared for it, 2026-12-28 | Users, and together with 1 |
 | 14 | `f1.announce` in [scripts](../docs/design/script-api.md#modifying), so that a script has objects of its own | A design discussion |
-| 15 | An orchestrator of agents as a real app on F1. Separating the framework from the home is [part 13.1](13.1-the-framework-and-apps/spec.md) | 13.1, and a design discussion |
+| 15 | An orchestrator of agents as a real app on F1. It can be built on the framework since [part 13.1](13.1-the-framework-and-apps/spec.md) | A design discussion |
 | 16 | Muting the notifications about a single device | It is seen whether it is needed |
 | 17 | Values that change together arrive together: F1 gives an object all that its links carry from one change in one message, and a block calculates once. A script still gets one `onChange` for each input, so the owner is not sure that it is worth it, 2026-12-29 | It is seen whether it is needed |
 | 18 | Flows without glitches. `A and not A` is true for a moment when A turns on, since the way through the block "not" is longer. A flow would be calculated in order, which cannot include devices, timers and scripts that wait. Perhaps never, as the owner said 2026-12-29 | A design discussion |
 | 19 | [Scripts that modify objects](12.1-notifications/tickets/10-scripts-that-modify-objects.md). Put off by the owner, 2026-12-29. Its [questions](questions.md#to-decide) are open | The owner wants it |
-| 20 | [Finding plugins to download](../docs/design/framework-and-apps.md#finding-plugins-to-download), with catalogues for each app. The owner wants F1 to be prepared for it, 2026-12-29 | 13.1 |
-| 21 | [Several repos](../docs/design/framework-and-apps.md#several-repos-later) for the framework and the apps, perhaps with a workspace in VS Code. The owner's idea, 2026-12-29 | 13.1, a second app that is used, and an [investigation](questions.md#to-investigate) |
+| 20 | [Finding plugins to download](../docs/design/framework-and-apps.md#finding-plugins-to-download), with catalogues for each app. The owner wants F1 to be prepared for it, 2026-12-29 | Somebody makes a plugin that others want |
+| 21 | [Several repos](../docs/design/framework-and-apps.md#several-repos-later) for the framework and the apps, perhaps with a workspace in VS Code. The owner's idea, 2026-12-29 | A second app that is used, and an [investigation](questions.md#to-investigate) |
 | 22 | Blocks in flows from other plugins, which can only decide how nodes look today. Found 2026-12-29 | An app needs it |
-| 23 | Calling the agents plugin MCP, in code, on the page and in documents, since that is what it is. The owner wants it, 2026-12-29, but not now. The IDs of agents and the type `agent-tools@2` are saved in the home, so these need care | Home 1 is an app of its own, in 13.1 |
+| 23 | Calling the agents plugin MCP, in code, on the page and in documents, since that is what it is. The owner wants it, 2026-12-29, but not now. The IDs of agents and the type `agent-tools@2` are saved in the home, so these need care | The owner wants it |
 | 24 | What the generic plugins call the platform. Some texts say F1, such as those about backups in Admin, also in an app with another name. Found with the [print shop](../docs/design/framework-and-apps.md#the-print-shop), 2026-12-29 | Another app that people use |
+| 25 | A plugin that may [add instances](../docs/design/framework-and-apps.md#several-instances-of-a-plugin) of another, when an administrator has allowed it. Only administrators can today | Something needs it, such as an orchestrator |
+| 26 | Removing `apps/server`, which leads an F1 from before 2026-12-29 to where the program is now when it gets a new version | No home runs such an old version |
 
 Small things that can be done at any time:
 

@@ -74,7 +74,7 @@ test("a browser that is not an administrator can read the lists, but not change 
   await other.waitFor(clientRows, ownName);
   await other.waitFor(pluginRows, "Explorer");
   // The configuration can be opened and read.
-  const enabled = () => other.evaluate(`[...document.querySelectorAll("main :is(button, input)")].filter(({ disabled, textContent }) => !disabled && textContent !== "Configuration").length`);
+  const enabled = () => other.evaluate(`[...document.querySelectorAll("main :is(button, input)")].filter(({ disabled, title }) => !disabled && title !== "Configuration").length`);
   expect(await enabled()).toBe(0);
   // One that waits can be seen, but not approved.
   const third = await home.openPage();

@@ -1,21 +1,35 @@
 <script setup lang="ts">
 /** The plugins that were found and are not used, which an administrator can add. */
 import { computed, ref, watch } from "vue";
+import { clockText } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import AskFirst from "./AskFirst.vue";
-import type { AvailablePlugin } from "./clients.ts";
+import { lookedAgainText, type AvailablePlugin, type LookedAgain } from "./clients.ts";
 import PluginIcon from "./PluginIcon.vue";
-import { useCalls } from "./use-calls.ts";
 
 const { plugins, canChange } = defineProps<{ plugins: readonly AvailablePlugin[]; canChange: boolean }>();
 const f1 = useF1();
-const { call, problem } = useCalls(() => "f1/plugins");
+/** What came of looking again, or why it was refused. */
+const answer = ref<{ text: string; isProblem?: boolean }>();
+const isLooking = ref(false);
 const app = f1.subscribe("f1/app:outputs.title.value");
 const appTitle = computed(() => (typeof app.data === "string" ? app.data : "F1"));
 const asked = ref<AvailablePlugin>();
 /** The names of those that are on their way, since a UI can take some seconds to compile. */
 const adding = ref<readonly string[]>([]);
 watch(() => plugins, () => (adding.value = adding.value.filter((name) => plugins.some((plugin) => plugin.name === name))));
+
+async function lookAgain() {
+  isLooking.value = true;
+  try {
+    const looked = (await f1.call("f1/plugins:calls.find")) as LookedAgain;
+    // With the time, so that one sees that it has happened when the answer is the same as before.
+    answer.value = { text: `${lookedAgainText(looked)} (${clockText(Date.now())})` };
+  } catch (error) {
+    answer.value = { text: error instanceof Error ? error.message : String(error), isProblem: true };
+  }
+  isLooking.value = false;
+}
 
 async function add({ name }: AvailablePlugin) {
   await f1.call("f1/plugins:calls.add", { name });
@@ -27,9 +41,10 @@ async function add({ name }: AvailablePlugin) {
   <div class="available">
     <header>
       <h3>Available</h3>
-      <button type="button" :disabled="!canChange" title="Looks in the folders again" @click="call('find')">Look again</button>
+      <small v-if="answer && !answer.isProblem" class="answer" role="status">{{ answer.text }}</small>
+      <button type="button" :disabled="!canChange || isLooking" title="Looks in the folders again" @click="lookAgain">Look again</button>
     </header>
-    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+    <p v-if="answer?.isProblem" class="problem" role="alert">{{ answer.text }}</p>
     <p v-if="plugins.length === 0" class="quiet">There are no others. To add one, put its folder in <code>plugins</code> in the folder where {{ appTitle }} saves its data, and look again.</p>
     <ul v-else>
       <li v-for="plugin in plugins" :key="plugin.folder">
@@ -66,6 +81,11 @@ li {
 
 header {
   justify-content: space-between;
+}
+
+.answer {
+  flex: 1;
+  text-align: right;
 }
 
 h3 {

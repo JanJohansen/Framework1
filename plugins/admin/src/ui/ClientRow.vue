@@ -4,6 +4,7 @@ import { computed, ref } from "vue";
 import { momentText } from "@f1/sdk";
 import { SwitchControl } from "@f1/sdk/vue";
 import { aboutClient, type ShownClient } from "./clients.ts";
+import IconButton from "./IconButton.vue";
 import RemoveClients from "./RemoveClients.vue";
 import RenameClient from "./RenameClient.vue";
 import { useCalls } from "./use-calls.ts";
@@ -38,9 +39,11 @@ const connected = computed(() => {
           <small v-if="about" class="line">{{ about }}</small>
           <small class="line">{{ connected }}</small>
         </div>
-        <button type="button" :disabled="!canChange" :aria-label="`Rename ${label}`" @click="isRenaming = true">Rename …</button>
-        <!-- Not for one's own browser, which would shut out whoever clicks it, nor for the last administrator, which F1 refuses. -->
-        <button v-if="!isOwn && !isLast" type="button" :disabled="!canChange" :aria-label="`Remove ${label}`" @click="isAsking = true">Remove …</button>
+        <div class="buttons">
+          <IconButton icon="rename" title="Rename" :disabled="!canChange" :label="`Rename ${label}`" @click="isRenaming = true" />
+          <!-- Not for one's own browser, which would shut out whoever clicks it, nor for the last administrator, which F1 refuses. -->
+          <IconButton v-if="!isOwn && !isLast" icon="remove" title="Remove" :disabled="!canChange" :label="`Remove ${label}`" @click="isAsking = true" />
+        </div>
       </div>
       <RenameClient v-if="isRenaming" :client="client" @close="isRenaming = false" />
       <RemoveClients v-if="isAsking" :groups="[{ title: '', clients: [client] }]" @close="isAsking = false" />
@@ -79,7 +82,7 @@ small {
   display: block;
 }
 
-/* The button is beside the name when there is room, and otherwise below it, as on a phone. */
+/* The buttons are beside the name when there is room, and otherwise below it, as on a phone. */
 .client {
   align-items: center;
   display: flex;
@@ -92,8 +95,9 @@ small {
   min-width: 0;
 }
 
-button {
-  white-space: nowrap;
+.buttons {
+  display: flex;
+  margin-left: auto;
 }
 
 .problem {

@@ -86,6 +86,16 @@ test("a plugin that is put in the folder while F1 runs is found, added and run, 
   await isRunning("wolf");
 });
 
+test("whoever looks for plugins is told what came of it, also when that is nothing", async () => {
+  await start();
+  expect(await find()).toEqual({ found: [], changed: [], gone: [] });
+  await write("data/plugins/wolf");
+  expect(await find()).toEqual({ found: ["WOLF"], changed: [], gone: [] });
+  await write("data/plugins/wolf", { version: "1.1.0" });
+  await rm(`${folder}/own/lion`, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  expect(await find()).toEqual({ found: [], changed: ["WOLF"], gone: ["LION"] });
+});
+
 test("the UI of one that is added is compiled in the data folder, and the page gets it", async () => {
   await write("data/plugins/wolf", { server: undefined, ui: "index.ts" }, { "index.ts": 'import View from "./View.vue";\nexport default { view: View };\n', "View.vue": madeUpView("Howl") });
   await start({ uiFolder: `${folder}/finished` });

@@ -15,7 +15,6 @@ Framework1 can be used for other apps than a home, such as an orchestrator of ag
 - An orchestrator that is really used
 - Several repos, and publishing the packages
 - Finding and downloading plugins from the page
-- Calling the agents plugin MCP, which is under [Later](../README.md#later)
 
 ## Tickets
 
@@ -38,3 +37,5 @@ In this order. The home works after each of them, with everything that it has sa
 | [11 Adding plugins in Admin](tickets/11-adding-plugins-in-admin.md) | Done |
 | [12 Several instances](tickets/12-several-instances.md) | Done |
 | [13 Controls from plugins](tickets/13-controls-from-plugins.md) | Done |
+| [14 Buttons and answers in Admin](tickets/14-buttons-and-answers-in-admin.md) | Done |
+| [15 The plugin is called MCP](tickets/15-the-plugin-is-called-mcp.md) | Not started |

@@ -76,6 +76,13 @@ export interface AvailablePlugin {
   readonly problem?: string;
 }
 
+/** What F1 answers when it has looked in the folders again: the titles of those that are new, have changed or are gone. */
+export interface LookedAgain {
+  readonly found: readonly string[];
+  readonly changed: readonly string[];
+  readonly gone: readonly string[];
+}
+
 const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
 /** The clients by whether they have been approved, sorted by name. An installed plugin is a client too, but is managed as a plugin. */
@@ -178,4 +185,17 @@ export function idFrom(plugin: string, title: string): string {
 /** Those that can be added first, and then those that cannot, each sorted by title. */
 export function readAvailable(available: readonly AvailablePlugin[]): AvailablePlugin[] {
   return available.toSorted((first, second) => Number(first.problem !== undefined) - Number(second.problem !== undefined) || compare(first.title, second.title));
+}
+
+const listed = new Intl.ListFormat("en-GB");
+
+/** What came of looking in the folders again, such as "Found Lamps". */
+export function lookedAgainText({ found, changed, gone }: LookedAgain): string {
+  const names = (titles: readonly string[]) => listed.format(titles.toSorted(compare));
+  const parts = [
+    found.length > 0 && `Found ${names(found)}`,
+    changed.length > 0 && `${names(changed)} ${changed.length === 1 ? "has" : "have"} changed`,
+    gone.length > 0 && `The ${gone.length === 1 ? "folder" : "folders"} of ${names(gone)} ${gone.length === 1 ? "is" : "are"} gone`,
+  ].filter((part) => part !== false);
+  return parts.length === 0 ? "Nothing new was found" : parts.join(". ");
 }

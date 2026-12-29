@@ -4,6 +4,7 @@ import { computed, ref } from "vue";
 import { SwitchControl } from "@f1/sdk/vue";
 import AddInstance from "./AddInstance.vue";
 import type { ShownPlugin } from "./clients.ts";
+import IconButton from "./IconButton.vue";
 import PluginConfiguration from "./PluginConfiguration.vue";
 import PluginIcon from "./PluginIcon.vue";
 import RemovePlugin from "./RemovePlugin.vue";
@@ -29,9 +30,11 @@ const healthText = computed(() => `${plugin.title}: ${{ well: "no problems", pro
             <small v-for="text in about" :key="text" class="line">{{ text }}</small>
           </div>
         </div>
-        <button v-if="plugin.configured.length > 0" type="button" :aria-label="`Configuration of ${plugin.title}`" @click="isConfiguring = true">Configuration</button>
-        <button v-if="plugin.canHaveMore" type="button" :disabled="!canChange" :aria-label="`Add another ${plugin.title}`" @click="isAdding = true">Add another …</button>
-        <button v-if="plugin.canBeRemoved" type="button" :disabled="!canChange" :aria-label="`Remove ${plugin.title}`" @click="isRemoving = true">Remove …</button>
+        <div class="buttons">
+          <IconButton v-if="plugin.configured.length > 0" icon="configure" title="Configuration" :label="`Configuration of ${plugin.title}`" @click="isConfiguring = true" />
+          <IconButton v-if="plugin.canHaveMore" icon="add" title="Add another" :disabled="!canChange" :label="`Add another ${plugin.title}`" @click="isAdding = true" />
+          <IconButton v-if="plugin.canBeRemoved" icon="remove" title="Remove" :disabled="!canChange" :label="`Remove ${plugin.title}`" @click="isRemoving = true" />
+        </div>
       </div>
       <PluginConfiguration v-if="isConfiguring" :plugin="plugin" @close="isConfiguring = false" />
       <AddInstance v-if="isAdding" :plugin="plugin" @close="isAdding = false" />
@@ -84,8 +87,9 @@ small {
   display: block;
 }
 
-button {
-  white-space: nowrap;
+.buttons {
+  display: flex;
+  margin-left: auto;
 }
 
 .disabled .name {

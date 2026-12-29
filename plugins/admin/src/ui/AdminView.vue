@@ -115,17 +115,14 @@ ul {
 
 /* The names get the room that is left. */
 th:not(:first-child) {
-  width: 6.5rem;
+  white-space: nowrap;
+  width: 1px;
 }
 
 @media (max-width: 700px) {
   th {
     font-size: 0.7rem;
     padding-inline: 0.25rem;
-  }
-
-  th:not(:first-child) {
-    width: 4.5rem;
   }
 }
 </style>

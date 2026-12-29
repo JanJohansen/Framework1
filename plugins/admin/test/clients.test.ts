@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { aboutClient, groupUnused, idFrom, isLastAdministrator, readAvailable, readClients, readPlugins, type ClientMatch, type PluginMatch } from "../src/ui/clients.ts";
+import { aboutClient, type ClientMatch, groupUnused, idFrom, isLastAdministrator, lookedAgainText, type PluginMatch, readAvailable, readClients, readPlugins } from "../src/ui/clients.ts";
 
 function match(name: string, outputs: Record<string, unknown> = {}, description?: string): [string, ClientMatch] {
   const all = { waiting: false, administrator: false, disabled: false, connections: 1, ...outputs };
@@ -125,4 +125,9 @@ test("a client is shown by the name that it has been given, then by what its bro
     ["Windows, Edge", "browser-2"],
   ]);
   expect(approved.map(({ givenName }) => givenName)).toEqual([undefined, undefined, "Kitchen tablet", undefined]);
+});
+
+test("Admin says what came of looking for plugins again, also when that is nothing", () => {
+  expect(lookedAgainText({ found: [], changed: [], gone: [] })).toBe("Nothing new was found");
+  expect(lookedAgainText({ found: ["Wolf", "Bear"], changed: ["Lion"], gone: ["Owl"] })).toBe("Found Bear and Wolf. Lion has changed. The folder of Owl is gone");
 });

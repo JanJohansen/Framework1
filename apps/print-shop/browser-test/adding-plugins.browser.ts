@@ -25,10 +25,13 @@ const view = (text: string) => madeUpView(text).replace('from "vue";', 'from "vu
 
 test("a plugin that is put in the folder is found with a click, and one that is for another app cannot be added", async () => {
   await page.waitFor(".available", "There are no others");
+  await page.click("button", "Look again");
+  await page.waitFor(".available [role=status]", "Nothing new was found");
   await writePlugin(folder(), "stock", { "f1-plugin.json": describe({}), "View.vue": view("Sheets") });
   await writePlugin(folder(), "lamps", { "f1-plugin.json": JSON.stringify({ name: "lamps", title: "Lamps", version: "1.0.0", f1: 1, ui: "index.ts", apps: ["farm"] }) });
   await page.click("button", "Look again");
   await page.waitFor(".available li", "Stock of paper");
+  await page.waitFor(".available [role=status]", "Found Lamps and Stock of paper");
   await page.waitFor(".available li", 'It is made for "farm"');
   expect(await page.evaluate(`[...document.querySelectorAll(".available li button")].map(({ ariaLabel }) => ariaLabel)`)).toEqual(["Add Stock of paper"]);
   expect(await findUnreadable(page)).toEqual([]);
@@ -72,6 +75,7 @@ test("a plugin whose folder is gone is shown as missing, and is back with the fo
   await rename(`${folder()}/stock`, `${shop.dataFolder}/away`);
   await page.click("button", "Look again");
   await page.waitFor("tbody tr", "Its folder is gone");
+  await page.waitFor(".available [role=status]", "The folder of Stock of paper is gone");
   await page.waitFor('.health[aria-label="Stock of paper: is missing"]');
   await page.waitUntilGone("nav a", "Stock of paper");
   expect(await findUnreadable(page)).toEqual([]);

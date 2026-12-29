@@ -1,6 +1,6 @@
 import { F1Error } from "@f1/protocol";
 import type { CoreDb } from "@f1/core-db";
-import { announceFoundPlugins, type FoundPlugin } from "./found-plugins.ts";
+import { announceFoundPlugins, differenceBetween, type FoundPlugin } from "./found-plugins.ts";
 import type { Hub } from "./hub.ts";
 import type { Notifications } from "./notifications.ts";
 import { announcePluginObjects } from "./plugin-objects.ts";
@@ -135,8 +135,10 @@ export async function preparePlugins(coreDb: CoreDb, source: PluginSource): Prom
 
       const tellAvailable = await announceFoundPlugins(hub, {
         async onFind() {
+          const before = found;
           found = source.find();
           reviewSoon();
+          return differenceBetween(before, found);
         },
         async onAdd(name) {
           if (usedNames().includes(name) && !instanceCalled(name)) return;

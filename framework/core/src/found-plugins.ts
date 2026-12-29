@@ -37,10 +37,34 @@ const foundType = {
   },
 };
 
+/** What has happened in the folders since F1 last looked, with the titles of the plugins. */
+export interface LookedAgain {
+  readonly found: readonly string[];
+  /** Those with another description, such as a new version. */
+  readonly changed: readonly string[];
+  /** Those whose folder is not there any more. */
+  readonly gone: readonly string[];
+}
+
+/** Compares what was found before with what is found now. */
+export function differenceBetween(before: readonly FoundPlugin[], now: readonly FoundPlugin[]): LookedAgain {
+  const titles = (plugins: readonly FoundPlugin[]) => plugins.map(({ title }) => title);
+  // Those that a test gives as they are have no folder.
+  const keyOf = ({ folder, name }: FoundPlugin) => `${folder} ${name}`;
+  const [earlier, later] = [before, now].map((plugins) => new Map(plugins.map((plugin) => [keyOf(plugin), plugin]))) as [Map<string, FoundPlugin>, Map<string, FoundPlugin>];
+  return {
+    found: titles(now.filter((plugin) => !earlier.has(keyOf(plugin)))),
+    changed: titles(now.filter((plugin) => earlier.has(keyOf(plugin)) && !Bun.deepEquals(earlier.get(keyOf(plugin)), plugin))),
+    gone: titles(before.filter((plugin) => !later.has(keyOf(plugin)))),
+  };
+}
+
+const titleList = { type: "list@1", items: "string@1" };
+
 /** What an administrator can ask of the found plugins. Both fail with a text for the user, and what comes of them is seen in the objects. */
 export interface FoundPluginsOptions {
   /** Looks for plugins again. */
-  onFind(): Promise<void>;
+  onFind(): Promise<LookedAgain>;
   /** Begins to use one that is available. */
   onAdd(name: string): Promise<void>;
 }
@@ -50,8 +74,8 @@ export async function announceFoundPlugins(hub: Hub, { onFind, onAdd }: FoundPlu
   let known: readonly FoundPlugin[] = [];
   const calls: OwnCalls = {
     find: {
-      definition: { description: "Looks in the folders again. A plugin that is new there can then be added, and one whose folder has gone or is back is noticed" },
-      carryOut: onFind,
+      definition: { description: "Looks in the folders again. A plugin that is new there can then be added, and one whose folder has gone or is back is noticed", result: { type: "record@1", fields: { found: titleList, changed: titleList, gone: titleList } } },
+      carryOut: async () => ({ result: await onFind() }),
     },
     add: {
       definition: {

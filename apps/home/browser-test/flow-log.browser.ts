@@ -18,6 +18,8 @@ afterAll(async () => {
 const write = (value: unknown) => flows.wall.call(`${id}:calls.write` as never, { value } as never);
 const inBox = (expression: string) => flows.page.evaluate(`((box) => ${expression})(document.querySelector(${JSON.stringify(box)}))`);
 const untilInBox = (what: string, condition: string) => flows.page.waitUntil(what, `((box) => ${condition})(document.querySelector(${JSON.stringify(box)}))`);
+/** Not a text anywhere in the box: between midnight and one, "Line 10" and the time of the line after it read "Line 1000:13:58". */
+const untilLast = (text: string) => untilInBox(`the last line to be ${text}`, `box.lastElementChild?.textContent.endsWith(${JSON.stringify(text)})`);
 const seesEnd = "box.scrollHeight - box.scrollTop - box.clientHeight <= 2";
 const zoom = () => flows.page.evaluate(`document.querySelector(${JSON.stringify(node("Log"))}).getBoundingClientRect().width`) as Promise<number>;
 
@@ -31,7 +33,7 @@ test("it works when the flow is deployed, and follows the lines that come", asyn
   id = Object.values(await wall.get({ type: "flow.log@1" }))[0]!.id;
   await page.waitFor(box, "No lines yet");
   for (let number = 1; number <= 60; number++) await write(`Line ${number}`);
-  await page.waitFor(box, "Line 60");
+  await untilLast("Line 60");
   await untilInBox("the end to be seen", seesEnd);
   expect(await inBox("box.scrollTop > 100")).toBe(true);
   expect(await inBox(`/^\\d\\d:\\d\\d:\\d\\d$/.test(box.querySelector("time").textContent)`)).toBe(true);
@@ -52,7 +54,7 @@ test("the wheel scrolls it without zooming, and new lines then leave it where it
   await page.click(toEnd);
   await page.waitUntilGone(toEnd);
   await write("Line 63");
-  await page.waitFor(box, "Line 63");
+  await untilLast("Line 63");
   await untilInBox("the end to be seen", seesEnd);
   // Scrolling to the end by hand does the same.
   await page.turnWheel(box, -300);
@@ -75,7 +77,7 @@ test("the first small step up from the end counts as scrolling up, and the last 
 test("what is read stays in its place when the first lines are removed", async () => {
   const { page } = flows;
   for (let number = 64; number <= 1000; number++) void write(`Line ${number}`);
-  await page.waitFor(box, "Line 1000");
+  await untilLast("Line 1000");
   await page.turnWheel(box, -3000);
   await page.waitFor(toEnd);
   await page.standStill();

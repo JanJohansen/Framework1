@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 680" role="img" aria-label="The orchestrator owns the team and the harness instances. Each harness instance owns its agent instances, and each agent instance its session.">
+<title>The orchestrator owns the team and the harness instances. Each harness instance owns its agent instances, and each agent instance its session.</title>
+<style>
+  svg { --surface: #ffffff; --raised: #eef1f6; --line: #c3cbd8; --text: #141923; --dim: #525e72; --value: #2563eb; --agent: #0f766e; --harness: #7e22ce; font: 13px "Inter", "Segoe UI", system-ui, sans-serif; }
+  @media (prefers-color-scheme: dark) { svg { --surface: #171b23; --raised: #1d222c; --line: #3c4557; --text: #e6eaf2; --dim: #98a2b3; --value: #5890ff; --agent: #3ecfb8; --harness: #c08cff; } }
+  text { fill: var(--text); } .t { font-weight: 600; font-size: 14px; } .s { fill: var(--dim); font-size: 12px; } .h { font-weight: 700; font-size: 13px; fill: var(--value); }
+  .back { fill: var(--surface); } .box { fill: var(--raised); stroke: var(--line); } .plain { fill: var(--surface); stroke: var(--line); }
+  .orchestrator { fill: none; stroke: var(--value); stroke-width: 2; } .harness { fill: none; stroke: var(--harness); stroke-width: 2; } .agent { fill: var(--raised); stroke: var(--agent); stroke-width: 2; }
+  .from { fill: none; stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 5 4; marker-end: url(#tip); } .work { stroke: var(--value); stroke-width: 2; }
+</style>
+<defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--dim)"/></marker></defs>
+<rect class="back" width="1000" height="680" rx="8"/>
+<text class="h" x="20" y="26">Definitions: what something is to be</text>
+<rect class="box" x="20" y="40" width="250" height="62" rx="7"/>
+<text class="t" x="32" y="61">Team definition</text>
+<text class="s" x="32" y="79">The graph, the columns and the limits</text>
+<rect class="box" x="340" y="40" width="290" height="62" rx="7"/>
+<text class="t" x="352" y="61">Agent definition</text>
+<text class="s" x="352" y="79">Role, instructions, skills and models</text>
+<rect class="box" x="670" y="40" width="290" height="62" rx="7"/>
+<text class="t" x="682" y="61">Harness type</text>
+<text class="s" x="682" y="79">A plugin, such as Pi or the simple one</text>
+<text class="h" x="20" y="142">Running: what is made from them</text>
+<rect class="orchestrator" x="10" y="156" width="980" height="446" rx="7"/>
+<text class="t" x="22" y="177">Orchestrator</text>
+<rect class="box" x="30" y="192" width="250" height="392" rx="7"/>
+<text class="t" x="42" y="213">Team instance</text>
+<text class="s" x="42" y="231">Works on one project</text>
+<rect class="plain" x="46" y="256" width="218" height="40" rx="7"/>
+<text class="t" x="58" y="277">Limits and the stop button</text>
+<rect class="plain" x="46" y="316" width="218" height="56" rx="7"/>
+<text class="t" x="58" y="337">Task 12</text>
+<text class="s" x="58" y="355">In progress, with Developer 1</text>
+<rect class="plain" x="46" y="392" width="218" height="40" rx="7"/>
+<text class="t" x="58" y="413">Questions to a person</text>
+<rect class="plain" x="46" y="452" width="218" height="40" rx="7"/>
+<text class="t" x="58" y="473">The log of all that happens</text>
+<rect class="plain" x="46" y="512" width="218" height="56" rx="7"/>
+<text class="t" x="58" y="533">Task 13</text>
+<text class="s" x="58" y="551">Testing, with Tester 1</text>
+<rect class="harness" x="330" y="192" width="640" height="196" rx="7"/>
+<text class="t" x="342" y="213">Harness instance: Simple 1</text>
+<rect class="agent" x="350" y="228" width="280" height="148" rx="7"/>
+<text class="t" x="362" y="249">Agent instance: Developer 1</text>
+<text class="s" x="362" y="267">Made from the definition Developer</text>
+<rect class="plain" x="366" y="316" width="248" height="48" rx="7"/>
+<text class="t" x="378" y="337">Session</text>
+<text class="s" x="378" y="355">The conversation about task 12</text>
+<rect class="agent" x="670" y="228" width="280" height="148" rx="7"/>
+<text class="t" x="682" y="249">Agent instance: Project manager</text>
+<text class="s" x="682" y="267">Made from the definition Project manager</text>
+<rect class="plain" x="686" y="316" width="248" height="48" rx="7"/>
+<text class="t" x="698" y="337">Session</text>
+<text class="s" x="698" y="355">The conversation about the plan</text>
+<rect class="harness" x="330" y="404" width="640" height="180" rx="7"/>
+<text class="t" x="342" y="425">Harness instance: Pi 1</text>
+<rect class="agent" x="350" y="436" width="280" height="136" rx="7"/>
+<text class="t" x="362" y="457">Agent instance: Tester 1</text>
+<text class="s" x="362" y="475">Made from the definition Tester</text>
+<rect class="plain" x="366" y="512" width="248" height="48" rx="7"/>
+<text class="t" x="378" y="533">Session</text>
+<text class="s" x="378" y="551">The conversation about task 13</text>
+<path class="from" d="M255 102V192"/><path class="from" d="M595 102V228"/><path class="from" d="M815 102V192"/>
+<path class="work" d="M264 340H366"/><path class="work" d="M264 536H366"/>
+<text class="s" x="20" y="626">A box inside another is made, owned and controlled by it.</text>
+<path class="from" d="M20 650H62"/><text class="s" x="72" y="654">is what it is made from</text><path class="work" d="M260 650H302"/><text class="s" x="312" y="654">is the task that a session is about</text>
+</svg>

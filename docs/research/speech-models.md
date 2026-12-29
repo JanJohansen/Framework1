@@ -1,6 +1,6 @@
 # Speech models
 
-Which languages the speech models of the owner know, and what they need, for the [orchestrator](../design/orchestrator.md#proposal-speech). Read on the web 2026-12-29. Nothing has been tried in F1.
+Which languages the speech models of the owner know, and what they need, for the [orchestrator](../design/orchestrator.md#speech). Read on the web 2026-12-29. Nothing has been tried in F1.
 
 | | Parakeet-TDT 0.6B | OmniVoice | Pocket TTS |
 | --- | --- | --- | --- |

@@ -7,8 +7,10 @@ import { finishFiles } from "./finished-files.ts";
 
 try {
   const given = appArguments(process.argv.slice(2));
-  const { plugins } = await finishFiles(pluginsOf(await loadApp(given.appFile), given));
+  const app = await loadApp(given.appFile);
+  const { plugins, app: finished } = await finishFiles(app, pluginsOf(app, given));
   const problems = plugins.flatMap(({ title, uiProblem }) => (uiProblem === undefined ? [] : [`${title}: ${uiProblem}`]));
+  if (finished.uiProblem !== undefined) problems.push(`${finished.title}: ${finished.uiProblem}`);
   if (problems.length > 0) throw new Error(problems.join("\n"));
   // Not needed here, but it cannot be loaded if a package is missing.
   await import("./server.ts");

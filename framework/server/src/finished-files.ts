@@ -1,5 +1,6 @@
 import type { InstalledPlugin } from "@f1/core";
-import type { ChosenPlugin } from "./app.ts";
+import type { App, ChosenPlugin } from "./app.ts";
+import type { AppOnPage } from "./app-files.ts";
 import type { ServerOptions } from "./server.ts";
 
 export interface CompileOptions {
@@ -9,12 +10,25 @@ export interface CompileOptions {
   framework?: string;
 }
 
-/** Builds the page and the UI of the plugins, as far as something has changed, and gives what the server needs in order to serve them. `uiFolder` is for a test that has plugins of its own. */
-export async function finishFiles(packages: readonly ChosenPlugin[], uiFolder?: string): Promise<Pick<ServerOptions, "plugins" | "pageFolder" | "uiFolder">> {
+/** The app as the server needs it. */
+type FinishedFiles = Pick<ServerOptions, "plugins" | "pageFolder" | "uiFolder"> & { app: AppOnPage };
+
+/** The name of the folder with the UI of the app, and of the places on the page where its styles count. No plugin can have it. */
+export const appUiName = "f1-app";
+
+/** Builds the page, the UI of the app and that of the plugins, as far as something has changed, and gives what the server needs in order to serve them. `uiFolder` is for a test that has plugins of its own. */
+export async function finishFiles(app: App, packages: readonly ChosenPlugin[], uiFolder?: string): Promise<FinishedFiles> {
   const { buildPageIfNeeded, usualUiFolder } = await import("@f1/main-frame");
   uiFolder ??= usualUiFolder;
-  const [pageFolder, plugins] = await Promise.all([buildPageIfNeeded(), compilePlugins(packages, { uiFolder })]);
-  return { pageFolder, plugins, uiFolder };
+  const [pageFolder, plugins, finishedApp] = await Promise.all([buildPageIfNeeded(), compilePlugins(packages, { uiFolder }), compileApp(app, { uiFolder })]);
+  return { app: finishedApp, pageFolder, plugins, uiFolder };
+}
+
+/** Compiles the UI of the app itself, if it has one. */
+async function compileApp({ uiFile, ...app }: App, options: CompileOptions): Promise<AppOnPage> {
+  if (uiFile === undefined) return app;
+  const [{ ui, uiProblem }] = (await compilePlugins([{ name: appUiName, title: app.title, uiFile }], options)) as [InstalledPlugin];
+  return { ...app, ui, uiProblem };
 }
 
 /** Compiles the UI of each plugin on its own, if needed. One that cannot be compiled gets a text about why instead of an address, and everything else goes on. */

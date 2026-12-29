@@ -26,7 +26,7 @@ if (parts.length === 0) throw new Error(`There is no part called ${wanted.join("
 leaveRoom();
 const startedAt = performance.now();
 // Once, and not by all parts at the same time.
-await finishFiles(pluginsOf(home1));
+await finishFiles(home1, pluginsOf(home1));
 const folder = await mkdtemp(`${tmpdir()}/f1-browser-test-`);
 const waiting = parts.values();
 const results: boolean[] = [];

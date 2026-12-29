@@ -110,7 +110,7 @@ const sources = computed(() => {
   background: var(--f1-card);
   border-radius: 0.5rem;
   /* Not a border, which would move what is inside away from where the links end. */
-  box-shadow: 0 0 0 1px var(--f1-border), 0 2px 8px rgb(0 0 0 / 0.18);
+  box-shadow: 0 0 0 1px var(--f1-border), var(--f1-shadow-node);
   cursor: default;
   position: absolute;
   transition: opacity 0.12s;
@@ -118,11 +118,11 @@ const sources = computed(() => {
 }
 
 .selected {
-  box-shadow: 0 0 0 2px var(--f1-accent), 0 2px 10px rgb(0 0 0 / 0.25);
+  box-shadow: 0 0 0 2px var(--f1-accent), var(--f1-shadow-node);
 }
 
 .wrong:not(.selected) {
-  box-shadow: 0 0 0 1.5px var(--f1-bad), 0 2px 8px rgb(0 0 0 / 0.18);
+  box-shadow: 0 0 0 1.5px var(--f1-bad), var(--f1-shadow-node);
 }
 
 .aside {

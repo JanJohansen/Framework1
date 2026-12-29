@@ -647,7 +647,7 @@ Folders are created when they get content, not up front.
 The monorepo is one repo with many packages. Workspaces are the feature in Bun that makes those packages work together, so no extra tool is needed. The main `package.json` lists the folders that contain packages:
 
 ```json
-{ "workspaces": ["framework/*", "plugins/*", "plugins/*/sdk", "apps/*", "apps/*/sdk", "apps/*/plugins/*"] }
+{ "workspaces": ["framework/*", "plugins/*", "plugins/*/sdk", "apps/*", "apps/*/sdk", "apps/*/ui", "apps/*/plugins/*"] }
 ```
 
 After one `bun install`, the packages can use each other by name, and a change in one is seen by the others at once, without publishing anything. Each package still has its own `package.json` with its own version and dependencies.

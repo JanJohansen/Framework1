@@ -20,7 +20,7 @@ const { isDevelopment, appFile } = given;
 const app = await loadApp(appFile);
 const plugins = pluginsOf(app, given);
 const updates = await findUpdates();
-const server = isDevelopment ? await startForDevelopment({ ...usual, app, plugins }) : await startServer({ ...usual, app, updates, ...(await finishFiles(plugins)) });
+const server = isDevelopment ? await startForDevelopment({ ...usual, app, plugins }) : await startServer({ ...usual, updates, ...(await finishFiles(app, plugins)) });
 
 console.log(`${app.title} is running${isDevelopment ? " for development" : ""}. Open ${server.address}`);
 if (server.networkAddresses.length > 0) console.log(`On other devices: ${server.networkAddresses.join(" or ")}`);

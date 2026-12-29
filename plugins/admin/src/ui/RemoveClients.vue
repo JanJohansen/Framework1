@@ -65,7 +65,7 @@ async function remove() {
 
 <style scoped>
 dialog {
-  box-shadow: 0 1rem 4rem #0009;
+  box-shadow: var(--f1-shadow-dialog);
   box-sizing: border-box;
   color: var(--f1-text);
   max-height: calc(100dvh - 2rem);
@@ -76,7 +76,7 @@ dialog {
 }
 
 dialog::backdrop {
-  background: #0008;
+  background: var(--f1-shade);
 }
 
 h2 {

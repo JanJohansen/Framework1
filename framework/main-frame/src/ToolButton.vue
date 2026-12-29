@@ -42,7 +42,7 @@ button:hover {
   background: var(--f1-frame);
   border: 1px solid var(--f1-line);
   border-radius: 0.75rem;
-  box-shadow: 0 8px 28px #0008;
+  box-shadow: var(--f1-shadow-menu);
   box-sizing: border-box;
   color: var(--f1-text);
   inset: 3.1rem 0.6rem auto auto;

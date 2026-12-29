@@ -14,7 +14,9 @@ export interface PluginPackage extends Omit<InstalledPlugin, "ui" | "uiProblem" 
  * What an app is. The framework knows no app: each has a file that gives this as its default export, made with `defineApp`, and the programs
  * of this package get the path of that file as their first argument, such as `bun framework/server/src/start.ts apps/home/src/app.ts`.
  */
-export interface App extends AppOnPage {
+export interface App extends Omit<AppOnPage, "ui" | "uiProblem"> {
+  /** The path of the entry point of its own UI, made with `defineAppUi`, for what it has instead of that of F1. It is in a package of its own, `ui` in the folder of the app. */
+  uiFile?: string;
   /** Those that are always there. */
   plugins: readonly PluginPackage[];
   /** Those that cannot be disabled, by their names, and why, such as `{ admin: "to approve new devices" }`. */

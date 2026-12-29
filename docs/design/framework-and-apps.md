@@ -76,11 +76,11 @@ export default defineApp({
 | `name` | What the app is called in code, and in the description files of plugins. It never changes |
 | `title`, `shortTitle` | What people see: in the tab of the browser, in the top bar, on the screen for approval, and when the app is installed on a phone |
 | `iconFolder` | A folder with `icon.svg` and the pictures that `tools/make-icons.ts` makes from it, which phones want. Without it, the app has no icon |
-| `logo` | A Vue component for the corner of the main frame, instead of the icon and the short title. Optional |
 | `groupBy` | The [name of the tag](#tags-instead-of-rooms) that lists are grouped by at first |
 | `plugins` | Those that the app has. With [description files](#plugins-that-are-found), it becomes `approvedPlugins`: the names of those that run the first time that the app starts, without asking anybody |
 | `required` | Those that cannot be disabled, and why |
-| `look`, `approvalScreen`, `mainFrame` | The app's own [look](#one-look-for-everything) and [main frame](#replacing-the-main-frame). Optional |
+| `lookFile` | A style file, which gives everything the [look](#one-look-for-everything) of the app. Optional |
+| `uiFile` | The entry point of the [UI of the app](#the-ui-of-an-app), which can replace some parts of the page. Optional |
 | `versions` | Where new versions come from |
 
 - **What others need to know is a live object,** `f1/app`, with the titles, the icon and `groupBy`. Plugins read it with `appFrom` of the SDK, so none of them is built for a certain app.
@@ -109,15 +109,42 @@ An app takes the smallest of these that is enough:
 
 An app wants Admin, the other generic plugins and the screen for approval to look like the rest of it.
 
-**Today** most of the look is in one place, `style.css`. It has variables for colours, spacing and rounding, such as `--f1-accent`, and styles for plain elements, such as buttons and fields. All plugins use them, and so does the screen for approval. The controls come from one place too.
+Most of the look is in one place, `style.css` of the main frame. It has variables for colours, spacing and rounding, such as `--f1-accent`, and styles for plain elements, such as buttons and fields. All plugins use them, and so does the screen for approval. The controls come from one place too.
 
-**Proposed:**
+- **The app gives a style file, `lookFile`,** which is loaded after that of F1 and before anything is shown. It can change the variables, the font and the styles of plain elements:
 
-- **The app gives a style file, `look`,** which is loaded after that of F1 and before anything is shown. It can change the variables, the font and the styles of plain elements.
+  ```css
+  :root { --f1-accent: #c06; --f1-radius: 0; }
+  body { font-family: "Fira Sans", sans-serif; }
+  button { text-transform: uppercase; }
+  ```
+
+- **It wins over the look of F1 where both say equally precisely what they are about, and loses to the style of a plugin.** It is in the same cascade layer, and stops at [`data-own-look`](main-frame.md#common-look) too.
+- **It is one file.** What it needs from others, such as a font, is written inside it as a `data:` address.
 - **The app can replace a control,** such as the switch, with a component of its own, in the same way as a plugin [brings one](#controls-for-value-types).
-- **The app can replace the screen for approval** with a Vue component, `approvalScreen`. The page loader still does the approval itself.
+- **The app can replace the screen for approval** in its [UI](#the-ui-of-an-app). The page loader still does the approval itself.
 - **What a plugin has decided itself is not changed,** such as how Admin is laid out. An app that wants another Admin [replaces it](#plugins-that-build-on-each-other).
-- **Some plugins have a few colours of their own** instead of the variables. They are gone through, so that a look reaches everything it should.
+- **Plugins have no fixed colours,** so that a look reaches everything it should. Only the control for a colour has them, since what it shows is the colour itself.
+
+### The UI of an app
+
+An app that wants to replace more than styles has a package for it, such as `apps/home/ui`, which is compiled as the UI of a plugin is. The app points to its entry point in `uiFile`:
+
+```ts
+import { defineAppUi } from "@f1/sdk/vue";
+import Logo from "./Logo.vue";
+import Welcome from "./Welcome.vue";
+
+export default defineAppUi({ logo: Logo, approvalScreen: Welcome });
+```
+
+| Field | Meaning |
+| --- | --- |
+| `logo` | What is in the corner of the main frame, instead of the icon and the short title. It gets `isNarrow` when there is room only for something like an icon |
+| `approvalScreen` | What a browser shows that has not been approved. It gets the properties in `ApprovalScreen`: the code, whether the browser is disabled, the title, and `enterAdministratorCode` |
+
+- **If one of them fails, that of F1 is shown,** so that nobody is shut out. If the whole UI cannot be compiled or loaded, the page is as F1 has it, and says why.
+- **Home 1 has no UI of its own,** and no `lookFile`. It looks as F1 does.
 
 ### New versions
 

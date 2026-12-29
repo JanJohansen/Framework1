@@ -4,8 +4,8 @@
 
 **Blocked by:** [06](06-home-1-is-an-app.md)
 
-- [ ] A style file of the app changes colours, font, buttons and fields in the main frame, in Admin and in all other plugins
-- [ ] It is there before anything is shown, so that nothing changes its look while the page loads
-- [ ] Fixed colours in the plugins are variables, except those that must not change
-- [ ] The app can replace the screen for approval, and the approval itself is still done by F1
-- [ ] Home 1 looks as before, seen in pictures
+- [x] A style file of the app changes colours, font, buttons and fields in the main frame, in Admin and in all other plugins
+- [x] It is there before anything is shown, so that nothing changes its look while the page loads
+- [x] Fixed colours in the plugins are variables, except those that must not change
+- [x] The app can replace the screen for approval, and the approval itself is still done by F1
+- [x] Home 1 looks as before, seen in pictures

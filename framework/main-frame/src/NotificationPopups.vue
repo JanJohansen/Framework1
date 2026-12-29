@@ -41,7 +41,7 @@ const others = computed(() => notifications.popups.value.length - shown.value.le
 }
 
 .popups > * {
-  box-shadow: 0 8px 28px #0008;
+  box-shadow: var(--f1-shadow-menu);
   pointer-events: auto;
 }
 

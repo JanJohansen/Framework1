@@ -3,6 +3,7 @@ import type { Client } from "./client.ts";
 import type { Scope } from "./scope.ts";
 import type { Subscription } from "./subscriptions.ts";
 
+export { defineAppUi, type ApprovalScreen, type AppUi } from "./app-ui.ts";
 export { useClosingMenu } from "./closing-menu.ts";
 export { ChoiceControl, ColorControl, ConfigurationEditor, SliderControl, SwitchControl, TabsControl, TreeControl, ValueControl, type TreeActions, type TreeEntry } from "./controls.ts";
 export { chosenLook, fillTemplate, genericLook, looksFor, provideFills, useFills, type AvailableFill, type Fill, type Look } from "./fills.ts";

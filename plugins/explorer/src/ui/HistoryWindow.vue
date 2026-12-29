@@ -93,7 +93,7 @@ onBeforeUnmount(() => window.value?.close());
 
 <style scoped>
 dialog {
-  box-shadow: 0 1rem 4rem #0009;
+  box-shadow: var(--f1-shadow-dialog);
   color: var(--f1-text);
   max-height: calc(100dvh - 2rem);
   max-width: none;
@@ -103,7 +103,7 @@ dialog {
 }
 
 dialog::backdrop {
-  background: #0008;
+  background: var(--f1-shade);
 }
 
 .inside {

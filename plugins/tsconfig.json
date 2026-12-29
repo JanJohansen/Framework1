@@ -4,5 +4,5 @@
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "types": []
   },
-  "include": ["*/src/ui", "*/sdk/src", "../apps/*/plugins/*/src/ui"]
+  "include": ["*/src/ui", "*/sdk/src", "../apps/*/plugins/*/src/ui", "../apps/*/ui/src"]
 }

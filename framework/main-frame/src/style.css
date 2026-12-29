@@ -40,6 +40,12 @@
     --f1-series-6: light-dark(#008a17, #0aac23);
     --f1-series-7: light-dark(#6a4ce2, #9887ef);
     --f1-series-8: light-dark(#ec4647, #eb6263);
+    /* Behind a dialog, over the rest of the page. */
+    --f1-shade: #0008;
+    /* Around what lies above the page: a dialog, a menu, and a node or another small thing. */
+    --f1-shadow-dialog: 0 1rem 4rem #0009;
+    --f1-shadow-menu: 0 0.6rem 1.6rem #0006;
+    --f1-shadow-node: 0 2px 8px #0003;
     --f1-space: 0.5rem;
     --f1-radius: 0.5rem;
     /* The height of everything that can be touched. */

@@ -72,7 +72,7 @@ summary:hover {
   background: var(--f1-card);
   border: 1px solid var(--f1-line);
   border-radius: 0.6rem;
-  box-shadow: 0 0.6rem 1.6rem rgb(0 0 0 / 0.3);
+  box-shadow: var(--f1-shadow-menu);
   box-sizing: border-box;
   left: 0;
   max-height: min(24rem, 60vh);

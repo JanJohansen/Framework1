@@ -3,6 +3,7 @@
 import { computed, provide, ref, shallowReactive, useTemplateRef, watch, watchEffect, watchPostEffect } from "vue";
 import { provideFills, provideOffers, provideOpenView, provideViewPath, useF1 } from "@f1/sdk/vue";
 import { appOfPage } from "./app-of-page.ts";
+import { appPlace, appUi } from "./app-ui.ts";
 import BrowserHider from "./BrowserHider.vue";
 import ColourChoice from "./ColourChoice.vue";
 import ConnectionStatus from "./ConnectionStatus.vue";
@@ -75,7 +76,11 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? appOfPage.t
 <template>
   <div class="frame" :class="{ compact: !showsNames, full: isFullScreen }">
     <header v-show="!isFullScreen">
-      <strong class="brand" :title="appOfPage.title"><img v-if="appOfPage.icon" :src="appOfPage.icon" alt="" /><span>{{ appOfPage.shortTitle }}</span></strong>
+      <PluginPlace v-if="appUi.ui.logo" :plugin="appPlace" :title="appOfPage.title">
+        <div class="brand"><component :is="appUi.ui.logo" :is-narrow="!showsNames" /></div>
+        <template #failed><strong class="brand">{{ appOfPage.shortTitle }}</strong></template>
+      </PluginPlace>
+      <strong v-else class="brand" :title="appOfPage.title"><img v-if="appOfPage.icon" :src="appOfPage.icon" alt="" /><span>{{ appOfPage.shortTitle }}</span></strong>
       <span ref="before-title" class="of-view" />
       <h1>{{ shownTitle }}</h1>
       <span ref="after-title" class="of-view" />
@@ -106,6 +111,7 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? appOfPage.t
       </button>
     </nav>
     <main>
+      <p v-if="appUi.problem" class="notice" role="alert">{{ appOfPage.title }} does not look as it should. {{ appUi.problem }}</p>
       <p v-if="needsReload" class="notice" role="status">There is a new version of {{ appOfPage.title }}. Save what you are editing, and then load the page again. <button type="button" @click="reload">Load it again</button></p>
       <p v-else-if="outdated.length > 0" class="notice" role="status">There is a new version of {{ outdated.join(" and ") }}. Reload the page to use it.</p>
       <div v-if="shown" class="shown">

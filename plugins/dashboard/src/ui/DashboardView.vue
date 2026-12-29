@@ -325,7 +325,7 @@ path {
 /* Over the cards, since only they have room of their own. */
 .back,
 .lost {
-  box-shadow: 0 2px 10px rgb(0 0 0 / 35%);
+  box-shadow: var(--f1-shadow-menu);
   position: fixed;
   top: 0.75rem;
   z-index: 2;

@@ -2,7 +2,9 @@ import { connect, F1Error, type Client, type EnterAdministratorCode } from "@f1/
 import * as sdk from "@f1/sdk/vue";
 import { createApp, type App } from "vue";
 import MainPage from "./App.vue";
+import ApprovalPlace from "./ApprovalPlace.vue";
 import { appOfPage } from "./app-of-page.ts";
+import { appUi } from "./app-ui.ts";
 import { followColours } from "./colours.ts";
 import { describeThisBrowser } from "./describe-browser.ts";
 import ChoiceControl from "./controls/ChoiceControl.vue";
@@ -17,10 +19,11 @@ import NavigationEntry from "./NavigationEntry.vue";
 import PluginView from "./PluginView.vue";
 import StatusEntry from "./StatusEntry.vue";
 import ToolEntry from "./ToolEntry.vue";
-import WaitingScreen from "./WaitingScreen.vue";
 import "./style.css";
 
 followColours();
+// While the page is being edited, the styles of F1 come later than the look of the app, which must be the last.
+if (import.meta.env.DEV) document.head.append(...document.querySelectorAll('link[href="/look.css"]'));
 const place = document.querySelector("#app")!;
 let shown: App | undefined;
 let isWaiting = false;
@@ -34,7 +37,7 @@ function show(app: App) {
 /** Can also happen later, if F1 comes back and no longer knows this browser, or if an administrator disables it. */
 function showWaitingScreen(code: string, enterAdministratorCode: EnterAdministratorCode, isDisabled: boolean) {
   isWaiting = true;
-  show(createApp(WaitingScreen, { code, enterAdministratorCode, isDisabled }));
+  show(createApp(ApprovalPlace, { code, enterAdministratorCode, isDisabled }));
 }
 
 /** Only now is anything of a plugin loaded, since the browser has been approved. */
@@ -82,4 +85,5 @@ async function start() {
   }
 }
 
+await appUi.load();
 await start();

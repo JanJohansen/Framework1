@@ -26,5 +26,5 @@ Pi, real teams, speech, and running on the home server. They get tickets when th
 
 | Ticket | Status |
 | --- | --- |
-| [01 A prototype of what is seen](tickets/01-a-prototype-of-what-is-seen.md) | Not started |
+| [01 A prototype of what is seen](tickets/01-a-prototype-of-what-is-seen.md) | To be tried |
 | [02 A prototype of the simple harness](tickets/02-a-prototype-of-the-simple-harness.md) | Not started |

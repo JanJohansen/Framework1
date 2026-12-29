@@ -41,7 +41,7 @@
 <path class="work" d="M264 259H330"/>
 <rect class="plain" x="46" y="350" width="218" height="50" rx="7"/>
 <text class="t" x="58" y="371">Task 12</text>
-<text class="s" x="58" y="389">In progress</text>
+<text class="s" x="58" y="389">In development</text>
 <rect class="harness" x="330" y="308" width="640" height="104" rx="7"/>
 <text class="t" x="342" y="329">Harness instance: Simple 2</text>
 <text class="s" x="342" y="347">A program of its own</text>
@@ -55,7 +55,7 @@
 <path class="work" d="M264 375H330"/>
 <rect class="plain" x="46" y="466" width="218" height="50" rx="7"/>
 <text class="t" x="58" y="487">Task 13</text>
-<text class="s" x="58" y="505">In progress, at the same time</text>
+<text class="s" x="58" y="505">In development, at the same time</text>
 <rect class="harness" x="330" y="424" width="640" height="104" rx="7"/>
 <text class="t" x="342" y="445">Harness instance: Simple 3</text>
 <text class="s" x="342" y="463">A program of its own</text>

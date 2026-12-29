@@ -16,7 +16,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
-| **13. A framework for any app** | [13.1 The framework and apps](13.1-the-framework-and-apps/spec.md): the framework knows nothing about homes, a home is one app on it with a name of its own, and plugins are found and then added by an administrator. The main lines are decided, and the rest of the design is proposed | Being designed |
+| **13. A framework for any app** | [13.1 The framework and apps](13.1-the-framework-and-apps/spec.md): the framework knows nothing about homes, the home automation app Home 1 is built on top of it, and plugins are found and then added by an administrator. The main lines are decided, and the rest of the design is proposed | Being designed |
 | **12. Notifications** | [12.1 Notifications](12.1-notifications/spec.md): F1 tells people that something has happened, flows send notifications, and scripts find objects by themselves | Being built |
 | **11. Agents** | [11.2 Agents that run and control](11.2-agents-that-run-and-control/spec.md): an agent deploys flows, and controls devices | Done |
 | | [11.1 Agents](11.1-agents/spec.md): an MCP server, so that an AI agent can look around in F1 and make dashboards, flows and scripts | Done |
@@ -82,6 +82,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 20 | [Finding plugins to download](../docs/design/framework-and-apps.md#finding-plugins-to-download), with catalogues for each app. The owner wants F1 to be prepared for it, 2026-12-29 | 13.1 |
 | 21 | [Several repos](../docs/design/framework-and-apps.md#several-repos-later) for the framework and the apps, perhaps with a workspace in VS Code. The owner's idea, 2026-12-29 | 13.1, a second app that is used, and an [investigation](questions.md#to-investigate) |
 | 22 | Blocks in flows from other plugins, which can only decide how nodes look today. Found 2026-12-29 | An app needs it |
+| 23 | Calling the agents plugin MCP, in code, on the page and in documents, since that is what it is. The owner wants it, 2026-12-29, but not now. The IDs of agents and the type `agent-tools@2` are saved in the home, so these need care | Home 1 is an app of its own, in 13.1 |
 
 Small things that can be done at any time:
 

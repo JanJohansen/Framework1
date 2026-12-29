@@ -6,11 +6,10 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
-| What is the app for the home called? | [The framework and apps](../docs/design/framework-and-apps.md) | Hearth. The folder is called `apps/home` whatever the name is, so the name can be changed later |
-| Does each app name one main tag, such as `room`, which is shown below names and is what lists are grouped by at first? | [The framework and apps](../docs/design/framework-and-apps.md) | Yes. All other tags can be chosen too |
-| Are the folders `framework/`, `plugins/` and `apps/`, with the types and plugins for homes inside `apps/home`? | [The framework and apps](../docs/design/framework-and-apps.md) | Yes |
-| Is an instance of a plugin a process of its own, with a name that its objects begin with, and does the first one have the name of the plugin? | [The framework and apps](../docs/design/framework-and-apps.md) | Yes. Nothing that is saved then changes |
-| Is the description file `f1-plugin.json`, with the fields in the design? | [The framework and apps](../docs/design/framework-and-apps.md) | Yes. It is apart from `package.json`, so that a downloaded plugin does not have to be a package |
+| Does each app give the name of one tag that lists are grouped by at first, such as `room`, whose value is shown below the names of objects? | [The framework and apps](../docs/design/framework-and-apps.md) | Yes. There is no special tag, and the user can choose another one |
+| Does an orchestrator get its agents from a plugin that is a factory, or is each an instance of a plugin? | [The framework and apps](../docs/design/framework-and-apps.md) | A factory. Instances are for what an administrator sets up, such as two Home Assistants |
+| Is what the plugins of an app share one package, such as `@f1/home-sdk`, for types and common code alike? | [The framework and apps](../docs/design/framework-and-apps.md) | Yes, instead of `@f1/home-types` |
+| Is an app's own main frame one Vue component, while F1 still connects, approves and loads the plugins? | [The framework and apps](../docs/design/framework-and-apps.md) | Yes |
 | What may a script that is allowed to modify objects change? | [Scripts that modify objects](12.1-notifications/tickets/10-scripts-that-modify-objects.md) | What a user who is not an administrator can on the page: inputs, and calls that are not for administrators. No configuration, no tags, and nothing is removed |
 | Does a node keep that permission when it gets a new version of its script type? | [Scripts that modify objects](12.1-notifications/tickets/10-scripts-that-modify-objects.md) | Yes when a user chooses the version, and no when an agent does |
 | May such a script modify an object with the tag `protected`? | [Scripts that modify objects](12.1-notifications/tickets/10-scripts-that-modify-objects.md) | Yes. Agents then cannot control a node that has the permission, or anything that leads to it, since they could reach the object through it |

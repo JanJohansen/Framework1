@@ -1,18 +1,21 @@
 # The framework and apps design
 
-**Being designed since 2026-12-29, and not built yet.** Framework1 becomes a framework that knows nothing about homes, and the home of the owner becomes one app that is built on it. An orchestrator of agents is the example of another app. What is open is in the [questions](../../plan/questions.md#to-decide), and the work is [part 13.1](../../plan/13.1-the-framework-and-apps/spec.md).
+**Being designed since 2026-12-29, and not built yet.** Framework1 becomes a framework that knows nothing about homes. An app is built on top of it. The first one is Home 1, a home automation app, which is what F1 does today. An orchestrator of AI agents is the example of another app. What is open is in the [questions](../../plan/questions.md#to-decide), and the work is [part 13.1](../../plan/13.1-the-framework-and-apps/spec.md).
 
 ## Decided by the owner
 
 2026-12-29:
 
 - **The framework is** the protocol, the Core DB, the core and the SDK, and it makes no assumptions about the app.
-- **The page is a ready-made part** that an app can leave out or replace.
-- **The app has a name of its own,** and is not called Framework1. Its name and where its new versions come from belong to the app.
-- **The types for homes** are in a package of their own, `@f1/home-types`, which all plugins of the app share.
+- **The main frame is a ready-made part** that an app can leave out or replace.
+- **An app has a name of its own.** The home automation app is called Home 1, or H1 for short, which is a working title. Its name, its icon and where its new versions come from belong to the app.
+- **Types that several plugins share go in a separate package** of the app that they are for, and not in the SDK of the framework.
 - **Admin is delivered with the framework, as a plugin,** so that it can be replaced.
-- **Plugins are found in a folder** and described by a file. One that is found waits for an administrator, except those in the list of the app.
-- **Several instances of a plugin** are taken into account from the start, such as one harness with a configuration for each agent.
+- **Plugins are found in a folder** and described by the file `f1-plugin.json`, which also says which app the plugin is for. A plugin that is found does not run until an administrator approves it. The exceptions are those on a list of approved plugins, which each app comes with.
+- **Several instances of a plugin** are taken into account from the start.
+- **Plugins can bring their own controls** for value types.
+- **The demo plugin becomes a plugin template,** which a new plugin is made from.
+- **The folders** are `framework/`, `plugins/` and `apps/`.
 - **One repo at first,** with the parts made independent in it. Several repos may come later.
 
 Everything below is proposed, unless it says that it is so today.
@@ -24,24 +27,27 @@ Each layer knows only those above it in this table.
 | Layer | Contains |
 | --- | --- |
 | **Framework** | Protocol, Core DB, core, SDK, and the hub for tests |
-| **Server** | A package that puts the framework together in one program: it opens the database, starts the hub, the plugins and the backups, and serves the page if there is one. The app starts it |
-| **Page** | The main frame, the common controls and the loading of the UI of plugins. Optional |
-| **Generic plugins** | Admin, Explorer, Flows, Dashboards, History, Notifications and Agents. An app chooses which it wants |
-| **App** | A name, a list of plugins, and its own plugins and types |
+| **Server** | A package that puts the framework together in one program: it opens the database, starts the hub, the plugins and the backups, and serves the main frame if there is one. The app starts it |
+| **Main frame** | The top bar, the navigation, the panels and the footer, with the common controls and the loading of the UI of plugins. Optional, and an app can [replace it](#replacing-the-main-frame) |
+| **Generic plugins** | Admin, Explorer, Flows, Dashboards, History and Notifications, and the plugin template. An app chooses which it wants |
+| **App** | A name, a list of approved plugins, its own plugins, and what these share |
 
 ### Folders
 
 ```
-framework/        protocol, core-db, core, sdk, server, page, test-hub
+framework/        protocol, core-db, core, sdk, server, main-frame, test-hub
 plugins/          the generic ones, each with its SDK if it has one
+  plugin-template/  what a new plugin is made from
 apps/
-  home/           what the app is, its docker files, and:
-    types/        @f1/home-types
-    plugins/      home-assistant, teamspeak, demo
+  home/           Home 1: what the app is, its icon and docker files, and:
+    sdk/          @f1/home-sdk, what the plugins of the app share: types, and later common code
+    plugins/      home-assistant, teamspeak, agents
   <another app>/  the same
 ```
 
-A folder in `apps/` uses only what is public in the other two, and these never use anything in `apps/`. An app can then be moved to a repo of its own.
+- **A folder in `apps/` uses only what is public in the other two,** and these never use anything in `apps/`. An app can then be moved to a repo of its own.
+- **The app has one shared package,** for types and common code alike. It is called an SDK as the small packages of plugins are, and is divided only if it grows.
+- **The folder is called `home`,** which is also the name of the app in code. "Home 1" is only what people see, so it can be changed at any time.
 
 ## An app
 
@@ -50,17 +56,44 @@ One file says what the app is. It is a sketch, and not an agreed interface:
 ```ts
 export default defineApp({
   name: "home",
-  title: "…",
-  about: "A smart home, with lamps, sensors and rooms",
-  mainTag: "room",
-  plugins: ["home-assistant", "teamspeak", "admin", "explorer", "flow", "dashboard", "history", "notifications", "agents"],
+  title: "Home 1",
+  shortTitle: "H1",
+  icon: "icon.svg",
+  groupBy: "room",
+  approvedPlugins: ["home-assistant", "teamspeak", "admin", "explorer", "flow", "dashboard", "history", "notifications", "agents"],
   required: { admin: "to approve new devices" },
   versions: { repo: "JanJohansen/Framework1", image: "janjohansen/framework1" },
 });
 ```
 
-- **What others need to know is a live object,** `f1/app`, with the title, `about` and `mainTag`. The page and the plugins read it as they read everything else, so none of them is built for a certain app.
+| Field | Meaning |
+| --- | --- |
+| `name` | What the app is called in code, and in the description files of plugins. It never changes |
+| `title`, `shortTitle`, `icon` | What people see: in the tab of the browser, in the top bar, and when the app is installed on a phone. Today it is "Framework1", "F1" and a fixed icon |
+| `logo` | A Vue component for the corner of the main frame, instead of the icon and the short title. Optional |
+| `groupBy` | The [name of the tag](#tags-instead-of-rooms) that lists are grouped by at first |
+| `approvedPlugins` | Those that run the first time that the app starts, without asking anybody |
+| `required` | Those that cannot be disabled, and why |
+| `mainFrame` | A main frame of the app's own. Optional |
+| `versions` | Where new versions come from |
+
+- **What others need to know is a live object,** `f1/app`, with the titles, the icon and `groupBy`. The main frame and the plugins read it as they read everything else, so none of them is built for a certain app.
 - **Each app that runs** has its own data folder, port and process.
+
+### Replacing the main frame
+
+Today, one package does two things, which are divided:
+
+| Part | Does | Replaced? |
+| --- | --- | --- |
+| The base | Connects to F1, shows the code while a browser waits for approval, loads the UI of plugins, provides the controls, and keeps the address | No. It is the same for all apps |
+| The main frame | One Vue component, which decides what is around the views of plugins: the top bar, the navigation, the panels and the footer | Yes |
+
+There are three levels, and an app takes the smallest that is enough:
+
+1. **Its own name, icon and logo.** The main frame is that of F1.
+2. **Its own main frame.** The app gives a Vue component in `mainFrame`. The base gives it the list of plugins with their UI, which view is open, the notifications and the connection. It must have [places for what plugins fill](main-frame.md), such as the navigation, the view and the footer, since the UI of the generic plugins would otherwise not be seen.
+3. **No main frame.** The app leaves it out, and makes its own UI or none with the SDK. The UI of plugins is then not used.
 
 ### New versions
 
@@ -74,18 +107,21 @@ The mechanism is generic today: the core takes a source of versions, and knows n
 
 | What | Today | Proposal |
 | --- | --- | --- |
-| `light@1`, `switchable@1`, `device@1`, `climate@1` and the like | In the SDK, which does not use them itself | `@f1/home-types`. The names stay, so nothing that is saved changes |
-| `rgb-color@1` | In the SDK | Stays, see [below](#why-the-colour-stays) |
-| Types for notifications, configuration of plugins and tools for agents | In the SDK | Stay. They are about F1 |
+| `light@1`, `switchable@1`, `device@1`, `climate@1` and the like | In the SDK, which does not use them itself | `@f1/home-sdk`. The names stay, so nothing that is saved changes |
+| `rgb-color@1` | In the SDK | Stays, see [below](#controls-for-value-types) |
+| Types for notifications and configuration of plugins | In the SDK | Stay. They are about F1 |
 | Names of types, such as "Blinds and garage doors" | A table in the dashboard plugin | [The type says it](#names-of-types) |
-| The tag `room` | Known by name in the Explorer, Flows, Dashboards, History and Agents | [Any tag](#tags-instead-of-rooms) |
-| "The owner's smart home system" | In the Agents plugin | [The app says it](#agents) |
+| The tag `room` | Known by name in the Explorer, Flows, Dashboards and History | [Any tag](#tags-instead-of-rooms) |
+| The agents plugin | Among the generic plugins | Belongs to Home 1, as it is. Another app makes its own when it needs one. The type `agent-tools@2` stays in the SDK, since Flows and Dashboards bring tools with it and are generic |
+| Examples with lamps in the guides of Flows and Dashboards | In these plugins | Neutral examples |
 
-### Why the colour stays
+### Controls for value types
 
-`light@1` is an object type: it says what a thing is. `rgb-color@1` is a value type, like a number or a text. The page has a control for choosing a colour, and the SDK has functions that write one, and both must know the form of the value. A label or a chart can have a colour too.
+**Today** the package of the main frame has the controls for all value types, such as a switch, a slider and a colour picker. The main frame itself shows none of them. It provides them to plugins, so that they look the same everywhere: the Explorer, Flows and Dashboards use them to set values. A plugin can define a value type, but not a control for it.
 
-It is a convenience and not a necessity. If plugins could bring their own controls for value types, the colour could be in a plugin.
+**Proposed:** a plugin fills a template with a control for a value type, and with how the value is written as a text. All plugins then use it where such a value is shown or set. Without one, the value has the control of the type that it is based on, as today.
+
+`rgb-color@1` stays in the framework, since a colour is a value like a number or a text and not only for lamps. It is a convenience: with controls from plugins, it could be in a plugin.
 
 ### Names of types
 
@@ -101,21 +137,21 @@ The definition of a type gets an optional name for one and for several, such as 
 
 | Plugin | What knows `room` | Instead |
 | --- | --- | --- |
-| Explorer | The line below the name | The main tag |
+| Explorer | The line below the name | The tag that the app names |
 | History | One filter in two lists | A filter for each tag |
-| Flows | Grouping in the palette, and finding a replacement when a flow is imported | Grouping by any tag, with the main tag at first. All tags count in the import |
+| Flows | Grouping in the palette, and finding a replacement when a flow is imported | Grouping by any tag. All tags count in the import |
 | Dashboards | A filter, and headings for each room in a group | A filter for each tag, and headings by any tag |
-| Agents | An argument of `find_objects` | Any tag |
 
 - **The rule of the Explorer moves to the SDK,** so that all plugins offer the same tags.
-- **The app names its main tag,** such as `room` or `project`. It is shown below names, and is what lists are grouped by at first. Without one, the type is shown.
+- **The app gives the name of one tag, in `groupBy`.** There is no special tag, and objects are tagged as today:
+
+  | App | `groupBy` | An object has | Shown below its name |
+  | --- | --- | --- | --- |
+  | Home 1 | `room` | `room: Kitchen`, `floor: Ground floor` | Kitchen |
+  | An orchestrator | `project` | `project: Website`, `model: Opus` | Website |
+
+  Lists are grouped by that tag at first, and the user can choose another. Without `groupBy`, the type is shown.
 - **What is saved goes on working:** dashboards with a room, exported flows, and addresses of the history.
-
-### Agents
-
-Most of the plugin is generic: keys, levels, approval, reading, history and control. Each plugin already brings its own tools and guides, with `agent-tools@2`, so an app adds tools with its own plugins.
-
-What is about homes is the introduction, the texts about control "in the real home", and examples. The introduction comes from `about` of the app, and the rest gets neutral words. The guides of Flows and Dashboards also have examples with lamps, which become neutral.
 
 ## Plugins that build on each other
 
@@ -124,8 +160,8 @@ So it is today. A plugin never imports another one, but only its small public SD
 | Plugin | Is extended by | With what |
 | --- | --- | --- |
 | Admin | Agents | A part of its own in Admin |
-| Explorer | Demo | How its objects look |
-| Flows | Demo | How its nodes look |
+| Explorer | Demo, which becomes the plugin template | How its objects look |
+| Flows | The same | How its nodes look |
 | Dashboards | History, Flows | How a saved view and a node look on a card |
 
 They also borrow from each other: Flows, Dashboards and History show the properties of an object, which the Explorer offers, and the Explorer and Dashboards have a link that History offers.
@@ -133,6 +169,14 @@ They also borrow from each other: Flows, Dashboards and History show the propert
 **A plugin cannot add new blocks to flows.** It can decide how nodes look, and any object can be a node. New blocks come only from the flow plugin and from scripts.
 
 **A replacement for Admin** has the same name, `admin`, and the app points to its folder instead. Links to `#/admin` then still work, and it should show the parts of other plugins through `@f1/admin-sdk`.
+
+## The plugin template
+
+The demo plugin shows everything that a plugin can have: objects, configuration, how they look in the Explorer and in flows, and tests. It becomes `plugins/plugin-template`, which one copies to make a new plugin, and which the [guide](../plugin-guide.md) follows.
+
+- **It works as it is,** so that a copy can be tried at once.
+- **It has nothing about homes.** Its made-up heat pump and doorbell use `climate@1` and other types for homes today, and become something neutral with types of its own.
+- **It is not started in daily use,** as the demo is not today.
 
 ## Plugins that are found
 
@@ -155,7 +199,9 @@ Each plugin is a folder with the file `f1-plugin.json`. The server looks when it
   "title": "Philips Hue",
   "description": "Lamps and switches from a Hue bridge",
   "version": "1.2.0",
+  "icon": "icon.svg",
   "f1": 1,
+  "apps": ["home"],
   "server": "server.js",
   "ui": "ui/index.ts",
   "instances": "one"
@@ -167,7 +213,9 @@ Each plugin is a folder with the file `f1-plugin.json`. The server looks when it
 | `name` | Small letters, digits and `-`. The same as the folder. Types of the plugin begin with it |
 | `title`, `description` | What Admin shows |
 | `version` | That of the plugin |
+| `icon` | A picture in the folder of the plugin, which Admin shows. Optional, and so is `logo`, a larger one |
 | `f1` | The version of what F1 offers plugins, a whole number. F1 does not start a plugin that needs another one, and says so |
+| `apps` | The names of the apps that it is made for. Left out for a generic plugin, which fits any app. F1 shows one that is for another app as not compatible, and does not start it |
 | `server` | The program that F1 starts. Left out for a plugin with only UI |
 | `ui` | The entry point of its UI. Left out for one without |
 | `instances` | `one`, or `several` if it makes sense to have more |
@@ -177,22 +225,41 @@ Each plugin is a folder with the file `f1-plugin.json`. The server looks when it
 - **A plugin that is added from outside contains all that its server needs,** since nothing is installed for it. F1 compiles its UI, and provides Vue and the SDKs.
 - **In the container,** the finished UI of such a plugin must be kept in the data folder, since F1 cannot write in its image.
 
-### From found to running
+### States and events
+
+A plugin is in one of these **states**:
 
 | State | Meaning |
 | --- | --- |
-| Found | Admin shows it with its description. **None of its code has run,** and its UI is not compiled |
-| Added | An administrator has added it, or it is in the list of the app the first time that the app starts. It runs |
-| Disabled | As today |
-| Missing | It was added, but its folder is gone. What it has saved is kept |
+| Available | Its folder is there, and Admin shows its description. **None of its code has run,** and its UI is not compiled |
+| Running | It is used: its server runs, and its UI is on the page |
+| Failed | It should run, but its server has stopped. F1 tries again by itself, as today |
+| Disabled | An administrator has stopped it for now, as today |
+| Missing | It was used, but its folder is gone. What it has saved is kept |
 
-- **Removing** a plugin stops it. What it has saved is kept unless the administrator chooses otherwise.
+An **event** takes it from one state to another:
+
+| Event | From | To |
+| --- | --- | --- |
+| Its folder is found | | Available |
+| It is added, by an administrator or because the app has approved it | Available | Running |
+| It is disabled | Running, Failed | Disabled |
+| It is enabled | Disabled | Running |
+| Its server stops by itself | Running | Failed |
+| Its server is connected again | Failed | Running |
+| It is removed by an administrator | Running, Failed, Disabled | Available |
+| Its folder disappears | Available | |
+| Its folder disappears | Running, Failed, Disabled | Missing |
+| Its folder is back | Missing | The state from before |
+
+- **Removing** keeps what the plugin has saved, unless the administrator chooses otherwise.
+- **A plugin that is not compatible,** with F1 or with the app, is Available and cannot be added. Admin says why.
 - **A plugin can do whatever F1 can do on the computer.** Adding one is to trust whoever made it, and Admin says so.
 - **A home that is updated** keeps the plugins that it has, and those that are disabled stay disabled.
 
 ### Finding plugins to download
 
-Later. The app would name the addresses of one or more catalogues, each a list of description files with where to download them. Admin puts a downloaded plugin in the folder above, and the rest is the same. One catalogue can be for the generic plugins, and one for each app.
+Later. The app would name the addresses of one or more catalogues, each a list of description files with where to download them. `apps` in the file says which of them fit. Admin puts a downloaded plugin in the folder above, and the rest is the same. One catalogue can be for the generic plugins, and one for each app.
 
 ## Several instances of a plugin
 
@@ -205,14 +272,30 @@ Later. The app would name the addresses of one or more catalogues, each a list o
 | The description, the types and the UI | The plugin | `harness.worker@1` |
 | The process, the objects, the configuration, and whether it is disabled or has failed | The instance | `harness-reviewer/…` |
 
-- **The first instance has the name of the plugin,** so the IDs in the home of the owner stay as they are. An administrator names the others when adding them. A name never changes, and is not that of another plugin or client.
+- **The first instance has the name of the plugin,** so the IDs in the home of the owner stay as they are. Whoever adds another one names it. A name never changes, and is not that of another plugin or client.
 - **An instance may define the types of its plugin.** Today, the Core DB only lets the client with exactly that name do it.
 - **The configuration needs nothing new,** since each instance has objects of its own.
-- **The page loads the UI once,** for all instances.
+- **The UI is loaded once,** for all instances.
+- **Adding an instance is a call** on the object of the plugin, and so is removing it. Admin uses it, and a plugin can too, if an administrator has allowed that plugin to add instances of that other one.
 
-**An instance is not the only way to have many of something.** One plugin server can own many objects, each with its own configuration, as Flows does. Instances are right when each must be able to fail, be restarted or be disabled by itself. For agents in an orchestrator, both are possible, and the design of that app decides.
+### An orchestrator that needs a new agent
 
-**The word "agent" is taken.** In the [glossary](../../GLOSSARY.md), it is an AI program outside F1 that uses it through tools. Those that an orchestrator runs need another word, or the glossary must change.
+An orchestrator of AI agents starts and stops harnesses by itself, such as Claude Code with a certain model, folder and task. There are two ways to do it:
+
+| | A factory | An instance for each |
+| --- | --- | --- |
+| What it is | One harness plugin with a call `create`. Each harness that it makes is an object of the plugin, such as `harness/reviewer-3` | F1 starts the plugin once more, such as `harness-reviewer-3` |
+| Who can do it | Any client that may use the call, such as the orchestrator or a button | An administrator, or a plugin that has been allowed to |
+| Configuration | Arguments of the call. An administrator can change it afterwards | On the objects of the instance |
+| If one crashes | The harness is a program of its own that the plugin starts, so the others go on. If the plugin itself crashes, it has to find them again | Only that one is gone, and F1 starts it again |
+| Fits | Many that come and go | A few that stay for long, such as two Home Assistants |
+| What F1 needs | Nothing. It works today, as a flow is made by the plugin for flows | What is described above |
+
+**Suggested: the factory for the orchestrator, and instances for what an administrator sets up.** Agents in an orchestrator come and go with the tasks, and would otherwise fill the list of plugins in Admin. A plugin for each type of harness, such as one for Claude Code and one for another, still gives a choice. That a plugin may add instances of another can wait until something needs it, since the call is made for it.
+
+## Words
+
+The [glossary](../../GLOSSARY.md) is that of the framework, and cannot reserve words that apps need. Each app gets a glossary of its own for what only it has. "Agent" is one of those: it means a program that uses Home 1 through MCP today, and will mean something else in an orchestrator. The owner wants the plugin to be [called MCP instead](../../plan/README.md#later), which is not done now.
 
 ## Several repos later
 

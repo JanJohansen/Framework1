@@ -46,7 +46,6 @@ docs/                                  plan/
 | `bun run dev` | Starts F1 for development, where a change to the UI is seen at once |
 | `bun start --template` | Also starts [the plugin template](docs/design/object-ui.md#the-plugin-template), which has made-up objects and is what a new plugin is made from. `bun run dev --template` does the same |
 | `bun run print-shop` | Starts the made-up app at `http://localhost:4200`, with data of its own. Home 1 can run at the same time |
-| `bun run orchestrator-prototype` | Starts the [prototype](plan/14.1-the-orchestrator/tickets/01-a-prototype-of-what-is-seen.md) of what is seen of the orchestrator, at `http://localhost:4300`. Everything in it is made up |
 | `bun run administrator-code` | Shows a code that approves a browser and makes it an administrator. Needed for the first one. For another app than Home 1, give its file, such as `bun run administrator-code apps/print-shop/src/app.ts`. After that, new browsers are approved under Admin on the page |
 | `bun run test` | Runs the tests |
 | `bun run check` | Runs the type check |

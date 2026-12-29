@@ -7,7 +7,6 @@
     "start": "bun framework/server/src/start.ts apps/home/src/app.ts",
     "dev": "bun framework/server/src/main.ts apps/home/src/app.ts --development",
     "print-shop": "bun framework/server/src/start.ts apps/print-shop/src/app.ts",
-    "orchestrator-prototype": "bun apps/orchestrator/prototype/start.ts",
     "administrator-code": "bun framework/server/src/administrator-code.ts",
     "test": "bun test --timeout 120000",
     "test:browser": "bun tools/browser-tests.ts",

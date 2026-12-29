@@ -96,6 +96,13 @@ Agents that may do so make tasks. Another agent checks the result, and the owner
 | **Debugger** | A time line of who did what and when, and an inspector with everything about the entry that is selected: the message, the tool with its arguments and its result, or the request to the model with its instructions, tokens and time. It is there from the first prototype, since it is needed while F1 itself is made |
 | **Agent** | The conversation, a field to write in, and buttons to answer, interrupt and stop |
 
+**A prototype with a made-up team was tried, and the owner found that it looks good, 2026-12-30.** The code is on the branch `prototype/orchestrator-views`, in `apps/orchestrator/prototype`, and its `README.md` says how to start it. It showed that:
+
+- Everything can be seen at once: the graph or the board at the top, the time line of the debugger below, and the selected agent on the right. What is selected in one view is selected in the others, and is in the address.
+- What a person asks for is not a task, and is therefore a [user request](#the-board).
+- The person belongs in the graph. Selecting them shows everything that waits for an answer.
+- "Always allow this" is needed from the start. Without it, the same `bun run test` is asked about three times for one small task.
+
 ## Harnesses
 
 Harnesses are Pi, Claude Code and GitHub Copilot, and the owner's own: made with the SDK of Claude or Copilot, or a simple one that is written for F1. All have the same shared type, which is generic enough for later ones too. It is agreed when the simple harness and Pi have both been looked at.
@@ -115,7 +122,7 @@ The page shows "not known" for what a harness does not tell.
 ## Models
 
 - **Unsloth comes first,** on the owner's computer.
-- **The first model is one that has not had its refusals removed,** as the owner has decided. `unsloth/Muse-Glimmer-1.5-30B-GGUF` is there already and says that it can use tools **(proposed)**. It is compared with [`unsloth/Qwen4-35B-A3B-GGUF`](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) in the size `UD-IQ4_XS`, which Unsloth recommends for a graphics card with 24 GB and which has to be downloaded.
+- **The first model is one that has not had its refusals removed,** as the owner has decided. It is [`unsloth/Qwen4-35B-A3B-GGUF`](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) in the size `UD-IQ4_XS`, which Unsloth recommends for a graphics card with 24 GB, as the owner chose 2026-12-30. It is compared with `unsloth/Muse-Glimmer-1.5-30B-GGUF`.
 - **The model is chosen from a list** of those that the program has, which F1 asks it for.
 - **LM Studio and others work too,** since all have the interface of OpenAI. The address and the key are settings, and the key is never in the repo.
 - **A definition has a list of models in order.** The first that can be used is taken when a task starts, and the next one if it stops answering. The card and the log say which was used.

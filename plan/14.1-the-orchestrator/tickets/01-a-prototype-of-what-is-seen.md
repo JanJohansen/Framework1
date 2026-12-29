@@ -1,6 +1,6 @@
 # 01: A prototype of what is seen
 
-**What to build:** a page with a made-up team that works on made-up tasks, so that the owner can say whether the views are right. It is throwaway code in `apps/orchestrator/prototype`, made with the skill `prototype`. It is on `main` while the owner tries it, as agreed 2026-12-29, and then moves to a branch `prototype/orchestrator-views`. No model is asked and no command is run.
+**What to build:** a page with a made-up team that works on made-up tasks, so that the owner can say whether the views are right. It is throwaway code in `apps/orchestrator/prototype`, made with the skill `prototype`. It was on `main` while the owner tried it, as agreed 2026-12-29, and is now on the branch `prototype/orchestrator-views`. No model is asked and no command is run.
 
 **Blocked by:** None
 
@@ -13,8 +13,8 @@
 - [x] What is selected in one view is selected in the others, so that one can go from a card to its agent and its time line
 - [x] Everything is seen at once, as the owner chose 2026-12-29: the graph or the board at the top, the time line of the debugger below, and the selected agent on the right. What is selected, and whether the graph or the board is shown, is in the address
 - [x] Pictures have been looked at
-- [ ] The owner has tried it
-- [ ] What was learned, and the name of the branch, is in the design
+- [x] The owner has tried it, and finds that it looks good, 2026-12-30
+- [x] What was learned, and the name of the branch, is in the [design](../../../docs/design/orchestrator.md#what-is-seen)
 
 **Seen while it was made:**
 

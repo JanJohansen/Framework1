@@ -18,7 +18,7 @@ The owner has tried the [notifications](12.1-notifications/spec.md), as confirme
 
 The owner has tried the most of it, 2026-12-29, and found that it works well. The points that the owner had are built, in the tickets 14 and 15, and the owner has confirmed Admin and MCP after a restart, the same day.
 
-**Next is the [orchestrator of agents](14.1-the-orchestrator/spec.md),** part 14.1. The main lines of its [design](../docs/design/orchestrator.md) are agreed, 2026-12-29. [Ticket 01](14.1-the-orchestrator/tickets/01-a-prototype-of-what-is-seen.md), a prototype of what is seen with made-up agents, is built and is to be tried: `bun run orchestrator-prototype`, and then `http://localhost:4300`. It is on `main` until the owner has decided, and then moves to a branch.
+**Next is the [orchestrator of agents](14.1-the-orchestrator/spec.md),** part 14.1. The main lines of its [design](../docs/design/orchestrator.md) are agreed, 2026-12-29. [Ticket 01](14.1-the-orchestrator/tickets/01-a-prototype-of-what-is-seen.md), a prototype of what is seen with made-up agents, has been tried, and the owner finds that it looks good, 2026-12-30. It is now on the branch `prototype/orchestrator-views`. What comes next is [ticket 02](14.1-the-orchestrator/tickets/02-a-prototype-of-the-simple-harness.md), one real agent with a local model, which the owner started 2026-12-30. A [layout as a studio](14.1-the-orchestrator/tickets/04-a-layout-as-a-studio.md) has been proposed, and waits for the owner.
 
 **To be tried:** the [administrator code in the terminal](13.1-the-framework-and-apps/tickets/16-the-code-is-in-the-terminal.md), built 2026-12-29. It is only seen when no approved browser is an administrator, such as the first time an app is started.
 

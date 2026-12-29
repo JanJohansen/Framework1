@@ -59,11 +59,11 @@ The Home Assistant plugin shows the devices of a Home Assistant installation as 
 
 ## Ports of an entity
 
-Each entity of a device that has a state gives its ports. Those of the main entity are `on`, `brightness`, `colorTemperature` and `color`. Any other port is named after its entity: the entity ID, with the dot changed to a dash, so `light.reading_lamp` becomes `light-reading_lamp`. Port names cannot contain dots, since the address of a port is written with one, as in `outputs.on`. Home Assistant's object IDs contain only letters, digits and underscores, so the names stay readable.
+Each entity of a device that has a state gives its ports. Those of the main entity are `on`, `brightness`, `colorTemperature`, `color` and `transition`. Any other port is named after its entity: the entity ID, with the dot changed to a dash, so `light.reading_lamp` becomes `light-reading_lamp`. Port names cannot contain dots, since the address of a port is written with one, as in `outputs.on`. Home Assistant's object IDs contain only letters, digits and underscores, so the names stay readable.
 
 | Type of entity | Ports | Named, when it is not the main one |
 | --- | --- | --- |
-| A light | An input and an output for each of `on`, `brightness`, `colorTemperature` and `color` that it has | `light-reading_lamp-on`, `light-reading_lamp-brightness` |
+| A light | An input and an output for each of `on`, `brightness`, `colorTemperature`, `color` and `transition` that it has | `light-reading_lamp-on`, `light-reading_lamp-brightness` |
 | A switch | An input and an output `on` | `switch-coffee-on` |
 | Another entity that is on or off, such as a fan | An output `on` | `fan-ceiling-on` |
 | A number or a choice (`number` and `select`) | An input and an output | `number-coffee_strength` |
@@ -78,7 +78,7 @@ Each entity of a device that has a state gives its ports. Those of the main enti
 - **The description of each port** says what the port is, in words, such as "Whether the light is on", "Sets the desired brightness of the light" or, for a sensor, "Temperature measured by the sensor" by its device class. It does not name the domain, device class or category, and it does not change when the entity is renamed.
 - **What is not explained in Home Assistant is explained by the plugin,** which has a list in [`known-texts.ts`](../../plugins/home-assistant/src/plugin-server/known-texts.ts). Home Assistant names a setting such as "On level", but does not say what it does. The list is by integration and by what the integration calls it, and it has been looked up in documentation and code, not guessed. A port keeps the name of the property, and where that is hard to understand, the text begins with what it is in a few words, such as "Brightness when turned on" for "On level". The owner decided that 2026-12-26. Before, those words were the name. What is not in the list says that it is not explained.
 - **The output of an update is "Update available",** with the name in front where the integration has one for it: "Zigbee firmware update available".
-- **The ports come in order of importance,** and the Explorer shows them in that order. First what the device is for, with lights and switches before sensors, then its settings (`config`), then what is for finding faults (`diagnostic`), and `available` last. A light has `on` first, then brightness, colour temperature and colour.
+- **The ports come in order of importance,** and the Explorer shows them in that order. First what the device is for, with lights and switches before sensors, then its settings (`config`), then what is for finding faults (`diagnostic`), and `available` last. A light has `on` first, then brightness, colour temperature, colour and transition time.
 - **The output `available`** of a device is `false` when Home Assistant cannot reach it, which is when every one of its entities is unavailable or the connection is down. A device without entities has no `available` output.
 - **Settings and diagnostics are ports like the others.** What Home Assistant calls `config` is a [setting](core-db.md#settings), which has a heading of its own. What it calls `diagnostic` has none, and is after the rest.
 
@@ -185,6 +185,7 @@ Lights, switches, numbers and choices have inputs, and buttons are calls. The ot
 | `light-…-brightness`, or `brightness` | `light.turn_on` with the brightness, converted from 0 to 100 % into 0 to 255. A value above 0 becomes at least 1 |
 | `light-…-colorTemperature`, or `colorTemperature` | `light.turn_on` with `color_temp_kelvin`, within what the lamp can do |
 | `light-…-color`, or `color` | `light.turn_on` with `rgb_color` |
+| `light-…-transition`, or `transition` | None by itself. It is in every later command to the lamp, in seconds |
 | `switch-…-on`, or `on` | `switch.turn_on` or `switch.turn_off` |
 | `number-…` | `number.set_value`, within the limits that Home Assistant gives |
 | `select-…` | `select.select_option` |
@@ -196,9 +197,20 @@ The short names are those of the [main entity](../decisions/0009-shared-types-fo
 - **The fixed list names both the domain and the service**, because `call_service` alone would allow everything, also restarting Home Assistant. Every command names exactly one entity, of the same domain as the service.
 - **A button that restarts, updates or resets a device is left out,** so that nobody presses it by mistake. It is known by its device class (`restart` or `update`) or by its ID (`restart`, `reboot` or `factory_reset`).
 - **Setting the brightness, colour temperature or colour turns the light on, and a brightness of 0 turns it off.** That is how Home Assistant works.
-- **The outputs change only when Home Assistant reports it**, never because of the request.
+- **The outputs change only when Home Assistant reports it**, never because of the request. The transition time is the only exception.
 - **An entity has no inputs or calls while Home Assistant has no contact with it**, or while there is no connection to Home Assistant. Home Assistant [would answer that all is well](../research/home-assistant.md#commands) and do nothing.
 - If Home Assistant refuses to set something, or does not answer within 10 seconds, the `error` of the device says so. For a button, the one who pressed it gets the error.
+
+### One command for a lamp
+
+What is asked of a lamp at the same time is one command, as the owner decided 2026-12-29. A flow that sets `on` and `brightness` otherwise sends two right after each other. Lamps from IKEA with firmware 3.0.21 seem to turn on with the brightness that they had last, and to end with that one, although Home Assistant shows the new one.
+
+- **The first thing that is asked begins 10 milliseconds,** and all that is asked of the same lamp within them is one command. The owner chose the time, since people hear and see what happens within it as simultaneous.
+- **Off wins** over what comes together with it.
+- **A lamp gets one command at a time.** What is asked while Home Assistant works is put together for the next one, and the latest of each counts. There, what came later decides whether the lamp is on.
+- **Only the latest of colour and colour temperature is sent,** since Home Assistant refuses both.
+- **When a command is refused,** the error is there for each input that was in it.
+- **The transition time** is how long the lamp takes to change, for a lamp that Home Assistant says can do it. It is used in each command that follows, also when the lamp is turned off. Without a value, the lamp decides. Home Assistant never tells it, so the plugin keeps it, and gets it back from what F1 has recorded after a restart. It cannot be made empty again, but 0 changes the lamp at once.
 
 ## Connecting
 

@@ -2,6 +2,7 @@ import type { ValueTypeReference } from "@f1/sdk";
 import type { EntityState } from "./entity-states.ts";
 import type { HomeAssistantConnection } from "./home-assistant-connection.ts";
 import { isButton, valueTypeOfEvent } from "./buttons.ts";
+import type { LampCommands } from "./lamp-commands.ts";
 import { partsOfLight } from "./light.ts";
 import { inWords, lowBattery } from "./port-names.ts";
 import { notExplained, textOfReading } from "./reading-texts.ts";
@@ -10,6 +11,12 @@ import { isSwitchable, moment, onOff, readerFor, readState } from "./state-value
 
 /** Asks Home Assistant to do something with one entity. */
 export type CallService = HomeAssistantConnection["callService"];
+
+/** What can be asked of a lamp. It is the same one for as long as the entity is there, unlike its parts. */
+export interface LampControl extends LampCommands {
+  /** The time, in seconds, that the lamp takes from the next command on. Nothing is sent. */
+  setTransition(seconds: number): void;
+}
 
 /**
  * One thing that an entity has, such as the brightness of a lamp: how it is, what can be asked of it, or both. A button
@@ -41,11 +48,12 @@ export interface PartsOfEntity {
   problem?: string;
 }
 
-export function partsOfEntity(entityId: string, state: EntityState, callService: CallService): PartsOfEntity {
+/** `lamp` is used only for a lamp. */
+export function partsOfEntity(entityId: string, state: EntityState, callService: CallService, lamp: LampControl): PartsOfEntity {
   const domain = domainOf(entityId);
   if (domain === "button") return { parts: partsOfButton(entityId, state, callService) };
   if (domain === "event") return partsOfEvent(state);
-  if (isSwitchable(domain)) return switchableParts(entityId, state, callService);
+  if (isSwitchable(domain)) return switchableParts(entityId, state, callService, lamp);
 
   const reader = readerFor(domain, state);
   const { value, problem } = readState(reader, state);
@@ -69,7 +77,7 @@ function partsOfEvent(state: EntityState): PartsOfEntity {
 }
 
 /** Something that is on or off. Lamps and switches can be set, and the other domains are only shown so far. */
-function switchableParts(entityId: string, state: EntityState, callService: CallService): PartsOfEntity {
+function switchableParts(entityId: string, state: EntityState, callService: CallService, lamp: LampControl): PartsOfEntity {
   const domain = domainOf(entityId);
   const noun = { light: "the light", switch: "the switch" }[domain];
   const { value, problem } = readState(onOff, state);
@@ -81,11 +89,11 @@ function switchableParts(entityId: string, state: EntityState, callService: Call
       input: {
         valueType: "boolean@1",
         description: `Turns ${noun} on or off`,
-        set: (value: boolean) => callService(`${domain}.${value ? "turn_on" : "turn_off"}`, entityId),
+        set: (value: boolean) => (domain === "light" ? lamp.ask({ on: value }) : callService(`${domain}.${value ? "turn_on" : "turn_off"}`, entityId)),
       },
     }),
   };
-  return { parts: [on, ...(domain === "light" ? partsOfLight(entityId, state, callService) : [])], problem };
+  return { parts: [on, ...(domain === "light" ? partsOfLight(state, lamp) : [])], problem };
 }
 
 /** The device classes and the IDs of buttons that interrupt what a device does, or make it forget its settings. */

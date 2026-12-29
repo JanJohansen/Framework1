@@ -94,7 +94,7 @@ export function startPluginServer({ f1, times = {} }: PluginServerOptions): Plug
     const entity = entities.get(entityId);
     if (entity) changeEntity(entityId, entity, { state, trouble: undefined });
     else {
-      const created = createEntityPorts(entityId, { state }, callService);
+      const created = createEntityPorts(entityId, { state }, callService, () => devices.setPorts(entityId, created.ports));
       entities.set(entityId, created);
       devices.setPorts(entityId, created.ports);
     }

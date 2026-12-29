@@ -88,6 +88,9 @@ export interface FakeHomeAssistant {
   setLists(lists: FakeLists): void;
   /** Answers every command from now on with this error, or `undefined` for none. */
   failWith(message: string | undefined): void;
+  /** Takes the commands that ask for something to be done, but answers them only after `giveAnswers`. */
+  holdAnswers(): void;
+  giveAnswers(): void;
   disconnect(): void;
   /** Ends all connections and accepts no new ones. */
   goDown(): void;
@@ -124,6 +127,8 @@ export function startFakeHomeAssistant({ entities: given, registry = [], devices
   let isDown = false;
   let isFrozen = false;
   let failure: string | undefined;
+  /** The answers that wait, while they are held. */
+  let heldAnswers: (() => void)[] | undefined;
   const sockets = new Set<Bun.ServerWebSocket<FakeSocket>>();
   const results: Record<string, unknown> = {
     "config/entity_registry/list": registry,
@@ -239,7 +244,9 @@ export function startFakeHomeAssistant({ entities: given, registry = [], devices
         }
         // The new state comes on its own, and often before the answer.
         if (type === "call_service") carryOut(call);
-        answer({ id, type: "result", success: true, result: results[type] });
+        const succeed = () => answer({ id, type: "result", success: true, result: results[type] });
+        if (type === "call_service" && heldAnswers) return void heldAnswers.push(succeed);
+        succeed();
         if (type === "subscribe_events") socket.data.eventSubscriptions.set(event_type, id);
         if (type !== "subscribe_entities") return;
         if (areFirstStatesHeld) return void (areFirstStatesHeld = false);
@@ -280,6 +287,14 @@ export function startFakeHomeAssistant({ entities: given, registry = [], devices
     },
     failWith(message) {
       failure = message;
+    },
+    holdAnswers() {
+      heldAnswers = [];
+    },
+    giveAnswers() {
+      const held = heldAnswers ?? [];
+      heldAnswers = undefined;
+      for (const give of held) give();
     },
     disconnect,
     goDown() {

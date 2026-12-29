@@ -1,7 +1,8 @@
 import type { TypeDefinition, ValueTypeReference } from "@f1/sdk";
 import { typesOfEntity } from "./device-types.ts";
-import { partsOfEntity, type CallService, type LastEvent } from "./entity-parts.ts";
+import { partsOfEntity, type CallService, type LampControl, type LastEvent } from "./entity-parts.ts";
 import type { EntityState } from "./entity-states.ts";
+import { createLampCommands } from "./lamp-commands.ts";
 
 /** What Home Assistant says about the object's ports when it has no contact with the entity. */
 export const noContact = "Home Assistant has no contact with it";
@@ -78,9 +79,20 @@ export interface EntityPorts {
   remember(port: string, last: { value: unknown; ts: number }): void;
 }
 
-export function createEntityPorts(entityId: string, first: KnownAboutEntity, callService: CallService): EntityPorts {
+/** `onChange` is called when the ports have changed without `update` or `remember`, which is when somebody has set a transition time. */
+export function createEntityPorts(entityId: string, first: KnownAboutEntity, callService: CallService, onChange?: () => void): EntityPorts {
+  const transition = portName(entityId, "transition");
+  const lamp: LampControl = {
+    ...createLampCommands((service, data) => callService(service, entityId, data), () => ports.outputs[transition]?.value as number | undefined),
+    setTransition(value) {
+      // Later than the one before, also when both are set in the same millisecond.
+      const ts = Math.max(Date.now(), (ports.outputs[transition]?.ts ?? 0) + 1);
+      ports = { ...ports, outputs: { ...ports.outputs, [transition]: { value, ts } } };
+      onChange?.();
+    },
+  };
   let known = first;
-  let ports = show(entityId, known, callService);
+  let ports = show(entityId, known, callService, lamp);
   return {
     get state() {
       return known.state;
@@ -90,7 +102,7 @@ export function createEntityPorts(entityId: string, first: KnownAboutEntity, cal
     },
     update(changes) {
       known = { ...known, ...changes };
-      ports = show(entityId, known, callService, ports);
+      ports = show(entityId, known, callService, lamp, ports);
     },
     remember(port, last) {
       const now = ports.outputs[port];
@@ -125,9 +137,9 @@ interface Description extends Pick<PortsOfEntity, "mainPort" | "types" | "shared
  * `previous` is what was there before. When the entity is unavailable, Home Assistant may have left out what
  * it cannot reach, so the ports that were there stay, and only the error changes.
  */
-function show(entityId: string, { state, trouble }: KnownAboutEntity, callService: CallService, previous?: PortsOfEntity): PortsOfEntity {
+function show(entityId: string, { state, trouble }: KnownAboutEntity, callService: CallService, lamp: LampControl, previous?: PortsOfEntity): PortsOfEntity {
   const isUnavailable = state.state === "unavailable";
-  const described = isUnavailable && previous ? undefined : describe(entityId, state, callService);
+  const described = isUnavailable && previous ? undefined : describe(entityId, state, callService, lamp);
   const { mainPort, types, sharedNames, definition, isBattery, onInput, onCall } = described ?? previous!;
   const problem = trouble ?? (isUnavailable ? noContact : described?.problem);
   // Home Assistant would answer that all is well to a request for a lamp it cannot reach, and do nothing.
@@ -153,8 +165,8 @@ function show(entityId: string, { state, trouble }: KnownAboutEntity, callServic
 }
 
 /** What the state and attributes say about the ports: their value types, values and what can be asked of them. */
-function describe(entityId: string, state: EntityState, callService: CallService): Description {
-  const { parts, problem } = partsOfEntity(entityId, state, callService);
+function describe(entityId: string, state: EntityState, callService: CallService, lamp: LampControl): Description {
+  const { parts, problem } = partsOfEntity(entityId, state, callService, lamp);
   const described: Description = {
     mainPort: portName(entityId, parts[0]?.part),
     types: typesOfEntity(entityId, state, parts),

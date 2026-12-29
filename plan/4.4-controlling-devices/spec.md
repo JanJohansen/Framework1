@@ -42,3 +42,4 @@ Facts from the owner's home, read on 2026-12-24:
 | 03 [More that can be set](tickets/03-more-that-can-be-set.md) | Done |
 | 04 [Buttons are calls](tickets/04-buttons-are-calls.md) | Done |
 | 05 [Devices that are connected through another](tickets/05-connected-through-another.md) | Done |
+| 06 [One command for a lamp](tickets/06-one-command-for-a-lamp.md) | Done |

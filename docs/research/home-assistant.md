@@ -96,6 +96,8 @@ Read in the source code of version 2026.12.3 on 2026-12-23, and not tried on a r
 - **An entity that is `unavailable` is skipped without an error** ([source](https://github.com/home-assistant/core/blob/2026.12.3/homeassistant/helpers/service.py)). The answer says that all is well, although nothing happened.
 - **`light.turn_on` with a brightness also turns the lamp on, and brightness 0 turns it off** ([source](https://github.com/home-assistant/core/blob/2026.12.3/homeassistant/components/light/services.py)).
 - **What a lamp cannot do is left out without an error**, such as brightness for one that can only be switched ([source](https://github.com/home-assistant/core/blob/2026.12.3/homeassistant/components/light/helper.py)).
+- **`transition` is in seconds, from 0 to 6553,** and both `light.turn_on` and `light.turn_off` take it. A light that can do it has 32 in `supported_features`, and it is left out for others ([constants](https://github.com/home-assistant/core/blob/2026.12.3/homeassistant/components/light/const.py), [filter](https://github.com/home-assistant/core/blob/2026.12.3/homeassistant/components/light/helper.py)).
+- **Only one colour can be in a command,** such as `rgb_color` or `color_temp_kelvin`. Several are refused ([source](https://github.com/home-assistant/core/blob/2026.12.3/homeassistant/components/light/const.py)).
 - **The user of the token must be allowed to control the entity**, but does not have to be an administrator.
 
 ## Secrets in attributes

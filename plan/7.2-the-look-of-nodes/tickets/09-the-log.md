@@ -18,3 +18,5 @@ Asked for by the owner, 2026-12-28, who approved the [design](../../../docs/desi
 - [x] What `setup` writes the first time that the flow is deployed is there too
 
 **As built:** the name on a card of a dashboard does not lead to the flow, as it does for a slider, since the heading has the button "Clear". The setting for the time does not start the flow again, and that for the number of lines does.
+
+**Corrected 2026-12-29:** the first small step of scrolling up was taken for being at the end, so a line that came at that moment could make the block stop following its end. A test that failed under load showed it.

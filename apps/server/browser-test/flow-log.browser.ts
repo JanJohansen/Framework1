@@ -62,6 +62,16 @@ test("the wheel scrolls it without zooming, and new lines then leave it where it
   await page.waitUntilGone(toEnd);
 });
 
+test("the first small step up from the end counts as scrolling up, and the last one down as being back", async () => {
+  const { page } = flows;
+  await untilInBox("the end to be seen", seesEnd);
+  // As a browser does when it scrolls smoothly: it tells of the wheel, and then of each step.
+  await inBox(`new Promise((done) => { box.addEventListener("scroll", () => requestAnimationFrame(() => done(true)), { once: true }); box.dispatchEvent(new WheelEvent("wheel", { deltaY: -300 })); box.scrollTop -= 1; })`);
+  await page.waitFor(toEnd, "Latest");
+  await inBox("void (box.scrollTop = box.scrollHeight)");
+  await page.waitUntilGone(toEnd);
+});
+
 test("what is read stays in its place when the first lines are removed", async () => {
   const { page } = flows;
   for (let number = 64; number <= 1000; number++) void write(`Line ${number}`);

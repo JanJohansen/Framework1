@@ -10,6 +10,8 @@ let relay: Relay;
 let acme: Client;
 let browser: Client;
 let object: OwnedObject<[typeof probe]>;
+/** In milliseconds. The client corrects its clock with the time that F1 says when it connects, which is this much too early at the most. */
+let connectingTook: number;
 
 const probe = defineType({
   name: "acme.probe@1",
@@ -27,7 +29,9 @@ const start = Date.now() - 60_000;
 beforeEach(async () => {
   hub = await startTestHub({ times: { offlineAfter: 10 } });
   relay = await startRelay(hub.url);
+  const connectingFrom = Date.now();
   acme = await hub.connect("acme", { url: relay.url });
+  connectingTook = Date.now() - connectingFrom;
   browser = await hub.connect("browser-1");
   object = acme.announce("a", { type: [probe], outputs: { level: { value: 1, ts: start }, mode: { value: "eco" }, place: { value: { room: "hall", shelf: 2 } } } });
   await settle(acme, browser, acme);
@@ -75,7 +79,7 @@ test("a value without a time gets the one when it was sent", async () => {
   });
   const entries = (await historyOf("mode")) as { ts: number; value: unknown }[];
   expect(entries.map(({ value }) => value)).toEqual(["eco", "boost", "eco"]);
-  expect(entries[2]!.ts).toBeWithin(before, after + 1);
+  expect(entries[2]!.ts).toBeWithin(before - connectingTook, after + 1);
 });
 
 test("only a part of a value can have changed, and a part that is gone is gone", async () => {

@@ -37,8 +37,15 @@ const newLines = computed(() => shown.value.filter(({ number }) => number > last
 /** In pixels. A zoomed page has parts of pixels. */
 const near = 2;
 const seesEnd = ({ scrollHeight, scrollTop, clientHeight }: HTMLElement) => scrollHeight - scrollTop - clientHeight <= near;
+/** Where the box was scrolled to when it was looked at last. */
+let lastTop = 0;
 function look() {
-  isAtEnd.value = seesEnd(box.value!);
+  const { scrollTop } = box.value!;
+  const goesUp = scrollTop < lastTop;
+  lastTop = scrollTop;
+  if (!seesEnd(box.value!)) isAtEnd.value = false;
+  // The first small step up is still near the end, and does not mean that the user is back there.
+  else if (!goesUp) isAtEnd.value = true;
   if (isAtEnd.value) lastSeen.value = lastNumber.value;
 }
 function goToEnd() {

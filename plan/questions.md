@@ -6,11 +6,11 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
-| Is the page a part of the framework, or does each app make its own? | [The framework and apps](../docs/design/framework-and-apps.md) | A ready-made part that an app can leave out. The framework itself never needs it |
-| Do the generic plugins stay in the same repo as the framework, and the apps too? | [The framework and apps](../docs/design/framework-and-apps.md) | Yes, one repo until a second app is really used. The borders are the same, and a change through several layers is one commit |
-| Where do the types for homes go? | [The framework and apps](../docs/design/framework-and-apps.md) | A package of their own, `@f1/home-types`, that any plugin for homes can use |
-| Does "instantiate a plugin" mean to add it once, or to have several of the same, such as two Home Assistants? | [The framework and apps](../docs/design/framework-and-apps.md) | Once at first. Several need a name for each instance in the IDs of objects, and a design of their own |
-| Is a plugin that is found started by itself? | [The framework and apps](../docs/design/framework-and-apps.md) | No. An administrator adds it, except those in the list of the app |
+| What is the app for the home called? | [The framework and apps](../docs/design/framework-and-apps.md) | Hearth. The folder is called `apps/home` whatever the name is, so the name can be changed later |
+| Does each app name one main tag, such as `room`, which is shown below names and is what lists are grouped by at first? | [The framework and apps](../docs/design/framework-and-apps.md) | Yes. All other tags can be chosen too |
+| Are the folders `framework/`, `plugins/` and `apps/`, with the types and plugins for homes inside `apps/home`? | [The framework and apps](../docs/design/framework-and-apps.md) | Yes |
+| Is an instance of a plugin a process of its own, with a name that its objects begin with, and does the first one have the name of the plugin? | [The framework and apps](../docs/design/framework-and-apps.md) | Yes. Nothing that is saved then changes |
+| Is the description file `f1-plugin.json`, with the fields in the design? | [The framework and apps](../docs/design/framework-and-apps.md) | Yes. It is apart from `package.json`, so that a downloaded plugin does not have to be a package |
 | What may a script that is allowed to modify objects change? | [Scripts that modify objects](12.1-notifications/tickets/10-scripts-that-modify-objects.md) | What a user who is not an administrator can on the page: inputs, and calls that are not for administrators. No configuration, no tags, and nothing is removed |
 | Does a node keep that permission when it gets a new version of its script type? | [Scripts that modify objects](12.1-notifications/tickets/10-scripts-that-modify-objects.md) | Yes when a user chooses the version, and no when an agent does |
 | May such a script modify an object with the tag `protected`? | [Scripts that modify objects](12.1-notifications/tickets/10-scripts-that-modify-objects.md) | Yes. Agents then cannot control a node that has the permission, or anything that leads to it, since they could reach the object through it |
@@ -35,5 +35,6 @@ What is not decided yet, and what must be investigated first. A question is remo
 | How does the history do on a slow disk? | F1 runs on a computer with one | Measurement |
 | What do plugin processes cost on Linux, and on a slower computer? | F1 runs there | Measurement |
 | Can a real ESP32 use the protocol as well as the research says? | The first small device | Trial |
+| How do packages in several repos find each other, during development and when an app is made? | The repo is divided | Trial with a workspace in VS Code, links between folders and published packages |
 
 What has been investigated is in the [research](../docs/research/README.md).

@@ -16,7 +16,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
-| **13. A framework for any app** | [13.1 The framework and apps](13.1-the-framework-and-apps/spec.md): the framework knows nothing about homes, a home is one app on it, and plugins are found and then added by an administrator. The design is proposed | Being designed |
+| **13. A framework for any app** | [13.1 The framework and apps](13.1-the-framework-and-apps/spec.md): the framework knows nothing about homes, a home is one app on it with a name of its own, and plugins are found and then added by an administrator. The main lines are decided, and the rest of the design is proposed | Being designed |
 | **12. Notifications** | [12.1 Notifications](12.1-notifications/spec.md): F1 tells people that something has happened, flows send notifications, and scripts find objects by themselves | Being built |
 | **11. Agents** | [11.2 Agents that run and control](11.2-agents-that-run-and-control/spec.md): an agent deploys flows, and controls devices | Done |
 | | [11.1 Agents](11.1-agents/spec.md): an MCP server, so that an AI agent can look around in F1 and make dashboards, flows and scripts | Done |
@@ -68,7 +68,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 5 | [Card types from plugins](../docs/design/card-types.md), part 10.4. The design is proposed, and its [questions](questions.md#to-decide) are open. Put off by the owner, 2026-12-27 | The owner wants it |
 | 6 | Scripts that decide what a [page that fills itself](10.2-pages-that-fill-themselves/spec.md) shows | It is seen what its choices cannot do |
 | 7 | More types of cards for dashboards, such as pictures and cameras, and a gauge as a block in flows | The owner chooses which |
-| 8 | [Plugins from outside this repo](../docs/architecture.md#developing-and-deploying-plugins-separately): a manifest, installing and updating, and the fallback with the plugin's own Vue. Agreed in the architecture, and put off by the specs of 4.1 and 5.1 | Somebody makes a plugin outside this repo |
+| 8 | [Plugins from outside this repo](../docs/architecture.md#developing-and-deploying-plugins-separately): updating them, and the fallback with the plugin's own Vue. Agreed in the architecture, and put off by the specs of 4.1 and 5.1. The description file and finding plugins in a folder are in [part 13.1](13.1-the-framework-and-apps/spec.md) | Somebody makes a plugin outside this repo |
 | 10 | Subflows: a flow that is used as a node in other flows, also as a type that is made once and reused in many places, as [script types](../docs/design/script-types.md) are. The owner asked for it, 2026-12-27 | A design discussion |
 | 11 | Choosing what [agents](../docs/design/agents.md#what-leaves-the-home) do not see, such as a plugin with names of people | The owner wants to hold something back |
 | 12 | Notifications on a phone where F1 is not open, through web push or the app of Home Assistant. The owner finds it interesting, 2026-12-28 | Notifications |
@@ -79,6 +79,9 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 17 | Values that change together arrive together: F1 gives an object all that its links carry from one change in one message, and a block calculates once. A script still gets one `onChange` for each input, so the owner is not sure that it is worth it, 2026-12-29 | It is seen whether it is needed |
 | 18 | Flows without glitches. `A and not A` is true for a moment when A turns on, since the way through the block "not" is longer. A flow would be calculated in order, which cannot include devices, timers and scripts that wait. Perhaps never, as the owner said 2026-12-29 | A design discussion |
 | 19 | [Scripts that modify objects](12.1-notifications/tickets/10-scripts-that-modify-objects.md). Put off by the owner, 2026-12-29. Its [questions](questions.md#to-decide) are open | The owner wants it |
+| 20 | [Finding plugins to download](../docs/design/framework-and-apps.md#finding-plugins-to-download), with catalogues for each app. The owner wants F1 to be prepared for it, 2026-12-29 | 13.1 |
+| 21 | [Several repos](../docs/design/framework-and-apps.md#several-repos-later) for the framework and the apps, perhaps with a workspace in VS Code. The owner's idea, 2026-12-29 | 13.1, a second app that is used, and an [investigation](questions.md#to-investigate) |
+| 22 | Blocks in flows from other plugins, which can only decide how nodes look today. Found 2026-12-29 | An app needs it |
 
 Small things that can be done at any time:
 

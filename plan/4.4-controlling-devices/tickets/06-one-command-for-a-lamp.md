@@ -14,4 +14,4 @@ Feedback from the owner, 2026-12-29: the mirror lamps in a bathroom go to full b
 - [x] A lamp that can fade has the input "Transition time", in seconds. It is used in every command that follows, also when the lamp is turned off, and does nothing by itself
 - [x] The transition time is still there after the plugin has been restarted
 
-**As built:** a transition time that has been set cannot be made empty again, but 0 changes the lamp at once. Whether it helps the lamps of the owner cannot be tested here, and is to be seen in the home.
+**As built:** a transition time that has been set cannot be made empty again, but 0 changes the lamp at once. The owner confirmed 2026-12-29 that the lamps work.

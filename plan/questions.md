@@ -6,6 +6,11 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
+| Is the page a part of the framework, or does each app make its own? | [The framework and apps](../docs/design/framework-and-apps.md) | A ready-made part that an app can leave out. The framework itself never needs it |
+| Do the generic plugins stay in the same repo as the framework, and the apps too? | [The framework and apps](../docs/design/framework-and-apps.md) | Yes, one repo until a second app is really used. The borders are the same, and a change through several layers is one commit |
+| Where do the types for homes go? | [The framework and apps](../docs/design/framework-and-apps.md) | A package of their own, `@f1/home-types`, that any plugin for homes can use |
+| Does "instantiate a plugin" mean to add it once, or to have several of the same, such as two Home Assistants? | [The framework and apps](../docs/design/framework-and-apps.md) | Once at first. Several need a name for each instance in the IDs of objects, and a design of their own |
+| Is a plugin that is found started by itself? | [The framework and apps](../docs/design/framework-and-apps.md) | No. An administrator adds it, except those in the list of the app |
 | What may a script that is allowed to modify objects change? | [Scripts that modify objects](12.1-notifications/tickets/10-scripts-that-modify-objects.md) | What a user who is not an administrator can on the page: inputs, and calls that are not for administrators. No configuration, no tags, and nothing is removed |
 | Does a node keep that permission when it gets a new version of its script type? | [Scripts that modify objects](12.1-notifications/tickets/10-scripts-that-modify-objects.md) | Yes when a user chooses the version, and no when an agent does |
 | May such a script modify an object with the tag `protected`? | [Scripts that modify objects](12.1-notifications/tickets/10-scripts-that-modify-objects.md) | Yes. Agents then cannot control a node that has the permission, or anything that leads to it, since they could reach the object through it |

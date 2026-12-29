@@ -6,7 +6,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
-The owner tries the [notifications](12.1-notifications/spec.md), which were built 2026-12-28. What the owner found is built, in the tickets 09, 11, 12 and 13, and so is the first half of the [API of scripts](../docs/design/script-api.md#f1-in-scripts): scripts read with `f1`. Ticket 10, scripts that modify objects, is put off. Also to be tried is the block [Log](7.2-the-look-of-nodes/tickets/09-the-log.md), which shows what scripts write. The [example that finds low batteries](../plugins/flow/examples/low-batteries.f1.json) and the block Button work, as the owner confirmed 2026-12-29. So does [one command for a lamp](4.4-controlling-devices/tickets/06-one-command-for-a-lamp.md), confirmed the same day. Now the owner chooses from [Later](#later). Suggested: number 12, notifications on a phone where F1 is not open.
+The owner tries the [notifications](12.1-notifications/spec.md), which were built 2026-12-28. What the owner found is built, in the tickets 09, 11, 12 and 13, and so is the first half of the [API of scripts](../docs/design/script-api.md#f1-in-scripts): scripts read with `f1`. Ticket 10, scripts that modify objects, is put off. Also to be tried is the block [Log](7.2-the-look-of-nodes/tickets/09-the-log.md), which shows what scripts write. The [example that finds low batteries](../plugins/flow/examples/low-batteries.f1.json) and the block Button work, as the owner confirmed 2026-12-29. So does [one command for a lamp](4.4-controlling-devices/tickets/06-one-command-for-a-lamp.md), confirmed the same day. Next is to agree on the [framework and apps](../docs/design/framework-and-apps.md), which separates F1 from homes. Its [questions](questions.md#to-decide) are open, and nothing is built before they are answered.
 
 Two things about [Docker](8.3-docker/spec.md#tickets) are seen by themselves: that F1 starts when the server is restarted, and that the certificate is renewed.
 
@@ -16,6 +16,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
+| **13. A framework for any app** | [13.1 The framework and apps](13.1-the-framework-and-apps/spec.md): the framework knows nothing about homes, a home is one app on it, and plugins are found and then added by an administrator. The design is proposed | Being designed |
 | **12. Notifications** | [12.1 Notifications](12.1-notifications/spec.md): F1 tells people that something has happened, flows send notifications, and scripts find objects by themselves | Being built |
 | **11. Agents** | [11.2 Agents that run and control](11.2-agents-that-run-and-control/spec.md): an agent deploys flows, and controls devices | Done |
 | | [11.1 Agents](11.1-agents/spec.md): an MCP server, so that an AI agent can look around in F1 and make dashboards, flows and scripts | Done |
@@ -73,7 +74,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 12 | Notifications on a phone where F1 is not open, through web push or the app of Home Assistant. The owner finds it interesting, 2026-12-28 | Notifications |
 | 13 | Notifications to one person. The owner wants F1 to be prepared for it, 2026-12-28 | Users, and together with 1 |
 | 14 | `f1.announce` in [scripts](../docs/design/script-api.md#modifying), so that a script has objects of its own | A design discussion |
-| 15 | Using F1 for an AI harness, and not only for homes. The owner said it 2026-12-28, so nothing in the core may be only about homes. Seen 2026-12-29: F1 starts and its plugin servers run without the plugins for Home Assistant and TeamSpeak. What is about homes outside them is the shared types for lamps and the like in the SDK, texts for agents and users, and `room` as a fixed tag in several plugins. The list of plugins is fixed in `installed-plugins.ts`, so another app also needs number 8 or a list of its own | A design discussion |
+| 15 | An orchestrator of agents as a real app on F1. Separating the framework from the home is [part 13.1](13.1-the-framework-and-apps/spec.md) | 13.1, and a design discussion |
 | 16 | Muting the notifications about a single device | It is seen whether it is needed |
 | 17 | Values that change together arrive together: F1 gives an object all that its links carry from one change in one message, and a block calculates once. A script still gets one `onChange` for each input, so the owner is not sure that it is worth it, 2026-12-29 | It is seen whether it is needed |
 | 18 | Flows without glitches. `A and not A` is true for a moment when A turns on, since the way through the block "not" is longer. A flow would be calculated in order, which cannot include devices, timers and scripts that wait. Perhaps never, as the owner said 2026-12-29 | A design discussion |

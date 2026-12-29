@@ -27,7 +27,7 @@ In this order. The home works after each of them, with everything that it has sa
 | 03 Any tag can be used where only `room` could | Draft |
 | 04 The folders are divided in framework, plugins and apps, and the server is a package | Draft |
 | 05 Home 1 is an app with its own name, icon, tag to group by, approved plugins and source of new versions | Draft |
-| 06 An app can replace the main frame, or leave it out | Draft |
+| 06 An app can have its own look, replace the main frame, or leave it out | Draft |
 | 07 A second, very small app without anything about homes, which the tests start. It shows what is still missing | Draft |
 | 08 The demo plugin is a plugin template without anything about homes | Draft |
 | 09 Plugins are found by their description file, which says which apps they fit | Draft |

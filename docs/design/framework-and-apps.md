@@ -16,6 +16,8 @@
 - **Plugins can bring their own controls** for value types.
 - **The demo plugin becomes a plugin template,** which a new plugin is made from.
 - **The folders** are `framework/`, `plugins/` and `apps/`.
+- **An app gives the name of one tag** that lists are grouped by at first, in `groupBy`.
+- **An orchestrator gets its agents from a plugin that is a factory.** Instances of a plugin are for what an administrator sets up.
 - **One repo at first,** with the parts made independent in it. Several repos may come later.
 
 Everything below is proposed, unless it says that it is so today.
@@ -40,13 +42,14 @@ plugins/          the generic ones, each with its SDK if it has one
   plugin-template/  what a new plugin is made from
 apps/
   home/           Home 1: what the app is, its icon and docker files, and:
-    sdk/          @f1/home-sdk, what the plugins of the app share: types, and later common code
+    sdk/          @home/sdk, what the plugins of the app share: types, and later common code
     plugins/      home-assistant, teamspeak, agents
   <another app>/  the same
 ```
 
 - **A folder in `apps/` uses only what is public in the other two,** and these never use anything in `apps/`. An app can then be moved to a repo of its own.
 - **The app has one shared package,** for types and common code alike. It is called an SDK as the small packages of plugins are, and is divided only if it grows.
+- **The packages of an app begin with the name of the app** and not with `@f1/`, since they are not a part of F1: `@home/sdk` and `@home/home-assistant`. Each app has its `sdk` folder and its `@<app>/sdk`. It cannot be `app-sdk` for all, since two packages in one repo cannot have the same name, and an import would not say which app it belongs to.
 - **The folder is called `home`,** which is also the name of the app in code. "Home 1" is only what people see, so it can be changed at any time.
 
 ## An app
@@ -74,7 +77,7 @@ export default defineApp({
 | `groupBy` | The [name of the tag](#tags-instead-of-rooms) that lists are grouped by at first |
 | `approvedPlugins` | Those that run the first time that the app starts, without asking anybody |
 | `required` | Those that cannot be disabled, and why |
-| `mainFrame` | A main frame of the app's own. Optional |
+| `look`, `approvalScreen`, `mainFrame` | The app's own [look](#one-look-for-everything) and [main frame](#replacing-the-main-frame). Optional |
 | `versions` | Where new versions come from |
 
 - **What others need to know is a live object,** `f1/app`, with the titles, the icon and `groupBy`. The main frame and the plugins read it as they read everything else, so none of them is built for a certain app.
@@ -84,16 +87,33 @@ export default defineApp({
 
 Today, one package does two things, which are divided:
 
-| Part | Does | Replaced? |
+| Part | What it is | Replaced? |
 | --- | --- | --- |
-| The base | Connects to F1, shows the code while a browser waits for approval, loads the UI of plugins, provides the controls, and keeps the address | No. It is the same for all apps |
+| The page loader | The program that starts in the browser. It is code, and not a Vue component. It connects to F1, handles the approval of the browser, loads the UI of plugins, provides the controls, and keeps the address. Then it shows the main frame | No. It comes with F1, and is the same for all apps |
 | The main frame | One Vue component, which decides what is around the views of plugins: the top bar, the navigation, the panels and the footer | Yes |
 
-There are three levels, and an app takes the smallest that is enough:
+The page loader shows only two things itself, since they come before the main frame: the screen of a browser that waits for approval, and a line of text while there is no connection.
+
+An app takes the smallest of these that is enough:
 
 1. **Its own name, icon and logo.** The main frame is that of F1.
-2. **Its own main frame.** The app gives a Vue component in `mainFrame`. The base gives it the list of plugins with their UI, which view is open, the notifications and the connection. It must have [places for what plugins fill](main-frame.md), such as the navigation, the view and the footer, since the UI of the generic plugins would otherwise not be seen.
-3. **No main frame.** The app leaves it out, and makes its own UI or none with the SDK. The UI of plugins is then not used.
+2. **Its own look.** See [below](#one-look-for-everything).
+3. **Its own main frame.** The app gives a Vue component in `mainFrame`. The page loader gives it the list of plugins with their UI, which view is open, the notifications and the connection. It must have [places for what plugins fill](main-frame.md), such as the navigation, the view and the footer, since the UI of the generic plugins would otherwise not be seen.
+4. **No main frame.** The app leaves it out, and makes its own UI or none with the SDK. The UI of plugins is then not used.
+
+### One look for everything
+
+An app wants Admin, the other generic plugins and the screen for approval to look like the rest of it.
+
+**Today** most of the look is in one place, `style.css`. It has variables for colours, spacing and rounding, such as `--f1-accent`, and styles for plain elements, such as buttons and fields. All plugins use them, and so does the screen for approval. The controls come from one place too.
+
+**Proposed:**
+
+- **The app gives a style file, `look`,** which is loaded after that of F1 and before anything is shown. It can change the variables, the font and the styles of plain elements.
+- **The app can replace a control,** such as the switch, with a component of its own, in the same way as a plugin [brings one](#controls-for-value-types).
+- **The app can replace the screen for approval** with a Vue component, `approvalScreen`. The page loader still does the approval itself.
+- **What a plugin has decided itself is not changed,** such as how Admin is laid out. An app that wants another Admin [replaces it](#plugins-that-build-on-each-other).
+- **Some plugins have a few colours of their own** instead of the variables. They are gone through, so that a look reaches everything it should.
 
 ### New versions
 
@@ -107,7 +127,7 @@ The mechanism is generic today: the core takes a source of versions, and knows n
 
 | What | Today | Proposal |
 | --- | --- | --- |
-| `light@1`, `switchable@1`, `device@1`, `climate@1` and the like | In the SDK, which does not use them itself | `@f1/home-sdk`. The names stay, so nothing that is saved changes |
+| `light@1`, `switchable@1`, `device@1`, `climate@1` and the like | In the SDK, which does not use them itself | `@home/sdk`. The names stay, so nothing that is saved changes |
 | `rgb-color@1` | In the SDK | Stays, see [below](#controls-for-value-types) |
 | Types for notifications and configuration of plugins | In the SDK | Stay. They are about F1 |
 | Names of types, such as "Blinds and garage doors" | A table in the dashboard plugin | [The type says it](#names-of-types) |
@@ -291,7 +311,7 @@ An orchestrator of AI agents starts and stops harnesses by itself, such as Claud
 | Fits | Many that come and go | A few that stay for long, such as two Home Assistants |
 | What F1 needs | Nothing. It works today, as a flow is made by the plugin for flows | What is described above |
 
-**Suggested: the factory for the orchestrator, and instances for what an administrator sets up.** Agents in an orchestrator come and go with the tasks, and would otherwise fill the list of plugins in Admin. A plugin for each type of harness, such as one for Claude Code and one for another, still gives a choice. That a plugin may add instances of another can wait until something needs it, since the call is made for it.
+**Decided: the factory for the orchestrator, and instances for what an administrator sets up.** Agents in an orchestrator come and go with the tasks, and would otherwise fill the list of plugins in Admin. A plugin for each type of harness, such as one for Claude Code and one for another, still gives a choice. That a plugin may add instances of another can wait until something needs it, since the call is made for it.
 
 ## Words
 

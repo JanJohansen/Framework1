@@ -18,7 +18,7 @@ The owner tries the [notifications](12.1-notifications/spec.md), which were buil
 
 The owner has tried the most of it, 2026-12-29, and found that it works well. The points that the owner had are built, in the tickets 14 and 15, and the owner has confirmed Admin and MCP after a restart, the same day.
 
-**Next is an [orchestrator of agents](../docs/design/orchestrator.md),** part 14.1, as the owner decided 2026-12-29. The owner has said more about what it is to be, the same day, and that nothing is implemented yet. The [questions](questions.md#to-decide) are to the owner, and the design is revised when they are answered.
+**Next is an [orchestrator of agents](../docs/design/orchestrator.md),** part 14.1, as the owner decided 2026-12-29. The owner has said more about what it is to be, the same day, and that nothing is implemented yet. The design has been revised with the owner's answers, and is read by the owner next. The last [questions](questions.md#to-decide) are open. Nothing is implemented before the owner says so, and then a prototype comes first.
 
 **Asked for by the owner, 2026-12-29:** F1 writes the administrator code in the terminal when a browser waits and no browser is approved. It was found with the print shop, and is not built.
 

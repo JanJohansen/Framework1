@@ -39,3 +39,4 @@ In this order. The home works after each of them, with everything that it has sa
 | [13 Controls from plugins](tickets/13-controls-from-plugins.md) | Done |
 | [14 Buttons and answers in Admin](tickets/14-buttons-and-answers-in-admin.md) | Done |
 | [15 The plugin is called MCP](tickets/15-the-plugin-is-called-mcp.md) | Done |
+| [16 The administrator code is in the terminal](tickets/16-the-code-is-in-the-terminal.md) | Set aside |

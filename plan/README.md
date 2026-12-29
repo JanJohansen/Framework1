@@ -18,9 +18,9 @@ The owner tries the [notifications](12.1-notifications/spec.md), which were buil
 
 The owner has tried the most of it, 2026-12-29, and found that it works well. The points that the owner had are built, in the tickets 14 and 15, and the owner has confirmed Admin and MCP after a restart, the same day.
 
-**Next is an [orchestrator of agents](../docs/design/orchestrator.md),** part 14.1, as the owner decided 2026-12-29. The owner has said more about what it is to be, the same day, and that nothing is implemented yet. The structure, the guard and the names of the permission modes are agreed, 2026-12-29. The last [questions](questions.md#to-decide) are open. Nothing is implemented before the owner says so, and then a prototype comes first.
+**Next is the [orchestrator of agents](14.1-the-orchestrator/spec.md),** part 14.1. The main lines of its [design](../docs/design/orchestrator.md) are agreed, 2026-12-29. It begins with ticket 01, a prototype of what is seen with made-up agents, when the owner says so.
 
-**Asked for by the owner, 2026-12-29:** F1 writes the administrator code in the terminal when a browser waits and no browser is approved. It was found with the print shop, and is not built.
+**Set aside:** the [administrator code in the terminal](13.1-the-framework-and-apps/tickets/16-the-code-is-in-the-terminal.md), which the owner asked for with the print shop. It is nearly finished, and waits for the owner to say that it may be.
 
 The owner has measured the load of the tests, 2026-12-29, and the browser tests are what makes the computer sluggish. What is done about it is a [question](questions.md#to-decide). Until it is decided, run browser tests one part at a time, and nothing else beside `verify`.
 
@@ -32,7 +32,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
-| **14. An orchestrator of agents** | 14.1 [The orchestrator](../docs/design/orchestrator.md): an app that shows and controls AI agents, alone or in teams. The design is being discussed | Being designed |
+| **14. An orchestrator of agents** | [14.1 The orchestrator](14.1-the-orchestrator/spec.md): an app that shows and controls AI agents, alone or in teams. Two prototypes come before the design is finished | Being designed |
 | **13. A framework for any app** | [13.1 The framework and apps](13.1-the-framework-and-apps/spec.md): the framework knows nothing about homes, the home automation app Home 1 is built on top of it, and plugins are found and then added by an administrator. The design is agreed | Done |
 | **12. Notifications** | [12.1 Notifications](12.1-notifications/spec.md): F1 tells people that something has happened, flows send notifications, and scripts find objects by themselves | Being built |
 | **11. Agents** | [11.2 Agents that run and control](11.2-agents-that-run-and-control/spec.md): an agent deploys flows, and controls devices | Done |

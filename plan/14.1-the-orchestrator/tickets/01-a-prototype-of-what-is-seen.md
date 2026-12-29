@@ -1,0 +1,16 @@
+# 01: A prototype of what is seen
+
+**What to build:** a page with a made-up team that works on made-up tasks, so that the owner can say whether the views are right. It is throwaway code, on a branch `prototype/orchestrator-views`, made with the skill `prototype`. No model is asked and no command is run.
+
+**Blocked by:** None. The owner says when it begins
+
+- [ ] It starts with one command, and shows the team in the [drawing](../../../docs/design/orchestrator.md#the-structure): a project manager, two developers and a tester, each in a harness of its own
+- [ ] A story is played that can be paused, stepped and started again: a task is made, given to a developer, tested, sent back once, and approved. Two tasks go on at the same time
+- [ ] **Graph:** the agents and who may give work to whom, who works now, and work that is given
+- [ ] **Board:** the tasks in the columns of the design, with a mark on those that wait for a person
+- [ ] **Debugger:** a time line with a row for each agent, and an inspector that shows all about the entry that is selected: a message, a tool call with its arguments and result, or a request to a model with its instructions, tokens and time
+- [ ] **Agent:** its conversation, a field to write in, and a question about a command that is answered with yes, no or "Always allow this"
+- [ ] What is selected in one view is selected in the others, so that one can go from a card to its agent and its time line
+- [ ] There are two or three clearly different ways to put the views together, which are chosen in the address
+- [ ] Pictures have been looked at, and the owner has tried it
+- [ ] What was learned, and the name of the branch, is in the design

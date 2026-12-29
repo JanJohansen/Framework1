@@ -1,6 +1,6 @@
 # Orchestrator design
 
-**Being discussed. Nothing is implemented, and nothing is until the owner says so.** An app on the framework in which AI agents work together in teams, and are seen and controlled. It is for personal use.
+**The main lines are agreed, 2026-12-29. Nothing is implemented, and each step begins when the owner says so.** An app on the framework in which AI agents work together in teams, and are seen and controlled. It is for personal use.
 
 The page describes one design as it is now. What the owner has not agreed to yet is marked **(proposed)**, and what must be decided is in the [questions](../../plan/questions.md#to-decide). The facts are in the research on [harnesses](../research/agent-harnesses.md), on [keeping agents in their folder](../research/fencing-agents.md) and on [speech](../research/speech-models.md).
 
@@ -110,10 +110,12 @@ The page shows "not known" for what a harness does not tell.
 
 ## Models
 
-- **Unsloth comes first,** on the owner's computer, with [`unsloth/Qwen4-35B-A3B-GGUF`](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) in the size `UD-IQ4_XS`, which Unsloth itself recommends for a graphics card with 24 GB. It is the original model, and not one whose refusals have been removed. **(proposed)**
+- **Unsloth comes first,** on the owner's computer.
+- **The first model is one that has not had its refusals removed,** as the owner has decided. `unsloth/Muse-Glimmer-1.5-30B-GGUF` is there already and says that it can use tools **(proposed)**. It is compared with [`unsloth/Qwen4-35B-A3B-GGUF`](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) in the size `UD-IQ4_XS`, which Unsloth recommends for a graphics card with 24 GB and which has to be downloaded.
 - **The model is chosen from a list** of those that the program has, which F1 asks it for.
 - **LM Studio and others work too,** since all have the interface of OpenAI. The address and the key are settings, and the key is never in the repo.
 - **A definition has a list of models in order.** The first that can be used is taken when a task starts, and the next one if it stops answering. The card and the log say which was used.
+- **Two models may not fit on the graphics card at once,** such as one for an agent and one for speech, as the owner expects. A model for programming takes about 20 of the 24 GB. It is seen in practice what is done about it. Agents that use the same local model share one copy of it.
 - **Work is only sent to a cloud model that is on the list.**
 - **The tools that Unsloth has itself must be off,** and the owner has turned them off. It can run commands and search the web on the computer where it runs, which is outside of the guard. `unsloth run` has them on unless it is started with `--disable-tools`, while the desktop app has them off unless a request asks for them, which F1 does not.
 
@@ -160,7 +162,7 @@ A button is held to talk to any agent, and the answer is heard. It is in English
 | Text to speech | OmniVoice | Graphics card |
 | Text to speech, when the graphics card has no room | Kyutai Pocket TTS, 100M | Processor |
 
-Each is a plugin with a shared type for each direction, so that another model can take its place.
+Each is a plugin with a shared type for each direction, so that another model can take its place. Unsloth on the owner's computer also lists OmniVoice, so it may be able to run it. That has not been tried.
 
 ## Where the framework may lack something
 

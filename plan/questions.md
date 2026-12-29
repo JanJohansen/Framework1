@@ -7,7 +7,7 @@ What is not decided yet, and what must be investigated first. A question is remo
 | Question | Before | Suggested answer |
 | --- | --- | --- |
 | When does the mode Auto come? | [The orchestrator](../docs/design/orchestrator.md) | After Manual, Accept edits and Plan. It needs a second model that judges each command, and it is tried first whether a local one does it well enough |
-| May the prototype of what is seen be made, with made-up agents? | [The orchestrator](../docs/design/orchestrator.md) | Yes. The structure is agreed |
+| Is `unsloth/Muse-Glimmer-1.5-30B-GGUF` the first model? | [The simple harness](14.1-the-orchestrator/tickets/02-a-prototype-of-the-simple-harness.md) | Yes, since the owner has it already. The original Qwen4 is compared with it when it has been downloaded |
 | How do the browser tests leave the computer usable? The owner found, 2026-12-29, that they are what makes it sluggish. `bun run load` did not show it, since it runs one browser part and `verify` runs four at once: gentle took 1.7 times as long, and the processor was used 24 to 36 % as usual and 19 to 27 % gently. A trial with one part showed that Edge undoes our low priority: its renderers set themselves to normal and its GPU process to above normal. Only the limit to half of the threads holds. That this is the cause is likely, but not proven | The owner decides | Windows is made to hold the low priority also for Edge, with a job object, and `verify` runs two browser parts at once instead of four. Measured with four and with two, before and after, when the owner says that the computer is free. The other tests stay as they are |
 | Does the Explorer show which plugin a type belongs to? F1 owns every type, so that it can be understood when its plugin is gone, and the filter for F1 therefore shows types such as Siren and TeamSpeak server. The owner found it confusing, 2026-12-29 | Nothing | Yes. F1 stays the owner, and the facts of a type say "Belongs to: TeamSpeak", or that it is shared. The filter counts a type of a plugin under that plugin |
 | What may a script that is allowed to modify objects change? | [Scripts that modify objects](12.1-notifications/tickets/10-scripts-that-modify-objects.md) | What a user who is not an administrator can on the page: inputs, and calls that are not for administrators. No configuration, no tags, and nothing is removed |
@@ -29,6 +29,7 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | How |
 | --- | --- | --- |
+| What is done when a model for agents and one for speech do not fit on the graphics card at once? | Speech in the [orchestrator](../docs/design/orchestrator.md#speech) | Measurement with the real models. Text to speech can use the processor instead, with Pocket TTS |
 | What is done about nodes that are linked in a loop, beyond stopping one that never comes to rest? And about a script that uses up the memory? | Nothing. Put off by the owner, 2026-12-25 | Look at what happens when flows are used |
 | Does the common look work in Firefox and Safari? | Somebody uses them | Trial |
 | How does the history do on a slow disk? | F1 runs on a computer with one | Measurement |

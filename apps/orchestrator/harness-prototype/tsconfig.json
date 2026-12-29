@@ -1,0 +1,5 @@
+{
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": { "lib": ["ESNext", "DOM", "DOM.Iterable"], "types": [], "paths": { "vue": ["../../../framework/main-frame/node_modules/vue"] } },
+  "include": ["src"]
+}

@@ -2,7 +2,7 @@
 /** An approved client in the table. */
 import { computed, ref } from "vue";
 import { momentText } from "@f1/sdk";
-import AskingSwitch from "./AskingSwitch.vue";
+import { SwitchControl } from "@f1/sdk/vue";
 import { aboutClient, type ShownClient } from "./clients.ts";
 import RemoveClients from "./RemoveClients.vue";
 import RenameClient from "./RenameClient.vue";
@@ -46,10 +46,10 @@ const connected = computed(() => {
       <RemoveClients v-if="isAsking" :groups="[{ title: '', clients: [client] }]" @close="isAsking = false" />
     </td>
     <td :title="isLast ? 'The last administrator must stay one' : undefined">
-      <AskingSwitch :is-on="client.isAdministrator" :label="`${label} is an administrator`" :disabled="!canChange || isLast" @ask="(value) => call('setAdministrator', { value })" />
+      <SwitchControl :model-value="client.isAdministrator" :label="`${label} is an administrator`" :disabled="!canChange || isLast" @update:model-value="(value) => call('setAdministrator', { value })" />
     </td>
     <td :title="isLast ? 'The last administrator cannot be disabled' : undefined">
-      <AskingSwitch :is-on="!client.isDisabled" :label="`${label} is enabled`" :disabled="!canChange || isLast" @ask="(value) => call('setDisabled', { value: !value })" />
+      <SwitchControl :model-value="!client.isDisabled" :label="`${label} is enabled`" :disabled="!canChange || isLast" @update:model-value="(value) => call('setDisabled', { value: !value })" />
     </td>
   </tr>
   <!-- In a row of its own, since there is little room for a text under the name on a phone. -->
@@ -57,6 +57,11 @@ const connected = computed(() => {
 </template>
 
 <style scoped>
+/* The heading of the column says what is on. */
+td {
+  --f1-switch-text: none;
+}
+
 td:first-child {
   overflow-wrap: anywhere;
 }

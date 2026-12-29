@@ -37,4 +37,4 @@ In this order. The home works after each of them, with everything that it has sa
 | [10 The description file](tickets/10-the-description-file.md) | Done |
 | [11 Adding plugins in Admin](tickets/11-adding-plugins-in-admin.md) | Done |
 | [12 Several instances](tickets/12-several-instances.md) | Done |
-| [13 Controls from plugins](tickets/13-controls-from-plugins.md) | Not started |
+| [13 Controls from plugins](tickets/13-controls-from-plugins.md) | Done |

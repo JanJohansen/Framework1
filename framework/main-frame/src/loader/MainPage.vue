@@ -16,8 +16,11 @@ import PluginPlace from "./PluginPlace.vue";
 import { useAddress } from "./use-address.ts";
 import { useNotifications } from "./use-notifications.ts";
 import { useReloading } from "./use-reloading.ts";
+import { useValueTypes } from "./value-types.ts";
 
-const { uis, isLoaded, isInstalled } = usePluginUis(useF1());
+const f1 = useF1();
+const { uis, isLoaded, isInstalled } = usePluginUis(f1);
+useValueTypes(f1, () => uis.value.flatMap(({ valueLooks }) => valueLooks));
 const { address, open, replace } = useAddress();
 const { needsReload, reload } = useReloading();
 

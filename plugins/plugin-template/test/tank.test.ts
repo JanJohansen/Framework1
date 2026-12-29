@@ -3,7 +3,7 @@ import { isRunning, powerOf, tankAfter, usageAt, type TankState } from "../src/p
 
 const minute = 60 * 1000;
 const settings = { tolerance: 2, maximumPower: 2000 };
-const start: TankState = { on: true, mode: "fill", target: 60, level: 60, running: false };
+const start: TankState = { on: true, mode: "fill", stirring: 3, target: 60, level: 60, running: false };
 
 /** How it is after each ten minutes of a day. */
 function dayOf(state: TankState): TankState[] {

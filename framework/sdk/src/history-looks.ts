@@ -1,5 +1,6 @@
 /** How history is shown and how recording is put into words, for everything that does it, so that the Explorer and the History plugin say and draw the same. */
 import type { HistoryEntry, RecordingDecision } from "@f1/protocol";
+import { standardTypeOf } from "./value-types.ts";
 
 /** How many colours the page has for things that must be told apart. */
 const colourCount = 8;
@@ -40,8 +41,7 @@ const lookByType: Readonly<Record<string, HistoryLook>> = { "number@1": "graph",
 /** The value type decides it, or otherwise the entries, such as when the object is gone or the value type is one that a plugin has made. */
 export function lookOf({ isEvent, valueType }: { readonly isEvent: boolean; readonly valueType?: unknown }, entries: readonly HistoryEntry[]): HistoryLook {
   if (isEvent) return "list";
-  const name = typeof valueType === "object" && valueType !== null && "type" in valueType ? valueType.type : valueType;
-  const described = lookByType[String(name)];
+  const described = valueType === undefined ? undefined : lookByType[standardTypeOf(valueType).type];
   if (described) return described;
   const known = entries.flatMap((entry) => ("missing" in entry ? [] : [entry]));
   const isAll = (condition: (entry: { value?: unknown; average?: number; durations?: unknown }) => boolean) => known.length > 0 && known.every((entry) => condition(entry));

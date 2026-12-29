@@ -410,6 +410,10 @@ _Avoid_: Property panel, inspector
 How an object is shown when no plugin has said anything about it. The user can always choose it.
 _Avoid_: Default UI, fallback
 
+**Value look**:
+What a plugin says about how the values of one of its value types are set and written, wherever they are shown.
+_Avoid_: Editor, formatter, renderer
+
 **Fill**:
 What a plugin gives F1 to say that a component of it fills a template, for objects with a certain type.
 _Avoid_: Extension, registration

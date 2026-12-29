@@ -1,21 +1,21 @@
 <script setup lang="ts">
 /**
- * The control that fits a value type: a switch for yes or no, a slider for a number with a lowest and a highest value, a box for any other
+ * The control that fits a value type: the one that a plugin has made for it, a switch for yes or no, a slider for a number with a lowest and a highest value, a box for any other
  * number, a list of choices, a colour, or a text. All but the text give their value when the user is done with them, and the text gives it as it is
  * typed. A control that is not used gives nothing.
  */
-import { computed } from "vue";
+import { computed, type Component } from "vue";
 import { controlFor, type AnyValueType } from "@f1/sdk";
-import ChoiceControl from "./ChoiceControl.vue";
-import ColorControl from "./ColorControl.vue";
-import SliderControl from "./SliderControl.vue";
-import SwitchControl from "./SwitchControl.vue";
+import { ownControlOf } from "@f1/sdk/vue";
+import { brokenControls } from "../loader/value-types.ts";
+import { ChoiceControl, ColorControl, SliderControl, SwitchControl } from "./of-app.ts";
 import { choicesOf, numberFrom, numberOptionsOf, sliderOf } from "./value-type-options.ts";
 
 const { id, label, valueType, modelValue, disabled = false } = defineProps<{ id?: string; label: string; valueType: AnyValueType; modelValue?: unknown; disabled?: boolean }>();
 const emit = defineEmits<{ "update:modelValue": [value: unknown] }>();
 
 const control = computed(() => controlFor(valueType));
+const own = computed(() => ownControlOf(valueType) as Component | undefined);
 const options = computed(() => numberOptionsOf(valueType));
 const slider = computed(() => sliderOf(options.value));
 /** What is the same for all of them. */
@@ -24,7 +24,8 @@ const typedIn = (event: Event) => (event.target as HTMLInputElement).value;
 </script>
 
 <template>
-  <SwitchControl v-if="control === 'switch'" v-bind="common" :model-value="typeof modelValue === 'boolean' ? modelValue : undefined" />
+  <component :is="own" v-if="own" v-bind="common" :value-type="valueType" :model-value="modelValue" @failed="brokenControls.add(own)" />
+  <SwitchControl v-else-if="control === 'switch'" v-bind="common" :model-value="typeof modelValue === 'boolean' ? modelValue : undefined" />
   <SliderControl v-else-if="control === 'number' && slider" v-bind="{ ...common, ...options, ...slider }" :model-value="modelValue === undefined ? undefined : Number(modelValue)" />
   <span v-else-if="control === 'number'" class="number" data-frame>
     <input :id="id" type="number" :disabled="disabled" :aria-label="label" :min="options.min" :max="options.max" :step="options.step ?? 'any'" :value="String(modelValue ?? '')" @change="emit('update:modelValue', numberFrom(typedIn($event)))" />

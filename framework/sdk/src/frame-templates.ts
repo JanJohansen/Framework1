@@ -1,4 +1,5 @@
 import { getCurrentInstance, inject, onScopeDispose, provide, type Component } from "vue";
+import type { ValueLook } from "./value-looks.ts";
 import type { Fill } from "./fills.ts";
 import type { Offer } from "./offers.ts";
 import { defineTemplate } from "./templates.ts";
@@ -22,6 +23,8 @@ export interface PluginUi {
   readonly fills?: readonly Fill[];
   /** Finished parts of it that other plugins can place in their UI, such as an object as the Explorer shows it. Each is made with `offerTemplate`. */
   readonly offers?: readonly Offer[];
+  /** How the values of its value types are set and written, wherever they are. Each is made with `defineValueLook`. */
+  readonly valueLooks?: readonly ValueLook[];
 }
 
 /**

@@ -22,7 +22,7 @@
 - **F1 keeps the page loader,** and an app can give its own look, controls, screen for approval and main frame.
 - **One repo at first,** with the parts made independent in it. Several repos may come later.
 
-Below, "proposed" is what is to be built, and "today" is how it is before that. Interfaces in code are sketches until their ticket is built.
+Below, "today" is how it was when this was agreed.
 
 ## The layers
 
@@ -141,7 +141,7 @@ Most of the look is in one place, `style.css` of the main frame. It has variable
 
 - **It wins over the look of F1 where both say equally precisely what they are about, and loses to the style of a plugin.** It is in the same cascade layer, and stops at [`data-own-look`](main-frame.md#common-look) too.
 - **It is one file.** What it needs from others, such as a font, is written inside it as a `data:` address.
-- **The app can replace a control,** such as the switch, with a component of its own, in the same way as a plugin [brings one](#controls-for-value-types).
+- **The app can [replace a control](#replacing-a-control),** such as the switch, with a component of its own.
 - **The app can replace the screen for approval** in its [UI](#the-ui-of-an-app). The page loader still does the approval itself.
 - **What a plugin has decided itself is not changed,** such as how Admin is laid out. An app that wants another Admin [replaces it](#plugins-that-build-on-each-other).
 - **Plugins have no fixed colours,** so that a look reaches everything it should. Only the control for a colour has them, since what it shows is the colour itself.
@@ -163,9 +163,22 @@ export default defineAppUi({ logo: Logo, approvalScreen: Welcome });
 | `logo` | What is in the corner of the main frame, instead of the icon and the short title. It gets `isNarrow` when there is room only for something like an icon |
 | `approvalScreen` | What a browser shows that has not been approved. It gets the properties in `ApprovalScreen`: the code, whether the browser is disabled, the title, and `enterAdministratorCode` |
 | `mainFrame` | The [main frame](#replacing-the-main-frame) |
+| `controls` | [Controls](#replacing-a-control) that are used instead of those of F1: `switch`, `slider`, `choice` and `color` |
 
 - **If one of them fails, that of F1 is shown,** so that nobody is shut out. If the whole UI cannot be compiled or loaded, the page is as F1 has it, and says why.
 - **Home 1 has no UI of its own,** and no `lookFile`. It looks as F1 does.
+
+### Replacing a control
+
+```ts
+export default defineAppUi({ controls: { switch: PrintShopSwitch } });
+```
+
+- **It gets the properties of the one that it replaces,** which are `ControlProperties` of `@f1/sdk/vue` and what is special about it, such as `min` and `max` for a slider. It emits `update:modelValue`.
+- **It is seen everywhere,** in the generic plugins too, since they all use the controls of the SDK and make none of their own. The switches in Admin and in Notifications were plain elements before that.
+- **It says with `role` and `aria-label` what it is,** as that of F1 does, so that a screen reader can use it.
+- **One that cannot be drawn is replaced by that of F1.** One that fails later says so in its place.
+- **Tabs, trees and the editor of a configuration** cannot be replaced. The [look](#one-look-for-everything) reaches them.
 
 ### New versions
 
@@ -189,11 +202,29 @@ The mechanism is generic today: the core takes a source of versions, and knows n
 
 ### Controls for value types
 
-**Today** the package of the main frame has the controls for all value types, such as a switch, a slider and a colour picker. The main frame itself shows none of them. It provides them to plugins, so that they look the same everywhere: the Explorer, Flows and Dashboards use them to set values. A plugin can define a value type, but not a control for it.
+The package of the main frame has the controls for the standard value types, such as a switch, a slider and a colour picker. It provides them to plugins, so that they look the same everywhere: the Explorer, Flows and Dashboards use them to set values.
 
-**Proposed:** a plugin fills a template with a control for a value type, and with how the value is written as a text. All plugins then use it where such a value is shown or set. Without one, the value has the control of the type that it is based on, as today.
+A plugin says how the values of its own value types look:
 
-`rgb-color@1` stays in the framework, since a colour is a value like a number or a text and not only for lamps. It is a convenience: with controls from plugins, it could be in a plugin.
+```ts
+export const strength = defineValueType({ name: "pump.strength@1", valueType: { type: "number@1", min: 1, max: 5, step: 1 } });
+
+export default definePluginUi({
+  valueLooks: [defineValueLook(strength, { control: StrengthControl, text: (value) => `${value} of 5` })],
+});
+```
+
+- **All plugins then use it where such a value is set or written,** without knowing the type: the Explorer, Flows, Dashboards, History, and the configuration of an object. They use `ValueControl` and `valueText`, and nothing else is needed.
+- **The control gets `ControlProperties` and the `valueType`,** and emits `update:modelValue` when the user is done, and not on the way, since the value is sent at once. `controlFor` calls it `own`.
+- **The text has all that belongs to the value,** also its unit. Only a graph of numbers and its table have the numbers as they are, since they are beside averages.
+- **Either can be left out.** It is then that of the type that it is based on, and so it is without the plugin, while it is disabled, and when the control or the text fails.
+- **A value type that is based on another** has the look of that one, unless it has its own.
+- **Of several looks for the same value type,** that of the plugin that owns the type is used, and then that of the plugin that was installed first.
+- **It is only for the page.** A program elsewhere, such as an agent, gets the value itself.
+
+**An object only has the name of such a type,** so the page follows all objects of the type `value-type@1`, and tells `standardTypeOf` and the others what is behind each name. Those are called outside components too, and each plugin has its own copy of them, so the page puts it in `globalThis` under `Symbol.for("f1:value-types@1")`. Before that, such a value was set as a text wherever only the name was known.
+
+`rgb-color@1` stays in the framework, since a colour is a value like a number or a text and not only for lamps. With controls from plugins, it could be in a plugin too.
 
 ### Names of types
 

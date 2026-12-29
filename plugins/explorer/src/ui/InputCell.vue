@@ -7,7 +7,7 @@
  * refuses. Debug ports are not here, since they are read only.
  */
 import { computed, ref, watch } from "vue";
-import { colorText, problemWithValue } from "@f1/sdk";
+import { colorText, ownValueText, problemWithValue, standardTypeOf } from "@f1/sdk";
 import FieldControl from "./FieldControl.vue";
 import { choiceNamesOf, errorsAbout, messageOf, shortened, textOf } from "./object-details.ts";
 import type { InputRow } from "./port-controls.ts";
@@ -54,8 +54,8 @@ async function send() {
 
 const askedText = computed(() => {
   const { asked, valueType } = input;
-  const unit = typeof valueType === "object" && "unit" in valueType ? ` ${valueType.unit}` : "";
-  return (valueType === "rgb-color@1" ? colorText(asked) : undefined) ?? choiceNamesOf(valueType).get(asked) ?? shortened(textOf(asked) + unit, 30).short;
+  const { type, unit } = standardTypeOf(valueType);
+  return ownValueText(asked, valueType) ?? (type === "rgb-color@1" ? colorText(asked) : undefined) ?? choiceNamesOf(valueType).get(asked) ?? shortened(textOf(asked) + (unit === undefined ? "" : ` ${unit}`), 30).short;
 });
 
 /** When the object changes the input, the value that was set is no longer needed: the object has its own now. */

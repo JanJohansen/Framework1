@@ -1,6 +1,6 @@
 /** What the browser draws, worked out without a page: what each output looks like, which of them share a graph, and what was known at a moment. */
 import { area, curveStepAfter, line } from "d3-shape";
-import { coloursOf, durationText, linesOf, lookOf, numbersOf, numberText, spansOf, standardTypeOf, statisticsOf, timesOf, unknownIn, valuesOf, type History, type HistoryEntry, type Period, type Span, type Statistics } from "@f1/sdk";
+import { coloursOf, durationText, linesOf, lookOf, numbersOf, numberText, ownValueText, spansOf, standardTypeOf, statisticsOf, timesOf, unknownIn, valuesOf, type History, type HistoryEntry, type Period, type Span, type Statistics } from "@f1/sdk";
 
 /** What is known of an output besides its history. The object can be gone, and then it is only the name. */
 export interface OutputFacts {
@@ -71,7 +71,7 @@ export function drawnOutput({ address, objectName, facts, place, history, known 
     spans,
     happenings: isEvent ? happeningsIn(entries, from, to) : [],
     unknown: isEvent ? entries.flatMap((entry) => ("missing" in entry ? clipped({ from: entry.ts, to: entry.until ?? to }, from, to) : [])) : unknownIn(spans, from, to),
-    textOf: (value) => (isEvent && value === null ? "Happened" : (names.get(value) ?? plainText(value))),
+    textOf: (value) => (isEvent && value === null ? "Happened" : (ownValueText(value, facts.valueType) ?? names.get(value) ?? plainText(value))),
     // Texts are all different, so the colour of the output says more than one for each would. False is as if nothing is there.
     colorOf: (value) => (value === true || isText ? color : value === false ? "transparent" : (colours.get(value) ?? color)),
   };

@@ -5,11 +5,8 @@
 import { connect, F1Error, type Client, type EnterAdministratorCode } from "@f1/sdk";
 import * as sdk from "@f1/sdk/vue";
 import { createApp, type App } from "vue";
-import ChoiceControl from "./controls/ChoiceControl.vue";
-import ColorControl from "./controls/ColorControl.vue";
 import ConfigurationEditor from "./controls/ConfigurationEditor.vue";
-import SliderControl from "./controls/SliderControl.vue";
-import SwitchControl from "./controls/SwitchControl.vue";
+import { ChoiceControl, ColorControl, SliderControl, SwitchControl } from "./controls/of-app.ts";
 import TabsControl from "./controls/TabsControl.vue";
 import TreeControl from "./controls/TreeControl.vue";
 import ValueControl from "./controls/ValueControl.vue";

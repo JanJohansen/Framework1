@@ -165,7 +165,8 @@ The code of the page loader is in `framework/main-frame/src/loader`, and that of
 | The plugin | How |
 | --- | --- |
 | Uses the common look | Writes plain elements, and the colours and spacing as variables, such as `var(--f1-accent)` |
-| Needs a switch, a slider, a choice, a colour, or whatever fits a value type | Uses `SwitchControl`, `SliderControl`, `ChoiceControl`, `ColorControl` or `ValueControl` from `@f1/sdk/vue`, with `label`, `v-model` and `disabled`. The page provides them, so a change reaches every plugin at once, and the styles of a plugin do not change them |
+| Needs a switch, a slider, a choice, a colour, or whatever fits a value type | Uses `SwitchControl`, `SliderControl`, `ChoiceControl`, `ColorControl` or `ValueControl` from `@f1/sdk/vue`, with `label`, `v-model` and `disabled`. The page provides them, so a change reaches every plugin at once, and so does [a control of the app](framework-and-apps.md#replacing-a-control). The styles of a plugin do not change them |
+| Has a value type of its own that needs another control | [Says how it looks](framework-and-apps.md#controls-for-value-types), and `ValueControl` uses it in all plugins |
 | Divides something into tabs | Uses `TabsControl` from `@f1/sdk/vue`, with `label`, `tabs` and `v-model` |
 | Has something that the user organises in folders | Uses `TreeControl` from `@f1/sdk/vue`. See [a tree of folders](framework-sdk.md#a-tree-of-folders) |
 | Lets the user configure an object | Uses `ConfigurationEditor` from `@f1/sdk/vue`, with `object`, the ID. It has a control for each field, the checks, and the button that saves |
@@ -178,7 +179,7 @@ Components are needed only for what plain elements cannot do.
 
 As built:
 
-- **The look covers** buttons, selects, text fields, checkboxes, radio buttons, switches, sliders, tables and `<h2>`. A switch is `<input type="checkbox" role="switch">`.
+- **The look covers** buttons, selects, text fields, checkboxes, radio buttons, switches, sliders, tables and `<h2>`. A switch is `SwitchControl`. An `<input type="checkbox" role="switch">` looks the same, but an app cannot replace it.
 - **A button is filled, and a field has a border and a dark inside,** or a white one in light, so that they cannot be mistaken for each other. The owner found them too alike until 2026-12-26.
 - **Five classes are there for those who want them:** `primary` for the most important button, `danger` for one that removes something, `quiet` for one that looks like text, `card` for a box around what belongs together, and `card-heading` for its filled heading.
 - **What is important is seen at once:** the headline is the largest, the heading of a section is bold on a filled background, the name of a field is small and quiet, and a hint is small, quiet and thin.

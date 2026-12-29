@@ -1,4 +1,4 @@
-import { colorText, labelOf, type Described, type LiveObject, type OutputState, type Subscription } from "@f1/sdk";
+import { colorText, labelOf, ownValueText, standardTypeOf, type Described, type LiveObject, type OutputState, type Subscription } from "@f1/sdk";
 
 /** Which part of the object a line is from. */
 export type PortRole = "output" | "input" | "call";
@@ -19,7 +19,10 @@ export interface PortLine {
   readonly isPresent: boolean;
   /** What the object says it is, as text. Only for an output or an input, and only when there is a value. */
   readonly value?: string;
+  /** What comes after the numbers. A value that a plugin has written, as `ownValueText` tells, already has all that belongs to it. */
   readonly unit?: string;
+  /** Whether `value` is what a plugin has made of it. */
+  readonly isWrittenByPlugin?: boolean;
   /** As it is described. The history decides from it whether it is a graph or a band. */
   readonly valueType?: unknown;
   /** The policy that its author suggests for recording it. */
@@ -134,7 +137,7 @@ export function textOf(value: unknown): string {
 
 /** What the values of a choice are called, such as "Pressed twice" for `multi_press_2`, for those that have a name. */
 export function choiceNamesOf(valueType: unknown): ReadonlyMap<unknown, string> {
-  const { choices } = (typeof valueType === "object" && valueType !== null ? valueType : {}) as { choices?: unknown };
+  const { choices } = standardTypeOf(valueType);
   if (!Array.isArray(choices)) return new Map();
   return new Map(choices.flatMap(({ value, name }: { value: unknown; name?: unknown }) => (typeof name === "string" ? [[value, name]] : [])));
 }
@@ -189,7 +192,8 @@ function linesOf(role: PortRole, described: Record<string, DescribedPort> | unde
     const definition = described?.[name];
     const state = present[name];
     const isEvent = role === "output" && definition?.portType === "event";
-    const color = definition?.valueType === "rgb-color@1" ? colorText(state?.value) : undefined;
+    const color = standardTypeOf(definition?.valueType).type === "rgb-color@1" ? colorText(state?.value) : undefined;
+    const own = ownValueText(state?.value, definition?.valueType);
     const choices = choiceNamesOf(definition?.valueType);
     return {
       name,
@@ -198,10 +202,11 @@ function linesOf(role: PortRole, described: Record<string, DescribedPort> | unde
       description: definition?.description,
       ...(definition?.group !== undefined && { group: definition.group }),
       isPresent: state !== undefined || isEvent,
-      value: color ?? choices.get(state?.value) ?? (state?.value === undefined ? undefined : textOf(state.value)),
+      value: own ?? color ?? choices.get(state?.value) ?? (state?.value === undefined ? undefined : textOf(state.value)),
       ...(color && { color }),
       ...(choices.size > 0 && { choices }),
       unit: unitOf(definition?.valueType),
+      ...(own !== undefined && { isWrittenByPlugin: true }),
       ...(definition?.valueType !== undefined && { valueType: definition.valueType }),
       ...(definition?.recording !== undefined && { recording: definition.recording }),
       time: state?.ts,
@@ -213,7 +218,6 @@ function linesOf(role: PortRole, described: Record<string, DescribedPort> | unde
 
 /** A unit is an option of the value type, such as `%` for `{ type: "number@1", unit: "%" }`. */
 function unitOf(valueType: unknown): string | undefined {
-  if (typeof valueType !== "object" || valueType === null) return undefined;
-  const { unit } = valueType as { unit?: unknown };
+  const { unit } = standardTypeOf(valueType);
   return typeof unit === "string" ? unit : undefined;
 }

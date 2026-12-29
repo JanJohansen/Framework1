@@ -3,7 +3,7 @@
  * for each argument. Nothing is sent for a control that has not been used, and a value that does not fit its type holds back the
  * whole call, with the problem named by its field. The rules are plain functions, tested without the page.
  */
-import { configRowOf, configRowsOf, problemWithValue, type ConfigDefinition, type ConfigRow, type InputState, type OutputState } from "@f1/sdk";
+import { configRowOf, configRowsOf, problemWithValue, standardTypeOf, type ConfigDefinition, type ConfigRow, type InputState, type OutputState } from "@f1/sdk";
 import type { PortGroup } from "./object-details.ts";
 
 /** What a call takes: a row for each argument, and the names of those that can be left out. */
@@ -64,7 +64,7 @@ function askedFor(input: FieldDescription, asked: InputState | undefined, actual
   if (asked?.value === undefined || actual?.value === undefined || latestOf(input, asked, actual) !== asked.value) return undefined;
   const [wanted, now] = [asked.value, actual.value];
   if (typeof wanted === "number" && typeof now === "number") {
-    const { min = 0, max = 0 } = typeof input.valueType === "object" ? (input.valueType as { min?: number; max?: number }) : {};
+    const { min = 0, max = 0 } = standardTypeOf(input.valueType) as { min?: number; max?: number };
     return Math.abs(wanted - now) <= Math.abs(max - min) / 100 ? undefined : wanted;
   }
   return JSON.stringify(wanted) === JSON.stringify(now) ? undefined : wanted;

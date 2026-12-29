@@ -49,6 +49,7 @@ export { defineTree, insideFolder, keepTree, nameFrom, treeCalls, type KeepTreeO
 export type { Subscription } from "./subscriptions.ts";
 export { tagFilters, tagsOf, tagsThatLead, tagsWithFewValues, tagValues, type TagFilter, type TaggedObject, type Tags } from "./tags.ts";
 export { compareNames, inWords, typeNamesFrom, typeNamesIn, type TypeNames } from "./type-names.ts";
+export { ownValueText } from "./known-value-types.ts";
 export { exactDurationText, valueText, valueTypeText } from "./value-texts.ts";
 export { colorText, colorValue, controlFor, standardTypeOf, type AnyValueType, type ControlType, type RgbColor, type StandardValueType } from "./value-types.ts";
 export { isForRole, isHigher, levelOf, notificationLevels, notificationSourceConfig, type LoggedNotification, type NotificationGiven, type NotificationLevel, type NotificationLevelName, type NotificationTarget } from "@f1/protocol";

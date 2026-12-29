@@ -4,6 +4,8 @@
 export interface TankState {
   readonly on: boolean;
   readonly mode: "fill" | "empty" | "stir";
+  /** How hard it stirs, from 1 to 5. */
+  readonly stirring: number;
   /** In per cent, as `level`. */
   readonly target: number;
   readonly level: number;
@@ -43,10 +45,10 @@ export function isRunning(state: TankState, { tolerance }: TankSettings, ts: num
   return state.running ? missing > -tolerance : missing > tolerance;
 }
 
-/** In watts. Stirring alone uses a little. */
+/** In watts. Stirring alone uses a little, and more the harder it is. */
 export function powerOf(state: TankState, settings: TankSettings, ts: number): number {
   if (!state.on) return 0;
-  return state.running ? Math.round((settings.maximumPower * share(state, settings, ts)) / 10) * 10 : 40;
+  return state.running ? Math.round((settings.maximumPower * share(state, settings, ts)) / 10) * 10 : 10 + state.stirring * 10;
 }
 
 /** How hard it works, from 0 to 1: harder the farther it has to go. */

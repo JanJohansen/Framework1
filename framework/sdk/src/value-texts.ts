@@ -1,9 +1,12 @@
+import { ownValueText } from "./known-value-types.ts";
 import { momentText } from "./time-texts.ts";
 import { colorText, standardTypeOf, type AnyValueType } from "./value-types.ts";
 
-/** What a value is called where there is little room, such as on a node in a flow or on a dashboard: "true", "21.5 °C" or the name of a choice. */
+/** What a value is called where there is little room, such as on a node in a flow or on a dashboard: "true", "21.5 °C", the name of a choice, or what the plugin of the value type makes of it. */
 export function valueText(value: unknown, valueType: unknown): string {
   if (value === undefined || value === null) return "";
+  const own = ownValueText(value, valueType);
+  if (own !== undefined) return own;
   const { type, unit, choices } = valueType === undefined ? ({} as ReturnType<typeof standardTypeOf>) : standardTypeOf(valueType as AnyValueType);
   if (typeof value === "boolean") return String(value);
   if (typeof value === "number" && type === "date-time@1") return momentText(value, "minutes");

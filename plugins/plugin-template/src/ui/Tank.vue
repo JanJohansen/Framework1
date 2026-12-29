@@ -17,7 +17,7 @@ const numberOf = (object: LiveObject, output: string) => Number(object.outputs[o
 const textOf = (object: LiveObject, output: string, unit: string) => `${numberOf(object, output).toFixed(1)} ${unit}`;
 
 /** The ports of the table. */
-const ports = ["on", "target", "mode", "usage", "level", "power", "running"];
+const ports = ["on", "target", "mode", "stirring", "usage", "level", "power", "running"];
 
 /** What the pump does, in a few words. */
 function summaryOf(object: LiveObject): string {

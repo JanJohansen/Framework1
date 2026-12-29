@@ -8,7 +8,7 @@
  * A secret text shows only whether it is set, and a new one can be typed in but never read back.
  */
 import { computed, reactive, ref, shallowRef, watch } from "vue";
-import { colorText, configChangesOf, configRowsOf, shownConfigValue, type ConfigRow, type Described, type LiveObject, type Subscription } from "@f1/sdk";
+import { colorText, configChangesOf, configRowsOf, ownValueText, shownConfigValue, standardTypeOf, type ConfigRow, type Described, type LiveObject, type Subscription } from "@f1/sdk";
 import { tellEditing, useF1 } from "@f1/sdk/vue";
 import ValueControl from "./ValueControl.vue";
 
@@ -89,7 +89,9 @@ function save() {
 function readingOf(row: ConfigRow): string {
   const value = shownConfigValue(row);
   if (value === undefined) return "not set";
-  const choices = (row.valueType as { choices?: readonly { value: unknown; name?: string }[] }).choices;
+  const own = row.secret ? undefined : ownValueText(value, row.valueType);
+  if (own !== undefined) return own;
+  const choices = standardTypeOf(row.valueType).choices as readonly { value: unknown; name?: string }[] | undefined;
   const text = colorText(value) ?? choices?.find((choice) => choice.value === value)?.name ?? (typeof value === "object" ? JSON.stringify(value) : String(value));
   return row.unit ? `${text} ${row.unit}` : text;
 }

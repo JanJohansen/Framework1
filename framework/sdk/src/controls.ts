@@ -6,9 +6,9 @@ import type { AnyValueType, RgbColor } from "./value-types.ts";
 /**
  * The controls of the common look, for anything that a user sets. They work alike: `label` is what a screen reader reads, `v-model` holds the value,
  * which is `undefined` until something is set, and `disabled` turns them off. Only the names are here, and the page provides the components, so that
- * a change of the look reaches every plugin at once. The styles of a plugin do not change them.
+ * a change of the look reaches every plugin at once, and so does [a control of the app](../../../docs/design/framework-and-apps.md#replacing-a-control). The styles of a plugin do not change them.
  */
-interface Control<Value> {
+export interface ControlProperties<Value> {
   label: string;
   /** For a `<label>` that belongs to it. */
   id?: string;
@@ -18,22 +18,22 @@ interface Control<Value> {
 }
 
 /** On or off. It keeps showing the value that it is given, so a switch that asks a lamp for something moves when the lamp does. */
-export const SwitchControl = defineTemplate<Control<boolean>>("f1.switch@1");
+export const SwitchControl = defineTemplate<ControlProperties<boolean>>("f1.switch@1");
 
 /** A number between two others, with the value beside it. There is a new value when the user lets go, and not all the way. */
-export const SliderControl = defineTemplate<Control<number> & { min: number; max: number; step?: number; unit?: string }>("f1.slider@1");
+export const SliderControl = defineTemplate<ControlProperties<number> & { min: number; max: number; step?: number; unit?: string }>("f1.slider@1");
 
 /** One of several values, which are shown by their names. */
-export const ChoiceControl = defineTemplate<Control<string> & { choices: readonly Choice[] }>("f1.choice@1");
+export const ChoiceControl = defineTemplate<ControlProperties<string> & { choices: readonly Choice[] }>("f1.choice@1");
 
 /** A colour of the type `rgb-color@1`, in a menu that opens below. What is around it must have a `position`, as the rows of the Explorer have. */
-export const ColorControl = defineTemplate<Control<RgbColor>>("f1.color@1");
+export const ColorControl = defineTemplate<ControlProperties<RgbColor>>("f1.color@1");
 
 /**
- * The control that fits a value type: one of the others, or a box for a number or a text. There is a new value for each letter that is typed in a text,
+ * The control that fits a value type: the one that a plugin has made for it with `defineValueLook`, one of the others, or a box for a number or a text. There is a new value for each letter that is typed in a text,
  * and `controlFor` tells whether it is one. What is typed can be something that does not fit the type, which `problemWithValue` finds.
  */
-export const ValueControl = defineTemplate<Control<unknown> & { valueType: AnyValueType }>("f1.value@1");
+export const ValueControl = defineTemplate<ControlProperties<unknown> & { valueType: AnyValueType }>("f1.value@1");
 
 /**
  * Tabs, of which one is shown at a time. `v-model` holds the `value` of the tab that is open, and the default slot is what is in it:

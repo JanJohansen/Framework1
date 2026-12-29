@@ -2,7 +2,7 @@
 /** Where notifications come from. An administrator chooses which sources are enabled, the level of their notifications and the recipients. */
 import { computed, ref } from "vue";
 import { notificationSource, notificationSourceConfig } from "@f1/sdk";
-import { useF1 } from "@f1/sdk/vue";
+import { SwitchControl, useF1 } from "@f1/sdk/vue";
 
 const { canChange } = defineProps<{ canChange: boolean }>();
 const f1 = useF1();
@@ -19,12 +19,12 @@ const sources = computed(() =>
     .sort((first, second) => first.name.localeCompare(second.name)),
 );
 
+const chosenIn = (event: Event) => (event.target as HTMLSelectElement).value;
 const problem = ref("");
-async function change(id: string, field: Field, event: Event) {
-  const control = event.target as HTMLInputElement | HTMLSelectElement;
+async function change(id: string, field: Field, value: unknown) {
   problem.value = "";
   try {
-    await f1.patch(id, { config: { [field]: control instanceof HTMLInputElement ? control.checked : control.value } });
+    await f1.patch(id, { config: { [field]: value } });
   } catch (error) {
     problem.value = error instanceof Error ? error.message : String(error);
   }
@@ -46,14 +46,14 @@ async function change(id: string, field: Field, event: Event) {
             {{ source.name }}<small v-if="!source.isOnline"> Offline</small>
             <small v-if="source.description" class="description">{{ source.description }}</small>
           </td>
-          <td><input type="checkbox" role="switch" :checked="source.enabled" :disabled="!canChange" :aria-label="`Enable ${source.name}`" @change="change(source.id, 'enabled', $event)" /></td>
+          <td><SwitchControl :model-value="source.enabled" :disabled="!canChange" :label="`Enable ${source.name}`" @update:model-value="(value) => change(source.id, 'enabled', value)" /></td>
           <td>
-            <select :value="source.level" :disabled="!canChange" :aria-label="`Level of ${source.name}`" @change="change(source.id, 'level', $event)">
+            <select :value="source.level" :disabled="!canChange" :aria-label="`Level of ${source.name}`" @change="change(source.id, 'level', chosenIn($event))">
               <option v-for="choice in notificationSourceConfig.level.valueType.choices" :key="choice.value" :value="choice.value">{{ choice.name }}</option>
             </select>
           </td>
           <td>
-            <select :value="source.to" :disabled="!canChange" :aria-label="`Recipients of ${source.name}`" @change="change(source.id, 'to', $event)">
+            <select :value="source.to" :disabled="!canChange" :aria-label="`Recipients of ${source.name}`" @change="change(source.id, 'to', chosenIn($event))">
               <option v-for="choice in notificationSourceConfig.to.valueType.choices" :key="choice.value" :value="choice.value">{{ choice.name }}</option>
             </select>
           </td>
@@ -77,6 +77,11 @@ section > p {
 table {
   margin-inline: 1rem;
   width: calc(100% - 2rem);
+}
+
+/* The heading of the column says what is on. */
+td {
+  --f1-switch-text: none;
 }
 
 small {

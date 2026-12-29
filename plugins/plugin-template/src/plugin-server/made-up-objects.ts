@@ -46,13 +46,14 @@ async function startTank(f1: Client, step: number): Promise<() => void> {
   const isFirstTime = !(await hasHistory(f1, `${f1.name}/tank:outputs.level`));
   let lastStep = isFirstTime ? Date.now() - day : Date.now();
   let settings: TankSettings = { tolerance: 2, maximumPower: 2000 };
-  let state: TankState = { on: true, mode: "fill", target: 60, level: 59.5, running: false };
+  let state: TankState = { on: true, mode: "fill", stirring: 3, target: 60, level: 59.5, running: false };
 
   /** All that is measured, as it was at the time. */
   const measured = (ts: number) => ({
     on: { value: state.on, ts },
     target: { value: state.target, ts },
     mode: { value: state.mode, ts },
+    stirring: { value: state.stirring, ts },
     level: { value: Math.round(state.level * 10) / 10, ts },
     usage: { value: Math.round(usageAt(ts) * 10) / 10, ts },
     running: { value: state.running, ts },
@@ -73,6 +74,7 @@ async function startTank(f1: Client, step: number): Promise<() => void> {
         if (Date.now() < (state.boostUntil ?? 0)) throw new Error("The mode cannot be changed until it is no longer at full power");
         change({ mode });
       },
+      stirring: (stirring) => change({ stirring }),
     },
     onCall: {
       boost({ minutes }) {

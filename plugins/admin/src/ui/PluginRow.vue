@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /** A plugin that is used, in the table, with what is wrong with it. */
 import { computed, ref } from "vue";
+import { SwitchControl } from "@f1/sdk/vue";
 import AddInstance from "./AddInstance.vue";
-import AskingSwitch from "./AskingSwitch.vue";
 import type { ShownPlugin } from "./clients.ts";
 import PluginConfiguration from "./PluginConfiguration.vue";
 import PluginIcon from "./PluginIcon.vue";
@@ -40,7 +40,7 @@ const healthText = computed(() => `${plugin.title}: ${{ well: "no problems", pro
       <p v-if="problem" role="alert">{{ problem }}</p>
     </td>
     <td :title="plugin.canBeDisabled ? undefined : 'It is needed, and cannot be disabled'">
-      <AskingSwitch :is-on="!plugin.isDisabled" :label="`${plugin.title} is enabled`" :disabled="!canChange || !plugin.canBeDisabled" @ask="(value) => call('setDisabled', { value: !value })" />
+      <SwitchControl :model-value="!plugin.isDisabled" :label="`${plugin.title} is enabled`" :disabled="!canChange || !plugin.canBeDisabled" @update:model-value="(value) => call('setDisabled', { value: !value })" />
     </td>
     <td>
       <span class="health" :class="plugin.health" role="img" :aria-label="healthText" :title="healthText">
@@ -52,6 +52,11 @@ const healthText = computed(() => `${plugin.title}: ${{ well: "no problems", pro
 </template>
 
 <style scoped>
+/* The heading of the column says what is on. */
+td {
+  --f1-switch-text: none;
+}
+
 td:first-child {
   overflow-wrap: anywhere;
 }

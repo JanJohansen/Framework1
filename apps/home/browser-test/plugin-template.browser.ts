@@ -58,6 +58,26 @@ test("the generic look has everything", async () => {
   expect(await page.evaluate(`[...document.querySelectorAll(".object [role=table] .group")].map((heading) => heading.textContent)`)).toEqual(["Settings"]);
 });
 
+/** How many bars are filled in the control of the plugin with this name. */
+const barsOf = (label: string) => `[...(document.querySelector('.strength:has([aria-label="${label}"])')?.querySelectorAll(".filled") ?? [])].length`;
+
+test("a strength is set with the control of the plugin and written as it says, in the Explorer and in a configuration", async () => {
+  await page.waitFor(".object .port", "3 of 5");
+  await page.evaluate(`document.querySelector('[aria-label="Stirring"]').focus()`);
+  await page.press("ArrowRight");
+  await page.waitFor(".object .port", "4 of 5");
+  await page.waitUntil("the bars follow", `${barsOf("Stirring")} === 4`);
+  await open("Made-up bell");
+  await page.click(".object [role=tab]", "Configuration");
+  await page.waitUntil("the volume has the same control", `${barsOf("Volume")} === 3`);
+  await page.evaluate(`document.querySelector('[aria-label="Volume"]').focus()`);
+  await page.press("ArrowRight");
+  await page.click("button", "Save configuration");
+  await page.waitFor('[aria-label="Clear Volume"]');
+  await page.waitUntil("the volume is saved", `${barsOf("Volume")} === 4`);
+  await page.click(".object [role=tab]", "Control");
+});
+
 test("the bell rings, and each time is listed", async () => {
   await open("Made-up bell");
   await page.waitFor('[aria-label^="Pressed"]', "Somebody has rung the bell");
@@ -83,4 +103,33 @@ test("in a flow, the tank has a node of its own, and the wanted level is changed
   await page.click(".node [aria-label=More]");
   await page.waitFor(".node .level", "65 %");
   await page.waitFor(".details .port .out", "65");
+  await page.waitFor(".details .port", "4 of 5");
+  await page.waitFor(".details .strength");
+});
+
+test("a card on a dashboard has the control and the text too", async () => {
+  const administrator = await home.connectAdministrator();
+  const cards = [
+    { key: "c1", x: 0, y: 0, width: 5, height: 5, type: "object", object: "plugin-template/tank", ports: ["stirring"] },
+    { key: "c2", x: 5, y: 0, width: 3, height: 2, type: "value", object: "plugin-template/tank", output: "stirring" },
+  ];
+  const board = (await administrator.call("dashboard/dashboards:calls.create", { name: "Water", layout: { screen: "computer", cards } } as never)) as string;
+  await page.goTo(`${home.address}/#/${board}`);
+  await page.waitFor('[data-card="c2"] .value', "4 of 5");
+  const label = "Stirring of Made-up tank";
+  await page.waitUntil("the control is on the card", `${barsOf(label)} === 4`);
+  await page.evaluate(`document.querySelector('[aria-label="${label}"]').focus()`);
+  await page.press("ArrowRight");
+  await page.waitFor('[data-card="c2"] .value', "5 of 5");
+});
+
+test("without the plugin, a strength is a number between two others", async () => {
+  await page.click("nav a", "Admin");
+  await page.click("main [role=switch]", "Plugin template is enabled");
+  await page.waitFor('.health[aria-label="Plugin template: is disabled"]');
+  await page.click("nav a", "Explorer");
+  await open("Made-up tank");
+  await page.waitFor('.object .port .slider [aria-label="Stirring"][max="5"]');
+  expect(await isThere(".strength")).toBe(false);
+  expect(await page.text()).not.toContain("5 of 5");
 });

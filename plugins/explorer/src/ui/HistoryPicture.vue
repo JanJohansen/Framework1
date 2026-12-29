@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** What is known of an output in a period: a graph, a band or a table, or a text when there is nothing to show. */
 import { computed } from "vue";
+import { ownValueText } from "@f1/sdk";
 import HistoryBand from "./HistoryBand.vue";
 import HistoryGraph from "./HistoryGraph.vue";
 import HistoryTable from "./HistoryTable.vue";
@@ -19,7 +20,9 @@ const { port, picture } = defineProps<{
   asTable?: boolean;
 }>();
 const possible = computed(() => [...(port.choices?.keys() ?? [])]);
-const valueText = (value: unknown) => (picture.isEvent && value === null ? "Happened" : (port.choices?.get(value) ?? textOf(value)));
+/** The numbers of a graph stay numbers, since they are beside averages. */
+const ownText = (value: unknown) => (picture.look === "graph" ? undefined : ownValueText(value, port.valueType));
+const valueText = (value: unknown) => (picture.isEvent && value === null ? "Happened" : (ownText(value) ?? port.choices?.get(value) ?? textOf(value)));
 </script>
 
 <template>

@@ -102,13 +102,13 @@ test("an administrator chooses what a source does, and others can only look", as
   await page.waitUntil("the choice to be saved", `document.querySelector("select[aria-label='Level of Doors']").value === "alarm"`);
   await source.show({ key: "back", title: "The back door is open" });
   await page.waitFor(`${popup}[data-level=alarm]`, "The back door is open");
-  await page.click("input[aria-label='Enable Doors']");
+  await page.click("[role=switch][aria-label='Enable Doors']");
   await page.waitUntilGone(popup);
   expect(await source.show({ title: "Nobody sees this" })).toBeNull();
-  await page.click("input[aria-label='Enable Doors']");
+  await page.click("[role=switch][aria-label='Enable Doors']");
   await tablet.evaluate(`void (location.hash = "#/notifications/sources")`);
   await tablet.waitFor("main", "Only an administrator can change these");
-  await tablet.waitFor("input[aria-label='Enable Doors']:disabled");
+  await tablet.waitFor("[role=switch][aria-label='Enable Doors']:disabled");
 });
 
 test("on a dashboard that fills the screen, there are popups and a small bell only while there is something", async () => {

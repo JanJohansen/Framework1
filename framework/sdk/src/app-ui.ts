@@ -12,6 +12,18 @@ export interface AppUi {
    * frame of F1, which is also shown if this one fails before anything of it is seen.
    */
   readonly mainFrame?: Component;
+  readonly controls?: AppControls;
+}
+
+/**
+ * Controls that are used instead of those of F1, in all plugins and wherever a value is set. Each gets the properties of the one that it replaces, such as `ControlProperties<boolean>` for a switch, and
+ * emits `update:modelValue`. One that cannot be drawn is replaced by that of F1.
+ */
+export interface AppControls {
+  readonly switch?: Component;
+  readonly slider?: Component;
+  readonly choice?: Component;
+  readonly color?: Component;
 }
 
 /** The properties that an approval screen gets. */

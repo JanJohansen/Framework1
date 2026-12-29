@@ -1,5 +1,11 @@
-import { expect, test } from "bun:test";
-import { colorText, colorValue, controlFor, defineValueType, rgbColor, standardTypeOf } from "@f1/sdk";
+import { afterEach, expect, spyOn, test } from "bun:test";
+import { colorText, colorValue, controlFor, defineValueType, ownValueText, rgbColor, standardTypeOf, valueText } from "@f1/sdk";
+import { defineValueLook, ownControlOf, provideValueTypes, type KnownValueType } from "@f1/sdk/vue";
+
+const endings: (() => void)[] = [];
+afterEach(() => endings.splice(0).forEach((end) => end()));
+/** As the page does, for all value types that it has got. */
+const provide = (types: Record<string, KnownValueType>) => endings.push(provideValueTypes((name) => types[name]));
 
 test("a value type comes down to a standard one with its options", () => {
   const percent = { type: "number@1", min: 0, max: 100, unit: "%" } as const;
@@ -19,6 +25,42 @@ test("each value type has the control that fits it", () => {
   expect(controlFor("string@1")).toBe("text");
   // Only its name is known.
   expect(controlFor("acme.level@1")).toBe("text");
+});
+
+test("on a page, a value type that is given by its name comes down to a standard one too", () => {
+  provide({ "acme.dimmed@1": { valueType: "acme.level@1" }, "acme.level@1": { valueType: { type: "number@1", min: 0, unit: "%" } }, "acme.paint@1": { valueType: "rgb-color@1" }, "rgb-color@1": { valueType: { type: "record@1", fields: {} } } });
+  expect(standardTypeOf("acme.dimmed@1")).toEqual({ type: "number@1", min: 0, unit: "%" });
+  expect(controlFor("acme.dimmed@1")).toBe("number");
+  expect(valueText(5, "acme.dimmed@1")).toBe("5 %");
+  expect(controlFor("acme.paint@1")).toBe("color");
+  endings.splice(0).forEach((end) => end());
+  expect(standardTypeOf("acme.dimmed@1")).toEqual({ type: "acme.dimmed@1" });
+});
+
+test("two value types that are based on each other do not stop the page", () => {
+  provide({ "acme.one@1": { valueType: "acme.two@1" }, "acme.two@1": { valueType: "acme.one@1" } });
+  expect(controlFor("acme.one@1")).toBe("text");
+});
+
+test("a plugin decides how its value type is set and written, also for those that are based on it", () => {
+  const level = defineValueType({ name: "acme.level@1", valueType: { type: "number@1", min: 1, max: 5 } });
+  const look = defineValueLook(level, { control: {}, text: (value) => `${value.toFixed()} of 5` });
+  provide({ "acme.level@1": look as KnownValueType, "acme.noise@1": { valueType: "acme.level@1" } });
+  for (const valueType of [level, "acme.level@1", "acme.noise@1"] as const) {
+    expect(controlFor(valueType)).toBe("own");
+    expect(ownControlOf(valueType)).toBe(look.control);
+    expect(valueText(3, valueType)).toBe("3 of 5");
+  }
+  expect(valueText(undefined, level)).toBe("");
+  expect(ownValueText(3, "number@1")).toBeUndefined();
+});
+
+test("a text that fails is written as those of the type that it is based on", () => {
+  const log = spyOn(console, "error").mockImplementation(() => {});
+  provide({ "acme.level@1": { valueType: { type: "number@1", unit: "%" }, text: (value) => value.name.first } });
+  expect(valueText(3, "acme.level@1")).toBe("3 %");
+  expect(log).toHaveBeenCalled();
+  log.mockRestore();
 });
 
 test("a colour is written as a browser writes it, and read back", () => {

@@ -3,14 +3,16 @@ import type { Client } from "./client.ts";
 import type { Scope } from "./scope.ts";
 import type { Subscription } from "./subscriptions.ts";
 
-export { defineAppUi, type ApprovalScreen, type AppUi } from "./app-ui.ts";
+export { defineAppUi, type ApprovalScreen, type AppControls, type AppUi } from "./app-ui.ts";
 export { useClosingMenu } from "./closing-menu.ts";
-export { ChoiceControl, ColorControl, ConfigurationEditor, SliderControl, SwitchControl, TabsControl, TreeControl, ValueControl, type TreeActions, type TreeEntry } from "./controls.ts";
+export { ChoiceControl, ColorControl, ConfigurationEditor, SliderControl, SwitchControl, TabsControl, TreeControl, ValueControl, type ControlProperties, type TreeActions, type TreeEntry } from "./controls.ts";
 export { chosenLook, fillTemplate, genericLook, looksFor, provideFills, useFills, type AvailableFill, type Fill, type Look } from "./fills.ts";
 export { definePluginUi, NavigationTemplate, provideEditing, provideOpenView, provideViewPath, StatusTemplate, tellEditing, ToolTemplate, useOpenView, useViewPath, ViewTemplate, type ChangeViewPath, type OpenView, type PluginUi } from "./frame-templates.ts";
+export { ownControlOf, provideValueTypes, type FindValueType, type KnownValueType } from "./known-value-types.ts";
 export { offerTemplate, provideOffers, useIsOffered, type Offer } from "./offers.ts";
 export { PluginPart, providePage, usePage, type Colours, type Notifications, type Page, type PluginOnPage, type PluginPartName, type ShownNotification } from "./page.ts";
 export { providePluginName, provideTemplateInside, usePluginName, useTemplateUser } from "./plugin-places.ts";
+export { defineValueLook, type ValueLook } from "./value-looks.ts";
 export { defineTemplate, isFilled, provideTemplate, TemplateSlot, type SlotData, type Template } from "./templates.ts";
 
 /**

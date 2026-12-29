@@ -38,9 +38,9 @@ const clientRows = "[aria-label=Clients] tbody tr";
 const pluginRows = "[aria-label=Plugins] tbody tr";
 /** How a switch is, by its label for screen readers. */
 const switchCalled = (browser: Page, label: string): Promise<{ checked: boolean; disabled: boolean } | undefined> =>
-  browser.evaluate(`(() => { const found = [...document.querySelectorAll("main [role=switch]")].find(({ ariaLabel }) => ariaLabel === ${JSON.stringify(label)}); return found && { checked: found.checked, disabled: found.disabled }; })()`);
+  browser.evaluate(`(() => { const found = [...document.querySelectorAll("main [role=switch]")].find(({ ariaLabel }) => ariaLabel === ${JSON.stringify(label)}); return found && { checked: found.ariaChecked === "true", disabled: found.disabled }; })()`);
 const waitForSwitch = (browser: Page, label: string, state: "checked" | "unchecked") =>
-  browser.waitUntil(`the switch "${label}" to be ${state}`, `[...document.querySelectorAll("main [role=switch]")].some((found) => found.ariaLabel === ${JSON.stringify(label)} && found.checked === ${state === "checked"})`);
+  browser.waitUntil(`the switch "${label}" to be ${state}`, `[...document.querySelectorAll("main [role=switch]")].some((found) => found.ariaLabel === ${JSON.stringify(label)} && found.ariaChecked === "${state === "checked"}")`);
 
 test("the badge tells that somebody waits, and the client is approved after comparing the code", async () => {
   expect(await page.evaluate(`document.querySelectorAll("nav .badge").length`)).toBe(0);

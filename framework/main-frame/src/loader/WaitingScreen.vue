@@ -46,7 +46,7 @@ async function send() {
     </template>
     <template v-if="asksForCode">
       <p>{{ isDisabled ? "To enable it" : "If there is no such browser" }}, run this command on the computer where {{ appOfPage.title }} runs, in its folder:</p>
-      <p><code>bun run administrator-code</code></p>
+      <p><code>{{ appOfPage.administratorCodeCommand }}</code></p>
       <form @submit.prevent="send">
         <label for="administrator-code">Enter the administrator code that it prints</label>
         <input id="administrator-code" v-model="entered" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" />

@@ -33,6 +33,8 @@ export interface AppOnPage extends Omit<AppDescription, "icon"> {
   readonly iconFolder?: string;
   /** The path of a CSS file with the look of the app. It counts everywhere on the page, also in plugins, as the look of F1 does. See docs/design/main-frame.md. */
   readonly lookFile?: string;
+  /** What prints an administrator code for this app, when it is not `bun run administrator-code`. The screen for approval shows it. */
+  readonly administratorCodeCommand?: string;
   /** The address on the page of the finished UI of the app. */
   readonly ui?: string;
   /** Why it has a UI that cannot be used, for the user. */
@@ -44,7 +46,7 @@ export function describeApp({ name, title, shortTitle, groupBy, iconFolder }: Ap
   return { name, title, shortTitle, groupBy, ...(iconFolder !== undefined && { icon }) };
 }
 
-export function appFilesOf({ title, shortTitle, iconFolder, lookFile, ui, uiProblem }: AppOnPage): AppFiles {
+export function appFilesOf({ title, shortTitle, iconFolder, lookFile, administratorCodeCommand, ui, uiProblem }: AppOnPage): AppFiles {
   const files = new Map<string, PageFile>();
   if (iconFolder !== undefined) for (const address of [icon, ...pictures.map(({ src }) => src)]) files.set(address, { content: readFileSync(`${iconFolder}${address}`), type: Bun.file(address).type });
   const manifest = {
@@ -67,6 +69,7 @@ export function appFilesOf({ title, shortTitle, iconFolder, lookFile, ui, uiProb
     `<meta name="apple-mobile-web-app-title" content="${Bun.escapeHTML(shortTitle)}" />`,
     `<link rel="manifest" href="/app.webmanifest" />`,
     ...(iconFolder === undefined ? [] : [`<link rel="icon" href="${icon}" type="image/svg+xml" />`, `<link rel="apple-touch-icon" href="/icon-to-cut-192.png" />`]),
+    ...(administratorCodeCommand === undefined ? [] : [`<meta name="f1-administrator-code" content="${Bun.escapeHTML(administratorCodeCommand)}" />`]),
     ...(ui === undefined ? [] : [`<meta name="f1-app-ui" content="${Bun.escapeHTML(ui)}" />`]),
     ...(uiProblem === undefined ? [] : [`<meta name="f1-app-ui-problem" content="${Bun.escapeHTML(uiProblem)}" />`]),
   ];

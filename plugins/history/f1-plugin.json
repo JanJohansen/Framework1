@@ -1,0 +1,10 @@
+{
+  "name": "history",
+  "title": "History",
+  "description": "Shows what has been recorded, and chooses what is",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "f1": 1,
+  "server": "src/plugin-server/main.ts",
+  "ui": "src/ui/index.ts"
+}

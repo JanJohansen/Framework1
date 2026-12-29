@@ -1,0 +1,9 @@
+{
+  "name": "admin",
+  "title": "Admin",
+  "description": "Approves browsers and devices, and decides what plugins and clients may do",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "f1": 1,
+  "ui": "src/ui/index.ts"
+}

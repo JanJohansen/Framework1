@@ -331,6 +331,10 @@ _Avoid_: Server, program, backend
 A named component with slots that one plugin provides and other plugins can fill, such as `flow.node@1`. In full: a template with slots. The `<template>` in Vue code is always called a Vue template, and what a new plugin is made from is a plugin template.
 _Avoid_: Frame, layout, skeleton
 
+**Description file**:
+`f1-plugin.json` in the folder of a plugin, which says what the plugin is called, what it does and where its parts are. F1 reads it without running any of the plugin.
+_Avoid_: Manifest, plugin manifest
+
 **Plugin template**:
 The plugin in `plugins/plugin-template`, which one copies to begin a new plugin. It works as it is, with made-up objects that show everything that a plugin can have. It is not a template with slots, and is always called by both words.
 _Avoid_: Demo, demo plugin, example plugin

@@ -5,18 +5,15 @@
   "type": "module",
   "exports": "./src/app.ts",
   "dependencies": {
-    "@f1/admin": "workspace:*",
-    "@f1/dashboard": "workspace:*",
-    "@f1/explorer": "workspace:*",
-    "@f1/flow": "workspace:*",
-    "@f1/history": "workspace:*",
-    "@f1/notifications": "workspace:*",
-    "@f1/server": "workspace:*",
-    "@print-shop/printers": "workspace:*",
-    "@print-shop/ui": "workspace:*"
+    "@f1/admin-sdk": "workspace:*",
+    "@f1/dashboard-sdk": "workspace:*",
+    "@f1/explorer-sdk": "workspace:*",
+    "@f1/flow-sdk": "workspace:*",
+    "@f1/history-sdk": "workspace:*",
+    "@f1/sdk": "workspace:*",
+    "@f1/server": "workspace:*"
   },
   "devDependencies": {
-    "@f1/browser-test": "workspace:*",
-    "@f1/sdk": "workspace:*"
+    "@f1/browser-test": "workspace:*"
   }
 }

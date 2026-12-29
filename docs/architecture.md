@@ -253,6 +253,7 @@ F1 itself defines these types, because it needs them to work:
 | `link@1` | A [link](design/protocol.md#links) from an output to an input |
 | `client@1` | A connected program or device, with its version and computer. F1 itself is one of them. An administrator [approves, disables and withdraws it](design/protocol.md#who-may-connect) with calls |
 | `plugin@1` | An installed plugin: what is wrong with it, where its UI is, and whether it is [disabled](#disabling-a-plugin) |
+| `plugins@1` | The [plugins](design/framework-and-apps.md#plugins-that-are-found) that F1 has found and that are not used. There is one, `f1/plugins` |
 | `app@1` | What the [app](design/framework-and-apps.md#an-app) is called, its icon, and the tag that lists are grouped by. There is one, `f1/app` |
 | `recording-policy@1` | How recorded history is compacted and deleted as it ages |
 | `notification@1` | A current notification. See [notifications](design/notifications.md) |
@@ -604,7 +605,7 @@ plugins/            The generic ones, which use nothing in `apps/`
     sdk/            The history SDK: what other plugins need to lead to it
   plugin-template/  What a new plugin is made from, with made-up objects that show what a plugin can do. Only with `--template`
 apps/
-  home/             The app in the home of the owner. `src/app.ts` says which plugins it has
+  home/             The app in the home of the owner. `src/app.ts` says which plugins it runs
     sdk/            Types that its plugins share, such as lamps
     plugins/        Those that only this app has
       home-assistant/ Everything in Home Assistant as objects
@@ -639,7 +640,7 @@ Folders are created when they get content, not up front.
 
 - **A plugin depends only on SDKs:** the framework SDK, and the plugin SDKs of plugins it wants to work with. It never depends on the core or on another plugin itself. A plugin in this repo therefore has no advantage over one that is developed elsewhere.
 - **A common part belongs to whoever owns the concept.** See [When one plugin builds on another](#when-one-plugin-builds-on-another).
-- **The core never depends on a plugin.** Only the app knows which plugins it has, in `src/app.ts`, and the programs in `framework/server` get the path of that file. `tools/test/borders.test.ts` checks what each package uses. The page finds them with a query.
+- **The core never depends on a plugin.** Each plugin describes itself in `f1-plugin.json`, only the app says which ones it runs, in `src/app.ts`, and the programs in `framework/server` get the path of that file. `tools/test/borders.test.ts` checks what each package uses. The page finds them with a query.
 - **The UI of a plugin is in `src/ui`** and is the entry point `./ui` of its package. `bun run check` checks these folders with the project `plugins/tsconfig.json`, which knows Vue components and the browser.
 - **What only a browser can show is tested in a real one**, with `bun run test:browser`. It starts all of F1 with a made-up Home Assistant and empty saved data, and uses the Edge that is installed on the computer. It is not a part of `bun test`, because it needs a browser.
 - **Tests use the real hub and Core DB**, started in memory by the package `@f1/test-hub`, so a plugin can be tested without the rest of the system. A plugin has it only as a [development dependency](design/framework-sdk.md#test-hub).

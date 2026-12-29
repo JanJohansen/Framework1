@@ -66,7 +66,9 @@ export default defineApp({
   shortTitle: "H1",
   iconFolder: `${import.meta.dir}/../icons`,
   groupBy: "room",
-  plugins: [{ name: "home-assistant", title: "Home Assistant", serverFile: pathOf("@home/home-assistant/plugin-server") }, /* … */],
+  folder: `${import.meta.dir}/..`,
+  pluginFolders: [`${import.meta.dir}/../plugins`, `${import.meta.dir}/../../../plugins`],
+  approvedPlugins: ["home-assistant", "teamspeak", "admin", /* … */],
   required: { admin: "to approve new devices" },
   versions: { image: "janjohansen/framework1", repo: "JanJohansen/Framework1" },
 });
@@ -79,7 +81,9 @@ export default defineApp({
 | `iconFolder` | A folder with `icon.svg` and the pictures that `tools/make-icons.ts` makes from it, which phones want. Without it, the app has no icon |
 | `groupBy` | The [name of the tag](#tags-instead-of-rooms) that lists are grouped by at first |
 | `hasPage` | `false` for an app [without a page](main-frame.md#another-main-frame). Otherwise it is left out |
-| `plugins` | Those that the app has. With [description files](#plugins-that-are-found), it becomes `approvedPlugins`: the names of those that run the first time that the app starts, without asking anybody |
+| `folder` | The folder of the app. A plugin that somebody adds gets the SDKs that are among its dependencies |
+| `pluginFolders` | Where the plugins are that [come with the app](#where) |
+| `approvedPlugins` | The names of those that run without asking anybody |
 | `required` | Those that cannot be disabled, and why |
 | `lookFile` | A style file, which gives everything the [look](#one-look-for-everything) of the app. Optional |
 | `uiFile` | The entry point of the [UI of the app](#the-ui-of-an-app), which can replace some parts of the page. Optional |
@@ -248,8 +252,6 @@ The demo plugin shows everything that a plugin can have: objects, configuration,
 
 ## Plugins that are found
 
-**Today** the list is code, in the file of the app, and each plugin is a dependency of the app.
-
 ### Where
 
 | Folder | For |
@@ -281,7 +283,7 @@ Each plugin is a folder with the file `f1-plugin.json`. The server looks when it
 | `name` | Small letters, digits and `-`. The same as the folder. Types of the plugin begin with it |
 | `title`, `description` | What Admin shows |
 | `version` | That of the plugin |
-| `icon` | A picture in the folder of the plugin, which Admin shows. Optional, and so is `logo`, a larger one |
+| `icon` | A picture in the folder of the plugin, which Admin shows. Optional |
 | `f1` | The version of what F1 offers plugins, a whole number. F1 does not start a plugin that needs another one, and says so |
 | `apps` | The names of the apps that it is made for. Left out for a generic plugin, which fits any app. F1 shows one that is for another app as not compatible, and does not start it |
 | `server` | The program that F1 starts. Left out for a plugin with only UI |
@@ -290,8 +292,10 @@ Each plugin is a folder with the file `f1-plugin.json`. The server looks when it
 
 - **It is data and not code,** so F1 can show a plugin without running anything of it.
 - **It does not say that the plugin cannot be disabled.** Only the app decides that.
-- **A plugin that is added from outside contains all that its server needs,** since nothing is installed for it. F1 compiles its UI, and provides Vue and the SDKs.
-- **In the container,** the finished UI of such a plugin must be kept in the data folder, since F1 cannot write in its image.
+- **A plugin that is added from outside contains all that its server needs,** since nothing is installed for it. F1 compiles its UI, and provides Vue and the SDKs, which are those that the app depends on.
+- **The finished UI of such a plugin is kept in the data folder,** since F1 cannot write in its image.
+- **The icon is in the object as an address with the picture in it,** so a page can show it before anything of the plugin is served.
+- **What was found and is not used is in the object `f1/plugins`,** with the reason when one cannot be used.
 
 ### States and events
 

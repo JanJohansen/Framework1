@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { compilePlugins, startServer, type PluginPackage } from "@f1/server";
+import { compilePlugins, pluginsOf, startServer, type PluginPackage } from "@f1/server";
 import { connectApproved } from "@f1/server/testing";
 import home1 from "../src/app.ts";
 
 const endings: (() => unknown)[] = [];
 let folder: string;
-const pluginTemplate = home1.pluginTemplate!;
+const pluginTemplate = pluginsOf(home1, { withTemplate: true }).find(({ name }) => name === home1.pluginTemplate)!;
 const templateFolder = pluginTemplate.serverFile!.replaceAll("\\", "/").replace(/\/src\/.*/, "");
 
 beforeEach(async () => {

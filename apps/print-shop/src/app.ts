@@ -10,22 +10,14 @@ export default defineApp({
   shortTitle: "Print",
   iconFolder: `${import.meta.dir}/../icons`,
   lookFile: `${import.meta.dir}/../look.css`,
-  uiFile: pathOf("@print-shop/ui"),
+  uiFile: `${import.meta.dir}/../ui/src/index.ts`,
   groupBy: "department",
   port: 4200,
   dataFolder: `${import.meta.dir}/../data`,
-  plugins: [
-    { name: "printers", title: "Printers", serverFile: pathOf("@print-shop/printers/plugin-server") },
-    { name: "admin", title: "Admin", uiFile: pathOf("@f1/admin/ui") },
-    { name: "dashboard", title: "Dashboards", serverFile: pathOf("@f1/dashboard/plugin-server"), uiFile: pathOf("@f1/dashboard/ui") },
-    { name: "flow", title: "Flows", serverFile: pathOf("@f1/flow/plugin-server"), uiFile: pathOf("@f1/flow/ui") },
-    { name: "history", title: "History", serverFile: pathOf("@f1/history/plugin-server"), uiFile: pathOf("@f1/history/ui") },
-    { name: "notifications", title: "Notifications", uiFile: pathOf("@f1/notifications/ui") },
-    { name: "explorer", title: "Explorer", uiFile: pathOf("@f1/explorer/ui") },
-  ],
+  folder: `${import.meta.dir}/..`,
+  pluginFolders: [`${import.meta.dir}/../plugins`, `${import.meta.dir}/../../../plugins`],
+  approvedPlugins: ["printers", "admin", "dashboard", "flow", "history", "notifications", "explorer"],
+  pluginTemplate: "plugin-template",
+  administratorCodeCommand: "bun run administrator-code apps/print-shop/src/app.ts",
   required: { admin: "to approve new computers" },
 });
-
-function pathOf(entryPoint: string): string {
-  return Bun.fileURLToPath(import.meta.resolve(entryPoint));
-}

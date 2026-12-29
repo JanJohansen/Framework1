@@ -18,6 +18,7 @@ const count = ref<number>(0);
 export async function writePlugin(folder: string, name: string, files: Readonly<Record<string, string>> = {}): Promise<PluginPackage> {
   const all = {
     "package.json": JSON.stringify({ name: `@acme/${name}` }),
+    "f1-plugin.json": JSON.stringify({ name, title: name, version: "1.0.0", f1: 1, ui: "index.ts" }),
     "index.ts": 'import View from "./View.vue";\nexport default { view: View };\n',
     "View.vue": madeUpView("Hello"),
     ...files,

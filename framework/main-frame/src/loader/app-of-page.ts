@@ -6,6 +6,8 @@ export interface AppOfPage {
   readonly shortTitle: string;
   /** The address of its icon, if it has one. */
   readonly icon: string | undefined;
+  /** What prints an administrator code on the computer where the app runs. */
+  readonly administratorCodeCommand: string;
 }
 
 const named = (name: string) => document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content;
@@ -14,4 +16,5 @@ export const appOfPage: AppOfPage = {
   title: named("application-name") ?? "Framework1",
   shortTitle: named("apple-mobile-web-app-title") ?? "F1",
   icon: document.querySelector('link[rel="icon"]')?.getAttribute("href") ?? undefined,
+  administratorCodeCommand: named("f1-administrator-code") ?? "bun run administrator-code",
 };

@@ -1,0 +1,9 @@
+{
+  "name": "notifications",
+  "title": "Notifications",
+  "description": "The notification center, and what each source notifies about",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "f1": 1,
+  "ui": "src/ui/index.ts"
+}

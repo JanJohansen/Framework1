@@ -1,0 +1,10 @@
+{
+  "name": "plugin-template",
+  "title": "Plugin template",
+  "description": "What a new plugin is made from, with a made-up tank and bell",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "f1": 1,
+  "server": "src/plugin-server/main.ts",
+  "ui": "src/ui/index.ts"
+}

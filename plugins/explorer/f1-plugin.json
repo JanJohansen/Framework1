@@ -1,0 +1,9 @@
+{
+  "name": "explorer",
+  "title": "Explorer",
+  "description": "Shows everything there is, and lets you control and configure it",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "f1": 1,
+  "ui": "src/ui/index.ts"
+}

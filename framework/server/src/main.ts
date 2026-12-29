@@ -4,7 +4,7 @@
  * `--template` adds the plugin template, which has made-up objects. `bun start` runs it through `start.ts`, which can start it again with a new version.
  */
 import type { UpdateSource } from "@f1/core";
-import { appArguments, loadApp, pluginsOf } from "./app.ts";
+import { appArguments, choosePlugins, loadApp } from "./app.ts";
 import { chosenBackupFolder, dataFolderOf } from "./data-folder.ts";
 import { startForDevelopment } from "./development.ts";
 import { finishFiles } from "./finished-files.ts";
@@ -18,9 +18,9 @@ const given = appArguments(process.argv.slice(2));
 const { isDevelopment, appFile } = given;
 const app = await loadApp(appFile);
 const usual = { names, proxy: process.env.F1_PROXY || undefined, isInContainer: process.env.F1_IN_CONTAINER === "1", port: Number(process.env.F1_PORT || app.port || 4100), dataFolder: dataFolderOf(app), backupFolder: chosenBackupFolder };
-const plugins = pluginsOf(app, given);
+const { chosen: plugins, found } = choosePlugins(app, { ...given, dataFolder: usual.dataFolder });
 const updates = await findUpdates();
-const server = isDevelopment ? await startForDevelopment({ ...usual, app, plugins }) : await startServer({ ...usual, updates, ...(await finishFiles(app, plugins)) });
+const server = isDevelopment ? await startForDevelopment({ ...usual, app, plugins, found }) : await startServer({ ...usual, updates, found, ...(await finishFiles(app, plugins)) });
 
 console.log(`${app.title} is running${isDevelopment ? " for development" : ""}${app.hasPage === false ? `, without a page, at ${server.address}` : `. Open ${server.address}`}`);
 if (app.hasPage !== false && server.networkAddresses.length > 0) console.log(`On other devices: ${server.networkAddresses.join(" or ")}`);

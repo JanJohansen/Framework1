@@ -4,7 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { appFrom } from "@f1/sdk";
-import { appArguments, loadApp, pluginsOf, type App } from "../src/app.ts";
+import { appArguments, loadApp, type App } from "../src/app.ts";
 import { finishFiles } from "../src/finished-files.ts";
 import { startServer } from "../src/server.ts";
 import { installPackages } from "../src/updates.ts";
@@ -22,9 +22,9 @@ test("the first argument of a program is the file of the app", () => {
 });
 
 test("a file that is not that of an app says so", async () => {
-  await Bun.write(`${folder}/app.ts`, "export default { plugins: [] };");
+  await Bun.write(`${folder}/app.ts`, "export default { name: 'zoo' };");
   await Bun.write(`${folder}/other.ts`, "export const nothing = 1;");
-  expect(await loadApp(`${folder}/app.ts`)).toHaveProperty("plugins", []);
+  expect(await loadApp(`${folder}/app.ts`)).toHaveProperty("name", "zoo");
   await expect(loadApp(`${folder}/other.ts`)).rejects.toThrow("does not say what the app is");
 });
 
@@ -75,8 +75,8 @@ test("the page has the names and the icon of the app before it is connected, and
 
 test("an app without a page runs its plugins, and nothing is compiled or served for it", async () => {
   const plugin = { ...(await writePlugin(folder, "greeting", { "View.vue": "<template></b></template>" })), serverFile: `${import.meta.dir}/test-plugin.ts` };
-  const app: App = { ...zoo, hasPage: false, uiFile: plugin.uiFile, plugins: [plugin] };
-  const finished = await finishFiles(app, pluginsOf(app), `${folder}/finished`);
+  const app: App = { ...zoo, hasPage: false, uiFile: plugin.uiFile };
+  const finished = await finishFiles(app, [plugin], `${folder}/finished`);
   expect(existsSync(`${folder}/finished`)).toBe(false);
   const server = await startServer({ ...finished, port: 0, dataFolder: `${folder}/data` });
   const client = await connectApproved(server.address, `${folder}/data`);
@@ -110,7 +110,3 @@ test("everybody can read what the app is, and an app without an icon has none", 
   }
 });
 
-test("only the app decides which plugins cannot be disabled", () => {
-  const plugins = [{ name: "lion", title: "Lion" }, { name: "bear", title: "Bear" }];
-  expect(pluginsOf({ ...zoo, plugins, required: { bear: "to eat fish" } })).toEqual([plugins[0]!, { ...plugins[1]!, neededFor: "to eat fish" }]);
-});

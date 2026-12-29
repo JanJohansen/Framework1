@@ -8,6 +8,12 @@ export interface PluginDescription {
   name: string;
   /** What people call it. */
   title: string;
+  /** What it does, in a sentence. */
+  description?: string;
+  /** Its own version, such as `1.2.0`. */
+  version?: string;
+  /** Its icon, as an address with the picture in it. */
+  icon?: string;
   /** The address on the page of its finished UI, a JavaScript module. Missing if it has none. */
   ui?: string;
   /** Why it has a UI that cannot be used, for the user. It is in the output `error` for as long as F1 runs. */
@@ -26,6 +32,8 @@ const pluginType = {
     outputs: {
       disabled: { portType: "state", valueType: "boolean@1", description: "Whether an administrator has stopped the plugin until it is enabled again" },
       ui: { portType: "state", valueType: "string@1", description: "Where the page gets the UI of the plugin" },
+      version: { portType: "state", valueType: "string@1", description: "The version of the plugin itself. Missing when it does not say" },
+      icon: { portType: "state", valueType: "string@1", description: "The icon of the plugin, as an address with the picture in it. Missing when it has none" },
       server: { portType: "state", valueType: "boolean@1", description: "Whether the plugin has a plugin server, which F1 starts and watches" },
     },
   },
@@ -72,13 +80,13 @@ export async function announcePlugins(hub: Hub, plugins: readonly PluginDescript
 
   hub.answerCalls("plugin", calls);
   await hub.announce("type/plugin@1", { ...pluginType, definition: { ...pluginType.definition, calls: definitionOf(calls) } });
-  for (const { name, title, ui, uiProblem, neededFor, hasServer } of plugins) {
+  for (const { name, title, description, version, icon, ui, uiProblem, neededFor, hasServer } of plugins) {
     const id = `plugin/${name}`;
     const isNeeded = neededFor !== undefined;
     if (!isNeeded && (await hub.get(`${id}:outputs.disabled.value`)) === true) disabled.add(name);
-    const outputs = { disabled: { value: disabled.has(name) }, server: { value: hasServer === true }, ...(ui !== undefined && { ui: { value: ui } }) };
+    const outputs = { disabled: { value: disabled.has(name) }, server: { value: hasServer === true }, ...(ui !== undefined && { ui: { value: ui } }), ...(version !== undefined && { version: { value: version } }), ...(icon !== undefined && { icon: { value: icon } }) };
     // Without the call, a page can see that there is nothing to choose.
-    await hub.announce(id, { type: ["plugin@1"], name: title, persist: true, outputs, calls: isNeeded ? {} : callsOn(calls) });
+    await hub.announce(id, { type: ["plugin@1"], name: title, ...(description !== undefined && { description }), persist: true, outputs, calls: isNeeded ? {} : callsOn(calls) });
     if (uiProblem !== undefined) await hub.showPluginProblems(name, [uiProblem]);
   }
   return disabled;

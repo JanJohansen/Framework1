@@ -1,0 +1,10 @@
+{
+  "name": "flow",
+  "title": "Flows",
+  "description": "Links objects and scripts, so that things happen by themselves",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "f1": 1,
+  "server": "src/plugin-server/main.ts",
+  "ui": "src/ui/index.ts"
+}

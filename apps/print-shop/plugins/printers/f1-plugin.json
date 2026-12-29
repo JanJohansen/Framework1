@@ -1,0 +1,10 @@
+{
+  "name": "printers",
+  "title": "Printers",
+  "description": "Made-up printers with pages that wait for them",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "f1": 1,
+  "apps": ["print-shop"],
+  "server": "src/plugin-server/main.ts"
+}

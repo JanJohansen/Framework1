@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import home1 from "../src/app.ts";
 import type { Page } from "@f1/browser-test";
 import { startTestHome, type TestHome } from "./home.ts";
 
@@ -8,7 +7,7 @@ let home: TestHome;
 let page: Page;
 
 beforeAll(async () => {
-  home = await startTestHome({ plugins: [home1.pluginTemplate!] });
+  home = await startTestHome({ withTemplate: true });
   page = await home.openAsAdministrator();
   await page.click("nav a", "Explorer");
   await open("Made-up tank");

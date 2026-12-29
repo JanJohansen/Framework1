@@ -1,0 +1,10 @@
+{
+  "name": "dashboard",
+  "title": "Dashboards",
+  "description": "Pages that people put together of what they want to see and control",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "f1": 1,
+  "server": "src/plugin-server/main.ts",
+  "ui": "src/ui/index.ts"
+}

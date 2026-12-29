@@ -19,7 +19,7 @@ The [plugin template](../plugins/plugin-template/) works as it is, so a copy can
 1. **Choose a name** of small letters, digits and `-`, such as `my-plugin`. It never changes, since the IDs of the objects and the types begin with it.
 2. **Copy the folder** `plugins/plugin-template` to `plugins/my-plugin`, without `node_modules`.
 3. **Replace `plugin-template` with the name** in all files of the copy.
-4. **[Install it](#the-package),** and start F1. Its made-up tank and bell are then in the Explorer.
+4. **Change the title and the description** in `f1-plugin.json`, and [install it](#the-package). Then start F1. Its made-up tank and bell are then in the Explorer.
 5. **Replace the made-up objects with your own,** one at a time, and remove what the plugin does not need: `src/ui`, or `src/plugin-server`, with its line in `exports`.
 
 `bun start --template` starts F1 with the template itself.
@@ -28,6 +28,8 @@ The [plugin template](../plugins/plugin-template/) works as it is, so a copy can
 
 ```
 apps/home/plugins/teamspeak/
+  f1-plugin.json     What F1 knows about the plugin before any of its code has run
+  icon.svg
   package.json
   src/
     plugin-server/   A program of its own that owns objects. main.ts is what F1 starts
@@ -40,7 +42,45 @@ A plugin has a plugin server, UI or both, and leaves out the folders that it doe
 
 1. **`package.json`** has the name `@f1/<plugin>` and the entry points in `exports`: `./plugin-server` for `main.ts` and `./ui` for `index.ts`. Leave out the one that the plugin does not have.
 2. **It depends only on SDKs:** `@f1/sdk`, and the SDK of another plugin when it puts something in the UI of that one: `@f1/explorer-sdk`, `@f1/flow-sdk`, `@f1/dashboard-sdk`, `@f1/history-sdk` or `@f1/admin-sdk`. A plugin of an app can also depend on the SDK of that app, such as `@home/sdk`. Never on the core or on another plugin. `@f1/test-hub` is a development dependency. A dependency from outside needs a yes from the owner.
-3. **Install it** with a line in `apps/home/src/app.ts`, `"@f1/<plugin>": "workspace:*"` in `apps/home/package.json`, and `bun install`. Nothing else in F1 knows its name. A plugin that is only for one app is in the `plugins` folder of that app, and its package begins with the name of the app, such as `@home/teamspeak`.
+3. **[`f1-plugin.json`](#the-description-file)** is how F1 finds it.
+4. **Install it** with its name in `approvedPlugins` of `apps/home/src/app.ts`, if it is to run without anybody adding it, and run `bun install`. Nothing else in F1 knows its name. A plugin that is only for one app is in the `plugins` folder of that app, and its package begins with the name of the app, such as `@home/teamspeak`.
+
+### The description file
+
+```json
+{
+  "name": "teamspeak",
+  "title": "TeamSpeak",
+  "description": "A TeamSpeak 3 server, its channels, and who is there",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "f1": 1,
+  "apps": ["home"],
+  "server": "src/plugin-server/main.ts"
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `name` | Small letters, digits and `-`. The same as the folder. It never changes |
+| `title` | What people call it |
+| `description` | What it does, in a sentence. Optional |
+| `version` | That of the plugin, as a text |
+| `icon` | An SVG, PNG or WebP file in the folder, of 50 kB at most. It is shown on dark and on light, so it has a background of its own. Optional |
+| `f1` | The version of what F1 offers plugins, which is 1. F1 does not start a plugin that needs another one |
+| `apps` | The names of the apps that it is made for, such as `home`. Leave it out for a generic plugin |
+| `server` | The program that F1 starts. Leave it out for a plugin with only UI |
+| `ui` | The entry point of its UI. Leave it out for one without |
+| `instances` | `"several"` if it makes sense to have more than one of it, such as for two servers. Otherwise it is left out |
+
+A mistake in the file is told in words on the object `f1/plugins`, and the other plugins are not disturbed.
+
+### A plugin that is not in this repo
+
+It is put in `plugins` in the data folder of the app, which is `data/plugins` here and `/data/plugins` in the container.
+
+- **Its server is one file with all that it needs,** made with `bun build src/plugin-server/main.ts --target bun --outfile server.js`, since F1 installs nothing for it.
+- **Its UI is source code,** which F1 compiles. It gets Vue, `@f1/sdk` and the SDKs that are among the dependencies of the app. A type from one of these cannot be used in `defineProps`, since the Vue compiler looks for it only in the folder of the plugin.
 
 ## Objects
 

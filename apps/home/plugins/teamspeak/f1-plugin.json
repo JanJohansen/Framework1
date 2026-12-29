@@ -1,0 +1,10 @@
+{
+  "name": "teamspeak",
+  "title": "TeamSpeak",
+  "description": "A TeamSpeak 3 server, its channels, and who is there",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "f1": 1,
+  "apps": ["home"],
+  "server": "src/plugin-server/main.ts"
+}

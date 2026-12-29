@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Client, LiveObject } from "@f1/sdk";
-import home1 from "../src/app.ts";
 import type { Page } from "@f1/browser-test";
 import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
 
@@ -11,7 +10,7 @@ let other: Client;
 let flow: string;
 
 beforeAll(async () => {
-  home = await startTestHome({ plugins: [home1.pluginTemplate!] });
+  home = await startTestHome({ withTemplate: true });
   other = await home.connectAdministrator();
   flow = (await other.call("flow/engine:calls.create", { name: "Warm water" } as never)) as string;
   const nodes = [{ id: "n1", x: 0, y: 0, type: "flow.button@2", settings: {}, name: "Boost" }, { id: "n2", x: 0, y: 300, type: "flow.slider@1", settings: { min: 10, max: 30, unit: "°C" }, name: "Wanted" }];

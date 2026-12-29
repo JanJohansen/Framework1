@@ -5,8 +5,8 @@ import { compilePlugins, pluginsOf } from "@f1/server";
 import home1 from "../src/app.ts";
 
 test("the plugin template is there only when it is asked for", () => {
-  expect(pluginsOf(home1, { withTemplate: false })).not.toContain(home1.pluginTemplate!);
-  expect(pluginsOf(home1, { withTemplate: true })).toContain(home1.pluginTemplate!);
+  expect(pluginsOf(home1, { withTemplate: false })).not.toContainEqual(expect.objectContaining({ name: home1.pluginTemplate! }));
+  expect(pluginsOf(home1, { withTemplate: true })).toContainEqual(expect.objectContaining({ name: home1.pluginTemplate! }));
 });
 
 // The editor of the code of scripts is large, so this takes some seconds on a busy computer.

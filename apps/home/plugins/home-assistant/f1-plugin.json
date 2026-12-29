@@ -1,0 +1,10 @@
+{
+  "name": "home-assistant",
+  "title": "Home Assistant",
+  "description": "Everything in Home Assistant as objects",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "f1": 1,
+  "apps": ["home"],
+  "server": "src/plugin-server/main.ts"
+}

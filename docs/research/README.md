@@ -16,6 +16,7 @@ Technical questions that have been investigated, with the answers. What is still
 | 12 | The history of Home Assistant: what does it keep, how long, and can it be fetched without disturbing it? | Part 8.4 | Research, then a trial against the real server, reading only | Done, [yes, in small pieces](home-assistant.md#history) |
 | 10 | Code editor: which library should show and check the code of a script, Monaco or CodeMirror? | Step 7 | Research and a trial | Done, [both work, and Monaco is recommended](code-editor.md) |
 | 11 | TeamSpeak 3: what can be read from a server, and is a login needed? | Part 8.6 | Research, then a trial on the server of the owner, reading only | [Done](teamspeak.md). With a login for ServerQuery everything can be read, and a guest sees nothing as the server is set up |
+| 13 | Agent harnesses: how can another program start, follow and control Pi, Claude Code and Copilot? | The orchestrator | Research, and then a trial | [Researched](agent-harnesses.md), and to be tried |
 
 ## 1. Vue versions across plugins
 

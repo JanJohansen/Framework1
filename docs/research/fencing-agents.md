@@ -11,13 +11,17 @@ How an agent can be kept in its folder without Docker, for the [orchestrator](..
 | Does not stop | A command. `bun run test` runs code that the agent has just written, and no text of a command shows what it will do | What is allowed, such as deleting everything in the folder |
 | In Pi | An event before each tool, which can block it. Pi has an example, `protected-paths.ts` | An example, `sandbox`, with the library below |
 
-**Both are needed.** A guard explains itself and can ask a person, and the fence holds when the guard is wrong.
+**A guard is enough when a person is asked about each command.** That is how Claude Code works on Windows, where [it has no sandbox](https://code.claude.com/docs/en/sandboxing), also in VS Code. What protects is then the answer of the person, or the list of what is allowed without asking.
+
+**A fence is worth its trouble when commands run without being asked about,** such as at night. An earlier version of this page said that both are always needed, which was wrong.
+
+**The owner has decided, 2026-12-29:** the guard comes with the first harness and works on Windows itself. A fence is prepared for and left out.
 
 ## What can make the fence
 
 | | What it is | On Windows | For us |
 | --- | --- | --- | --- |
-| [`@anthropic-ai/sandbox-runtime`](https://github.com/anthropics/sandbox-runtime) | A library and a command that Claude Code uses. It limits which folders can be read and written, and which network addresses are reached. On Linux it uses bubblewrap | **Alpha.** Needs an administrator once, and makes a user account and rules in the firewall | **Recommended, on Linux.** It calls itself a research preview, so its interface can change |
+| [`@anthropic-ai/sandbox-runtime`](https://github.com/anthropics/sandbox-runtime) | A library and a command that Claude Code uses. It limits which folders can be read and written, and which network addresses are reached. On Linux it uses bubblewrap | **Alpha.** Needs an administrator once, and makes a user account and rules in the firewall | The best candidate, if a fence is made. It calls itself a research preview, so its interface can change |
 | [bubblewrap](https://github.com/containers/bubblewrap) alone | The Linux program below that library | No, only in WSL | Works, but we would make the network rules ourselves |
 | [The sandbox of Codex](https://openai.com/index/building-codex-windows-sandbox/) | Part of OpenAI's own harness | Yes, with accounts of its own | Belongs to that harness |
 | Gondolin | A small virtual machine for each agent. Pi has an example | Needs QEMU. Not looked into | More than is needed now |
@@ -41,8 +45,8 @@ In the Ubuntu of the owner's computer, where bubblewrap 0.11.1 was installed alr
 
 Ten commands took 0.1 seconds together, so the fence costs nothing that is noticed.
 
-**Not known yet:** whether the library closes the way to Windows programs by itself. It must be tried before an agent runs, and otherwise the folder is hidden, or WSL is told not to start Windows programs.
+The documentation of Claude Code says that its sandbox, which uses the library, does not let Windows programs start in WSL. That has not been tried.
 
 ## Unsloth
 
-[Unsloth](https://unsloth.ai/docs/basics/api) has the interface of OpenAI with tools, and needs a key. It also has tools of its own that run commands and search the web where Unsloth runs. **They must be off,** since no fence of ours reaches them. How that is done has not been looked into.
+[Unsloth](https://unsloth.ai/docs/basics/api) has the interface of OpenAI with tools, and needs a key. It also has tools of its own that run commands and search the web where Unsloth runs. **They must be off,** since our guard does not see them. `unsloth run` has them on unless it is started with `--disable-tools`. The desktop app and `unsloth studio` have them off unless a request says `enable_tools`. `GET /v1/models` lists the models.

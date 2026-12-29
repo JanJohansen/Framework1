@@ -101,6 +101,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 24 | What the generic plugins call the platform. Some texts say F1, such as those about backups in Admin, also in an app with another name. Found with the [print shop](../docs/design/framework-and-apps.md#the-print-shop), 2026-12-29 | Another app that people use |
 | 25 | A plugin that may [add instances](../docs/design/framework-and-apps.md#several-instances-of-a-plugin) of another, when an administrator has allowed it. Only administrators can today | Something needs it, such as an orchestrator |
 | 26 | Removing `apps/server`, which leads an F1 from before 2026-12-29 to where the program is now when it gets a new version | No home runs such an old version |
+| 27 | [A fence](../docs/research/fencing-agents.md) held by the operating system around the commands of agents. The design is prepared for it, as the owner decided 2026-12-29 | Agents are to run commands without asking |
 
 Small things that can be done at any time:
 

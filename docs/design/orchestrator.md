@@ -2,21 +2,21 @@
 
 **Being discussed. Nothing is implemented, and nothing is until the owner says so.** An app on the framework in which AI agents work together in teams, and are seen and controlled. It is for personal use.
 
-The page describes one design as it is now. What the owner has not agreed to yet is marked **(proposed)**, and what must be decided is in the [questions](../../plan/questions.md#to-decide). The facts are in the research on [harnesses](../research/agent-harnesses.md), on [fencing agents in](../research/fencing-agents.md) and on [speech](../research/speech-models.md).
+The page describes one design as it is now. What the owner has not agreed to yet is marked **(proposed)**, and what must be decided is in the [questions](../../plan/questions.md#to-decide). The facts are in the research on [harnesses](../research/agent-harnesses.md), on [keeping agents in their folder](../research/fencing-agents.md) and on [speech](../research/speech-models.md).
 
 ## The structure
 
-![The orchestrator owns the team and the harness instances. Each harness instance owns its agent instances, and each agent instance its session](../images/orchestrator-structure.svg)
+![The orchestrator owns the team and the harness instances. Each harness instance runs one agent instance, which has a session for its task](../images/orchestrator-structure.svg)
 
 1. **The orchestrator makes and owns the harness instances.** It also owns the teams, the tasks and the log.
-2. **A harness instance makes, owns and controls its agent instances,** which are the members of the team. It makes each from an agent definition that the orchestrator gives it.
-3. **An agent instance is a lasting member with a name,** such as Developer 1. It has a new session for each task.
+2. **A harness instance makes, owns and controls one agent instance,** which is a member of the team. It makes it from the agent definition that the orchestrator gives it. There are as many harness instances as agents, and each is a program of its own, so one that crashes does not disturb the others.
+3. **An agent instance is a lasting member with a name,** such as Developer 1. It works on one task at a time, with a new session for each.
 4. **The orchestrator never controls an agent directly.** It asks the harness instance, which does it in the way of Pi, Claude Code or whatever it is.
 
 | Word | Means |
 | --- | --- |
 | **Harness type** | A program that can run agents, such as Pi. Each has a plugin |
-| **Harness instance** | One that runs. It can have several agent instances **(proposed)** |
+| **Harness instance** | One that runs, with one agent instance in it |
 | **Agent definition** | What an agent is to be: its role, instructions, skills, models and permission level. It can be used in many teams, and with any harness type |
 | **Agent instance** | A member of a team. "Agent" alone means this one |
 | **Team definition** | The graph: which agent definitions, how many of each, who may give work to whom, the columns of the board and the limits |
@@ -28,14 +28,16 @@ The page describes one design as it is now. What the owner has not agreed to yet
 
 "Instance" is never used alone, since it also means a [running copy of a plugin](../../GLOSSARY.md#clients-and-plugins).
 
-**Another model or harness for an agent** can be chosen between tasks. With another model, the agent instance stays. With another harness **(proposed)**, the orchestrator ends the agent instance and asks the other harness instance to make a new one with the same name, from the same definition. Nothing is lost, since the tasks and the log belong to the team, and each task begins with a new session anyway.
+**Several tasks at the same time** need several agents. A team with Developer 1 and Developer 2 works on two such tasks at once, and a third waits in the column Ready. The team definition says how many there are of each. With a local model, all of them share one graphics card, so more agents do not always finish sooner.
+
+**Another model or harness for an agent** can be chosen between tasks. With another model, the agent instance stays. With another harness, the orchestrator ends the harness instance with its agent, and starts one of the other type, which makes an agent with the same name from the same definition. Nothing is lost, since the tasks and the log belong to the team, and each task begins with a new session anyway.
 
 ## What is an object
 
 | Object | Has |
 | --- | --- |
 | Agent definition, team definition | What is described above, as configuration |
-| Harness instance | Its models, what it can do, whether it works, and calls that make and remove agent instances |
+| Harness instance | Its type, whether its program runs, what it can do, the models that it can use, and calls to start it again and end it |
 | Agent instance | Whether it is free, working or waiting, what it does now, its model, its session, how full the context is, and calls to send, interrupt and stop |
 | Team instance | The project, what it has used, and a call that stops all |
 | Task | Title, description, column, who has it, who made it, what it waits for, its result and what it has used |
@@ -96,11 +98,11 @@ Harnesses are Pi, Claude Code and GitHub Copilot, and the owner's own: made with
 
 | | What every harness does | What a harness says whether it can |
 | --- | --- | --- |
-| Agent | Make one from a definition, and remove it | |
+| Agent | Make one from a definition | |
 | Session | Start with a task, tools, a model and a folder. Send, interrupt and stop | Go on after a restart, get a message while it works |
 | What happens | Texts, tools that begin and end, finished, failed | Texts as they are written, thoughts, tokens and cost |
-| Tools | Gives its agents those of F1 | Tools of its own, such as those for files |
-| Permission | Asks F1 before each tool that needs it | |
+| Tools | Gives its agent those of F1 | Tools of its own, such as those for files |
+| Permission | Has the [guard](#safety), and asks F1 before each tool that needs it | |
 
 The page shows "not known" for what a harness does not tell.
 
@@ -108,10 +110,12 @@ The page shows "not known" for what a harness does not tell.
 
 ## Models
 
-- **Unsloth comes first,** on the owner's computer. LM Studio and others work too, since all have the interface of OpenAI, and the address and the key are settings.
+- **Unsloth comes first,** on the owner's computer, with `Swift-Qwen4-35B-A3B-Abliterated-i1-GGUF`.
+- **The model is chosen from a list** of those that the program has, which F1 asks it for.
+- **LM Studio and others work too,** since all have the interface of OpenAI. The address and the key are settings.
 - **A definition has a list of models in order.** The first that can be used is taken when a task starts, and the next one if it stops answering. The card and the log say which was used.
 - **Work is only sent to a cloud model that is on the list.**
-- **The tools that Unsloth has itself must be off.** It can run commands and search the web on the computer where it runs, which is outside of every guard and fence here.
+- **The tools that Unsloth has itself must be off.** It can run commands and search the web on the computer where it runs, which is outside of the guard. `unsloth run` has them on unless it is started with `--disable-tools`, while the desktop app has them off unless a request asks for them, which F1 does not.
 
 ## Safety
 
@@ -127,12 +131,14 @@ The page shows "not known" for what a harness does not tell.
 
 Usual comes first, and is tried in a prototype before more is decided.
 
-**Two things keep an agent in its folder (proposed).** No Docker is used at first. [What was looked at](../research/fencing-agents.md) shows that both are needed:
+**A guard in the harness keeps an agent in its folder.** It comes with the first harness, and works on Windows itself, without WSL or Docker:
 
-1. **A guard in the harness.** Each tool for files checks the path, after links have been followed, and refuses or asks when it is outside the folder. It is simple and can explain itself to the agent. It cannot stop a command, since a command is a program that does what it likes.
-2. **A fence around each command,** which the operating system holds. The command can write only in the folder of the task and reach only the network addresses that are allowed. The library `@anthropic-ai/sandbox-runtime` makes it, without a container. Pi has an example that uses the same one.
+- **Each tool for files** has its path checked, after links have been followed. Inside the folder it is allowed, and outside it the agent asks, also to read.
+- **Each command is asked about,** with the whole command shown, unless it is on the list of the project. Nobody can see from a command everything that it will do, so the answer is what protects.
+- **A list of commands for each project (proposed)** runs without asking, such as `bun run test`. A command must be exactly as it is on the list, so that nothing can be added to it. Otherwise a tester would ask all the time. The price is that such a command runs what the agent has just written, without anybody having seen it.
+- **What the harness cannot decide is asked about,** and is never allowed by itself.
 
-**Agents 1 therefore runs in Ubuntu on the owner's computer,** in WSL, at first. The fence is well tried on Linux and new on Windows, and the home server is Linux too. How it is fenced in on the home server is decided when it moves there.
+**A fence held by the operating system is prepared for and not made.** All commands are started in one place in each harness, so that a fence can be put around them there later. Until then, a command that has been allowed can do what the owner's user account can, and the level Free is not offered **(proposed)**. The [research](../research/fencing-agents.md) says what the fence could be.
 
 ## Projects and Git
 
@@ -164,7 +170,7 @@ Each is a plugin with a shared type for each direction, so that another model ca
 Each step is agreed with the owner before it begins.
 
 1. A prototype of what is seen, with made-up agents: the graph, the board, the debugger and one agent
-2. A prototype of the simple harness with one real agent, the guard and the fence
+2. A prototype of the simple harness with one real agent, the guard and the questions
 3. The design is corrected, and the shared type of harnesses is agreed
 4. The simple harness and Pi, with one agent
 5. The team for software, with the board

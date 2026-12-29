@@ -18,11 +18,14 @@ export const appUiName = "f1-app";
 
 /** Builds the page, the UI of the app and that of the plugins, as far as something has changed, and gives what the server needs in order to serve them. `uiFolder` is for a test that has plugins of its own. */
 export async function finishFiles(app: App, packages: readonly ChosenPlugin[], uiFolder?: string): Promise<FinishedFiles> {
+  if (app.hasPage === false) return { app: withoutUi(app), plugins: packages.map(withoutUi) };
   const { buildPageIfNeeded, usualUiFolder } = await import("@f1/main-frame");
   uiFolder ??= usualUiFolder;
   const [pageFolder, plugins, finishedApp] = await Promise.all([buildPageIfNeeded(), compilePlugins(packages, { uiFolder }), compileApp(app, { uiFolder })]);
   return { app: finishedApp, pageFolder, plugins, uiFolder };
 }
+
+const withoutUi = <Part extends { uiFile?: string }>({ uiFile, ...rest }: Part) => rest;
 
 /** Compiles the UI of the app itself, if it has one. */
 async function compileApp({ uiFile, ...app }: App, options: CompileOptions): Promise<AppOnPage> {

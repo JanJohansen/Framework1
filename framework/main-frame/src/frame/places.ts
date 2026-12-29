@@ -1,6 +1,6 @@
 import type { ComputedRef, InjectionKey, Ref, ShallowRef } from "vue";
 
-/** What the parts of the frame have in common. `App` provides it. Plugins never see it. */
+/** What the parts of the frame have in common. `MainFrame` provides it. Plugins never see it. */
 export interface Frame {
   /** The name of the plugin whose view is open. */
   readonly current: ComputedRef<string | undefined>;

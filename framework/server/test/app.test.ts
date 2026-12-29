@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { appFrom } from "@f1/sdk";
-import { appArguments, loadApp, pluginsOf } from "../src/app.ts";
+import { appArguments, loadApp, pluginsOf, type App } from "../src/app.ts";
+import { finishFiles } from "../src/finished-files.ts";
 import { startServer } from "../src/server.ts";
 import { installPackages } from "../src/updates.ts";
 import { connectApproved } from "../testing/approved-client.ts";
+import { writePlugin } from "../testing/made-up-plugin.ts";
 
 let folder: string;
 beforeEach(async () => void (folder = await mkdtemp(`${tmpdir()}/f1-app-`)));
@@ -66,6 +69,24 @@ test("the page has the names and the icon of the app before it is connected, and
       expect([icon.headers.get("content-type"), await icon.text()]).toEqual([type, `The picture ${src.slice(1)}`]);
     }
   } finally {
+    await server.stop();
+  }
+});
+
+test("an app without a page runs its plugins, and nothing is compiled or served for it", async () => {
+  const plugin = { ...(await writePlugin(folder, "greeting", { "View.vue": "<template></b></template>" })), serverFile: `${import.meta.dir}/test-plugin.ts` };
+  const app: App = { ...zoo, hasPage: false, uiFile: plugin.uiFile, plugins: [plugin] };
+  const finished = await finishFiles(app, pluginsOf(app), `${folder}/finished`);
+  expect(existsSync(`${folder}/finished`)).toBe(false);
+  const server = await startServer({ ...finished, port: 0, dataFolder: `${folder}/data` });
+  const client = await connectApproved(server.address, `${folder}/data`);
+  try {
+    expect((await fetch(server.address)).status).toBe(426);
+    const { outputs } = await client.get("plugin/greeting");
+    expect([outputs!.ui, outputs!.uiProblem]).toEqual([undefined, undefined]);
+    expect(await client.get("f1/app:outputs.title")).toMatchObject({ value: zoo.title });
+  } finally {
+    client.close();
     await server.stop();
   }
 });

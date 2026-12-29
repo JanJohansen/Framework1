@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /** Tells whether the values on the page are current, and what the user can do if they will not be again. */
-import { appOfPage } from "./app-of-page.ts";
+import { appFrom } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 
 const f1 = useF1();
+const app = appFrom(f1);
 const reload = () => location.reload();
 </script>
 
@@ -11,7 +12,7 @@ const reload = () => location.reload();
   <span class="connection" :class="{ lost: f1.connection !== 'connected' }">
     <span role="status">
       <template v-if="f1.connection === 'connected'">Connected</template>
-      <template v-else-if="f1.connection === 'closed'">{{ appOfPage.title }} has closed the connection. The values may be outdated.</template>
+      <template v-else-if="f1.connection === 'closed'">{{ app.title }} has closed the connection. The values may be outdated.</template>
       <template v-else>No connection. Trying again … The values may be outdated.</template>
     </span>
     <button v-if="f1.connection === 'closed'" type="button" @click="reload">Reload the page</button>

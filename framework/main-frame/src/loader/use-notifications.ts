@@ -1,32 +1,6 @@
-import { computed, reactive, shallowReactive, watch, type ComputedRef } from "vue";
-import { isForRole, isHigher, levelOf, notification, type LiveObject, type NotificationLevel, type Subscription } from "@f1/sdk";
-import { useF1 } from "@f1/sdk/vue";
-
-/** One that is current, as the bell and the popups show it. */
-export interface ShownNotification {
-  readonly id: string;
-  readonly title: string;
-  readonly text?: string;
-  readonly level: NotificationLevel;
-  readonly sourceName: string;
-  readonly leadsTo?: string;
-  readonly startedAt: number;
-  /** When its cause was gone, for one that somebody still has to acknowledge. */
-  readonly endedAt?: number;
-}
-
-export interface Notifications {
-  /** Those that this browser gets, the most serious first and then the newest. */
-  readonly current: ComputedRef<readonly ShownNotification[]>;
-  /** Those of them that have a popup. */
-  readonly popups: ComputedRef<readonly ShownNotification[]>;
-  /** Why one could not be closed, by its ID. */
-  readonly refusals: Readonly<Record<string, string>>;
-  /** Closes it on every page. */
-  close(id: string): Promise<void>;
-  /** A popup that goes away by itself waits while somebody has the mouse over it. */
-  hold(id: string, isHeld: boolean): void;
-}
+import { computed, reactive, shallowReactive, watch } from "vue";
+import { isForRole, isHigher, levelOf, notification, type LiveObject, type Subscription } from "@f1/sdk";
+import { useF1, type Notifications, type ShownNotification } from "@f1/sdk/vue";
 
 /**
  * Subscribes to the current notifications. One that comes while the page is open gets a popup, and so does what is there already when the page is opened, except what goes away
@@ -91,9 +65,14 @@ export function useNotifications(): Notifications {
     () => {},
   );
 
+  const popups = computed(() => current.value.filter(({ id }) => withPopup.has(id)));
   return {
-    current,
-    popups: computed(() => current.value.filter(({ id }) => withPopup.has(id))),
+    get current() {
+      return current.value;
+    },
+    get popups() {
+      return popups.value;
+    },
     refusals,
     async close(id) {
       delete refusals[id];

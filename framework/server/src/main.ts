@@ -22,8 +22,8 @@ const plugins = pluginsOf(app, given);
 const updates = await findUpdates();
 const server = isDevelopment ? await startForDevelopment({ ...usual, app, plugins }) : await startServer({ ...usual, updates, ...(await finishFiles(app, plugins)) });
 
-console.log(`${app.title} is running${isDevelopment ? " for development" : ""}. Open ${server.address}`);
-if (server.networkAddresses.length > 0) console.log(`On other devices: ${server.networkAddresses.join(" or ")}`);
+console.log(`${app.title} is running${isDevelopment ? " for development" : ""}${app.hasPage === false ? `, without a page, at ${server.address}` : `. Open ${server.address}`}`);
+if (app.hasPage !== false && server.networkAddresses.length > 0) console.log(`On other devices: ${server.networkAddresses.join(" or ")}`);
 
 /** Only when somebody is there who starts F1 again. It is called before the page is built, so that a commit meanwhile is seen as new. */
 async function findUpdates(): Promise<UpdateSource | undefined> {

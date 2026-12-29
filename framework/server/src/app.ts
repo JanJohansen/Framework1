@@ -17,6 +17,8 @@ export interface PluginPackage extends Omit<InstalledPlugin, "ui" | "uiProblem" 
 export interface App extends Omit<AppOnPage, "ui" | "uiProblem"> {
   /** The path of the entry point of its own UI, made with `defineAppUi`, for what it has instead of that of F1. It is in a package of its own, `ui` in the folder of the app. */
   uiFile?: string;
+  /** `false` for an app that has no page, and either no UI or one that it serves itself. Nothing is then compiled or served, and the UI of plugins is not used. */
+  hasPage?: boolean;
   /** Those that are always there. */
   plugins: readonly PluginPackage[];
   /** Those that cannot be disabled, by their names, and why, such as `{ admin: "to approve new devices" }`. */

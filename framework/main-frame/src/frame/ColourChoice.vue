@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /** The icon of the frame's own at the right end of the top bar, where the user chooses the colours of the page. */
-import { colours, type Colours } from "./colours.ts";
+import { usePage, type Colours } from "@f1/sdk/vue";
 import ToolButton from "./ToolButton.vue";
 
+const page = usePage();
 const choices: readonly { value: Colours; text: string }[] = [
   { value: "dark", text: "Dark" },
   { value: "light", text: "Light" },
@@ -17,7 +18,7 @@ const choices: readonly { value: Colours; text: string }[] = [
     </template>
     <fieldset>
       <legend>Colours</legend>
-      <label v-for="{ value, text } in choices" :key="value"><input v-model="colours" type="radio" name="colours" :value="value" /> {{ text }}</label>
+      <label v-for="{ value, text } in choices" :key="value"><input v-model="page.colours" type="radio" name="colours" :value="value" /> {{ text }}</label>
     </fieldset>
   </ToolButton>
 </template>

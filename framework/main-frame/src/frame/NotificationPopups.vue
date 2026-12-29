@@ -1,16 +1,16 @@
 <script setup lang="ts">
 /** What has just happened, in the corner that the user has chosen. It lies on top of everything, also a dashboard that fills the screen. */
 import { computed } from "vue";
+import type { Notifications } from "@f1/sdk/vue";
 import NotificationItem from "./NotificationItem.vue";
-import type { Notifications } from "./use-notifications.ts";
 
 const { notifications, corner } = defineProps<{ notifications: Notifications; corner: string }>();
 const emit = defineEmits<{ showAll: [] }>();
 
 /** More would cover the page. */
 const most = 3;
-const shown = computed(() => notifications.popups.value.slice(0, most));
-const others = computed(() => notifications.popups.value.length - shown.value.length);
+const shown = computed(() => notifications.popups.slice(0, most));
+const others = computed(() => notifications.popups.length - shown.value.length);
 </script>
 
 <template>

@@ -7,6 +7,11 @@ export interface AppUi {
   readonly logo?: Component;
   /** What a browser shows that has not been approved. It gets the properties in `ApprovalScreen`. F1 does the approval itself, and shows its own screen if this one fails. */
   readonly approvalScreen?: Component;
+  /**
+   * What is around the views of the plugins: the top bar, the navigation and the footer, or whatever the app has instead. It gets what it shows with `usePage`. The `logo` is only in the main
+   * frame of F1, which is also shown if this one fails before anything of it is seen.
+   */
+  readonly mainFrame?: Component;
 }
 
 /** The properties that an approval screen gets. */

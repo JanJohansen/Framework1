@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { addressOf, readAddress } from "../src/address.ts";
+import { addressOf, readAddress } from "../src/loader/address.ts";
 
 test("the address of a view has the plugin, and the rest as it is, slashes included", () => {
   expect(addressOf("lamps")).toBe("#/lamps");

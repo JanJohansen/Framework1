@@ -336,8 +336,12 @@ The plugin in `plugins/plugin-template`, which one copies to begin a new plugin.
 _Avoid_: Demo, demo plugin, example plugin
 
 **Main frame**:
-What is always on the page whichever plugin is shown: the top bar, the navigation column, the panels and the footer. It belongs to Framework1, and plugins place their UI in it.
+What is always on the page whichever plugin is shown: the top bar, the navigation column, the panels and the footer. Plugins place their UI in it. F1 has one, and an app can have another.
 _Avoid_: Shell, layout, workbench
+
+**Page loader**:
+The program that starts in the browser and is the same for all apps. It connects, handles the approval of the browser, loads the UI of the plugins, and shows the main frame.
+_Avoid_: Shell, bootstrap, host page
 
 **View**:
 What a plugin shows in the main frame when its entry in the navigation column is selected.

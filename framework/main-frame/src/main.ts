@@ -1,12 +1,10 @@
+/**
+ * The page loader: the program that starts in the browser, which is the same for all apps. It connects to F1, handles the approval of the browser, gives the plugins their controls, and shows the main
+ * frame. What it has for the main frame is in `loader`, and the main frame of F1 is in `frame`.
+ */
 import { connect, F1Error, type Client, type EnterAdministratorCode } from "@f1/sdk";
 import * as sdk from "@f1/sdk/vue";
 import { createApp, type App } from "vue";
-import MainPage from "./App.vue";
-import ApprovalPlace from "./ApprovalPlace.vue";
-import { appOfPage } from "./app-of-page.ts";
-import { appUi } from "./app-ui.ts";
-import { followColours } from "./colours.ts";
-import { describeThisBrowser } from "./describe-browser.ts";
 import ChoiceControl from "./controls/ChoiceControl.vue";
 import ColorControl from "./controls/ColorControl.vue";
 import ConfigurationEditor from "./controls/ConfigurationEditor.vue";
@@ -15,10 +13,12 @@ import SwitchControl from "./controls/SwitchControl.vue";
 import TabsControl from "./controls/TabsControl.vue";
 import TreeControl from "./controls/TreeControl.vue";
 import ValueControl from "./controls/ValueControl.vue";
-import NavigationEntry from "./NavigationEntry.vue";
-import PluginView from "./PluginView.vue";
-import StatusEntry from "./StatusEntry.vue";
-import ToolEntry from "./ToolEntry.vue";
+import ApprovalPlace from "./loader/ApprovalPlace.vue";
+import { appOfPage } from "./loader/app-of-page.ts";
+import { appUi } from "./loader/app-ui.ts";
+import { followColours } from "./loader/colours.ts";
+import { describeThisBrowser } from "./loader/describe-browser.ts";
+import MainPage from "./loader/MainPage.vue";
 import "./style.css";
 
 followColours();
@@ -45,10 +45,6 @@ function showPlugins(f1: Client) {
   isWaiting = false;
   const app = createApp(MainPage);
   sdk.provideF1(app, f1);
-  sdk.provideTemplate(app, sdk.NavigationTemplate, NavigationEntry);
-  sdk.provideTemplate(app, sdk.ViewTemplate, PluginView);
-  sdk.provideTemplate(app, sdk.StatusTemplate, StatusEntry);
-  sdk.provideTemplate(app, sdk.ToolTemplate, ToolEntry);
   sdk.provideTemplate(app, sdk.SwitchControl, SwitchControl);
   sdk.provideTemplate(app, sdk.SliderControl, SliderControl);
   sdk.provideTemplate(app, sdk.ChoiceControl, ChoiceControl);

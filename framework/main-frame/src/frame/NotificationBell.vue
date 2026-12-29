@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /** The bell in the footer. Its colour is that of the most serious notification there is, and it opens a window with all of them. */
 import { computed, ref, useId, useTemplateRef } from "vue";
+import type { Notifications } from "@f1/sdk/vue";
 import NotificationItem from "./NotificationItem.vue";
-import type { Notifications } from "./use-notifications.ts";
 
 const { notifications } = defineProps<{ notifications: Notifications; hasCenter: boolean }>();
 /** Where the popups are. */
@@ -11,8 +11,8 @@ const corner = defineModel<string>("corner", { required: true });
 const id = useId();
 const place = useTemplateRef("place");
 const isOpen = ref(false);
-const highest = computed(() => notifications.current.value[0]?.level);
-const count = computed(() => notifications.current.value.length);
+const highest = computed(() => notifications.current[0]?.level);
+const count = computed(() => notifications.current.length);
 const title = computed(() => (count.value === 0 ? "No notifications" : `${count.value} ${count.value === 1 ? "notification" : "notifications"}, the highest level is ${highest.value!.name.toLowerCase()}`));
 const close = () => place.value?.hidePopover();
 defineExpose({ open: () => place.value?.showPopover() });
@@ -28,7 +28,7 @@ defineExpose({ open: () => place.value?.showPopover() });
       <template v-if="isOpen">
         <h2>Current notifications</h2>
         <p v-if="count === 0">No current notifications.</p>
-        <NotificationItem v-for="each in notifications.current.value" :key="each.id" :notification="each" :refusal="notifications.refusals[each.id]" @close="notifications.close(each.id)" @followed="close" />
+        <NotificationItem v-for="each in notifications.current" :key="each.id" :notification="each" :refusal="notifications.refusals[each.id]" @close="notifications.close(each.id)" @followed="close" />
         <footer>
           <a v-if="hasCenter" href="#/notifications" @click="close">Notification center</a>
           <label>Popups <select v-model="corner">

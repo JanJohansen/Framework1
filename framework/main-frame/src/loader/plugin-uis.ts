@@ -1,4 +1,4 @@
-import { computed, ref, shallowReactive, watch, type ComputedRef } from "vue";
+import { computed, ref, shallowReactive, watch, type ComputedRef, type InjectionKey } from "vue";
 import type { Scope } from "@f1/sdk";
 import type { AvailableFill, Offer, PluginUi } from "@f1/sdk/vue";
 import { fillsOf, offersOf } from "./plugin-fills.ts";
@@ -26,6 +26,9 @@ export interface PluginUis {
   /** Whether there is nothing left to wait for. */
   readonly isLoaded: ComputedRef<boolean>;
 }
+
+/** Where `MainPage` puts them for `PluginPart`. A main frame never sees the components themselves. */
+export const loadedUisKey: InjectionKey<ComputedRef<readonly LoadedUi[]>> = Symbol("loaded-uis");
 
 /** What has come from an address. While it is on its way, there is neither `ui` nor `problem`. */
 interface Load {

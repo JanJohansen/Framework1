@@ -114,6 +114,50 @@ A plugin fills up to four templates. It can leave out any of them, so a plugin w
 - **The edge of a panel** is dragged, or moved with the arrow keys. A double click gives the usual size, and Enter collapses the panel.
 - **The browser remembers** the size of each panel for each view, and whether it is open. When the view decides that itself, only the size is remembered.
 
+## Another main frame
+
+The **page loader** is the program that starts in the browser. It comes with F1 and is the same for all [apps](framework-and-apps.md#replacing-the-main-frame). It connects, handles the approval of the browser, loads the UI of the plugins, gives them their controls, keeps the web address, and loads the page again when F1 has a new version. Then it shows one Vue component, the main frame. An app can bring its own, as `mainFrame` in [its UI](framework-and-apps.md#the-ui-of-an-app). That of F1 is made with the same functions.
+
+```vue
+<script setup lang="ts">
+import { NavigationTemplate, PluginPart, provideTemplateInside, usePage, ViewTemplate } from "@f1/sdk/vue";
+import Entry from "./Entry.vue";
+import View from "./View.vue";
+
+const page = usePage();
+provideTemplateInside(NavigationTemplate, Entry);
+provideTemplateInside(ViewTemplate, View);
+</script>
+
+<template>
+  <nav><PluginPart v-for="{ name } in page.plugins.filter(({ parts }) => parts.includes('navigation'))" :key="name" :plugin="name" part="navigation" /></nav>
+  <PluginPart v-if="page.address" :key="page.address.plugin" :plugin="page.address.plugin" part="view" />
+</template>
+```
+
+**What it gets:**
+
+| From | What |
+| --- | --- |
+| `usePage()` | The plugins with their parts, the address with `open`, `replace` and `addressOf`, the current notifications, the choice of dark and light, whether the page must be loaded again, and what the app could not have on the page. All of it is reactive |
+| `PluginPart` | Shows one part of a plugin: `navigation`, `view`, `status` or `tool`. A part that fails says so where it is, and the rest goes on |
+| `useF1`, `appFrom` | The connection, and what the app is called, as in a plugin |
+
+**What it must have:**
+
+- **A component for each of the [four templates](#four-templates)** that it shows, given with `provideTemplateInside`. It shows each slot with `TemplateSlot`. A template that it leaves out is not seen, so an app without `ToolTemplate` has no search in the top bar.
+- **All five slots of a view.** The Explorer has its list in `left`, so a frame without it makes the Explorer useless. `leftOpen`, `rightOpen`, `edgeToEdge` and `fullScreen` are wishes of the view, and it still works in a frame that does not know them.
+- **What it shows while the address says nothing.** That of F1 opens the last view. Another one can have a page of its own to start with.
+- **The notifications, `needsReload` and `problem`,** since nobody else shows them.
+
+In the component for a template, `useTemplateUser()` gives the name of the plugin that uses it, which the link of an entry needs.
+
+**If it fails before anything of it is seen, that of F1 is shown,** and says why. If it fails later, a text above it says so.
+
+**An app without a page** says `hasPage: false`. Nothing is then compiled or served, also not the UI of plugins. The first client is approved with an administrator code from `bun run administrator-code`.
+
+The code of the page loader is in `framework/main-frame/src/loader`, and that of the main frame of F1 in `frame`, which knows nothing of the loader.
+
 ## Common look
 
 **Plain elements get the common look**: a `<button>`, `<select>`, `<input>` or `<table>` in a slot needs no class and no component. This is ordinary CSS that is not scoped. Vue's scoped styles are not in the way, because they limit only what the scoped component itself writes.

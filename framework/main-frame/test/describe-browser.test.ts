@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { describeBrowser } from "../src/describe-browser.ts";
+import { describeBrowser } from "../src/loader/describe-browser.ts";
 
 const brands = (...names: string[]) => names.map((brand) => ({ brand }));
 

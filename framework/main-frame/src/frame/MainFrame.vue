@@ -1,9 +1,10 @@
 <script setup lang="ts">
-/** The main frame: the top bar, the navigation, the view that is open, and the footer. It works also if every plugin fails. */
-import { computed, provide, ref, shallowReactive, useTemplateRef, watch, watchEffect, watchPostEffect } from "vue";
-import { provideFills, provideOffers, provideOpenView, provideViewPath, useF1 } from "@f1/sdk/vue";
-import { appOfPage } from "./app-of-page.ts";
-import { appPlace, appUi } from "./app-ui.ts";
+/** The main frame of F1: the top bar, the navigation, the view that is open, and the footer. It works also if every plugin fails. An app can have another one, so this one also knows only what `usePage` gives. */
+import { computed, provide, ref, shallowReactive, useTemplateRef, watch, watchEffect, watchPostEffect, type Component } from "vue";
+import { appFrom } from "@f1/sdk";
+import { NavigationTemplate, PluginPart, provideTemplateInside, StatusTemplate, ToolTemplate, useF1, usePage, ViewTemplate, type PluginOnPage, type PluginPartName } from "@f1/sdk/vue";
+import { useRemembered } from "../remembered.ts";
+import AppLogo from "./AppLogo.vue";
 import BrowserHider from "./BrowserHider.vue";
 import ColourChoice from "./ColourChoice.vue";
 import ConnectionStatus from "./ConnectionStatus.vue";
@@ -11,86 +12,75 @@ import NavigationEntry from "./NavigationEntry.vue";
 import NotificationBell from "./NotificationBell.vue";
 import NotificationPopups from "./NotificationPopups.vue";
 import { frameKey } from "./places.ts";
-import PluginPlace from "./PluginPlace.vue";
-import { usePluginUis, type LoadedUi } from "./plugin-uis.ts";
-import { useRemembered } from "./remembered.ts";
+import PluginView from "./PluginView.vue";
+import StatusEntry from "./StatusEntry.vue";
 import ToolButton from "./ToolButton.vue";
-import { useAddress } from "./use-address.ts";
-import { useNotifications } from "./use-notifications.ts";
-import { useReloading } from "./use-reloading.ts";
+import ToolEntry from "./ToolEntry.vue";
 
+const { logo } = defineProps<{ /** What the app has in the corner instead of its icon and short title. */ logo?: Component }>();
 const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
-const { uis, isLoaded, isInstalled } = usePluginUis(useF1());
-const { address, open, replace } = useAddress();
-const { needsReload, reload } = useReloading();
+const page = usePage();
+const app = appFrom(useF1());
+const { notifications } = page;
 const lastPlugin = useRemembered<string>("last-view", "");
 const showsNames = useRemembered<boolean>("shows-names", true);
 const isFullScreen = ref(false);
-const notifications = useNotifications();
 const popupCorner = useRemembered<string>("popup-corner", "bottom-right");
 const bell = useTemplateRef("bell");
 const navigationTitles = shallowReactive(new Map<string, string>());
 const viewTitles = shallowReactive(new Map<string, string>());
 
-/** One that could not be loaded has an entry too, which leads to the reason. */
-const withView = computed(() => uis.value.filter(({ ui, problem }) => ui?.view || problem !== undefined));
-const titleOf = ({ name, title }: LoadedUi) => navigationTitles.get(name) ?? title;
-const byTitle = (first: LoadedUi, second: LoadedUi) => compare(titleOf(first), titleOf(second));
-const sorted = computed(() => withView.value.toSorted(byTitle));
+const titleOf = ({ name, title }: PluginOnPage) => navigationTitles.get(name) ?? title;
+const having = (part: PluginPartName) => page.plugins.filter(({ parts }) => parts.includes(part)).sort((first, second) => compare(titleOf(first), titleOf(second)));
+const sorted = computed(() => having("view"));
 /** What these plugins show is there whichever view is open. */
-const withTool = computed(() => uis.value.filter(({ ui }) => ui?.tool).sort(byTitle));
-const withStatus = computed(() => uis.value.filter(({ ui }) => ui?.status).sort(byTitle));
-const groups = computed(() => [sorted.value.filter(({ ui }) => !ui?.isAtBottom), sorted.value.filter(({ ui }) => ui?.isAtBottom)]);
+const withTool = computed(() => having("tool"));
+const withStatus = computed(() => having("status"));
+const groups = computed(() => [sorted.value.filter(({ isAtBottom }) => !isAtBottom), sorted.value.filter(({ isAtBottom }) => isAtBottom)]);
 
-const current = computed(() => address.value?.plugin);
-const shown = computed(() => withView.value.find(({ name }) => name === current.value));
+const current = computed(() => page.address?.plugin);
+const shown = computed(() => sorted.value.find(({ name }) => name === current.value));
 const shownTitle = computed(() => shown.value && (viewTitles.get(shown.value.name) ?? titleOf(shown.value)));
-/** Left out when there is none, since a view that knows nothing about paths would otherwise get a property that it has not asked for. */
-const pathProperty = computed(() => (address.value?.path === undefined ? {} : { path: address.value.path }));
-const outdated = computed(() => uis.value.filter(({ isOutdated }) => isOutdated).map(({ title }) => title));
+const outdated = computed(() => page.plugins.filter(({ isOutdated }) => isOutdated).map(({ title }) => title));
 
 const placeBeforeTitle = useTemplateRef("before-title");
 const placeAfterTitle = useTemplateRef("after-title");
 const placeInFooter = useTemplateRef("in-footer");
 provide(frameKey, { current, showsNames, isFullScreen, navigationTitles, viewTitles, placeBeforeTitle, placeAfterTitle, placeInFooter });
-provideViewPath((path, { replaces = false } = {}) => current.value !== undefined && (replaces ? replace : open)(current.value, path));
-provideOpenView((plugin, path) => open(plugin, path));
-provideFills(() => uis.value.flatMap(({ fills }) => fills));
-provideOffers(() => uis.value.flatMap(({ offers }) => offers));
+provideTemplateInside(NavigationTemplate, NavigationEntry);
+provideTemplateInside(ViewTemplate, PluginView);
+provideTemplateInside(StatusTemplate, StatusEntry);
+provideTemplateInside(ToolTemplate, ToolEntry);
 
 // An address that leads to an installed plugin is never changed, also when it cannot be shown right now. The plugin may be enabled again.
 // One that leads to a plugin that is gone, such as an old bookmark, is changed to something that exists.
 // This comes after the entries have been drawn, since only then is it known what they are called, and which is the first.
 watchPostEffect(() => {
-  if (address.value && (!isLoaded.value || isInstalled(address.value.plugin))) return;
-  const last = withView.value.find(({ name }) => name === lastPlugin.value);
+  if (page.address && (!page.isLoaded || page.isInstalled(page.address.plugin))) return;
+  const last = sorted.value.find(({ name }) => name === lastPlugin.value);
   // The first is not known until all have come.
-  const chosen = last ?? (isLoaded.value ? groups.value.flat()[0] : undefined);
-  if (chosen) replace(chosen.name);
+  const chosen = last ?? (page.isLoaded ? groups.value.flat()[0] : undefined);
+  if (chosen) page.replace(chosen.name);
 });
 watch(shown, (view) => view && (lastPlugin.value = view.name), { immediate: true });
-watchEffect(() => (document.title = shownTitle.value === undefined ? appOfPage.title : `${shownTitle.value} – ${appOfPage.title}`));
+watchEffect(() => (document.title = shownTitle.value === undefined ? app.title : `${shownTitle.value} – ${app.title}`));
 </script>
 
 <template>
   <div class="frame" :class="{ compact: !showsNames, full: isFullScreen }">
     <header v-show="!isFullScreen">
-      <PluginPlace v-if="appUi.ui.logo" :plugin="appPlace" :title="appOfPage.title">
-        <div class="brand"><component :is="appUi.ui.logo" :is-narrow="!showsNames" /></div>
-        <template #failed><strong class="brand">{{ appOfPage.shortTitle }}</strong></template>
-      </PluginPlace>
-      <strong v-else class="brand" :title="appOfPage.title"><img v-if="appOfPage.icon" :src="appOfPage.icon" alt="" /><span>{{ appOfPage.shortTitle }}</span></strong>
+      <div v-if="logo" class="brand"><AppLogo :logo="logo" :is-narrow="!showsNames">{{ app.shortTitle }}</AppLogo></div>
+      <strong v-else class="brand" :title="app.title"><img v-if="app.icon" :src="app.icon" alt="" /><span>{{ app.shortTitle }}</span></strong>
       <span ref="before-title" class="of-view" />
       <h1>{{ shownTitle }}</h1>
       <span ref="after-title" class="of-view" />
       <div class="tools">
-        <PluginPlace v-for="{ name, title, ui } in withTool" :key="name" :plugin="name" :title="title">
-          <component :is="ui!.tool" />
+        <PluginPart v-for="{ name, title } in withTool" :key="name" :plugin="name" part="tool">
           <template #failed="{ problem }">
             <ToolButton :title="`${title} does not work as it should`"><template #icon>!</template>{{ problem }}</ToolButton>
           </template>
-        </PluginPlace>
+        </PluginPart>
         <ColourChoice />
         <BrowserHider />
       </div>
@@ -98,47 +88,38 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? appOfPage.t
     <nav v-show="!isFullScreen" aria-label="Views">
       <template v-for="(group, index) in groups" :key="index">
         <span v-if="index > 0" class="space" />
-        <PluginPlace v-for="{ name, title, ui, problem } in group" :key="name" :plugin="name" :title="title" :problem="problem">
-          <component :is="ui.navigation" v-if="ui?.navigation" />
-          <NavigationEntry v-else :title="title" />
-          <template #failed>
-            <NavigationEntry :title="title"><template #badge>!</template></NavigationEntry>
-          </template>
-        </PluginPlace>
+        <PluginPart v-for="{ name } in group" :key="name" :plugin="name" part="navigation" />
       </template>
       <button type="button" class="names" :aria-pressed="showsNames" aria-label="Show the names" :title="showsNames ? 'Hide the names' : 'Show the names'" @click="showsNames = !showsNames">
         {{ showsNames ? "«" : "»" }}
       </button>
     </nav>
     <main>
-      <p v-if="appUi.problem" class="notice" role="alert">{{ appOfPage.title }} does not look as it should. {{ appUi.problem }}</p>
-      <p v-if="needsReload" class="notice" role="status">There is a new version of {{ appOfPage.title }}. Save what you are editing, and then load the page again. <button type="button" @click="reload">Load it again</button></p>
+      <p v-if="page.problem" class="notice" role="alert">{{ app.title }} does not look as it should. {{ page.problem }}</p>
+      <p v-if="page.needsReload" class="notice" role="status">There is a new version of {{ app.title }}. Save what you are editing, and then load the page again. <button type="button" @click="page.reload">Load it again</button></p>
       <p v-else-if="outdated.length > 0" class="notice" role="status">There is a new version of {{ outdated.join(" and ") }}. Reload the page to use it.</p>
       <div v-if="shown" class="shown">
-        <PluginPlace :key="shown.name" :plugin="shown.name" :title="shown.title" :problem="shown.problem">
-          <component :is="shown.ui.view" v-if="shown.ui?.view" v-bind="pathProperty" />
-        </PluginPlace>
+        <PluginPart :key="shown.name" :plugin="shown.name" part="view" />
       </div>
-      <p v-else-if="!isLoaded" class="nothing">Loading …</p>
-      <p v-else-if="withView.length === 0" class="nothing">No installed plugin has anything to show.</p>
+      <p v-else-if="!page.isLoaded" class="nothing">Loading …</p>
+      <p v-else-if="sorted.length === 0" class="nothing">No installed plugin has anything to show.</p>
       <p v-else class="nothing">There is no view called “{{ current }}” right now. Its plugin may be disabled. Choose another one in the navigation.</p>
     </main>
     <footer v-show="!isFullScreen">
       <ConnectionStatus />
-      <PluginPlace v-for="{ name, title, ui } in withStatus" :key="name" :plugin="name" :title="title">
-        <component :is="ui!.status" />
+      <PluginPart v-for="{ name, title } in withStatus" :key="name" :plugin="name" part="status">
         <template #failed="{ problem }"><span :title="problem">{{ title }} !</span></template>
-      </PluginPlace>
+      </PluginPart>
       <span ref="in-footer" class="in-footer" />
       <!-- When the footer is hidden, it is in the corner instead, as long as there are current notifications. -->
       <Teleport to="body" :disabled="!isFullScreen">
-        <span v-show="!isFullScreen || notifications.current.value.length > 0" class="bell-place" :class="{ alone: isFullScreen }">
-          <NotificationBell ref="bell" v-model:corner="popupCorner" :notifications="notifications" :has-center="isInstalled('notifications')" />
+        <span v-show="!isFullScreen || notifications.current.length > 0" class="bell-place" :class="{ alone: isFullScreen }">
+          <NotificationBell ref="bell" v-model:corner="popupCorner" :notifications="notifications" :has-center="page.isInstalled('notifications')" />
         </span>
       </Teleport>
     </footer>
     <!-- The notification center shows the same in the middle of the page. -->
-    <NotificationPopups v-if="!(current === 'notifications' && !address?.path)" :notifications="notifications" :corner="popupCorner" @show-all="bell?.open()" />
+    <NotificationPopups v-if="!(current === 'notifications' && !page.address?.path)" :notifications="notifications" :corner="popupCorner" @show-all="bell?.open()" />
   </div>
 </template>
 

@@ -1,5 +1,5 @@
 import { computed, ref, watch, type Ref, type WritableComputedRef } from "vue";
-import { useRemembered } from "./remembered.ts";
+import { useRemembered } from "../remembered.ts";
 
 export type Side = "left" | "right";
 

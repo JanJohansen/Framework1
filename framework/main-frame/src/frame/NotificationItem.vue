@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** One notification, in a popup or in the window of the bell. */
 import { momentText } from "@f1/sdk";
-import type { ShownNotification } from "./use-notifications.ts";
+import type { ShownNotification } from "@f1/sdk/vue";
 
 defineProps<{ notification: ShownNotification; refusal?: string }>();
 defineEmits<{ close: []; followed: [] }>();

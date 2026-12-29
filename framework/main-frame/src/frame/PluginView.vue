@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * What the page provides around the slots of `f1.view@1`: the content with a panel on each side. The title, the toolbar, the buttons for the
+ * What the main frame provides around the slots of `f1.view@1`: the content with a panel on each side. The title, the toolbar, the buttons for the
  * panels and what the view shows in the footer are parts of the frame, and are moved there.
  */
 import { inject, nextTick, onScopeDispose, useTemplateRef, watchEffect } from "vue";
-import { isFilled, TemplateSlot, usePluginName } from "@f1/sdk/vue";
+import { isFilled, TemplateSlot, useTemplateUser } from "@f1/sdk/vue";
 import PanelButton from "./PanelButton.vue";
 import PanelEdge from "./PanelEdge.vue";
 import { isNarrow, keepOneOnNarrow, usePanel, type Side } from "./panels.ts";
@@ -22,7 +22,7 @@ const { title, fullScreen, leftOpen = undefined, rightOpen = undefined } = defin
 }>();
 const emit = defineEmits<{ "update:leftOpen": [open: boolean]; "update:rightOpen": [open: boolean] }>();
 const { viewTitles, isFullScreen, placeBeforeTitle, placeAfterTitle, placeInFooter } = inject(frameKey)!;
-const plugin = usePluginName()!;
+const plugin = useTemplateUser();
 watchEffect(() => viewTitles.set(plugin, title));
 watchEffect(() => (isFullScreen.value = fullScreen));
 onScopeDispose(() => (isFullScreen.value = false));

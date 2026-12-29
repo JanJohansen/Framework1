@@ -58,6 +58,15 @@ test("all packages are found, and what they use", () => {
   expect([...packages.find(({ name }) => name === "@home/app")!.uses]).toContain("framework/server");
 });
 
+test("the main frame of F1 knows only what any other main frame gets, and nothing of the page loader", async () => {
+  const wrong: string[] = [];
+  for (const file of filesIn("src/frame/**/*.{ts,vue}", "framework/main-frame")) {
+    const wanted = wantedBy(await Bun.file(`${root}/${file}`).text());
+    wrong.push(...wanted.filter((path) => path.startsWith(".") && !path.startsWith("./") && path !== "../remembered.ts").map((path) => `${file} uses ${path}`));
+  }
+  expect(wrong).toEqual([]);
+});
+
 test("the framework uses no plugin and no app", () => {
   expect(usesThat(isIn("framework"), (used) => !isIn("framework")(used))).toEqual([]);
 });

@@ -19,6 +19,16 @@ export function usePluginName(): string | undefined {
   return inject<string | undefined>(pluginPlace, undefined);
 }
 
+/** Where `provideTemplateInside` puts who uses the template. */
+const templateUserPlace = "f1:template-user@1";
+
+/** For a component that is given to `provideTemplateInside`: the name of the plugin that uses the template, such as the one that an entry in the navigation leads to. Call it in `setup`. */
+export function useTemplateUser(): string {
+  const user = inject<string | undefined>(templateUserPlace, undefined);
+  if (user === undefined) throw new Error("useTemplateUser must be called in setup of what provideTemplateInside was given, and only a plugin can use that template");
+  return user;
+}
+
 /** A part of the page that belongs to one plugin, inside something that belongs to another. It makes no difference to where anything is. */
 const PluginArea = defineComponent({
   name: "PluginArea",
@@ -44,6 +54,7 @@ export function provideTemplateInside(template: { readonly templateName: string 
       inheritAttrs: false,
       setup(_properties, { attrs, slots }) {
         const user = usePluginName();
+        provide(templateUserPlace, user);
         return () => h(PluginArea, { plugin: owner }, () => h(component, attrs, inAreaOf(user, slots)));
       },
     }),

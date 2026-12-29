@@ -1,10 +1,10 @@
 <script setup lang="ts">
-/** What the page provides around the slots of `f1.tool@1`: an icon in the top bar, and the small window that it opens. */
-import { TemplateSlot, usePluginName } from "@f1/sdk/vue";
+/** What the main frame provides around the slots of `f1.tool@1`: an icon in the top bar, and the small window that it opens. */
+import { TemplateSlot, useTemplateUser } from "@f1/sdk/vue";
 import ToolButton from "./ToolButton.vue";
 
 const { title } = defineProps<{ title: string }>();
-const plugin = usePluginName()!;
+const plugin = useTemplateUser();
 </script>
 
 <template>

@@ -77,6 +77,7 @@ export default defineApp({
 | `title`, `shortTitle` | What people see: in the tab of the browser, in the top bar, on the screen for approval, and when the app is installed on a phone |
 | `iconFolder` | A folder with `icon.svg` and the pictures that `tools/make-icons.ts` makes from it, which phones want. Without it, the app has no icon |
 | `groupBy` | The [name of the tag](#tags-instead-of-rooms) that lists are grouped by at first |
+| `hasPage` | `false` for an app [without a page](main-frame.md#another-main-frame). Otherwise it is left out |
 | `plugins` | Those that the app has. With [description files](#plugins-that-are-found), it becomes `approvedPlugins`: the names of those that run the first time that the app starts, without asking anybody |
 | `required` | Those that cannot be disabled, and why |
 | `lookFile` | A style file, which gives everything the [look](#one-look-for-everything) of the app. Optional |
@@ -89,7 +90,7 @@ export default defineApp({
 
 ### Replacing the main frame
 
-Today, one package does two things, which are divided:
+The package `main-frame` has two parts:
 
 | Part | What it is | Replaced? |
 | --- | --- | --- |
@@ -102,8 +103,8 @@ An app takes the smallest of these that is enough:
 
 1. **Its own name, icon and logo.** The main frame is that of F1.
 2. **Its own look.** See [below](#one-look-for-everything).
-3. **Its own main frame.** The app gives a Vue component in `mainFrame`. The page loader gives it the list of plugins with their UI, which view is open, the notifications and the connection. It must have [places for what plugins fill](main-frame.md), such as the navigation, the view and the footer, since the UI of the generic plugins would otherwise not be seen.
-4. **No main frame.** The app leaves it out, and makes its own UI or none with the SDK. The UI of plugins is then not used.
+3. **Its own main frame.** The app gives a Vue component in `mainFrame` of [its UI](#the-ui-of-an-app). The page loader gives it the list of plugins with their UI, which view is open, the notifications and the connection. It must have [places for what plugins fill](main-frame.md#another-main-frame), such as the navigation, the view and the footer, since the UI of the generic plugins would otherwise not be seen.
+4. **No main frame.** The app says `hasPage: false`, and makes its own UI or none with the SDK. The UI of plugins is then not used, and nothing is compiled.
 
 ### One look for everything
 
@@ -142,6 +143,7 @@ export default defineAppUi({ logo: Logo, approvalScreen: Welcome });
 | --- | --- |
 | `logo` | What is in the corner of the main frame, instead of the icon and the short title. It gets `isNarrow` when there is room only for something like an icon |
 | `approvalScreen` | What a browser shows that has not been approved. It gets the properties in `ApprovalScreen`: the code, whether the browser is disabled, the title, and `enterAdministratorCode` |
+| `mainFrame` | The [main frame](#replacing-the-main-frame) |
 
 - **If one of them fails, that of F1 is shown,** so that nobody is shut out. If the whole UI cannot be compiled or loaded, the page is as F1 has it, and says why.
 - **Home 1 has no UI of its own,** and no `lookFile`. It looks as F1 does.

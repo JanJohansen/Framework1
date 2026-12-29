@@ -1,5 +1,5 @@
 import { appFilesOf } from "./app-files.ts";
-import { appUiName } from "./finished-files.ts";
+import { appUiName, finishFiles } from "./finished-files.ts";
 import { startServer, type Server, type ServerOptions } from "./server.ts";
 import type { App, ChosenPlugin } from "./app.ts";
 
@@ -17,6 +17,7 @@ export interface DevelopmentOptions extends Omit<ServerOptions, "plugins" | "pag
  * each edit at once. `address` is that of the page. Only this computer can open it.
  */
 export async function startForDevelopment({ app: { uiFile: appUiFile, ...app }, plugins, preparedFolder, pagePort, ...options }: DevelopmentOptions): Promise<Server> {
+  if (app.hasPage === false) return startServer({ ...options, ...(await finishFiles(app, plugins)) });
   const { addressWhileEditing, startDevelopmentPage } = await import("@f1/main-frame");
   // Nothing is compiled here, because Vite stops showing edits in a program that it has also built something in.
   const served = plugins.map(({ uiFile, ...plugin }) => ({ ...plugin, ...(uiFile !== undefined && { ui: addressWhileEditing(uiFile) }) }));

@@ -9,7 +9,8 @@ export { ChoiceControl, ColorControl, ConfigurationEditor, SliderControl, Switch
 export { chosenLook, fillTemplate, genericLook, looksFor, provideFills, useFills, type AvailableFill, type Fill, type Look } from "./fills.ts";
 export { definePluginUi, NavigationTemplate, provideEditing, provideOpenView, provideViewPath, StatusTemplate, tellEditing, ToolTemplate, useOpenView, useViewPath, ViewTemplate, type ChangeViewPath, type OpenView, type PluginUi } from "./frame-templates.ts";
 export { offerTemplate, provideOffers, useIsOffered, type Offer } from "./offers.ts";
-export { providePluginName, provideTemplateInside, usePluginName } from "./plugin-places.ts";
+export { PluginPart, providePage, usePage, type Colours, type Notifications, type Page, type PluginOnPage, type PluginPartName, type ShownNotification } from "./page.ts";
+export { providePluginName, provideTemplateInside, usePluginName, useTemplateUser } from "./plugin-places.ts";
 export { defineTemplate, isFilled, provideTemplate, TemplateSlot, type SlotData, type Template } from "./templates.ts";
 
 /**

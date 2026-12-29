@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /** What can be added to a dashboard while it is edited: a heading, a page link, a group, an object, or one value of an object, which are listed below it when "Values" is opened. */
 import { computed, ref } from "vue";
+import { inWords, tagValues } from "@f1/sdk";
 import type { CardContent, GroupFind } from "../types/layout.ts";
 import type { NewLook } from "./edit-layout.ts";
 import PickerValues from "./PickerValues.vue";
-import { roomsOf, sourceNames } from "./find-objects.ts";
+import { sourceNames } from "./find-objects.ts";
 import { filtered } from "./group.ts";
 import ObjectFilters from "./ObjectFilters.vue";
 import { useCardLooks } from "./use-card-looks.ts";
@@ -25,8 +26,8 @@ const sourceOf = computed(() => sourceNames(objects.all.value));
 const words = computed(() => search.value.toLowerCase().split(/\s+/).filter(Boolean));
 const found = computed(() =>
   filtered(find.value, objects.listed.value, objects.all.value)
-    // Without a room, it says where it comes from, since a name like "Temperature" is not enough.
-    .map((object) => ({ id: object.id, name: objects.nameOf(object.id), note: roomsOf(object).join(", ") || sourceOf.value(object.owner), look: looksOf(object)[0] }))
+    // Without anything that says where it belongs, it says where it comes from, since a name like "Temperature" is not enough.
+    .map((object) => ({ id: object.id, name: objects.nameOf(object.id), note: tagValues(object, objects.app.groupBy).join(", ") || sourceOf.value(object.owner), look: looksOf(object)[0] }))
     .filter(({ name, note }) => words.value.every((word) => `${name} ${note}`.toLowerCase().includes(word))),
 );
 </script>
@@ -38,7 +39,7 @@ const found = computed(() =>
       <button type="button" class="quiet" title="A button that leads to another dashboard or page" @click="emit('add', { type: 'page-link' })">+ Page link</button>
       <button type="button" class="quiet" title="Finds its objects by itself, with the filters below" @click="emit('addGroup', { ...find })">+ Group</button>
     </div>
-    <input v-model="search" type="search" aria-label="Search for something to add" placeholder="Search by name or room" />
+    <input v-model="search" type="search" aria-label="Search for something to add" :placeholder="objects.app.groupBy === undefined ? 'Search by name' : `Search by name or ${inWords(objects.app.groupBy).toLowerCase()}`" />
     <ObjectFilters v-model="find" :objects="objects" />
     <p v-if="!objects.isLoaded.value">Loading …</p>
     <p v-else-if="found.length === 0">{{ words.length > 0 || isFiltered ? "Nothing here fits the search and the filters." : "There is nothing to add yet." }}</p>

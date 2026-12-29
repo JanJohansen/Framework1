@@ -1,4 +1,4 @@
-import { F1Error, type Described } from "@f1/sdk";
+import { F1Error, type Described, type Tags } from "@f1/sdk";
 import { isRecord } from "./plain-data.ts";
 
 /** The ports of an object, as its types and its own definition describe them. */
@@ -12,7 +12,8 @@ const parts = ["inputs", "outputs", "calls"] as const;
  */
 export interface ObjectDescription {
   readonly type: readonly string[];
-  readonly room?: readonly string[];
+  /** Those that say something about it, and not those that lead to other objects, which have other IDs somewhere else. */
+  readonly tags?: Tags;
   readonly definition: Ports;
 }
 
@@ -27,8 +28,10 @@ export function readDescription(value: unknown, what: string): ObjectDescription
   const isTexts = (each: unknown): each is string[] => Array.isArray(each) && each.every((text) => typeof text === "string");
   const refuse = (problem: string) => new F1Error("invalid", `${what} ${problem}`);
   if (!isRecord(value) || !isTexts(value.type)) throw refuse("is described without a list of types");
-  const { type, room, definition = {} } = value;
-  if (room !== undefined && !isTexts(room)) throw refuse("is described with a room that is not a list of texts");
+  const { type, definition = {} } = value;
+  // One from before there were tags has only the room.
+  const tags = value.tags ?? (value.room === undefined ? undefined : { room: value.room });
+  if (tags !== undefined && !(isRecord(tags) && Object.values(tags).every(isTexts))) throw refuse("is described with tags that are not lists of texts");
   if (!isRecord(definition) || !parts.every((part) => definition[part] === undefined || (isRecord(definition[part]) && Object.values(definition[part]).every(isRecord)))) throw refuse("is described with ports that cannot be read");
-  return { type, ...(room !== undefined && { room }), definition: Object.fromEntries(parts.flatMap((part) => (definition[part] === undefined ? [] : [[part, definition[part]]]))) };
+  return { type, ...(tags !== undefined && { tags: tags as Tags }), definition: Object.fromEntries(parts.flatMap((part) => (definition[part] === undefined ? [] : [[part, definition[part]]]))) };
 }

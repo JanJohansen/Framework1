@@ -1,18 +1,18 @@
 /** What a group shows: which objects fit what the user has chosen, how they are divided, and how much room they need. */
-import type { ObjectSummary, TypeNames } from "@f1/sdk";
+import { compareNames, inWords, tagValues, type ObjectSummary, type TypeNames } from "@f1/sdk";
 import type { GroupCard, GroupFind } from "../types/layout.ts";
 import type { Box } from "../types/grid.ts";
 import type { PartsOfCard } from "./card-parts.ts";
-import { compareNames, objectsOfFlow, roomsOf } from "./find-objects.ts";
+import { objectsOfFlow } from "./find-objects.ts";
 
 /** The types that at least one of the objects is, as people call several of them. */
 export const typesIn = (objects: readonly ObjectSummary[], typeNames: TypeNames) => typeNames.choices(objects.flatMap(({ type }) => type), "several");
 
 /** Those of `listed` that fit everything that is chosen. `all` has the links too, which tell what is in a flow. */
-export function filtered({ type, owner, room, flow }: GroupFind, listed: readonly ObjectSummary[], all: readonly ObjectSummary[]): ObjectSummary[] {
+export function filtered({ type, owner, tags = {}, flow }: GroupFind, listed: readonly ObjectSummary[], all: readonly ObjectSummary[]): ObjectSummary[] {
   const inFlow = flow === undefined ? undefined : objectsOfFlow(all, flow);
   return listed.filter(
-    (object) => (type === undefined || object.type.includes(type)) && (owner === undefined || object.owner === owner) && (room === undefined || roomsOf(object).includes(room)) && (inFlow === undefined || inFlow.has(object.id)),
+    (object) => (type === undefined || object.type.includes(type)) && (owner === undefined || object.owner === owner) && Object.entries(tags).every(([tag, value]) => tagValues(object, tag).includes(value)) && (inFlow === undefined || inFlow.has(object.id)),
   );
 }
 
@@ -22,25 +22,24 @@ export function fitting(find: GroupFind, listed: readonly ObjectSummary[], all: 
 }
 
 export interface GroupSection {
-  /** The room, when the group is divided by rooms. */
+  /** The value of the tag that the group is divided by, such as the name of a room. */
   readonly title?: string;
   readonly objects: readonly ObjectSummary[];
 }
 
-/** What a group shows, in the order of `listed`. Something that is in several rooms comes in the first of them. */
-export function sectionsOf({ find, leavesOut = [], byRoom }: GroupCard, listed: readonly ObjectSummary[], all: readonly ObjectSummary[]): GroupSection[] {
+/** What a group shows, in the order of `listed`. Something that has several values of the tag that divides it comes below the first of them. */
+export function sectionsOf({ find, leavesOut = [], headings }: GroupCard, listed: readonly ObjectSummary[], all: readonly ObjectSummary[]): GroupSection[] {
   const objects = fitting(find, listed, all).filter(({ id }) => !leavesOut.includes(id));
   if (objects.length === 0) return [];
-  if (!byRoom) return [{ objects }];
-  // Of several rooms, the one that the group is about is meant.
-  const roomOf = (object: ObjectSummary) => find.room ?? roomsOf(object)[0];
-  const rooms = Map.groupBy(objects, roomOf);
-  const withoutRoom = rooms.get(undefined);
-  const named = [...rooms].flatMap(([title, inside]) => (title === undefined ? [] : [{ title, objects: inside }])).sort((first, second) => compareNames(first.title, second.title));
-  return [...named, ...(withoutRoom ? [{ title: "Without a room", objects: withoutRoom }] : [])];
+  if (headings === undefined) return [{ objects }];
+  // Of several values, the one that the group is about is meant.
+  const divided = Map.groupBy(objects, (object) => find.tags?.[headings] ?? tagValues(object, headings)[0]);
+  const without = divided.get(undefined);
+  const named = [...divided].flatMap(([title, inside]) => (title === undefined ? [] : [{ title, objects: inside }])).sort((first, second) => compareNames(first.title, second.title));
+  return [...named, ...(without ? [{ title: `No ${inWords(headings).toLowerCase()}`, objects: without }] : [])];
 }
 
-/** In rows of the grid. How high the name of a group and that of a room are, and the line that is there when there is nothing to show. */
+/** In rows of the grid. How high the name of a group and a heading in it are, and the line that is there when there is nothing to show. */
 export const headingRows = 2;
 const emptyRows = 2;
 
@@ -55,8 +54,8 @@ export function rowsOfGroup(card: GroupCard & Pick<Box, "width">, sections: read
 }
 
 /** The name that the user has given it, or else what it shows. */
-export function titleOfGroup({ name, find: { type, owner, room, flow } }: GroupCard, nameOf: (object: string) => string, nameOfSource: (owner: string) => string, typeNames: TypeNames): string {
-  const parts = [type && typeNames.several(type), owner && nameOfSource(owner), room, flow && nameOf(flow)].filter(Boolean);
+export function titleOfGroup({ name, find: { type, owner, tags = {}, flow } }: GroupCard, nameOf: (object: string) => string, nameOfSource: (owner: string) => string, typeNames: TypeNames): string {
+  const parts = [type && typeNames.several(type), owner && nameOfSource(owner), ...Object.values(tags), flow && nameOf(flow)].filter(Boolean);
   return name ?? (parts.join(", ") || "Group");
 }
 

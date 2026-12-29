@@ -18,7 +18,7 @@ Three pages about what F1 has recorded: **Browse**, where several values are see
 
 ## Browse
 
-- **The list at the left has every output that there is history of,** also of objects that are gone. It is filtered by a search, the room, and the type of value: number, boolean, choice, text, event or other. Up to eight are shown at a time, as there are that many colours that can be told apart.
+- **The list at the left has every output that there is history of,** also of objects that are gone. It is filtered by a search, [each tag](framework-sdk.md#tags), such as the room, and the type of value: number, boolean, choice, text, event or other. Up to eight are shown at a time, as there are that many colours that can be told apart.
 - **Numbers with the same unit share a graph.** Everything else has a row of its own: true and false, choices and texts are bands, and events are marks. A number that is compacted has a pale area from the lowest to the highest.
 - **Above the drawing is each output,** with a summary of the period, or what it was at the moment that is pointed at with the mouse, a finger or the arrow keys.
 - **Dragging with the mouse zooms to a part.** There are also buttons, the wheel with Ctrl held, which is what two fingers on a touchpad do, and the keys plus and minus. The wheel alone scrolls the page.

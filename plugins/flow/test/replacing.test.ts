@@ -70,17 +70,17 @@ test("the ports that an end of a link can be moved to are those that fit the oth
 });
 
 test("a device that is gone is drawn from what the drawing says about it", () => {
-  const described = { type: ["light@1"], room: ["Hall"], definition: { inputs: { "x-warmth": state("number@1", { name: "Warmth of the light" }) } } };
+  const described = { type: ["light@1"], tags: { room: ["Hall"] }, definition: { inputs: { "x-warmth": state("number@1", { name: "Warmth of the light" }) } } };
   const node = old("o", { described });
-  const view = viewOf(node, { nodes: [node], links: linked("s.outputs.level > o.inputs.x-warmth") }, { isLoaded: true, mainPorts: new Set() }, false);
+  const view = viewOf(node, { nodes: [node], links: linked("s.outputs.level > o.inputs.x-warmth") }, { isLoaded: true, mainPorts: new Set(), groupBy: "room" }, false);
   expect(view).toMatchObject({ title: "Old lamp", subtitle: "Hall", inputs: [{ label: "Warmth of the light", valueType: "number@1" }], problem: expect.stringContaining("does not exist right now") });
 });
 
 test("those of the same type come first, and among them those with the same name and room", () => {
   const object = (name: string, type: string[], room?: string) => ({ id: `home/${name}`, name, type, owner: "home", ...(room && { tags: { room: [room] } }) });
   const objects = [object("Oven", ["oven@1", "device@1"]), object("Ceiling", ["light@1", "device@1"], "Hall"), object("Desk", ["light@1", "device@1"], "Office"), object("Floor", ["light@1", "dimmable@1", "device@1"], "Hall")];
-  const wanted = { type: ["light@1", "dimmable@1", "device@1"], name: "desk", room: ["Hall"] };
-  const names = (search = "", type = wanted.type) => sortedCandidates(objects, { ...wanted, type }, search, typeNamesIn(() => undefined)).map(({ name, isSameType }) => `${name}${isSameType ? "" : " (other)"}`);
+  const wanted = { type: ["light@1", "dimmable@1", "device@1"], name: "desk", tags: { room: ["Hall"] } };
+  const names = (search = "", type = wanted.type) => sortedCandidates(objects, { ...wanted, type }, search, { typeNames: typeNamesIn(() => undefined), groupBy: "room" }).map(({ name, isSameType }) => `${name}${isSameType ? "" : " (other)"}`);
   expect(names()).toEqual(["Desk", "Floor", "Ceiling", "Oven (other)"]);
   expect(names("hall")).toEqual(["Floor", "Ceiling"]);
   // Nothing is known about the type of one that was gone already.
@@ -99,11 +99,15 @@ test("several devices are replaced in all flows of a file, also when they are li
   expect([left, flows[1]!.name]).toEqual([1, "Empty"]);
 });
 
-test("one with the same name and type is suggested, but not when there are two", () => {
+test("one with the same name and type is suggested, and of two the one with the most tags in common", () => {
   const object = (id: string, name: string, type: string) => ({ id, name, type: [type], owner: "home" });
   const wanted = { type: ["light@1"], name: "Desk" };
   expect(suggestedObject([object("a", "desk", "light@1"), object("b", "Desk", "plug@1")], wanted)).toBe("a");
   expect(suggestedObject([object("a", "Desk", "light@1"), object("b", "Desk", "light@1")], wanted)).toBeUndefined();
+  const tagged = (id: string, tags: Record<string, string[]>) => ({ ...object(id, "Desk", "light@1"), tags });
+  const objects = [tagged("a", { room: ["Hall"], project: ["Website"] }), tagged("b", { room: ["Hall"], project: ["App"] }), tagged("c", { room: ["Attic"] })];
+  expect(suggestedObject(objects, { ...wanted, tags: { room: ["Hall"], project: ["App"] } })).toBe("b");
+  expect(suggestedObject(objects, { ...wanted, tags: { room: ["Hall"] } })).toBeUndefined();
 });
 
 test("a file gets a name that every computer can have", () => {

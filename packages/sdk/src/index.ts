@@ -1,3 +1,4 @@
+export { appFrom, type App } from "./app.ts";
 export { connect, type Client, type ConnectOptions } from "./client.ts";
 export type { ClientSettings } from "./client-settings.ts";
 export { configChangesOf, configRowOf, configRowsOf, labelOf, shownConfigValue, type ConfigRow } from "./configuration.ts";
@@ -46,7 +47,8 @@ export {
 export { isProtected, protectedBehind, protectedTag } from "./protected-objects.ts";
 export { defineTree, insideFolder, keepTree, nameFrom, treeCalls, type KeepTreeOptions, type Tree, type TreeFolder, type TreeItem, type TreeLeaf, type TreePlace, type TreeShape } from "./tree.ts";
 export type { Subscription } from "./subscriptions.ts";
-export { inWords, typeNamesFrom, typeNamesIn, type TypeNames } from "./type-names.ts";
+export { tagFilters, tagsOf, tagsThatLead, tagsWithFewValues, tagValues, type TagFilter, type TaggedObject, type Tags } from "./tags.ts";
+export { compareNames, inWords, typeNamesFrom, typeNamesIn, type TypeNames } from "./type-names.ts";
 export { exactDurationText, valueText, valueTypeText } from "./value-texts.ts";
 export { colorText, colorValue, controlFor, standardTypeOf, type AnyValueType, type ControlType, type RgbColor, type StandardValueType } from "./value-types.ts";
 export { isForRole, isHigher, levelOf, notificationLevels, notificationSourceConfig, type LoggedNotification, type NotificationGiven, type NotificationLevel, type NotificationLevelName, type NotificationTarget } from "@f1/protocol";

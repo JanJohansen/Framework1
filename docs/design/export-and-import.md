@@ -14,7 +14,7 @@ How flows and script types are taken from one F1 to another, or kept as a backup
 - **The script types that the flows use are included,** in the versions that they use. It is a choice that is on from the start. Without them, the import says which ones are missing.
 - **A flow is exported as it is seen in the editor,** so the draft is used when there is one.
 - **Current values and history are not included,** only what the user has made. A backup does not have the rest of F1 either, such as approved clients, configuration and tags.
-- **The file says something about the home:** the names, types and rooms of the devices that the flows use. The window says so.
+- **The file says something about the home:** the names, types and tags of the devices, such as their rooms, that the flows use. The window says so.
 
 The page makes the file, since it has everything that is needed.
 
@@ -31,7 +31,7 @@ interface ExportFile {
   flows: { id: string; name: string; drawing: Drawing }[];
   scriptTypes: { slug: string; name: string; description: string; notes?: string; category: string; versions: ScriptVersion[] }[];
   /** What the flows use that exists without them, such as lamps, by ID. */
-  objects: Record<string, { name: string; type: string[]; room?: string[]; definition: Definition }>;
+  objects: Record<string, { name: string; type: string[]; tags?: Record<string, string[]>; definition: Definition }>;
 }
 ```
 

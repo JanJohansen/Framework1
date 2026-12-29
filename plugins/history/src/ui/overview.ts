@@ -1,5 +1,5 @@
 /** The objects as both parts list them, with what F1 says about how each of their outputs is recorded. */
-import { notRecorded, type Match, type TypeNames, type ValueGroup, type RecordedOutput } from "@f1/sdk";
+import { compareNames, notRecorded, tagFilters, tagsOf, type Match, type TagFilter, type Tags, type TypeNames, type ValueGroup, type RecordedOutput } from "@f1/sdk";
 import type { Order, OutputPlace, RecordingPlace } from "./address.ts";
 
 /** What a query for all objects gives of each one. */
@@ -13,7 +13,7 @@ export interface RecordedLine extends RecordedOutput {
 export interface HistoryObject {
   readonly id: string;
   readonly name: string;
-  readonly rooms: readonly string[];
+  readonly tags: Tags;
   readonly types: readonly string[];
   /** What people call each of the types. */
   readonly typeTitles: readonly string[];
@@ -34,8 +34,6 @@ export interface Room {
 /** Objects of F1 that say something about others, or that have nothing to record. */
 const leftOut = ["type@1", "value-type@1", "recording-policy@1", "link@1"];
 
-const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
-
 export function outputOf(address: string): OutputPlace {
   const colon = address.indexOf(":outputs.");
   return { object: address.slice(0, colon), output: address.slice(colon + ":outputs.".length) };
@@ -50,9 +48,9 @@ export function objectsOf(listed: Readonly<Record<string, ListedObject>>, record
   }
   const there = Object.values(listed)
     .filter(({ id, type }) => byObject.has(id) || !type.some((name) => leftOut.includes(name)))
-    .map(({ id, name, type, tags, userTags }): HistoryObject => ({ id, name: name ?? id, rooms: userTags?.room ?? tags?.room ?? [], types: type, typeTitles: type.map(typeNames.one), isGone: false, outputs: byObject.get(id) ?? [] }));
-  const gone = [...byObject].filter(([id]) => !Object.hasOwn(listed, id)).map(([id, outputs]): HistoryObject => ({ id, name: id, rooms: [], types: [], typeTitles: [], isGone: true, outputs }));
-  return [...there, ...gone].sort((first, second) => compare(first.name, second.name) || compare(first.id, second.id));
+    .map(({ id, name, type, tags, userTags }): HistoryObject => ({ id, name: name ?? id, tags: tagsOf({ tags, userTags }), types: type, typeTitles: type.map(typeNames.one), isGone: false, outputs: byObject.get(id) ?? [] }));
+  const gone = [...byObject].filter(([id]) => !Object.hasOwn(listed, id)).map(([id, outputs]): HistoryObject => ({ id, name: id, tags: {}, types: [], typeTitles: [], isGone: true, outputs }));
+  return [...there, ...gone].sort((first, second) => compareNames(first.name, second.name) || compareNames(first.id, second.id));
 }
 
 export function roomOf(outputs: readonly RecordedOutput[]): Room {
@@ -65,31 +63,34 @@ export function roomOf(outputs: readonly RecordedOutput[]): Room {
   };
 }
 
-/** Whether every word is found in the name, the ID, a room or a type. */
-export function matches({ id, name, rooms, types, typeTitles }: HistoryObject, search: string): boolean {
-  const text = [name, id, ...rooms, ...types, ...typeTitles].join("\n").toLowerCase();
+/** Whether every word is found in the name, the ID, a tag or a type. */
+export function matches({ id, name, tags, types, typeTitles }: HistoryObject, search: string): boolean {
+  const text = [name, id, ...Object.values(tags).flat(), ...types, ...typeTitles].join("\n").toLowerCase();
   return search.toLowerCase().split(/\s+/).every((word) => text.includes(word));
 }
 
 const amounts: Readonly<Record<Exclude<Order, "name">, (room: Room) => number>> = { now: ({ bytes }) => bytes, end: ({ expectedBytes }) => expectedBytes };
 
+/** Whether an object has every one of the chosen tags, with that value. */
+export const hasTags = (object: HistoryObject, chosen: Readonly<Record<string, string>>) => Object.entries(chosen).every(([tag, value]) => object.tags[tag]?.includes(value));
+
 /** The objects that fit the search and the filters, in the order that is asked for. What takes the most comes first when it is by size. */
-export function listedFor(objects: readonly HistoryObject[], { search, room, type, which, order }: RecordingPlace): HistoryObject[] {
+export function listedFor(objects: readonly HistoryObject[], { search, tags, type, which, order }: RecordingPlace): HistoryObject[] {
   const fits = {
     recorded: ({ outputs }: HistoryObject) => outputs.some(({ policy }) => policy !== notRecorded),
     not: ({ outputs, isGone }: HistoryObject) => !isGone && outputs.every(({ policy }) => policy === notRecorded),
     gone: ({ isGone }: HistoryObject) => isGone,
     all: () => true,
   }[which];
-  const found = objects.filter((object) => fits(object) && (room === "" || object.rooms.includes(room)) && (type === "" || object.types.includes(type)) && matches(object, search));
+  const found = objects.filter((object) => fits(object) && hasTags(object, tags) && (type === "" || object.types.includes(type)) && matches(object, search));
   if (order === "name") return found;
   const amountOf = new Map(found.map((object) => [object, amounts[order](roomOf(object.outputs))]));
   return found.sort((first, second) => amountOf.get(second)! - amountOf.get(first)!);
 }
 
-/** The rooms and the types that the objects have, for the filters. */
-export function choicesIn(objects: readonly HistoryObject[], typeNames: TypeNames): { rooms: string[]; types: { value: string; name: string }[] } {
-  return { rooms: [...new Set(objects.flatMap(({ rooms }) => rooms))].sort(compare), types: typeNames.choices(objects.flatMap(({ types }) => types)) };
+/** The tags and the types that the objects have, for the filters. `first` is the tag that the app groups by, and `all` is every object, when `objects` is only some. */
+export function choicesIn(objects: readonly HistoryObject[], typeNames: TypeNames, first: string | undefined, all: readonly HistoryObject[] = objects): { tags: TagFilter[]; types: { value: string; name: string }[] } {
+  return { tags: tagFilters(objects, { first, all }), types: typeNames.choices(objects.flatMap(({ types }) => types)) };
 }
 
 const valueGroupNames: Readonly<Record<ValueGroup, string>> = { number: "Number", boolean: "Boolean", choice: "Choice", text: "Text", event: "Event", other: "Other" };

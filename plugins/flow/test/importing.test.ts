@@ -31,6 +31,7 @@ const file = (more: object = {}) => ({
     { id: "flow/other", name: "Other", drawing: { nodes: [{ id: "n1", x: 0, y: 0, object: "flow/hall/n1" }], links: [] } },
   ],
   scriptTypes: [times(version(3))],
+  // A file from when the room was the only tag. A newer one has `tags`.
   objects: { "gone/lamp": { name: "Lamp", type: ["lamp@1"], room: ["Hall"], definition: { inputs: { level: { portType: "state", valueType: "number@1" } } } } },
   ...more,
 });
@@ -62,7 +63,7 @@ test("folders, flows and script types are made, and nothing is deployed", async 
 
 test("a device keeps its description from the file, so that it can be drawn while it is not here", async () => {
   await importFile();
-  expect((await draftOf("flow/hall")).nodes[2]).toMatchObject({ object: "gone/lamp", described: { type: ["lamp@1"], room: ["Hall"], definition: { inputs: { level: { valueType: "number@1" } } } } });
+  expect((await draftOf("flow/hall")).nodes[2]).toMatchObject({ object: "gone/lamp", described: { type: ["lamp@1"], tags: { room: ["Hall"] }, definition: { inputs: { level: { valueType: "number@1" } } } } });
 });
 
 test("the flows are always new, come in the chosen folder, and refer to each other", async () => {

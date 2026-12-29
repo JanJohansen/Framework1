@@ -1,5 +1,5 @@
 import { computed, onScopeDispose, reactive, ref, shallowReactive, watch } from "vue";
-import type { LiveObject, Scope, Subscription } from "@f1/sdk";
+import type { LiveObject, Scope, Subscription, Tags } from "@f1/sdk";
 import { completeSettings } from "../types/block-types.ts";
 import { isBlock, type DrawnNode } from "../types/drawing.ts";
 import { linkedObjects, type ExportFile } from "../types/export-file.ts";
@@ -19,7 +19,7 @@ export interface MissingObject {
   readonly id: string;
   readonly name: string;
   readonly type: readonly string[];
-  readonly room: readonly string[];
+  readonly tags: Tags;
   /** The names of the flows that use it. */
   readonly flows: readonly string[];
   /** How many links it has in all of them. */
@@ -44,12 +44,12 @@ export function useImport(file: ExportFile, f1: Scope, types: ScriptTypes, start
   const missing = computed((): MissingObject[] => {
     if (!objects.isLoaded.value) return [];
     return [...linked].filter(([id]) => !objects.all.data[id]).map(([id, { name }]) => {
-      const { type = [], room = [], name: called = name } = file.objects[id] ?? {};
+      const { type = [], tags = {}, name: called = name } = file.objects[id] ?? {};
       const using = file.flows.flatMap(({ name: flow, drawing }) => {
         const nodes = new Set(drawing.nodes.filter((node) => !isBlock(node) && node.object === id).map((node) => node.id));
         return nodes.size === 0 ? [] : [{ flow, links: drawing.links.filter(({ from, to }) => nodes.has(from.node) || nodes.has(to.node)).length }];
       });
-      return { id, name: called, type, room, flows: using.map(({ flow }) => flow), links: using.reduce((sum, { links }) => sum + links, 0) };
+      return { id, name: called, type, tags, flows: using.map(({ flow }) => flow), links: using.reduce((sum, { links }) => sum + links, 0) };
     });
   });
 

@@ -3,7 +3,7 @@
 import { computed } from "vue";
 import { typeNamesFrom, type LiveObject, type RecordingChoices, type Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
-import { choicesIn, type HistoryObject } from "./overview.ts";
+import type { HistoryObject } from "./overview.ts";
 import RecordingChoice from "./RecordingChoice.vue";
 import { useChoosing } from "./use-choosing.ts";
 
@@ -16,8 +16,9 @@ const { choose, failure, isBusy } = useChoosing();
 const types = computed(() => {
   const counts = new Map<string, number>();
   for (const { types } of objects) for (const type of types) counts.set(type, (counts.get(type) ?? 0) + 1);
-  return choicesIn(objects, typeNames)
-    .types.filter(({ value }) => described.data?.[`type/${value}`] !== undefined)
+  return typeNames
+    .choices(objects.flatMap(({ types }) => types))
+    .filter(({ value }) => described.data?.[`type/${value}`] !== undefined)
     .map((type) => ({ ...type, id: `type/${type.value}`, count: counts.get(type.value)!, choices: described.data?.[`type/${type.value}`]?.recording ?? {} }));
 });
 const chosenCount = computed(() => types.value.filter(({ choices }) => Object.keys(choices).length > 0).length);

@@ -1,4 +1,4 @@
-import { inWords, typeNamesIn } from "@f1/sdk";
+import { inWords, tagsThatLead, tagsWithFewValues, typeNamesIn } from "@f1/sdk";
 import { titleOfUserTag, type ObjectRow } from "./objects.ts";
 
 /**
@@ -27,11 +27,6 @@ export interface FilterGroup {
   readonly title: string;
   readonly values: FilterValue[];
 }
-
-/** A tag gets a group only when it has at most this many values, since a group with more would be as long as the list. */
-const maximumValues = 50;
-/** Up to this many values are always few enough, even when most objects have their own. */
-const fewValues = 10;
 
 const ownerKey = "owner";
 const typeKey = "type";
@@ -64,7 +59,7 @@ const indexes = new WeakMap<readonly ObjectRow[], Index>();
 /**
  * Groups for the owner, the type, and each tag that has few values, in that order and with the tags sorted by name. A tag
  * with a different value for nearly every object gets none, and neither does one that leads to other objects, since it is a link, which
- * one follows instead. The Explorer knows no names of tags. When `rows` are only some of the objects, give the `links` that are found
+ * one follows instead. The rule is that of the SDK, which every plugin uses, and the Explorer knows no names of tags. When `rows` are only some of the objects, give the `links` that are found
  * among all of them, since the objects that a tag leads to can be missing in `rows`.
  */
 export function groupsOf(rows: readonly ObjectRow[], query: Query, links: ReadonlySet<string> = linkKeysOf(rows)): FilterGroup[] {
@@ -102,9 +97,8 @@ function titleOfKey(key: string): string {
 /** The keys of the tags whose values are the IDs of other objects. */
 export function linkKeysOf(rows: readonly ObjectRow[]): ReadonlySet<string> {
   const ids = new Set(rows.map(({ id }) => id));
-  const keysOf = (prefix: string, tagsOf: (row: ObjectRow) => Record<string, string[]>) =>
-    rows.flatMap((row) => Object.entries(tagsOf(row)).filter(([, values]) => values.some((value) => ids.has(value))).map(([name]) => prefix + name));
-  return new Set([...keysOf(tagPrefix, (row) => row.tags), ...keysOf(userTagPrefix, (row) => row.userTags)]);
+  const keysOf = (prefix: string, given: readonly Record<string, string[]>[]) => [...tagsThatLead(given, (id) => ids.has(id))].map((name) => prefix + name);
+  return new Set([...keysOf(tagPrefix, rows.map(({ tags }) => tags)), ...keysOf(userTagPrefix, rows.map(({ userTags }) => userTags))]);
 }
 
 /** What a field for the search says about itself. */
@@ -152,8 +146,8 @@ function fits(valuesOf: Map<string, string[]>, selection: Query["selection"], sk
 function indexOf(rows: readonly ObjectRow[]): Index {
   const known = indexes.get(rows);
   if (known) return known;
-  const groupedTags = groupedNamesOf(rows, (row) => row.tags);
-  const groupedUserTags = groupedNamesOf(rows, (row) => row.userTags);
+  const groupedTags = tagsWithFewValues(rows.map(({ tags }) => tags));
+  const groupedUserTags = tagsWithFewValues(rows.map(({ userTags }) => userTags));
   const titles = new Map<string, string>([
     [ownerKey, "Owner"],
     [typeKey, "Type"],
@@ -180,32 +174,6 @@ function indexOf(rows: readonly ObjectRow[]): Index {
   };
   indexes.set(rows, index);
   return index;
-}
-
-/** The names of the tags, of one type, that are worth a group, sorted by name. */
-function groupedNamesOf(rows: readonly ObjectRow[], tagsOf: (row: ObjectRow) => Record<string, string[]>): string[] {
-  return [...tagStatistics(rows, tagsOf)].filter(([, { values, holders }]) => isGrouped(values.size, holders)).map(([name]) => name).sort(compare);
-}
-
-/** For each tag of one type: its values, and how many objects have it. */
-function tagStatistics(rows: readonly ObjectRow[], tagsOf: (row: ObjectRow) => Record<string, string[]>): Map<string, { values: Set<string>; holders: number }> {
-  const statistics = new Map<string, { values: Set<string>; holders: number }>();
-  for (const row of rows) {
-    const tags = tagsOf(row);
-    for (const [name, values] of Object.entries(tags)) {
-      if (values.length === 0) continue;
-      const entry = statistics.get(name) ?? { values: new Set<string>(), holders: 0 };
-      entry.holders++;
-      for (const value of values) entry.values.add(value);
-      statistics.set(name, entry);
-    }
-  }
-  return statistics;
-}
-
-/** Whether a tag with this many different values, on this many objects, is worth a group. */
-function isGrouped(distinct: number, holders: number): boolean {
-  return distinct <= maximumValues && (distinct <= fewValues || distinct * 2 <= holders);
 }
 
 /** Tells whether something that is searched for is in a text in lower case. */

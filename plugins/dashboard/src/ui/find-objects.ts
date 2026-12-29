@@ -1,14 +1,7 @@
 /** What the list of what can be added is filtered by. An object says itself where it belongs, with its tags, so the names of the plugins are not needed. */
-import { linkType, type ObjectSummary } from "@f1/sdk";
+import { compareNames, linkType, tagValues, type ObjectSummary } from "@f1/sdk";
 
-/** Where an object is. The rooms that a user has given it count instead of those of its plugin, as everywhere in F1. */
-export const roomsOf = ({ tags, userTags }: Pick<ObjectSummary, "tags" | "userTags">): readonly string[] => userTags?.room ?? tags?.room ?? [];
-
-/** The order of names as people read them, so that "Lamp 2" comes before "Lamp 10". */
-export const { compare: compareNames } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 const distinct = (values: readonly string[]) => [...new Set(values)].sort(compareNames);
-
-export const roomsIn = (objects: readonly ObjectSummary[]) => distinct(objects.flatMap(roomsOf));
 
 /** Whose the objects are: plugins and other clients, by the name that people know. F1 has an object for each of them. */
 export function sourcesIn(listed: readonly ObjectSummary[], all: readonly ObjectSummary[]): { value: string; name: string }[] {
@@ -23,15 +16,15 @@ export function sourceNames(all: readonly ObjectSummary[]): (owner: string) => s
 }
 
 /** What an object on a card is, in words: a node that a flow has made, or anything else. It says where it belongs, since the card itself does not. */
-export function aboutObject(id: string, all: readonly ObjectSummary[]): { type: "Object" | "Flow node"; text: string } {
+export function aboutObject(id: string, all: readonly ObjectSummary[], groupBy: string | undefined): { type: "Object" | "Flow node"; text: string } {
   const lastPart = (of: string) => of.slice(of.lastIndexOf("/") + 1);
   const object = all.find((each) => each.id === id);
   if (!object) return { type: "Object", text: id };
   const name = object.name ?? lastPart(id);
   const flow = object.tags?.flow?.[0];
   if (flow !== undefined) return { type: "Flow node", text: `${name}, in the flow ${all.find((each) => each.id === flow)?.name ?? lastPart(flow)}` };
-  const rooms = roomsOf(object).join(", ");
-  return { type: "Object", text: `${name}, from ${sourcesIn([object], all)[0]!.name}${rooms && `, in ${rooms}`}` };
+  const places = tagValues(object, groupBy).join(", ");
+  return { type: "Object", text: `${name}, from ${sourcesIn([object], all)[0]!.name}${places && `, in ${places}`}` };
 }
 
 /** The IDs of the flows that something belongs to. One that has never been deployed has nothing yet. */

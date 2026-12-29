@@ -1,6 +1,6 @@
 /**
  * What the web address says about the history: which part is open, and then what one sees in it, as names with values between colons, such as
- * `browse:show=hue/lamp-3.on,hue/sensor.temperature:last=week` `recording:search=kitchen:open=hue/lamp-3` or `policies`. What is as usual is left out, and what cannot be
+ * `browse:show=hue/lamp-3.on,hue/sensor.temperature:last=week` `recording:tag.room=Kitchen:open=hue/lamp-3` or `policies`. What is as usual is left out, and what cannot be
  * understood is ignored.
  */
 import { mostShown, type OutputPlace, type SeenHistory } from "../types/saved-view.ts";
@@ -30,7 +30,8 @@ export interface RecordingPlace {
   /** The object that is open in the list. */
   readonly open?: string;
   readonly search: string;
-  readonly room: string;
+  /** The value that is chosen for each tag, such as "Kitchen" for `room`. */
+  readonly tags: Readonly<Record<string, string>>;
   readonly type: string;
   readonly which: Which;
   readonly order: Order;
@@ -52,7 +53,7 @@ export function withList({ list: _before, ...place }: BrowsePlace, list: BrowseL
 /** The browser with nothing in it. */
 export const emptyBrowse: BrowsePlace = { part: "browse", shown: [], period: usualPeriod };
 
-export const usualRecording: RecordingPlace = { part: "recording", search: "", room: "", type: "", which: "recorded", order: "name" };
+export const usualRecording: RecordingPlace = { part: "recording", search: "", tags: {}, type: "", which: "recorded", order: "name" };
 
 const encoded = (text: string) => text.replace(/[%:,=]/g, encodeURIComponent);
 function decoded(text: string): string {
@@ -83,7 +84,7 @@ export function placeIn(path: string | undefined): HistoryPlace {
       ...usualRecording,
       ...(open && { open }),
       search: textOf("search"),
-      room: textOf("room"),
+      tags: tagsIn(values),
       type: textOf("type"),
       which: oneOf("which", ["recorded", "not", "gone", "all"]),
       order: oneOf("order", ["name", "now", "end"]),
@@ -99,6 +100,13 @@ export function placeIn(path: string | undefined): HistoryPlace {
   const unique = [...new Map(shown.map((each) => [textOfOutput(each), each])).values()];
   return { ...placed, shown: unique.slice(0, mostShown), period: periodIn(values.get("last"), values.get("to")), ...(values.get("log") === "numbers" && { logsNumbers: true }) };
 }
+
+/** Each tag has its name in the address, after `tag.`. An address from when there was only the room says it without. */
+function tagsIn(values: ReadonlyMap<string, string>): Record<string, string> {
+  const given = [...values].flatMap(([name, value]) => (name.startsWith(tagPrefix) ? [[decoded(name.slice(tagPrefix.length)), decoded(value)]] : name === "room" ? [[name, decoded(value)]] : []));
+  return Object.fromEntries(given.filter(([name, value]) => name !== "" && value !== ""));
+}
+const tagPrefix = "tag.";
 
 function periodIn(last: string | undefined, end: string | undefined): ShownPeriod {
   const named = last !== undefined && Object.hasOwn(namedLengths, last) ? namedLengths[last as keyof typeof namedLengths] : Number(last ?? NaN);
@@ -126,8 +134,11 @@ function browseParts({ shown, period, logsNumbers, view, isChanged, list }: Brow
 }
 
 function recordingParts(place: RecordingPlace): [string, string][] {
-  return (["search", "room", "type", "which", "order", "open"] as const).flatMap((name): [string, string][] => {
-    const value = place[name];
-    return value === undefined || value === usualRecording[name] ? [] : [[name, encoded(value)]];
-  });
+  const valuesOf = (names: readonly ("search" | "type" | "which" | "order" | "open")[]) =>
+    names.flatMap((name): [string, string][] => {
+      const value = place[name];
+      return value === undefined || value === usualRecording[name] ? [] : [[name, encoded(value)]];
+    });
+  const tags = Object.entries(place.tags).map(([name, value]): [string, string] => [tagPrefix + encoded(name), encoded(value)]);
+  return [...valuesOf(["search"]), ...tags, ...valuesOf(["type", "which", "order", "open"])];
 }

@@ -1,4 +1,5 @@
-import type { TypeNames } from "@f1/sdk";
+import { compareNames, inWords, tagsOf, tagValues, type TagFilter, type Tags } from "@f1/sdk";
+import type { Wording } from "./candidates.ts";
 import { readVersionName } from "../types/script-types.ts";
 import { categoryOrder, type BlockType } from "../types/block-types.ts";
 import { withValues } from "../types/default-values.ts";
@@ -31,15 +32,20 @@ export interface ListedObject {
   readonly description?: string;
   readonly type: readonly string[];
   readonly owner: string;
-  readonly tags?: Readonly<Record<string, readonly string[]>>;
-  readonly userTags?: Readonly<Record<string, readonly string[]>>;
+  readonly tags?: Tags;
+  readonly userTags?: Tags;
 }
 
-/** What the objects can be divided by. */
-export const groupings = { room: "Room", type: "Type", plugin: "Plugin", none: "Nothing" } as const;
-export type Grouping = keyof typeof groupings;
+const tagPrefix = "tag:";
+/** What the objects can be divided by: a tag, with its name after `tag:`, their type or their plugin. */
+export type Grouping = `${typeof tagPrefix}${string}` | "type" | "plugin" | "none";
 
-const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+/** What the user can choose, first the tag that the app groups by. */
+export function groupingsFor(filters: readonly Pick<TagFilter, "tag" | "title">[]): { value: Grouping; name: string }[] {
+  return [...filters.map(({ tag, title }) => ({ value: `${tagPrefix}${tag}` as const, name: title })), { value: "type", name: "Type" }, { value: "plugin", name: "Plugin" }, { value: "none", name: "Nothing" }];
+}
+/** How they are divided until the user chooses something. */
+export const usualGrouping = (groupBy: string | undefined): Grouping => (groupBy === undefined ? "type" : `${tagPrefix}${groupBy}`);
 
 /** The blocks in the categories that their plugins have given them. The usual ones come first, in their order. */
 export function blockGroups(types: readonly BlockType[], search: string): PaletteGroup[] {
@@ -52,26 +58,28 @@ export function blockGroups(types: readonly BlockType[], search: string): Palett
     groups.set(category, [...(groups.get(category) ?? []), entry]);
   }
   const placeOf = (category: string) => ((categoryOrder as readonly string[]).indexOf(category) + 1 || categoryOrder.length + 1);
-  return [...groups].map(([title, entries]) => ({ title, entries })).sort((first, second) => placeOf(first.title) - placeOf(second.title) || compare(first.title, second.title));
+  return [...groups].map(([title, entries]) => ({ title, entries })).sort((first, second) => placeOf(first.title) - placeOf(second.title) || compareNames(first.title, second.title));
 }
 
-/** The objects in groups, each sorted by name. One that is in two rooms is in both groups, and those that belong nowhere come last. */
-export function objectGroups(objects: readonly ListedObject[], by: Grouping, search: string, titleOfPlugin: (name: string) => string, typeNames: TypeNames): PaletteGroup[] {
+/** The objects in groups, each sorted by name. One with two values of a tag, such as two rooms, is in both groups, and those that belong nowhere come last. */
+export function objectGroups(objects: readonly ListedObject[], by: Grouping, search: string, titleOfPlugin: (name: string) => string, { typeNames, groupBy }: Wording): PaletteGroup[] {
   const isFound = finder(search);
   const groups = new Map<string, PaletteEntry[]>();
-  const nowhere = "No room";
-  for (const { id, name = id, description = "", type, owner, tags, userTags } of objects) {
-    const rooms = userTags?.room ?? tags?.room ?? [];
+  const tag = by.startsWith(tagPrefix) ? by.slice(tagPrefix.length) : undefined;
+  const nowhere = tag === undefined ? undefined : `No ${inWords(tag).toLowerCase()}`;
+  for (const object of objects) {
+    const { id, name = id, description = "", type, owner } = object;
+    const tags = tagsOf(object);
     const what = type[0] === undefined ? "Other" : typeNames.one(type[0]);
-    if (!isFound(id, name, what, ...rooms)) continue;
-    const detail = by === "room" ? what : rooms.join(", ");
+    if (!isFound(id, name, what, ...Object.values(tags).flat())) continue;
+    const detail = tag !== undefined && tag === groupBy ? what : tagValues({ tags }, groupBy).join(", ");
     const entry: PaletteEntry = { key: id, title: name, description: description || id, ...(detail !== "" && { detail }), node: { x: 0, y: 0, object: id, name } };
-    const titles = { room: rooms.length > 0 ? rooms : [nowhere], type: [what], plugin: [titleOfPlugin(owner)], none: [""] }[by];
+    const titles = tag !== undefined ? (tags[tag]?.length ? tags[tag] : [nowhere!]) : by === "type" ? [what] : by === "plugin" ? [titleOfPlugin(owner)] : [""];
     for (const title of titles) groups.set(title, [...(groups.get(title) ?? []), entry]);
   }
   return [...groups]
-    .map(([title, entries]) => ({ title, entries: entries.sort((first, second) => compare(first.title, second.title) || compare(first.key, second.key)) }))
-    .sort((first, second) => Number(first.title === nowhere) - Number(second.title === nowhere) || compare(first.title, second.title));
+    .map(([title, entries]) => ({ title, entries: entries.sort((first, second) => compareNames(first.title, second.title) || compareNames(first.key, second.key)) }))
+    .sort((first, second) => Number(first.title === nowhere) - Number(second.title === nowhere) || compareNames(first.title, second.title));
 }
 
 /** Every word of the search must be somewhere in the texts. */

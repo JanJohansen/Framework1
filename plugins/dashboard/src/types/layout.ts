@@ -87,8 +87,8 @@ export interface GroupCard {
   /** The IDs of objects that fit, but that the user does not want to see. */
   readonly leavesOut?: readonly string[];
   readonly each: GroupEach;
-  /** There is a heading for each room. */
-  readonly byRoom?: true;
+  /** The tag that divides it, such as `room`. There is a heading for each of its values. */
+  readonly headings?: string;
 }
 
 /** What an object must be to be in a group. It must fit all that is there. */
@@ -97,7 +97,8 @@ export interface GroupFind {
   readonly type?: string;
   /** The name of the plugin or other client that it comes from. */
   readonly owner?: string;
-  readonly room?: string;
+  /** The value of each tag, such as `{ room: "Kitchen" }`. */
+  readonly tags?: Readonly<Record<string, string>>;
   /** The ID of a flow that it is in. */
   readonly flow?: string;
 }
@@ -130,18 +131,32 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 const isText = (value: unknown): value is string => typeof value === "string" && value !== "";
 
 /**
- * The same dashboard as it is saved today. An earlier version had no format, and one before that had a coarser grid and called the type of a card `kind`. The page needs it
+ * The same dashboard as it is saved today. An earlier version had groups that knew only the tag `room`, one before that had no format, and one before that had a coarser
+ * grid and called the type of a card `kind`. The page needs it
  * too, since it can show what the plugin server has not converted yet.
  */
 export function converted(layout: Layout): Layout {
   const isCoarse = layout.columns === undefined;
-  if (!isCoarse && layout.format !== undefined && !layout.cards.some((card) => "kind" in card)) return layout;
+  if (!isCoarse && layout.format !== undefined && !layout.cards.some((card) => "kind" in card || knowsOnlyRooms(card))) return layout;
   const cards = layout.cards.map((card) => {
     const { kind, ...rest } = card as Card & { readonly kind?: string };
-    return { ...rest, ...(kind !== undefined && { type: kind }), ...(isCoarse && finer(card)) } as Card;
+    return { ...withTags(rest), ...(kind !== undefined && { type: kind }), ...(isCoarse && finer(card)) } as Card;
   });
   const format = formatOf(layout);
   return { screen: layout.screen, format: format.name, columns: format.columns, cards };
+}
+/** A group from when it could only find a room and be divided by rooms. */
+interface GroupWithRooms {
+  readonly find?: { readonly room?: unknown };
+  readonly byRoom?: unknown;
+}
+const knowsOnlyRooms = (card: object) => (card as GroupWithRooms).byRoom !== undefined || (card as GroupWithRooms).find?.room !== undefined;
+/** The same card with the tag `room` where it only knew rooms. */
+function withTags<Given extends object>(card: Given): Given {
+  if (!knowsOnlyRooms(card)) return card;
+  const { byRoom, find, ...others } = card as GroupWithRooms & { readonly find?: Record<string, unknown> };
+  const { room, ...found } = find ?? {};
+  return { ...others, find: { ...found, ...(room !== undefined && { tags: { room } }) }, ...(byRoom === true && { headings: "room" }) } as unknown as Given;
 }
 const finer = ({ x, y, width, height }: Box): Box => ({ x: x * stepsBefore, y: y * stepsBefore, width: width * stepsBefore, height: height * stepsBefore });
 
@@ -194,7 +209,7 @@ function contentOf(value: Record<string, unknown>, key: string): CardContent {
     if (textSize !== undefined && !textSizes.includes(textSize as TextSize)) throw invalid(`The size of the text of the page link "${key}" must be ${textSizes.join(", ")}`);
     return { type, ...(value.to !== undefined && { to: value.to }), ...ownName, ...(icon !== undefined && { icon }), ...(textSize !== undefined && { textSize: textSize as TextSize }) };
   }
-  if (type === "group") return { type, ...ownName, ...groupOf(value, key) };
+  if (type === "group") return { type, ...ownName, ...groupOf(withTags(value), key) };
   if (!isText(object)) throw invalid(`The card "${key}" must have the ID of an object`);
   const named = { object, ...ownName };
   if (type === "value") {
@@ -207,21 +222,24 @@ function contentOf(value: Record<string, unknown>, key: string): CardContent {
 }
 
 function groupOf(value: Record<string, unknown>, key: string): Omit<GroupCard, "type" | "name"> {
-  const { find, leavesOut, each, byRoom, hidesName } = value;
+  const { find, leavesOut, each, headings, hidesName } = value;
   if (!isRecord(find) || !findNames.every((name) => find[name] === undefined || isText(find[name]))) throw invalid(`The group "${key}" must say what it finds, with texts`);
+  const { tags } = find;
+  if (tags !== undefined && !(isRecord(tags) && Object.values(tags).every(isText))) throw invalid(`The tags that the group "${key}" finds must each have a text`);
+  if (headings !== undefined && !isText(headings)) throw invalid(`What divides the group "${key}" must be the name of a tag`);
   if (leavesOut !== undefined && !(Array.isArray(leavesOut) && leavesOut.every(isText))) throw invalid(`What the group "${key}" leaves out must be a list of IDs`);
   if (!isRecord(each) || ![each.width, each.height].every((size) => Number.isSafeInteger(size) && (size as number) >= leastSize && (size as number) <= mostSteps)) {
     throw invalid(`The cards in the group "${key}" must be from ${leastSize} to ${mostSteps} steps wide and high`);
   }
   return {
     ...(hidesName === true && { hidesName }),
-    find: Object.fromEntries(findNames.filter((name) => find[name] !== undefined).map((name) => [name, find[name]])),
+    find: { ...Object.fromEntries(findNames.filter((name) => find[name] !== undefined).map((name) => [name, find[name]])), ...(tags !== undefined && Object.keys(tags).length > 0 && { tags: tags as Record<string, string> }) },
     ...(Array.isArray(leavesOut) && leavesOut.length > 0 && { leavesOut }),
     each: { width: each.width as number, height: each.height as number, ...shownParts(each, key), ...(each.look === "generic" && { look: each.look }) },
-    ...(byRoom === true && { byRoom }),
+    ...(headings !== undefined && { headings }),
   };
 }
-const findNames = ["type", "owner", "room", "flow"] as const;
+const findNames = ["type", "owner", "flow"] as const;
 /** The largest size of the cards in a group, which is the width of the widest dashboard. */
 export const mostSteps = mostColumns;
 

@@ -5,13 +5,13 @@
  * what it shows in the drawing.
  */
 import { computed, ref, watch } from "vue";
-import { typeNamesFrom } from "@f1/sdk";
+import { tagsOf } from "@f1/sdk";
 import { ObjectProperties } from "@f1/explorer-sdk";
 import { ChoiceControl, genericLook, TabsControl, useIsOffered, useOpenView } from "@f1/sdk/vue";
 import { isBlock, objectIdOf } from "../types/drawing.ts";
 import { isChangedFrom, isScript, readVersionName } from "../types/script-types.ts";
 import BlockDetails from "./BlockDetails.vue";
-import { detailOf, roomsOf } from "./candidates.ts";
+import { detailOf } from "./candidates.ts";
 import EditableTitle from "./EditableTitle.vue";
 import FlowDetails from "./FlowDetails.vue";
 import LinkDetails from "./LinkDetails.vue";
@@ -20,12 +20,13 @@ import PanelSection from "./PanelSection.vue";
 import ReplaceWindow from "./ReplaceWindow.vue";
 import ShownPorts from "./ShownPorts.vue";
 import type { Editor } from "./use-editor.ts";
+import { wordingFrom } from "./use-object-list.ts";
 import type { Flows } from "./use-flows.ts";
 
 const { editor, flows } = defineProps<{ editor: Editor; flows: Flows }>();
 const emit = defineEmits<{ remove: []; /** A node or a link in this flow or another. */ reveal: [place: { flow: string; part: string }] }>();
 const openView = useOpenView();
-const typeNames = typeNamesFrom(editor.f1);
+const wording = wordingFrom(editor.f1);
 /** Not when the Explorer is disabled. The rest of the panel works without it. */
 const hasProperties = useIsOffered(ObjectProperties);
 
@@ -66,7 +67,7 @@ const what = computed(() => {
   if (!isBlock(shown)) {
     const object = editor.known.live(shown.object);
     const type = object?.type ?? shown.described?.type;
-    return type ? detailOf(type, object ? roomsOf(object) : (shown.described?.room ?? []), typeNames) : editor.known.get(shown.object)?.isLoaded ? "Unknown type" : "";
+    return type ? detailOf(type, object ? tagsOf(object) : (shown.described?.tags ?? {}), wording) : editor.known.get(shown.object)?.isLoaded ? "Unknown type" : "";
   }
   const version = readVersionName(shown.type);
   return [typeTitle.value, version && `version ${version.number}`, isChangedFrom(shown, editor.types.find) && "changed"].filter(Boolean).join(", ");

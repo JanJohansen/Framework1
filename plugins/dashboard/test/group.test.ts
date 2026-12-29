@@ -19,7 +19,7 @@ const group = (more: Partial<GroupCard> = {}): Card & GroupCard => ({ key: "c1",
 
 test("an object must fit all that is chosen, and nothing is found before something is", () => {
   expect(find({ type: "light@1" })).toEqual(["hue/ceiling", "hue/loose", "zigbee/desk"]);
-  expect(find({ type: "light@1", room: "Kitchen" })).toEqual(["hue/ceiling"]);
+  expect(find({ type: "light@1", tags: { room: "Kitchen" } })).toEqual(["hue/ceiling"]);
   expect(find({ owner: "zigbee" })).toEqual(["zigbee/desk", "zigbee/plug"]);
   expect(find({ flow: "flow/heating" })).toEqual(["hue/loose"]);
   expect(find({})).toEqual([]);
@@ -29,11 +29,13 @@ test("every type that something has can be chosen, also one that only a plugin k
   expect(typesIn(listed, typeNames)).toEqual([{ value: "device@1", name: "Devices" }, { value: "light@1", name: "Lamps" }, { value: "zigbee.plug@1", name: "Plug" }, { value: "switchable@1", name: "Things to turn on and off" }]);
 });
 
-test("a group leaves out what the user does not want, and can be divided by room with the rest last", () => {
+test("a group leaves out what the user does not want, and can be divided by a tag with the rest last", () => {
   const ids = (card: GroupCard) => sectionsOf(card, listed, all).map(({ title, objects }) => [title, ...objects.map(({ id }) => id)]);
   expect(ids(group({ leavesOut: ["hue/ceiling"] }))).toEqual([[undefined, "hue/loose", "zigbee/desk"]]);
-  expect(ids(group({ byRoom: true }))).toEqual([["Attic", "zigbee/desk"], ["Kitchen", "hue/ceiling"], ["Without a room", "hue/loose"]]);
-  expect(ids(group({ find: { room: "Cellar" } }))).toEqual([]);
+  expect(ids(group({ headings: "room" }))).toEqual([["Attic", "zigbee/desk"], ["Kitchen", "hue/ceiling"], ["No room", "hue/loose"]]);
+  expect(ids(group({ headings: "project" }))).toEqual([["No project", "hue/ceiling", "hue/loose", "zigbee/desk"]]);
+  expect(ids(group({ find: { tags: { room: "Cellar" } } }))).toEqual([]);
+  expect(ids(group({ find: { tags: { room: "Kitchen", floor: "1" } } }))).toEqual([]);
 });
 
 test("a group needs a row of cards for as many as fit beside each other, and two steps for each heading", () => {
@@ -41,7 +43,7 @@ test("a group needs a row of cards for as many as fit beside each other, and two
   expect(rows(group())).toBe(2 + 2 * 8);
   expect(rows(group({ hidesName: true }))).toBe(2 * 8);
   expect(rows({ ...group(), width: 36 })).toBe(2 + 8);
-  expect(rows(group({ byRoom: true }))).toBe(2 + 3 * (2 + 8));
+  expect(rows(group({ headings: "room" }))).toBe(2 + 3 * (2 + 8));
   // One that is narrower than what it shows has one in each row.
   expect(rows({ ...group(), width: 6 })).toBe(2 + 3 * 8);
   expect(rows(group({ find: {} }))).toBe(2 + 2);
@@ -49,7 +51,7 @@ test("a group needs a row of cards for as many as fit beside each other, and two
 
 test("a group is called what it shows until the user gives it a name", () => {
   const title = (card: GroupCard) => titleOfGroup(card, (id) => `the name of ${id}`, (owner) => `the plugin ${owner}`, typeNames);
-  expect(title(group({ find: { type: "light@1", room: "Kitchen" } }))).toBe("Lamps, Kitchen");
+  expect(title(group({ find: { type: "light@1", tags: { room: "Kitchen" } } }))).toBe("Lamps, Kitchen");
   expect(title(group({ find: { flow: "flow/heating", owner: "hue" } }))).toBe("the plugin hue, the name of flow/heating");
   expect(title(group({ name: "Upstairs" }))).toBe("Upstairs");
   expect(title(group({ find: {} }))).toBe("Group");

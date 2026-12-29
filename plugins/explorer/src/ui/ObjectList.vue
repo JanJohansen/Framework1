@@ -1,9 +1,11 @@
 <script setup lang="ts">
 /**
  * The left panel of Objects: the search, a small button for each filter, and every object that matches, by name. Each has a dot that says
- * whether it is online, and the room it is in. What the user has searched for and chosen is kept by the view, in `list`.
+ * whether it is online, and where it belongs, such as the room it is in. What the user has searched for and chosen is kept by the view, in `list`.
  */
-import { nextTick, onMounted, useTemplateRef, watch } from "vue";
+import { computed, nextTick, onMounted, useTemplateRef, watch } from "vue";
+import { appFrom, inWords } from "@f1/sdk";
+import { useF1 } from "@f1/sdk/vue";
 import FilterMenu from "./FilterMenu.vue";
 import { searchHint } from "./filters.ts";
 import { placeOf } from "./objects.ts";
@@ -11,6 +13,9 @@ import type { ObjectList } from "./use-object-list.ts";
 
 const { list, isLoaded, selected } = defineProps<{ list: ObjectList; isLoaded: boolean; selected?: string }>();
 const emit = defineEmits<{ select: [id: string] }>();
+
+const app = appFrom(useF1());
+const searched = computed(() => ["name", ...(app.groupBy === undefined ? [] : [inWords(app.groupBy).toLowerCase()]), "type"].join(", "));
 
 /** An object can also be selected with a link or the search in the top bar, and is then perhaps further down. */
 const objects = useTemplateRef<HTMLElement>("objects");
@@ -25,7 +30,7 @@ onMounted(showSelected);
 <template>
   <div class="list">
     <header>
-      <input v-model="list.search" type="search" aria-label="Search objects" placeholder="Search by name, room, type or ID" :title="searchHint" />
+      <input v-model="list.search" type="search" aria-label="Search objects" :placeholder="`Search by ${searched} or ID`" :title="searchHint" />
       <div class="filters">
         <FilterMenu v-for="group in list.groups" :key="group.key" :group="group" @toggle="(value) => list.toggle(group.key, value)" />
         <button v-if="list.isFiltered" type="button" class="quiet" @click="list.clear()">Clear</button>
@@ -41,7 +46,7 @@ onMounted(showSelected);
       <li v-for="row in list.displayed" :key="row.id" :class="{ offline: !row.online }">
         <button type="button" :title="row.description || undefined" :aria-current="row.id === selected ? 'true' : undefined" @click="emit('select', row.id)">
           <span class="dot" role="img" :aria-label="row.online ? 'Online' : 'Offline'" />
-          <span class="names"><span class="name">{{ row.name }}</span><span class="place">{{ placeOf(row) }}</span></span>
+          <span class="names"><span class="name">{{ row.name }}</span><span class="place">{{ placeOf(row, app.groupBy) }}</span></span>
         </button>
       </li>
       <li v-if="list.nextCount > 0" class="more"><button type="button" @click="list.showMore()">Show {{ list.nextCount }} more</button></li>

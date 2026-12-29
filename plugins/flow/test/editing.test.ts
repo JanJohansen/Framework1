@@ -9,7 +9,7 @@ import { boxBetween, freePlace, overlaps, showingAll, toDrawing, zoomed } from "
 import { headerHeight, rowHeight } from "../src/types/node-size.ts";
 import { genericLayout, placeOfPort, viewOf, type KnownObject } from "../src/ui/node-view.ts";
 import { createUndo } from "../src/ui/undo.ts";
-import { blockGroups, objectGroups } from "../src/ui/palette.ts";
+import { blockGroups, groupingsFor, objectGroups, usualGrouping, type Grouping } from "../src/ui/palette.ts";
 import { examplesFor, insertExample } from "../src/ui/script-help.ts";
 import { findBlockTypeIn } from "../src/types/script-types.ts";
 import { exactDurationText, valueText } from "@f1/sdk";
@@ -230,7 +230,7 @@ test("what is hidden follows a port of a script that gets another name, and does
 const state = { portType: "state", valueType: "boolean@1" } as const;
 function known(names: string[], mainPorts: string[]): KnownObject {
   const outputs = Object.fromEntries([...names, "error", "_debug"].map((name) => [name, state]));
-  return { isLoaded: true, object: { name: "Ceiling", tags: { room: ["Kitchen"] } } as unknown as LiveObject, described: { inputs: { on: state }, outputs, calls: {}, config: {} }, mainPorts: new Set(mainPorts) };
+  return { isLoaded: true, object: { name: "Ceiling", tags: { room: ["Kitchen"] } } as unknown as LiveObject, described: { inputs: { on: state }, outputs, calls: {}, config: {} }, mainPorts: new Set(mainPorts), groupBy: "room" };
 }
 
 test("a device shows its main ports, those that are linked, and those that the user wants", () => {
@@ -332,12 +332,15 @@ test("a node of a script type has settings only where it differs from its versio
   expect(viewOf({ ...drawn.nodes[0]!, type: "flow.script.light@2" } as DrawnNode, drawn, undefined, false, find)).toMatchObject({ title: "light", problem: expect.stringContaining("does not exist any more") });
 });
 
-test("objects are divided by room, type, plugin or nothing, and found by any of them", () => {
+test("objects are divided by a tag, their type, their plugin or nothing, and found by any of them", () => {
   const object = (name: string, type: string, room?: string, given?: string) => ({ id: `hue/${name}`, name, type: [type, "device@1"], owner: "hue", ...(room && { tags: { room: [room] } }), ...(given && { userTags: { room: given.split("+") } }) });
   const objects = [object("Lamp 10", "light@1", "Office"), object("Lamp 2", "light@1", "Office"), object("Button", "push-button@1"), object("Oven", "acme.oven@1", "Hall", "Kitchen+Office")];
   const typeNames = typeNamesIn((type) => (type === "light@1" ? { one: "Lamp", several: "Lamps" } : undefined));
-  const grouped = (by: "room" | "type" | "plugin" | "none", search = "") => objectGroups(objects, by, search, (name) => name.toUpperCase(), typeNames).map(({ title, entries }) => `${title}: ${entries.map((each) => each.title).join(", ")}`);
-  expect(grouped("room")).toEqual(["Kitchen: Oven", "Office: Lamp 2, Lamp 10, Oven", "No room: Button"]);
+  const grouped = (by: Grouping, search = "") => objectGroups(objects, by, search, (name) => name.toUpperCase(), { typeNames, groupBy: "room" }).map(({ title, entries }) => `${title}: ${entries.map((each) => each.title).join(", ")}`);
+  expect(grouped("tag:room")).toEqual(["Kitchen: Oven", "Office: Lamp 2, Lamp 10, Oven", "No room: Button"]);
+  expect(grouped("tag:used-by")).toEqual(["No used by: Button, Lamp 2, Lamp 10, Oven"]);
+  expect(groupingsFor([{ tag: "room", title: "Room" }]).map(({ value }) => value)).toEqual(["tag:room", "type", "plugin", "none"]);
+  expect([usualGrouping("project"), usualGrouping(undefined)]).toEqual(["tag:project", "type"]);
   expect(grouped("type")).toEqual(["Lamp: Lamp 2, Lamp 10", "Oven: Oven", "Push button: Button"]);
   expect(grouped("plugin")).toEqual(["HUE: Button, Lamp 2, Lamp 10, Oven"]);
   expect(grouped("none", "office lamp")).toEqual([": Lamp 2, Lamp 10"]);

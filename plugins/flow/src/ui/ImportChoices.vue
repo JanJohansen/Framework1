@@ -86,7 +86,7 @@ async function run() {
     <p>Choose what comes in place of each one, and the links follow. This can also be done later in the flow.</p>
     <ul class="rows">
       <li v-for="object in missing" :key="object.id" :data-missing="object.id">
-        <span class="what"><strong>{{ object.name }}</strong><small>{{ detailOf(object.type, object.room, plan.objects.typeNames) }}. Used in {{ object.flows.join(", ") }}</small></span>
+        <span class="what"><strong>{{ object.name }}</strong><small>{{ detailOf(object.type, object.tags, plan.objects.wording) }}. Used in {{ object.flows.join(", ") }}</small></span>
         <span class="chosen">
           <button type="button" :aria-expanded="choosing === object.id" :aria-label="`What comes in place of ${object.name}`" @click="choosing = choosing === object.id ? undefined : object.id">{{ replacements.get(object.id)?.name ?? "Choose …" }}</button>
           <button v-if="replacements.get(object.id)" type="button" class="quiet none" :aria-label="`Nothing in place of ${object.name}`" title="Leave it as missing" @click="replacements.set(object.id, undefined)">✕</button>

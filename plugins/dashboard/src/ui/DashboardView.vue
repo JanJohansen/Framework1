@@ -84,7 +84,7 @@ const about = computed(() => {
   if (card.type === "heading") return { type: "Heading", text: "" };
   if (card.type === "page-link") return { type: "Page link", text: "" };
   if (card.type === "group") return { type: "Group", text: "" };
-  const found = aboutObject(card.object, objects.all.value);
+  const found = aboutObject(card.object, objects.all.value, objects.app.groupBy);
   return card.type === "value" ? { type: "Value", text: `Of ${found.text}` } : found;
 });
 const problem = ref("");

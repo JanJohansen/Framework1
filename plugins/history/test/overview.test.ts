@@ -27,16 +27,16 @@ test("the list has every object that can be recorded, and those that are gone bu
   ]);
 });
 
-test("it is filtered by whether it is recorded, by room and type, and by every word of a search", () => {
+test("it is filtered by whether it is recorded, by tags and type, and by every word of a search", () => {
   expect(namesFor({})).toEqual(["Hall lamp", "Kitchen lamp"]);
   expect(namesFor({ which: "not" })).toEqual(["Attic lamp"]);
   expect(namesFor({ which: "gone" })).toEqual(["hue/old"]);
   expect(namesFor({ which: "all", search: " LAMP hall " })).toEqual(["Hall lamp"]);
   expect(namesFor({ which: "all", search: "bulb attic" })).toEqual(["Attic lamp"]);
   // The room that a user has given counts before that of the owner.
-  expect(namesFor({ room: "Entrance" })).toEqual(["Hall lamp"]);
+  expect(namesFor({ tags: { room: "Entrance" } })).toEqual(["Hall lamp"]);
   expect(namesFor({ which: "all", type: "sensor@1" })).toEqual([]);
-  expect(choicesIn(objects, typeNames)).toEqual({ rooms: ["Entrance", "Kitchen"], types: [{ value: "lamp@1", name: "Bulb" }] });
+  expect(choicesIn(objects, typeNames, "room")).toEqual({ tags: [{ tag: "room", title: "Room", values: ["Entrance", "Kitchen"] }], types: [{ value: "lamp@1", name: "Bulb" }] });
 });
 
 test("the list of the browser is filtered by the value group, and has only the outputs of that value group", () => {

@@ -1,12 +1,11 @@
 <script setup lang="ts">
 /** Saves a flow, a folder, a script type or everything as a file, in a window over the page that says what the file gets. */
 import { computed, onScopeDispose, ref } from "vue";
-import type { LiveObject, Scope, Subscription } from "@f1/sdk";
+import { tagsOf, tagsThatLead, type LiveObject, type Scope, type Subscription } from "@f1/sdk";
 import { exportedParts, linkedObjects, usedVersions, type ExportChoice, type ExportedObject, type ExportFile } from "../types/export-file.ts";
 import { flowTree, type FlowTree } from "../types/flow-tree.ts";
 import { engineId } from "../types/flow-types.ts";
 import { portsAmong } from "../types/object-description.ts";
-import { roomsOf } from "./candidates.ts";
 import { saveFile } from "./files.ts";
 import FlowWindow from "./FlowWindow.vue";
 import { countText } from "./texts.ts";
@@ -49,8 +48,13 @@ async function describeObjects(): Promise<Record<string, ExportedObject>> {
   const described = [...linkedObjects(parts.value.flows)].map(async ([id, { name: called, ports, described: before }]): Promise<[string, ExportedObject]> => {
     const [object, definition] = await Promise.all([f1.get(id).catch(() => undefined) as Promise<LiveObject | undefined>, f1.describe(id).catch(() => undefined)]);
     if (!object || !definition) return [id, { name: called, ...(before ?? { type: [], definition: {} }) }];
-    const room = roomsOf(object);
-    return [id, { name: object.name ?? called, type: object.type, ...(room.length > 0 && { room }), definition: portsAmong(definition, ports) }];
+    // What leads to another object would lead nowhere where the file is read.
+    const tags = tagsOf(object);
+    const values = Object.values(tags).flat();
+    const linked = values.length === 0 ? {} : await f1.get({ id: values });
+    const leading = tagsThatLead([tags], (value) => Object.hasOwn(linked, value));
+    const kept = Object.fromEntries(Object.entries(tags).filter(([tag]) => !leading.has(tag)));
+    return [id, { name: object.name ?? called, type: object.type, ...(Object.keys(kept).length > 0 && { tags: kept }), definition: portsAmong(definition, ports) }];
   });
   return Object.fromEntries(await Promise.all(described));
 }
@@ -71,7 +75,7 @@ async function save() {
     <p v-if="choice.what === 'type'">The file gets the latest version.</p>
     <p v-else>
       {{ choice.what === "everything" ? "All flows, folders and script types. Approved clients, configuration, tags and history are not in it." : "What has not been deployed yet is included." }}
-      Current values are not saved. The names, types and rooms of the devices that are used are, so think about who gets the file.
+      Current values are not saved. The names, types and tags of the devices that are used are, such as their rooms, so think about who gets the file.
     </p>
     <button type="button" class="primary" :disabled="isBusy || content === 'Nothing'" @click="save">Save the file</button>
   </FlowWindow>

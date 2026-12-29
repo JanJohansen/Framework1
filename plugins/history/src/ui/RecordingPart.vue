@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** The objects with what is recorded of each and how much room it takes, where an administrator chooses. The search, the filters and the object that is open are in the web address. */
 import { computed, ref, watch } from "vue";
-import { sizeText, typeNamesFrom } from "@f1/sdk";
+import { appFrom, sizeText, tagValues, typeNamesFrom } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import type { Order, OutputPlace, RecordingPlace, Which } from "./address.ts";
 import ObjectRecording from "./ObjectRecording.vue";
@@ -15,13 +15,15 @@ const emit = defineEmits<{ change: [place: RecordingPlace]; browse: [output: Out
 /** Drawing thousands for each letter that is typed would be slow. */
 const pageSize = 100;
 
-const typeNames = typeNamesFrom(useF1());
+const f1 = useF1();
+const app = appFrom(f1);
+const typeNames = typeNamesFrom(f1);
 const policies = usePolicies();
 
 const found = computed(() => listedFor(objects, place));
-const choices = computed(() => choicesIn(objects, typeNames));
+const choices = computed(() => choicesIn(objects, typeNames, app.groupBy));
 const limit = ref(pageSize);
-watch(() => [place.search, place.room, place.type, place.which, place.order], () => (limit.value = pageSize));
+watch(() => [place.search, place.tags, place.type, place.which, place.order], () => (limit.value = pageSize));
 /** The object that is open is always there, also when it does not fit the filters any more, such as when one has just stopped recording it. */
 const listed = computed(() => {
   const first = found.value.slice(0, limit.value);
@@ -30,6 +32,10 @@ const listed = computed(() => {
 });
 
 const set = (changes: Partial<RecordingPlace>) => emit("change", { ...place, ...changes });
+function chooseTag(tag: string, value: string) {
+  const { [tag]: _before, ...others } = place.tags;
+  set({ tags: value === "" ? others : { ...others, [tag]: value } });
+}
 const valueOf = (event: Event) => (event.target as HTMLSelectElement).value;
 const toggle = (id: string) => set({ open: place.open === id ? undefined : id });
 const inTheEnd = (object: HistoryObject) => {
@@ -52,9 +58,9 @@ const inTheEnd = (object: HistoryObject) => {
             <option value="gone">Gone, with history left</option>
             <option value="all">All</option>
           </select>
-          <select v-if="choices.rooms.length > 0" aria-label="Room" :value="place.room" @change="set({ room: valueOf($event) })">
-            <option value="">All rooms</option>
-            <option v-for="room in choices.rooms" :key="room">{{ room }}</option>
+          <select v-for="{ tag, title, values } in choices.tags" :key="tag" :aria-label="title" :value="place.tags[tag] ?? ''" @change="chooseTag(tag, valueOf($event))">
+            <option value="">{{ title }}: all</option>
+            <option v-for="value in values" :key="value">{{ value }}</option>
           </select>
           <select aria-label="Type" :value="place.type" @change="set({ type: valueOf($event) })">
             <option value="">All types</option>
@@ -71,7 +77,7 @@ const inTheEnd = (object: HistoryObject) => {
           <li v-for="object in listed" :key="object.id" :data-object="object.id">
             <button type="button" class="quiet object" :aria-expanded="place.open === object.id" @click="toggle(object.id)">
               <span aria-hidden="true">{{ place.open === object.id ? "▾" : "▸" }}</span>
-              <span class="name">{{ object.name }}<small>{{ object.isGone ? "Is gone" : object.rooms.join(", ") }}</small></span>
+              <span class="name">{{ object.name }}<small>{{ object.isGone ? "Is gone" : tagValues(object, app.groupBy).join(", ") }}</small></span>
               <span class="count">{{ roomOf(object.outputs).recorded || "No" }} <small>{{ roomOf(object.outputs).recorded === 1 ? "output" : "outputs" }}</small></span>
               <span class="size">{{ sizeText(roomOf(object.outputs).bytes) }}<small>In the end: {{ inTheEnd(object) }}</small></span>
             </button>

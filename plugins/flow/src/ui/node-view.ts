@@ -1,5 +1,5 @@
 import { headerHeight, moreHeight, rowHeight, usualWidth } from "../types/node-size.ts";
-import type { Described, LinkableOutput, LinkableTarget, LiveObject } from "@f1/sdk";
+import { tagValues, type Described, type LinkableOutput, type LinkableTarget, type LiveObject } from "@f1/sdk";
 import { isBlock, type DrawnNode, type Drawing } from "../types/drawing.ts";
 import { portsOfBlock } from "../types/block-ports.ts";
 import { blockTypeOf, problemWithSettings, type FindBlockType } from "../types/block-types.ts";
@@ -74,6 +74,8 @@ export interface KnownObject {
   readonly mainPorts: ReadonlySet<string>;
   /** Whether F1 has answered. Until then, nothing is said to be missing. */
   readonly isLoaded: boolean;
+  /** The tag that says where it belongs, which is shown below its name. */
+  readonly groupBy?: string | undefined;
 }
 
 const bottomSpace = 8;
@@ -139,9 +141,9 @@ export function viewOf(node: DrawnNode, drawing: Drawing, known: KnownObject | u
   const all = portsOf(known?.described ?? (isGone ? node.described?.definition : undefined) ?? {});
   const isMain = mainPortsAmong(all, known?.mainPorts ?? new Set());
   const shown = withMissing(all.filter(({ address }) => isOpen || linked.has(address) || (!isHidden(address) && (node.shown?.includes(address) || isMain.has(address)))), linked);
-  const room = known?.object?.userTags?.room ?? known?.object?.tags?.room ?? (isGone ? node.described?.room : undefined);
+  const places = tagValues(known?.object ?? (isGone ? { tags: node.described?.tags } : {}), known?.groupBy);
   const problem = isGone ? "It does not exist right now. “Replace” moves its links to another one" : undefined;
-  return sized(node, node.name ?? known?.object?.name ?? node.object, room?.join(", ") ?? "", kept(shown), all.filter((port) => !shown.includes(port) && !isHidden(port.address)).length, isOpen, problem, layout);
+  return sized(node, node.name ?? known?.object?.name ?? node.object, places.join(", "), kept(shown), all.filter((port) => !shown.includes(port) && !isHidden(port.address)).length, isOpen, problem, layout);
 }
 
 /** Those that a user most likely needs. A device that says nothing about it shows the first ones of each side, since it lists what matters most first. */

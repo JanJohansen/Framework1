@@ -15,7 +15,8 @@ export interface TypeNames {
   choices(types: Iterable<string>, number?: "one" | "several"): { value: string; name: string }[];
 }
 
-const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+/** The order of names as people read them, so that "Lamp 2" comes before "Lamp 10". */
+export const { compare: compareNames } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
 /** Makes the names from what `namesOf` finds for a type. Most use `typeNamesFrom` instead. */
 export function typeNamesIn(namesOf: (type: string) => TypeNaming | undefined): TypeNames {
@@ -31,7 +32,7 @@ export function typeNamesIn(namesOf: (type: string) => TypeNaming | undefined): 
     choices(types, number = "one") {
       const named = [...new Set(types)].map((value) => ({ value, name: names[number](value) }));
       const count = Map.groupBy(named, ({ name }) => name);
-      return named.map(({ value, name }) => ({ value, name: count.get(name)!.length > 1 ? `${name} (${value})` : name })).sort((first, second) => compare(first.name, second.name));
+      return named.map(({ value, name }) => ({ value, name: count.get(name)!.length > 1 ? `${name} (${value})` : name })).sort((first, second) => compareNames(first.name, second.name));
     },
   };
 }

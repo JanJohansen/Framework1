@@ -43,7 +43,7 @@ async function show(board: string, more = "") {
 const card = (key: string, more = "") => `[data-card="${key}"] ${more}`;
 const item = (object: string, more = "") => `[data-object="test-administrator/${object}"] ${more}`;
 const own = { owner: "test-administrator" };
-const group = (more: object = {}) => ({ key: "c1", x: 0, y: 0, width: 48, height: 6, type: "group", find: { ...own, room: "Attic" }, each: { width: 12, height: 8 }, ...more });
+const group = (more: object = {}) => ({ key: "c1", x: 0, y: 0, width: 48, height: 6, type: "group", find: { ...own, tags: { room: "Attic" } }, each: { width: 12, height: 8 }, ...more });
 const heading = (key: string, [x, y, width]: [number, number, number]) => ({ key, x, y, width, height: 4, type: "heading", text: key });
 const rowOf = (key: string): Promise<number> => page.evaluate(`parseFloat(document.querySelector(${JSON.stringify(card(key).trim())}).style.top) / 17`);
 const untilRow = (key: string, row: number) => page.waitUntil(`${key} in row ${row}`, `Math.round(parseFloat(document.querySelector(${JSON.stringify(card(key).trim())})?.style.top) / 17) === ${row}`);
@@ -63,7 +63,7 @@ test("a group is added with the filters that are chosen, and what it leaves out 
   await page.waitFor(".right", "Group");
   await page.waitFor(card("c1", "h2"), "Lamps, Attic");
   await page.waitFor(item("window", ".name"), "Window");
-  await page.choose('.right [aria-label="Room"]', "All rooms");
+  await page.choose('.right [aria-label="Room"]', "Room: all");
   await page.waitFor(item("hall", ".name"), "Hall lamp");
   // Each lamp has its own name for the port, and it is one choice for all that call it the same. The lamp in the hall has none.
   expect(await page.evaluate(`[...document.querySelectorAll(".right .ports label")].filter(({ textContent }) => textContent.includes("Level")).map(({ textContent }) => textContent.trim().replace(/\\s+/g, " "))`)).toHaveLength(1);
@@ -74,14 +74,14 @@ test("a group is added with the filters that are chosen, and what it leaves out 
   for (const lamp of ["ceiling", "window"]) await page.waitFor(item(lamp, ".label"), "Level");
   await page.click(".right .found label", "Window");
   await page.waitUntilGone(item("window"));
-  await page.click(".right label", "A heading for each room");
+  await page.choose('.right [aria-label="Headings"]', "Room");
   await page.waitFor(card("c1", "h3"), "Hall");
   await page.click(".right .ports label", "Level");
   await page.waitUntilGone(item("ceiling", ".label"), "Level");
   await page.type('.right .size label:nth-child(2) input', "6");
   await page.waitUntil("lower cards", `document.querySelector(${JSON.stringify(item("ceiling").trim())}).offsetHeight === 94`);
   await save();
-  expect(await cardsNow(board)).toMatchObject([{ type: "group", find: { type: "light@1" }, leavesOut: ["test-administrator/window"], byRoom: true, each: { width: 12, height: 6 } }]);
+  expect(await cardsNow(board)).toMatchObject([{ type: "group", find: { type: "light@1" }, leavesOut: ["test-administrator/window"], headings: "room", each: { width: 12, height: 6 } }]);
   expect(((await cardsNow(board))[0] as { each: { ports: string[] } }).each.ports).not.toContain("Level");
 });
 
@@ -108,7 +108,7 @@ test("a lamp that comes later appears by itself, what is below moves down and ba
 });
 
 test("beside a narrower group, the cards after it come in order, and an empty group says so", async () => {
-  const board = await make("Beside", [group({ width: 24, each: { width: 24, height: 8 } }), heading("c2", [0, 6, 12]), heading("c3", [12, 6, 12]), { ...group({ find: { room: "Nowhere" } }), key: "c4", y: 30 }, { ...group({ find: {} }), key: "c5", y: 40 }]);
+  const board = await make("Beside", [group({ width: 24, each: { width: 24, height: 8 } }), heading("c2", [0, 6, 12]), heading("c3", [12, 6, 12]), { ...group({ find: { tags: { room: "Nowhere" } } }), key: "c4", y: 30 }, { ...group({ find: {} }), key: "c5", y: 40 }]);
   await show(board);
   await page.waitFor(item("window"));
   await untilRow("c2", 6);

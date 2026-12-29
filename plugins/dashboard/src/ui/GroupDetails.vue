@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /** What can be changed about a group: what it finds, what is left out of it, and what is the same for everything that it shows. */
 import { computed } from "vue";
-import { genericLook } from "@f1/sdk/vue";
+import { inWords, tagValues } from "@f1/sdk";
+import { ChoiceControl, genericLook } from "@f1/sdk/vue";
 import { leastSize } from "../types/grid.ts";
 import { longestName, mostSteps, type GroupCard, type GroupEach } from "../types/layout.ts";
 import type { PartsOfCard } from "./card-parts.ts";
 import type { CardChange } from "./edit-layout.ts";
-import { roomsOf } from "./find-objects.ts";
 import { fitting } from "./group.ts";
 import ObjectFilters from "./ObjectFilters.vue";
 import PartsChooser from "./PartsChooser.vue";
@@ -20,6 +20,13 @@ const found = computed(() => fitting(card.find, objects.listed.value, objects.al
 const leftOut = computed(() => new Set(card.leavesOut));
 const looksOf = useCardLooks();
 const hasLooks = computed(() => found.value.some((object) => looksOf(object).length > 0));
+
+/** The tags that can divide it. The one that does is there also when nothing has it any more. */
+const headings = computed(() => {
+  const tags = objects.tagFilters.value.map(({ tag, title }) => ({ value: tag, name: title }));
+  const gone = card.headings !== undefined && !tags.some(({ value }) => value === card.headings) ? [{ value: card.headings, name: inWords(card.headings) }] : [];
+  return [{ value: "", name: "None" }, ...tags, ...gone];
+});
 
 function show(id: string, isShown: boolean) {
   const left = isShown ? [...leftOut.value].filter((each) => each !== id) : [...leftOut.value, id];
@@ -47,14 +54,14 @@ const nameFrom = (event: Event) => (event.target as HTMLInputElement).value.trim
     <fieldset v-if="found.length > 0" class="found">
       <legend>Found, {{ found.length }}</legend>
       <div class="list">
-        <label v-for="object in found" :key="object.id" class="check"><input type="checkbox" :checked="!leftOut.has(object.id)" @change="(event) => show(object.id, isChecked(event))" /><span>{{ objects.nameOf(object.id) }}<small v-if="roomsOf(object).length > 0">{{ roomsOf(object).join(", ") }}</small></span></label>
+        <label v-for="object in found" :key="object.id" class="check"><input type="checkbox" :checked="!leftOut.has(object.id)" @change="(event) => show(object.id, isChecked(event))" /><span>{{ objects.nameOf(object.id) }}<small v-if="tagValues(object, objects.app.groupBy).length > 0">{{ tagValues(object, objects.app.groupBy).join(", ") }}</small></span></label>
       </div>
     </fieldset>
     <label class="field">Name <input type="text" :maxlength="longestName" :value="card.name ?? ''" :placeholder="usualName" @input="(event) => emit('change', { name: nameFrom(event) })" /></label>
     <div>
       <label class="check"><input type="checkbox" :checked="!card.hidesName" @change="(event) => emit('change', { hidesName: isChecked(event) ? undefined : true })" /> Shows its name</label>
-      <label class="check"><input type="checkbox" :checked="card.byRoom === true" @change="(event) => emit('change', { byRoom: isChecked(event) ? true : undefined })" /> A heading for each room</label>
     </div>
+    <div v-if="headings.length > 1" class="field">Headings <ChoiceControl label="Headings" :choices="headings" :model-value="card.headings ?? ''" @update:model-value="(tag) => emit('change', { headings: tag || undefined })" /></div>
     <fieldset>
       <legend>Each card</legend>
       <div class="size">

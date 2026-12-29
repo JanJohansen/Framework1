@@ -241,7 +241,7 @@ The panel on the left has three tabs, as the owner decided 2026-12-25, each with
 
 - **Flows** has [the tree](#the-tree-of-flows). Flows and folders are moved by dragging them, or step by step from their menus, which also have rename and remove. A button on each flow disables and enables it. What is wrong with a flow, or that it is disabled, is shown beside it.
 - **Blocks** has them in **categories** such as Logic and Time. A button collapses and expands them all. The provider of a block decides its category. F1 suggests names, so that two plugins do not write "Audio" and "Sound", but a plugin can have its own. The [script types](script-types.md) are here too, in the categories that the user has given them, with a button that shows where each is used.
-- **Objects** has all the objects that exist, divided by room, type, plugin or nothing. Those without a room come last.
+- **Objects** has all the objects that exist, divided by [a tag](framework-sdk.md#tags), such as the room, by type, plugin or nothing. Those without the tag come last.
 
 The browser remembers how the objects are divided, and which folders and groups are open. A search opens all that have something in them.
 

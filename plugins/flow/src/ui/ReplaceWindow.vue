@@ -2,7 +2,7 @@
 /** Chooses the object that comes in place of another one in the open flow, and in the other flows if the user wants it, in a window over the page. The links follow. */
 import { computed, ref } from "vue";
 import { isBlock, type ObjectNode } from "../types/drawing.ts";
-import { roomsOf } from "./candidates.ts";
+import { tagsOf } from "@f1/sdk";
 import FlowWindow from "./FlowWindow.vue";
 import { linkedPorts } from "./node-view.ts";
 import ObjectPicker from "./ObjectPicker.vue";
@@ -29,8 +29,8 @@ const isInOthers = ref(false);
 /** What it is here, or was where the flow was made. */
 const wanted = computed(() => {
   const here = objects.all.data[node.object];
-  const room = here ? roomsOf(here) : node.described?.room;
-  return { type: here?.type ?? node.described?.type ?? [], name: node.name, ...(room && { room }) };
+  const tags = here ? tagsOf(here) : node.described?.tags;
+  return { type: here?.type ?? node.described?.type ?? [], name: node.name, ...(tags && { tags }) };
 });
 const hasPorts = computed(() => linkedPorts(editor.drawing.value, node.id).size > 0);
 

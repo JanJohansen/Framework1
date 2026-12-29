@@ -34,6 +34,14 @@ const f1 = await connect();
 - If F1 refuses the client or cannot be reached, `connect` fails with an `F1Error`. The code is `offline` when there is no contact, `not-allowed` when [another client has the name](protocol.md#who-may-connect), and `invalid` when the client or the address is refused for another reason.
 - `f1.close()` ends the connection.
 
+## Tags
+
+Any object can have any tags, and a plugin that lists objects knows none of them by name. These functions of `@f1/sdk` give every list the same filters:
+
+- **`tagsOf(object)`** are its tags as people use them: what an administrator has given counts instead of the owner's tag with the same name. `tagValues(object, tag)` are the values of one.
+- **`tagFilters(objects, { first, all })`** are the tags that objects can be filtered and grouped by, each with a title and its values. Those are the tags with at most 10 values, or at most 50 when two objects share each on average, and none that lead to other objects.
+- **`appFrom(f1).groupBy`** is the tag that comes first, such as `room`. Lists are grouped by it at first and show its values below the names. An app can be without one, and the type is then shown.
+
 ## Defining types
 
 ```ts

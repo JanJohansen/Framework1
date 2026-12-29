@@ -1,5 +1,5 @@
 import { computed, effectScope, onScopeDispose, ref, shallowReactive, shallowRef, watch, type EffectScope } from "vue";
-import type { Described, LiveObject, Scope, Subscription } from "@f1/sdk";
+import { appFrom, type Described, type LiveObject, type Scope, type Subscription } from "@f1/sdk";
 import type { KnownObject } from "./node-view.ts";
 
 /** The objects that a drawing refers to, with their values and what they are described as. Each is followed only while the drawing has it. */
@@ -18,6 +18,7 @@ interface Followed {
 
 /** Call it in `setup`. `ids` gives the objects that are needed now. */
 export function useKnownObjects(f1: Scope, ids: () => readonly string[]): KnownObjects {
+  const app = appFrom(f1);
   const followed = shallowReactive(new Map<string, Followed>());
 
   function follow(id: string): Followed {
@@ -48,7 +49,7 @@ export function useKnownObjects(f1: Scope, ids: () => readonly string[]): KnownO
       );
       const known = computed((): KnownObject => {
         const called = whatItIsCalled.value === undefined ? undefined : (JSON.parse(whatItIsCalled.value) as LiveObject);
-        return { object: called, described: described.value, mainPorts: mainPorts.value, isLoaded: isLoaded.value };
+        return { object: called, described: described.value, mainPorts: mainPorts.value, isLoaded: isLoaded.value, groupBy: app.groupBy };
       });
       return { scope, live, known };
     })!;

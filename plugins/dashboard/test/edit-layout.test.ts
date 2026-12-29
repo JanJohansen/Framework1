@@ -54,6 +54,18 @@ test("a dashboard from before the grid was finer looks the same, and is changed 
   expect(readLayout(before)).toEqual(now);
 });
 
+test("a group from when rooms were the only tag shows the same, whoever sends it", () => {
+  const place = { key: "c1", x: 0, y: 0, width: 48, height: 6 };
+  const each = { width: 12, height: 8 };
+  const saved = (group: object) => ({ screen: "computer", format: "16:9", columns: 48, cards: [{ ...place, type: "group", each, ...group }] }) as never;
+  const now = saved({ find: { type: "light@1", tags: { room: "Kitchen" } }, headings: "room" });
+  const before = saved({ find: { type: "light@1", room: "Kitchen" }, byRoom: true });
+  expect(converted(before)).toEqual(now);
+  expect(readLayout(before)).toEqual(now);
+  expect(converted(now)).toBe(now);
+  expect(converted(saved({ find: { room: "Kitchen" } }))).toEqual(saved({ find: { tags: { room: "Kitchen" } } }));
+});
+
 test("around a group that is higher than the user has made it, cards are where one lets them go", () => {
   const needed = ({ key }: { key: string }) => (key === "c1" ? 20 : 0);
   const group: CardContent = { type: "group", find: { type: "light@1" }, each: { width: 12, height: 8 } };

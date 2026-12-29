@@ -45,11 +45,13 @@ test("the rows are sorted by name, without regard to capitals, and numbers count
   expect(rows.map(({ name }) => name)).toEqual(["ceiling", "Window 2", "window 10"]);
 });
 
-test("the list says where an object is, and what it is when nothing says where", () => {
+test("the list says where an object belongs by the tag that the app names, and what it is when nothing says where", () => {
   const lamp = { typeTitles: ["Lamp", "Switchable"], tags: {}, userTags: {} };
-  expect(placeOf({ ...lamp, tags: { room: ["Hall"] } })).toBe("Hall");
+  expect(placeOf({ ...lamp, tags: { room: ["Hall"] } }, "room")).toBe("Hall");
   // A user knows better than the owner of the object.
-  expect(placeOf({ ...lamp, tags: { room: ["Hall"] }, userTags: { room: ["Study", "Attic"] } })).toBe("Study, Attic");
-  expect(placeOf(lamp)).toBe("Lamp");
-  expect(placeOf({ ...lamp, typeTitles: [] })).toBe("");
+  expect(placeOf({ ...lamp, tags: { room: ["Hall"] }, userTags: { room: ["Study", "Attic"] } }, "room")).toBe("Study, Attic");
+  expect(placeOf(lamp, "room")).toBe("Lamp");
+  expect(placeOf({ ...lamp, tags: { room: ["Hall"], project: ["Website"] } }, "project")).toBe("Website");
+  expect(placeOf({ ...lamp, tags: { room: ["Hall"] } }, undefined)).toBe("Lamp");
+  expect(placeOf({ ...lamp, typeTitles: [] }, "room")).toBe("");
 });

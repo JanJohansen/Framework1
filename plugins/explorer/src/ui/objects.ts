@@ -1,4 +1,4 @@
-import { inWords, type Match, type TypeNames } from "@f1/sdk";
+import { inWords, tagValues, type Match, type TypeNames } from "@f1/sdk";
 
 /**
  * What the Explorer knows of an object: what a query for all objects gives of each one, without any values. The page would
@@ -39,18 +39,15 @@ export function listOf(objects: Record<string, ListedObject>, typeNames: TypeNam
     .sort((first, second) => compare(first.name, second.name) || compare(first.id, second.id));
 }
 
-/**
- * What the list shows below the name of an object: the room it is in, or its first type when nothing says that. A room is the one tag that the
- * Explorer knows by name, since the room is how people tell two lamps with the same name apart.
- */
-export function placeOf({ typeTitles, tags, userTags }: Pick<ObjectRow, "typeTitles" | "tags" | "userTags">): string {
-  const rooms = userTags.room ?? tags.room ?? [];
-  return rooms.length > 0 ? rooms.join(", ") : (typeTitles[0] ?? "");
+/** What the list shows below the name of an object: the values of the tag that the app groups by, such as its room, or its first type when there are none. */
+export function placeOf(object: Pick<ObjectRow, "typeTitles" | "tags" | "userTags">, groupBy: string | undefined): string {
+  const values = tagValues(object, groupBy);
+  return values.length > 0 ? values.join(", ") : (object.typeTitles[0] ?? "");
 }
 
 /** What the top of the selected object says below its name, such as "Lamp · Living room". */
-export function summaryOf({ typeTitles, tags, userTags }: Pick<ObjectRow, "typeTitles" | "tags" | "userTags">): string {
-  return [...typeTitles.slice(0, 1), ...(userTags.room ?? tags.room ?? [])].join(" · ");
+export function summaryOf(object: Pick<ObjectRow, "typeTitles" | "tags" | "userTags">, groupBy: string | undefined): string {
+  return [...object.typeTitles.slice(0, 1), ...tagValues(object, groupBy)].join(" · ");
 }
 
 /** The same for a tag that a user has given, which can have the same name as one of the owner. */

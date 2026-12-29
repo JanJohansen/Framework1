@@ -23,14 +23,14 @@ It is a type of card, a **group**. It is placed and resized like any other, and 
   type: "group";
   name?: string;
   hidesName?: true;
-  find: { type?: string; owner?: string; room?: string; flow?: string };
+  find: { type?: string; owner?: string; flow?: string; tags?: { [tag: string]: string } }; // tags: { room: "Kitchen" }
   leavesOut?: string[]; // IDs of objects
   each: { width: number; height: number; ports?: string[]; hides?: string[]; look?: "generic" };
-  byRoom?: true;
+  headings?: string; // a tag, such as "room"
 }
 ```
 
-- **What it shows is chosen with the filters of the list at the left:** the type, where something comes from, the room and the flow. A new group begins with what is chosen there. An object must fit all that is chosen, and nothing is shown before something is.
+- **What it shows is chosen with the filters of the list at the left:** the type, where something comes from, [each tag](framework-sdk.md#tags), such as the room, and the flow. A new group begins with what is chosen there. An object must fit all that is chosen, and nothing is shown before something is.
 - **The types are all that some object has,** with [the names that the types say](framework-sdk.md#defining-types), such as "Lamps" for `light@1`. With a [shared type](../architecture.md#shared-types), a lamp is found whichever plugin it comes from.
 - **The panel lists what is found,** and one leaves out an object by removing its mark. What is left out is saved, and not what is found, so a new lamp appears by itself.
 - **It follows the objects.** The page already follows what every object is, for the list, and a group asks for the values only of what it shows.
@@ -43,7 +43,8 @@ It is a type of card, a **group**. It is placed and resized like any other, and 
 - **Each is a small card inside the group, drawn exactly as [a card of its own](dashboards.md#the-cards).** It has the look for its type, also that of a node in a flow, or else the generic one. For the whole group, one can choose the generic look.
 - **What each shows is chosen once for all of them,** as for one card: the heading, the body and the ports. The list has every port that any of them has, once for all objects that call it the same, and says how many have it when not all do. What is saved is therefore what the port is called on the page, and not its name, which Home Assistant makes different for each device. An object without a chosen port leaves it out, such as a lamp that cannot be dimmed.
 - **They all have the same size,** which is chosen for the group in the steps of the grid. As many as there is room for are beside each other.
-- **They are in the order of their names,** or by room with a heading for each, when that is chosen. What has no room comes last. Something in several rooms is in the first of them.
+- **They are in the order of their names,** or by a tag with a heading for each of its values, such as the rooms, when that is chosen. What is without the tag comes last. Something with several values is below the first of them.
+- **A group from when it knew only rooms** is converted when it is read, and one that is sent by an older page is understood too.
 
 ## When there are many or none
 

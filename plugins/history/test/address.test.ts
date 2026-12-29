@@ -17,7 +17,7 @@ test("every place comes back from its address", () => {
     { part: "browse", shown: [], period: { length: namedLengths.day }, view: "history/view-3", list: "build" },
     { part: "browse", shown: [], period: { length: namedLengths.day }, view: "history/view-3", isChanged: true },
     { part: "browse", shown: [{ object: "hue/lamp-3", output: "on" }], period: { length: namedLengths.week }, list: "build" },
-    { part: "recording", open: "hue/lamp-3", search: "bed room, 50%", room: "Living: room", type: "lamp@1", which: "gone", order: "end" },
+    { part: "recording", open: "hue/lamp-3", search: "bed room, 50%", tags: { room: "Living: room", "a=b": "c" }, type: "lamp@1", which: "gone", order: "end" },
     usualRecording,
     { part: "policies" },
   ];
@@ -26,7 +26,11 @@ test("every place comes back from its address", () => {
 
 test("an address can be read by a person", () => {
   expect(pathOf({ part: "browse", shown: [{ object: "hue/lamp-3", output: "on" }], period: { length: namedLengths.week } })).toBe("browse:show=hue/lamp-3.on:last=week");
-  expect(pathOf({ ...usualRecording, search: "kitchen" })).toBe("recording:search=kitchen");
+  expect(pathOf({ ...usualRecording, search: "kitchen", tags: { room: "Hall" } })).toBe("recording:search=kitchen:tag.room=Hall");
+});
+
+test("an address from when rooms were the only tag still leads to the room", () => {
+  expect(placeIn("recording:room=Living room:type=lamp@1")).toEqual({ ...usualRecording, tags: { room: "Living room" }, type: "lamp@1" });
 });
 
 test("what cannot be understood is ignored, and so is what is there twice or is too much", () => {

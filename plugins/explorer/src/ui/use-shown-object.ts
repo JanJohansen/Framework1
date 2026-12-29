@@ -6,7 +6,7 @@
  * with the page of the object, and the owner then stops sending what nobody else needs.
  */
 import { computed, inject, markRaw, onScopeDispose, provide, proxyRefs, reactive, ref, shallowRef, watch, type InjectionKey, type ShallowUnwrapRef } from "vue";
-import { labelOf, type Described, type LiveObject, type OutputState, type Subscription } from "@f1/sdk";
+import { appFrom, labelOf, type Described, type LiveObject, type OutputState, type Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import { endsOf, factsOf, linksTo, type LinkGroup } from "./links.ts";
 import { errorsOf, isDebugName, latestEventCount, outputsByPortType, portsOf, presentFirst, type FollowedPort } from "./object-details.ts";
@@ -45,6 +45,7 @@ export function provideShownObject(id: string, part: ObjectPartName | undefined,
 
 function makeShownObject(id: string, part: ObjectPartName | undefined, rows: () => readonly ObjectRow[], ways: WaysFromObject) {
   const f1 = useF1();
+  const app = appFrom(f1);
   const subscription = f1.subscribe(id) as Subscription<LiveObject | undefined>;
   const isLoaded = ref(false);
   subscription.ready.then(() => (isLoaded.value = true));
@@ -172,7 +173,7 @@ function makeShownObject(id: string, part: ObjectPartName | undefined, rows: () 
     /** Sends the user tags that have changed, as one patch. `null` removes a tag. */
     changeUserTags: (changed: Record<string, string[] | null>) => f1.patch(id, { userTags: changed }),
     /** What it is and where, in a few words. */
-    summary: computed(() => (self.value ? summaryOf(self.value) : "")),
+    summary: computed(() => (self.value ? summaryOf(self.value, app.groupBy) : "")),
     facts: computed(() => (self.value === undefined ? [] : [...endsOf(object.value ?? {}, rowsById.value), ...factsOf(self.value, rowsById.value)])),
     linkGroups: computed<LinkGroup[]>(() => (self.value === undefined ? [] : linksTo(self.value, rows()))),
     nameOf: (linked: string) => rowsById.value.get(linked)?.name ?? linked,

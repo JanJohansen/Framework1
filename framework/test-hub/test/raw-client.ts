@@ -9,8 +9,9 @@ export interface RawClient {
   close(): void;
 }
 
-export async function openRawClient(url: string): Promise<RawClient> {
-  const socket = new WebSocket(url);
+/** With an `origin`, it connects as a page of a browser from that address does. */
+export async function openRawClient(url: string, origin?: string): Promise<RawClient> {
+  const socket = new WebSocket(url, { headers: origin === undefined ? {} : { origin } });
   const received: unknown[] = [];
   const waiting: ((message: unknown) => void)[] = [];
   const opened = Promise.withResolvers<void>();

@@ -11,6 +11,6 @@
 - [ ] **Debugger:** a time line with a row for each agent, and an inspector that shows all about the entry that is selected: a message, a tool call with its arguments and result, or a request to a model with its instructions, tokens and time
 - [ ] **Agent:** its conversation, a field to write in, and a question about a command that is answered with yes, no or "Always allow this"
 - [ ] What is selected in one view is selected in the others, so that one can go from a card to its agent and its time line
-- [ ] There are two or three clearly different ways to put the views together, which are chosen in the address
+- [ ] Everything is seen at once, as the owner chose 2026-12-29: the graph or the board at the top, the time line of the debugger below, and the selected agent on the right. What is selected, and whether the graph or the board is shown, is in the address
 - [ ] Pictures have been looked at, and the owner has tried it
 - [ ] What was learned, and the name of the branch, is in the design

@@ -70,13 +70,13 @@ The page describes one design as it is now. What the owner has not agreed to yet
 
 ## The board
 
-The owner, and agents that may do so, make tasks. Another agent checks the result, and the owner approves it at first. The columns of the first team **(proposed)**:
+The owner, and agents that may do so, make tasks. Another agent checks the result, and the owner approves it at first. The columns belong to the team definition, so another team can have others. Those of the first team, as the owner has agreed 2026-12-29:
 
 | Column | Who | Then |
 | --- | --- | --- |
-| Pending | Nobody | The project manager or a person says that it is ready |
-| Ready | Nobody | Goes on when a developer is free |
-| In progress | Developer | Reports a result |
+| Pending | Whoever describes it | The project manager or a person says that the description is finished |
+| Ready | Nobody | An agent takes it when a developer is free |
+| In development | Developer | Reports a result |
 | Testing | Tester | Goes on, or goes back with what is wrong |
 | For approval | The owner | Goes on, or goes back with a comment |
 | Done | Nobody | |

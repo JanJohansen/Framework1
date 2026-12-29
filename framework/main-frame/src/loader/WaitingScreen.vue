@@ -45,10 +45,11 @@ async function send() {
       <p>An administrator can approve it under Admin, in a browser that is already approved. This page then goes on by itself.</p>
     </template>
     <template v-if="asksForCode">
-      <p>{{ isDisabled ? "To enable it" : "If there is no such browser" }}, run this command on the computer where {{ appOfPage.title }} runs, in its folder:</p>
+      <p v-if="!isDisabled">If there is no such browser, {{ appOfPage.title }} has written an administrator code in the terminal or the log where it runs.</p>
+      <p>{{ isDisabled ? "To enable it" : "To get another code" }}, run this command on the computer where {{ appOfPage.title }} runs, in its folder:</p>
       <p><code>{{ appOfPage.administratorCodeCommand }}</code></p>
       <form @submit.prevent="send">
-        <label for="administrator-code">Enter the administrator code that it prints</label>
+        <label for="administrator-code">Enter the administrator code</label>
         <input id="administrator-code" v-model="entered" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" />
         <button class="primary" :disabled="isChecking">{{ isDisabled ? "Enable" : "Approve" }}</button>
         <p v-if="problem" class="error" role="alert">{{ problem }}</p>

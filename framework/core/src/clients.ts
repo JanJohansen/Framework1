@@ -1,6 +1,6 @@
 import type { CoreDb } from "@f1/core-db";
 import { applyPatch, F1Error, queryId, type Hello, type LiveObject, type PlainRecord } from "@f1/protocol";
-import { useAdministratorCode } from "./administrator-code.ts";
+import { createAdministratorCode, hasAdministratorCode, useAdministratorCode } from "./administrator-code.ts";
 import { hashOf, isSameHash } from "./hashes.ts";
 import { callsOn, definitionOf, type OwnCalls } from "./own-calls.ts";
 
@@ -18,6 +18,8 @@ export interface ClientsOptions<Connection> {
   disconnect(connection: Connection): Promise<void>;
   /** Removes everything that the client owns. */
   removeObjects(name: string): Promise<void>;
+  /** Shows a new administrator code to whoever has the computer, when a browser waits and no other can let it in. Without it, no code is made. */
+  showAdministratorCode?(code: string): void;
 }
 
 /** Where a connection comes from. */
@@ -140,10 +142,12 @@ const newClient = {
 };
 
 export function createClients<Connection>(options: ClientsOptions<Connection>): Clients<Connection> {
-  const { coreDb, approveAll, set, patch, welcome, disconnect, removeObjects } = options;
+  const { coreDb, approveAll, set, patch, welcome, disconnect, removeObjects, showAdministratorCode } = options;
   const plugins = new Map<string, { secretHash: string; onConnections?: (count: number) => void }>();
   const connected = new Map<string, ConnectedClient<Connection>>();
   const clientOf = new Map<Connection, ConnectedClient<Connection>>();
+  /** Since F1 was started. A code from before is not in what the user sees now. */
+  let hasShownCode = false;
 
   /** In one step, so that nobody sees a new client that looks approved for a moment. */
   async function describe(name: string, changes: PlainRecord) {
@@ -188,17 +192,31 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
     return waiting?.value === false && administrator?.value === true && disabled?.value !== true;
   }
 
+  async function isBrowser(name: string): Promise<boolean> {
+    return (await outputsOf(name)).type?.value === "browser";
+  }
+
+  /** That it is not connected makes no difference. */
+  async function hasOtherAdministrator(name: string, onlyBrowsers: boolean): Promise<boolean> {
+    const others = Object.keys((await coreDb.get(queryId({ type: "client@1" }))) as object).map((id) => id.slice("client/".length));
+    for (const other of others) if (other !== name && (await isAdministrator(other)) && (!onlyBrowsers || (await isBrowser(other)))) return true;
+    return false;
+  }
+
   /**
-   * Whether nobody could approve others without this client. That another one is not connected makes no difference. For a browser, only another browser counts,
-   * since a program that is an administrator, such as an AI agent, approves nobody.
+   * Whether nobody could approve others without this client. For a browser, only another browser counts, since a program that is an administrator, such as an
+   * AI agent, approves nobody.
    */
   async function isLastAdministrator(name: string): Promise<boolean> {
-    if (!(await isAdministrator(name))) return false;
-    const isBrowser = async (client: string) => (await outputsOf(client)).type?.value === "browser";
-    const needsBrowser = await isBrowser(name);
-    const others = Object.keys((await coreDb.get(queryId({ type: "client@1" }))) as object).map((id) => id.slice("client/".length));
-    for (const other of others) if (other !== name && (await isAdministrator(other)) && (!needsBrowser || (await isBrowser(other)))) return false;
-    return true;
+    return (await isAdministrator(name)) && !(await hasOtherAdministrator(name, await isBrowser(name)));
+  }
+
+  /** Without a browser that can approve the new one, the user needs a code. One that has been shown is not replaced while it can be used. */
+  async function showCodeIfNeeded({ name, type }: ConnectedClient<Connection>) {
+    if (!showAdministratorCode || type !== "browser" || (await hasOtherAdministrator(name, true))) return;
+    if (hasShownCode && (await hasAdministratorCode(coreDb))) return;
+    showAdministratorCode(await createAdministratorCode(coreDb));
+    hasShownCode = true;
   }
 
   function refusePlugin(name: string) {
@@ -353,7 +371,10 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
       client.address = address;
       client.connections.add(connection);
       clientOf.set(connection, client);
-      if (client.whyWaiting === "new") return describeNew(client);
+      if (client.whyWaiting === "new") {
+        await describeNew(client);
+        return showCodeIfNeeded(client);
+      }
       await describe(name, { ...(description !== undefined && { description }), outputs: { ...connectionsNow(client), type: { value: client.type } } });
       if (client.whyWaiting) return;
       welcome(connection, name);

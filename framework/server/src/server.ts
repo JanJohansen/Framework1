@@ -32,6 +32,8 @@ export interface ServerOptions {
   uiFolder?: string;
   /** For restarting F1 with a new version from the page. Without it, nobody is told that there is one. */
   updates?: UpdateSource;
+  /** Shows a new administrator code to whoever has the computer, when a browser waits and no other can let it in. Without it, no code is made. */
+  showAdministratorCode?(code: string): void;
   /** Shorter times than in daily use, so that a test does not have to wait for the real ones. */
   times?: Partial<HubTimes & PluginTimes & BackupTimes & UpdateTimes>;
 }
@@ -94,7 +96,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
 }
 
 /** What is stopped and started again when a backup is put back. */
-async function startParts({ app = unnamedApp, names, proxy, plugins: given, dataFolder, backupFolder, pageFolder, uiFolder, updates, times, renamedPlugins }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
+async function startParts({ app = unnamedApp, names, proxy, plugins: given, dataFolder, backupFolder, pageFolder, uiFolder, updates, times, renamedPlugins, showAdministratorCode }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
   const coreDb = openCoreDb(dataFolder, { withHistory: true, renamedPlugins });
   const pageFiles = servePageFiles({ app: appFilesOf(app), pageFolder, uiFolder });
   /** Otherwise somebody else serves the page, or there is none. */
@@ -114,7 +116,7 @@ async function startParts({ app = unnamedApp, names, proxy, plugins: given, data
   });
   let backups: Backups | undefined;
   const respond: HubOptions["respond"] = (request, keepOpen) => backups?.respond(request, keepOpen) ?? (hasPage ? pageFiles.respond(request) : undefined);
-  const hub = startHub({ coreDb, isOpenToNetwork: true, names, proxy, port, respond, times });
+  const hub = startHub({ coreDb, isOpenToNetwork: true, names, proxy, port, respond, showAdministratorCode, times });
   await announceApp(hub, describeApp(app));
   const notifications = await startNotifications({ hub, coreDb });
   const plugins = await prepared.start({ hub, times, notifications });

@@ -11,11 +11,13 @@ F1 and Caddy each need one file, `docker-compose.yml`, and Caddy also a token. D
    docker compose up -d
    ```
 
-3. Open `http://<IP address of the server>:4100`. The page asks for a code, which this gives:
+3. Open `http://<IP address of the server>:4100`. The page asks for a code, which F1 has written in its log:
 
    ```sh
-   docker compose exec f1 bun run administrator-code
+   docker compose logs f1
    ```
+
+   `docker compose exec f1 bun run administrator-code` gives another one, also later.
 
 What F1 saves is in `data` in the same folder. **The router must not forward port 4100 or 4101 from the internet.** In Admin, use the IP address of the server for Home Assistant and TeamSpeak, and not `localhost`, which is the container itself.
 

@@ -42,6 +42,12 @@ export async function useAdministratorCode(coreDb: CoreDb, entered: string): Pro
   return isRight;
 }
 
+/** Whether there is a code that can still be used. */
+export async function hasAdministratorCode(coreDb: CoreDb): Promise<boolean> {
+  const saved = (await coreDb.getPrivate(savedAs)) as SavedCode | undefined;
+  return saved !== undefined && saved !== null && saved.expires > Date.now();
+}
+
 /** People leave out the hyphen, write small letters, and mistake a zero for an O. */
 function asWritten(entered: string): string {
   return entered.toUpperCase().replace(/[\s-]/g, "").replaceAll("O", "0").replace(/[IL]/g, "1");

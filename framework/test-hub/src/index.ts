@@ -32,6 +32,8 @@ export interface TestHub {
 export interface TestHubOptions {
   /** `false` makes every client wait for approval, as in daily use. */
   approveAll?: boolean;
+  /** What is done with the code that F1 makes when a browser waits and no other can let it in. Without it, no code is made. */
+  showAdministratorCode?(code: string): void;
   /** The SQLite file with the saved data. The history is in another one beside it. A test hub that is started later with the same file continues from it. */
   file?: string;
   /**
@@ -47,9 +49,9 @@ export interface TestHubOptions {
 }
 
 /** Starts the real hub and Core DB. Unless the options say otherwise, everything is in memory and every client is approved. */
-export async function startTestHub({ approveAll = true, file, plugins, pluginSecret, times }: TestHubOptions = {}): Promise<TestHub> {
+export async function startTestHub({ approveAll = true, file, plugins, pluginSecret, times, showAdministratorCode }: TestHubOptions = {}): Promise<TestHub> {
   const coreDb = createCoreDb({ file, historyFile: file && `${file}.history` });
-  const hub = startHub({ coreDb, port: 0, approveAll, times });
+  const hub = startHub({ coreDb, port: 0, approveAll, times, showAdministratorCode });
   const described = plugins?.map((plugin) => (typeof plugin === "string" ? { name: plugin } : plugin)).map(({ name, hasServer }) => ({ name, title: name, hasServer }));
   if (pluginSecret !== undefined) for (const { name } of described ?? []) hub.admitPlugin(name, pluginSecret);
   if (described) {

@@ -75,6 +75,8 @@ export interface HubOptions {
   respond?(request: Request, keepOpen: () => void): Response | Promise<Response> | undefined;
   /** Lets in every client under any name. Only for tests. */
   approveAll?: boolean;
+  /** Shows a new administrator code to whoever has the computer, when a browser waits and no other can let it in. Without it, no code is made. */
+  showAdministratorCode?(code: string): void;
   times?: Partial<HubTimes>;
 }
 
@@ -150,7 +152,7 @@ interface Connection {
 
 type Socket = Bun.ServerWebSocket<Connection>;
 
-export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, respond, approveAll = false, times }: HubOptions): Hub {
+export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, respond, approveAll = false, showAdministratorCode, times }: HubOptions): Hub {
   const findSender = createSenderFinder(proxy);
   const { offlineAfter, removedAfter, pingEvery, historyAfter } = { ...usualTimes, ...times };
   const sockets = new Set<Socket>();
@@ -206,6 +208,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
   const clients = createClients<Socket>({
     coreDb,
     approveAll,
+    showAdministratorCode,
     set: async (id, data) => applied(id, await coreDb.set({ id, data, from: frameworkName })),
     patch: async (id, data) => applied(id, await coreDb.patch({ id, data, from: frameworkName })),
     welcome(socket, name) {

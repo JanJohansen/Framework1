@@ -6,7 +6,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
-The owner tries the [notifications](12.1-notifications/spec.md), which were built 2026-12-28. What the owner found is built, in the tickets 09, 11, 12 and 13, and so is the first half of the [API of scripts](../docs/design/script-api.md#f1-in-scripts): scripts read with `f1`. Ticket 10, scripts that modify objects, is put off. The block [Log](7.2-the-look-of-nodes/tickets/09-the-log.md) works, as the owner confirmed 2026-12-29. The [example that finds low batteries](../plugins/flow/examples/low-batteries.f1.json) and the block Button work, as the owner confirmed 2026-12-29. So does [one command for a lamp](4.4-controlling-devices/tickets/06-one-command-for-a-lamp.md), confirmed the same day.
+The owner has tried the [notifications](12.1-notifications/spec.md), as confirmed 2026-12-29. What the owner found is built, in the tickets 09, 11, 12 and 13, and so is the first half of the [API of scripts](../docs/design/script-api.md#f1-in-scripts): scripts read with `f1`. Ticket 10, scripts that modify objects, is put off. The block [Log](7.2-the-look-of-nodes/tickets/09-the-log.md) works, as the owner confirmed 2026-12-29. The [example that finds low batteries](../plugins/flow/examples/low-batteries.f1.json) and the block Button work, as the owner confirmed 2026-12-29. So does [one command for a lamp](4.4-controlling-devices/tickets/06-one-command-for-a-lamp.md), confirmed the same day.
 
 [The framework and apps](13.1-the-framework-and-apps/spec.md) was built 2026-12-29, and is to be tried too:
 
@@ -20,7 +20,7 @@ The owner has tried the most of it, 2026-12-29, and found that it works well. Th
 
 **Next is the [orchestrator of agents](14.1-the-orchestrator/spec.md),** part 14.1. The main lines of its [design](../docs/design/orchestrator.md) are agreed, 2026-12-29. It begins with ticket 01, a prototype of what is seen with made-up agents, when the owner says so.
 
-**Set aside:** the [administrator code in the terminal](13.1-the-framework-and-apps/tickets/16-the-code-is-in-the-terminal.md), which the owner asked for with the print shop. It is nearly finished, and waits for the owner to say that it may be.
+**To be tried:** the [administrator code in the terminal](13.1-the-framework-and-apps/tickets/16-the-code-is-in-the-terminal.md), built 2026-12-29. It is only seen when no approved browser is an administrator, such as the first time an app is started.
 
 The owner has measured the load of the tests, 2026-12-29, and the browser tests are what makes the computer sluggish. What is done about it is a [question](questions.md#to-decide). Until it is decided, run browser tests one part at a time, and nothing else beside `verify`.
 
@@ -34,7 +34,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | --- | --- | --- |
 | **14. An orchestrator of agents** | [14.1 The orchestrator](14.1-the-orchestrator/spec.md): an app that shows and controls AI agents, alone or in teams. Two prototypes come before the design is finished | Being designed |
 | **13. A framework for any app** | [13.1 The framework and apps](13.1-the-framework-and-apps/spec.md): the framework knows nothing about homes, the home automation app Home 1 is built on top of it, and plugins are found and then added by an administrator. The design is agreed | Done |
-| **12. Notifications** | [12.1 Notifications](12.1-notifications/spec.md): F1 tells people that something has happened, flows send notifications, and scripts find objects by themselves | Being built |
+| **12. Notifications** | [12.1 Notifications](12.1-notifications/spec.md): F1 tells people that something has happened, flows send notifications, and scripts find objects by themselves | Done |
 | **11. Agents** | [11.2 Agents that run and control](11.2-agents-that-run-and-control/spec.md): an agent deploys flows, and controls devices | Done |
 | | [11.1 Agents](11.1-agents/spec.md): an MCP server, so that an AI agent can look around in F1 and make dashboards, flows and scripts | Done |
 | **10. Dashboards** | 10.4 [Card types from plugins](../docs/design/card-types.md): a plugin adds its own types of cards, with settings and an editor. The design is proposed | Put off |

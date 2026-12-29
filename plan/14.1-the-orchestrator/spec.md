@@ -28,3 +28,4 @@ Pi, real teams, speech, and running on the home server. They get tickets when th
 | --- | --- |
 | [01 A prototype of what is seen](tickets/01-a-prototype-of-what-is-seen.md) | To be tried |
 | [02 A prototype of the simple harness](tickets/02-a-prototype-of-the-simple-harness.md) | Not started |
+| [03 A user request is not a task](tickets/03-a-user-request-is-not-a-task.md) | Done |

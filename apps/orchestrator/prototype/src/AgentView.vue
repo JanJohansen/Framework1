@@ -3,7 +3,7 @@
 import { computed, nextTick, ref, watch } from "vue";
 import QuestionCard from "./QuestionCard.vue";
 import { allowed, entries, entriesOf, inThousands, member, modeOf, open, selected, selectEntry, setMode, state, statusOf, task, write } from "./player.ts";
-import { memberOf, type Mode } from "./story.ts";
+import { memberOf, nameOf, type Mode } from "./story.ts";
 
 const contextSize = 32_000;
 const one = computed(() => memberOf(member.value));
@@ -40,7 +40,7 @@ watch([() => shown.value.length, member, session], async () => {
     <div v-if="isPerson" class="list">
       <p v-if="!open.length" class="quiet-text">Nothing waits for you.</p>
       <div v-for="entry in open" :key="entry.id" class="waiting-item">
-        <span class="quiet-text">{{ entry.member === "you" ? "For approval" : memberOf(entry.member).name }}, task {{ entry.task }} {{ state.tasks[entry.task]?.title }}</span>
+        <span class="quiet-text">{{ entry.member === "you" ? "For approval" : memberOf(entry.member).name }}, {{ nameOf(entry.task) }}, {{ state.tasks[entry.task]?.title }}</span>
         <QuestionCard :question="entry.question!" />
       </div>
       <h2>Runs without asking</h2>

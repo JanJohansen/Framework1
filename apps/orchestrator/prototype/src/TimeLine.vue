@@ -30,7 +30,7 @@ watch(() => selected.value?.id, async () => {
     <div class="card-heading">
       Debugger
       <span class="legend"><span v-for="(name, type) in typeNames" :key="type" :class="`type-${type}`"><i />{{ name }}</span></span>
-      <label v-if="task" class="only"><input v-model="onlyTask" type="checkbox" />Only task {{ task }}</label>
+      <label v-if="task" class="only" title="Dims what is about something else than the selected task or user request"><input v-model="onlyTask" type="checkbox" />Only this</label>
       <input v-model.number="zoom" type="range" min="2" max="30" aria-label="Zoom" title="Zoom" />
     </div>
     <div class="rows">

@@ -22,7 +22,8 @@ The page describes one design as it is now. What the owner has not agreed to yet
 | **Team definition** | The graph: which agent definitions, how many of each, who may give work to whom, the columns of the board and the limits |
 | **Team instance** | A team that works on a project |
 | **Project** | What a team works on: a folder with a Git repo |
-| **Task** | A piece of work, with a description, a column and a result |
+| **User request** | What a person asks a team for, in their own words. It is refined into tasks, and is finished when all of them are |
+| **Task** | A piece of work that an agent can do, with a description, a column and a result |
 | **Session** | One conversation of an agent, about one task |
 | **Question** | What an agent waits for a person to answer: a permission, or a choice. It is not called an approval, which in F1 is what [lets in a client](protocol.md#who-may-connect) |
 
@@ -40,7 +41,8 @@ The page describes one design as it is now. What the owner has not agreed to yet
 | Harness instance | Its type, whether its program runs, what it can do, the models that it can use, and calls to start it again and end it |
 | Agent instance | Whether it is free, working or waiting, what it does now, its model, its session, how full the context is, and calls to send, interrupt and stop |
 | Team instance | The project, what it has used, and a call that stops all |
-| Task | Title, description, column, who has it, who made it, what it waits for, its result and what it has used |
+| User request | What was asked for, by whom, its tasks, and whether it is being refined, being worked on or finished |
+| Task | Its user request, title, description, column, who has it, who made it, what it waits for, its result and what it has used |
 | Question | What is asked, by whom and about which task, the choices, and a call that answers |
 
 - **Messages, tool calls and requests to a model are entries in a log,** and not objects, since there are thousands of them. Each has a time, the agent, the task, a type that is the same for all harnesses, and what the harness itself said.
@@ -49,7 +51,7 @@ The page describes one design as it is now. What the owner has not agreed to yet
 
 ## A team
 
-**A team is drawn as a graph.** A line means that one agent may give work to another and ask it. The order of the work is the columns of the board. Whether one agent leads, such as a project manager, is up to the graph.
+**A team is drawn as a graph.** A line means that one agent may give work to another and ask it. The order of the work is the columns of the board. Whether one agent leads, such as a project manager, is up to the graph. The person is a member of the graph too, since work comes from them and ends with them.
 
 **Agents that are connected are told about each other.** Each definition has a short text, "What I can do", such as "Writes and changes TypeScript. Give me one task at a time, with what it must fulfil."
 
@@ -70,7 +72,9 @@ The page describes one design as it is now. What the owner has not agreed to yet
 
 ## The board
 
-The owner, and agents that may do so, make tasks. Another agent checks the result, and the owner approves it at first. The columns belong to the team definition, so another team can have others. Those of the first team, as the owner has agreed 2026-12-29:
+**A person gives a user request, and not a task,** as the owner decided 2026-12-30. The project manager refines it into tasks, and asks when something is unclear. The user request is not a card in a column, but stands above the board with how many of its tasks are done. A small one becomes a single task **(proposed)**.
+
+Agents that may do so make tasks. Another agent checks the result, and the owner approves it at first. The columns belong to the team definition, so another team can have others. Those of the first team, as the owner has agreed 2026-12-29:
 
 | Column | Who | Then |
 | --- | --- | --- |

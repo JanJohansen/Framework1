@@ -6,6 +6,7 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
+| Does the owner approve each task, or the user request as a whole when all of its tasks are done? | [The team for software](../docs/design/orchestrator.md#in-which-order) | Each task at first, as now, and the user request is then finished by itself. Approving only the whole is less work, and can be chosen when the tester is trusted |
 | When does the mode Auto come? | [The orchestrator](../docs/design/orchestrator.md) | After Manual, Accept edits and Plan. It needs a second model that judges each command, and it is tried first whether a local one does it well enough |
 | Is `unsloth/Muse-Glimmer-1.5-30B-GGUF` the first model? | [The simple harness](14.1-the-orchestrator/tickets/02-a-prototype-of-the-simple-harness.md) | Yes, since the owner has it already. The original Qwen4 is compared with it when it has been downloaded |
 | Does the Explorer show which plugin a type belongs to? F1 owns every type, so that it can be understood when its plugin is gone, and the filter for F1 therefore shows types such as Siren and TeamSpeak server. The owner found it confusing, 2026-12-29 | Nothing | Yes. F1 stays the owner, and the facts of a type say "Belongs to: TeamSpeak", or that it is shared. The filter counts a type of a plugin under that plugin |

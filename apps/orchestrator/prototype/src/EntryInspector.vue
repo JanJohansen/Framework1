@@ -2,7 +2,7 @@
 /** Everything about the entry that is selected in the time line, or else the latest of the selected member. */
 import { computed } from "vue";
 import { answerTo, chosenEntry, clock, endOf, entriesOf, isGoingOn, selected, selectEntry, showLatest, state, typeNames } from "./player.ts";
-import { memberOf, type Entry } from "./story.ts";
+import { memberOf, nameOf, type Entry } from "./story.ts";
 
 const neighbours = computed(() => {
   const list = selected.value ? entriesOf(selected.value.member) : [];
@@ -23,7 +23,7 @@ const raw = ({ id, type, member, task, title, tool, request, question }: Entry) 
     </div>
     <div v-if="selected" class="facts">
       <p class="quiet-text">
-        {{ memberOf(selected.member).name }}, task {{ selected.task }} {{ state.tasks[selected.task]?.title }}<br />
+        {{ memberOf(selected.member).name }}, {{ nameOf(selected.task) }}, {{ state.tasks[selected.task]?.title }}<br />
         {{ clock(selected.start) }}, {{ isGoingOn(selected) ? "still going on, for" : "took" }} {{ (endOf(selected) - selected.start).toFixed(1) }} s
       </p>
       <template v-if="selected.request">

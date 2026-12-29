@@ -16,8 +16,8 @@
 - [ ] The owner has tried it
 - [ ] What was learned, and the name of the branch, is in the design
 
-**Seen while it was made,** and to be decided when the owner has tried it:
+**Seen while it was made:**
 
-- The first task, which the project manager divides, has no column that fits. It stays in Pending and waits for the tasks that came out of it.
+- The first task, which the project manager divides, has no column that fits. The owner has decided that it is [a user request and not a task](03-a-user-request-is-not-a-task.md).
 - "Always allow this" is needed at once. Without it, the same `bun run test` is asked about three times for one small task.
-- The person is a member of the graph too, since work comes from them and ends with them. Selecting it shows everything that waits.
+- The person is a member of the graph too, since work comes from them and ends with them. Selecting it shows everything that waits. The owner agreed, 2026-12-30.

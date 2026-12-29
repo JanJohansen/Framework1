@@ -19,7 +19,7 @@ export interface Member {
 
 export const members: Member[] = [
   { id: "you", name: "You", role: "Person" },
-  { id: "pm", name: "Project manager", role: "Project manager", harness: "Simple 1", model: "Muse Glimmer 30B", mode: "Plan", canDo: "Divides work into tasks, and answers what a task means." },
+  { id: "pm", name: "Project manager", role: "Project manager", harness: "Simple 1", model: "Muse Glimmer 30B", mode: "Plan", canDo: "Refines user requests into tasks, and answers what a task means." },
   { id: "dev1", name: "Developer 1", role: "Developer", harness: "Simple 2", model: "Muse Glimmer 30B", mode: "Accept edits", canDo: "Writes and changes TypeScript. Give me one task at a time, with what it must fulfil." },
   { id: "dev2", name: "Developer 2", role: "Developer", harness: "Simple 3", model: "Qwen4 35B", mode: "Accept edits", canDo: "Writes and changes TypeScript. Give me one task at a time, with what it must fulfil." },
   { id: "test1", name: "Tester 1", role: "Tester", harness: "Pi 1", model: "Qwen4 35B", mode: "Manual", canDo: "Tries a result against what the task says, and tells what is wrong." },
@@ -50,6 +50,10 @@ export interface Task {
   sentBack: number;
   result?: string;
 }
+
+/** What the person asked for. It is kept among the tasks here, but is shown as something else. */
+export const userRequest = 11;
+export const nameOf = (id: number) => (id === userRequest ? `user request ${id}` : `task ${id}`);
 
 export interface Answer {
   choice: string;
@@ -119,7 +123,7 @@ function lane(member: MemberId) {
       time = Math.max(time, at);
       task = id;
       messages = 2;
-      add({ type: "message", title: `Begins with task ${id}`, text: `New session about task ${id}.`, lasts: 0.5, change: (state) => { state.current[member] = id; change?.(state); } });
+      add({ type: "message", title: `Begins with ${nameOf(id)}`, text: `New session about ${nameOf(id)}.`, lasts: 0.5, change: (state) => { state.current[member] = id; change?.(state); } });
     },
     about(id: number) {
       task = id;
@@ -131,7 +135,7 @@ function lane(member: MemberId) {
       const { model = "", role, canDo } = memberOf(member);
       const colleagues = lines.flatMap(({ from, to, isBothWays }) => (from === member ? [to] : to === member && isBothWays ? [from] : [])).map((id) => `- ${memberOf(id).name}: ${memberOf(id).canDo}`);
       messages += 2;
-      add({ type: "request", title: `Request to ${model}`, lasts, request: { model, messages, tokensIn, tokensOut, says, instructions: `You are ${memberOf(member).name}, a ${role.toLowerCase()}. ${canDo}\n\nYou may give work to and ask:\n${colleagues.join("\n")}\n\nYour task is ${task}.` } });
+      add({ type: "request", title: `Request to ${model}`, lasts, request: { model, messages, tokensIn, tokensOut, says, instructions: `You are ${memberOf(member).name}, a ${role.toLowerCase()}. ${canDo}\n\nYou may give work to and ask:\n${colleagues.join("\n")}\n\nYou work on ${nameOf(task)}.` } });
     },
     say(text: string, change?: (state: State) => void) {
       add({ type: "message", title: text, text, lasts: 1, change });
@@ -204,7 +208,7 @@ const dev2 = lane("dev2");
 const test1 = lane("test1");
 
 you.about(11);
-you.give("pm", "Gives task 11", "The program counts the words in one file. I want to give it several files, and to be able to count lines too.", "11", make({ id: 11, title: "Count several files, and lines", description: "The program counts the words in one file. I want to give it several files, and to be able to count lines too.", column: "Pending", madeBy: "you" }));
+you.give("pm", "Gives user request 11", "The program counts the words in one file. I want to give it several files, and to be able to count lines too.", "11", make({ id: 11, title: "Count several files, and lines", description: "The program counts the words in one file. I want to give it several files, and to be able to count lines too.", column: "Pending", madeBy: "you" }));
 
 pm.begin(11, 2, (state) => { state.tasks[11]!.holder = "pm"; });
 pm.request(5, 1840, 96, "I look at what the program does today.");
@@ -217,7 +221,7 @@ pm.give("dev1", "Gives task 12", "The program takes any number of files. It writ
 const task12Given = pm.at;
 pm.give("dev2", "Gives task 13", "With --lines, the program counts lines instead of words.", "13", make({ id: 13, title: "Count lines with --lines", description: "With --lines, the program counts lines instead of words.", column: "Ready", madeBy: "pm" }));
 const task13Given = pm.at;
-pm.say("Task 14 waits until 12 and 13 are done.", all(make({ id: 14, title: "Explain both in the README", description: "The README shows several files and --lines, each with an example.", column: "Pending", madeBy: "pm", waitsFor: [12, 13] }), (state) => { state.tasks[11]!.waitsFor = [12, 13, 14]; delete state.tasks[11]!.holder; state.tasks[11]!.lastHolder = "pm"; delete state.current.pm; }));
+pm.say("Task 14 waits until 12 and 13 are done.", all(make({ id: 14, title: "Explain both in the README", description: "The README shows several files and --lines, each with an example.", column: "Pending", madeBy: "pm", waitsFor: [12, 13] }), (state) => { delete state.tasks[11]!.holder; state.tasks[11]!.lastHolder = "pm"; delete state.current.pm; }));
 
 dev1.begin(12, task12Given + 2, move(12, "In development", "dev1"));
 dev1.request(5, 1920, 88, "I read the program and its tests.");
@@ -316,11 +320,21 @@ you.about(12);
 const both = Math.max(you.at, decided13 + 1);
 you.until(both);
 you.ask({ id: "approve-12", text: "Developer 1 has made it possible to count several files. It was sent back once, for a file that is missing. Do you approve it?", choices: [{ value: "approve", label: "Approve" }] }, 6);
-you.say("Approves task 12", all(move(12, "Done"), (state) => { Object.assign(state.tasks[14]!, { column: "Ready", waitsFor: [] }); state.tasks[11]!.waitsFor = [14]; }));
+you.say("Approves task 12", all(move(12, "Done"), (state) => { Object.assign(state.tasks[14]!, { column: "Ready", waitsFor: [] }); }));
 
 dev1.begin(14, you.at + 2, move(14, "In development", "dev1"));
 dev1.request(6, 1990, 260, "I write the two examples.");
 dev1.tool("write_file", { path: "README.md", change: "+     bun src/main.ts one.txt two.txt\n+     bun src/main.ts --lines story.txt" }, "Written, 12 lines");
 dev1.request(5, 2400, 80, "The README is finished.");
+dev1.give("test1", "Reports task 14 as finished", "The README shows both, each with an example.", "14", move(14, "Testing"));
+test1.begin(14, dev1.at + 1.5, (state) => { state.tasks[14]!.holder = "test1"; });
+test1.request(5, 2010, 70, "I compare the examples with what the program does.");
+test1.give("you", "Task 14 is ready for approval", "Both examples are right.", "14", move(14, "For approval", "you"));
+you.until(test1.at + 1);
+you.about(14);
+you.ask({ id: "approve-14", text: "Developer 1 has explained both in the README. It is the last task of your request. Do you approve it?", choices: [{ value: "approve", label: "Approve" }] }, 6);
+you.say("Approves task 14", all(move(14, "Done"), move(userRequest, "Done")));
+you.about(userRequest);
+you.say("User request 11 is finished: all of its tasks are done.");
 
 export const story: readonly Entry[] = entries.sort((first, second) => first.start - second.start);

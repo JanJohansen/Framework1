@@ -1,5 +1,5 @@
-import { notificationsFrom } from "../../packages/sdk/src/index.ts";
-import { waitForEntries } from "../../apps/server/browser-test/home.ts";
+import { notificationsFrom } from "../../framework/sdk/src/index.ts";
+import { waitForEntries } from "../../apps/home/browser-test/home.ts";
 import type { PictureTools } from "../pictures.ts";
 
 /** The popups of all levels, the window of the bell, and the notification center with its three parts, also in light colours and on a phone. */

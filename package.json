@@ -2,18 +2,18 @@
   "name": "framework1",
   "private": true,
   "type": "module",
-  "workspaces": ["apps/*", "apps/*/sdk", "packages/*", "plugins/*", "plugins/*/sdk"],
+  "workspaces": ["framework/*", "plugins/*", "plugins/*/sdk", "apps/*", "apps/*/sdk", "apps/*/plugins/*"],
   "scripts": {
-    "start": "bun apps/server/src/start.ts",
-    "dev": "bun apps/server/src/main.ts --development",
-    "administrator-code": "bun apps/server/src/administrator-code.ts",
+    "start": "bun framework/server/src/start.ts apps/home/src/app.ts",
+    "dev": "bun framework/server/src/main.ts apps/home/src/app.ts --development",
+    "administrator-code": "bun framework/server/src/administrator-code.ts",
     "test": "bun test --timeout 120000",
-    "test:browser": "bun apps/server/browser-test/main.ts",
-    "test:docker": "bun test ./docker/test/f1.docker.ts",
+    "test:browser": "bun apps/home/browser-test/main.ts",
+    "test:docker": "bun test ./apps/home/docker/test/f1.docker.ts",
     "verify": "bun tools/verify.ts",
     "pictures": "bun tools/pictures.ts",
-    "benchmark": "bun packages/core-db/benchmark/main.ts",
-    "check": "tsc && vue-tsc --project apps/web && vue-tsc --project plugins"
+    "benchmark": "bun framework/core-db/benchmark/main.ts",
+    "check": "tsc && vue-tsc --project framework/main-frame && vue-tsc --project plugins"
   },
   "devDependencies": {
     "@types/bun": "1.4.2",

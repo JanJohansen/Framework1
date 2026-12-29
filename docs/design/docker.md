@@ -76,7 +76,7 @@ The plugin answers only the home network, and must therefore see the real addres
 
 ## An app on the tablet
 
-With HTTPS, a browser can install F1, and it then opens without the address bar. `apps/web/public` has what it needs: `app.webmanifest` with the name and the colours, and the icons. `bun tools/make-icons.ts` makes the PNG files from `icon.svg`.
+With HTTPS, a browser can install F1, and it then opens without the address bar. `framework/main-frame/public` has what it needs: `app.webmanifest` with the name and the colours, and the icons. `bun tools/make-icons.ts` makes the PNG files from `icon.svg`.
 
 - **It opens what was open last,** such as the dashboard. The browser and the app are the same client, so it is approved once.
 - **F1 does not work without the server,** so nothing is kept for use without a connection.

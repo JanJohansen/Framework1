@@ -355,7 +355,7 @@ provideTemplate(app, NodeTemplate, FlowNode);
 - **The controls of the common look are templates too,** such as `SwitchControl` and `TabsControl`. The [main frame](main-frame.md) lists them.
 - **Helpers for a plugin that makes controls or menus of its own:** `controlFor(valueType)` tells which control fits a value type, and `standardTypeOf` what it is based on, with its limits. `colorText` and `colorValue` change between a colour as F1 has it and as a browser does. `useClosingMenu` from `@f1/sdk/vue` closes a menu when the user clicks outside it or presses Escape.
 - **The plugin and the page meet through the name**, since each has its own copy of the SDK. A name without a version is refused.
-- **The editor knows the slots and properties.** What it must refuse is in `apps/web/test/TemplatesCheck.vue`, which `bun run check` checks.
+- **The editor knows the slots and properties.** What it must refuse is in `framework/main-frame/test/TemplatesCheck.vue`, which `bun run check` checks.
 - **A view gets [its part of the web address](#the-ui-of-a-plugin)** as a property. The address is `#/<plugin>/<rest>`, and the rest can be the ID of an object, slashes included.
 
 ### A tree of folders
@@ -437,7 +437,7 @@ await hub.stop();
 **The test hub is the real hub and Core DB**, started inside the test with everything in memory and every client approved. A small hub of its own inside the SDK was considered. It would have to do nearly everything the real one does, such as queries, fan-out and offline objects, and a test could pass with it and fail in F1.
 
 - It is a package of its own, so that the SDK does not depend on the core. A plugin has it only as a development dependency.
-- The tests of the protocol, the hub, the Core DB and the SDK are in `packages/test-hub/test`, because only this package may use all of them.
+- The tests of the protocol, the hub, the Core DB and the SDK are in `framework/test-hub/test`, because only this package may use all of them.
 - Clients connect over a real WebSocket on the same computer, so the protocol is tested too.
 - `startTestHub` takes options: `approveAll: false` makes clients wait for approval, and `file` is a SQLite file with the saved data, which a later test hub can continue from. `times` gives shorter times than in daily use, so that a test does not wait 30 seconds for a client that hangs.
 - `plugins: ["hue"]` makes the object `plugin/hue`, as if the plugin were installed. The test runs the plugin itself. With `approveAll: false`, `pluginSecret` is the secret that it connects with.
@@ -448,4 +448,4 @@ await hub.stop();
 
 ## Checked so far
 
-The types work with TypeScript 6. The examples that must be refused are in `packages/test-hub/test/types.check.ts`, and `bun run check` fails if one of them is accepted. An earlier sketch, compiled with 7.1, also covered inputs, calls, configuration and queries.
+The types work with TypeScript 6. The examples that must be refused are in `framework/test-hub/test/types.check.ts`, and `bun run check` fails if one of them is accepted. An earlier sketch, compiled with 7.1, also covered inputs, calls, configuration and queries.

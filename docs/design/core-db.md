@@ -4,7 +4,7 @@ Approved by the project owner, 2026-12-23.
 
 The Core DB is the live store of everything that exists in a Framework1 installation. It knows every live object, finds objects by type and tag, holds the latest values, saves what must survive a restart, and records history. Terms are defined in the [glossary](../../GLOSSARY.md), and the [architecture document](../architecture.md) describes the system around it.
 
-It is a fixed part of F1, in `packages/core-db`, and not a plugin. It normally runs inside the server process. Its interface is asynchronous and exchanges only plain data, so it can be moved to a process of its own. The hub handles connections and carries messages. The Core DB stores and finds. A client cannot tell which of them answers.
+It is a fixed part of F1, in `framework/core-db`, and not a plugin. It normally runs inside the server process. Its interface is asynchronous and exchanges only plain data, so it can be moved to a process of its own. The hub handles connections and carries messages. The Core DB stores and finds. A client cannot tell which of them answers.
 
 ## An object
 
@@ -363,7 +363,7 @@ Targets on one ordinary computer, compared with a [prototype](../research/core-d
 
 The prototype did not include the network, and its queries also searched values.
 
-**The benchmark is `bun run benchmark`.** It takes about half a minute, and is run when a feature of the Core DB is finished. Each [result](../../packages/core-db/benchmark/results.md) is saved in the repo with the date, the commit and the computer, but not its name. Commit first, so that the result belongs to a commit.
+**The benchmark is `bun run benchmark`.** It takes about half a minute, and is run when a feature of the Core DB is finished. Each [result](../../framework/core-db/benchmark/results.md) is saved in the repo with the date, the commit and the computer, but not its name. Commit first, so that the result belongs to a commit.
 
 **Every query is registered under its rarest condition.** For "lamps in the kitchen", that is probably the kitchen. A change to an object is checked only against the queries registered under something the object has.
 

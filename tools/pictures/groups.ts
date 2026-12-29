@@ -1,4 +1,4 @@
-import { waitForEntries } from "../../apps/server/browser-test/home.ts";
+import { waitForEntries } from "../../apps/home/browser-test/home.ts";
 import type { PictureTools } from "../pictures.ts";
 
 /** Dashboards with groups and links: one that takes the whole width, one with cards beside it, while they are edited, in light colours, on a tablet and on a phone. */

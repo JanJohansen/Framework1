@@ -26,7 +26,7 @@ Spend most of the effort here.
 1. **Failing test** at whatever seam reaches the bug: unit, integration, e2e.
 2. **Curl / HTTP script** against a running dev server.
 3. **CLI invocation** with a fixture input, diffing stdout against a known-good snapshot.
-4. **Browser test** in `apps/server/browser-test`, run alone with `bun run test:browser <part>`, that drives the UI and asserts on what the page shows.
+4. **Browser test** in `apps/home/browser-test`, run alone with `bun run test:browser <part>`, that drives the UI and asserts on what the page shows.
 5. **Replay a captured trace.** Save a real network request / payload / event log to disk; replay it through the code path in isolation.
 6. **Throwaway harness.** Spin up a minimal subset of the system (one service, mocked deps) that exercises the bug code path with a single function call.
 7. **Property / fuzz loop.** If the bug is "sometimes wrong output", run 1000 random inputs and look for the failure mode.

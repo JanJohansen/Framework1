@@ -4,7 +4,7 @@ How to make a plugin for F1, from an empty folder to one that is installed and t
 
 The guide says what to do, and the design documents say how F1 works. It is followed when a plugin is made or changed. **When a plugin shows that something here is missing or wrong, the guide is corrected in the same piece of work.**
 
-The [TeamSpeak plugin](../plugins/teamspeak/) is a small example of a plugin that connects to something outside F1, and the [plugin template](../plugins/plugin-template/) has everything that a plugin can have, also UI. A new plugin [begins with a copy of it](#begin-with-the-plugin-template).
+The [TeamSpeak plugin](../apps/home/plugins/teamspeak/) is a small example of a plugin that connects to something outside F1, and the [plugin template](../plugins/plugin-template/) has everything that a plugin can have, also UI. A new plugin [begins with a copy of it](#begin-with-the-plugin-template).
 
 ## Before the code
 
@@ -27,7 +27,7 @@ The [plugin template](../plugins/plugin-template/) works as it is, so a copy can
 ## The package
 
 ```
-plugins/teamspeak/
+apps/home/plugins/teamspeak/
   package.json
   src/
     plugin-server/   A program of its own that owns objects. main.ts is what F1 starts
@@ -40,7 +40,7 @@ A plugin has a plugin server, UI or both, and leaves out the folders that it doe
 
 1. **`package.json`** has the name `@f1/<plugin>` and the entry points in `exports`: `./plugin-server` for `main.ts` and `./ui` for `index.ts`. Leave out the one that the plugin does not have.
 2. **It depends only on SDKs:** `@f1/sdk`, and the SDK of another plugin when it puts something in the UI of that one: `@f1/explorer-sdk`, `@f1/flow-sdk`, `@f1/dashboard-sdk`, `@f1/history-sdk` or `@f1/admin-sdk`. A plugin of an app can also depend on the SDK of that app, such as `@home/sdk`. Never on the core or on another plugin. `@f1/test-hub` is a development dependency. A dependency from outside needs a yes from the owner.
-3. **Install it** with a line in `apps/server/src/installed-plugins.ts`, `"@f1/<plugin>": "workspace:*"` in `apps/server/package.json`, and `bun install`. Nothing else in F1 knows its name.
+3. **Install it** with a line in `apps/home/src/app.ts`, `"@f1/<plugin>": "workspace:*"` in `apps/home/package.json`, and `bun install`. Nothing else in F1 knows its name. A plugin that is only for one app is in the `plugins` folder of that app, and its package begins with the name of the app, such as `@home/teamspeak`.
 
 ## Objects
 
@@ -129,7 +129,7 @@ f1.announce("for-agents", {
 - **The plugin runs against the real hub,** from `@f1/test-hub`, and the test looks at the objects as a browser would. See [the test hub](design/framework-sdk.md#test-hub).
 - **At least these are tested:** the objects and their values, what follows when something changes, that only what is on the list is sent, a lost connection that comes back, a silent one, a wrong login without the secret in the text, a missing setting, and `main.ts` as a program.
 - **Times are given to the plugin,** so that a test does not have to wait for a minute, and decides itself when one has passed, with `holdTimers` of `@f1/test-hub`. A test never depends on how fast the computer is. The rules are in [AGENTS.md](../AGENTS.md#test-first).
-- **The home for browser tests must not reach anything real either.** It saves made-up settings for the plugins before F1 starts. A plugin that listens on a port of its own is left out unless a test asks for it, since several homes run at the same time. See `apps/server/browser-test/home.ts`.
+- **The home for browser tests must not reach anything real either.** It saves made-up settings for the plugins before F1 starts. A plugin that listens on a port of its own is left out unless a test asks for it, since several homes run at the same time. See `apps/home/browser-test/home.ts`.
 
 ## When it is finished
 

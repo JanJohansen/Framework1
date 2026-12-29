@@ -8,8 +8,8 @@ F1 runs with `bun start`, so that tablets can open it. `bun run dev` shows chang
 
 ## A new version
 
-- **It is a new commit in the folder that F1 runs from,** except [in a container](#in-a-container). F1 remembers the commit that it was started with, and looks at which one is there now as soon as Git has written that there is another. It also looks every half minute, for a computer that does not tell it. Nothing is fetched from the internet.
-- **Only what runs counts:** `apps`, `packages`, `plugins` and the files beside them that decide which packages are used. A commit that only changes documents is no new version.
+- **It is a new commit in the folder that F1 runs from,** except [in a container](#in-a-container). F1 remembers the commit that it was started with, and looks at which one is there now as soon as Git has written that there is another. It also looks every half minute, for a computer that does not tell it. Nothing is fetched from the internet to know it.
+- **Only what runs counts:** `framework`, `plugins`, `apps` and the files beside them that decide which packages are used. A commit that only changes documents is no new version.
 - **F1 shows the first line of each new commit,** so that one sees what is new.
 - **What is half finished is never taken.** The new version starts from the files in the folder, so F1 is not restarted while files that belong to it are changed and not committed. The button then says so.
 
@@ -25,6 +25,7 @@ F1 runs with `bun start`, so that tablets can open it. `bun run dev` shows chang
 
 - **Administrators get a [notification](notifications.md)** about a new version. It leads to Admin, where what is new and the button "Restart with the new version" are, also after the notification is closed. Until 2026-12-28, it was a red button in the top bar.
 - **The new page and plugins are made before anything stops,** in a process of its own with the new code. If that fails, F1 goes on as it is, and the message says why.
+- **The packages are installed first,** as `bun install` does it, since a version can have new ones or have moved some. It takes no time when there are none, and only packages that are not on the computer already are fetched from the internet.
 - **F1 keeps the files of its page in memory,** 14 MB, since those on the disk are replaced meanwhile.
 - **The restart is a new process.** `bun start` is a small program that starts F1, and starts it again when it ends with exit code 75. If the new version does not start, the reason is in its window, since there is no page then.
 - **Flows and plugins stop for the few seconds that it takes.** The clients connect again by themselves.
@@ -58,5 +59,4 @@ F1 owns `f1/update`, with the type `update@1`. It is not there during developmen
 ## Not included
 
 - Fetching new versions from GitHub to the folder
-- Installing new packages. Whoever commits a new one has installed it in the same folder
 - Going back to the version before

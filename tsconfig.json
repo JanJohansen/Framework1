@@ -16,5 +16,6 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["packages/*/src", "packages/*/test", "packages/*/benchmark", "plugins/*/src/plugin-server", "plugins/*/src/types", "plugins/*/test", "apps/*/sdk/src", "apps/*/sdk/test", "apps/server/src", "apps/server/test", "apps/server/browser-test", "apps/web/build", "apps/web/test", "tools", "docker/test"]
+  "include": ["framework/*/src", "framework/*/test", "framework/*/benchmark", "framework/server/testing", "framework/main-frame/build", "plugins/*/src/plugin-server", "plugins/*/src/types", "plugins/*/test", "apps/*/src", "apps/*/test", "apps/*/sdk/src", "apps/*/sdk/test", "apps/*/plugins/*/src/plugin-server", "apps/*/plugins/*/src/types", "apps/*/plugins/*/test", "apps/*/browser-test", "apps/*/docker/test", "tools"],
+  "exclude": ["framework/main-frame/src"]
 }

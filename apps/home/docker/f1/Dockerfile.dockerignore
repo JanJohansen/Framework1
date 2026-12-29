@@ -1,0 +1,12 @@
+# Only what F1 runs from. Everything else stays out, so that something secret does not get in because nobody thought of it.
+*
+!framework
+!plugins
+!apps
+!package.json
+!bun.lock
+!bunfig.toml
+!tsconfig.json
+**/node_modules
+**/dist
+**/.env*

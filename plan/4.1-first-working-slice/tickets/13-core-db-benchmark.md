@@ -15,7 +15,7 @@
 
 ## Comments
 
-Built 2026-12-23. The command is `bun run benchmark`, and takes about half a minute. The code and the [results](../../../packages/core-db/benchmark/results.md) are in `packages/core-db/benchmark`. `bun test` only checks that it runs, with a home of 500 objects, and that the result is written correctly.
+Built 2026-12-23. The command is `bun run benchmark`, and takes about half a minute. The code and the [results](../../../framework/core-db/benchmark/results.md) are in `packages/core-db/benchmark`. `bun test` only checks that it runs, with a home of 500 objects, and that the result is written correctly.
 
 **One target is missed:** a new query with 1,000 matches takes up to 15 ms, and up to 140 ms when it has to look through 10,000 candidates. This is [ticket 14](14-faster-new-queries.md).
 

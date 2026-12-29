@@ -202,7 +202,7 @@ The demo plugin shows everything that a plugin can have: objects, configuration,
 
 ## Plugins that are found
 
-**Today** the list is code, in `installed-plugins.ts`, and each plugin is a dependency of the server.
+**Today** the list is code, in the file of the app, and each plugin is a dependency of the app.
 
 ### Where
 

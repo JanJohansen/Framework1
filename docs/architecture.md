@@ -483,7 +483,7 @@ The source code of a plugin is the same in both ways, so a plugin can be moved f
 - The compiler and the running Vue always have the same version, which removes the case that Vue makes no promises about.
 - A plugin can no longer bring its own Vue by mistake, because F1 controls the build.
 - The plugins in this repo are compiled when F1 starts, and only if the source code of the plugin, of an SDK that it uses or the version of Vue has changed.
-- The result is one JavaScript file that brings its own styles. It is kept in `apps/web/dist/plugins`, and nothing is written in the folder of the plugin. Its address contains a fingerprint of what it was made from.
+- The result is one JavaScript file that brings its own styles. It is kept in `framework/main-frame/dist/plugins`, and nothing is written in the folder of the plugin. Its address contains a fingerprint of what it was made from.
 - The page has Vue as a file of its own, and an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap) tells the browser that this is what `vue` means, for the page and the plugins alike.
 - When F1 gets a new version of Vue, it builds all plugins again. It can also do this as a test before the upgrade, and list the plugins that would fail.
 - F1 notices before the plugin starts if it needs something that the Vue in F1 does not have. This covers what is imported by its name, but not what is reached through `import * as Vue`.
@@ -573,7 +573,7 @@ What the drawings show:
 **From the project owner.**
 
 - There is one thing to start, not several.
-- Shared libraries are in `packages/`.
+- Shared libraries are in `framework/`.
 - Plugins are developed independently and build on an SDK provided by Framework1. What the SDK contains is a discussion of its own.
 - The flow plugin is a plugin like any other, not a part of Framework1.
 - The first real plugin connects to the Home Assistant server that is already running, and exposes its entities as objects: 815 in the owner's home, and 146 devices. It only reads at first, and then also switches lamps, without a setting for it.
@@ -583,36 +583,42 @@ What the drawings show:
 ### Proposed folders
 
 ```
-package.json      `bun start` starts everything for daily use, and `bun run dev` for development
+package.json        `bun start` starts everything for daily use, and `bun run dev` for development
+framework/          What every app is built on. It uses nothing in the other folders
+  protocol/         Messages between clients and the hub
+  core/             Plugin loading, hub, fan-out
+  core-db/          Object store, indexes, queries, history
+  sdk/              The framework SDK: what every plugin needs
+  server/           Runs an app: starts the core and its plugins, and serves the web page
+  main-frame/       The web page: almost empty, and filled by the UI of plugins
+  test-hub/         The real hub and Core DB in memory, for tests
+plugins/            The generic ones, which use nothing in `apps/`
+  flow/             Flow engine and flow editor
+    sdk/            The flow SDK: what other plugins need to provide nodes
+  admin/            Approve, disable and withdraw clients, and disable plugins
+  explorer/         Browse all objects, and configure them in the property editor
+    sdk/            The Explorer SDK: what other plugins need to provide object UI
+  history/          Browse what has been recorded, and choose what is
+    sdk/            The history SDK: what other plugins need to lead to it
+  plugin-template/  What a new plugin is made from, with made-up objects that show what a plugin can do. Only with `--template`
 apps/
-  server/         The Framework1 server: starts the core and the plugins, and serves the web page
-  web/            The web page: almost empty, and filled by the UI of plugins
-packages/
-  protocol/       Messages between clients and the hub
-  core/           Plugin loading, hub, fan-out
-  core-db/        Object store, indexes, queries, history
-  sdk/            The framework SDK: what every plugin needs
-  test-hub/       The real hub and Core DB in memory, for tests
-plugins/
-  flow/           Flow engine and flow editor
-    sdk/          The flow SDK: what other plugins need to provide nodes
-  admin/          Approve, disable and withdraw clients, and disable plugins
-  explorer/       Browse all objects, and configure them in the property editor
-    sdk/          The Explorer SDK: what other plugins need to provide object UI
-  history/        Browse what has been recorded, and choose what is
-    sdk/          The history SDK: what other plugins need to lead to it
-  home-assistant/ Everything in Home Assistant as objects
-  plugin-template/ What a new plugin is made from, with made-up objects that show what a plugin can do. Only with `--template`
-  teamspeak/      A TeamSpeak 3 server, its channels and who is there
-tools/            Runs all tests, and takes pictures of the page with a made-up home
+  home/             The app in the home of the owner. `src/app.ts` says which plugins it has
+    sdk/            Types that its plugins share, such as lamps
+    plugins/        Those that only this app has
+      home-assistant/ Everything in Home Assistant as objects
+      teamspeak/    A TeamSpeak 3 server, its channels and who is there
+      agents/       Lets AI agents use F1
+    browser-test/   Tests of the finished page
+    docker/         F1 and Caddy in containers
+tools/              Runs all tests, and takes pictures of the page with a made-up home
 ```
 
-`server` and `web` are separate folders because one runs in Bun and the other in the browser, but they are started together. During development, `bun run dev` also starts Vite, which updates the page while the code is being edited. An edit in a component of a plugin is shown at once, and the rest of the page keeps its state. Only an edit in the entry point of its UI loads the page again. In daily use, `bun start` serves the finished page, and Vite is not running. It first builds the page, and the UI of each plugin, if their source code has changed. The page and the hub have the same address, `http://localhost:4100`, and `F1_PORT` in `.env` changes the port. Other devices in the home use the IP address of the computer instead of `localhost`, and `bun start` prints it. A name that the router gives the computer works when it is in `F1_NAMES` in `.env`, such as `F1_NAMES=f1.home.arpa`, with commas between several. F1 refuses other names, since the owner of a website could make its name lead to F1. `bun start` is a small program that runs F1 and starts it again when an administrator asks for [a new version](design/updating.md). `bun run administrator-code` prints the code that [approves a new browser](design/protocol.md#who-may-connect). During development, the page has the address that Vite prints, and only this computer can open it.
+`server` and `main-frame` are separate folders because one runs in Bun and the other in the browser, but they are started together. During development, `bun run dev` also starts Vite, which updates the page while the code is being edited. An edit in a component of a plugin is shown at once, and the rest of the page keeps its state. Only an edit in the entry point of its UI loads the page again. In daily use, `bun start` serves the finished page, and Vite is not running. It first builds the page, and the UI of each plugin, if their source code has changed. The page and the hub have the same address, `http://localhost:4100`, and `F1_PORT` in `.env` changes the port. Other devices in the home use the IP address of the computer instead of `localhost`, and `bun start` prints it. A name that the router gives the computer works when it is in `F1_NAMES` in `.env`, such as `F1_NAMES=f1.home.arpa`, with commas between several. F1 refuses other names, since the owner of a website could make its name lead to F1. `bun start` is a small program that runs F1 and starts it again when an administrator asks for [a new version](design/updating.md). `bun run administrator-code` prints the code that [approves a new browser](design/protocol.md#who-may-connect). During development, the page has the address that Vite prints, and only this computer can open it.
 
 A plugin with every part looks like this. A plugin leaves out the folders it does not need.
 
 ```
-plugins/home-assistant/
+apps/home/plugins/home-assistant/
   package.json
   src/
     types/          Object types and value types
@@ -630,7 +636,7 @@ Folders are created when they get content, not up front.
 
 - **A plugin depends only on SDKs:** the framework SDK, and the plugin SDKs of plugins it wants to work with. It never depends on the core or on another plugin itself. A plugin in this repo therefore has no advantage over one that is developed elsewhere.
 - **A common part belongs to whoever owns the concept.** See [When one plugin builds on another](#when-one-plugin-builds-on-another).
-- **The core never depends on a plugin.** Only `apps/server` knows which plugins are installed. The page finds them with a query.
+- **The core never depends on a plugin.** Only the app knows which plugins it has, in `src/app.ts`, and the programs in `framework/server` get the path of that file. `tools/test/borders.test.ts` checks what each package uses. The page finds them with a query.
 - **The UI of a plugin is in `src/ui`** and is the entry point `./ui` of its package. `bun run check` checks these folders with the project `plugins/tsconfig.json`, which knows Vue components and the browser.
 - **What only a browser can show is tested in a real one**, with `bun run test:browser`. It starts all of F1 with a made-up Home Assistant and empty saved data, and uses the Edge that is installed on the computer. It is not a part of `bun test`, because it needs a browser.
 - **Tests use the real hub and Core DB**, started in memory by the package `@f1/test-hub`, so a plugin can be tested without the rest of the system. A plugin has it only as a [development dependency](design/framework-sdk.md#test-hub).
@@ -640,7 +646,7 @@ Folders are created when they get content, not up front.
 The monorepo is one repo with many packages. Workspaces are the feature in Bun that makes those packages work together, so no extra tool is needed. The main `package.json` lists the folders that contain packages:
 
 ```json
-{ "workspaces": ["apps/*", "packages/*", "plugins/*", "plugins/*/sdk"] }
+{ "workspaces": ["framework/*", "plugins/*", "plugins/*/sdk", "apps/*", "apps/*/sdk", "apps/*/plugins/*"] }
 ```
 
 After one `bun install`, the packages can use each other by name, and a change in one is seen by the others at once, without publishing anything. Each package still has its own `package.json` with its own version and dependencies.
@@ -659,10 +665,10 @@ The name of a package is what other code writes to import it. The part before th
 
 | Folder | Package name | Used like this |
 | --- | --- | --- |
-| `packages/sdk` | `@f1/sdk` | `import { defineType } from "@f1/sdk"` |
+| `framework/sdk` | `@f1/sdk` | `import { defineType } from "@f1/sdk"` |
 | `apps/home/sdk` | `@home/sdk` | `import { light } from "@home/sdk"` |
-| `packages/protocol` | `@f1/protocol` | Used by the core, the Core DB and the framework SDK |
-| `packages/test-hub` | `@f1/test-hub` | `import { startTestHub } from "@f1/test-hub"`, only in tests |
+| `framework/protocol` | `@f1/protocol` | Used by the core, the Core DB and the framework SDK |
+| `framework/test-hub` | `@f1/test-hub` | `import { startTestHub } from "@f1/test-hub"`, only in tests |
 | `plugins/flow` | `@f1/flow` | Listed as an installed plugin |
 | `plugins/explorer/sdk` | `@f1/explorer-sdk` | `import { ObjectTemplate } from "@f1/explorer-sdk"` |
 | `plugins/flow/sdk` | `@f1/flow-sdk` | `import { NodeTemplate } from "@f1/flow-sdk"` |

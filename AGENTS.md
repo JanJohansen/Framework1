@@ -40,6 +40,7 @@ The owner decided it for everything in F1, whatever the language of the browser 
 
 - Packages and plugins import each other only through their public entry point, never through internal files.
 - Core never depends on a plugin.
+- The folders are `framework/`, `plugins/` with the generic ones, and `apps/` with what belongs to one app. The framework uses nothing in the other two, and a generic plugin uses nothing in `apps/`. `tools/test/borders.test.ts` checks it.
 - A plugin depends only on SDK packages, never on the core or on another plugin.
 
 ## Plugins
@@ -79,8 +80,8 @@ Before implementing a new package, protocol or public interface, agree on the de
   - Do not demand that something is done within a time. Test what makes it fast, such as how often something is read. The only limits are those that end a test that hangs, and they are long. `bun run test` sets that of a test, while `bun test` by itself has one of 5 seconds, which Bun lets nobody change in a file.
   - A short sleep is allowed only to see that nothing more happens, since a slow computer cannot make that fail.
   - `F1_THREADS=2 bun run verify` runs everything as on a slow computer. Use it after a change to how tests wait.
-- Tests are in a `test` folder next to the package's `src` folder. The protocol, the hub, the Core DB and the SDK are tested together, in `packages/test-hub/test`.
-- A shared type that has been released is never changed in what it means, since homes have saved it. It gets a new version, which is added to `released-shared-types.json`: in `packages/test-hub/test` for those of `@f1/sdk`, and in `apps/home/sdk/test` for those of `@home/sdk`. Tests begin without saved data, so they do not notice it otherwise.
+- Tests are in a `test` folder next to the package's `src` folder. The protocol, the hub, the Core DB and the SDK are tested together, in `framework/test-hub/test`.
+- A shared type that has been released is never changed in what it means, since homes have saved it. It gets a new version, which is added to `released-shared-types.json`: in `framework/test-hub/test` for those of `@f1/sdk`, and in `apps/home/sdk/test` for those of `@home/sdk`. Tests begin without saved data, so they do not notice it otherwise.
 - Work is done when the tests and the type check pass. If you could not run them, say so.
 
 ## Skills

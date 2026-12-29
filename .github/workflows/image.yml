@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     # Only what the image is made from.
-    paths: [apps/**, packages/**, plugins/**, docker/f1/**, package.json, bun.lock, bunfig.toml, tsconfig.json, .github/workflows/image.yml]
+    paths: [framework/**, plugins/**, apps/**, package.json, bun.lock, bunfig.toml, tsconfig.json, .github/workflows/image.yml]
   workflow_dispatch:
 
 # One at a time, so that an older version never becomes the latest.
@@ -31,16 +31,16 @@ jobs:
           # All of it, to count the versions of the day.
           fetch-depth: 0
 
-      # Such as 2026-12-28.3. The same as `release` in apps/server/src/versions.ts, with the same files as in `paths` above.
+      # Such as 2026-12-28.3. The same as `release` in framework/server/src/versions.ts, with the same files as in `paths` above.
       - name: Name the version
         run: |
-          days=$(git log --format=%cs -- apps packages plugins docker/f1 package.json bun.lock bunfig.toml tsconfig.json .github/workflows/image.yml)
+          days=$(git log --format=%cs -- framework plugins apps package.json bun.lock bunfig.toml tsconfig.json .github/workflows/image.yml)
           day=$(echo "$days" | head -n 1)
           echo "F1_RELEASE=$day.$(echo "$days" | grep -cx "$day")" | tee -a $GITHUB_ENV
 
       - name: Make the image
         run: >
-          docker build --file docker/f1/Dockerfile --build-arg F1_VERSION=$GITHUB_SHA --build-arg F1_RELEASE=$F1_RELEASE
+          docker build --file apps/home/docker/f1/Dockerfile --build-arg F1_VERSION=$GITHUB_SHA --build-arg F1_RELEASE=$F1_RELEASE
           --label org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY
           --label org.opencontainers.image.revision=$GITHUB_SHA
           --tag $IMAGE:latest --tag $IMAGE:$GITHUB_SHA .

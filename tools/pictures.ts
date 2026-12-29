@@ -6,8 +6,8 @@
 import { mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import type { Page } from "../apps/server/browser-test/browser.ts";
-import { startTestHome, type TestHome } from "../apps/server/browser-test/home.ts";
+import type { Page } from "../apps/home/browser-test/browser.ts";
+import { startTestHome, type TestHome } from "../apps/home/browser-test/home.ts";
 import { leaveRoom } from "./leave-room.ts";
 import { fillHome, type Owner } from "./made-up-home.ts";
 

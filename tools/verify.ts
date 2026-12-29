@@ -8,8 +8,8 @@
 import { mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { finishFiles } from "../apps/server/src/finished-files.ts";
-import { installedPlugins } from "../apps/server/src/installed-plugins.ts";
+import home1 from "../apps/home/src/app.ts";
+import { finishFiles } from "../framework/server/src/index.ts";
 import { leaveRoom } from "./leave-room.ts";
 
 const root = `${import.meta.dir}/..`;
@@ -28,12 +28,12 @@ const slowBrowserParts = ["editing", "admin", "plugin-template", "explorer-archi
 
 await mkdir(outputFolder, { recursive: true });
 const wantedBrowserParts = process.argv.slice(2);
-const tests = findFiles("{apps,packages,plugins}/**/test/**/*.test.ts");
-const isHubTest = (file: string) => file.startsWith("packages/test-hub/");
+const tests = findFiles("{framework,plugins,apps,tools}/**/test/**/*.test.ts");
+const isHubTest = (file: string) => file.startsWith("framework/test-hub/");
 
 await Promise.all([
   run("check", ["bunx", "tsc"]),
-  run("check-web", ["bunx", "vue-tsc", "--project", "apps/web"]),
+  run("check-main-frame", ["bunx", "vue-tsc", "--project", "framework/main-frame"]),
   run("check-plugins", ["bunx", "vue-tsc", "--project", "plugins"]),
   ...divide(tests.filter((file) => !isHubTest(file)), 4).map((files, group) => run(`tests-${group + 1}`, [...testCommand, ...files])),
   runHubTests(tests.filter(isHubTest)),
@@ -44,8 +44,8 @@ if (wantedBrowserParts.length > 0) {
   if (wantedBrowserParts[0] !== "none") await run("browser", ["bun", "run", "test:browser", ...wantedBrowserParts]);
 } else {
   // Once, since both groups would otherwise compile the same files at the same time.
-  await finishFiles(installedPlugins);
-  const parts = findFiles("apps/server/browser-test/*.browser.ts").map((file) => file.split("/").at(-1)!.replace(".browser.ts", ""));
+  await finishFiles(home1.plugins);
+  const parts = findFiles("apps/home/browser-test/*.browser.ts").map((file) => file.split("/").at(-1)!.replace(".browser.ts", ""));
   const slowestFirst = [...slowBrowserParts.filter((part) => parts.includes(part)), ...parts.filter((part) => !slowBrowserParts.includes(part))];
   await Promise.all(divide(slowestFirst, 2).map((group, index) => run(`browser-${index + 1}`, ["bun", "run", "test:browser", ...group])));
 }

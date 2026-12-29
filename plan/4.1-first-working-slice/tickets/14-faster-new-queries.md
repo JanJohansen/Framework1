@@ -1,6 +1,6 @@
 # 14: Faster answers to new queries
 
-**What to build:** A new query with up to 1,000 matches is answered within 10 ms, also when its conditions are common. The [benchmark](../../../packages/core-db/benchmark/results.md) showed that this target is missed.
+**What to build:** A new query with up to 1,000 matches is answered within 10 ms, also when its conditions are common. The [benchmark](../../../framework/core-db/benchmark/results.md) showed that this target is missed.
 
 **Blocked by:** 13
 
@@ -33,7 +33,7 @@ The experiment was undone. It ran once, so the last row may end up on either sid
 
 ## Comments
 
-Built 2026-12-23, like the experiment, but each condition finds its sets in the index only once for the whole query, and the rarest condition is not checked again. No higher number has to be accepted. The [saved result](../../../packages/core-db/benchmark/results.md):
+Built 2026-12-23, like the experiment, but each condition finds its sets in the index only once for the whole query, and the rarest condition is not checked again. No higher number has to be accepted. The [saved result](../../../framework/core-db/benchmark/results.md):
 
 | New query | Median | 99% | Slowest |
 | --- | --- | --- | --- |

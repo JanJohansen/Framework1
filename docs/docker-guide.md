@@ -4,7 +4,7 @@ F1 and Caddy each need one file, `docker-compose.yml`, and Caddy also a token. D
 
 ## F1
 
-1. Make a folder on the server, such as `f1`, and put [docker-compose.yml](../docker/f1/docker-compose.yml) in it.
+1. Make a folder on the server, such as `f1`, and put [docker-compose.yml](../apps/home/docker/f1/docker-compose.yml) in it.
 2. Start it in that folder:
 
    ```sh
@@ -22,7 +22,7 @@ What F1 saves is in `data` in the same folder. **The router must not forward por
 ## HTTPS with Caddy
 
 1. In the router, let `f1.home.johansenweb.dk` lead to the IP address of the server. In UniFi it is a local DNS record of the type A.
-2. Make another folder, such as `caddy`. Put [docker-compose.yml](../docker/caddy/docker-compose.yml) in it, and a file `.env` with the token from deSEC:
+2. Make another folder, such as `caddy`. Put [docker-compose.yml](../apps/home/docker/caddy/docker-compose.yml) in it, and a file `.env` with the token from deSEC:
 
    ```
    DESEC_TOKEN=...

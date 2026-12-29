@@ -1,21 +1,12 @@
 /**
- * Builds what a new version of F1 needs, in a process of its own, since the F1 that runs still has the old code in its memory. If something
- * is wrong, it sends the reason to F1, which shows it to the administrator, and ends with exit code 1.
+ * Where a new version was prepared until 2026-12-29. An F1 from before that runs this path, and does not install packages itself, which must be done
+ * before the packages in the new folders find each other. It can be removed together with `main.ts` beside it.
  */
-import { pluginsFor } from "./installed-plugins.ts";
-import { finishFiles } from "./finished-files.ts";
-
-try {
-  const { plugins } = await finishFiles(pluginsFor(process.argv));
-  const problems = plugins.flatMap(({ title, uiProblem }) => (uiProblem === undefined ? [] : [`${title}: ${uiProblem}`]));
-  if (problems.length > 0) throw new Error(problems.join("\n"));
-  // Not needed here, but it cannot be loaded if a package is missing.
-  await import("./server.ts");
-  process.exit(0);
-} catch (error) {
-  const problem = error instanceof Error ? error.message : String(error);
-  console.error(problem);
-  process.send?.(problem);
-  process.exitCode = 1;
-  process.disconnect?.();
+const installing = Bun.spawn([process.execPath, "install", "--frozen-lockfile"], { cwd: import.meta.dir, stdio: ["ignore", "inherit", "inherit"], windowsHide: true });
+if ((await installing.exited) !== 0) {
+  process.send?.("The packages could not be installed. The window of Framework1 says why");
+  process.exit(1);
 }
+process.argv.splice(2, 0, `${import.meta.dir}/../../home/src/app.ts`);
+await import("../../../framework/server/src/prepare.ts");
+export {};

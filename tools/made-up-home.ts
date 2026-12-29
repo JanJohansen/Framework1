@@ -1,4 +1,4 @@
-import type { TestHome } from "../apps/server/browser-test/home.ts";
+import type { TestHome } from "../apps/home/browser-test/home.ts";
 
 /** A client that can own objects. */
 export type Owner = Awaited<ReturnType<TestHome["connectAdministrator"]>>;

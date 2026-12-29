@@ -32,10 +32,9 @@ docs/                                  plan/
 
 | Folder | Contents |
 | --- | --- |
-| `apps/` | The server and the page |
-| `packages/` | The core, the Core DB, the protocol, the SDK and a hub for tests |
-| `plugins/` | The plugins, such as Home Assistant and the Explorer |
-| `docker/` | F1 and Caddy in containers. The [guide](docs/docker-guide.md) tells how it is installed on a server |
+| `framework/` | The protocol, the Core DB, the core, the SDK, the server, the main frame and a hub for tests |
+| `plugins/` | The generic plugins, such as the Explorer and Flows, which any app can use |
+| `apps/home/` | The app that runs in the home of the owner: which plugins it has, those that are its own, its tests in a browser, and F1 and Caddy in containers. The [guide](docs/docker-guide.md) tells how it is installed on a server |
 | `tools/` | What helps when F1 is developed, such as running all tests and taking pictures of the page |
 
 ## Commands

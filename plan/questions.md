@@ -6,8 +6,6 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
-| Do the packages of an app begin with its name, such as `@home/sdk` for what its plugins share, both types and common code? | [The framework and apps](../docs/design/framework-and-apps.md) | Yes. `app-sdk` for all apps would clash when there are two in the repo |
-| Does F1 keep the page loader, while an app can give its own look, screen for approval, controls and main frame? | [The framework and apps](../docs/design/framework-and-apps.md) | Yes. Admin and the other generic plugins then look like the app |
 | What may a script that is allowed to modify objects change? | [Scripts that modify objects](12.1-notifications/tickets/10-scripts-that-modify-objects.md) | What a user who is not an administrator can on the page: inputs, and calls that are not for administrators. No configuration, no tags, and nothing is removed |
 | Does a node keep that permission when it gets a new version of its script type? | [Scripts that modify objects](12.1-notifications/tickets/10-scripts-that-modify-objects.md) | Yes when a user chooses the version, and no when an agent does |
 | May such a script modify an object with the tag `protected`? | [Scripts that modify objects](12.1-notifications/tickets/10-scripts-that-modify-objects.md) | Yes. Agents then cannot control a node that has the permission, or anything that leads to it, since they could reach the object through it |

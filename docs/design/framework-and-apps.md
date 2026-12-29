@@ -1,6 +1,6 @@
 # The framework and apps design
 
-**Being designed since 2026-12-29, and not built yet.** Framework1 becomes a framework that knows nothing about homes. An app is built on top of it. The first one is Home 1, a home automation app, which is what F1 does today. An orchestrator of AI agents is the example of another app. What is open is in the [questions](../../plan/questions.md#to-decide), and the work is [part 13.1](../../plan/13.1-the-framework-and-apps/spec.md).
+**Agreed 2026-12-29, and not built yet.** Framework1 becomes a framework that knows nothing about homes. An app is built on top of it. The first one is Home 1, a home automation app, which is what F1 does today. An orchestrator of AI agents is the example of another app. The work is [part 13.1](../../plan/13.1-the-framework-and-apps/spec.md).
 
 ## Decided by the owner
 
@@ -18,9 +18,11 @@
 - **The folders** are `framework/`, `plugins/` and `apps/`.
 - **An app gives the name of one tag** that lists are grouped by at first, in `groupBy`.
 - **An orchestrator gets its agents from a plugin that is a factory.** Instances of a plugin are for what an administrator sets up.
+- **The packages of an app begin with its name,** such as `@home/sdk`.
+- **F1 keeps the page loader,** and an app can give its own look, controls, screen for approval and main frame.
 - **One repo at first,** with the parts made independent in it. Several repos may come later.
 
-Everything below is proposed, unless it says that it is so today.
+Below, "proposed" is what is to be built, and "today" is how it is before that. Interfaces in code are sketches until their ticket is built.
 
 ## The layers
 

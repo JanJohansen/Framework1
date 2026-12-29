@@ -1,5 +1,5 @@
 import type { Client } from "@f1/sdk";
-import type { Page } from "./browser.ts";
+import type { Page } from "@f1/browser-test";
 import { startTestHome, waitForEntries, type TestHome, type TestHomeOptions } from "./home.ts";
 
 /** What the tests of the flow editor share: a home with a wall button and a desk lamp, and the page with the flows open. */

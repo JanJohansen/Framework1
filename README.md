@@ -35,6 +35,7 @@ docs/                                  plan/
 | `framework/` | The protocol, the Core DB, the core, the SDK, the server, the main frame and a hub for tests |
 | `plugins/` | The generic plugins, such as the Explorer and Flows, which any app can use |
 | `apps/home/` | The app that runs in the home of the owner: which plugins it has, those that are its own, its tests in a browser, and F1 and Caddy in containers. The [guide](docs/docker-guide.md) tells how it is installed on a server |
+| `apps/print-shop/` | A small made-up app that has nothing to do with homes. The tests use it, and it is an example of what an app can have of its own |
 | `tools/` | What helps when F1 is developed, such as running all tests and taking pictures of the page |
 
 ## Commands
@@ -44,7 +45,8 @@ docs/                                  plan/
 | `bun start` | Starts F1. When there is a new version, an administrator can [restart it from the page](docs/design/updating.md) |
 | `bun run dev` | Starts F1 for development, where a change to the UI is seen at once |
 | `bun start --template` | Also starts [the plugin template](docs/design/object-ui.md#the-plugin-template), which has made-up objects and is what a new plugin is made from. `bun run dev --template` does the same |
-| `bun run administrator-code` | Shows a code that approves a browser and makes it an administrator. Needed for the first one. After that, new browsers are approved under Admin on the page |
+| `bun run print-shop` | Starts the made-up app at `http://localhost:4200`, with data of its own. Home 1 can run at the same time |
+| `bun run administrator-code` | Shows a code that approves a browser and makes it an administrator. Needed for the first one. For another app than Home 1, give its file, such as `bun run administrator-code apps/print-shop/src/app.ts`. After that, new browsers are approved under Admin on the page |
 | `bun run test` | Runs the tests |
 | `bun run check` | Runs the type check |
 | `bun run test:browser` | Tries the finished page in Edge |

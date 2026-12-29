@@ -3,15 +3,15 @@
  * dashboards have the names in them.
  */
 export const icons = {
-  home: { title: "Home", path: "M3 11.5L12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6" },
-  sofa: { title: "Living room", path: "M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3zM6 18v2M18 18v2" },
-  bed: { title: "Bedroom", path: "M3 5v14M3 16h18M21 19v-5a3 3 0 0 0-3-3h-7v5M5.5 11.5a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0" },
-  pot: { title: "Kitchen", path: "M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2.5 12.5H5M19 12.5h2.5M9 7V4M12 7V4M15 7V4" },
-  bath: { title: "Bathroom", path: "M3 12h18v2a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM6 12V6a2 2 0 0 1 4 0M7 19l-1 2M17 19l1 2" },
+  home: { title: "Building", path: "M3 11.5L12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6" },
+  sofa: { title: "Sofa", path: "M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3zM6 18v2M18 18v2" },
+  bed: { title: "Bed", path: "M3 5v14M3 16h18M21 19v-5a3 3 0 0 0-3-3h-7v5M5.5 11.5a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0" },
+  pot: { title: "Pot", path: "M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2.5 12.5H5M19 12.5h2.5M9 7V4M12 7V4M15 7V4" },
+  bath: { title: "Bath", path: "M3 12h18v2a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM6 12V6a2 2 0 0 1 4 0M7 19l-1 2M17 19l1 2" },
   stairs: { title: "Stairs", path: "M3 20h4.5v-4H12v-4h4.500V8H21V4" },
   door: { title: "Door", path: "M6 21V3h12v18M3 21h18M14.5 12v1" },
   window: { title: "Window", path: "M4 4h16v16H4zM12 4v16M4 12h16" },
-  tree: { title: "Garden", path: "M12 21v-8M12 16l3-2.500M8 16a5 5 0 0 1-1.5-9.500a5.5 5.5 0 0 1 11 0A5 5 0 0 1 16 16z" },
+  tree: { title: "Tree", path: "M12 21v-8M12 16l3-2.500M8 16a5 5 0 0 1-1.5-9.500a5.5 5.5 0 0 1 11 0A5 5 0 0 1 16 16z" },
   car: { title: "Car", path: "M4 17v-4l2-6h12l2 6v4zM4 13h16M6 17v2M18 17v2M7.5 15h1M15.5 15h1" },
   lamp: { title: "Lamp", path: "M9 17c0-2.5-3-3.5-3-7.500a6 6 0 0 1 12 0c0 4-3 5-3 7.500zM9.5 20h5" },
   temperature: { title: "Temperature", path: "M9.5 13.500V5.500a2.5 2.5 0 0 1 5 0v8a4.2 4.2 0 1 1-5 0zM12 9v8" },

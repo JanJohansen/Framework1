@@ -15,6 +15,8 @@ export interface UiSource {
   readonly name: string;
   /** The path of the entry point of its UI. */
   readonly uiFile: string;
+  /** What its folder among the finished ones is called, when that is not its name. */
+  readonly folderName?: string;
 }
 
 /**
@@ -31,25 +33,25 @@ export async function frameworkFingerprint(): Promise<string> {
  * the page. What the plugin loads later with `import()`, and its threads (`?worker`), are files next to it. The path contains what the UI was made from, so it changes with it, and a browser can keep the file for
  * good. Its styles count only in the places that the plugin fills. Nothing is written in the folder of the plugin. If it cannot be done, the error says why in one line, for a person.
  */
-export async function compileUiIfNeeded({ name, uiFile }: UiSource, folder: string, framework: string): Promise<string> {
+export async function compileUiIfNeeded({ name, uiFile, folderName = name }: UiSource, folder: string, framework: string): Promise<string> {
   const pluginFolder = await packageFolderOf(uiFile);
   const version = hash([framework, relative(pluginFolder, uiFile), await fingerprintOf([pluginFolder, ...(await linkedPackages(pluginFolder))])]);
-  const finished = `${name}/${version}/index.js`;
+  const finished = `${folderName}/${version}/index.js`;
   if (await Bun.file(`${folder}/${finished}`).exists()) return finished;
 
   console.log(`Compiling the UI of ${name}`);
   // Moved to its place when it is complete, so that a compilation that is interrupted leaves nothing that looks finished.
-  const unfinished = `${folder}/${name}/unfinished-${crypto.randomUUID()}`;
+  const unfinished = `${folder}/${folderName}/unfinished-${crypto.randomUUID()}`;
   await mkdir(unfinished, { recursive: true });
   try {
     for (const [path, content] of await compile(name, pluginFolder, uiFile)) await Bun.write(`${unfinished}/${path}`, content);
-    await moveFolder(unfinished, `${folder}/${name}/${version}`);
+    await moveFolder(unfinished, `${folder}/${folderName}/${version}`);
   } catch (error) {
     await rm(unfinished, { recursive: true, force: true });
     throw error;
   }
-  const others = (await readdir(`${folder}/${name}`)).filter((found) => found !== version);
-  await Promise.all(others.map((other) => rm(`${folder}/${name}/${other}`, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })));
+  const others = (await readdir(`${folder}/${folderName}`)).filter((found) => found !== version);
+  await Promise.all(others.map((other) => rm(`${folder}/${folderName}/${other}`, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })));
   return finished;
 }
 

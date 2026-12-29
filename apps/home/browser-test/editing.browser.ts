@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { rm } from "node:fs/promises";
 import { madeUpView, writePlugin } from "@f1/server/testing";
-import type { Page } from "./browser.ts";
+import type { Page } from "@f1/browser-test";
 import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
 
 /** In this repo, where the plugins are that Vite serves. Git ignores it. */

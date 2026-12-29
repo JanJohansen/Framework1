@@ -21,7 +21,8 @@ const browserOptions = [
  * finish, so they are far longer than anything needs, also on a busy computer.
  */
 const commandLimit = 120_000;
-const waitLimit = 120_000;
+/** Whoever is writing a test can make it shorter with `F1_TEST_WAIT`, since something that is not there is then noticed sooner. */
+const waitLimit = Number(process.env.F1_TEST_WAIT) || 120_000;
 /** The same for the browser itself, which starts and ends slower than anything on a page. */
 const browserLimit = 240_000;
 

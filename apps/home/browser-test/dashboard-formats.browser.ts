@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Client, LiveObject } from "@f1/sdk";
-import type { Page } from "./browser.ts";
+import type { Page } from "@f1/browser-test";
 import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
 
 // A dashboard is made for a format, and is larger or smaller as a whole on other screens.

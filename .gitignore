@@ -3,6 +3,7 @@ dist/
 
 # What F1 has saved, such as approved clients, also in a folder that was put aside
 /data*/
+/apps/*/data*/
 
 # Secrets
 .env

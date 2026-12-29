@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import type { Client, LiveObject } from "@f1/sdk";
-import type { Page } from "./browser.ts";
+import type { Page } from "@f1/browser-test";
 import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
-import { findTooSmall, findUnreadable } from "./usable.ts";
+import { findTooSmall, findUnreadable } from "@f1/browser-test";
 
 // Groups, which find their objects by themselves and grow, and links to other pages.
 let home: TestHome;
@@ -145,7 +145,7 @@ test("a link leads to another dashboard, also in full screen, or to any page", a
   const textSize = () => page.evaluate(`parseFloat(getComputedStyle(document.querySelector('${card("c1", "a")}')).fontSize)`);
   const usualSize: number = await textSize();
   await page.choose('.right [aria-label="Text size"]', "Very large");
-  await page.click('.right .icons [aria-label="Kitchen"]');
+  await page.click('.right .icons [aria-label="Pot"]');
   await page.waitFor(card("c1", ".with-icon svg"));
   await page.waitUntilGone(card("c1", ".arrow"));
   expect(await textSize()).toBeGreaterThan(2 * usualSize);

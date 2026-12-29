@@ -83,6 +83,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 21 | [Several repos](../docs/design/framework-and-apps.md#several-repos-later) for the framework and the apps, perhaps with a workspace in VS Code. The owner's idea, 2026-12-29 | 13.1, a second app that is used, and an [investigation](questions.md#to-investigate) |
 | 22 | Blocks in flows from other plugins, which can only decide how nodes look today. Found 2026-12-29 | An app needs it |
 | 23 | Calling the agents plugin MCP, in code, on the page and in documents, since that is what it is. The owner wants it, 2026-12-29, but not now. The IDs of agents and the type `agent-tools@2` are saved in the home, so these need care | Home 1 is an app of its own, in 13.1 |
+| 24 | What the generic plugins call the platform. Some texts say F1, such as those about backups in Admin, also in an app with another name. Found with the [print shop](../docs/design/framework-and-apps.md#the-print-shop), 2026-12-29 | Another app that people use |
 
 Small things that can be done at any time:
 

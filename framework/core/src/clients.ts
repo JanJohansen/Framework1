@@ -219,7 +219,7 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
         description: "Lets in a client that waits",
         arguments: {
           administrator: { valueType: "boolean@1", optional: true, description: "Whether it also becomes an administrator" },
-          name: { valueType: nameType, optional: true, description: "What people call it, such as Kitchen tablet" },
+          name: { valueType: nameType, optional: true, description: "What people call it, such as Tablet by the door" },
         },
       },
       async carryOut(name, { administrator = false, name: givenName }) {
@@ -232,7 +232,7 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
     rename: {
       definition: {
         description: "Gives the client another name for people. Its ID stays, and so does its approval. An empty name takes the name away",
-        arguments: { name: { valueType: nameType, description: "Such as Kitchen tablet" } },
+        arguments: { name: { valueType: nameType, description: "Such as Tablet by the door" } },
       },
       async carryOut(name, { name: givenName }) {
         await requireApproved(name);

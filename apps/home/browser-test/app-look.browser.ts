@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdir, rm } from "node:fs/promises";
 import { writePlugin } from "@f1/server/testing";
-import type { Page } from "./browser.ts";
+import type { Page } from "@f1/browser-test";
 import { startTestHome, type TestHome } from "./home.ts";
 
 // Another look, logo and screen for approval than those of F1. They are beside the other packages, so that they find the SDK.

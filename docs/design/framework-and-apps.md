@@ -1,6 +1,6 @@
 # The framework and apps design
 
-**Agreed 2026-12-29, and not built yet.** Framework1 becomes a framework that knows nothing about homes. An app is built on top of it. The first one is Home 1, a home automation app, which is what F1 does today. An orchestrator of AI agents is the example of another app. The work is [part 13.1](../../plan/13.1-the-framework-and-apps/spec.md).
+**Agreed 2026-12-29.** Framework1 becomes a framework that knows nothing about homes. An app is built on top of it. The first one is Home 1, a home automation app, which is what F1 does today. An orchestrator of AI agents is the example of another app. The work is [part 13.1](../../plan/13.1-the-framework-and-apps/spec.md).
 
 ## Decided by the owner
 
@@ -39,13 +39,14 @@ Each layer knows only those above it in this table.
 ### Folders
 
 ```
-framework/        protocol, core-db, core, sdk, server, main-frame, test-hub
+framework/        protocol, core-db, core, sdk, server, main-frame, test-hub, browser-test
 plugins/          the generic ones, each with its SDK if it has one
   plugin-template/  what a new plugin is made from
 apps/
   home/           Home 1: what the app is, its icon and docker files, and:
     sdk/          @home/sdk, what the plugins of the app share: types, and later common code
     plugins/      home-assistant, teamspeak, agents
+  print-shop/     a small made-up app, see below
   <another app>/  the same
 ```
 
@@ -82,11 +83,25 @@ export default defineApp({
 | `required` | Those that cannot be disabled, and why |
 | `lookFile` | A style file, which gives everything the [look](#one-look-for-everything) of the app. Optional |
 | `uiFile` | The entry point of the [UI of the app](#the-ui-of-an-app), which can replace some parts of the page. Optional |
+| `port`, `dataFolder` | Where it runs and saves when the environment does not say. An app that runs beside Home 1 needs both |
 | `versions` | Where new versions come from |
 
 - **What others need to know is a live object,** `f1/app`, with the titles, the icon and `groupBy`. Plugins read it with `appFrom` of the SDK, so none of them is built for a certain app.
 - **The page has the names and the icon in its first file,** since it shows them before it is connected. The page is built once for all apps, and the server puts them in.
 - **Each app that runs** has its own data folder, port and process.
+
+### The print shop
+
+`apps/print-shop` is a second app, which nobody uses. It has printers instead of lamps, a green look, a logo, and departments instead of rooms, together with all generic plugins but the plugin template. `bun run print-shop` starts it at port 4200. Its browser test looks for words about homes in every view, and in what the types say about themselves.
+
+What it showed to be missing, and has been corrected:
+
+- **A port and a data folder of its own** had to be given in the environment. Now the app says them.
+- **The help for tests with a browser** belonged to Home 1. It is now `@f1/browser-test`, and `bun run test:browser` finds the tests of all apps.
+- **The UI of two apps** was compiled to the same folder, so each threw away that of the other.
+- **Some texts were about homes,** such as the names of icons on dashboards and the examples in descriptions.
+
+What is left is that the generic plugins call the platform F1 in some texts, whatever the app is called. See [Later](../../plan/README.md#later).
 
 ### Replacing the main frame
 

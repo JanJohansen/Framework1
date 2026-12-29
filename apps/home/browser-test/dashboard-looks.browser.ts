@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Client, LiveObject } from "@f1/sdk";
 import home1 from "../src/app.ts";
-import type { Page } from "./browser.ts";
+import type { Page } from "@f1/browser-test";
 import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
 
 // What has a look as a node in a flow has the same one on a dashboard. The plugin template has made one for its tank, and knows nothing about dashboards.

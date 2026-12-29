@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Client, Subscription } from "@f1/sdk";
 import { light, switchable } from "@home/sdk";
-import type { Page } from "./browser.ts";
+import type { Page } from "@f1/browser-test";
 import { startTestHome, type TestHome } from "./home.ts";
 
 // Programs shows what is running: the page's own browser, and a device that subscribes to a lamp and asks for it. The lamp is owned by

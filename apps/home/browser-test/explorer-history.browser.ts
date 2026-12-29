@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { defineType, type Client, type OwnedObject } from "@f1/sdk";
-import type { Page } from "./browser.ts";
+import type { Page } from "@f1/browser-test";
 import { openTab, settle, startTestHome, waitForEntries, type TestHome } from "./home.ts";
-import { findTooSmall, findUnreadable } from "./usable.ts";
+import { findTooSmall, findUnreadable } from "@f1/browser-test";
 
 // The clock of an output, and the window that it opens.
 let home: TestHome;

@@ -27,6 +27,7 @@
         "@home/teamspeak": "workspace:*",
       },
       "devDependencies": {
+        "@f1/browser-test": "workspace:*",
         "@f1/core": "workspace:*",
         "@f1/core-db": "workspace:*",
         "@f1/explorer-sdk": "workspace:*",
@@ -82,6 +83,58 @@
       },
       "devDependencies": {
         "@f1/test-hub": "workspace:*",
+      },
+    },
+    "apps/print-shop": {
+      "name": "@print-shop/app",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/admin": "workspace:*",
+        "@f1/dashboard": "workspace:*",
+        "@f1/explorer": "workspace:*",
+        "@f1/flow": "workspace:*",
+        "@f1/history": "workspace:*",
+        "@f1/notifications": "workspace:*",
+        "@f1/server": "workspace:*",
+        "@print-shop/printers": "workspace:*",
+        "@print-shop/ui": "workspace:*",
+      },
+      "devDependencies": {
+        "@f1/browser-test": "workspace:*",
+        "@f1/sdk": "workspace:*",
+      },
+    },
+    "apps/print-shop/plugins/printers": {
+      "name": "@print-shop/printers",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "@f1/test-hub": "workspace:*",
+      },
+    },
+    "apps/print-shop/ui": {
+      "name": "@print-shop/ui",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "vue": "3.5.48",
+      },
+      "peerDependencies": {
+        "vue": "^3.5.0",
+      },
+    },
+    "framework/browser-test": {
+      "name": "@f1/browser-test",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/core": "workspace:*",
+        "@f1/core-db": "workspace:*",
+        "@f1/sdk": "workspace:*",
+        "@f1/server": "workspace:*",
       },
     },
     "framework/core": {
@@ -354,6 +407,8 @@
 
     "@f1/admin-sdk": ["@f1/admin-sdk@workspace:plugins/admin/sdk"],
 
+    "@f1/browser-test": ["@f1/browser-test@workspace:framework/browser-test"],
+
     "@f1/core": ["@f1/core@workspace:framework/core"],
 
     "@f1/core-db": ["@f1/core-db@workspace:framework/core-db"],
@@ -407,6 +462,12 @@
     "@opentelemetry/api": ["@opentelemetry/api@1.9.1", "", {}, "sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q=="],
 
     "@oxc-project/types": ["@oxc-project/types@0.163.0", "", {}, "sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w=="],
+
+    "@print-shop/app": ["@print-shop/app@workspace:apps/print-shop"],
+
+    "@print-shop/printers": ["@print-shop/printers@workspace:apps/print-shop/plugins/printers"],
+
+    "@print-shop/ui": ["@print-shop/ui@workspace:apps/print-shop/ui"],
 
     "@rolldown/binding-android-arm-eabi": ["@rolldown/binding-android-arm-eabi@1.5.1", "", { "os": "android", "cpu": "arm" }, "sha512-ZGJ1GJMeVhFHiNbnHbct7YzanG2lBXfP1hiKVck278QOe2jQhPttXQ+euA1UbwrR9QgL057bMzJZVICpFnbXAQ=="],
 

@@ -129,7 +129,7 @@ f1.announce("for-agents", {
 - **The plugin runs against the real hub,** from `@f1/test-hub`, and the test looks at the objects as a browser would. See [the test hub](design/framework-sdk.md#test-hub).
 - **At least these are tested:** the objects and their values, what follows when something changes, that only what is on the list is sent, a lost connection that comes back, a silent one, a wrong login without the secret in the text, a missing setting, and `main.ts` as a program.
 - **Times are given to the plugin,** so that a test does not have to wait for a minute, and decides itself when one has passed, with `holdTimers` of `@f1/test-hub`. A test never depends on how fast the computer is. The rules are in [AGENTS.md](../AGENTS.md#test-first).
-- **The home for browser tests must not reach anything real either.** It saves made-up settings for the plugins before F1 starts. A plugin that listens on a port of its own is left out unless a test asks for it, since several homes run at the same time. See `apps/home/browser-test/home.ts`.
+- **The home for browser tests must not reach anything real either.** It saves made-up settings for the plugins before F1 starts. A plugin that listens on a port of its own is left out unless a test asks for it, since several homes run at the same time. See `apps/home/browser-test/home.ts`, which builds on `startTestApp` of `@f1/browser-test`, as the tests of any app do. While you write a test, `F1_TEST_WAIT=15000` makes it give up after 15 seconds instead of two minutes.
 
 ## When it is finished
 

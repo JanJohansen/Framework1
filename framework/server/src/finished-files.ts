@@ -8,6 +8,8 @@ export interface CompileOptions {
   uiFolder: string;
   /** What they are made with. A UI is compiled again when this has changed. Tests use another one. */
   framework?: string;
+  /** For the UI of an app, which each app has under the same name. */
+  folderName?: string;
 }
 
 /** The app as the server needs it. */
@@ -30,19 +32,19 @@ const withoutUi = <Part extends { uiFile?: string }>({ uiFile, ...rest }: Part) 
 /** Compiles the UI of the app itself, if it has one. */
 async function compileApp({ uiFile, ...app }: App, options: CompileOptions): Promise<AppOnPage> {
   if (uiFile === undefined) return app;
-  const [{ ui, uiProblem }] = (await compilePlugins([{ name: appUiName, title: app.title, uiFile }], options)) as [InstalledPlugin];
+  const [{ ui, uiProblem }] = (await compilePlugins([{ name: appUiName, title: app.title, uiFile }], { ...options, folderName: `${appUiName}-${app.name}` })) as [InstalledPlugin];
   return { ...app, ui, uiProblem };
 }
 
 /** Compiles the UI of each plugin on its own, if needed. One that cannot be compiled gets a text about why instead of an address, and everything else goes on. */
-export async function compilePlugins(packages: readonly ChosenPlugin[], { uiFolder, framework }: CompileOptions): Promise<InstalledPlugin[]> {
+export async function compilePlugins(packages: readonly ChosenPlugin[], { uiFolder, framework, folderName }: CompileOptions): Promise<InstalledPlugin[]> {
   const { compileUiIfNeeded, frameworkFingerprint } = await import("@f1/main-frame");
   const madeWith = framework ?? (await frameworkFingerprint());
   return Promise.all(
     packages.map(async ({ uiFile, ...plugin }) => {
       if (uiFile === undefined) return plugin;
       try {
-        return { ...plugin, ui: `/plugins/${await compileUiIfNeeded({ name: plugin.name, uiFile }, uiFolder, madeWith)}` };
+        return { ...plugin, ui: `/plugins/${await compileUiIfNeeded({ name: plugin.name, uiFile, folderName }, uiFolder, madeWith)}` };
       } catch (error) {
         const uiProblem = `The UI could not be compiled. ${error instanceof Error ? error.message : error}`;
         console.error(`${plugin.title}: ${uiProblem}`);

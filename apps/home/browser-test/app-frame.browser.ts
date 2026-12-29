@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdir, rm } from "node:fs/promises";
 import { writePlugin } from "@f1/server/testing";
-import type { Page } from "./browser.ts";
+import type { Page } from "@f1/browser-test";
 import { startTestHome, type TestHome } from "./home.ts";
 
 // A main frame that has only what a main frame must have. It is beside the other packages, so that it finds the SDK.

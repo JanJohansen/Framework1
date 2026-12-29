@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { notificationsFrom, type Client, type NotificationSource } from "@f1/sdk";
-import type { Page } from "./browser.ts";
+import type { Page } from "@f1/browser-test";
 import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
-import { findTooSmall, findUnreadable } from "./usable.ts";
+import { findTooSmall, findUnreadable } from "@f1/browser-test";
 
 let home: TestHome;
 /** That of an administrator. */

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import type { Page } from "./browser.ts";
+import type { Page } from "@f1/browser-test";
 import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
-import { findTooSmall, findUnreadable } from "./usable.ts";
+import { findTooSmall, findUnreadable } from "@f1/browser-test";
 
 // An administrator adds an agent in Admin, and it connects with the address and the key that are shown.
 

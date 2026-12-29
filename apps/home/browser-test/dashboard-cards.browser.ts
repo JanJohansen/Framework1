@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { defineType, type Client, type LiveObject } from "@f1/sdk";
-import type { Page } from "./browser.ts";
+import type { Page } from "@f1/browser-test";
 import { settle, startTestHome, waitForEntries, type TestHome } from "./home.ts";
 
 // Finding what is to be on a dashboard, graphs from flows, gauges, and the lines that show where screens end.

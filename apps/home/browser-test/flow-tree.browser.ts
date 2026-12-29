@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { startFlowHome, type FlowHome } from "./flow-home.ts";
-import { findTooSmall, findUnreadable } from "./usable.ts";
+import { findTooSmall, findUnreadable } from "@f1/browser-test";
 
 // The panel on the left of the flow editor: a tree of flows that the user organises, and the blocks and objects that can be put in one.
 let flows: FlowHome;

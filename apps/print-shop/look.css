@@ -1,0 +1,9 @@
+/* The look of the print shop: green, with square corners. Everything else is that of F1. */
+:root {
+  --f1-accent: light-dark(#1c7a45, #6fd69a);
+  --f1-radius: 2px;
+}
+
+button {
+  letter-spacing: 0.02em;
+}

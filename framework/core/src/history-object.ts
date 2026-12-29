@@ -107,7 +107,7 @@ export function createHistoryObject({ coreDb, set, patchLater, listIsReady, askF
     delete: {
       definition: {
         description: "Deletes the history of an output, or of a whole object. What is recorded goes on being recorded",
-        arguments: { target: { valueType: "string@1", description: "The address of an output, such as hue/lamp-3:outputs.on, or the ID of an object" } },
+        arguments: { target: { valueType: "string@1", description: "The address of an output, such as acme/pump-3:outputs.on, or the ID of an object" } },
       },
       async carryOut(_name, { target }, change) {
         await coreDb.deleteHistory(target as string);

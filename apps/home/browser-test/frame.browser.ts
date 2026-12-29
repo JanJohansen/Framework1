@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { rm } from "node:fs/promises";
 import type { Client } from "@f1/sdk";
 import { writePlugin } from "@f1/server/testing";
-import type { Page } from "./browser.ts";
+import type { Page } from "@f1/browser-test";
 import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
 
 /** In this repo, so that the plugins can use the SDK. Git ignores it. */

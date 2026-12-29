@@ -78,7 +78,7 @@ const backupType = {
     },
     config: {
       kept: { valueType: keptType(1), default: 14, name: "Backups that are kept", description: "How many of those that are made each night are kept. The oldest is then deleted" },
-      historyKept: { valueType: keptType(0), default: 0, name: "Backups of history that are kept", description: "With 0, history is not copied at night, and backups of it that are there already are left alone. Each takes as much room as the history itself" },
+      historyKept: { valueType: keptType(0), default: 0, name: "Backups of history that are kept", description: "With 0, history is not copied at night, and backups of it that are there already are left alone. Each takes as much space as the history itself" },
     },
   },
 };

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { node, port, startFlowHome, waitForCode, writeCode, type FlowHome } from "./flow-home.ts";
-import { findTooSmall, findUnreadable } from "./usable.ts";
+import { findTooSmall, findUnreadable } from "@f1/browser-test";
 
 // A script is made a type in one flow, used in another, changed in one place, and given to the nodes that the user chooses. The flows are there already.
 let flows: FlowHome;

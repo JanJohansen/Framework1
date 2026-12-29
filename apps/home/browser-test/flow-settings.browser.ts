@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { node, openPanelTab, port, renameSelected, shownBox, startFlowHome, waitForCode, writeCode, type FlowHome } from "./flow-home.ts";
-import { findTooSmall, findUnreadable } from "./usable.ts";
+import { findTooSmall, findUnreadable } from "@f1/browser-test";
 
 // What is selected in a flow is described and changed on the right. The flow is there already: a button on the wall switches a lamp, through a toggle.
 let flows: FlowHome;

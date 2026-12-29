@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { startFakeTeamSpeak, type FakeTeamSpeak } from "@home/teamspeak/fake-teamspeak";
-import type { Page } from "./browser.ts";
+import type { Page } from "@f1/browser-test";
 import { startTestHome, type TestHome } from "./home.ts";
 
 // The TeamSpeak plugin in the Explorer, with a made-up server.

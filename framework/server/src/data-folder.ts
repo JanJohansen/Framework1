@@ -1,8 +1,8 @@
 import { mkdirSync } from "node:fs";
 import { createCoreDb, type CoreDb, type SavedPart } from "@f1/core-db";
 
-/** Where everything is saved that must survive a restart. Git ignores the one in the repo. */
-export const usualDataFolder = process.env.F1_DATA_FOLDER || Bun.fileURLToPath(import.meta.resolve("../../../data"));
+/** Where an app saves everything that must survive a restart. Git ignores those in the repo. */
+export const dataFolderOf = ({ dataFolder }: { readonly dataFolder?: string } = {}): string => process.env.F1_DATA_FOLDER || dataFolder || Bun.fileURLToPath(import.meta.resolve("../../../data"));
 
 /** Where the backups are. It should be on another disk than the data. `undefined` is the usual place in the data folder. */
 export const chosenBackupFolder = process.env.F1_BACKUP_FOLDER || undefined;

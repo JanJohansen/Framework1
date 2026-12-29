@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Client, Subscription } from "@f1/sdk";
 import { light, switchable } from "@home/sdk";
-import type { Page } from "./browser.ts";
+import type { Page } from "@f1/browser-test";
 import { startTestHome, type TestHome } from "./home.ts";
-import { findStickingOut, findTooSmall } from "./usable.ts";
+import { findStickingOut, findTooSmall } from "@f1/browser-test";
 
 // Architecture draws the owner of a lamp, the administrator, on the left, and the browser that subscribes to the lamp on the right. The
 // line between them is blue, and selecting it shows the lamp. The lines are reached with the keyboard, since they are buttons.

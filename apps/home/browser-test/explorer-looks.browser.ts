@@ -3,7 +3,7 @@ import { rm } from "node:fs/promises";
 import { defineType, type Client, type OwnedObject } from "@f1/sdk";
 import { switchable } from "@home/sdk";
 import { writePlugin } from "@f1/server/testing";
-import type { Page } from "./browser.ts";
+import type { Page } from "@f1/browser-test";
 import { openTab, startTestHome, type TestHome } from "./home.ts";
 
 // A plugin decides how the objects of its types look in the Explorer, as much or as little as it wants.

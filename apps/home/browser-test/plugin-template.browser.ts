@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import home1 from "../src/app.ts";
-import type { Page } from "./browser.ts";
+import type { Page } from "@f1/browser-test";
 import { startTestHome, type TestHome } from "./home.ts";
 
 // The plugin template shows what a plugin can do in the Explorer. It runs here as it does with `--template`.

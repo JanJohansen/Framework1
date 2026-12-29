@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { node, startFlowHome, type FlowHome } from "./flow-home.ts";
-import { findTooSmall, findUnreadable } from "./usable.ts";
+import { findTooSmall, findUnreadable } from "@f1/browser-test";
 
 // Flows and script types are saved as files, and files are read into F1.
 let flows: FlowHome;

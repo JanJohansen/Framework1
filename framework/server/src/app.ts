@@ -23,6 +23,10 @@ export interface App extends Omit<AppOnPage, "ui" | "uiProblem"> {
   plugins: readonly PluginPackage[];
   /** Those that cannot be disabled, by their names, and why, such as `{ admin: "to approve new devices" }`. */
   required?: Readonly<Record<string, string>>;
+  /** Where the page and the plugins connect, when `F1_PORT` does not say. Without it, 4100. Two apps on the same computer need one each. */
+  port?: number;
+  /** The folder with everything that is saved, when `F1_DATA_FOLDER` does not say. Without it, `data` in the repo. Two apps never share one. */
+  dataFolder?: string;
   /** Where new versions of the app are published. Without it, an app in a container tells nobody about new versions. */
   versions?: PublishedAt;
   /** What a new plugin is made from. It is of no use in daily use, and is only there when F1 is started with `--template`. */

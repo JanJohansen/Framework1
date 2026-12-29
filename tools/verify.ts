@@ -8,8 +8,7 @@
 import { mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import home1 from "../apps/home/src/app.ts";
-import { finishFiles, pluginsOf } from "../framework/server/src/index.ts";
+import { browserTests, finishAllApps } from "./apps.ts";
 import { leaveRoom } from "./leave-room.ts";
 
 const root = `${import.meta.dir}/..`;
@@ -44,8 +43,8 @@ if (wantedBrowserParts.length > 0) {
   if (wantedBrowserParts[0] !== "none") await run("browser", ["bun", "run", "test:browser", ...wantedBrowserParts]);
 } else {
   // Once, since both groups would otherwise compile the same files at the same time.
-  await finishFiles(home1, pluginsOf(home1));
-  const parts = findFiles("apps/home/browser-test/*.browser.ts").map((file) => file.split("/").at(-1)!.replace(".browser.ts", ""));
+  await finishAllApps();
+  const parts = browserTests().map(({ part }) => part);
   const slowestFirst = [...slowBrowserParts.filter((part) => parts.includes(part)), ...parts.filter((part) => !slowBrowserParts.includes(part))];
   await Promise.all(divide(slowestFirst, 2).map((group, index) => run(`browser-${index + 1}`, ["bun", "run", "test:browser", ...group])));
 }

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { defineType, type Client } from "@f1/sdk";
 import { light } from "@home/sdk";
-import type { Page } from "./browser.ts";
+import type { Page } from "@f1/browser-test";
 import { openTab, startTestHome, type TestHome } from "./home.ts";
 
 // The panel of an object shows its configuration with a control for each field. The administrator changes it there, and a value that

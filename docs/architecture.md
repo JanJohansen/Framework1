@@ -593,6 +593,7 @@ framework/          What every app is built on. It uses nothing in the other fol
   server/           Runs an app: starts the core and its plugins, and serves the web page
   main-frame/       The web page: almost empty, and filled by the UI of plugins
   test-hub/         The real hub and Core DB in memory, for tests
+  browser-test/     An app with a browser that a test controls, for the tests of apps
 plugins/            The generic ones, which use nothing in `apps/`
   flow/             Flow engine and flow editor
     sdk/            The flow SDK: what other plugins need to provide nodes
@@ -611,10 +612,11 @@ apps/
       agents/       Lets AI agents use F1
     browser-test/   Tests of the finished page
     docker/         F1 and Caddy in containers
+  print-shop/       A small made-up app that has nothing to do with homes, for tests and as an example
 tools/              Runs all tests, and takes pictures of the page with a made-up home
 ```
 
-`server` and `main-frame` are separate folders because one runs in Bun and the other in the browser, but they are started together. During development, `bun run dev` also starts Vite, which updates the page while the code is being edited. An edit in a component of a plugin is shown at once, and the rest of the page keeps its state. Only an edit in the entry point of its UI loads the page again. In daily use, `bun start` serves the finished page, and Vite is not running. It first builds the page, and the UI of each plugin, if their source code has changed. The page and the hub have the same address, `http://localhost:4100`, and `F1_PORT` in `.env` changes the port. Other devices in the home use the IP address of the computer instead of `localhost`, and `bun start` prints it. A name that the router gives the computer works when it is in `F1_NAMES` in `.env`, such as `F1_NAMES=f1.home.arpa`, with commas between several. F1 refuses other names, since the owner of a website could make its name lead to F1. `bun start` is a small program that runs F1 and starts it again when an administrator asks for [a new version](design/updating.md). `bun run administrator-code` prints the code that [approves a new browser](design/protocol.md#who-may-connect). During development, the page has the address that Vite prints, and only this computer can open it.
+`server` and `main-frame` are separate folders because one runs in Bun and the other in the browser, but they are started together. During development, `bun run dev` also starts Vite, which updates the page while the code is being edited. An edit in a component of a plugin is shown at once, and the rest of the page keeps its state. Only an edit in the entry point of its UI loads the page again. In daily use, `bun start` serves the finished page, and Vite is not running. It first builds the page, and the UI of each plugin, if their source code has changed. The page and the hub have the same address, `http://localhost:4100`, and `F1_PORT` in `.env` changes the port. Other devices in the home use the IP address of the computer instead of `localhost`, and `bun start` prints it. A name that the router gives the computer works when it is in `F1_NAMES` in `.env`, such as `F1_NAMES=f1.home.arpa`, with commas between several. F1 refuses other names, since the owner of a website could make its name lead to F1. `bun start` is a small program that runs F1 and starts it again when an administrator asks for [a new version](design/updating.md). Another app has a port and a data folder of its own in its `src/app.ts`, so that several can run on the same computer. `bun run administrator-code` prints the code that [approves a new browser](design/protocol.md#who-may-connect). During development, the page has the address that Vite prints, and only this computer can open it.
 
 A plugin with every part looks like this. A plugin leaves out the folders it does not need.
 

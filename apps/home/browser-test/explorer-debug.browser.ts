@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Client } from "@f1/sdk";
 import { light } from "@home/sdk";
-import type { Page } from "./browser.ts";
+import type { Page } from "@f1/browser-test";
 import { openTab, startTestHome, type TestHome } from "./home.ts";
 
 // The debug ports of an object are read only, and are in a tab of their own. Their values are followed only while it is open.

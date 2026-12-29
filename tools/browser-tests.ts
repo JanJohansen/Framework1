@@ -5,10 +5,9 @@
  */
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { finishFiles, pluginsOf } from "@f1/server";
-import home1 from "../src/app.ts";
-import { leaveRoom } from "../../../tools/leave-room.ts";
-import { closeBrowserIn } from "./browser.ts";
+import { closeBrowserIn } from "../framework/browser-test/src/index.ts";
+import { browserTests, finishAllApps, type BrowserTest } from "./apps.ts";
+import { leaveRoom } from "./leave-room.ts";
 
 /** In milliseconds. How long a part can take before it is stopped. It only ends one that would never finish. */
 const partLimit = 1_800_000;
@@ -19,14 +18,13 @@ const partLimit = 1_800_000;
 const atOnce = 2;
 
 const wanted = process.argv.slice(2);
-const files = [...new Bun.Glob("*.browser.ts").scanSync({ cwd: import.meta.dir })].sort();
-const parts = files.map((file) => file.replace(".browser.ts", "")).filter((part) => wanted.length === 0 || wanted.includes(part));
+const parts = browserTests().filter(({ part }) => wanted.length === 0 || wanted.includes(part));
 if (parts.length === 0) throw new Error(`There is no part called ${wanted.join(" or ")}`);
 
 leaveRoom();
 const startedAt = performance.now();
 // Once, and not by all parts at the same time.
-await finishFiles(home1, pluginsOf(home1));
+await finishAllApps();
 const folder = await mkdtemp(`${tmpdir()}/f1-browser-test-`);
 const waiting = parts.values();
 const results: boolean[] = [];
@@ -39,11 +37,11 @@ await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 
 console.log(`\n${results.filter(Boolean).length} of ${parts.length} parts passed in ${((performance.now() - startedAt) / 1000).toFixed(1)} seconds`);
 process.exit(results.every(Boolean) ? 0 : 1);
 
-async function runPart(part: string): Promise<boolean> {
+async function runPart({ part, folder: appFolder }: BrowserTest): Promise<boolean> {
   const partFolder = `${folder}/${part}`;
   await mkdir(partFolder);
   const running = Bun.spawn([process.execPath, "test", "--timeout", "600000", `./${part}.browser.ts`], {
-    cwd: import.meta.dir,
+    cwd: appFolder,
     env: { ...process.env, F1_BROWSER_TEST_FOLDER: partFolder },
     stdout: "pipe",
     stderr: "pipe",

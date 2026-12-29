@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import type { Page } from "./browser.ts";
+import type { Page } from "@f1/browser-test";
 import { startTestHome, type TestHome } from "./home.ts";
-import { findTooSmall } from "./usable.ts";
+import { findTooSmall } from "@f1/browser-test";
 
 let home: TestHome;
 let page: Page;

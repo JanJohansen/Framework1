@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { node, renameSelected, startFlowHome, type FlowHome } from "./flow-home.ts";
-import { findUnreadable } from "./usable.ts";
+import { findUnreadable } from "@f1/browser-test";
 
 // A device in a flow is replaced by another one, and its links follow.
 let flows: FlowHome;

@@ -33,7 +33,7 @@ In this order. The home works after each of them, with everything that it has sa
 | [06 Home 1 is an app](tickets/06-home-1-is-an-app.md) | Done |
 | [07 The look of an app](tickets/07-the-look-of-an-app.md) | Done |
 | [08 Replacing the main frame](tickets/08-replacing-the-main-frame.md) | Done |
-| [09 A second app](tickets/09-a-second-app.md) | Not started |
+| [09 A second app](tickets/09-a-second-app.md) | Done |
 | [10 The description file](tickets/10-the-description-file.md) | Not started |
 | [11 Adding plugins in Admin](tickets/11-adding-plugins-in-admin.md) | Not started |
 | [12 Several instances](tickets/12-several-instances.md) | Not started |

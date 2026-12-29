@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Client } from "@f1/sdk";
-import type { Page } from "./browser.ts";
+import type { Page } from "@f1/browser-test";
 import { openTab, startTestHome, waitForEntries, type TestHome } from "./home.ts";
-import { findStickingOut, findTooSmall } from "./usable.ts";
+import { findStickingOut, findTooSmall } from "@f1/browser-test";
 
 // The selected object has tabs. The first has its ports in one table: what goes in is on the left, and what comes out on the right. Show in
 // Architecture is a small button in the header.

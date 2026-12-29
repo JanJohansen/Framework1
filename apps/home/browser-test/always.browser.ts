@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { rm } from "node:fs/promises";
 import { madeUpView, writePlugin } from "@f1/server/testing";
-import type { Page } from "./browser.ts";
+import type { Page } from "@f1/browser-test";
 import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
-import { findTooSmall } from "./usable.ts";
+import { findTooSmall } from "@f1/browser-test";
 
 /** In this repo, so that the plugins can use the SDK. Git ignores it. */
 const folder = `${import.meta.dir}/../dist/always-${crypto.randomUUID()}`;

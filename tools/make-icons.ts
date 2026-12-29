@@ -4,7 +4,7 @@
  */
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { startBrowser } from "../apps/home/browser-test/browser.ts";
+import { startBrowser } from "../framework/browser-test/src/index.ts";
 
 const folder = process.argv[2];
 if (folder === undefined) throw new Error("Say which folder has the icon, such as apps/home/icons");

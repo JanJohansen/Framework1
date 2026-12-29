@@ -83,7 +83,7 @@ function readEmit(address: string, request: number | undefined, { data, ts, age 
 
 function readCall(address: string, request: number | undefined, data: unknown): ClientMessage {
   if (request === undefined) throw invalid('"call" must have a request number');
-  if (callIn(parseAddress(address).path) === undefined) throw invalid('"call" must have the address of a call, such as "hue/lamp-3:calls.blink"');
+  if (callIn(parseAddress(address).path) === undefined) throw invalid('"call" must have the address of a call, such as "acme/pump-3:calls.flush"');
   if (data !== undefined && !isRecord(data)) throw invalid('The data of a "call" must be an object with the arguments by their names');
   return { op: "call", request, address, data: data ?? {} };
 }

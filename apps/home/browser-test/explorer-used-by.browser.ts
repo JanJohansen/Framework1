@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Client, Subscription } from "@f1/sdk";
 import { light, switchable } from "@home/sdk";
-import type { Page } from "./browser.ts";
+import type { Page } from "@f1/browser-test";
 import { openTab, startTestHome, type TestHome } from "./home.ts";
 
 // A client that subscribes to an object is one of its subscribers, and the Explorer lists them under "Subscribers" in the tab "Links" of the object. The

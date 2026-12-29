@@ -152,6 +152,8 @@ test("a backup is put back at the same address, and how it was before can be put
   await call("restore", { backup: "framework1-2026-12-20-030000-uploaded.sqlite" });
   await until(async () => (await tag()) === "first");
   expect(server.address).toBe(address);
+  // F1 answers before it has announced this object again.
+  await until(async () => (await outputs()).restored?.value !== undefined);
   expect((await outputs()).restored!.value).toMatchObject({ name: "framework1-2026-12-20-030000-uploaded.sqlite", part: "framework1" });
   expect(await problems()).toEqual([]);
 

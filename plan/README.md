@@ -22,7 +22,7 @@ The owner has tried the most of it, 2026-12-29, and found that it works well. Th
 
 **To be tried:** the [administrator code in the terminal](13.1-the-framework-and-apps/tickets/16-the-code-is-in-the-terminal.md), built 2026-12-29. It is only seen when no approved browser is an administrator, such as the first time an app is started.
 
-The owner has measured the load of the tests, 2026-12-29, and the browser tests are what makes the computer sluggish. What is done about it is a [question](questions.md#to-decide). Until it is decided, run browser tests one part at a time, and nothing else beside `verify`.
+The [browser tests are gentler](13.1-the-framework-and-apps/tickets/17-gentler-browser-tests.md) since 2026-12-29. The owner sees in daily use whether the computer is still sluggish while they run.
 
 Two things about [Docker](8.3-docker/spec.md#tickets) are seen by themselves: that F1 starts when the server is restarted, and that the certificate is renewed.
 

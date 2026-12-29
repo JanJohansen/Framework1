@@ -1,5 +1,5 @@
 /**
- * Runs the type check, all tests and the browser tests in about two minutes, with several at the same time. It
+ * Runs the type check, all tests and the browser tests in a few minutes, with several at the same time. It
  * prints a line for each part and what failed in it, and ends with exit code 1 if anything did.
  *
  * `bun run verify` runs everything, `bun run verify none` leaves out the browser tests, and
@@ -8,7 +8,7 @@
 import { mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { browserTests, finishAllApps } from "./apps.ts";
+import { browserTests } from "./apps.ts";
 import { leaveRoom } from "./leave-room.ts";
 
 const root = `${import.meta.dir}/..`;
@@ -22,7 +22,7 @@ const failed: string[] = [];
 /** With the long time limit that is in `package.json`, which only ends a test that hangs. */
 const testCommand = ["bun", "run", "test"];
 
-/** The browser tests that take longest. They are divided first, so that both groups take about equally long. */
+/** The browser tests that take longest. They begin first, so that none of them is left alone at the end. */
 const slowBrowserParts = ["editing", "admin", "plugin-template", "explorer-architecture", "always", "approval", "frame", "failing", "flow-code", "explorer-looks", "explorer-large", "panels"];
 
 await mkdir(outputFolder, { recursive: true });
@@ -42,11 +42,10 @@ await Promise.all([
 if (wantedBrowserParts.length > 0) {
   if (wantedBrowserParts[0] !== "none") await run("browser", ["bun", "run", "test:browser", ...wantedBrowserParts]);
 } else {
-  // Once, since both groups would otherwise compile the same files at the same time.
-  await finishAllApps();
   const parts = browserTests().map(({ part }) => part);
   const slowestFirst = [...slowBrowserParts.filter((part) => parts.includes(part)), ...parts.filter((part) => !slowBrowserParts.includes(part))];
-  await Promise.all(divide(slowestFirst, 2).map((group, index) => run(`browser-${index + 1}`, ["bun", "run", "test:browser", ...group])));
+  // One command, which runs two at a time. With more browsers at once, the computer becomes sluggish for whoever uses it meanwhile.
+  await run("browser", ["bun", "run", "test:browser", ...slowestFirst]);
 }
 
 console.log(`\n${failed.length === 0 ? "Everything passed" : `FAILED: ${failed.join(", ")}`} in ${seconds()} s. The complete output is in ${resolve(outputFolder)}`);

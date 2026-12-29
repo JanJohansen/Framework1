@@ -11,14 +11,14 @@ import { leaveRoom } from "./leave-room.ts";
 
 /** In milliseconds. How long a part can take before it is stopped. It only ends one that would never finish. */
 const partLimit = 1_800_000;
-/**
- * How many run at the same time. Each has a whole browser, and with too many of them, some would wait too long for theirs. `bun run verify`
- * runs two groups, and so twice as many.
- */
+/** How many run at the same time, also in `bun run verify`. Each has a whole browser, and with more of them the computer becomes sluggish for whoever uses it meanwhile. */
 const atOnce = 2;
 
 const wanted = process.argv.slice(2);
-const parts = browserTests().filter(({ part }) => wanted.length === 0 || wanted.includes(part));
+/** In the order in which they were given. */
+const parts = browserTests()
+  .filter(({ part }) => wanted.length === 0 || wanted.includes(part))
+  .sort((first, second) => wanted.indexOf(first.part) - wanted.indexOf(second.part));
 if (parts.length === 0) throw new Error(`There is no part called ${wanted.join(" or ")}`);
 
 leaveRoom();

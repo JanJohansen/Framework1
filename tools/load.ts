@@ -6,7 +6,7 @@
  * test: nothing is too slow, and it fails only when one of the tests in it does.
  */
 import { appendFile, mkdir } from "node:fs/promises";
-import { constants, cpus, setPriority, tmpdir } from "node:os";
+import { cpus, tmpdir } from "node:os";
 import { finishAllApps } from "./apps.ts";
 import { leaveRoom } from "./leave-room.ts";
 
@@ -48,8 +48,7 @@ else await measure(given ?? "without a name");
 
 /** In a process of its own, since what it starts gets its limits, and the one that measures must have none. */
 async function runWork(way: Way): Promise<never> {
-  leaveRoom();
-  if (way === "gentle") setPriority(constants.priority.PRIORITY_LOW);
+  leaveRoom({ isLowest: way === "gentle" });
   const waiting = work.values();
   let hasFailed = false;
   await Promise.all(

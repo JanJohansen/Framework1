@@ -45,7 +45,7 @@ plugins/          the generic ones, each with its SDK if it has one
 apps/
   home/           Home 1: what the app is, its icon and docker files, and:
     sdk/          @home/sdk, what the plugins of the app share: types, and later common code
-    plugins/      home-assistant, teamspeak, agents
+    plugins/      home-assistant, teamspeak, mcp
   print-shop/     a small made-up app, see below
   <another app>/  the same
 ```
@@ -197,7 +197,7 @@ The mechanism is generic today: the core takes a source of versions, and knows n
 | Types for notifications and configuration of plugins | In the SDK | Stay. They are about F1 |
 | Names of types, such as "Blinds and garage doors" | A table in the dashboard plugin | [The type says it](#names-of-types) |
 | The tag `room` | Known by name in the Explorer, Flows, Dashboards and History | [Any tag](#tags-instead-of-rooms) |
-| The agents plugin | Among the generic plugins | Belongs to Home 1, as it is. Another app makes its own when it needs one. The type `agent-tools@2` stays in the SDK, since Flows and Dashboards bring tools with it and are generic |
+| The plugin MCP | Among the generic plugins | Belongs to Home 1, as it is. Another app makes its own when it needs one. The type `mcp-tools@1` stays in the SDK, since Flows and Dashboards bring tools with it and are generic |
 | Examples with lamps in the guides of Flows and Dashboards | In these plugins | Neutral examples |
 
 ### Controls for value types
@@ -262,7 +262,7 @@ So it is today. A plugin never imports another one, but only its small public SD
 
 | Plugin | Is extended by | With what |
 | --- | --- | --- |
-| Admin | Agents | A part of its own in Admin |
+| Admin | MCP | A part of its own in Admin |
 | Explorer | Demo, which becomes the plugin template | How its objects look |
 | Flows | The same | How its nodes look |
 | Dashboards | History, Flows | How a saved view and a node look on a card |
@@ -403,7 +403,9 @@ An orchestrator of AI agents starts and stops harnesses by itself, such as Claud
 
 ## Words
 
-The [glossary](../../GLOSSARY.md) is that of the framework, and cannot reserve words that apps need. Each app gets a glossary of its own for what only it has. "Agent" is one of those: it means a program that uses Home 1 through MCP today, and will mean something else in an orchestrator. The owner wants the plugin to be [called MCP instead](../../plan/README.md#later), which is not done now.
+The [glossary](../../GLOSSARY.md) is that of the framework, and cannot reserve words that apps need. Each app gets a glossary of its own for what only it has. "Agent" is one of those: in Home 1 it means a program that uses the home through MCP, and in an orchestrator it means something that F1 itself starts. The plugin for the former is therefore called MCP, as the owner decided 2026-12-29.
+
+**A plugin can get another name.** The app says so in `renamedPlugins`, such as `{ agents: "mcp" }`. When F1 starts, everything that is saved for the old name is given the new one: objects, types, configuration, tags, history, and what mentions them. A script that names an object in its code is not changed.
 
 ## Several repos later
 

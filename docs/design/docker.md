@@ -68,7 +68,7 @@ The page looks as [today](updating.md): the notification, what is new, and "Rest
 - **The name is seen in the public lists of certificates.**
 - **F1 believes what Caddy says about where a browser is,** and nobody else. Otherwise, all clients would be shown with the address of Caddy, or could make up their own.
 
-## Agents
+## MCP
 
 They use `http://f1.home.johansenweb.dk:4101/mcp`, directly and without HTTPS. The links to pages that they get begin with `https://`.
 

@@ -3,6 +3,7 @@ import type { CompactedEntry, History, HistoryEntry, HistoryRequest } from "@f1/
 import { compact, dayLength, days, equalPeriods, hours, joined, type HistoryForm, type Part, type Periods } from "./compacting.ts";
 import { createEarlierHistory, type ToldHistory } from "./earlier-history.ts";
 import type { Period } from "./periods.ts";
+import { renameInHistory, type RenamedOwners } from "../renamed-owners.ts";
 import { valueGroupOf, sizeOf, type PortCount, type PortSize } from "./port-size.ts";
 import { heardAgain, isSameValue, savedOf, valueOf, type PolicyAges, type Row, type Saved, type Series } from "./saved-entries.ts";
 
@@ -86,8 +87,8 @@ const mostEntries = 10_000;
 /** An entry for a day can be shorter when the clocks change, and an entry for hours in which nothing changed can be longer than an hour. */
 const nearlyDay = 22 * 3_600_000;
 
-/** Without a file, everything is in memory and is gone afterwards. `now` ends the gap in which F1 did not run. */
-export function openHistoryStorage(file = ":memory:", now = Date.now()): HistoryStorage {
+/** Without a file, everything is in memory and is gone afterwards. `now` ends the gap in which F1 did not run. The history of renamed owners follows them. */
+export function openHistoryStorage(file = ":memory:", now = Date.now(), renamed: RenamedOwners = {}): HistoryStorage {
   const database = new Database(file);
   database.run("PRAGMA busy_timeout = 5000");
   // Must come before the first table. Space that is no longer used can then be given back a little at a time.
@@ -107,6 +108,8 @@ export function openHistoryStorage(file = ":memory:", now = Date.now()): History
   // A file from before F1 could fetch earlier history.
   if (!hasSince) database.run("ALTER TABLE series ADD COLUMN since INTEGER");
   database.run("CREATE TABLE IF NOT EXISTS running (id INTEGER PRIMARY KEY CHECK (id = 1), ts INTEGER NOT NULL)");
+
+  renameInHistory(database, renamed);
 
   const compactedFields = "ts, until, known, count, average, min, max, durations";
   const sql = {

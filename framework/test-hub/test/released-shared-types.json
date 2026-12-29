@@ -148,5 +148,47 @@
   {
     "name": "notification-source@1",
     "description": "Something that notifications come from"
+  },
+  {
+    "name": "mcp-tools@1",
+    "description": "Its calls are tools for AI agents",
+    "outputs": {
+      "tools": {
+        "portType": "state",
+        "valueType": {
+          "type": "list@1",
+          "items": {
+            "type": "record@1",
+            "fields": {
+              "call": "string@1",
+              "name": "string@1",
+              "level": {
+                "type": "enum@1",
+                "choices": [
+                  {
+                    "value": "look",
+                    "name": "Look"
+                  },
+                  {
+                    "value": "make",
+                    "name": "Make"
+                  },
+                  {
+                    "value": "control",
+                    "name": "Control"
+                  },
+                  {
+                    "value": "run",
+                    "name": "Run"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "name": "Tools",
+        "description": "Which calls agents can use, what they call them, and the level that an agent must have"
+      }
+    }
   }
 ]

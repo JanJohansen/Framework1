@@ -88,7 +88,7 @@ Everything comes along: flows, dashboards, history, tags, agents, and the settin
 | Anything | `docker compose logs` in the folder says what has happened |
 | `network proxy declared as external, but could not be found` | Start F1 before Caddy |
 | The page never says that there is a new version | Look at `Update` in the Explorer, which says why, and at `docker compose logs updater`. The updater needs that F1 was started with `docker compose up -d` in the folder with the Compose file |
-| An agent says that F1 requires authentication, or that it failed to fetch authorization server metadata | F1 does not know its key, or gets none. F1 has no sign-in for agents, so "Authorize" cannot work. Add the agent again under Agents in Admin, and write the new key in its settings. The old one is removed among the clients in Admin |
+| An agent says that F1 requires authentication, or that it failed to fetch authorization server metadata | F1 does not know its key, or gets none. F1 has no sign-in for agents, so "Authorize" cannot work. Add the agent again under MCP in Admin, and write the new key in its settings. The old one is removed among the clients in Admin |
 | A phone or a tablet does not find the name | It asks another DNS service than the router. In Android, that is "Private DNS" in the settings of the network |
 
 ## The DNS

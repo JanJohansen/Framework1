@@ -19,5 +19,5 @@ test("every shared type is among the released ones, so that a later change of it
 });
 
 test("the SDK has only types that F1 has a meaning for itself, and nothing about homes", () => {
-  expect(sharedTypes.map(({ name }) => name).sort()).toEqual(["agent-tools@2", "notification-source@1", "notification@1", "plugin-configuration@1"]);
+  expect(sharedTypes.map(({ name }) => name).sort()).toEqual(["mcp-tools@1", "notification-source@1", "notification@1", "plugin-configuration@1"]);
 });

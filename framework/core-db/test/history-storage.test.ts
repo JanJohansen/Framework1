@@ -457,3 +457,16 @@ test("nothing is expected of a port that has been recorded for less than an hour
   expect(storage.sizes(start + hour / 2)![0]).not.toHaveProperty("expectedBytes");
   expect(storage.sizes(start + hour)![0]).toHaveProperty("expectedBytes");
 });
+
+test("the history of an owner that has got another name follows it", async () => {
+  const folder = await mkdtemp(join(tmpdir(), "f1-history-renamed-"));
+  const file = join(folder, "history.sqlite");
+  const change = (address: string) => [{ op: "record", address, form: "values", ages: log } as const, { op: "event", address, ts: start + second, data: "said" } as const];
+  const before = openHistoryStorage(file, start);
+  before.save([...change("robots/robot-1:outputs.said"), ...change("robots-2/robot-1:outputs.said")] as never);
+  before.close(start + 2 * second);
+  const after = openHistoryStorage(file, start + 3 * second, { robots: "machines" });
+  expect(after.sizes(start + 3 * second)!.map(({ address }) => address).sort()).toEqual(["machines/robot-1:outputs.said", "robots-2/robot-1:outputs.said"]);
+  after.close(start + 4 * second);
+  await rm(folder, { recursive: true, force: true });
+});

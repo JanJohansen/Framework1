@@ -199,5 +199,5 @@ test("a flow is renamed, and removed after a question", async () => {
   await page.click(".details button", "Remove");
   await page.click(".details button", "Remove it");
   await page.waitFor("p", "There are no flows yet");
-  expect(Object.keys(await wall.get({ owner: "flow" })).sort()).toEqual(["flow/engine", "flow/engine/stopped-flows", "flow/for-agents"]);
+  expect(Object.keys(await wall.get({ owner: "flow" })).sort()).toEqual(["flow/engine", "flow/engine/stopped-flows", "flow/mcp-tools"]);
 });

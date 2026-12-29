@@ -282,7 +282,7 @@ These are in `@f1/sdk`, besides those of [notifications](design/notifications.md
 | Type | Outputs | Represents |
 | --- | --- | --- |
 | `plugin-configuration@1` | None | Has the [configuration of its plugin](#configuration-of-a-plugin) as a whole |
-| `agent-tools@2` | `tools`: which of its calls are tools | Gives [AI agents](design/agents.md#how-a-plugin-tells-about-its-tools) tools, which are its calls |
+| `mcp-tools@1` | `tools`: which of its calls are tools | Gives [AI agents](design/mcp.md#how-a-plugin-tells-about-its-tools) tools, which are its calls |
 
 `rgb-color@1` is a value type based on `record@1`, with `red`, `green` and `blue` from 0 to 255. It is in `@f1/sdk`, since a colour is a value like a number, and not only for lamps.
 
@@ -610,7 +610,7 @@ apps/
     plugins/        Those that only this app has
       home-assistant/ Everything in Home Assistant as objects
       teamspeak/    A TeamSpeak 3 server, its channels and who is there
-      agents/       Lets AI agents use F1
+      mcp/          Lets AI agents use F1
     browser-test/   Tests of the finished page
     docker/         F1 and Caddy in containers
   print-shop/       A small made-up app that has nothing to do with homes, for tests and as an example

@@ -15,7 +15,7 @@ const create = (name: string) => flows.browser.call("flow/engine:calls.create", 
 const save = (flow: string, drawing: unknown, basedOn?: number) => flows.browser.call(`${flow}:calls.saveDraft`, { drawing, ...(basedOn !== undefined && { basedOn }) });
 const deploy = (flow: string) => flows.browser.call(`${flow}:calls.deploy`);
 /** What the engine and the flows have announced, without what is always there for agents. */
-const flowObjects = async () => Object.keys(await flows.browser.get({ owner: "flow" })).filter((id) => !id.endsWith(`/${probe}`) && !["flow/for-agents", "flow/engine/stopped-flows"].includes(id)).sort();
+const flowObjects = async () => Object.keys(await flows.browser.get({ owner: "flow" })).filter((id) => !id.endsWith(`/${probe}`) && !["flow/mcp-tools", "flow/engine/stopped-flows"].includes(id)).sort();
 
 test("a new flow has an ID from its name, and does nothing", async () => {
   expect(await create("Evening lights!")).toBe("flow/evening-lights");

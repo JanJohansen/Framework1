@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { announceApp, fixedPlugins, preparePlugins, startBackups, startHub, startNotifications, startUpdates, type Backup, type Backups, type BackupsOptions, type BackupTimes, type HubOptions, type HubTimes, type InstalledPlugin, type PluginSource, type PluginTimes, type RestoreOutcome, type UpdateSource, type UpdateTimes } from "@f1/core";
 import { replaceSaved } from "@f1/core-db";
 import { appFilesOf, describeApp, type AppOnPage } from "./app-files.ts";
+import type { App } from "./app.ts";
 import { openCoreDb, savedFile } from "./data-folder.ts";
 import { servePageFiles } from "./page-files.ts";
 
@@ -19,6 +20,8 @@ export interface ServerOptions {
   isInContainer?: boolean;
   /** Where they come from. A test can also give them as they are. */
   plugins: ServerPlugins | readonly InstalledPlugin[];
+  /** Plugins that have got another name, by the one that they had. */
+  renamedPlugins?: App["renamedPlugins"];
   /** The folder with what must survive a restart, such as which clients are approved. It is made if it does not exist. */
   dataFolder: string;
   /** The folder with the backups. Without it, they are in `backups` in the data folder. */
@@ -91,8 +94,8 @@ export async function startServer(options: ServerOptions): Promise<Server> {
 }
 
 /** What is stopped and started again when a backup is put back. */
-async function startParts({ app = unnamedApp, names, proxy, plugins: given, dataFolder, backupFolder, pageFolder, uiFolder, updates, times }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
-  const coreDb = openCoreDb(dataFolder, { withHistory: true });
+async function startParts({ app = unnamedApp, names, proxy, plugins: given, dataFolder, backupFolder, pageFolder, uiFolder, updates, times, renamedPlugins }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
+  const coreDb = openCoreDb(dataFolder, { withHistory: true, renamedPlugins });
   const pageFiles = servePageFiles({ app: appFilesOf(app), pageFolder, uiFolder });
   /** Otherwise somebody else serves the page, or there is none. */
   let hasPage = pageFolder !== undefined || uiFolder !== undefined;

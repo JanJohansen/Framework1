@@ -86,7 +86,7 @@ type TreeItem =
 
 ## What an agent draws
 
-An [AI agent](agents.md#flows-and-scripts) reads flows and saves drafts with the tools of `flow/for-agents`. It can deploy them only with the level [Run](agents.md#run-and-control). Otherwise, nothing in the home changes before the user has pressed "Deploy".
+An [AI agent](mcp.md#flows-and-scripts) reads flows and saves drafts with the tools of `flow/mcp-tools`. It can deploy them only with the level [Run](mcp.md#run-and-control). Otherwise, nothing in the home changes before the user has pressed "Deploy".
 
 - **The guide is made from the blocks themselves,** in `agent-guide.ts` of the plugin, so that a new block or setting is in it without anybody having to think of it.
 - **An agent writes less than a drawing has.** A link is a text, such as `motion.outputs.on > wait.inputs.on`. A node that stays as it is needs only its ID, and a block only the settings that change.

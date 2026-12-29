@@ -33,6 +33,7 @@ import { openSavedData, type KeptParts } from "./saved-data.ts";
 import { createHistoryKeeper } from "./history/history-keeper.ts";
 import type { HistorySize, MissingPeriod, ToldHistory } from "./history/storage.ts";
 import type { PortSize } from "./history/port-size.ts";
+import type { RenamedOwners } from "./renamed-owners.ts";
 import { createRecorder, notRecorded } from "./history/recorder.ts";
 import { isTypeId, readTypeObject } from "./type-objects.ts";
 import { unusedTypesOf } from "./unused-types.ts";
@@ -58,6 +59,8 @@ export interface CoreDbOptions {
    * one program at a time may give it, since F1 otherwise seems to have stopped each time another one opens it.
    */
   historyFile?: string;
+  /** Owners that have got another name since the files were made. What they have saved is there under the new one. */
+  renamedOwners?: RenamedOwners;
 }
 
 /** How history is doing. */
@@ -165,8 +168,8 @@ export interface CoreDb {
 /** In milliseconds. Counting everything again each second would keep the disk busy. */
 const sizesHoldFor = 30_000;
 
-export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb {
-  const saved = openSavedData(file);
+export function createCoreDb({ file, historyFile, renamedOwners }: CoreDbOptions = {}): CoreDb {
+  const saved = openSavedData(file, renamedOwners);
   // Those of a client are offline until it has announced them again.
   const objects = new Map(saved.objects().map((object) => [object.id, { ...object, online: object.owner === frameworkName }]));
   const lateSaving = createLateSaving((ids) => saved.saveObjects(ids.flatMap((id) => objects.get(id) ?? []).filter((object) => object.persist)));
@@ -179,7 +182,7 @@ export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb 
   const queries = createQueries(objects);
   for (const object of objects.values()) queries.update(undefined, object);
   let historyProblem: string | undefined;
-  const keeper = createHistoryKeeper({ file: historyFile, onProblem: (problem) => (historyProblem = problem) });
+  const keeper = createHistoryKeeper({ file: historyFile, renamedOwners, onProblem: (problem) => (historyProblem = problem) });
   const recorder = createRecorder(objects, keeper);
   /** How much history there is of each output, as it was counted last. */
   let sizes: Promise<PortSize[]> | undefined;

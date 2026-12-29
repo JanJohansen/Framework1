@@ -1,10 +1,10 @@
 # 0018: Each agent is a client of its own
 
-**Status:** accepted, 2026-12-27, with the [design](../design/agents.md).
+**Status:** accepted, 2026-12-27, with the [design](../design/mcp.md).
 
 ## Context
 
-An AI agent uses F1 through the plugin `agents`. What makes a dashboard or a flow is only for administrators, and an installed plugin is not one.
+An AI agent uses F1 through the plugin `mcp`, which was called `agents` when this was decided. What makes a dashboard or a flow is only for administrators, and an installed plugin is not one.
 
 ## Decision
 

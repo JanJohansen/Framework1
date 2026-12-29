@@ -37,7 +37,7 @@ export async function startForDevelopment({ app: { uiFile: appUiFile, ...app }, 
 
   const inFolders = pluginsInFolders(app, { dataFolder: options.dataFolder, withTemplate });
   const found = plugins === undefined ? { ...inFolders, install: async (name: string) => served(inFolders.packageOf(name)) } : await Promise.all(plugins.map(served));
-  const server = await startServer({ ...options, app, plugins: found });
+  const server = await startServer({ ...options, renamedPlugins: app.renamedPlugins, app, plugins: found });
   const ui = appUiFile === undefined ? undefined : addressWhileEditing(appUiFile);
   page = await startDevelopmentPage(server.hubUrl, { app: appFilesOf({ ...app, ui }), plugins: uis, ...(preparedFolder !== undefined && { preparedFolder }), ...(pagePort !== undefined && { pagePort }) });
   const { address, stop } = page;

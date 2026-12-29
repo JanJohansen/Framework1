@@ -22,8 +22,8 @@ export interface TestHomeOptions {
   withTemplate?: boolean;
   /** A made-up TeamSpeak server that accepts the login `made-up`. Without it, F1 does not have the TeamSpeak plugin. */
   teamSpeak?: FakeTeamSpeak;
-  /** The port where agents connect. Without it, F1 does not have the plugin for agents, since each home needs a port of its own. */
-  agentsPort?: number;
+  /** The port where agents connect. Without it, F1 does not have the plugin MCP, since each home needs a port of its own. */
+  mcpPort?: number;
   /** Serves the page with Vite, as `bun run dev` does, instead of the finished one. */
   isDevelopment?: boolean;
   /** What Home 1 has in this test, such as another look. */
@@ -32,7 +32,7 @@ export interface TestHomeOptions {
   updates?: () => UpdateSource;
 }
 
-export async function startTestHome({ teamSpeak, agentsPort, withTemplate = false, plugins = [], isDevelopment = false, app: changes, updates }: TestHomeOptions = {}): Promise<TestHome> {
+export async function startTestHome({ teamSpeak, mcpPort, withTemplate = false, plugins = [], isDevelopment = false, app: changes, updates }: TestHomeOptions = {}): Promise<TestHome> {
   const app: App = { ...home1, ...changes };
   const homeAssistant = startFakeHomeAssistant({
     areas: [{ area_id: "living_room", name: "Living room" }, { area_id: "kitchen", name: "Kitchen" }],
@@ -55,7 +55,7 @@ export async function startTestHome({ teamSpeak, agentsPort, withTemplate = fals
       "sensor.hall_plug_power": { state: "12", attributes: { friendly_name: "Hall plug power", unit_of_measurement: "W", device_class: "power" }, changed: 1700000000 },
     },
   });
-  const isLeftOut: Record<string, boolean> = { teamspeak: !teamSpeak, agents: agentsPort === undefined };
+  const isLeftOut: Record<string, boolean> = { teamspeak: !teamSpeak, mcp: mcpPort === undefined };
   const all = [...pluginsOf(home1, { withTemplate }).filter(({ name }) => !isLeftOut[name]), ...plugins];
   const started = await startTestApp({
     app,
@@ -67,7 +67,7 @@ export async function startTestHome({ teamSpeak, agentsPort, withTemplate = fals
     async prepare(dataFolder) {
       await saveConfiguration(dataFolder, "home-assistant/connection", { address: homeAssistant.address, token: homeAssistant.token });
       if (teamSpeak) await saveConfiguration(dataFolder, "teamspeak/connection", { address: "127.0.0.1", queryPort: teamSpeak.port, queryName: "made-up", queryPassword: "made-up" });
-      if (agentsPort !== undefined) await saveConfiguration(dataFolder, "agents/agents", { port: agentsPort });
+      if (mcpPort !== undefined) await saveConfiguration(dataFolder, "mcp/agents", { port: mcpPort });
     },
   }).catch(async (error) => {
     await homeAssistant.stop();

@@ -28,6 +28,11 @@ export interface App extends Omit<AppOnPage, "ui" | "uiProblem"> {
   pluginFolders?: readonly string[];
   /** The names of those that are used from the start, without asking anybody. */
   approvedPlugins?: readonly string[];
+  /**
+   * Plugins that have got another name, by the one that they had, such as `{ robots: "machines" }`. What a home has saved for them, and what mentions it, gets the
+   * new name when F1 starts, also in a backup that is put back.
+   */
+  renamedPlugins?: Readonly<Record<string, string>>;
   /** Those that cannot be disabled, by their names, and why, such as `{ admin: "to approve new devices" }`. */
   required?: Readonly<Record<string, string>>;
   /** Where the page and the plugins connect, when `F1_PORT` does not say. Without it, 4100. Two apps on the same computer need one each. */

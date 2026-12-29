@@ -47,16 +47,16 @@ export const notificationSource = defineType({ name: "notification-source@1", na
 export const pluginConfiguration = defineType({ name: "plugin-configuration@1", names: { one: "Configuration of a plugin", several: "Configurations of plugins" }, description: "Has configuration of its plugin as a whole, which Admin shows beside the plugin" });
 
 /** What an agent can do with the tools of each level, from the lowest. Each level includes those before it. */
-export const agentLevels = [
+export const mcpLevels = [
   { value: "look", name: "Look" },
   { value: "make", name: "Make" },
   { value: "control", name: "Control" },
   { value: "run", name: "Run" },
 ] as const;
-export type AgentLevel = (typeof agentLevels)[number]["value"];
+export type McpLevel = (typeof mcpLevels)[number]["value"];
 
 /** Makes one call of an object into a tool. The description of the call and of its arguments is all that an agent knows about it. */
-export interface AgentTool {
+export interface McpTool {
   readonly call: string;
   /** What agents call it, such as `save_dashboard`: small letters, digits and `_`. */
   readonly name: string;
@@ -64,43 +64,43 @@ export interface AgentTool {
    * `look` for what changes nothing, `make` for what makes or changes something without doing anything in the home, `control` for what does something in the
    * home at once, and `run` for what lets something that an agent has made run by itself.
    */
-  readonly level: AgentLevel;
+  readonly level: McpLevel;
 }
 
 /** Something that an agent has made or changed. */
-export interface AgentAnswerChange {
+export interface McpAnswerChange {
   readonly name: string;
   /** The place in F1, such as `#/dashboard/board-3`. */
   readonly link: string;
 }
 
 /** Something that an agent has done, such as turning on a lamp. Each time counts, also when it is done to the same thing. */
-export interface AgentAnswerAction extends AgentAnswerChange {
+export interface McpAnswerAction extends McpAnswerChange {
   /** In a few words, such as `on = true` or `Deployed`. */
   readonly what: string;
 }
 
 /** What the call of a tool returns: a text for the agent, and what it has made, changed or done, if anything. */
-export interface AgentAnswer {
+export interface McpAnswer {
   readonly text: string;
   /** Shown in Admin, and given to the agent with the whole address, so that the user can open it. */
-  readonly changed?: AgentAnswerChange;
+  readonly changed?: McpAnswerChange;
   /** Shown in Admin with the time. It is for the levels `control` and `run`. */
-  readonly did?: AgentAnswerAction;
+  readonly did?: McpAnswerAction;
 }
 
 /**
- * For an object whose calls are tools for AI agents. Announce one in the plugin server, such as `dashboard/for-agents`, with the calls in its own definition.
- * The agents get the tools as long as the plugin runs. Each call returns an `AgentAnswer`, and fails with a text that an agent can do something about.
+ * For an object whose calls are tools for AI agents. Announce one in the plugin server, such as `dashboard/mcp-tools`, with the calls in its own definition.
+ * The agents get the tools as long as the plugin runs. Each call returns an `McpAnswer`, and fails with a text that an agent can do something about.
  */
-export const agentTools = defineType({
-  name: "agent-tools@2",
+export const mcpTools = defineType({
+  name: "mcp-tools@1",
   names: { one: "Tools for agents" },
   description: "Its calls are tools for AI agents",
   outputs: {
     tools: {
       portType: "state",
-      valueType: { type: "list@1", items: { type: "record@1", fields: { call: "string@1", name: "string@1", level: { type: "enum@1", choices: agentLevels } } } },
+      valueType: { type: "list@1", items: { type: "record@1", fields: { call: "string@1", name: "string@1", level: { type: "enum@1", choices: mcpLevels } } } },
       name: "Tools",
       description: "Which calls agents can use, what they call them, and the level that an agent must have",
     },

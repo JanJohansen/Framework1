@@ -3,6 +3,7 @@
  * time, and compacts what is old in between.
  */
 import type { HistoryRequest } from "@f1/protocol";
+import type { RenamedOwners } from "../renamed-owners.ts";
 import type { PortSize } from "./port-size.ts";
 import { openHistoryStorage, type HistoryChange, type HistoryStorage, type ToldHistory } from "./storage.ts";
 import { createUnsavedChanges } from "./unsaved-changes.ts";
@@ -11,7 +12,7 @@ declare const self: Worker;
 
 /** Begins with `open`. That and `save` get no answer. The number is given back with the answer. */
 export type HistoryQuestion =
-  | { op: "open"; file: string }
+  | { op: "open"; file: string; renamedOwners?: RenamedOwners }
   | { op: "save"; changes: readonly HistoryChange[] }
   | { op: "read"; question: number; address: string; request: HistoryRequest }
   | { op: "remove"; question: number; target: string }
@@ -36,13 +37,14 @@ const countedFor = 50;
 
 const answer = (message: HistoryAnswer) => self.postMessage(message);
 let file: string | undefined;
+let renamedOwners: RenamedOwners | undefined;
 let storage: HistoryStorage | undefined;
 let isClosed = false;
 const unsaved = createUnsavedChanges();
 
 /** Tries again each time if the file could not be opened, since the disk can have become free again. */
 function opened(): HistoryStorage {
-  return (storage ??= openHistoryStorage(file));
+  return (storage ??= openHistoryStorage(file, undefined, renamedOwners));
 }
 
 /** Does nothing, and opens no file, when everything has been saved. */
@@ -81,7 +83,10 @@ function carryOut(asked: Exclude<HistoryQuestion, { op: "open" | "save" | "sizes
 }
 
 self.onmessage = ({ data }: MessageEvent<HistoryQuestion>) => {
-  if (data.op === "open") return void (file = data.file);
+  if (data.op === "open") {
+    ({ file, renamedOwners } = data);
+    return;
+  }
   if (data.op === "save") unsaved.add(data.changes);
   // Also before a question, so that what could not be saved before is in the answer.
   saving(saveWaiting);

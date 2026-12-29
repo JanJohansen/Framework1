@@ -28,13 +28,24 @@
         "@f1/core": "workspace:*",
         "@f1/core-db": "workspace:*",
         "@f1/test-hub": "workspace:*",
-        "@home/agents": "workspace:*",
         "@home/home-assistant": "workspace:*",
+        "@home/mcp": "workspace:*",
         "@home/teamspeak": "workspace:*",
       },
     },
-    "apps/home/plugins/agents": {
-      "name": "@home/agents",
+    "apps/home/plugins/home-assistant": {
+      "name": "@home/home-assistant",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/sdk": "workspace:*",
+        "@home/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "@f1/test-hub": "workspace:*",
+      },
+    },
+    "apps/home/plugins/mcp": {
+      "name": "@home/mcp",
       "version": "0.0.0",
       "dependencies": {
         "@f1/admin-sdk": "workspace:*",
@@ -48,17 +59,6 @@
       },
       "peerDependencies": {
         "vue": "^3.5.0",
-      },
-    },
-    "apps/home/plugins/home-assistant": {
-      "name": "@home/home-assistant",
-      "version": "0.0.0",
-      "dependencies": {
-        "@f1/sdk": "workspace:*",
-        "@home/sdk": "workspace:*",
-      },
-      "devDependencies": {
-        "@f1/test-hub": "workspace:*",
       },
     },
     "apps/home/plugins/teamspeak": {
@@ -436,11 +436,11 @@
 
     "@f1/test-hub": ["@f1/test-hub@workspace:framework/test-hub"],
 
-    "@home/agents": ["@home/agents@workspace:apps/home/plugins/agents"],
-
     "@home/app": ["@home/app@workspace:apps/home"],
 
     "@home/home-assistant": ["@home/home-assistant@workspace:apps/home/plugins/home-assistant"],
+
+    "@home/mcp": ["@home/mcp@workspace:apps/home/plugins/mcp"],
 
     "@home/sdk": ["@home/sdk@workspace:apps/home/sdk"],
 

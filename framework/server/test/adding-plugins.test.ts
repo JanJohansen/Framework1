@@ -41,7 +41,7 @@ async function write(path: string, changes: Record<string, unknown> = {}, files:
 const dataFolder = () => `${folder}/data`;
 
 async function start({ uiFolder }: { uiFolder?: string } = {}) {
-  server = await startServer({ port: 0, plugins: pluginsInFolders(zoo, { dataFolder: dataFolder(), uiFolder }), dataFolder: dataFolder() });
+  server = await startServer({ port: 0, plugins: pluginsInFolders(zoo, { dataFolder: dataFolder(), uiFolder }), renamedPlugins: zoo.renamedPlugins, dataFolder: dataFolder() });
   endings.push(server.stop);
   administrator = await connectApproved(server.address, dataFolder());
   endings.push(administrator.close);
@@ -225,4 +225,22 @@ test("a home from before keeps those that are disabled, and what an app does not
   zoo = { ...zoo, approvedPlugins: ["keeper"] };
   await start();
   await isRunning("lion");
+});
+
+test("a plugin that has got another name goes on with what it has saved, and is still disabled if it was", async () => {
+  await start();
+  await isRunning("lion");
+  await administrator.patch("lion/saved", { userTags: { place: ["north"] } });
+  await administrator.call("plugin/lion:calls.setDisabled", { value: true });
+  await stop();
+
+  await rm(`${folder}/own/lion`, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  await write("own/tiger");
+  zoo = { ...zoo, approvedPlugins: ["tiger", "keeper"], renamedPlugins: { lion: "tiger" } };
+  await start();
+  expect(await get("plugin/lion")).toBe("not-found");
+  expect(await get("plugin/tiger")).toMatchObject({ name: "TIGER", outputs: { disabled: { value: true }, missing: { value: false } } });
+  expect(await get("tiger/saved")).toMatchObject({ online: false, outputs: { first: { value: 1 } }, userTags: { place: ["north"] } });
+  await administrator.call("plugin/tiger:calls.setDisabled", { value: false });
+  await isRunning("tiger");
 });

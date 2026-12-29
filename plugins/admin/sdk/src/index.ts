@@ -5,9 +5,9 @@ import { defineTemplate } from "@f1/sdk/vue";
  * A part of Admin below those of F1 itself, such as the list of clients. Put it in the component that you give to `fillTemplate`, with the type of the
  * object that the part is about:
  *
- *     export default definePluginUi({ fills: [fillTemplate(AdminPartTemplate, { type: agentsType, title: "Agents", component: AgentsPart })] });
+ *     export default definePluginUi({ fills: [fillTemplate(AdminPartTemplate, { type: mcpType, title: "MCP", component: McpPart })] });
  *
- *     <AdminPartTemplate title="Agents">
+ *     <AdminPartTemplate title="MCP">
  *       <p>What the part shows</p>
  *     </AdminPartTemplate>
  *

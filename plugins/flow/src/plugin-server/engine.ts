@@ -7,7 +7,7 @@ import type { TypeChoice } from "../types/import-plan.ts";
 import { typeFolder } from "../types/script-types.ts";
 import { flowType, startFlow, type Flow } from "./flow.ts";
 import { importFile } from "./import-file.ts";
-import { toolsName, startForAgents } from "./for-agents.ts";
+import { toolsName, startMcpTools } from "./mcp-tools.ts";
 import { freeSlug } from "./names.ts";
 import { report } from "./report.ts";
 import { startScriptTypes } from "./script-types.ts";
@@ -169,7 +169,7 @@ export async function startFlowEngine(f1: Client, times: Partial<ThreadTimes> = 
   });
   const tree = keepTree({ shape: flowTree, saved: savedTree, leaves: () => [...flows.keys()], show: (shown) => engine.patch({ outputs: { tree: { value: shown } } }) });
 
-  startForAgents({ f1, flows, scriptTypes, create });
+  startMcpTools({ f1, flows, scriptTypes, create });
 
   return {
     stop() {

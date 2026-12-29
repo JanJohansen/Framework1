@@ -118,7 +118,7 @@ function readClient({ id, name: givenName, description, outputs }: ClientMatch):
 
 /** What tells one client from another, besides its title. */
 export function aboutClient({ name, title, description, address, isBrowser }: ShownClient): string {
-  // A program on the computer of F1 can speak for somebody else, as the plugin for agents does.
+  // A program on the computer of F1 can speak for somebody else, as the plugin MCP does.
   const isElsewhere = isBrowser || !/^(127\.|::1$)/.test(address ?? "");
   return [name, description, isElsewhere && address].filter((text) => text && text !== title).join(", ");
 }

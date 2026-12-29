@@ -22,7 +22,7 @@
     "@f1/core": "workspace:*",
     "@f1/core-db": "workspace:*",
     "@f1/test-hub": "workspace:*",
-    "@home/agents": "workspace:*",
+    "@home/mcp": "workspace:*",
     "@home/home-assistant": "workspace:*",
     "@home/teamspeak": "workspace:*"
   }

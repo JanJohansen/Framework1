@@ -1,5 +1,6 @@
 import { Database } from "bun:sqlite";
 import type { LiveObject, PlainRecord } from "@f1/protocol";
+import { renameOwners, type RenamedOwners } from "./renamed-owners.ts";
 
 /** What is kept for the configuration of an object: the real values, and the names of the fields that are secret. Only the Core DB ever sends the real values, and only to the owner. */
 export interface StoredConfiguration {
@@ -37,8 +38,8 @@ export interface SavedData {
   close(): void;
 }
 
-/** Without a file, everything is kept in memory and is gone afterwards. */
-export function openSavedData(file = ":memory:"): SavedData {
+/** Without a file, everything is kept in memory and is gone afterwards. What belongs to a renamed owner gets its new name at once. */
+export function openSavedData(file = ":memory:", renamed: RenamedOwners = {}): SavedData {
   const database = new Database(file);
   // The other program may be writing.
   database.run("PRAGMA busy_timeout = 5000");
@@ -70,6 +71,7 @@ export function openSavedData(file = ":memory:"): SavedData {
 
   const parts = { configs: keptParts<StoredConfiguration>("configs"), userTags: keptParts<Record<string, string[]>>("user_tags"), recordings: keptParts<Record<string, boolean>>("recordings") };
   withoutPolicyNames(database);
+  renameOwners(database, renamed);
 
   const readPrivate = database.query<{ data: string }, [string]>("SELECT data FROM private WHERE name = ?");
   const writePrivate = database.query("INSERT OR REPLACE INTO private (name, data) VALUES (?, ?)");

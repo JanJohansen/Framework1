@@ -32,17 +32,17 @@ export { patchInPlace, type PatchOf } from "./patches.ts";
 export type { Match, ObjectQuery, QuerySubscription } from "./queries.ts";
 export type { Announcement, CallArguments, Changes, ErrorListener, OwnedObject, Scope } from "./scope.ts";
 export {
-  agentLevels,
-  agentTools,
+  mcpLevels,
+  mcpTools,
   notification,
   notificationSource,
   pluginConfiguration,
   rgbColor,
-  type AgentAnswer,
-  type AgentAnswerAction,
-  type AgentAnswerChange,
-  type AgentLevel,
-  type AgentTool,
+  type McpAnswer,
+  type McpAnswerAction,
+  type McpAnswerChange,
+  type McpLevel,
+  type McpTool,
 } from "./shared-types.ts";
 export { isProtected, protectedBehind, protectedTag } from "./protected-objects.ts";
 export { defineTree, insideFolder, keepTree, nameFrom, treeCalls, type KeepTreeOptions, type Tree, type TreeFolder, type TreeItem, type TreeLeaf, type TreePlace, type TreeShape } from "./tree.ts";

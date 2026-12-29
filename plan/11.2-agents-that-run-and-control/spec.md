@@ -2,7 +2,7 @@
 
 An AI agent can control devices, and deploy the flows that it has drawn, when an administrator has given it the level for that. The owner approved it 2026-12-27.
 
-[Agents design](../../docs/design/agents.md#run-and-control) · [The first part](../11.1-agents/spec.md)
+[Agents design](../../docs/design/mcp.md#run-and-control) · [The first part](../11.1-agents/spec.md)
 
 ## What it does
 

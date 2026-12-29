@@ -118,7 +118,7 @@ test("a client is shown by the name that it has been given, then by what its bro
     match("browser-3", { type: "browser", networkAddress: "192.168.1.9" }),
   );
   expect(approved.map((client) => [client.title, aboutClient(client)])).toEqual([
-    // The address is that of the plugin for agents, and says nothing about the agent.
+    // The address is that of the plugin MCP, and says nothing about the agent.
     ["agent-claude", "The AI agent Claude"],
     ["browser-3", "192.168.1.9"],
     ["Kitchen tablet", "browser-1, SM-X200, Chrome"],

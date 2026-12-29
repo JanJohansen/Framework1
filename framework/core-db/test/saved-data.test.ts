@@ -28,3 +28,33 @@ test("a file from when recording was the name of a policy is changed to yes and 
     saved.close();
   }
 });
+
+test("what a plugin has saved is there when the plugin has got another name, and nothing else is changed", () => {
+  const file = join(folder, "saved.db");
+  const before = openSavedData(file);
+  const agent = { id: "robots/robot-1", type: ["robots.robot@1"], owner: "robots", online: false, tags: { client: ["client/robot-1"] }, outputs: { about: { value: "robots are here" } } };
+  const type = { id: "type/robots.robot@1", type: ["type@1"], owner: "f1", online: true, outputs: {}, definition: { outputs: { place: { portType: "state", valueType: "robots.place@1" } } } };
+  const plugin = { id: "plugin/robots", type: ["plugin@1"], owner: "f1", online: true, outputs: { disabled: { value: true } } };
+  const flow = { id: "flow/flow-1", type: ["flow.flow@1"], owner: "flow", online: false, outputs: { nodes: { value: { n1: { object: "robots/robot-1" }, n2: { object: "robots-2/robot-1" } } } } };
+  before.saveObjects([agent, type, plugin, flow] as never);
+  before.configs.save("robots/robot-1", { values: { level: "run" }, secrets: ["part"] });
+  before.userTags.save("robots/robot-1", { place: ["attic"] });
+  before.recordings.save("type/robots.robot@1", { all: true });
+  before.savePrivate("plugins", { used: ["flow", "robots"], removed: [], instances: [{ name: "robots-2", title: "Robots", plugin: "robots" }] });
+  before.close();
+  // Opening it again changes nothing more.
+  for (const _ of [1, 2]) {
+    const saved = openSavedData(file, { robots: "machines" });
+    expect(saved.objects() as unknown[]).toEqual([
+      { ...agent, id: "machines/robot-1", type: ["machines.robot@1"], owner: "machines" },
+      { ...type, id: "type/machines.robot@1", definition: { outputs: { place: { portType: "state", valueType: "machines.place@1" } } } },
+      { ...plugin, id: "plugin/machines" },
+      { ...flow, outputs: { nodes: { value: { n1: { object: "machines/robot-1" }, n2: { object: "robots-2/robot-1" } } } } },
+    ]);
+    expect(saved.configs.all()).toEqual(new Map([["machines/robot-1", { values: { level: "run" }, secrets: ["part"] }]]));
+    expect(saved.userTags.all()).toEqual(new Map([["machines/robot-1", { place: ["attic"] }]]));
+    expect(saved.recordings.all()).toEqual(new Map([["type/machines.robot@1", { all: true }]]));
+    expect(saved.getPrivate("plugins")).toEqual({ used: ["flow", "machines"], removed: [], instances: [{ name: "robots-2", title: "Robots", plugin: "machines" }] });
+    saved.close();
+  }
+});

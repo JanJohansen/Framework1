@@ -89,7 +89,7 @@ A dashboard is made for a [format](dashboard-formats.md), such as 16:10 lying, w
 
 ## What an agent changes
 
-An [AI agent](agents.md) makes and changes dashboards with the tools of `dashboard/for-agents`. The guide that it reads is in `agent-guide.ts` of the plugin.
+An [AI agent](mcp.md) makes and changes dashboards with the tools of `dashboard/mcp-tools`. The guide that it reads is in `agent-guide.ts` of the plugin.
 
 - **A change is seen at once,** since a dashboard has no draft. The page then says that an agent has changed it, with a button that brings back the one before and one that keeps the change. Saving the dashboard keeps it too.
 - **What comes back is what was there before the agent began,** however many times it has saved since. A dashboard that an agent has made has nothing before it. When the agent changes it more than an hour later, what was there can be brought back, since somebody can have begun to use it.

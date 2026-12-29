@@ -152,7 +152,7 @@ It also has five calls, so the admin plugin needs nothing special in the core:
 
 - **They are calls and not inputs**, because whoever asks must learn at once whether it was refused. An input tells only that the value was passed on.
 - **Only an administrator that is not disabled may make them.** Everyone else gets `not-allowed`. What cannot be done now gives `conflict`, with a text that a page can show.
-- **The last administrator** is the only approved administrator that is not disabled. For a browser, only other browsers count, since a program that is an administrator, such as an [AI agent](agents.md), approves nobody. Whether it is connected does not matter.
+- **The last administrator** is the only approved administrator that is not disabled. For a browser, only other browsers count, since a program that is an administrator, such as an [AI agent](mcp.md), approves nobody. Whether it is connected does not matter.
 - **The client object of an installed plugin refuses all five**, with `conflict`. [Its plugin is disabled instead](../architecture.md#disabling-a-plugin).
 - Everything is saved before the caller gets the answer.
 

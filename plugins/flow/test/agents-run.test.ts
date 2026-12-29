@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { agentTools, type AgentAnswer, type AgentTool } from "@f1/sdk";
+import { mcpTools, type McpAnswer, type McpTool } from "@f1/sdk";
 import type { Drawing } from "../src/types/drawing.ts";
 import { problemOf, startFlows, type RunningFlows } from "./running-flows.ts";
 
@@ -10,10 +10,10 @@ beforeEach(async () => {
 });
 afterEach(() => flows.stop());
 
-async function use(name: string, given: object = {}): Promise<AgentAnswer> {
-  const [id] = Object.keys(await flows.browser.get({ type: agentTools.name }));
-  const { call } = ((await flows.object(id!)).outputs.tools!.value as AgentTool[]).find((tool) => tool.name === name)!;
-  return (await flows.browser.call(`${id}:calls.${call}`, given as never)) as AgentAnswer;
+async function use(name: string, given: object = {}): Promise<McpAnswer> {
+  const [id] = Object.keys(await flows.browser.get({ type: mcpTools.name }));
+  const { call } = ((await flows.object(id!)).outputs.tools!.value as McpTool[]).find((tool) => tool.name === name)!;
+  return (await flows.browser.call(`${id}:calls.${call}`, given as never)) as McpAnswer;
 }
 const refusal = (name: string, given: object) => problemOf(use(name, given));
 const ask = (call: string, given: object = {}) => flows.browser.call(`${hall}:calls.${call}`, given as never);

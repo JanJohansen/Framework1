@@ -2,7 +2,7 @@
 
 An AI agent, such as Claude Code, connects to F1, looks around in it, and makes dashboards, flows and scripts. The owner approved the main lines 2026-12-27.
 
-[Agents design](../../docs/design/agents.md) · [Why each agent is a client](../../docs/decisions/0018-each-agent-is-a-client.md)
+[Agents design](../../docs/design/mcp.md) · [Why each agent is a client](../../docs/decisions/0018-each-agent-is-a-client.md)
 
 ## What it does
 

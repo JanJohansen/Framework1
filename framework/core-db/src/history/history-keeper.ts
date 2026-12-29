@@ -1,5 +1,6 @@
 import { F1Error, type History, type HistoryRequest } from "@f1/protocol";
 import type { HistoryAnswer, HistoryQuestion } from "./history-thread.ts";
+import type { RenamedOwners } from "../renamed-owners.ts";
 import type { PortSize } from "./port-size.ts";
 import { openHistoryStorage, type HistoryChange, type HistorySize, type HistoryStorage, type MissingPeriod, type ToldHistory } from "./storage.ts";
 
@@ -29,6 +30,8 @@ export interface HistoryKeeper {
 export interface HistoryKeeperOptions {
   /** The SQLite file. Without it, history is kept in memory. */
   file?: string;
+  /** Those that have got another name since the file was made. Their history follows them. */
+  renamedOwners?: RenamedOwners;
   /** Called with a text for a person when history cannot be saved, and with `undefined` when it can again. */
   onProblem(problem: string | undefined): void;
 }
@@ -39,7 +42,7 @@ type Asked = HistoryQuestion extends infer Question ? (Question extends { questi
 /** How long what is saved is collected, in milliseconds. A power failure can lose as much. */
 const collectedFor = 250;
 
-export function createHistoryKeeper({ file, onProblem }: HistoryKeeperOptions): HistoryKeeper {
+export function createHistoryKeeper({ file, renamedOwners, onProblem }: HistoryKeeperOptions): HistoryKeeper {
   let collected: HistoryChange[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   let worker: Worker | undefined;
@@ -57,7 +60,7 @@ export function createHistoryKeeper({ file, onProblem }: HistoryKeeperOptions): 
 
   function startThread(file: string): Worker {
     const started = new Worker(new URL("./history-thread.ts", import.meta.url).href);
-    started.postMessage({ op: "open", file } satisfies HistoryQuestion);
+    started.postMessage({ op: "open", file, renamedOwners } satisfies HistoryQuestion);
     started.onmessage = ({ data }: MessageEvent<HistoryAnswer>) => {
       if (data.op === "problem") return setProblem(data.problem);
       const asked = waiting.get(data.question);

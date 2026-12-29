@@ -76,7 +76,7 @@ Approved by the owner for now, 2026-12-28:
 
 - **The permission belongs to the node,** as "May modify objects" in its panel. It is off from the start, also when a flow or a script type is imported.
 - **The engine checks it,** in one place that all three calls go through, and not the thread that runs the script.
-- **An agent cannot give it.** When an agent changes the code of a node that has it, the node loses it until an administrator allows it again. An agent could otherwise get around [what it is kept from](agents.md).
+- **An agent cannot give it.** When an agent changes the code of a node that has it, the node loses it until an administrator allows it again. An agent could otherwise get around [what it is kept from](mcp.md).
 - **The panel lists the objects that the script has modified,** since the drawing has no links to them.
 - **`f1.patch` and `f1.call` come first.** `f1.announce` needs a design of its own: whose the objects are, what their IDs are, and what happens to them when the flow stops.
 

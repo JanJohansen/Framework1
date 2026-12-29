@@ -13,6 +13,22 @@
 - **The design is agreed before anything is built.**
 - **Agents come from a plugin that is a factory,** as was [decided earlier](framework-and-apps.md#an-orchestrator-that-needs-a-new-agent).
 
+Later the same day, in a talk about the first proposal and in the owner's own notes:
+
+- **Nothing is implemented yet.** The questions come first.
+- **An agent definition is not an agent instance.** A harness takes a definition and makes an instance of it. Both are objects.
+- **Harnesses** can be Pi, Claude Code and GitHub Copilot, and also the owner's own: made with the SDK of Claude or Copilot, or a simple one that is written for F1.
+- **Whether one agent leads is up to the configuration,** such as a project manager that starts others. This replaces that one agent always leads.
+- **A team is configured in an editor,** as a graph. One example is software: project manager, spec writer, developer, tester and CI/CD. Another is a business: finding leads, writing posts, making videos and experts.
+- **A board in the style of Kanban** shows what is pending, what is being worked on and the results. **A time line** that shows what has been done is a possible third view.
+- **Speech:** speech to text and text to speech, with the microphone and speakers of the browser. The owner will say more.
+- **It runs on the home server,** and F1 starts and stops the harnesses.
+- **Hybrid orchestration:** agents can hand work to each other by themselves, but it goes through F1, which has the rules.
+- **Agents for programming and for other work.**
+- **What is saved is in the Core DB,** and the objects, events and subscriptions of F1 are used as they are.
+
+**The rest of this page is the first proposal, from before this.** It is revised when the [questions](../../plan/questions.md#to-decide) are answered.
+
 ## Words
 
 | Word | Means |

@@ -18,7 +18,9 @@ The owner tries the [notifications](12.1-notifications/spec.md), which were buil
 
 The owner has tried the most of it, 2026-12-29, and found that it works well. The points that the owner had are built, in the tickets 14 and 15, and the owner has confirmed Admin and MCP after a restart, the same day.
 
-**Next is an [orchestrator of agents](../docs/design/orchestrator.md),** part 14.1, as the owner decided 2026-12-29. Its design is proposed, and is agreed before anything is built. Its [questions](questions.md#to-decide) are to the owner.
+**Next is an [orchestrator of agents](../docs/design/orchestrator.md),** part 14.1, as the owner decided 2026-12-29. The owner has said more about what it is to be, the same day, and that nothing is implemented yet. The [questions](questions.md#to-decide) are to the owner, and the design is revised when they are answered.
+
+**Asked for by the owner, 2026-12-29:** F1 writes the administrator code in the terminal when a browser waits and no browser is approved. It was found with the print shop, and is not built.
 
 The owner has measured the load of the tests, 2026-12-29, and the browser tests are what makes the computer sluggish. What is done about it is a [question](questions.md#to-decide). Until it is decided, run browser tests one part at a time, and nothing else beside `verify`.
 
@@ -30,7 +32,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
-| **14. An orchestrator of agents** | 14.1 [The orchestrator](../docs/design/orchestrator.md): an app that shows and controls AI agents, where one leads and starts others. The design is proposed | Being designed |
+| **14. An orchestrator of agents** | 14.1 [The orchestrator](../docs/design/orchestrator.md): an app that shows and controls AI agents, alone or in teams. The design is being discussed | Being designed |
 | **13. A framework for any app** | [13.1 The framework and apps](13.1-the-framework-and-apps/spec.md): the framework knows nothing about homes, the home automation app Home 1 is built on top of it, and plugins are found and then added by an administrator. The design is agreed | Done |
 | **12. Notifications** | [12.1 Notifications](12.1-notifications/spec.md): F1 tells people that something has happened, flows send notifications, and scripts find objects by themselves | Being built |
 | **11. Agents** | [11.2 Agents that run and control](11.2-agents-that-run-and-control/spec.md): an agent deploys flows, and controls devices | Done |

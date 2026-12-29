@@ -57,13 +57,17 @@ export async function compileUiIfNeeded({ name, uiFile, folderName = name, sdksF
   return finished;
 }
 
-/** Lets the UI of a plugin that is no package of this repo have the SDKs, which it finds nowhere from its own folder. */
-export function findSdksIn(folder: string): Plugin {
+/** Lets the UI of a plugin that is no package of this repo have the SDKs, which it finds nowhere from its own folder. They are looked for in `folders` as they are at that moment. */
+export function findSdksIn(folders: Iterable<string>): Plugin {
   return {
     name: "f1-find-sdks",
     async resolveId(wanted, importer) {
       if (importer === undefined || !/^@[^/]+\/(.*-)?sdk(\/|$)/.test(wanted)) return null;
-      return (await this.resolve(wanted, importer, { skipSelf: true })) ?? this.resolve(wanted, `${folder}/package.json`, { skipSelf: true });
+      for (const from of [importer, ...[...folders].map((folder) => `${folder}/package.json`)]) {
+        const found = await this.resolve(wanted, from, { skipSelf: true });
+        if (found) return found;
+      }
+      return null;
     },
   };
 }
@@ -82,7 +86,7 @@ async function compile(name: string, pluginFolder: string, uiFile: string, sdksF
     // Files are then found from the one that asks for them, wherever the server has the folder.
     base: "./",
     logLevel: "warn",
-    plugins: [vue(), limitStyles(() => name), ...(sdksFrom === undefined ? [] : [findSdksIn(sdksFrom)])],
+    plugins: [vue(), limitStyles(() => name), ...(sdksFrom === undefined ? [] : [findSdksIn([sdksFrom])])],
     // A library normally leaves this to the program that uses it, but nothing else is built after this.
     define: { "process.env.NODE_ENV": '"production"' },
     build: {

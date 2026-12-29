@@ -46,6 +46,8 @@ export interface Clients<Connection> {
   prepare(): Promise<void>;
   /** Installing a plugin is its approval. Nobody else can use its name. `onConnections` is told how many connections it has. */
   admitPlugin(name: string, secret: string, onConnections?: (count: number) => void): void;
+  /** The plugin is not used any more. It is disconnected, and its name is free. */
+  forgetPlugin(name: string): Promise<void>;
   /** Welcomes the client or lets it wait. Fails if it is refused. */
   greet(connection: Connection, hello: Hello, origin: Origin): Promise<void>;
   /** `undefined` for a client that has been welcomed. */
@@ -316,6 +318,18 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
 
     admitPlugin(name, secret, onConnections) {
       plugins.set(name, { secretHash: hashOf(secret), onConnections });
+    },
+
+    async forgetPlugin(name) {
+      // Also for one that F1 has not known since it was started.
+      const wasPlugin = plugins.delete(name) || (await outputsOf(name)).type?.value === "plugin";
+      if (!wasPlugin) return;
+      const { connections = [] } = connected.get(name) ?? {};
+      // Its connections do not belong to it any more, so nothing that happens to them brings its object back.
+      connected.delete(name);
+      for (const connection of connections) clientOf.delete(connection);
+      if ((await coreDb.get(`client/${name}`)) !== undefined) await patch(`client/${name}`, null);
+      for (const connection of [...connections]) await disconnect(connection);
     },
 
     async greet(connection, { name, description, secret, code }, { fromBrowser, address }) {

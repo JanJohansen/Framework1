@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { aboutClient, groupUnused, isLastAdministrator, readClients, readPlugins, type ClientMatch, type PluginMatch } from "../src/ui/clients.ts";
+import { aboutClient, groupUnused, isLastAdministrator, readAvailable, readClients, readPlugins, type ClientMatch, type PluginMatch } from "../src/ui/clients.ts";
 
 function match(name: string, outputs: Record<string, unknown> = {}, description?: string): [string, ClientMatch] {
   const all = { waiting: false, administrator: false, disabled: false, connections: 1, ...outputs };
@@ -71,15 +71,25 @@ const plugin = (name: string, title: string, others: Pick<PluginMatch, "calls" |
 test("a plugin that has no call for it cannot be disabled", () => {
   const plugins = readPlugins(
     Object.fromEntries([
-      plugin("lamps", "Lamps", { calls: { setDisabled: {} }, outputs: { disabled: { value: true } } }),
+      plugin("lamps", "Lamps", { calls: { setDisabled: {}, remove: {} }, outputs: { disabled: { value: true }, version: { value: "1.2.0" }, icon: { value: "data:x" } } }),
       plugin("admin", "Admin", { calls: {}, outputs: { disabled: { value: false }, error: { value: ["It fell"] } } }),
     ]),
     {},
   );
   expect(plugins).toEqual([
-    { id: "plugin/admin", title: "Admin", configured: [], isDisabled: false, canBeDisabled: false, problems: ["It fell"], health: "problem" },
-    { id: "plugin/lamps", title: "Lamps", configured: [], isDisabled: true, canBeDisabled: true, problems: [], health: "disabled" },
+    { id: "plugin/admin", title: "Admin", configured: [], isDisabled: false, canBeDisabled: false, canBeRemoved: false, problems: ["It fell"], health: "problem" },
+    { id: "plugin/lamps", title: "Lamps", configured: [], version: "1.2.0", icon: "data:x", isDisabled: true, canBeDisabled: true, canBeRemoved: true, problems: [], health: "disabled" },
   ]);
+});
+
+test("a plugin whose folder is gone is missing, whether or not it is disabled", () => {
+  const plugins = readPlugins(Object.fromEntries([plugin("hue", "Hue", { outputs: { missing: { value: true }, disabled: { value: true }, error: { value: ["Its folder is gone"] } } })]), {});
+  expect(plugins[0]).toMatchObject({ health: "missing", problems: ["Its folder is gone"] });
+});
+
+test("the plugins that can be added come before those that cannot", () => {
+  const found = (title: string, problem?: string) => ({ name: title, title, folder: "", problem });
+  expect(readAvailable([found("Wolf"), found("Ant", "It is made for a farm"), found("bear")]).map(({ title }) => title)).toEqual(["bear", "Wolf", "Ant"]);
 });
 
 test("a plugin that says nothing is well", () => {

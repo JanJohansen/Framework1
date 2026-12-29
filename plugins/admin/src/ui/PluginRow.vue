@@ -1,25 +1,36 @@
 <script setup lang="ts">
-/** An installed plugin in the table, with what is wrong with it. */
+/** A plugin that is used, in the table, with what is wrong with it. */
 import { computed, ref } from "vue";
 import AskingSwitch from "./AskingSwitch.vue";
 import type { ShownPlugin } from "./clients.ts";
 import PluginConfiguration from "./PluginConfiguration.vue";
+import PluginIcon from "./PluginIcon.vue";
+import RemovePlugin from "./RemovePlugin.vue";
 import { useCalls } from "./use-calls.ts";
 
 const { plugin, canChange } = defineProps<{ plugin: ShownPlugin; canChange: boolean }>();
 const { call, problem } = useCalls(() => plugin.id);
 const isConfiguring = ref(false);
-const healthText = computed(() => `${plugin.title}: ${{ well: "no problems", problem: "has a problem", disabled: "is disabled" }[plugin.health]}`);
+const isRemoving = ref(false);
+const healthText = computed(() => `${plugin.title}: ${{ well: "no problems", problem: "has a problem", disabled: "is disabled", missing: "is missing" }[plugin.health]}`);
 </script>
 
 <template>
   <tr :class="{ disabled: plugin.isDisabled }">
     <td>
       <div class="what">
-        <span class="name">{{ plugin.title }}</span>
+        <div class="about">
+          <PluginIcon :icon="plugin.icon" />
+          <div>
+            <span class="name">{{ plugin.title }}</span> <small v-if="plugin.version">{{ plugin.version }}</small>
+            <small v-if="plugin.description" class="line">{{ plugin.description }}</small>
+          </div>
+        </div>
         <button v-if="plugin.configured.length > 0" type="button" :aria-label="`Configuration of ${plugin.title}`" @click="isConfiguring = true">Configuration</button>
+        <button v-if="plugin.canBeRemoved" type="button" :disabled="!canChange" :aria-label="`Remove ${plugin.title}`" @click="isRemoving = true">Remove …</button>
       </div>
       <PluginConfiguration v-if="isConfiguring" :plugin="plugin" @close="isConfiguring = false" />
+      <RemovePlugin v-if="isRemoving" :plugin="plugin" @close="isRemoving = false" />
       <p v-for="text in plugin.problems" :key="text">{{ text }}</p>
       <p v-if="problem" role="alert">{{ problem }}</p>
     </td>
@@ -28,7 +39,7 @@ const healthText = computed(() => `${plugin.title}: ${{ well: "no problems", pro
     </td>
     <td>
       <span class="health" :class="plugin.health" role="img" :aria-label="healthText" :title="healthText">
-        <svg v-if="plugin.health === 'problem'" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="9" /><path d="M10 5v6M10 14.500v.01" /></svg>
+        <svg v-if="plugin.health === 'problem' || plugin.health === 'missing'" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="9" /><path d="M10 5v6M10 14.500v.01" /></svg>
         <template v-else-if="plugin.health === 'disabled'">–</template>
       </span>
     </td>
@@ -44,8 +55,27 @@ td:first-child {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+}
+
+.about {
+  align-items: center;
+  display: flex;
+  flex: 1 1 9rem;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+small {
+  color: var(--f1-quiet);
+}
+
+.line {
+  display: block;
+}
+
+button {
+  white-space: nowrap;
 }
 
 .disabled .name {

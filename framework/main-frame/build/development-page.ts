@@ -1,12 +1,14 @@
 import { resolve } from "node:path";
 import { createServer, normalizePath, type Plugin } from "vite";
-import { packageFolderOf, type UiSource } from "./compile-ui.ts";
+import { findSdksIn, packageFolderOf, type UiSource } from "./compile-ui.ts";
 import { limitStyles } from "./limit-styles.ts";
 import { viteConfig } from "./vite-config.ts";
 
 /** The page as it is being edited. `address` is where to open it. */
 export interface DevelopmentPage {
   readonly address: string;
+  /** For a plugin that is added while the page is served. */
+  addUi(ui: UiSource): Promise<void>;
   stop(): Promise<void>;
 }
 
@@ -37,15 +39,26 @@ export interface DevelopmentPageOptions {
  *   and the browser opens the page of that program.
  */
 export async function startDevelopmentPage(hubUrl: string, { app, plugins = [], preparedFolder, pagePort }: DevelopmentPageOptions): Promise<DevelopmentPage> {
+  const owners = createOwners();
+  const withSdks = new Set<string>();
   const server = await createServer({
     ...viteConfig,
-    plugins: [...viteConfig.plugins!, limitStyles(await findOwners(plugins)), servePageOf(app)],
+    plugins: [...viteConfig.plugins!, limitStyles(owners.ownerOf), findSdksIn(withSdks), servePageOf(app)],
     ...(preparedFolder !== undefined && { cacheDir: preparedFolder }),
     server: { host: "localhost", ...(pagePort !== undefined && { port: pagePort }), proxy: { "/f1": { target: hubUrl, ws: true }, "/backups": { target: hubUrl.replace(/^ws/, "http") } } },
   });
+  async function addUi({ name, uiFile, sdksFrom }: UiSource) {
+    const folder = await packageFolderOf(uiFile);
+    owners.add(name, folder);
+    if (sdksFrom !== undefined) withSdks.add(sdksFrom);
+    // Vite otherwise serves only what is in the repo.
+    server.config.server.fs.allow.push(normalizePath(resolve(folder)));
+  }
+  for (const ui of plugins) await addUi(ui);
   await server.listen();
   return {
     address: server.resolvedUrls!.local[0]!,
+    addUi,
     stop: () => server.close(),
   };
 }
@@ -66,17 +79,20 @@ function servePageOf({ files, complete }: PageOfApp): Plugin {
   };
 }
 
-/** Finds out which plugin a file with styles belongs to, by its folder. What is in no such folder can be used by several. */
-async function findOwners(plugins: readonly UiSource[]): Promise<(path: string) => string | undefined> {
+/** Knows which plugin a file with styles belongs to, by its folder. What is in no such folder can be used by several. */
+function createOwners() {
   // Windows does not tell large letters from small ones.
   const comparable = (path: string) => normalizePath(resolve(path)).toLowerCase();
   const page = `${comparable(web)}/`;
-  const folders = await Promise.all(plugins.map(async ({ name, uiFile }) => ({ name, folder: `${comparable(await packageFolderOf(uiFile))}/` })));
-  return (path) => {
-    const wanted = comparable(path);
-    const owner = folders.find(({ folder }) => wanted.startsWith(folder));
-    if (owner) return owner.name;
-    return wanted.startsWith(page) ? undefined : "any";
+  const nameByFolder = new Map<string, string>();
+  return {
+    add: (name: string, folder: string) => void nameByFolder.set(`${comparable(folder)}/`, name),
+    ownerOf(path: string): string | undefined {
+      const wanted = comparable(path);
+      const owner = [...nameByFolder].find(([folder]) => wanted.startsWith(folder));
+      if (owner) return owner[1];
+      return wanted.startsWith(page) ? undefined : "any";
+    },
   };
 }
 

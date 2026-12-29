@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { InstalledPlugin } from "@f1/core";
 import type { AppOnPage } from "./app-files.ts";
-import { findPlugins, type PluginInFolder, type WhereToLook } from "./plugin-descriptions.ts";
+import { findPlugins, type WhereToLook } from "./plugin-descriptions.ts";
 import type { PublishedAt } from "./published-versions.ts";
 
 /** A plugin before its UI has been compiled, so it has no address on the page yet. */
@@ -70,25 +70,14 @@ export async function loadApp(appFile: string): Promise<App> {
 /** A plugin that an app is started with. The app may have decided that it cannot be disabled. */
 export type ChosenPlugin = PluginPackage & Pick<InstalledPlugin, "neededFor">;
 
-/** What there is for an app to run, and what of it is used. */
-export interface PluginsOfApp {
-  readonly found: readonly PluginInFolder[];
-  readonly chosen: readonly ChosenPlugin[];
-}
-
-/** Finds the plugins of the app, and those that it has approved. One that is approved and cannot be used is among those that were found, with the reason. */
-export function choosePlugins(app: App, where: WhereToLook = {}): PluginsOfApp {
-  const { approvedPlugins = [], pluginTemplate, required = {} } = app;
-  const approved = [...approvedPlugins, ...(where.withTemplate && pluginTemplate !== undefined ? [pluginTemplate] : [])];
+/** The plugins that the app has approved, and that can be used. An administrator can have added others, and removed some of these. */
+export function pluginsOf(app: App, where: WhereToLook = {}): ChosenPlugin[] {
   const found = findPlugins(app, where);
-  const chosen = approved.flatMap((name): ChosenPlugin[] => {
-    const plugin = found.find((each) => each.name === name && each.plugin !== undefined)?.plugin;
-    if (plugin === undefined) return [];
-    return [required[name] === undefined ? plugin : { ...plugin, neededFor: required[name] }];
-  });
-  const missing = approved.filter((name) => !found.some((each) => each.name === name));
-  return { found: [...found, ...missing.map((name) => ({ name, title: name, folder: "", problem: `${app.title} needs it, but it was not found` }))], chosen };
+  return approvedBy(app, where).flatMap((name) => found.find((each) => each.name === name && each.plugin !== undefined)?.plugin ?? []).map((plugin) => withReason(app, plugin));
 }
 
-/** The plugins that the app is started with. */
-export const pluginsOf = (app: App, { withTemplate = false } = {}): readonly ChosenPlugin[] => choosePlugins(app, { withTemplate }).chosen;
+/** The names of those that are used without asking anybody. */
+export const approvedBy = ({ approvedPlugins = [], pluginTemplate }: App, { withTemplate }: WhereToLook): string[] => [...approvedPlugins, ...(withTemplate && pluginTemplate !== undefined ? [pluginTemplate] : [])];
+
+/** Adds why it cannot be disabled, if the app has decided that. */
+export const withReason = ({ required = {} }: App, plugin: PluginPackage): ChosenPlugin => (required[plugin.name] === undefined ? plugin : { ...plugin, neededFor: required[plugin.name] });

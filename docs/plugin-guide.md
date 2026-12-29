@@ -73,14 +73,15 @@ A plugin has a plugin server, UI or both, and leaves out the folders that it doe
 | `ui` | The entry point of its UI. Leave it out for one without |
 | `instances` | `"several"` if it makes sense to have more than one of it, such as for two servers. Otherwise it is left out |
 
-A mistake in the file is told in words on the object `f1/plugins`, and the other plugins are not disturbed.
+A mistake in the file is told in words in Admin, and the other plugins are not disturbed.
 
 ### A plugin that is not in this repo
 
-It is put in `plugins` in the data folder of the app, which is `data/plugins` here and `/data/plugins` in the container.
+It is put in `plugins` in the data folder of the app, which is `data/plugins` here and `/data/plugins` in the container. An administrator then chooses **Look again** under Plugins in Admin, and adds it. Nothing has to be restarted.
 
 - **Its server is one file with all that it needs,** made with `bun build src/plugin-server/main.ts --target bun --outfile server.js`, since F1 installs nothing for it.
 - **Its UI is source code,** which F1 compiles. It gets Vue, `@f1/sdk` and the SDKs that are among the dependencies of the app. A type from one of these cannot be used in `defineProps`, since the Vue compiler looks for it only in the folder of the plugin.
+- **A new version has another `version`** in its description file. F1 starts the plugin again with it when somebody looks again, and otherwise the next time that F1 is started.
 
 ## Objects
 

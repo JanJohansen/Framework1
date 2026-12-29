@@ -22,6 +22,7 @@ afterEach(async () => {
 const untouched = {
   error: { value: [], ts: expect.any(Number) },
   disabled: { value: false, ts: expect.any(Number) },
+  missing: { value: false, ts: expect.any(Number) },
   server: { value: false, ts: expect.any(Number) },
 };
 

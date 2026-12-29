@@ -252,8 +252,8 @@ F1 itself defines these types, because it needs them to work:
 | `index@1` | An index object |
 | `link@1` | A [link](design/protocol.md#links) from an output to an input |
 | `client@1` | A connected program or device, with its version and computer. F1 itself is one of them. An administrator [approves, disables and withdraws it](design/protocol.md#who-may-connect) with calls |
-| `plugin@1` | An installed plugin: what is wrong with it, where its UI is, and whether it is [disabled](#disabling-a-plugin) |
-| `plugins@1` | The [plugins](design/framework-and-apps.md#plugins-that-are-found) that F1 has found and that are not used. There is one, `f1/plugins` |
+| `plugin@1` | A plugin that is used: its version and icon, what is wrong with it, where its UI is, and whether it is [disabled](#disabling-a-plugin) or [missing](design/framework-and-apps.md#states-and-events) |
+| `plugins@1` | The [plugins](design/framework-and-apps.md#plugins-that-are-found) that F1 has found and that are not used, and the calls that look for them and add one. There is one, `f1/plugins` |
 | `app@1` | What the [app](design/framework-and-apps.md#an-app) is called, its icon, and the tag that lists are grouped by. There is one, `f1/app` |
 | `recording-policy@1` | How recorded history is compacted and deleted as it ages |
 | `notification@1` | A current notification. See [notifications](design/notifications.md) |
@@ -369,11 +369,11 @@ An administrator can disable a plugin that causes trouble, while everything else
 
 - **Its process is stopped and not started again**, also after F1 has restarted. Enabling starts it at once.
 - **Its UI disappears from every open page at once**, and returns when it is enabled.
-- **The admin plugin cannot be disabled.** The list of installed plugins says so in `neededFor`, such as "to approve new devices", and the hub does not know its name. Whoever tries is told the reason. The object does not have the call `setDisabled`, so a page can see beforehand that there is nothing to choose.
+- **The admin plugin can be neither disabled nor [removed](design/framework-and-apps.md#states-and-events).** The app says so in `required`, with a reason such as "to approve new devices", and the hub does not know its name. Whoever tries is told the reason. The object has none of the calls, so a page can see beforehand that there is nothing to choose.
 - **What the plugin has said in `error` is removed**, and so is the reason if it had stopped by itself. A disabled plugin has not failed.
 - **`ui` tells the page where the finished UI is.** The address changes when the content does. It is missing for a plugin without UI and for one that could not be compiled, and `error` then says why. The same goes for one that needs something that the Vue of the page does not have, and the text then names it. The plugin server runs all the same.
 - **`server` says whether the plugin has a plugin server.** A plugin that has stopped can then be told from one that has only UI.
-- **`disabled`, `ui` and `server` belong to F1.** A plugin may set the other outputs of its own object, as [before](design/protocol.md#inputs-calls-and-errors-on-objects).
+- **`disabled`, `missing`, `ui`, `server`, `version` and `icon` belong to F1.** A plugin may set the other outputs of its own object, as [before](design/protocol.md#inputs-calls-and-errors-on-objects).
 
 ### What a plugin contains
 
@@ -485,7 +485,7 @@ The source code of a plugin is the same in both ways, so a plugin can be moved f
 - The compiler and the running Vue always have the same version, which removes the case that Vue makes no promises about.
 - A plugin can no longer bring its own Vue by mistake, because F1 controls the build.
 - The plugins in this repo are compiled when F1 starts, and only if the source code of the plugin, of an SDK that it uses or the version of Vue has changed.
-- The result is one JavaScript file that brings its own styles. It is kept in `framework/main-frame/dist/plugins`, and nothing is written in the folder of the plugin. Its address contains a fingerprint of what it was made from.
+- The result is one JavaScript file that brings its own styles. It is kept in `framework/main-frame/dist/plugins`, or in `plugin-ui` in the data folder for one that an administrator has added, and nothing is written in the folder of the plugin. Its address contains a fingerprint of what it was made from.
 - The page has Vue as a file of its own, and an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap) tells the browser that this is what `vue` means, for the page and the plugins alike.
 - When F1 gets a new version of Vue, it builds all plugins again. It can also do this as a test before the upgrade, and list the plugins that would fail.
 - F1 notices before the plugin starts if it needs something that the Vue in F1 does not have. This covers what is imported by its name, but not what is reached through `import * as Vue`.

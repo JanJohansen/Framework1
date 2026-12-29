@@ -112,8 +112,11 @@ export interface Hub {
    * from now on. What the plugin has said before is removed.
    */
   showPluginProblems(name: string, texts: readonly string[]): Promise<void>;
-  /** Removes the object of a plugin that is not installed any more, and its types. What a user has set on the object is kept. */
-  forgetPlugin(name: string): Promise<void>;
+  /**
+   * Removes the object of a plugin that is not used any more, its types, and those of its objects that are not saved. Its name is then free. What it has saved is
+   * kept, and also what a user has set on its objects, unless `forgetsSaved` says otherwise.
+   */
+  forgetPlugin(name: string, options?: { forgetsSaved?: boolean }): Promise<void>;
   subscriptions(address: string): SubscriptionCount;
   stop(): Promise<void>;
 }
@@ -765,10 +768,19 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
       // When it is its turn among the messages, so that what the plugin sent earlier is removed too.
       return write("patch", `plugin/${name}`, { outputs: { error: { value: texts } } }, () => pluginProblems.set(name, texts));
     },
-    forgetPlugin(name) {
+    forgetPlugin(name, { forgetsSaved = false } = {}) {
       const { promise, resolve, reject } = Promise.withResolvers<void>();
       const forget = async () => {
-        await remove(`plugin/${name}`);
+        pluginContacts.delete(name);
+        pluginProblems.delete(name);
+        await clients.forgetPlugin(name);
+        if ((await coreDb.get(`plugin/${name}`)) !== undefined) await remove(`plugin/${name}`);
+        for (const id of Object.keys((await coreDb.get(queryId({ owner: name }))) as object)) {
+          const isKept = !forgetsSaved && (await coreDb.get(`${id}:persist`)) === true;
+          // Offline at once, since nobody expects it back.
+          await applied(id, await (isKept ? coreDb.markOffline(id) : coreDb.patch({ id, data: null, from: name })));
+        }
+        if (forgetsSaved) await coreDb.forgetOwner(name);
         for (const id of await coreDb.unusedTypes(name, { isGone: true })) await remove(id);
       };
       inOrder(() => forget().then(resolve, reject));

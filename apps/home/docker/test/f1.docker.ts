@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { connect, type Client, type LiveObject } from "@f1/sdk";
 import { startServer } from "@f1/server";
-import { connectApproved } from "@f1/server/testing";
+import { connectApproved, madeUpView } from "@f1/server/testing";
 
 const root = resolve(import.meta.dir, "../../../..");
 /** Two versions of F1, which are the same but for the commit that they say they are made from. */
@@ -266,6 +266,24 @@ test("what F1 on another computer has saved is moved here with its backups", asy
     expect(((await browser.get("policy/numbers")) as LiveObject).userTags).toEqual({ room: ["Kitchen"] });
     browser.close();
   }
+}, 60_000);
+
+test("a plugin that is put in the data folder is added, and its UI is compiled in the container", async () => {
+  const files = {
+    "f1-plugin.json": JSON.stringify({ name: "greeting", title: "Greeting", version: "1.0.0", f1: 1, ui: "index.ts" }),
+    "index.ts": 'import View from "./View.vue";\nexport default { view: View };\n',
+    "View.vue": madeUpView("Hello"),
+  };
+  await inContainer("bun", "-e", `for (const [name, content] of Object.entries(${JSON.stringify(files)})) await Bun.write("/data/plugins/greeting/" + name, content);`);
+  const administrator = await connectBrowser();
+  await administrator.call("f1/plugins:calls.find");
+  await administrator.call("f1/plugins:calls.add", { name: "greeting" });
+  const plugin = administrator.subscribe("plugin/greeting:outputs");
+  let shown: Record<string, { value?: unknown }> = {};
+  for (const until = Date.now() + 40_000; !shown.ui && !(shown.error?.value as string[] | undefined)?.length && Date.now() < until; await Bun.sleep(100)) shown = (plugin.data as typeof shown | undefined) ?? {};
+  administrator.close();
+  expect(shown.error?.value).toEqual([]);
+  expect(await (await fetch(`http://127.0.0.1:${port}${shown.ui!.value}`)).text()).toContain("Hello");
 }, 60_000);
 
 test("the updater cannot be reached from the network, and F1 cannot reach Docker", async () => {

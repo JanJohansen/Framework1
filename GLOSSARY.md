@@ -335,6 +335,13 @@ _Avoid_: Frame, layout, skeleton
 `f1-plugin.json` in the folder of a plugin, which says what the plugin is called, what it does and where its parts are. F1 reads it without running any of the plugin.
 _Avoid_: Manifest, plugin manifest
 
+**Available plugin**:
+A plugin that F1 has found and does not use. None of its code has run. It is used from when an administrator adds it, or because the app has approved it, until it is removed.
+_Avoid_: Uninstalled plugin
+
+**Missing plugin**:
+A plugin that is used, but whose folder is gone. What it has saved is kept, and it goes on when the folder is back. One that is removed is not missing.
+
 **Plugin template**:
 The plugin in `plugins/plugin-template`, which one copies to begin a new plugin. It works as it is, with made-up objects that show everything that a plugin can have. It is not a template with slots, and is always called by both words.
 _Avoid_: Demo, demo plugin, example plugin

@@ -324,7 +324,12 @@ An **event** takes it from one state to another:
 | Its folder disappears | Running, Failed, Disabled | Missing |
 | Its folder is back | Missing | The state from before |
 
-- **Removing** keeps what the plugin has saved, unless the administrator chooses otherwise.
+- **Removing** keeps what the plugin has saved, unless the administrator chooses otherwise. Then its objects, their configuration, their tags and their history are deleted. What the plugin only had while it ran is gone in both cases, and its name is free.
+- **`f1/plugins` has the calls `find` and `add`,** and the object of each plugin has `remove`. They are for administrators. A call is answered when the decision is saved, and the objects tell what comes of it, since a UI can take seconds to compile and F1 does nothing else during a call.
+- **One place decides what is used.** The names of the plugins that are used, and of those that have been removed, are saved. The approval of the app only adds to the first list, so an app that does not approve a plugin any more leaves it running where it is used.
+- **Whatever happens leads to the same step,** in which how each plugin is becomes how it should be. A plugin whose description has changed, such as its version, is started again.
+- **The plugin template and the plugins of a test are not remembered.** They are there only when F1 is started with them.
+- **A plugin cannot have the name of a client** that F1 knows already.
 - **A plugin that is not compatible,** with F1 or with the app, is Available and cannot be added. Admin says why.
 - **A plugin can do whatever F1 can do on the computer.** Adding one is to trust whoever made it, and Admin says so.
 - **A home that is updated** keeps the plugins that it has, and those that are disabled stay disabled.

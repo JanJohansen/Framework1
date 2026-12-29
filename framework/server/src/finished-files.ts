@@ -13,7 +13,7 @@ export interface CompileOptions {
 }
 
 /** The app as the server needs it. */
-type FinishedFiles = Pick<ServerOptions, "plugins" | "pageFolder" | "uiFolder"> & { app: AppOnPage };
+type FinishedFiles = Pick<ServerOptions, "pageFolder" | "uiFolder"> & { app: AppOnPage; plugins: readonly InstalledPlugin[] };
 
 /** The name of the folder with the UI of the app, and of the places on the page where its styles count. No plugin can have it. */
 export const appUiName = "f1-app";

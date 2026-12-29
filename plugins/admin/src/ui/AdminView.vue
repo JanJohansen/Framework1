@@ -4,6 +4,7 @@ import { computed, ref } from "vue";
 import { AdminPartTemplate } from "@f1/admin-sdk";
 import { provideTemplateInside, useFills, ViewTemplate } from "@f1/sdk/vue";
 import AdminPart from "./AdminPart.vue";
+import AvailablePlugins from "./AvailablePlugins.vue";
 import BackupPart from "./BackupPart.vue";
 import ClientRow from "./ClientRow.vue";
 import { groupUnused, isLastAdministrator } from "./clients.ts";
@@ -13,7 +14,7 @@ import { useAdministration } from "./use-administration.ts";
 import RunningVersion from "./RunningVersion.vue";
 import WaitingClient from "./WaitingClient.vue";
 
-const { own, isLoaded, waiting, approved, plugins, isAdministrator, canChange } = useAdministration();
+const { own, isLoaded, waiting, approved, plugins, available, isAdministrator, canChange } = useAdministration();
 provideTemplateInside(AdminPartTemplate, AdminPart);
 /** The parts that other plugins have here. */
 const parts = useFills(AdminPartTemplate);
@@ -60,6 +61,7 @@ const isRemoving = ref(false);
             <PluginRow v-for="plugin in plugins" :key="plugin.id" :plugin="plugin" :can-change="canChange" />
           </tbody>
         </table>
+        <AvailablePlugins :plugins="available" :can-change="canChange" />
       </section>
       <component :is="part.component" v-for="part in parts" :key="`${part.plugin} ${part.type}`" :can-change="canChange" />
       <BackupPart class="backup" :can-change="canChange" />

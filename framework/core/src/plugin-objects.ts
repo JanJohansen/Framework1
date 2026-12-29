@@ -18,19 +18,24 @@ export interface PluginDescription {
   ui?: string;
   /** Why it has a UI that cannot be used, for the user. It is in the output `error` for as long as F1 runs. */
   uiProblem?: string;
-  /** Such as "to approve new devices". The plugin can then not be disabled, and whoever tries is told this. */
+  /** Such as "to approve new devices". The plugin can then be neither disabled nor removed, and whoever tries is told this. */
   neededFor?: string;
   /** Whether the plugin has a plugin server, which runs in a process of its own. A plugin with only UI has none. */
   hasServer?: boolean;
+  /** Whether it is used, but its folder is gone. */
+  isMissing?: boolean;
+  /** Why F1 cannot use it at all, for the user. */
+  problem?: string;
 }
 
 /** The calls are added to its definition where they are made. */
 const pluginType = {
   type: ["type@1"],
-  description: "An installed plugin",
+  description: "A plugin that is used",
   definition: {
     outputs: {
       disabled: { portType: "state", valueType: "boolean@1", description: "Whether an administrator has stopped the plugin until it is enabled again" },
+      missing: { portType: "state", valueType: "boolean@1", description: "Whether the folder of the plugin is gone. It goes on when the folder is back" },
       ui: { portType: "state", valueType: "string@1", description: "Where the page gets the UI of the plugin" },
       version: { portType: "state", valueType: "string@1", description: "The version of the plugin itself. Missing when it does not say" },
       icon: { portType: "state", valueType: "string@1", description: "The icon of the plugin, as an address with the picture in it. Missing when it has none" },
@@ -39,19 +44,40 @@ const pluginType = {
   },
 };
 
+export interface PluginObjectsOptions {
+  /** Called each time an administrator has disabled or enabled a plugin. */
+  onDisabled?: (name: string, isDisabled: boolean) => void;
+  /** Called when an administrator removes one. Whoever does it lets `forget` follow. */
+  onRemoved?: (name: string, forgetsSaved: boolean) => Promise<void>;
+}
+
 /**
- * Makes the object of each plugin, such as `plugin/hue`. F1 owns it, so a plugin that is not running is still visible.
- * An administrator can disable the plugin there, and it then stays disabled, also when F1 is started again.
- * `onDisabled` is called each time that changes.
- *
- * A plugin that was installed when F1 last ran and is not any more leaves nothing behind but what a user has set, which is there again
+ * The objects of the plugins that are used, such as `plugin/hue`. F1 owns them, so a plugin that is not running is still visible.
+ * An administrator can disable a plugin there, and it then stays disabled, also when F1 is started again, or can remove it.
+ * Get them with `announcePluginObjects`, which removes those of plugins that are not in `used`. They leave nothing behind but what a user has set, which is there again
  * if the plugin is.
- *
- * Returns the names of those that are disabled, and always knows how it is now.
  */
-export async function announcePlugins(hub: Hub, plugins: readonly PluginDescription[], onDisabled?: (name: string, isDisabled: boolean) => void): Promise<ReadonlySet<string>> {
-  const installed = new Map(plugins.map((plugin) => [plugin.name, plugin]));
+export interface PluginObjects {
+  /** Makes the object, or changes it to how the plugin is now. */
+  announce(plugin: PluginDescription): Promise<void>;
+  /** Removes it, and also what the plugin has saved if that is wanted. The plugin must have stopped. */
+  forget(name: string, forgetsSaved: boolean): Promise<void>;
+  /** Always how it is now. */
+  isDisabled(name: string): boolean;
+}
+
+export async function announcePluginObjects(hub: Hub, used: readonly string[], { onDisabled, onRemoved }: PluginObjectsOptions = {}): Promise<PluginObjects> {
+  const announced = new Map<string, PluginDescription>();
   const disabled = new Set<string>();
+  /** Those whose object says that something is wrong, as far as F1 knows. */
+  const withProblem = new Set<string>();
+
+  /** Fails if the plugin has to stay as it is. */
+  function requireOptional(name: string, change: "disabled" | "removed"): void {
+    const plugin = announced.get(name);
+    if (!plugin) throw new F1Error("conflict", `"${name}" is not used any more`);
+    if (plugin.neededFor !== undefined) throw new F1Error("conflict", `"${plugin.title}" cannot be ${change}, because it is needed ${plugin.neededFor}`);
+  }
 
   const calls: OwnCalls = {
     setDisabled: {
@@ -60,10 +86,7 @@ export async function announcePlugins(hub: Hub, plugins: readonly PluginDescript
         arguments: { value: { valueType: "boolean@1" } },
       },
       async carryOut(name, { value }, change) {
-        const plugin = installed.get(name);
-        if (!plugin) throw new F1Error("conflict", `"${name}" is not installed any more`);
-        const { title, neededFor } = plugin;
-        if (value && neededFor !== undefined) throw new F1Error("conflict", `"${title}" cannot be disabled, because it is needed ${neededFor}`);
+        if (value || !announced.has(name)) requireOptional(name, "disabled");
         if (disabled.has(name) === value) return;
         await change({ outputs: { disabled: { value } } });
         if (value) disabled.add(name);
@@ -71,23 +94,51 @@ export async function announcePlugins(hub: Hub, plugins: readonly PluginDescript
         onDisabled?.(name, value as boolean);
       },
     },
+    remove: {
+      definition: {
+        description: "Stops the plugin and does not use it any more. It can be added again",
+        arguments: { forgetsSaved: { valueType: "boolean@1", optional: true, description: "Whether what it has saved is deleted too, with its configuration and its history. Otherwise it is there again when the plugin is" } },
+      },
+      async carryOut(name, { forgetsSaved = false }) {
+        requireOptional(name, "removed");
+        await onRemoved?.(name, forgetsSaved as boolean);
+      },
+    },
   };
 
   for (const id of Object.keys((await hub.get(queryId({ type: "plugin@1" }))) as object)) {
     const name = id.slice("plugin/".length);
-    if (!installed.has(name)) await hub.forgetPlugin(name);
+    if (!used.includes(name)) await hub.forgetPlugin(name);
   }
-
   hub.answerCalls("plugin", calls);
   await hub.announce("type/plugin@1", { ...pluginType, definition: { ...pluginType.definition, calls: definitionOf(calls) } });
-  for (const { name, title, description, version, icon, ui, uiProblem, neededFor, hasServer } of plugins) {
-    const id = `plugin/${name}`;
-    const isNeeded = neededFor !== undefined;
-    if (!isNeeded && (await hub.get(`${id}:outputs.disabled.value`)) === true) disabled.add(name);
-    const outputs = { disabled: { value: disabled.has(name) }, server: { value: hasServer === true }, ...(ui !== undefined && { ui: { value: ui } }), ...(version !== undefined && { version: { value: version } }), ...(icon !== undefined && { icon: { value: icon } }) };
-    // Without the call, a page can see that there is nothing to choose.
-    await hub.announce(id, { type: ["plugin@1"], name: title, ...(description !== undefined && { description }), persist: true, outputs, calls: isNeeded ? {} : callsOn(calls) });
-    if (uiProblem !== undefined) await hub.showPluginProblems(name, [uiProblem]);
-  }
-  return disabled;
+
+  return {
+    async announce(plugin) {
+      const { name, title, description, version, icon, ui, uiProblem, neededFor, hasServer, isMissing = false, problem = uiProblem } = plugin;
+      const id = `plugin/${name}`;
+      const isNeeded = neededFor !== undefined;
+      announced.set(name, plugin);
+      if (!isNeeded && (await hub.get(`${id}:outputs.disabled.value`)) === true) disabled.add(name);
+      const outputs = {
+        disabled: { value: disabled.has(name) },
+        missing: { value: isMissing },
+        server: { value: hasServer === true },
+        ...(ui !== undefined && { ui: { value: ui } }),
+        ...(version !== undefined && { version: { value: version } }),
+        ...(icon !== undefined && { icon: { value: icon } }),
+        ...(problem !== undefined && { error: { value: [problem] } }),
+      };
+      // Without the calls, a page can see that there is nothing to choose.
+      await hub.announce(id, { type: ["plugin@1"], name: title, ...(description !== undefined && { description }), persist: true, outputs, calls: isNeeded ? {} : callsOn(calls) });
+      if (problem === undefined && !withProblem.delete(name)) return;
+      if (problem !== undefined) withProblem.add(name);
+      await hub.showPluginProblems(name, problem === undefined ? [] : [problem]);
+    },
+    async forget(name, forgetsSaved) {
+      for (const each of [announced, disabled, withProblem]) each.delete(name);
+      await hub.forgetPlugin(name, { forgetsSaved });
+    },
+    isDisabled: (name) => disabled.has(name),
+  };
 }

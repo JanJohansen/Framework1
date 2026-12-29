@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createAdministratorCode, type UpdateSource } from "@f1/core";
 import { connect, type Client } from "@f1/sdk";
-import { finishFiles, openCoreDb, pluginsOf, startForDevelopment, startServer, type App, type ChosenPlugin, type Server } from "@f1/server";
+import { finishFiles, openCoreDb, runApp, startForDevelopment, startServer, type App, type ChosenPlugin, type Server } from "@f1/server";
 import { startBrowser, type Browser, type Page } from "./browser.ts";
 
 /** Where each part keeps everything. The command that starts them all gives each a folder, and removes it. */
@@ -13,6 +13,8 @@ const givenFolder = process.env.F1_BROWSER_TEST_FOLDER;
  * whose plugins reach something real needs made-up ones first, as Home 1 has.
  */
 export interface TestApp {
+  /** Where F1 saves everything. A plugin can be put in `plugins` there. */
+  readonly dataFolder: string;
   /** Where the page is. */
   readonly address: string;
   /** Opens the page as a new person would, who has not been approved. */
@@ -31,7 +33,7 @@ export interface TestApp {
 
 export interface TestAppOptions {
   app: App;
-  /** Other plugins than those of the app. */
+  /** Other plugins than those of the app, which nobody can then add to. */
   plugins?: readonly ChosenPlugin[];
   /** Whether the UI of the plugins is kept apart from what is made for daily use, for a test with plugins of its own. */
   hasOwnUiFolder?: boolean;
@@ -43,17 +45,19 @@ export interface TestAppOptions {
   updates?: () => UpdateSource;
 }
 
-export async function startTestApp({ app, plugins = pluginsOf(app), hasOwnUiFolder = false, isDevelopment = false, prepare, updates }: TestAppOptions): Promise<TestApp> {
+export async function startTestApp({ app, plugins, hasOwnUiFolder = false, isDevelopment = false, prepare, updates }: TestAppOptions): Promise<TestApp> {
   const folder = givenFolder ?? (await mkdtemp(`${tmpdir()}/f1-browser-test-`));
   const dataFolder = `${folder}/data`;
   await mkdir(dataFolder, { recursive: true });
   await prepare?.(dataFolder);
   // Next to the one of `bun run dev`, which a developer may have running. The page needs a port of its own for the same reason.
-  const preparedFolder = `${import.meta.dir}/../../main-frame/node_modules/.vite-browser-test`;
+  const preparedFolder = `${import.meta.dir}/../../main-frame/node_modules/.vite-browser-test-${app.name}`;
   const uiFolder = hasOwnUiFolder ? `${folder}/plugins` : undefined;
   async function start(port: number) {
+    const usual = { port, dataFolder, updates: updates?.(), times: { lookEvery: 100, connectWithin: 600_000 } };
+    if (plugins === undefined) return runApp({ ...usual, app, isDevelopment, preparedFolder, pagePort: 0 });
     if (isDevelopment) return startForDevelopment({ app, port, dataFolder, plugins, preparedFolder, pagePort: 0 });
-    return startServer({ port, dataFolder, updates: updates?.(), times: { lookEvery: 100, connectWithin: 600_000 }, ...(await finishFiles(app, plugins, uiFolder)) });
+    return startServer({ ...usual, ...(await finishFiles(app, plugins, uiFolder)) });
   }
   let server: Server = await start(0);
   const { address, hubUrl } = server;
@@ -80,6 +84,7 @@ export async function startTestApp({ app, plugins = pluginsOf(app), hasOwnUiFold
   }
 
   return {
+    dataFolder,
     address,
     openPage,
     createAdministratorCode: newCode,

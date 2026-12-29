@@ -1,4 +1,6 @@
+import { F1Error } from "@f1/protocol";
 import type { Hub } from "./hub.ts";
+import { callsOn, definitionOf, type OwnCalls } from "./own-calls.ts";
 
 const foundId = "f1/plugins";
 
@@ -35,9 +37,40 @@ const foundType = {
   },
 };
 
-/** Tells on the object `f1/plugins` which plugins there are besides those that run. */
-export async function announceFoundPlugins(hub: Hub, found: readonly FoundPlugin[], used: ReadonlySet<string>): Promise<void> {
-  const available = found.filter(({ name, problem }) => problem !== undefined || !used.has(name)).map(({ name, title, description, version, icon, folder, problem }) => ({ name, title, description, version, icon, folder, problem }));
-  await hub.announce("type/plugins@1", foundType);
-  await hub.announce(foundId, { type: ["plugins@1"], name: "Plugins", outputs: { available: { value: available } } });
+/** What an administrator can ask of the found plugins. Both fail with a text for the user, and what comes of them is seen in the objects. */
+export interface FoundPluginsOptions {
+  /** Looks for plugins again. */
+  onFind(): Promise<void>;
+  /** Begins to use one that is available. */
+  onAdd(name: string): Promise<void>;
+}
+
+/** Makes the object `f1/plugins`, which tells which plugins there are besides those that are used. The function that it returns tells how it is now. */
+export async function announceFoundPlugins(hub: Hub, { onFind, onAdd }: FoundPluginsOptions): Promise<(available: readonly FoundPlugin[]) => Promise<void>> {
+  let known: readonly FoundPlugin[] = [];
+  const calls: OwnCalls = {
+    find: {
+      definition: { description: "Looks in the folders again. A plugin that is new there can then be added, and one whose folder has gone or is back is noticed" },
+      carryOut: onFind,
+    },
+    add: {
+      definition: {
+        description: "Begins to use a plugin that is available, whose code can then do whatever Framework1 can do on the computer",
+        arguments: { name: { valueType: "string@1", description: "Its name in `available`" } },
+      },
+      async carryOut(_, { name }) {
+        const plugin = known.find((each) => each.name === name && each.problem === undefined) ?? known.find((each) => each.name === name);
+        if (!plugin) throw new F1Error("not-found", `There is no plugin called "${name}" that can be added`);
+        if (plugin.problem !== undefined) throw new F1Error("conflict", `"${plugin.title}" cannot be used. ${plugin.problem}`);
+        await onAdd(plugin.name);
+      },
+    },
+  };
+  hub.answerCalls(foundId, calls);
+  await hub.announce("type/plugins@1", { ...foundType, definition: { ...foundType.definition, calls: definitionOf(calls) } });
+  return async (available) => {
+    known = available;
+    const shown = available.map(({ name, title, description, version, icon, folder, problem }) => ({ name, title, description, version, icon, folder, problem }));
+    await hub.announce(foundId, { type: ["plugins@1"], name: "Plugins", outputs: { available: { value: shown } }, calls: callsOn(calls) });
+  };
 }

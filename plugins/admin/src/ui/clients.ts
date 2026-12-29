@@ -2,7 +2,7 @@ import type { Match } from "@f1/sdk";
 
 /** What the lists need to know about each client and plugin. Both types of objects belong to F1. */
 export const clientParts = ["description", "outputs.waiting", "outputs.administrator", "outputs.disabled", "outputs.connections", "outputs.lastConnected", "outputs.networkAddress", "outputs.type", "outputs.code"] as const;
-export const pluginParts = ["calls", "outputs.disabled", "outputs.error"] as const;
+export const pluginParts = ["calls", "description", "outputs.disabled", "outputs.error", "outputs.missing", "outputs.version", "outputs.icon"] as const;
 
 /** How long the name of a client can be. F1 refuses a longer one. */
 export const longestName = 60;
@@ -41,15 +41,33 @@ export interface ClientGroup {
 export interface ShownPlugin {
   readonly id: string;
   readonly title: string;
+  /** What it does, in a sentence. */
+  readonly description?: string;
+  readonly version?: string;
+  /** An address with the picture in it. */
+  readonly icon?: string;
   /** Its objects that have configuration of the plugin as a whole, sorted by name. */
   readonly configured: readonly { readonly id: string; readonly name: string }[];
   readonly isDisabled: boolean;
   /** Whether that can be chosen at all. */
   readonly canBeDisabled: boolean;
+  readonly canBeRemoved: boolean;
   /** What is wrong with it, for the user. */
   readonly problems: readonly string[];
-  /** Whether it says that something is wrong. One that is disabled says nothing. */
-  readonly health: "well" | "problem" | "disabled";
+  /** Whether it says that something is wrong. One that is disabled says nothing, and one that is missing has no folder any more. */
+  readonly health: "well" | "problem" | "disabled" | "missing";
+}
+
+/** A plugin that was found and is not used. */
+export interface AvailablePlugin {
+  readonly name: string;
+  readonly title: string;
+  readonly description?: string;
+  readonly version?: string;
+  readonly icon?: string;
+  readonly folder: string;
+  /** Why it cannot be added. */
+  readonly problem?: string;
 }
 
 const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
@@ -117,17 +135,26 @@ export function groupUnused(approved: readonly ShownClient[], own: ShownClient |
 /** Sorted by title. `configured` are the objects that have configuration of a plugin, whichever plugin it is. */
 export function readPlugins(matches: Readonly<Record<string, PluginMatch>>, configured: Readonly<Record<string, Pick<PluginMatch, "id" | "name" | "owner">>>): ShownPlugin[] {
   return Object.values(matches)
-    .map(({ id, name, calls, outputs }): ShownPlugin => ({
+    .map(({ id, name, description, calls, outputs }): ShownPlugin => ({
       id,
       title: name ?? id,
+      ...(description !== undefined && { description }),
+      ...(typeof outputs.version?.value === "string" && { version: outputs.version.value }),
+      ...(typeof outputs.icon?.value === "string" && { icon: outputs.icon.value }),
       configured: Object.values(configured)
         .filter(({ owner }) => `plugin/${owner}` === id)
         .map((object) => ({ id: object.id, name: object.name ?? object.id }))
         .sort((first, second) => compare(first.name, second.name)),
       isDisabled: outputs.disabled?.value === true,
       canBeDisabled: calls?.setDisabled !== undefined,
+      canBeRemoved: calls?.remove !== undefined,
       problems: outputs.error?.value ?? [],
-      health: outputs.disabled?.value === true ? "disabled" : (outputs.error?.value ?? []).length > 0 ? "problem" : "well",
+      health: outputs.missing?.value === true ? "missing" : outputs.disabled?.value === true ? "disabled" : (outputs.error?.value ?? []).length > 0 ? "problem" : "well",
     }))
     .sort((first, second) => compare(first.title, second.title));
+}
+
+/** Those that can be added first, and then those that cannot, each sorted by title. */
+export function readAvailable(available: readonly AvailablePlugin[]): AvailablePlugin[] {
+  return available.toSorted((first, second) => Number(first.problem !== undefined) - Number(second.problem !== undefined) || compare(first.title, second.title));
 }

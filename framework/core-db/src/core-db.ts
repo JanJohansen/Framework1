@@ -122,6 +122,11 @@ export interface CoreDb {
   /** Deletes the history of an output, or of a whole object. It goes on from how things are now. */
   deleteHistory(target: string): Promise<void>;
   /**
+   * Deletes all that is kept for the objects of a client besides the objects themselves, whether or not they exist now: their configuration, what administrators have
+   * decided about them, and their history. Also for what F1 has under its name, such as `plugin/hue`.
+   */
+  forgetOwner(client: string): Promise<void>;
+  /**
    * The times that ended before `end` in which nothing is known of an output, and that its owner can be asked about: the output is recorded, the object is there and
    * says that it gives history, and the owner has not been asked about it before.
    */
@@ -461,6 +466,19 @@ export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb 
       sizes = undefined;
     },
 
+    async forgetOwner(client) {
+      const isTheirs = (id: string) => id.startsWith(`${client}/`) || id === `plugin/${client}` || id === `client/${client}`;
+      for (const [kept, table] of [[configs, saved.configs], [decided.userTags, saved.userTags], [decided.recording, saved.recordings]] as const) {
+        for (const id of [...kept.keys()].filter(isTheirs)) {
+          kept.delete(id);
+          table.save(id, undefined);
+        }
+      }
+      const withHistory = new Set((await keeper.sizes()).map(({ address }) => parseAddress(address).id));
+      for (const id of withHistory) if (isTheirs(id)) await keeper.remove(id);
+      sizes = undefined;
+    },
+
     async missingHistory(end) {
       const canBeAsked = ({ online, givesHistory }: LiveObject) => online && givesHistory === true;
       const addresses = [...recorder.policies().keys()].filter((address) => canBeAsked(objects.get(parseAddress(address).id)!));
@@ -517,7 +535,7 @@ function emptyObject(id: string, owner: string): PlainRecord {
 }
 
 /** What F1 says about a plugin, which the plugin cannot change. */
-const outputsOfF1 = ["ui", "server", "disabled"];
+const outputsOfF1 = ["ui", "server", "disabled", "missing", "version", "icon"];
 
 /** A plugin knows best what is wrong with it. Everything else about its object is decided by F1. */
 function requireOnlyOutputs(id: string, data: unknown): void {

@@ -2,8 +2,9 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { choosePlugins, type App } from "../src/app.ts";
+import { pluginsOf, type App } from "../src/app.ts";
 import { compilePlugins } from "../src/finished-files.ts";
+import { pluginsInFolders } from "../src/plugin-folders.ts";
 import { findPlugins } from "../src/plugin-descriptions.ts";
 import { startServer } from "../src/server.ts";
 import { connectApproved } from "../testing/approved-client.ts";
@@ -80,19 +81,15 @@ test("only those that the app has approved are chosen, and the app decides which
   await write("own/wolf", { f1: 9 });
   await write("own/cub");
   const app: App = { ...zoo, approvedPlugins: ["bear", "wolf", "ghost"], required: { bear: "to eat fish" }, pluginTemplate: "cub" };
-  const { chosen, found } = choosePlugins(app);
-  expect(chosen).toMatchObject([{ name: "bear", neededFor: "to eat fish" }]);
-  expect(found.map(({ name }) => name).sort()).toEqual(["bear", "ghost", "lion", "wolf"]);
-  expect(found.find(({ name }) => name === "ghost")!.problem).toBe("The Zoo needs it, but it was not found");
-  expect(choosePlugins(app, { withTemplate: true }).chosen.map(({ name }) => name)).toEqual(["bear", "cub"]);
+  expect(pluginsOf(app)).toMatchObject([{ name: "bear", neededFor: "to eat fish" }]);
+  expect(findPlugins(app).map(({ name }) => name).sort()).toEqual(["bear", "lion", "wolf"]);
+  expect(pluginsOf(app, { withTemplate: true }).map(({ name }) => name)).toEqual(["bear", "cub"]);
 });
 
 test("those that are not used are told about, and none of their code has run", async () => {
   await write("own/lion", { ui: "ui.ts" }, { "ui.ts": "this cannot be compiled" });
   await write("own/bear", { f1: 9 });
-  const { chosen, found } = choosePlugins(zoo);
-  expect(chosen).toEqual([]);
-  const server = await startServer({ port: 0, plugins: chosen, found, dataFolder: `${folder}/data` });
+  const server = await startServer({ port: 0, plugins: pluginsInFolders(zoo, { dataFolder: `${folder}/data` }), dataFolder: `${folder}/data` });
   const client = await connectApproved(server.address, `${folder}/data`);
   try {
     const available = (await client.get("f1/plugins:outputs.available.value")) as { name: string; problem?: string }[];

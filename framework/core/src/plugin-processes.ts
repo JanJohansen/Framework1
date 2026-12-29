@@ -1,11 +1,6 @@
 import type { Hub } from "./hub.ts";
 import type { Notifications } from "./notifications.ts";
-import { announcePlugins, type PluginDescription } from "./plugin-objects.ts";
-
-export interface InstalledPlugin extends PluginDescription {
-  /** The path of its plugin server. Without one, the plugin has no process. */
-  serverFile?: string;
-}
+import type { InstalledPlugin } from "./plugin-source.ts";
 
 /** In milliseconds. Tests use shorter ones. */
 export interface PluginTimes {
@@ -21,15 +16,22 @@ const usualTimes: PluginTimes = { connectWithin: 30_000, steadyAfter: 60_000, no
 const longestPause = 60_000;
 
 /**
- * The installed plugins, each with a process of its own if it has a plugin server and is not disabled. `startPlugins` starts them and
- * announces an object for each, and `stop` is finished when all the processes have ended. A plugin that crashes or hangs is
- * restarted, and the `error` output of its object says why until it is connected again. One that is disabled is stopped.
+ * The processes of the plugins that are used, one for each that has a plugin server. Get them with `createPluginProcesses`. A plugin that crashes or hangs is
+ * restarted, and the `error` output of its object says why until it is connected again.
  */
 export interface PluginProcesses {
-  stop(): Promise<void>;
+  /** Reserves the name for the plugin, which `start` then runs. One with this name from before must have been removed. */
+  add(plugin: Pick<InstalledPlugin, "name" | "title" | "serverFile" | "uiProblem">): void;
+  /** Does nothing for a plugin without a plugin server, or one that runs already. */
+  start(name: string): void;
+  /** Finished when its process has ended. `start` runs it again. */
+  stop(name: string): Promise<void>;
+  /** Stops it for good. */
+  remove(name: string): Promise<void>;
+  stopAll(): Promise<void>;
 }
 
-export async function startPlugins(hub: Hub, plugins: readonly InstalledPlugin[], times?: Partial<PluginTimes>, notifications?: Notifications): Promise<PluginProcesses> {
+export async function createPluginProcesses(hub: Hub, times?: Partial<PluginTimes>, notifications?: Notifications): Promise<PluginProcesses> {
   const source = await notifications?.ownSource("stopped-plugins", { name: "Stopped plugins", description: "Notifies administrators when a plugin has stopped and does not come back at once" });
   /** Why each plugin that administrators are notified about has stopped, by its name. */
   const stopped = new Map<string, { title: string; reason: string }>();
@@ -40,21 +42,20 @@ export async function startPlugins(hub: Hub, plugins: readonly InstalledPlugin[]
   }
   source?.now([]);
   const watched = new Map<string, WatchedPlugin>();
-  for (const { name, title, serverFile, uiProblem } of plugins) {
-    if (serverFile !== undefined) watched.set(name, watchPlugin(hub, { name, title, serverFile, uiProblem }, { ...usualTimes, ...times }, (reason) => tellStopped(name, title, reason)));
-    // Nobody is told the secret, so the name stays reserved.
-    else hub.admitPlugin(name, createSecret());
-  }
-  // The path of the server stays here. The object only says whether there is one.
-  const described = plugins.map(({ serverFile, ...plugin }) => ({ ...plugin, hasServer: serverFile !== undefined }));
-  const disabled = await announcePlugins(hub, described, (name, isDisabled) => {
-    const plugin = watched.get(name);
-    if (isDisabled) void plugin?.stop("SIGKILL");
-    else plugin?.start();
-  });
-  for (const [name, { start }] of watched) if (!disabled.has(name)) start();
   return {
-    async stop() {
+    add({ name, title, serverFile, uiProblem }) {
+      if (serverFile !== undefined) watched.set(name, watchPlugin(hub, { name, title, serverFile, uiProblem }, { ...usualTimes, ...times }, (reason) => tellStopped(name, title, reason)));
+      // Nobody is told the secret, so the name stays reserved.
+      else hub.admitPlugin(name, createSecret());
+    },
+    start: (name) => watched.get(name)?.start(),
+    // One that is stopped alone may be one that does not react to a friendlier signal.
+    stop: async (name) => watched.get(name)?.stop("SIGKILL"),
+    async remove(name) {
+      await watched.get(name)?.stop("SIGKILL");
+      watched.delete(name);
+    },
+    async stopAll() {
       await Promise.all([...watched.values()].map(({ stop }) => stop()));
     },
   };
@@ -72,6 +73,8 @@ interface WatchedPlugin {
 function watchPlugin(hub: Hub, { name, title, serverFile, uiProblem }: Omit<InstalledPlugin, "ui"> & { serverFile: string }, { connectWithin, steadyAfter, notifyAfter }: PluginTimes, notify: (reason: string | undefined) => void): WatchedPlugin {
   const secret = createSecret();
   let running: Bun.Subprocess | undefined;
+  /** Finished when `running` has ended and the object of the plugin has been told. */
+  let ending = Promise.withResolvers<void>();
   /** Whether the plugin is to run, which it does not while it waits for a restart. */
   let isWanted = false;
   /** Whether the process has been told to end because the plugin was not wanted, also if it is again. */
@@ -109,12 +112,17 @@ function watchPlugin(hub: Hub, { name, title, serverFile, uiProblem }: Omit<Inst
   function startProcess() {
     stopReason = undefined;
     isEnding = false;
+    ending = Promise.withResolvers<void>();
+    const { resolve } = ending;
     running = Bun.spawn([process.execPath, serverFile], {
       // The SDK reads these, so that a plugin does not have to know where F1 is or what it is called.
       env: { ...process.env, F1_ADDRESS: hub.url, F1_NAME: name, F1_SECRET: secret },
       stdio: ["ignore", "inherit", "inherit"],
       windowsHide: true,
-      onExit: (_, exitCode, signal) => ended(stopReason ?? `The plugin has stopped (${signal ?? `exit code ${exitCode}`})`),
+      onExit(_, exitCode, signal) {
+        ended(stopReason ?? `The plugin has stopped (${signal ?? `exit code ${exitCode}`})`);
+        resolve();
+      },
     });
     waitForConnection();
   }
@@ -167,7 +175,7 @@ function watchPlugin(hub: Hub, { name, title, serverFile, uiProblem }: Omit<Inst
       if (!running) startProcess();
     },
     async stop(signal) {
-      if (!isWanted) return void (await running?.exited);
+      if (!isWanted) return void (running && (await ending.promise));
       isWanted = false;
       isEnding = true;
       clearTimeout(restarting);
@@ -179,8 +187,9 @@ function watchPlugin(hub: Hub, { name, title, serverFile, uiProblem }: Omit<Inst
         notify(undefined);
         return showReason(undefined);
       }
+      const { promise } = ending;
       last.kill(signal);
-      await last.exited;
+      await promise;
     },
   };
 }

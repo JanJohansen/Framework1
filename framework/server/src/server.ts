@@ -1,6 +1,6 @@
 import { networkInterfaces } from "node:os";
 import { resolve } from "node:path";
-import { announceApp, announceFoundPlugins, startBackups, startHub, startNotifications, startPlugins, startUpdates, type Backup, type Backups, type BackupsOptions, type BackupTimes, type FoundPlugin, type HubOptions, type HubTimes, type InstalledPlugin, type PluginTimes, type RestoreOutcome, type UpdateSource, type UpdateTimes } from "@f1/core";
+import { announceApp, fixedPlugins, preparePlugins, startBackups, startHub, startNotifications, startUpdates, type Backup, type Backups, type BackupsOptions, type BackupTimes, type HubOptions, type HubTimes, type InstalledPlugin, type PluginSource, type PluginTimes, type RestoreOutcome, type UpdateSource, type UpdateTimes } from "@f1/core";
 import { replaceSaved } from "@f1/core-db";
 import { appFilesOf, describeApp, type AppOnPage } from "./app-files.ts";
 import { openCoreDb, savedFile } from "./data-folder.ts";
@@ -17,21 +17,26 @@ export interface ServerOptions {
   proxy?: string;
   /** Whether F1 is in a container, whose own network addresses lead nowhere from other devices. */
   isInContainer?: boolean;
-  plugins: readonly InstalledPlugin[];
-  /** All that were found, for telling about those that are not used. */
-  found?: readonly FoundPlugin[];
+  /** Where they come from. A test can also give them as they are. */
+  plugins: ServerPlugins | readonly InstalledPlugin[];
   /** The folder with what must survive a restart, such as which clients are approved. It is made if it does not exist. */
   dataFolder: string;
   /** The folder with the backups. Without it, they are in `backups` in the data folder. */
   backupFolder?: string;
   /** The folder with the finished web page. Without it, the page comes from somewhere else, such as Vite. */
   pageFolder?: string;
-  /** The folder with the finished UI of the plugins, which `ui` of each of them leads to. */
+  /** The folder with the finished UI of the app, and of plugins that are given as they are. */
   uiFolder?: string;
   /** For restarting F1 with a new version from the page. Without it, nobody is told that there is one. */
   updates?: UpdateSource;
   /** Shorter times than in daily use, so that a test does not have to wait for the real ones. */
   times?: Partial<HubTimes & PluginTimes & BackupTimes & UpdateTimes>;
+}
+
+/** Plugins whose finished UI the server gives to the page. */
+export interface ServerPlugins extends PluginSource {
+  /** `uiFolder` is the one that `ui` is in, under `/plugins/`. It is left out when somebody else serves it. */
+  install(name: string): Promise<InstalledPlugin & { uiFolder?: string }>;
 }
 
 const unnamedApp: AppOnPage = { name: "f1", title: "Framework1", shortTitle: "F1" };
@@ -86,16 +91,30 @@ export async function startServer(options: ServerOptions): Promise<Server> {
 }
 
 /** What is stopped and started again when a backup is put back. */
-async function startParts({ app = unnamedApp, names, proxy, plugins, found = [], dataFolder, backupFolder, pageFolder, uiFolder, updates, times }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
+async function startParts({ app = unnamedApp, names, proxy, plugins: given, dataFolder, backupFolder, pageFolder, uiFolder, updates, times }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
   const coreDb = openCoreDb(dataFolder, { withHistory: true });
-  const respondWithPage = pageFolder || uiFolder ? servePageFiles({ app: appFilesOf(app), pageFolder, uiFolder }) : undefined;
+  const pageFiles = servePageFiles({ app: appFilesOf(app), pageFolder, uiFolder });
+  /** Otherwise somebody else serves the page, or there is none. */
+  let hasPage = pageFolder !== undefined || uiFolder !== undefined;
+  const source: ServerPlugins = isSource(given) ? given : fixedPlugins(given);
+  // Before anybody can connect, since a UI may have to be compiled.
+  const prepared = await preparePlugins(coreDb, {
+    ...source,
+    async install(name) {
+      const { uiFolder: folder, ...plugin } = await source.install(name);
+      if (folder !== undefined && plugin.ui !== undefined) {
+        pageFiles.addUi(folder, plugin.ui);
+        hasPage = true;
+      }
+      return plugin;
+    },
+  });
   let backups: Backups | undefined;
-  const respond: HubOptions["respond"] = (request, keepOpen) => backups?.respond(request, keepOpen) ?? respondWithPage?.(request);
+  const respond: HubOptions["respond"] = (request, keepOpen) => backups?.respond(request, keepOpen) ?? (hasPage ? pageFiles.respond(request) : undefined);
   const hub = startHub({ coreDb, isOpenToNetwork: true, names, proxy, port, respond, times });
   await announceApp(hub, describeApp(app));
   const notifications = await startNotifications({ hub, coreDb });
-  const processes = await startPlugins(hub, plugins, times, notifications);
-  await announceFoundPlugins(hub, found, new Set(plugins.map(({ name }) => name)));
+  const plugins = await prepared.start({ hub, times, notifications });
   backups = await startBackups({ hub, coreDb, folder: resolve(backupFolder ?? `${dataFolder}/backups`), temporaryFolder: `${dataFolder}/temporary`, restartWith, outcome, notifications, times });
   const updating = updates && (await startUpdates({ ...updates, title: app.title, hub, notifications, times }));
   return {
@@ -104,12 +123,14 @@ async function startParts({ app = unnamedApp, names, proxy, plugins, found = [],
     async stop() {
       updating?.stop();
       await backups.stop();
-      await processes.stop();
+      await plugins.stop();
       await hub.stop();
       await coreDb.close();
     },
   };
 }
+
+const isSource = (plugins: ServerOptions["plugins"]): plugins is ServerPlugins => !Array.isArray(plugins);
 
 function ownNetworkAddresses(): string[] {
   const all = Object.values(networkInterfaces()).flatMap((addresses) => addresses ?? []);

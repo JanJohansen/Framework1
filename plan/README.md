@@ -6,7 +6,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
-The owner tries the [notifications](12.1-notifications/spec.md), which were built 2026-12-28. What the owner found is built, in the tickets 09, 11, 12 and 13, and so is the first half of the [API of scripts](../docs/design/script-api.md#f1-in-scripts): scripts read with `f1`. Ticket 10, scripts that modify objects, is put off. Also to be tried is the block [Log](7.2-the-look-of-nodes/tickets/09-the-log.md), which shows what scripts write. The [example that finds low batteries](../plugins/flow/examples/low-batteries.f1.json) and the block Button work, as the owner confirmed 2026-12-29. So does [one command for a lamp](4.4-controlling-devices/tickets/06-one-command-for-a-lamp.md), confirmed the same day.
+The owner tries the [notifications](12.1-notifications/spec.md), which were built 2026-12-28. What the owner found is built, in the tickets 09, 11, 12 and 13, and so is the first half of the [API of scripts](../docs/design/script-api.md#f1-in-scripts): scripts read with `f1`. Ticket 10, scripts that modify objects, is put off. The block [Log](7.2-the-look-of-nodes/tickets/09-the-log.md) works, as the owner confirmed 2026-12-29. The [example that finds low batteries](../plugins/flow/examples/low-batteries.f1.json) and the block Button work, as the owner confirmed 2026-12-29. So does [one command for a lamp](4.4-controlling-devices/tickets/06-one-command-for-a-lamp.md), confirmed the same day.
 
 [The framework and apps](13.1-the-framework-and-apps/spec.md) was built 2026-12-29, and is to be tried too:
 
@@ -14,7 +14,7 @@ The owner tries the [notifications](12.1-notifications/spec.md), which were buil
 - **Plugins in Admin:** each has an icon, can be removed and added again, and Home Assistant can be there several times. A plugin that is put in `data/plugins` is found with "Look again".
 - **Tags:** the lists have a filter for each tag, and a group on a dashboard can be of any type.
 - **The print shop,** a made-up app: `bun run print-shop`, and then `http://localhost:4200`. It has its own look, logo and switch.
-- **The plugin template:** `bun start --template` shows its tank and bell, with a control of their own for a strength.
+- **The plugin template:** `bun start --template` shows its tank and bell, with a control of their own for a strength. The owner has tried it, and it looks good.
 
 The owner has tried the most of it, 2026-12-29, and found that it works well. The points that the owner had are built, in the tickets 14 and 15, and the owner has confirmed Admin and MCP after a restart, the same day.
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** A plugin that is used, in the table, with what is wrong with it. */
 import { computed, ref } from "vue";
+import AddInstance from "./AddInstance.vue";
 import AskingSwitch from "./AskingSwitch.vue";
 import type { ShownPlugin } from "./clients.ts";
 import PluginConfiguration from "./PluginConfiguration.vue";
@@ -12,6 +13,8 @@ const { plugin, canChange } = defineProps<{ plugin: ShownPlugin; canChange: bool
 const { call, problem } = useCalls(() => plugin.id);
 const isConfiguring = ref(false);
 const isRemoving = ref(false);
+const isAdding = ref(false);
+const about = computed(() => [plugin.instanceOf && `Another ${plugin.instanceOf}, ${plugin.name}`, plugin.description].filter(Boolean));
 const healthText = computed(() => `${plugin.title}: ${{ well: "no problems", problem: "has a problem", disabled: "is disabled", missing: "is missing" }[plugin.health]}`);
 </script>
 
@@ -23,13 +26,15 @@ const healthText = computed(() => `${plugin.title}: ${{ well: "no problems", pro
           <PluginIcon :icon="plugin.icon" />
           <div>
             <span class="name">{{ plugin.title }}</span> <small v-if="plugin.version">{{ plugin.version }}</small>
-            <small v-if="plugin.description" class="line">{{ plugin.description }}</small>
+            <small v-for="text in about" :key="text" class="line">{{ text }}</small>
           </div>
         </div>
         <button v-if="plugin.configured.length > 0" type="button" :aria-label="`Configuration of ${plugin.title}`" @click="isConfiguring = true">Configuration</button>
+        <button v-if="plugin.canHaveMore" type="button" :disabled="!canChange" :aria-label="`Add another ${plugin.title}`" @click="isAdding = true">Add another …</button>
         <button v-if="plugin.canBeRemoved" type="button" :disabled="!canChange" :aria-label="`Remove ${plugin.title}`" @click="isRemoving = true">Remove …</button>
       </div>
       <PluginConfiguration v-if="isConfiguring" :plugin="plugin" @close="isConfiguring = false" />
+      <AddInstance v-if="isAdding" :plugin="plugin" @close="isAdding = false" />
       <RemovePlugin v-if="isRemoving" :plugin="plugin" @close="isRemoving = false" />
       <p v-for="text in plugin.problems" :key="text">{{ text }}</p>
       <p v-if="problem" role="alert">{{ problem }}</p>

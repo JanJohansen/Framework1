@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, extname, resolve, sep } from "node:path";
-import type { FoundPlugin } from "@f1/core";
+import { problemWithPluginName, type FoundPlugin } from "@f1/core";
 import type { App, PluginPackage } from "./app.ts";
 
 /** What F1 offers plugins, which `f1` in the file of a plugin must be. It becomes another number only when plugins that were made earlier stop working. */
@@ -91,9 +91,10 @@ function readPlugin(folder: string, app: App): PluginInFolder {
 function problemIn(given: Partial<Record<keyof PluginDescriptionFile, unknown>>, folder: string, app: App): string | undefined {
   const { name, title, description, version, f1, apps, server, ui, instances } = given;
   const wrong = (field: keyof PluginDescriptionFile, wanted: string) => `"${field}" in ${descriptionFile} must be ${wanted}`;
-  if (typeof name !== "string" || !/^[a-z][a-z0-9-]*$/.test(name)) return wrong("name", "small letters, digits and -, and begin with a letter");
+  if (typeof name !== "string") return wrong("name", "a text");
+  const nameProblem = problemWithPluginName(name);
+  if (nameProblem !== undefined) return `"name" in ${descriptionFile} cannot be used. ${nameProblem}`;
   if (name !== basename(folder)) return wrong("name", `the same as the name of the folder, "${basename(folder)}"`);
-  if (reserved.includes(name)) return `No plugin can be called "${name}"`;
   if (typeof title !== "string" || title === "") return wrong("title", "a text");
   if (description !== undefined && typeof description !== "string") return wrong("description", "a text");
   if (typeof version !== "string" || version === "") return wrong("version", 'a text, such as "1.0.0"');
@@ -107,9 +108,6 @@ function problemIn(given: Partial<Record<keyof PluginDescriptionFile, unknown>>,
   if (ui !== undefined && !isFileIn(folder, ui)) return wrong("ui", "the path of a file in the folder of the plugin");
   return undefined;
 }
-
-/** What F1 itself and the page use. */
-const reserved = ["f1", "f1-app", "plugin", "client", "type"];
 
 const isFileIn = (folder: string, path: unknown): path is string => typeof path === "string" && resolve(folder, path).startsWith(folder + sep) && existsSync(resolve(folder, path));
 

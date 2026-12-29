@@ -41,7 +41,7 @@ export async function compilePlugins(packages: readonly ChosenPlugin[], { uiFold
   const { compileUiIfNeeded, frameworkFingerprint } = await import("@f1/main-frame");
   const madeWith = framework ?? (await frameworkFingerprint());
   return Promise.all(
-    packages.map(async ({ uiFile, sdksFrom, canHaveSeveral: _, ...plugin }) => {
+    packages.map(async ({ uiFile, sdksFrom, ...plugin }) => {
       if (uiFile === undefined) return plugin;
       try {
         return { ...plugin, ui: `/plugins/${await compileUiIfNeeded({ name: plugin.name, uiFile, folderName, sdksFrom }, uiFolder, madeWith)}` };

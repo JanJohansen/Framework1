@@ -340,9 +340,7 @@ Later. The app would name the addresses of one or more catalogues, each a list o
 
 ## Several instances of a plugin
 
-**Today** a plugin is one process with one name. Its objects begin with the name, as in `hue/lamp-3`, and so do its types, as in `hue.lamp@1`.
-
-**Proposed:** the plugin and its instances are told apart.
+The objects of a plugin begin with its name, as in `hue/lamp-3`, and so do its types, as in `hue.lamp@1`. With several instances, the plugin and its instances are told apart. Admin offers it for a plugin that says `"instances": "several"`, and Home Assistant is the first one.
 
 | | Belongs to | Example |
 | --- | --- | --- |
@@ -350,10 +348,12 @@ Later. The app would name the addresses of one or more catalogues, each a list o
 | The process, the objects, the configuration, and whether it is disabled or has failed | The instance | `harness-reviewer/…` |
 
 - **The first instance has the name of the plugin,** so the IDs in the home of the owner stay as they are. Whoever adds another one names it. A name never changes, and is not that of another plugin or client.
-- **An instance may define the types of its plugin.** Today, the Core DB only lets the client with exactly that name do it.
+- **An instance may define the types of its plugin.** The hub knows which plugin each instance is of, and the Core DB lets it decide about the types as the plugin itself does. They stay as long as one instance does.
 - **The configuration needs nothing new,** since each instance has objects of its own.
-- **The UI is loaded once,** for all instances.
-- **Adding an instance is a call** on the object of the plugin, and so is removing it. Admin uses it, and a plugin can too, if an administrator has allowed that plugin to add instances of that other one.
+- **The UI is loaded once,** for all instances, and is there as long as one of them is enabled. `instanceOf` on the object of an instance says which plugin it is of.
+- **Adding an instance is the call `addInstance`** on the object of the plugin, and removing it is `remove` on its own. An instance that is removed is forgotten, while what it has saved is kept in the same way as for a plugin, and is there for another one with the same name.
+- **The first instance can be removed too,** and the others go on.
+- **For now, only an administrator can add one.** Later, a plugin can too, if an administrator has allowed that plugin to add instances of that other one.
 
 ### An orchestrator that needs a new agent
 

@@ -21,7 +21,7 @@ export interface LoadedUi {
 
 export interface PluginUis {
   readonly uis: ComputedRef<LoadedUi[]>;
-  /** Whether the plugin is installed, also if it has no UI or is disabled. Only sure when `isLoaded`. */
+  /** Whether the plugin is installed, by one or more instances, also if it has no UI or is disabled. Only sure when `isLoaded`. */
   isInstalled(name: string): boolean;
   /** Whether there is nothing left to wait for. */
   readonly isLoaded: ComputedRef<boolean>;
@@ -41,20 +41,25 @@ interface Load {
 
 /**
  * The UIs of the installed plugins that are not disabled, which are found with an ordinary query. Each is loaded once, when its plugin
- * appears, and is gone when the plugin is, or when it is disabled. Call it in `setup`, with what `useF1` returned.
+ * appears, and is gone when the plugin is, or when it is disabled. The instances of a plugin share its UI, which is there as long as one of them is enabled. Call it in `setup`, with what `useF1` returned.
  */
 export function usePluginUis(f1: Scope): PluginUis {
-  const plugins = f1.subscribe({ type: "plugin@1" }, ["outputs.ui", "outputs.disabled"]);
+  const plugins = f1.subscribe({ type: "plugin@1" }, ["outputs.ui", "outputs.disabled", "outputs.instanceOf"]);
   const isKnown = ref(false);
   const loads = shallowReactive(new Map<string, Load>());
 
-  const found = computed(() =>
-    Object.values(plugins.data).flatMap(({ id, name, outputs }) => {
-      if (outputs.disabled?.value === true) return [];
-      const address = outputs.ui?.value;
-      return typeof address === "string" ? [{ name: id.slice("plugin/".length), title: name ?? id, address }] : [];
+  /** The plugin that each object is an instance of. Of the first one, that is the object itself. */
+  const instances = computed(() =>
+    Object.values(plugins.data).map(({ id, name, outputs }) => {
+      const plugin = (outputs.instanceOf?.value as { name: string; title: string } | undefined) ?? { name: id.slice("plugin/".length), title: name ?? id };
+      return { ...plugin, address: outputs.disabled?.value === true ? undefined : outputs.ui?.value };
     }),
   );
+  const found = computed(() => {
+    const byName = new Map<string, { name: string; title: string; address: string }>();
+    for (const { name, title, address } of instances.value) if (typeof address === "string" && !byName.has(name)) byName.set(name, { name, title, address });
+    return [...byName.values()];
+  });
 
   async function load(name: string, title: string, address: string) {
     loads.set(name, { address });
@@ -94,7 +99,7 @@ export function usePluginUis(f1: Scope): PluginUis {
         return [{ name, title, ui, fills, offers, problem, isOutdated: loaded !== address }];
       }),
     ),
-    isInstalled: (name) => plugins.data[`plugin/${name}`] !== undefined,
+    isInstalled: (wanted) => instances.value.some(({ name }) => name === wanted),
     isLoaded: computed(() => isKnown.value && !found.value.some(({ name }) => isOnItsWay(name))),
   };
 }

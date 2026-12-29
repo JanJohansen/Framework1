@@ -4,8 +4,8 @@
 
 **Blocked by:** [11](11-adding-plugins-in-admin.md)
 
-- [ ] An administrator adds an instance with a name in Admin, and each has its own configuration
-- [ ] Each can be disabled, fail and be removed by itself
-- [ ] The first instance has the name of the plugin, and no ID in a home changes
-- [ ] All instances have the types and the UI of their plugin
-- [ ] Adding and removing is a call, which only administrators can use for now
+- [x] An administrator adds an instance with a name in Admin, and each has its own configuration
+- [x] Each can be disabled, fail and be removed by itself
+- [x] The first instance has the name of the plugin, and no ID in a home changes
+- [x] All instances have the types and the UI of their plugin
+- [x] Adding and removing is a call, which only administrators can use for now

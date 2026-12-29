@@ -2,7 +2,7 @@ import type { Match } from "@f1/sdk";
 
 /** What the lists need to know about each client and plugin. Both types of objects belong to F1. */
 export const clientParts = ["description", "outputs.waiting", "outputs.administrator", "outputs.disabled", "outputs.connections", "outputs.lastConnected", "outputs.networkAddress", "outputs.type", "outputs.code"] as const;
-export const pluginParts = ["calls", "description", "outputs.disabled", "outputs.error", "outputs.missing", "outputs.version", "outputs.icon"] as const;
+export const pluginParts = ["calls", "description", "outputs.disabled", "outputs.error", "outputs.missing", "outputs.version", "outputs.icon", "outputs.instanceOf"] as const;
 
 /** How long the name of a client can be. F1 refuses a longer one. */
 export const longestName = 60;
@@ -40,6 +40,10 @@ export interface ClientGroup {
 
 export interface ShownPlugin {
   readonly id: string;
+  /** What the IDs of its objects begin with. */
+  readonly name: string;
+  /** The title of the plugin that this is another instance of. */
+  readonly instanceOf?: string;
   readonly title: string;
   /** What it does, in a sentence. */
   readonly description?: string;
@@ -52,6 +56,8 @@ export interface ShownPlugin {
   /** Whether that can be chosen at all. */
   readonly canBeDisabled: boolean;
   readonly canBeRemoved: boolean;
+  /** Whether another instance of it can be added. */
+  readonly canHaveMore: boolean;
   /** What is wrong with it, for the user. */
   readonly problems: readonly string[];
   /** Whether it says that something is wrong. One that is disabled says nothing, and one that is missing has no folder any more. */
@@ -137,7 +143,9 @@ export function readPlugins(matches: Readonly<Record<string, PluginMatch>>, conf
   return Object.values(matches)
     .map(({ id, name, description, calls, outputs }): ShownPlugin => ({
       id,
+      name: id.slice("plugin/".length),
       title: name ?? id,
+      ...(isInstance(outputs.instanceOf?.value) && { instanceOf: outputs.instanceOf.value.title }),
       ...(description !== undefined && { description }),
       ...(typeof outputs.version?.value === "string" && { version: outputs.version.value }),
       ...(typeof outputs.icon?.value === "string" && { icon: outputs.icon.value }),
@@ -148,10 +156,23 @@ export function readPlugins(matches: Readonly<Record<string, PluginMatch>>, conf
       isDisabled: outputs.disabled?.value === true,
       canBeDisabled: calls?.setDisabled !== undefined,
       canBeRemoved: calls?.remove !== undefined,
+      canHaveMore: calls?.addInstance !== undefined,
       problems: outputs.error?.value ?? [],
       health: outputs.missing?.value === true ? "missing" : outputs.disabled?.value === true ? "disabled" : (outputs.error?.value ?? []).length > 0 ? "problem" : "well",
     }))
     .sort((first, second) => compare(first.title, second.title));
+}
+
+const isInstance = (value: unknown): value is { title: string } => typeof (value as { title?: unknown } | null | undefined)?.title === "string";
+
+/** An ID for another instance of a plugin that is called this, such as `hue-garage` for "Garage". It can only have small letters, digits and -. */
+export function idFrom(plugin: string, title: string): string {
+  const letters: Readonly<Record<string, string>> = { æ: "ae", ø: "oe", å: "aa", ß: "ss" };
+  const words = title.toLowerCase().replace(/[æøåß]/g, (letter) => letters[letter]!).normalize("NFD").replace(/\p{M}/gu, "").match(/[a-z0-9]+/g) ?? [];
+  // A title often begins with what the plugin is called.
+  const own = plugin.split("-");
+  const rest = own.every((word, index) => words[index] === word) ? words.slice(own.length) : words;
+  return [plugin, ...rest].join("-");
 }
 
 /** Those that can be added first, and then those that cannot, each sorted by title. */

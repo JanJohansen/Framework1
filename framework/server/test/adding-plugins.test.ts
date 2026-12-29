@@ -108,7 +108,7 @@ test("one that cannot be used is not added, and nobody but an administrator can 
   // The name would let the plugin speak for that client, or the other way around.
   const other = await connectApproved(server.address, dataFolder(), "bear");
   endings.push(other.close);
-  expect(await problemOf(add("bear"))).toBe('A client is called "bear" already, so the plugin cannot have the name');
+  expect(await problemOf(add("bear"))).toBe('A client is called "bear" already, so a plugin cannot have the name');
 });
 
 test("a plugin that is removed stops and stays away, and what it has saved is there when it is added again", async () => {

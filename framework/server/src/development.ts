@@ -27,7 +27,7 @@ export async function startForDevelopment({ app: { uiFile: appUiFile, ...app }, 
   let page: DevelopmentPage | undefined;
 
   /** Nothing is compiled here, because Vite stops showing edits in a program that it has also built something in. */
-  async function served({ uiFile, sdksFrom, canHaveSeveral: _, ...plugin }: ChosenPlugin) {
+  async function served({ uiFile, sdksFrom, ...plugin }: ChosenPlugin) {
     if (uiFile === undefined) return plugin;
     const ui = { name: plugin.name, uiFile, sdksFrom };
     if (page) await page.addUi(ui);

@@ -11,8 +11,6 @@ export interface PluginPackage extends Omit<InstalledPlugin, "ui" | "uiProblem" 
   uiFile?: string;
   /** The folder of an app whose SDKs its UI gets, for a plugin that does not have them itself, since it is not a package of this repo. */
   sdksFrom?: string;
-  /** Whether it makes sense to have more than one instance of it. */
-  canHaveSeveral?: boolean;
 }
 
 /**

@@ -73,6 +73,13 @@ A plugin has a plugin server, UI or both, and leaves out the folders that it doe
 | `ui` | The entry point of its UI. Leave it out for one without |
 | `instances` | `"several"` if it makes sense to have more than one of it, such as for two servers. Otherwise it is left out |
 
+**A plugin with several instances** runs once for each, with another name each time, such as `hue` and `hue-garage`:
+
+- **Its own name is `f1.name`,** and is never written in the code where it makes an ID, such as in a tag. Objects that it announces get the right one by themselves.
+- **Its types are the same for all,** and begin with the name of the plugin: `hue.lamp@1`.
+- **Its UI is on the page once,** also for all of them. It finds objects by their type and not by their ID.
+- **What it needs to connect is on an object of its own,** as for [other configuration](#configuration), so each instance has another.
+
 A mistake in the file is told in words in Admin, and the other plugins are not disturbed.
 
 ### A plugin that is not in this repo

@@ -79,9 +79,9 @@ export interface CoreDb {
   describedPorts(id: string): Promise<Required<Pick<Definition, PortPart>>>;
   /**
    * Creates the object, or replaces the owner's parts of it. Returns what changed. Any client can also
-   * define a type in this way, and F1 then owns the object.
+   * define a type in this way, and F1 then owns the object. `definesFor` is the plugin whose types it is to decide about, for one of several instances. Without it, that is `from`.
    */
-  set(write: Write): Promise<ObjectChange[]>;
+  set(write: Write & { definesFor?: string }): Promise<ObjectChange[]>;
   /**
    * Changes only what the data contains. `null` as data removes the object. Returns what changed. F1 owns the
    * plugin objects, but a plugin can set the outputs of its own.
@@ -368,9 +368,9 @@ export function createCoreDb({ file, historyFile }: CoreDbOptions = {}): CoreDb 
       return { inputs: portsOf("inputs"), outputs: { ...portsOf("outputs"), ...(object && { error: errorOutput }) }, calls: portsOf("calls") };
     },
 
-    async set({ id, data, from }) {
+    async set({ id, data, from, definesFor = from }) {
       if (isTypeId(id)) {
-        const parts = readTypeObject(id, data, from, objects.get(id));
+        const parts = readTypeObject(id, data, definesFor, objects.get(id));
         sentTypes.add(id);
         const type = applyPatch(emptyObject(id, frameworkName), parts) as PlainRecord;
         return withSecretsHidden(id, store(id, replacingPatch(objects.get(id), { ...type, ...heldParts(objects.get(id)) }) as PlainRecord));
@@ -535,7 +535,7 @@ function emptyObject(id: string, owner: string): PlainRecord {
 }
 
 /** What F1 says about a plugin, which the plugin cannot change. */
-const outputsOfF1 = ["ui", "server", "disabled", "missing", "version", "icon"];
+const outputsOfF1 = ["ui", "server", "disabled", "missing", "version", "icon", "instanceOf"];
 
 /** A plugin knows best what is wrong with it. Everything else about its object is decided by F1. */
 function requireOnlyOutputs(id: string, data: unknown): void {

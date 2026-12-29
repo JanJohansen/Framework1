@@ -7,7 +7,7 @@ export { startHub, type Hub, type HubOptions, type HubTimes, type PluginContact,
 export { startNotifications, type Notifications, type OwnSource } from "./notifications.ts";
 export { announcePluginObjects, type PluginDescription, type PluginObjects } from "./plugin-objects.ts";
 export type { PluginTimes } from "./plugin-processes.ts";
-export { fixedPlugins, type InstalledPlugin, type PluginSource } from "./plugin-source.ts";
+export { fixedPlugins, problemWithPluginName, type InstalledPlugin, type PluginSource } from "./plugin-source.ts";
 export { preparePlugins, type Plugins, type PluginsOptions, type PreparedPlugins } from "./plugins.ts";
 export { createRequestLog, keptRequestCount, type RequestedAddress, type RequestLog } from "./request-log.ts";
 export { startUpdates, type Updates, type UpdatesOptions, type UpdateSource, type UpdateTimes, type Versions } from "./updates.ts";

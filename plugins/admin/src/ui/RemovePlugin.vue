@@ -13,9 +13,10 @@ const forgetsSaved = ref(false);
 
 <template>
   <AskFirst :title="`Remove ${plugin.title}?`" action="Remove" :carry-out="() => f1.call(`${plugin.id}:calls.remove`, { forgetsSaved })" @close="emit('close')">
-    <p>It stops, and its UI goes away. {{ plugin.health === "missing" ? "Its folder is gone, so it can be added again only when the folder is back." : "Its folder stays, so it can be added again." }}</p>
+    <p v-if="plugin.instanceOf">It stops, and the other instances of {{ plugin.instanceOf }} go on.</p>
+    <p v-else>It stops, and its UI goes away. {{ plugin.health === "missing" ? "Its folder is gone, so it can be added again only when the folder is back." : "Its folder stays, so it can be added again." }}</p>
     <label><input v-model="forgetsSaved" type="checkbox" /> Delete also what it has saved</label>
-    <p class="quiet" :class="{ warning: forgetsSaved }">{{ forgetsSaved ? "Its configuration, its history and everything else that it has saved are deleted. This cannot be undone." : "What it has saved is kept, and is there if it is added again." }}</p>
+    <p class="quiet" :class="{ warning: forgetsSaved }">{{ forgetsSaved ? "Its configuration, its history and everything else that it has saved are deleted. This cannot be undone." : `What it has saved is kept, and is there if it is added again${plugin.instanceOf ? ` with the ID ${plugin.name}` : ""}.` }}</p>
   </AskFirst>
 </template>
 

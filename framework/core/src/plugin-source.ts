@@ -2,11 +2,22 @@ import type { FoundPlugin } from "./found-plugins.ts";
 import type { PluginDescription } from "./plugin-objects.ts";
 
 /** A plugin that is ready to be used. */
-export interface InstalledPlugin extends Omit<PluginDescription, "neededFor" | "problem"> {
+export interface InstalledPlugin extends Omit<PluginDescription, "neededFor" | "problem" | "canHaveSeveral"> {
   /** The path of its plugin server. Without one, the plugin has no process. */
   serverFile?: string;
   /** Such as "to approve new devices". The plugin can then be neither disabled nor removed, and whoever tries is told this. */
   neededFor?: string;
+  /** Whether it makes sense to have more than one instance of it. */
+  canHaveSeveral?: boolean;
+}
+
+/** What F1 itself and the page use. */
+const reserved = ["f1", "f1-app", "plugin", "client", "type", "value-type", "policy"];
+
+/** Why nothing that F1 starts can have this name, for a person, or `undefined` if it can. IDs and types begin with it. */
+export function problemWithPluginName(name: string): string | undefined {
+  if (!/^[a-z][a-z0-9-]*$/.test(name)) return "It must be small letters, digits and -, and begin with a letter";
+  return reserved.includes(name) ? `"${name}" is used by Framework1 itself` : undefined;
 }
 
 /** Where the plugins come from, which is the folders of an app. Core knows only this, and neither folders nor how a UI is compiled. */

@@ -33,7 +33,7 @@ export function pluginsInFolders(app: App, { dataFolder, uiFolder, withTemplate 
     async install(name) {
       const plugin = packageOf(name);
       if (uiFolder === undefined) {
-        const { uiFile: _, sdksFrom: __, canHaveSeveral: ___, ...rest } = plugin;
+        const { uiFile: _, sdksFrom: __, ...rest } = plugin;
         return rest;
       }
       const folder = usual.has(name) ? uiFolder : `${dataFolder}/plugin-ui`;

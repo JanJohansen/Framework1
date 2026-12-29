@@ -339,6 +339,10 @@ _Avoid_: Manifest, plugin manifest
 A plugin that F1 has found and does not use. None of its code has run. It is used from when an administrator adds it, or because the app has approved it, until it is removed.
 _Avoid_: Uninstalled plugin
 
+**Instance**:
+One running copy of a plugin, with a name, objects and a configuration of its own. The first one has the name of the plugin, and most plugins have no other. All have the types and the UI of the plugin.
+_Avoid_: Copy, connection
+
 **Missing plugin**:
 A plugin that is used, but whose folder is gone. What it has saved is kept, and it goes on when the folder is back. One that is removed is not missing.
 

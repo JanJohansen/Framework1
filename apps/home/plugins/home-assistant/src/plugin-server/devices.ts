@@ -122,6 +122,9 @@ export function createDevices(f1: Client, giveHistory: (question: HistoryQuestio
   /** Whether nothing is sent, since `show` comes in a moment. */
   let isHeld = false;
 
+  /** The whole ID of the object of a device, by which a query can find what belongs to it. Another instance of the plugin has another name. */
+  const objectId = (deviceId: string) => `${f1.name}/device/${deviceId}`;
+
   /** Sends what the device has now, announcing it again only when its types or its definition have changed. */
   function sync(deviceId: string) {
     const device = devices.get(deviceId);
@@ -399,11 +402,6 @@ function changesBetween(previous: Snapshot, next: Snapshot): Changes {
 /** The value of an output as it is patched: a value that is gone is `null`. */
 function patchOf(after: Output): PlainRecord {
   return { value: after.value ?? null, ...(after.ts !== undefined && { ts: after.ts }) };
-}
-
-/** The whole ID of the object of a device, by which a query can find what belongs to it. */
-function objectId(deviceId: string): string {
-  return `home-assistant/device/${deviceId}`;
 }
 
 /** Also known for a device that has no entities. */

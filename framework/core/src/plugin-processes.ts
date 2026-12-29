@@ -15,13 +15,16 @@ export interface PluginTimes {
 const usualTimes: PluginTimes = { connectWithin: 30_000, steadyAfter: 60_000, notifyAfter: 5_000 };
 const longestPause = 60_000;
 
+/** What is needed to run a plugin. `plugin` is the name of the plugin that it is an instance of, which is its own name for the first one. */
+type StartedPlugin = Pick<InstalledPlugin, "name" | "title" | "serverFile" | "uiProblem"> & { plugin: string };
+
 /**
  * The processes of the plugins that are used, one for each that has a plugin server. Get them with `createPluginProcesses`. A plugin that crashes or hangs is
  * restarted, and the `error` output of its object says why until it is connected again.
  */
 export interface PluginProcesses {
   /** Reserves the name for the plugin, which `start` then runs. One with this name from before must have been removed. */
-  add(plugin: Pick<InstalledPlugin, "name" | "title" | "serverFile" | "uiProblem">): void;
+  add(plugin: StartedPlugin): void;
   /** Does nothing for a plugin without a plugin server, or one that runs already. */
   start(name: string): void;
   /** Finished when its process has ended. `start` runs it again. */
@@ -43,10 +46,10 @@ export async function createPluginProcesses(hub: Hub, times?: Partial<PluginTime
   source?.now([]);
   const watched = new Map<string, WatchedPlugin>();
   return {
-    add({ name, title, serverFile, uiProblem }) {
-      if (serverFile !== undefined) watched.set(name, watchPlugin(hub, { name, title, serverFile, uiProblem }, { ...usualTimes, ...times }, (reason) => tellStopped(name, title, reason)));
+    add({ name, title, plugin, serverFile, uiProblem }) {
+      if (serverFile !== undefined) watched.set(name, watchPlugin(hub, { name, title, plugin, serverFile, uiProblem }, { ...usualTimes, ...times }, (reason) => tellStopped(name, title, reason)));
       // Nobody is told the secret, so the name stays reserved.
-      else hub.admitPlugin(name, createSecret());
+      else hub.admitPlugin(name, createSecret(), { plugin });
     },
     start: (name) => watched.get(name)?.start(),
     // One that is stopped alone may be one that does not react to a friendlier signal.
@@ -70,7 +73,7 @@ interface WatchedPlugin {
 }
 
 /** The name of the plugin is reserved for it at once, so that no other client can ask for it. */
-function watchPlugin(hub: Hub, { name, title, serverFile, uiProblem }: Omit<InstalledPlugin, "ui"> & { serverFile: string }, { connectWithin, steadyAfter, notifyAfter }: PluginTimes, notify: (reason: string | undefined) => void): WatchedPlugin {
+function watchPlugin(hub: Hub, { name, title, plugin, serverFile, uiProblem }: StartedPlugin & { serverFile: string }, { connectWithin, steadyAfter, notifyAfter }: PluginTimes, notify: (reason: string | undefined) => void): WatchedPlugin {
   const secret = createSecret();
   let running: Bun.Subprocess | undefined;
   /** Finished when `running` has ended and the object of the plugin has been told. */
@@ -92,6 +95,7 @@ function watchPlugin(hub: Hub, { name, title, serverFile, uiProblem }: Omit<Inst
   let latestReason = "";
 
   hub.admitPlugin(name, secret, {
+    plugin,
     connectionsChanged(count) {
       if (!running || isConnected === count > 0) return;
       isConnected = count > 0;

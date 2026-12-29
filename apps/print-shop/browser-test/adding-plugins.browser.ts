@@ -19,7 +19,7 @@ beforeAll(async () => {
 afterAll(() => shop?.stop());
 
 const folder = () => `${shop.dataFolder}/plugins`;
-const describe = (about: object) => JSON.stringify({ name: "stock", title: "Stock of paper", description: "How much is left", version: "1.0.0", f1: 1, ui: "index.ts", ...about });
+const describe = (about: object) => JSON.stringify({ name: "stock", title: "Stock of paper", description: "How much is left", version: "1.0.0", f1: 1, ui: "index.ts", instances: "several", ...about });
 /** Uses the SDK, which its own folder does not have. */
 const view = (text: string) => madeUpView(text).replace('from "vue";', 'from "vue";\nimport { ViewTemplate } from "@f1/sdk/vue";').replace(/<template>(.*)<\/template>/, '<template><ViewTemplate title="Stock">$1</ViewTemplate></template>');
 
@@ -47,6 +47,25 @@ test("Admin says what a plugin can do before it is added, and its UI is then on 
   await page.click("nav a", "Stock of paper");
   await page.waitFor("main", "Sheets 0");
   await page.click("nav a", "Admin");
+});
+
+test("two instances share the UI, which stays as long as one of them is enabled", async () => {
+  const entries = () => page.evaluate(`[...document.querySelectorAll("nav a")].filter(({ textContent }) => textContent.includes("Stock of paper")).length`);
+  await page.click('[aria-label="Add another Stock of paper"]');
+  await page.type("dialog label input", "Cellar");
+  await page.click("dialog button.primary", "Add");
+  await page.waitFor("tbody tr", "stock-cellar");
+  expect(await entries()).toBe(1);
+  await page.click("main [role=switch]", "Stock of paper is enabled");
+  await page.waitFor('.health[aria-label="Stock of paper: is disabled"]');
+  expect(await entries()).toBe(1);
+  await page.click("main [role=switch]", "Cellar is enabled");
+  await page.waitUntilGone("nav a", "Stock of paper");
+  await page.click("main [role=switch]", "Stock of paper is enabled");
+  await page.waitFor("nav a", "Stock of paper");
+  await page.click('[aria-label="Remove Cellar"]');
+  await page.click("dialog button.primary", "Remove");
+  await page.waitUntilGone("tbody tr", "Cellar");
 });
 
 test("a plugin whose folder is gone is shown as missing, and is back with the folder", async () => {

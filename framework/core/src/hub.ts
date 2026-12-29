@@ -114,19 +114,21 @@ export interface Hub {
   showPluginProblems(name: string, texts: readonly string[]): Promise<void>;
   /**
    * Removes the object of a plugin that is not used any more, its types, and those of its objects that are not saved. Its name is then free. What it has saved is
-   * kept, and also what a user has set on its objects, unless `forgetsSaved` says otherwise.
+   * kept, and also what a user has set on its objects, unless `forgetsSaved` says otherwise. `keepsTypes` is for when there are other instances of the plugin.
    */
-  forgetPlugin(name: string, options?: { forgetsSaved?: boolean }): Promise<void>;
+  forgetPlugin(name: string, options?: { forgetsSaved?: boolean; keepsTypes?: boolean }): Promise<void>;
   subscriptions(address: string): SubscriptionCount;
   stop(): Promise<void>;
 }
 
-/** What the hub tells whoever has started a plugin. */
+/** What the hub needs to know about a plugin, and what it tells whoever has started it. */
 export interface PluginContact {
+  /** The plugin that it is an instance of, whose types it can define. Without it, that is what its own name says. */
+  readonly plugin?: string;
   /** Called when a connection has been accepted or has ended, with how many the plugin has now. */
-  connectionsChanged(count: number): void;
+  connectionsChanged?(count: number): void;
   /** The plugin has been disconnected, because it did not answer the pings. */
-  stoppedAnswering(): void;
+  stoppedAnswering?(): void;
 }
 
 interface Connection {
@@ -317,7 +319,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
       const { name, silentPings } = socket.data;
       if (silentPings >= allowedSilentPings) {
         socket.terminate();
-        if (name !== undefined) pluginContacts.get(name)?.stoppedAnswering();
+        if (name !== undefined) pluginContacts.get(name)?.stoppedAnswering?.();
       } else {
         socket.data.silentPings++;
         socket.ping();
@@ -434,7 +436,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
           return null;
         }
         const hadConfig = message.op === "patch" && (await coreDb.configForOwner(message.address)) !== undefined;
-        const changes = await coreDb[message.op]({ id: message.address, data: withPluginProblems(client, message.address, message.data), from: client });
+        const changes = await coreDb[message.op]({ id: message.address, data: withPluginProblems(client, message.address, message.data), from: client, definesFor: pluginOf(client) });
         if (message.op === "set" && ownerOf(message.address) === client) await becomeOwner(socket, client, message.address);
         await applied(message.address, changes);
         if (message.op === "set") await links.announced(message.address);
@@ -633,9 +635,13 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
    */
   async function removeUnusedTypes() {
     const connected = new Set([...sockets].map((socket) => socket.data.name).filter((name) => name !== undefined));
-    for (const client of connected) if (connectedBefore.has(client)) for (const id of await coreDb.unusedTypes(client)) await remove(id);
+    const lasting = new Set([...connected].filter((name) => connectedBefore.has(name)).map(pluginOf));
+    for (const plugin of lasting) for (const id of await coreDb.unusedTypes(plugin)) await remove(id);
     connectedBefore = connected;
   }
+
+  /** The name that the types of a client begin with, which is the same for all instances of a plugin. */
+  const pluginOf = (client: string) => pluginContacts.get(client)?.plugin ?? client;
 
   /** Removes an object of F1 itself. */
   async function remove(id: string) {
@@ -768,9 +774,10 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
       // When it is its turn among the messages, so that what the plugin sent earlier is removed too.
       return write("patch", `plugin/${name}`, { outputs: { error: { value: texts } } }, () => pluginProblems.set(name, texts));
     },
-    forgetPlugin(name, { forgetsSaved = false } = {}) {
+    forgetPlugin(name, { forgetsSaved = false, keepsTypes = false } = {}) {
       const { promise, resolve, reject } = Promise.withResolvers<void>();
       const forget = async () => {
+        const plugin = pluginOf(name);
         pluginContacts.delete(name);
         pluginProblems.delete(name);
         await clients.forgetPlugin(name);
@@ -781,7 +788,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
           await applied(id, await (isKept ? coreDb.markOffline(id) : coreDb.patch({ id, data: null, from: name })));
         }
         if (forgetsSaved) await coreDb.forgetOwner(name);
-        for (const id of await coreDb.unusedTypes(name, { isGone: true })) await remove(id);
+        if (!keepsTypes) for (const id of await coreDb.unusedTypes(plugin, { isGone: true })) await remove(id);
       };
       inOrder(() => forget().then(resolve, reject));
       return promise;

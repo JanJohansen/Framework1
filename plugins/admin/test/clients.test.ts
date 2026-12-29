@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { aboutClient, groupUnused, isLastAdministrator, readAvailable, readClients, readPlugins, type ClientMatch, type PluginMatch } from "../src/ui/clients.ts";
+import { aboutClient, groupUnused, idFrom, isLastAdministrator, readAvailable, readClients, readPlugins, type ClientMatch, type PluginMatch } from "../src/ui/clients.ts";
 
 function match(name: string, outputs: Record<string, unknown> = {}, description?: string): [string, ClientMatch] {
   const all = { waiting: false, administrator: false, disabled: false, connections: 1, ...outputs };
@@ -77,14 +77,21 @@ test("a plugin that has no call for it cannot be disabled", () => {
     {},
   );
   expect(plugins).toEqual([
-    { id: "plugin/admin", title: "Admin", configured: [], isDisabled: false, canBeDisabled: false, canBeRemoved: false, problems: ["It fell"], health: "problem" },
-    { id: "plugin/lamps", title: "Lamps", configured: [], version: "1.2.0", icon: "data:x", isDisabled: true, canBeDisabled: true, canBeRemoved: true, problems: [], health: "disabled" },
+    { id: "plugin/admin", name: "admin", title: "Admin", configured: [], isDisabled: false, canBeDisabled: false, canBeRemoved: false, canHaveMore: false, problems: ["It fell"], health: "problem" },
+    { id: "plugin/lamps", name: "lamps", title: "Lamps", configured: [], version: "1.2.0", icon: "data:x", isDisabled: true, canBeDisabled: true, canBeRemoved: true, canHaveMore: false, problems: [], health: "disabled" },
   ]);
 });
 
 test("a plugin whose folder is gone is missing, whether or not it is disabled", () => {
   const plugins = readPlugins(Object.fromEntries([plugin("hue", "Hue", { outputs: { missing: { value: true }, disabled: { value: true }, error: { value: ["Its folder is gone"] } } })]), {});
   expect(plugins[0]).toMatchObject({ health: "missing", problems: ["Its folder is gone"] });
+});
+
+test("the ID of another instance follows its title", () => {
+  expect(idFrom("home-assistant", "Summer house")).toBe("home-assistant-summer-house");
+  expect(idFrom("home-assistant", "Home Assistant på øen, 2. sal")).toBe("home-assistant-paa-oeen-2-sal");
+  expect(idFrom("hue", " Café! ")).toBe("hue-cafe");
+  expect(idFrom("hue", "")).toBe("hue");
 });
 
 test("the plugins that can be added come before those that cannot", () => {

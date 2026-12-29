@@ -1,6 +1,6 @@
 import { dirname } from "node:path";
 import type { UpdateSource } from "@f1/core";
-import { publishedVersions } from "./published-versions.ts";
+import { publishedVersions, type PublishedAt } from "./published-versions.ts";
 import { updaterIn } from "./updater.ts";
 import { versionsIn } from "./versions.ts";
 
@@ -18,7 +18,7 @@ export async function updatesFor(appFile: string, programArguments: readonly str
   try {
     running = await versions.current();
   } catch (error) {
-    console.log(`The page will not tell about new versions of Framework1. ${error instanceof Error ? error.message : error}`);
+    console.log(`The page will not tell about new versions. ${error instanceof Error ? error.message : error}`);
     return undefined;
   }
   return {
@@ -35,7 +35,7 @@ export async function updatesFor(appFile: string, programArguments: readonly str
         windowsHide: true,
       });
       const exitCode = await preparing.exited;
-      if (exitCode !== 0) throw new Error(problem === undefined ? `The window of Framework1 says why (exit code ${exitCode})` : Bun.stripANSI(problem).slice(0, longestProblem));
+      if (exitCode !== 0) throw new Error(problem === undefined ? `The window of the server says why (exit code ${exitCode})` : Bun.stripANSI(problem).slice(0, longestProblem));
     },
     restart,
   };
@@ -52,11 +52,11 @@ export async function installPackages(folder: string): Promise<void> {
 }
 
 /**
- * The same for F1 in a container, which was made from the commit `running`, which people call `release`. A new version is another image there, and the updater starts F1 with it.
+ * The same for an app in a container, whose images are at `publishedAt`, and which was made from the commit `running`, which people call `release`. A new version is another image there, and the updater starts F1 with it.
  * `folder` is what F1 shares with the updater.
  */
-export function updatesInContainer(running: string, release?: string, folder = "/updater"): UpdateSource {
-  const published = publishedVersions({ running });
+export function updatesInContainer(publishedAt: PublishedAt, running: string, release?: string, folder = "/updater"): UpdateSource {
+  const published = publishedVersions({ ...publishedAt, running });
   const updater = updaterIn(folder);
   return {
     running,

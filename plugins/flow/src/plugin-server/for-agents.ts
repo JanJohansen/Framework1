@@ -33,8 +33,8 @@ const tools: AgentTool[] = [
 
 const nameValue = { type: "string@1", maxLength: 80 } as const;
 const drawingArguments = {
-  nodes: { valueType: { type: "list@1", items: "json@1" }, description: 'All the nodes, such as {"id":"lamp","object":"home-assistant/device/ceiling"} and {"id":"wait","type":"flow.delay@1","settings":{"offAfter":300000}}' },
-  links: { valueType: { type: "list@1", items: "string@1" }, description: 'All the links, such as "wait.outputs.on > lamp.inputs.on"' },
+  nodes: { valueType: { type: "list@1", items: "json@1" }, description: 'All the nodes, such as {"id":"pump","object":"acme/pump"} and {"id":"wait","type":"flow.delay@1","settings":{"offAfter":300000}}' },
+  links: { valueType: { type: "list@1", items: "string@1" }, description: 'All the links, such as "wait.outputs.on > pump.inputs.on"' },
 } as const;
 const portsValue = (what: string) => ({ valueType: { type: "list@1", items: "json@1" }, description: `${what}, such as {"name":"level","valueType":"number@1"}`, optional: true }) as const;
 
@@ -46,7 +46,7 @@ const forAgentsType = defineType({
     read: {
       name: "Read a flow",
       description: "Whether a flow runs, its errors, its nodes and links, its version, and what its scripts have written in their logs lately. The flows are found with find_objects and the type flow.flow",
-      arguments: { id: { valueType: "string@1", description: "Such as flow/evening-lights" } },
+      arguments: { id: { valueType: "string@1", description: "Such as flow/fill-the-tank" } },
       result: "json@1",
     },
     check: {
@@ -94,29 +94,29 @@ const forAgentsType = defineType({
     },
     deploy: {
       name: "Deploy a flow",
-      description: "Lets the draft of a flow run in the real home, instead of what ran before. Do it only when the user has asked for it. Answers with the errors and what the scripts have written in their logs during the first second. The user can bring back what ran before",
-      arguments: { id: { valueType: "string@1", description: "Such as flow/evening-lights" }, basedOn: { valueType: "number@1", description: "The version that you have read or saved. It is not deployed if somebody has changed it since" } },
+      description: "Lets the draft of a flow run for real, instead of what ran before. Do it only when the user has asked for it. Answers with the errors and what the scripts have written in their logs during the first second. The user can bring back what ran before",
+      arguments: { id: { valueType: "string@1", description: "Such as flow/fill-the-tank" }, basedOn: { valueType: "number@1", description: "The version that you have read or saved. It is not deployed if somebody has changed it since" } },
       result: "json@1",
       forAdministrators: true,
     },
     restart: {
       name: "Restart a flow",
       description: "Starts a flow again, such as after a script has stopped it. The script-local values of its scripts are reinitialized",
-      arguments: { id: { valueType: "string@1", description: "Such as flow/evening-lights" } },
+      arguments: { id: { valueType: "string@1", description: "Such as flow/fill-the-tank" } },
       result: "json@1",
       forAdministrators: true,
     },
     setDisabled: {
       name: "Disable or enable a flow",
       description: "Stops a flow until it is enabled again, or enables it. The user can have disabled it for a reason, so enable it only when they have asked for it",
-      arguments: { id: { valueType: "string@1", description: "Such as flow/evening-lights" }, disabled: { valueType: "boolean@1", description: "true stops it, and false lets it run" } },
+      arguments: { id: { valueType: "string@1", description: "Such as flow/fill-the-tank" }, disabled: { valueType: "boolean@1", description: "true stops it, and false lets it run" } },
       result: "json@1",
       forAdministrators: true,
     },
     giveVersion: {
       name: "Give nodes the latest version of a script type",
       description: "Lets nodes that have an earlier version of a script type run the latest one. Their flows start again. A node that would lose changes or links is refused, since the user decides that on the page. read_script_type says which nodes there are",
-      arguments: { id: { valueType: "string@1", description: "The script type, such as flow/script-types/average" }, nodes: { valueType: { type: "list@1", items: "string@1" }, description: 'The flows with their nodes, such as "flow/evening-lights/count"' } },
+      arguments: { id: { valueType: "string@1", description: "The script type, such as flow/script-types/average" }, nodes: { valueType: { type: "list@1", items: "string@1" }, description: 'The flows with their nodes, such as "flow/fill-the-tank/count"' } },
       result: "json@1",
       forAdministrators: true,
     },

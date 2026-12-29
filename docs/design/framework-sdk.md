@@ -42,6 +42,8 @@ Any object can have any tags, and a plugin that lists objects knows none of them
 - **`tagFilters(objects, { first, all })`** are the tags that objects can be filtered and grouped by, each with a title and its values. Those are the tags with at most 10 values, or at most 50 when two objects share each on average, and none that lead to other objects.
 - **`appFrom(f1).groupBy`** is the tag that comes first, such as `room`. Lists are grouped by it at first and show its values below the names. An app can be without one, and the type is then shown.
 
+`appFrom(f1)` also has the `title`, the `shortTitle` and the `icon` of the [app](framework-and-apps.md#an-app), as the object `f1/app` has them. Use the title where a text would otherwise say Framework1. The page has them before it shows anything of a plugin.
+
 ## Defining types
 
 ```ts

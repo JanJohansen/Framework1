@@ -66,10 +66,10 @@ const toggle: BlockType = {
   name: "flow.toggle@1",
   title: "Toggle",
   category: "Logic",
-  description: "Switches between true and false each time something happens, such as to turn a lamp on and off with one button",
+  description: "Switches between true and false each time something happens, such as to turn something on and off with one button",
   settings: () => ({}),
   ports: () => ({
-    inputs: { on: { ...on, name: "Is on", description: "Tells the toggle how it really is, such as when a lamp has been switched by hand" } },
+    inputs: { on: { ...on, name: "Is on", description: "Tells the toggle how it really is, such as when it has been switched by hand" } },
     outputs: { on: { ...on, description: "The value that it has now" } },
     calls: {
       toggle: { name: "Toggle", description: "Switches to the other value" },
@@ -142,7 +142,7 @@ const delay: BlockType = {
   name: "flow.delay@1",
   title: "Delay",
   category: "Time",
-  description: "Becomes true or false a while later, such as for a lamp that stays on for five minutes after somebody has moved",
+  description: "Becomes true or false a while later, such as for something that stays on for five minutes after it was needed last",
   settings: () => ({
     onAfter: { name: "Wait before it becomes true", valueType: { type: "duration@1", min: 0, max: longestDelay }, default: 0 },
     offAfter: { name: "Wait before it becomes false", valueType: { type: "duration@1", min: 0, max: longestDelay }, default: 300_000 },
@@ -255,7 +255,7 @@ const sendNotification: BlockType = {
   name: "flow.send-notification@1",
   title: "Send notification",
   category: "Notifications",
-  description: "Shows a notification on every page of Framework1 that is open: while the input Active is true, or once each time Send is called",
+  description: "Shows a notification on every page that is open: while the input Active is true, or once each time Send is called",
   settings: () => ({
     title: { name: "Title", valueType: { type: "string@1", maxLength: 200 }, default: "Notification from a flow" },
     text: { name: "Text", description: "Is not used when the input has one", valueType: { type: "string@1", maxLength: 2000, multiline: true }, default: "" },
@@ -277,7 +277,7 @@ const listNotifications: BlockType = {
   name: "flow.notifications@1",
   title: "Notifications",
   category: "Notifications",
-  description: "The current notifications, and an event when one arrives, such as to turn on a lamp when there is an alarm",
+  description: "The current notifications, and an event when one arrives, such as to start something when there is an alarm",
   settings: () => ({
     from: { name: "Only from", description: "The name of a source, as in the notification center, such as the name of a flow. Empty for all of them", valueType: "string@1", default: "" },
   }),

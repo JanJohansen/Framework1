@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Framework1 in the middle, and what is linked to it, in the colours of the port types. The PNG files are made from this one with `bun tools/make-icons.ts`. -->
+  <!-- Home 1 in the middle, and what is linked to it, in the colours of the port types. The PNG files are made from this one with `bun tools/make-icons.ts apps/home/icons`. -->
   <rect id="ground" width="512" height="512" rx="112" fill="#14171c" />
   <g transform="translate(0 32)">
     <g fill="none" stroke-width="22" stroke-linecap="round">

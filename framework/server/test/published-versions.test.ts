@@ -26,7 +26,7 @@ function answer(request: Request): Response {
   if (pathname === "/token") return Response.json({ token: "anybody" });
   if (pathname.startsWith("/v2/")) {
     if (request.headers.get("authorization") !== "Bearer anybody") return new Response("Who?", { status: 401 });
-    const what = pathname.replace("/v2/janjohansen/framework1/", "");
+    const what = pathname.replace("/v2/someone/zoo/", "");
     if (what === "manifests/latest") {
       const manifests = [{ digest: "sha256:other", platform: { os: "unknown", architecture: "unknown" } }, { digest: `sha256:image-${latest}`, platform: { os: "linux", architecture: "amd64" } }];
       return Response.json({ manifests }, { headers: { "docker-content-digest": `sha256:list-${latest}` } });
@@ -34,14 +34,14 @@ function answer(request: Request): Response {
     if (what === `manifests/sha256:image-${latest}`) return Response.json({ config: { digest: "sha256:about" } });
     if (what === "blobs/sha256:about") return Response.json({ config: { Labels: { "org.opencontainers.image.revision": latest } } });
   }
-  if (pathname === `/repos/JanJohansen/Framework1/compare/a1...${latest}`) return Response.json({ status, commits: commits.map((message) => ({ commit: { message } })) });
+  if (pathname === `/repos/Someone/Zoo/compare/a1...${latest}`) return Response.json({ status, commits: commits.map((message) => ({ commit: { message } })) });
   return new Response("Not found", { status: 404 });
 }
 
 /** Looks from now on, and tells how often something was new. */
 function look(lookEvery = 5) {
   const address = github.url.origin;
-  const versions = publishedVersions({ running: "a1", registry: address, api: address, lookEvery });
+  const versions = publishedVersions({ running: "a1", image: "someone/zoo", repo: "Someone/Zoo", registry: address, api: address, lookEvery });
   const told = { count: 0 };
   end = versions.onChange(() => void told.count++);
   return { versions, told };

@@ -75,7 +75,7 @@ async function save() {
     <p v-if="choice.what === 'type'">The file gets the latest version.</p>
     <p v-else>
       {{ choice.what === "everything" ? "All flows, folders and script types. Approved clients, configuration, tags and history are not in it." : "What has not been deployed yet is included." }}
-      Current values are not saved. The names, types and tags of the devices that are used are, such as their rooms, so think about who gets the file.
+      Current values are not saved. The names, types and tags of the objects that are used are, so think about who gets the file.
     </p>
     <button type="button" class="primary" :disabled="isBusy || content === 'Nothing'" @click="save">Save the file</button>
   </FlowWindow>

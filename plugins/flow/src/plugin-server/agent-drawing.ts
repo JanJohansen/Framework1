@@ -6,7 +6,7 @@ import { isBlock, isRecord, readDrawing, type DrawnLink, type DrawnNode, type Dr
  */
 export interface GivenDrawing {
   readonly nodes: readonly unknown[];
-  /** Such as `motion.outputs.on > lamp.inputs.on`. */
+  /** Such as `low.outputs.on > pump.inputs.on`. */
   readonly links: readonly string[];
 }
 
@@ -59,7 +59,7 @@ export function readGivenDrawing({ nodes: givenNodes, links: givenLinks }: Given
   for (const text of givenLinks) {
     const [, fromNode, fromPort, toNode, toPort] = /^\s*(\w+)\.(outputs\.[^\s>]+)\s*(?:>|->|→)\s*(\w+)\.((?:inputs|calls)\.\S+)\s*$/.exec(text) ?? [];
     if (!fromNode || !fromPort || !toNode || !toPort) {
-      problems.push(`The link "${text}" is not written as "motion.outputs.on > lamp.inputs.on", from an output to an input or a call`);
+      problems.push(`The link "${text}" is not written as "low.outputs.on > pump.inputs.on", from an output to an input or a call`);
       continue;
     }
     const ends = { from: { node: fromNode, port: fromPort }, to: { node: toNode, port: toPort } };

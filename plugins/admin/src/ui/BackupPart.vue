@@ -37,7 +37,7 @@ function putBack() {
     <div class="inside">
       <p>
         Each night at 03:00, by the clock of the computer where F1 runs, F1 copies everything but history: flows, script types, approved clients, configuration and tags. The
-        settings of the plugins are in it too, such as the token for Home Assistant.
+        settings of the plugins are in it too, such as passwords and access tokens.
       </p>
       <p>The backups are in <code>{{ status.folder }}</code> on that computer. Keep them where others cannot read them, since they have your secrets in them.</p>
       <p v-for="problem in status.problems" :key="problem" class="problem" role="alert">{{ problem }}</p>

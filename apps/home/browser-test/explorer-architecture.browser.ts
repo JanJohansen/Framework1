@@ -172,7 +172,7 @@ test("Objects opens without a selection after a line was selected, and F1 itself
   await page.click(".parts button", "Objects");
   await page.waitFor("main", "Choose an object in the list");
   await page.goTo(`${home.address}#/explorer/architecture:f1`);
-  await page.waitFor("aside.right", "The core of Framework1");
+  await page.waitFor("aside.right", "The core of F1");
   await page.click("aside.right button", "objects it owns in Objects");
   await page.waitUntil("what F1 owns", `decodeURIComponent(location.hash) === "#/explorer/owned:f1"`);
 });

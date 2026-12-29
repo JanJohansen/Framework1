@@ -32,7 +32,7 @@ test("the guide has every block with its settings and ports, also those that use
 
 test("the examples in the guide have nothing wrong with them, and run", async () => {
   const { text } = await use("read_flow_guide");
-  const examples = [...text.matchAll(/^\{"name".*\}$/gm)].map(([line]) => JSON.parse(line.replaceAll("home-assistant/device/motion", "home/switch").replaceAll("home-assistant/device/ceiling", "home/lamp")) as { name: string; nodes: unknown[]; links: string[] });
+  const examples = [...text.matchAll(/^\{"name".*\}$/gm)].map(([line]) => JSON.parse(line.replaceAll("acme/float", "home/switch").replaceAll("acme/pump", "home/lamp")) as { name: string; nodes: unknown[]; links: string[] });
   expect(examples.length).toBeGreaterThan(1);
   for (const example of examples) {
     const { changed } = await use("save_flow_draft", example);

@@ -17,18 +17,19 @@ const names = (process.env.F1_NAMES ?? "").split(",").map((name) => name.trim())
 const usual = { names, proxy: process.env.F1_PROXY || undefined, isInContainer: process.env.F1_IN_CONTAINER === "1", port: Number(process.env.F1_PORT || 4100), dataFolder: usualDataFolder, backupFolder: chosenBackupFolder };
 const given = appArguments(process.argv.slice(2));
 const { isDevelopment, appFile } = given;
-const plugins = pluginsOf(await loadApp(appFile), given);
+const app = await loadApp(appFile);
+const plugins = pluginsOf(app, given);
 const updates = await findUpdates();
-const server = isDevelopment ? await startForDevelopment({ ...usual, plugins }) : await startServer({ ...usual, updates, ...(await finishFiles(plugins)) });
+const server = isDevelopment ? await startForDevelopment({ ...usual, app, plugins }) : await startServer({ ...usual, app, updates, ...(await finishFiles(plugins)) });
 
-console.log(`Framework1 is running${isDevelopment ? " for development" : ""}. Open ${server.address}`);
-if (server.networkAddresses.length > 0) console.log(`On other devices in the home: ${server.networkAddresses.join(" or ")}`);
+console.log(`${app.title} is running${isDevelopment ? " for development" : ""}. Open ${server.address}`);
+if (server.networkAddresses.length > 0) console.log(`On other devices: ${server.networkAddresses.join(" or ")}`);
 
 /** Only when somebody is there who starts F1 again. It is called before the page is built, so that a commit meanwhile is seen as new. */
 async function findUpdates(): Promise<UpdateSource | undefined> {
   if (isDevelopment) return undefined;
   // An image that somebody makes by hand does not know its commit.
-  if (usual.isInContainer) return process.env.F1_VERSION ? updatesInContainer(process.env.F1_VERSION, process.env.F1_RELEASE || undefined) : undefined;
+  if (usual.isInContainer) return process.env.F1_VERSION && app.versions ? updatesInContainer(app.versions, process.env.F1_VERSION, process.env.F1_RELEASE || undefined) : undefined;
   return process.send ? updatesFor(appFile, process.argv.slice(2), () => stop(restartCode)) : undefined;
 }
 

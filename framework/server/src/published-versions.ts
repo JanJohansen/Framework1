@@ -1,8 +1,12 @@
 import type { Versions } from "@f1/core";
 
-/** Where the image and the source code of F1 are. Anybody can read both. */
-const image = "janjohansen/framework1";
-const repo = "JanJohansen/Framework1";
+/** Where the image and the source code of an app are at GitHub. Anybody must be able to read both. */
+export interface PublishedAt {
+  /** Such as `janjohansen/framework1`. */
+  readonly image: string;
+  /** Such as `JanJohansen/Framework1`. */
+  readonly repo: string;
+}
 /** What a registry calls the types of manifests: a list with one image for each type of computer, and an image. */
 const manifestTypes = ["application/vnd.oci.image.index.v1+json", "application/vnd.docker.distribution.manifest.list.v2+json", "application/vnd.oci.image.manifest.v1+json", "application/vnd.docker.distribution.manifest.v2+json"];
 /** Where the image says which commit it was made from. */
@@ -12,7 +16,7 @@ const mostNews = 30;
 /** In milliseconds. How long one answer can take. */
 const answerLimit = 15_000;
 
-export interface PublishedVersionsOptions {
+export interface PublishedVersionsOptions extends PublishedAt {
   /** The commit that the F1 that runs was made from. */
   running: string;
   registry?: string;
@@ -25,7 +29,7 @@ export interface PublishedVersionsOptions {
  * The versions of F1 that GitHub has made an image of, each of which is a commit. It looks from when `onChange` is called and until that is
  * ended. The other functions answer at once with what was seen last, so that F1 never waits for the internet, and starts without it.
  */
-export function publishedVersions({ running, registry = "https://ghcr.io", api = "https://api.github.com", lookEvery = 5 * 60_000 }: PublishedVersionsOptions): Versions {
+export function publishedVersions({ running, image, repo, registry = "https://ghcr.io", api = "https://api.github.com", lookEvery = 5 * 60_000 }: PublishedVersionsOptions): Versions {
   let latest = running;
   let news: string[] = [];
   let problem: string | undefined;

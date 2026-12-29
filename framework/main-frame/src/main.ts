@@ -2,6 +2,7 @@ import { connect, F1Error, type Client, type EnterAdministratorCode } from "@f1/
 import * as sdk from "@f1/sdk/vue";
 import { createApp, type App } from "vue";
 import MainPage from "./App.vue";
+import { appOfPage } from "./app-of-page.ts";
 import { followColours } from "./colours.ts";
 import { describeThisBrowser } from "./describe-browser.ts";
 import ChoiceControl from "./controls/ChoiceControl.vue";
@@ -63,6 +64,8 @@ const pauseBetweenAttempts = 2000;
 async function start() {
   try {
     const f1 = await connect({ description: await describeThisBrowser(), onWaiting: showWaitingScreen });
+    // Kept for as long as the page is open, so that every plugin knows the app as soon as it asks.
+    await f1.subscribe("f1/app").ready;
     showPlugins(f1);
     f1.onConnection((state) => {
       if (state === "connected" && isWaiting) showPlugins(f1);
@@ -73,7 +76,7 @@ async function start() {
     // Once it has been let in, the SDK connects again by itself. Until then, the page has to, such as when F1 is restarted while a browser waits.
     const canTryAgain = error instanceof F1Error && error.code === "offline";
     const reason = document.createElement("p");
-    reason.textContent = `Framework1 cannot be used right now. ${error instanceof Error ? error.message : error}${canTryAgain ? ". Trying again." : ""}`;
+    reason.textContent = `${appOfPage.title} cannot be used right now. ${error instanceof Error ? error.message : error}${canTryAgain ? ". Trying again." : ""}`;
     place.replaceChildren(reason);
     if (canTryAgain) setTimeout(start, pauseBetweenAttempts);
   }

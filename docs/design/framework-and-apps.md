@@ -56,33 +56,35 @@ apps/
 
 ## An app
 
-One file says what the app is. It is a sketch, and not an agreed interface:
+One file says what the app is, `src/app.ts` in its folder. The programs of the server get its path, as `bun framework/server/src/start.ts apps/home/src/app.ts`, so the framework never names an app. How it is today:
 
 ```ts
 export default defineApp({
   name: "home",
   title: "Home 1",
   shortTitle: "H1",
-  icon: "icon.svg",
+  iconFolder: `${import.meta.dir}/../icons`,
   groupBy: "room",
-  approvedPlugins: ["home-assistant", "teamspeak", "admin", "explorer", "flow", "dashboard", "history", "notifications", "agents"],
+  plugins: [{ name: "home-assistant", title: "Home Assistant", serverFile: pathOf("@home/home-assistant/plugin-server") }, /* … */],
   required: { admin: "to approve new devices" },
-  versions: { repo: "JanJohansen/Framework1", image: "janjohansen/framework1" },
+  versions: { image: "janjohansen/framework1", repo: "JanJohansen/Framework1" },
 });
 ```
 
 | Field | Meaning |
 | --- | --- |
 | `name` | What the app is called in code, and in the description files of plugins. It never changes |
-| `title`, `shortTitle`, `icon` | What people see: in the tab of the browser, in the top bar, and when the app is installed on a phone. Today it is "Framework1", "F1" and a fixed icon |
+| `title`, `shortTitle` | What people see: in the tab of the browser, in the top bar, on the screen for approval, and when the app is installed on a phone |
+| `iconFolder` | A folder with `icon.svg` and the pictures that `tools/make-icons.ts` makes from it, which phones want. Without it, the app has no icon |
 | `logo` | A Vue component for the corner of the main frame, instead of the icon and the short title. Optional |
 | `groupBy` | The [name of the tag](#tags-instead-of-rooms) that lists are grouped by at first |
-| `approvedPlugins` | Those that run the first time that the app starts, without asking anybody |
+| `plugins` | Those that the app has. With [description files](#plugins-that-are-found), it becomes `approvedPlugins`: the names of those that run the first time that the app starts, without asking anybody |
 | `required` | Those that cannot be disabled, and why |
 | `look`, `approvalScreen`, `mainFrame` | The app's own [look](#one-look-for-everything) and [main frame](#replacing-the-main-frame). Optional |
 | `versions` | Where new versions come from |
 
-- **What others need to know is a live object,** `f1/app`, with the titles, the icon and `groupBy`. The main frame and the plugins read it as they read everything else, so none of them is built for a certain app.
+- **What others need to know is a live object,** `f1/app`, with the titles, the icon and `groupBy`. Plugins read it with `appFrom` of the SDK, so none of them is built for a certain app.
+- **The page has the names and the icon in its first file,** since it shows them before it is connected. The page is built once for all apps, and the server puts them in.
 - **Each app that runs** has its own data folder, port and process.
 
 ### Replacing the main frame
@@ -119,7 +121,7 @@ An app wants Admin, the other generic plugins and the screen for approval to loo
 
 ### New versions
 
-The mechanism is generic today: the core takes a source of versions, and knows neither Git nor Docker. Only these name this repo: two constants in `published-versions.ts`, the workflow that makes the image, and the Compose file.
+The mechanism is generic today: the core takes a source of versions, and knows neither Git nor Docker. Only these name this repo: the file of the app, the workflow that makes the image, and the Compose file.
 
 - **The two sources stay in the server package,** a Git folder and a published image, and get the repo and the image from the app.
 - **A version is a version of the app.** It contains the framework that it was made with, so the user updates one thing. An app in a repo of its own gets a new framework by changing the version that it depends on.

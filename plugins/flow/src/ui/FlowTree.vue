@@ -66,7 +66,7 @@ async function read() {
     :selected="selected"
     :may-edit="mayEdit"
     remove-question="Remove the flow and everything that it makes? This cannot be undone."
-    empty-text="There are no flows yet. A flow links the things in your home, such as a switch to a lamp, and decides what happens in between."
+    empty-text="There are no flows yet. A flow links objects, such as a button to what it turns on, and decides what happens in between."
     @open="(flow: string) => emit('open', flow)"
   >
     <template #more>

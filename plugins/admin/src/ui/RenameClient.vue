@@ -27,7 +27,7 @@ async function save() {
     <form @submit.prevent="save">
       <h2>Rename {{ client.title }}</h2>
       <label>Name <input v-model="name" autofocus autocomplete="off" :maxlength="longestName" :placeholder="usualTitle" /></label>
-      <p>Such as “Kitchen tablet”. Without a name, it is called “{{ usualTitle }}”.</p>
+      <p>Such as “Tablet on the wall”. Without a name, it is called “{{ usualTitle }}”.</p>
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <footer>
         <button type="button" @click="window!.close()">Cancel</button>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import type { EnterAdministratorCode } from "@f1/sdk";
+import { appOfPage } from "./app-of-page.ts";
 
 /** `isDisabled` when an administrator has shut this browser out. Otherwise it is new. */
 const { code, enterAdministratorCode, isDisabled } = defineProps<{
@@ -31,6 +32,7 @@ async function send() {
 
 <template>
   <main class="waiting">
+    <p class="app"><img v-if="appOfPage.icon" :src="appOfPage.icon" alt="" />{{ appOfPage.title }}</p>
     <template v-if="isDisabled">
       <h1>This browser is disabled</h1>
       <p>An administrator has disabled it. The page goes on by itself when it is enabled again.</p>
@@ -38,12 +40,12 @@ async function send() {
     </template>
     <template v-else>
       <h1>Waiting for approval</h1>
-      <p>This browser has not used Framework1 before. Its code is</p>
+      <p>This browser has not used {{ appOfPage.title }} before. Its code is</p>
       <p class="code">{{ code }}</p>
       <p>An administrator can approve it under Admin, in a browser that is already approved. This page then goes on by itself.</p>
     </template>
     <template v-if="asksForCode">
-      <p>{{ isDisabled ? "To enable it" : "If there is no such browser" }}, run this command on the computer where Framework1 runs, in the folder of Framework1:</p>
+      <p>{{ isDisabled ? "To enable it" : "If there is no such browser" }}, run this command on the computer where {{ appOfPage.title }} runs, in its folder:</p>
       <p><code>bun run administrator-code</code></p>
       <form @submit.prevent="send">
         <label for="administrator-code">Enter the administrator code that it prints</label>
@@ -61,6 +63,19 @@ async function send() {
   margin: 0 auto;
   max-width: 40rem;
   padding: 1rem;
+}
+
+.app {
+  align-items: center;
+  display: flex;
+  font-size: 1.2rem;
+  font-weight: 600;
+  gap: 0.6rem;
+}
+
+.app img {
+  height: 2.5rem;
+  width: 2.5rem;
 }
 
 .code {

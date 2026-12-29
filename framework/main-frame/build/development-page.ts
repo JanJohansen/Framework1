@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { createServer, normalizePath } from "vite";
+import { createServer, normalizePath, type Plugin } from "vite";
 import { packageFolderOf, type UiSource } from "./compile-ui.ts";
 import { limitStyles } from "./limit-styles.ts";
 import { viteConfig } from "./vite-config.ts";
@@ -12,7 +12,15 @@ export interface DevelopmentPage {
 
 const web = `${import.meta.dir}/..`;
 
+/** What the page has from the app, which the server puts in when the page is finished. */
+export interface PageOfApp {
+  /** By their addresses. */
+  readonly files: ReadonlyMap<string, { readonly content: string | Uint8Array; readonly type: string }>;
+  complete(page: string): string;
+}
+
 export interface DevelopmentPageOptions {
+  app: PageOfApp;
   /** The plugins with UI. Their styles are limited to their own places, as in daily use. */
   plugins?: readonly UiSource[];
   preparedFolder?: string;
@@ -28,10 +36,10 @@ export interface DevelopmentPageOptions {
  * - `pagePort` is 0 for any free port. With the usual one, Vite does not notice on Windows that another program has it,
  *   and the browser opens the page of that program.
  */
-export async function startDevelopmentPage(hubUrl: string, { plugins = [], preparedFolder, pagePort }: DevelopmentPageOptions = {}): Promise<DevelopmentPage> {
+export async function startDevelopmentPage(hubUrl: string, { app, plugins = [], preparedFolder, pagePort }: DevelopmentPageOptions): Promise<DevelopmentPage> {
   const server = await createServer({
     ...viteConfig,
-    plugins: [...viteConfig.plugins!, limitStyles(await findOwners(plugins))],
+    plugins: [...viteConfig.plugins!, limitStyles(await findOwners(plugins)), servePageOf(app)],
     ...(preparedFolder !== undefined && { cacheDir: preparedFolder }),
     server: { host: "localhost", ...(pagePort !== undefined && { port: pagePort }), proxy: { "/f1": { target: hubUrl, ws: true }, "/backups": { target: hubUrl.replace(/^ws/, "http") } } },
   });
@@ -39,6 +47,22 @@ export async function startDevelopmentPage(hubUrl: string, { plugins = [], prepa
   return {
     address: server.resolvedUrls!.local[0]!,
     stop: () => server.close(),
+  };
+}
+
+/** Does what the server does with the finished page. */
+function servePageOf({ files, complete }: PageOfApp): Plugin {
+  return {
+    name: "f1-page-of-app",
+    transformIndexHtml: { order: "pre", handler: complete },
+    configureServer({ middlewares }) {
+      middlewares.use((request, response, next) => {
+        const file = files.get(request.url ?? "");
+        if (!file) return next();
+        response.setHeader("Content-Type", file.type);
+        response.end(file.content);
+      });
+    },
   };
 }
 

@@ -161,7 +161,7 @@ test("the page is served, and nothing is built when F1 starts", async () => {
   expect(page.status).toBe(200);
   expect(await page.text()).toContain("<title>");
   const log = await compose("logs", "f1");
-  expect(log).toContain("Framework1 is running");
+  expect(log).toContain("Home 1 is running");
   expect(log).not.toMatch(/Building|Compiling|could not/);
   // Those of the container lead nowhere from other devices.
   expect(log).not.toMatch(/On other devices.*\/\/172\./);

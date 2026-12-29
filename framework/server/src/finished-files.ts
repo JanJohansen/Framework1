@@ -1,5 +1,5 @@
 import type { InstalledPlugin } from "@f1/core";
-import type { PluginPackage } from "./app.ts";
+import type { ChosenPlugin } from "./app.ts";
 import type { ServerOptions } from "./server.ts";
 
 export interface CompileOptions {
@@ -10,7 +10,7 @@ export interface CompileOptions {
 }
 
 /** Builds the page and the UI of the plugins, as far as something has changed, and gives what the server needs in order to serve them. `uiFolder` is for a test that has plugins of its own. */
-export async function finishFiles(packages: readonly PluginPackage[], uiFolder?: string): Promise<Pick<ServerOptions, "plugins" | "pageFolder" | "uiFolder">> {
+export async function finishFiles(packages: readonly ChosenPlugin[], uiFolder?: string): Promise<Pick<ServerOptions, "plugins" | "pageFolder" | "uiFolder">> {
   const { buildPageIfNeeded, usualUiFolder } = await import("@f1/main-frame");
   uiFolder ??= usualUiFolder;
   const [pageFolder, plugins] = await Promise.all([buildPageIfNeeded(), compilePlugins(packages, { uiFolder })]);
@@ -18,7 +18,7 @@ export async function finishFiles(packages: readonly PluginPackage[], uiFolder?:
 }
 
 /** Compiles the UI of each plugin on its own, if needed. One that cannot be compiled gets a text about why instead of an address, and everything else goes on. */
-export async function compilePlugins(packages: readonly PluginPackage[], { uiFolder, framework }: CompileOptions): Promise<InstalledPlugin[]> {
+export async function compilePlugins(packages: readonly ChosenPlugin[], { uiFolder, framework }: CompileOptions): Promise<InstalledPlugin[]> {
   const { compileUiIfNeeded, frameworkFingerprint } = await import("@f1/main-frame");
   const madeWith = framework ?? (await frameworkFingerprint());
   return Promise.all(

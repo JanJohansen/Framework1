@@ -2,6 +2,7 @@
 /** The main frame: the top bar, the navigation, the view that is open, and the footer. It works also if every plugin fails. */
 import { computed, provide, ref, shallowReactive, useTemplateRef, watch, watchEffect, watchPostEffect } from "vue";
 import { provideFills, provideOffers, provideOpenView, provideViewPath, useF1 } from "@f1/sdk/vue";
+import { appOfPage } from "./app-of-page.ts";
 import BrowserHider from "./BrowserHider.vue";
 import ColourChoice from "./ColourChoice.vue";
 import ConnectionStatus from "./ConnectionStatus.vue";
@@ -68,13 +69,13 @@ watchPostEffect(() => {
   if (chosen) replace(chosen.name);
 });
 watch(shown, (view) => view && (lastPlugin.value = view.name), { immediate: true });
-watchEffect(() => (document.title = shownTitle.value === undefined ? "Framework1" : `${shownTitle.value} – Framework1`));
+watchEffect(() => (document.title = shownTitle.value === undefined ? appOfPage.title : `${shownTitle.value} – ${appOfPage.title}`));
 </script>
 
 <template>
   <div class="frame" :class="{ compact: !showsNames, full: isFullScreen }">
     <header v-show="!isFullScreen">
-      <strong class="brand">F1</strong>
+      <strong class="brand" :title="appOfPage.title"><img v-if="appOfPage.icon" :src="appOfPage.icon" alt="" /><span>{{ appOfPage.shortTitle }}</span></strong>
       <span ref="before-title" class="of-view" />
       <h1>{{ shownTitle }}</h1>
       <span ref="after-title" class="of-view" />
@@ -105,7 +106,7 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? "Framework1
       </button>
     </nav>
     <main>
-      <p v-if="needsReload" class="notice" role="status">There is a new version of Framework1. Save what you are editing, and then load the page again. <button type="button" @click="reload">Load it again</button></p>
+      <p v-if="needsReload" class="notice" role="status">There is a new version of {{ appOfPage.title }}. Save what you are editing, and then load the page again. <button type="button" @click="reload">Load it again</button></p>
       <p v-else-if="outdated.length > 0" class="notice" role="status">There is a new version of {{ outdated.join(" and ") }}. Reload the page to use it.</p>
       <div v-if="shown" class="shown">
         <PluginPlace :key="shown.name" :plugin="shown.name" :title="shown.title" :problem="shown.problem">
@@ -160,12 +161,28 @@ header {
 }
 
 .brand {
-  text-align: center;
+  align-items: center;
+  display: flex;
+  gap: 0.4rem;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
   width: 5.25rem;
+}
+
+.brand img {
+  flex: none;
+  height: 1.6rem;
+  width: 1.6rem;
 }
 
 .compact .brand {
   width: 3.25rem;
+}
+
+/* The icon is enough where there is no room for both. */
+.compact .brand img + span {
+  display: none;
 }
 
 h1 {

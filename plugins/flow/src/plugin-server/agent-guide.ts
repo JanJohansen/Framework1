@@ -11,7 +11,7 @@ export function flowGuide(scriptTypes: Iterable<ScriptType>): string {
 
 const introduction = `# Flows
 
-A flow does something in the home by itself. It has nodes, and links that carry values between them. A node is either an object that exists, such as a lamp, or a block that the flow makes, such as a delay.
+A flow does something by itself. It has nodes, and links that carry values between them. A node is either an object that exists, such as a pump, or a block that the flow makes, such as a delay.
 
 ## How to work
 
@@ -27,31 +27,31 @@ Use blocks where they are enough, since the user can see and change what they do
 
 A node has an id that you choose, of letters and digits, which is unique in the flow. Do not give x and y, since a new node then gets a place by itself.
 
-- An object: {"id":"lamp","object":"home-assistant/device/ceiling"}
+- An object: {"id":"pump","object":"acme/pump"}
 - A block: {"id":"wait","type":"flow.delay@1","name":"Five minutes","settings":{"offAfter":300000}}. Settings that are left out have their defaults. values holds what an input has while nothing is linked to it, such as {"b":true}. Give a block a name that says what it is for.
 
-A link is a text: "motion.outputs.occupancy > wait.inputs.on". It goes from an output to an input or a call.
+A link is a text: "low.outputs.on > wait.inputs.on". It goes from an output to an input or a call.
 
 - An output is a state, which always has a value, or an event, which happens.
 - A state can be linked to an input, and never to a call. The input follows it.
 - An event can start a call, and can set an input when it carries a value.
 - Nothing is converted, so the types of the values must match. A number does not fit a boolean. When both ends have a unit, it must be the same one.
 - An input can follow only one state. Use flow.or@1 or flow.and@1 to put several together.
-- A link sets an input when the state changes. A lamp that somebody turns off by hand stays off until the state changes again. A state that gets the same value once more does nothing, so a script that counts readings does not see it.
+- A link sets an input when the state changes. A pump that somebody turns off by hand stays off until the state changes again. A state that gets the same value once more does nothing, so a script that counts readings does not see it.
 
 ## Examples
 
-Turns a lamp on while somebody moves, and off five minutes later:
+The objects in them are made up: a float in a tank, which is on when the water is low, and a pump. The first turns the pump on while the water is low, and off five minutes later:
 
-{"name":"Light when somebody moves","nodes":[{"id":"motion","object":"home-assistant/device/motion"},{"id":"wait","type":"flow.delay@1","name":"Five minutes","settings":{"offAfter":300000}},{"id":"lamp","object":"home-assistant/device/ceiling"}],"links":["motion.outputs.on > wait.inputs.on","wait.outputs.on > lamp.inputs.on"]}
+{"name":"Fill the tank","nodes":[{"id":"low","object":"acme/float"},{"id":"wait","type":"flow.delay@1","name":"Five minutes","settings":{"offAfter":300000}},{"id":"pump","object":"acme/pump"}],"links":["low.outputs.on > wait.inputs.on","wait.outputs.on > pump.inputs.on"]}
 
-The same, but only in the evening:
+The same, but only at night:
 
-{"name":"Light in the evening","nodes":[{"id":"motion","object":"home-assistant/device/motion"},{"id":"evening","type":"flow.schedule@1","name":"Evening","settings":{"from":"17:00","to":"23:30"}},{"id":"both","type":"flow.and@1","name":"Moves in the evening"},{"id":"lamp","object":"home-assistant/device/ceiling"}],"links":["motion.outputs.on > both.inputs.a","evening.outputs.on > both.inputs.b","both.outputs.result > lamp.inputs.on"]}
+{"name":"Fill the tank at night","nodes":[{"id":"low","object":"acme/float"},{"id":"night","type":"flow.schedule@1","name":"Night","settings":{"from":"22:00","to":"06:00"}},{"id":"both","type":"flow.and@1","name":"Low at night"},{"id":"pump","object":"acme/pump"}],"links":["low.outputs.on > both.inputs.a","night.outputs.on > both.inputs.b","both.outputs.result > pump.inputs.on"]}
 
-A button that switches a lamp, through a script that counts:
+A button that switches the pump, through a script that counts:
 
-{"name":"A button that counts","nodes":[{"id":"button","type":"flow.button@2","name":"Press"},{"id":"count","type":"flow.script@1","name":"Every second press","settings":{"calls":[{"name":"press","valueType":"none"}],"outputs":[{"name":"presses","valueType":"number@1"},{"name":"on","valueType":"boolean@1"}],"code":"function setup() {\\n  calls.press.onCall(() => {\\n    // The output still has its value when the flow starts again.\\n    outputs.presses.value = (outputs.presses.value ?? 0) + 1;\\n    outputs.on.value = outputs.presses.value % 2 === 1;\\n    log(\\"Presses:\\", outputs.presses.value);\\n  });\\n}"}},{"id":"lamp","object":"home-assistant/device/ceiling"}],"links":["button.outputs.clicked > count.calls.press","count.outputs.on > lamp.inputs.on"]}`;
+{"name":"A button that counts","nodes":[{"id":"button","type":"flow.button@2","name":"Press"},{"id":"count","type":"flow.script@1","name":"Every second press","settings":{"calls":[{"name":"press","valueType":"none"}],"outputs":[{"name":"presses","valueType":"number@1"},{"name":"on","valueType":"boolean@1"}],"code":"function setup() {\\n  calls.press.onCall(() => {\\n    // The output still has its value when the flow starts again.\\n    outputs.presses.value = (outputs.presses.value ?? 0) + 1;\\n    outputs.on.value = outputs.presses.value % 2 === 1;\\n    log(\\"Presses:\\", outputs.presses.value);\\n  });\\n}"}},{"id":"pump","object":"acme/pump"}],"links":["button.outputs.clicked > count.calls.press","count.outputs.on > pump.inputs.on"]}`;
 
 const scripts = `## Scripts
 
@@ -59,7 +59,7 @@ A script is a node of the type ${scriptBlock.name}. Its settings are its ports a
 
 - inputs, calls, outputs and events are lists of ports, such as {"name":"level","valueType":"number@1"}. The types are number@1, boolean@1, string@1, and json@1 for anything else. A call or an event that carries nothing has none.
 - The name of a port is of letters and digits, and begins with a letter. log and error are taken.
-- In links, outputs and events are both outputs: "code.outputs.level > lamp.inputs.brightness".
+- In links, outputs and events are both outputs: "code.outputs.level > pump.inputs.speed".
 
 The code is TypeScript, with two functions that F1 calls:
 

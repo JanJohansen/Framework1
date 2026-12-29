@@ -1,8 +1,10 @@
+import { appFilesOf, type AppOnPage } from "./app-files.ts";
 import { startServer, type Server, type ServerOptions } from "./server.ts";
-import type { PluginPackage } from "./app.ts";
+import type { ChosenPlugin } from "./app.ts";
 
 export interface DevelopmentOptions extends Omit<ServerOptions, "plugins" | "pageFolder" | "uiFolder"> {
-  plugins: readonly PluginPackage[];
+  app: AppOnPage;
+  plugins: readonly ChosenPlugin[];
   /** Where Vite keeps what it has prepared, for a test that runs at the same time as `bun run dev`. */
   preparedFolder?: string;
   /** Where the page is served, which is not the port of the hub. Such a test needs 0, for any free port. */
@@ -19,7 +21,7 @@ export async function startForDevelopment({ plugins, preparedFolder, pagePort, .
   const served = plugins.map(({ uiFile, ...plugin }) => ({ ...plugin, ...(uiFile !== undefined && { ui: addressWhileEditing(uiFile) }) }));
   const server = await startServer({ ...options, plugins: served });
   const withUi = plugins.flatMap(({ name, uiFile }) => (uiFile === undefined ? [] : [{ name, uiFile }]));
-  const page = await startDevelopmentPage(server.hubUrl, { plugins: withUi, ...(preparedFolder !== undefined && { preparedFolder }), ...(pagePort !== undefined && { pagePort }) });
+  const page = await startDevelopmentPage(server.hubUrl, { app: appFilesOf(options.app), plugins: withUi, ...(preparedFolder !== undefined && { preparedFolder }), ...(pagePort !== undefined && { pagePort }) });
   return {
     address: page.address,
     networkAddresses: [],

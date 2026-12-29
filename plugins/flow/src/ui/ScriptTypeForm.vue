@@ -14,7 +14,7 @@ onMounted(() => field.value!.select());
 <template>
   <form aria-label="New script type" @submit.prevent="emit('done', name.trim(), category.trim())" @keydown.esc.stop="emit('cancel')">
     <label :for="`${id}-name`">Name of the type</label>
-    <input :id="`${id}-name`" ref="field" v-model="name" type="text" maxlength="80" placeholder="Such as Room light" />
+    <input :id="`${id}-name`" ref="field" v-model="name" type="text" maxlength="80" placeholder="Such as Average" />
     <label :for="`${id}-category`">Category</label>
     <input :id="`${id}-category`" v-model="category" type="text" maxlength="40" :list="`${id}-categories`" />
     <datalist :id="`${id}-categories`"><option v-for="each in categories" :key="each" :value="each"></option></datalist>

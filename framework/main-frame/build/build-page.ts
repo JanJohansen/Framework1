@@ -7,7 +7,7 @@ const web = `${import.meta.dir}/..`;
 
 /** Everything that the finished page is made from. */
 const files = [`${web}/index.html`, `${web}/package.json`];
-const folders = [`${web}/src`, `${web}/public`, `${web}/build`, `${packages}/sdk/src`, `${packages}/protocol/src`];
+const folders = [`${web}/src`, `${web}/build`, `${packages}/sdk/src`, `${packages}/protocol/src`];
 
 /**
  * Builds the page if it has not been built since its source code changed, and returns the folder with the

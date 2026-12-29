@@ -66,7 +66,7 @@ The user makes the decisions, and you run the process. [docs/how-we-work.md](doc
 Before implementing a new package, protocol or public interface, agree on the design with the user and record it in `docs/design/`.
 
 - Decisions that are hard to change go in `docs/decisions/`, numbered `0001-slug.md`, `0002-slug.md` and so on.
-- Domain terms go in `GLOSSARY.md` in the root. Use those terms in code and docs.
+- Domain terms go in `GLOSSARY.md` in the root, and those that only one app has in the `GLOSSARY.md` of that app. Use those terms in code and docs.
 - Create these files when there is something to put in them. Read the relevant ones before you work in an area.
 
 ### Test-first

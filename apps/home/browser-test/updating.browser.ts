@@ -54,7 +54,7 @@ const waitUntilLoaded = (which: Page) => which.waitUntil("the page to be loaded 
 const forgetProblems = () => [page, tablet].forEach(({ problems }) => problems.splice(0));
 
 test("Admin says which version runs", async () => {
-  await page.waitFor("[aria-label='Version of Framework1']", "2026-12-28.a");
+  await page.waitFor("[aria-label='Version']", "2026-12-28.a");
 });
 
 test("an administrator is told about a new version, and nobody else is", async () => {
@@ -127,7 +127,7 @@ test("where somebody is editing, the page asks instead, also when the dashboard 
   await Promise.all([remember(page), remember(tablet)]);
   commit("c", "More");
   await home.restart();
-  await Promise.all([page.waitFor(notice, "There is a new version of Framework1"), tablet.waitFor(notice, "There is a new version of Framework1")]);
+  await Promise.all([page.waitFor(notice, "There is a new version of Home 1"), tablet.waitFor(notice, "There is a new version of Home 1")]);
   expect(await Promise.all([isStill(page), isStill(tablet)])).toEqual([true, true]);
   expect(await findUnreadable(page)).toEqual([]);
   await Promise.all([page.click(`${notice} button`), tablet.click(`${notice} button`)]);

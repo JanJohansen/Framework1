@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /** Which version of F1 runs, and for an administrator, what is new and the button that restarts F1 with it. The open page has the version that runs, since it loads itself again when there is another, or says that it has to be. */
 import { computed, ref } from "vue";
-import type { LiveObject, Subscription } from "@f1/sdk";
+import { appFrom, type LiveObject, type Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 
 defineProps<{ canChange: boolean }>();
 const f1 = useF1();
+const app = appFrom(f1);
 const update = f1.subscribe("f1/update") as Subscription<LiveObject | undefined>;
 const valueOf = (name: string) => update.data?.outputs?.[name]?.value;
 /** As much of the ID of the commit as Git and GitHub show. */
@@ -14,8 +15,8 @@ const news = computed(() => (valueOf("news") ?? []) as readonly string[]);
 const problems = computed(() => (valueOf("error") ?? []) as readonly string[]);
 /** Why F1 cannot be restarted now. */
 const obstacle = computed(() => {
-  if (f1.connection !== "connected") return "There is no connection to Framework1.";
-  if (valueOf("hasUnfinished") === true) return "Files that belong to Framework1 are being changed right now. It can be restarted when they are committed.";
+  if (f1.connection !== "connected") return `There is no connection to ${app.title}.`;
+  if (valueOf("hasUnfinished") === true) return `Files that belong to ${app.title} are being changed right now. It can be restarted when they are committed.`;
   return undefined;
 });
 
@@ -33,16 +34,16 @@ async function restart() {
 
 <template>
   <!-- Not there during development. -->
-  <p v-if="commit" aria-label="Version of Framework1">Framework1 version <strong>{{ valueOf("release") ?? "without a name" }}</strong> <small>{{ commit }}</small></p>
+  <p v-if="commit" aria-label="Version">{{ app.title }} version <strong>{{ valueOf("release") ?? "without a name" }}</strong> <small>{{ commit }}</small></p>
   <section v-if="news.length > 0" class="card" aria-label="New version">
-    <h2 class="card-heading">There is a new version of Framework1</h2>
+    <h2 class="card-heading">There is a new version of {{ app.title }}</h2>
     <div class="inside">
       <ul>
         <li v-for="(line, index) in news" :key="index">{{ line }}</li>
       </ul>
       <p v-for="problem in problems" :key="problem" class="problem" role="alert">{{ problem }}</p>
       <p v-if="refusal" class="problem" role="alert">{{ refusal }}</p>
-      <p v-if="valueOf('isUpdating') === true" role="status">The new version is being prepared. Framework1 restarts by itself when it is ready.</p>
+      <p v-if="valueOf('isUpdating') === true" role="status">The new version is being prepared. {{ app.title }} restarts by itself when it is ready.</p>
       <template v-else-if="canChange || obstacle">
         <p v-if="obstacle" class="obstacle">{{ obstacle }}</p>
         <p v-else>Flows and plugins stop for a few seconds. Open pages load themselves again.</p>

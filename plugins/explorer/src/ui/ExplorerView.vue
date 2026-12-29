@@ -206,7 +206,7 @@ const rightTitle = computed(() => {
     </template>
     <template v-else-if="isF1Selected" #right>
       <div class="framework">
-        <p>The core of Framework1. It owns the types, and the objects of plugins and clients.</p>
+        <p>The core of F1. It owns the types, and the objects of plugins and clients.</p>
         <button type="button" @click="showOwned(frameworkOwnerId)">Show the {{ ownedCountOf(frameworkOwnerId) }} objects it owns in Objects</button>
       </div>
     </template>

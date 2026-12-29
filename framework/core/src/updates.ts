@@ -41,6 +41,8 @@ export interface UpdateSource {
 }
 
 export interface UpdatesOptions extends UpdateSource {
+  /** What people call what is updated. */
+  title: string;
   hub: Hub;
   /** Notifies administrators that there is a new version. */
   notifications?: Notifications;
@@ -69,7 +71,7 @@ const updateType = {
   },
 };
 
-export async function startUpdates({ hub, notifications, running, release, versions, prepare, restart, times }: UpdatesOptions): Promise<Updates> {
+export async function startUpdates({ title, hub, notifications, running, release, versions, prepare, restart, times }: UpdatesOptions): Promise<Updates> {
   const { lookEvery } = { ...usualTimes, ...times };
   let news: readonly string[] = [];
   let hasUnfinished = false;
@@ -97,13 +99,13 @@ export async function startUpdates({ hub, notifications, running, release, versi
     hub.patch(updateId, { outputs: shown() }).catch(console.error);
     notify();
   }
-  const source = await notifications?.ownSource("new-versions", { name: "New versions", description: "Notifies administrators when there is a new version of Framework1" });
+  const source = await notifications?.ownSource("new-versions", { name: "New versions", description: `Notifies administrators when there is a new version of ${title}` });
   /** The latest change is the key, so that somebody who has closed it gets another when there is something newer. */
   function notify() {
     const [latest] = news;
     const more = news.length - mostNews;
     const text = [...news.slice(0, mostNews), ...(more > 0 ? [`and ${more} more`] : [])].join("\n");
-    source?.now(latest === undefined ? [] : [{ key: latest, title: "There is a new version of Framework1", text, to: ["role:administrator"], about: updateId, leadsTo: "#/admin" }]);
+    source?.now(latest === undefined ? [] : [{ key: latest, title: `There is a new version of ${title}`, text, to: ["role:administrator"], about: updateId, leadsTo: "#/admin" }]);
   }
 
   async function look() {
@@ -116,7 +118,7 @@ export async function startUpdates({ hub, notifications, running, release, versi
       news = found;
       lookProblem = undefined;
     } catch (error) {
-      lookProblem = `Framework1 cannot see whether there is a new version. ${textOf(error)}`;
+      lookProblem = `${title} cannot see whether there is a new version. ${textOf(error)}`;
     }
   }
   async function lookAgain() {
@@ -131,7 +133,7 @@ export async function startUpdates({ hub, notifications, running, release, versi
   });
 
   async function requireFinished() {
-    if (await versions.hasUnfinished()) throw new F1Error("conflict", "Files that belong to Framework1 are being changed right now. It can be restarted when they are committed");
+    if (await versions.hasUnfinished()) throw new F1Error("conflict", `Files that belong to ${title} are being changed right now. It can be restarted when they are committed`);
   }
 
   /** The administrator who asked is told in `error`, since it can take longer than anybody waits for an answer. */
@@ -143,7 +145,7 @@ export async function startUpdates({ hub, notifications, running, release, versi
       if (!hasStopped) restart();
     } catch (error) {
       isUpdating = false;
-      updateProblem = `The new version could not be started, and Framework1 goes on as it was. ${textOf(error)}`;
+      updateProblem = `The new version could not be started, and ${title} goes on as it was. ${textOf(error)}`;
       show();
     }
   }

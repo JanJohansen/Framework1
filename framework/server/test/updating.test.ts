@@ -5,6 +5,7 @@ import { connect, type Client, type LiveObject } from "@f1/sdk";
 import { startServer } from "../src/server.ts";
 import { connectApproved } from "../testing/approved-client.ts";
 
+const app = { name: "zoo", title: "The Zoo", shortTitle: "Zoo", groupBy: "animal" };
 const endings: (() => unknown)[] = [];
 let dataFolder: string;
 let owner: Client;
@@ -32,7 +33,7 @@ async function startWith() {
     onChange: (listener: () => void) => ((tell = listener), () => (tell = () => {})),
   };
   const updates = { running: "a1", release: "2026-12-28.3", versions, prepare: async () => (steps.push("prepare"), prepare()), restart: () => void steps.push("restart") };
-  const server = await startServer({ port: 0, plugins: [], dataFolder, updates, times: { lookEvery } });
+  const server = await startServer({ app, port: 0, plugins: [], dataFolder, updates, times: { lookEvery } });
   address = server.address;
   endings.push(server.stop);
   owner = await connectApproved(server.address, dataFolder);
@@ -71,7 +72,7 @@ test("administrators are told about each new version", async () => {
   expect(await told()).toEqual([]);
   await commit("The second", "The first");
   await until(async () => (await told()).length === 1);
-  expect((await told())[0]).toMatchObject({ title: { value: "There is a new version of Framework1" }, text: { value: "The second\nThe first" }, to: { value: ["role:administrator"] }, leadsTo: { value: "#/admin" } });
+  expect((await told())[0]).toMatchObject({ title: { value: "There is a new version of The Zoo" }, text: { value: "The second\nThe first" }, to: { value: ["role:administrator"] }, leadsTo: { value: "#/admin" } });
   await owner.call("f1/notifications:calls.close", { id: Object.keys(await owner.get({ type: "notification@1" }))[0] });
   await commit("The third", "The second", "The first");
   await until(async () => (await told()).length === 1);

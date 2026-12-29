@@ -137,7 +137,7 @@ function requireFunction(run: unknown, written: string) {
 
 function readTarget(target: unknown, written: string): string | ObjectQuery {
   if (typeof target === "string" || (typeof target === "object" && target !== null)) return target as string | ObjectQuery;
-  return refuse(`${written} needs an address, such as "hue/lamp-3:outputs.on.value", or a query, such as { type: "device" }`);
+  return refuse(`${written} needs an address, such as "acme/pump:outputs.on.value", or a query, such as { type: "device" }`);
 }
 
 function cannotModify(): never {

@@ -2,7 +2,7 @@
 
 Framework1, or F1 for short, is a plugin-based framework in which everything that runs is represented by live, typed objects that find each other through a central registry.
 
-The words here are used in the code, on the page and in the documents alike. How [some of them](#words-on-the-page) are written on the page, and the [abbreviations](#abbreviations), are at the end.
+The words here are used in the code, on the page and in the documents alike. An app has a glossary of its own for what only it has, such as that of [Home 1](apps/home/GLOSSARY.md). How [some of them](#words-on-the-page) are written on the page, and the [abbreviations](#abbreviations), are at the end.
 
 ## Objects
 
@@ -20,10 +20,6 @@ The name and version of an object type or a value type, written `name@version`. 
 **Shared type**:
 An object type that belongs to no plugin, so that objects from any plugin can have it. F1 itself gives a meaning to a few, such as `notification@1`. The plugins of an app share the others, such as `switchable@1` in a home.
 _Avoid_: Built-in type, standard type
-
-**Main entity**:
-The one light or switch in Home Assistant that a device is for. Its ports have the names that the shared types promise, such as `on`.
-_Avoid_: Primary entity
 
 **Definition**:
 The description of ports and configuration, on a type or on a single object. An object has what its types and its own definition describe together.
@@ -239,13 +235,17 @@ _Avoid_: Canvas, designer
 
 ## Clients and plugins
 
+**App**:
+What F1 is used for in one place, such as Home 1. It is a folder in `apps/` that says what it is called, what it looks like and which plugins it has. What one opens in a browser is the page of the app, and an app on a phone is that page.
+_Avoid_: Application, product, home (for apps in general)
+
+**Generic plugin**:
+A plugin that fits any app, such as the Explorer. One that belongs to an app is in the folder of that app.
+_Avoid_: Built-in plugin, standard plugin
+
 **Client**:
 A running program or device that is connected to Framework1 through its protocol, such as a browser tab, a plugin server or an ESP32.
 _Avoid_: Peer, connection
-
-**Agent**:
-An AI program outside Framework1, such as Claude Code, that uses it through tools. Each one has a key and is a client of its own.
-_Avoid_: Bot, assistant, AI
 
 **Protected**:
 Said of an object with the user tag `protected`, which agents can read but neither control nor reach through a flow.
@@ -280,7 +280,7 @@ A file with what Framework1 has saved at a certain time, either everything but h
 _Avoid_: Snapshot, dump, export
 
 **New version**:
-Changes to Framework1 that are committed in the folder that it runs from, after it was started. An administrator restarts Framework1 with it from the page.
+A version of the app, with the framework in it, that is committed in the folder that it runs from, after it was started. An administrator restarts the app with it from the page.
 _Avoid_: Release, upgrade, patch
 
 **Notification**:

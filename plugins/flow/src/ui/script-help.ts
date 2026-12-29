@@ -22,7 +22,7 @@ export function examplesFor(settings: Settings): ScriptExample[] {
     ...portsIn("events").map(({ name, valueType }) => ({ title: `Emit ${name}`, code: `outputs.${name}.emit(${valueType === "none" ? "" : exampleValues[valueType]});` })),
     { title: "Subscribe to all objects of a type, also new ones", code: `const devices = f1.subscribe({ type: "device" }, ["outputs"]);\ndevices.onChange((patch) => {\n  for (const id of Object.keys(patch)) {\n    log(id, "has changed:", patch[id]);\n    log("It is now", devices.data[id]);\n  }\n});` },
     { title: "Find objects once", code: `f1.get({ type: "device" }).then((devices) => {\n  log("There are", Object.keys(devices).length);\n});` },
-    { title: "Subscribe to one value of an object", code: `f1.subscribe("hue/lamp-3:outputs.on.value").onChange((value) => {\n  log("The lamp is on:", value);\n});` },
+    { title: "Subscribe to one value of an object", code: `f1.subscribe("acme/pump:outputs.on.value").onChange((value) => {\n  log("The pump is on:", value);\n});` },
     { title: "Show a notification until it is over", code: `notifications.show("my-key", {\n  title: "The door is open",\n  level: "warning",\n});\n// Later, when it is closed:\n// notifications.end("my-key");` },
     { title: "Write to the log", code: `log("Current value:", 42);` },
     { title: "Run once after a delay", code: `setTimeout(() => {\n  log("10 seconds have passed");\n}, 10 * 1000);` },

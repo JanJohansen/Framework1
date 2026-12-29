@@ -1,9 +1,11 @@
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { InstalledPlugin } from "@f1/core";
+import type { AppOnPage } from "./app-files.ts";
+import type { PublishedAt } from "./published-versions.ts";
 
 /** A plugin before its UI has been compiled, so it has no address on the page yet. */
-export interface PluginPackage extends Omit<InstalledPlugin, "ui" | "uiProblem"> {
+export interface PluginPackage extends Omit<InstalledPlugin, "ui" | "uiProblem" | "neededFor"> {
   /** The path of the entry point of its UI. A plugin has a plugin server, UI, or both. */
   uiFile?: string;
 }
@@ -12,9 +14,13 @@ export interface PluginPackage extends Omit<InstalledPlugin, "ui" | "uiProblem">
  * What an app is. The framework knows no app: each has a file that gives this as its default export, made with `defineApp`, and the programs
  * of this package get the path of that file as their first argument, such as `bun framework/server/src/start.ts apps/home/src/app.ts`.
  */
-export interface App {
+export interface App extends AppOnPage {
   /** Those that are always there. */
   plugins: readonly PluginPackage[];
+  /** Those that cannot be disabled, by their names, and why, such as `{ admin: "to approve new devices" }`. */
+  required?: Readonly<Record<string, string>>;
+  /** Where new versions of the app are published. Without it, an app in a container tells nobody about new versions. */
+  versions?: PublishedAt;
   /** What a new plugin is made from. It is of no use in daily use, and is only there when F1 is started with `--template`. */
   pluginTemplate?: PluginPackage;
 }
@@ -44,7 +50,11 @@ export async function loadApp(appFile: string): Promise<App> {
   return app;
 }
 
+/** A plugin that an app is started with. The app may have decided that it cannot be disabled. */
+export type ChosenPlugin = PluginPackage & Pick<InstalledPlugin, "neededFor">;
+
 /** The plugins that the app is started with. */
-export function pluginsOf({ plugins, pluginTemplate }: App, { withTemplate }: Pick<AppArguments, "withTemplate">): readonly PluginPackage[] {
-  return withTemplate && pluginTemplate !== undefined ? [...plugins, pluginTemplate] : plugins;
+export function pluginsOf({ plugins, pluginTemplate, required = {} }: App, { withTemplate } = { withTemplate: false }): readonly ChosenPlugin[] {
+  const all = withTemplate && pluginTemplate !== undefined ? [...plugins, pluginTemplate] : plugins;
+  return all.map((plugin) => (required[plugin.name] === undefined ? plugin : { ...plugin, neededFor: required[plugin.name] }));
 }

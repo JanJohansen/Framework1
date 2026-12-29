@@ -4,7 +4,7 @@ import { createAdministratorCode, type UpdateSource } from "@f1/core";
 import { connect, type Client } from "@f1/sdk";
 import type { FakeTeamSpeak } from "@home/teamspeak/fake-teamspeak";
 import { startFakeHomeAssistant, type FakeHomeAssistant } from "@home/home-assistant/fake-home-assistant";
-import { finishFiles, openCoreDb, startForDevelopment, startServer, type PluginPackage, type Server } from "@f1/server";
+import { finishFiles, openCoreDb, pluginsOf, startForDevelopment, startServer, type PluginPackage, type Server } from "@f1/server";
 import home1 from "../src/app.ts";
 import { startBrowser, type Browser, type Page } from "./browser.ts";
 
@@ -76,13 +76,13 @@ export async function startTestHome({ teamSpeak, agentsPort, plugins = [], isDev
   if (teamSpeak) await saveConfiguration(dataFolder, "teamspeak/connection", { address: "127.0.0.1", queryPort: teamSpeak.port, queryName: "made-up", queryPassword: "made-up" });
   if (agentsPort !== undefined) await saveConfiguration(dataFolder, "agents/agents", { port: agentsPort });
   const isLeftOut: Record<string, boolean> = { teamspeak: !teamSpeak, agents: agentsPort === undefined };
-  const all = [...home1.plugins.filter(({ name }) => !isLeftOut[name]), ...plugins];
+  const all = [...pluginsOf(home1).filter(({ name }) => !isLeftOut[name]), ...plugins];
   // Next to the one of `bun run dev`, which a developer may have running. The page needs a port of its own for the same reason.
   const preparedFolder = `${import.meta.dir}/../../../framework/main-frame/node_modules/.vite-browser-test`;
   const uiFolder = plugins.length > 0 ? `${folder}/plugins` : undefined;
   async function start(port: number) {
-    if (isDevelopment) return startForDevelopment({ port, dataFolder, plugins: all, preparedFolder, pagePort: 0 });
-    return startServer({ port, dataFolder, updates: updates?.(), times: { lookEvery: 100, connectWithin: 600_000 }, ...(await finishFiles(all, uiFolder)) });
+    if (isDevelopment) return startForDevelopment({ app: home1, port, dataFolder, plugins: all, preparedFolder, pagePort: 0 });
+    return startServer({ app: home1, port, dataFolder, updates: updates?.(), times: { lookEvery: 100, connectWithin: 600_000 }, ...(await finishFiles(all, uiFolder)) });
   }
   let server: Server = await start(0);
   const { address, hubUrl } = server;

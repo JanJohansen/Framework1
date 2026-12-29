@@ -1,11 +1,14 @@
 import { networkInterfaces } from "node:os";
 import { resolve } from "node:path";
-import { startBackups, startHub, startNotifications, startPlugins, startUpdates, type Backup, type Backups, type BackupsOptions, type BackupTimes, type HubOptions, type HubTimes, type InstalledPlugin, type PluginTimes, type RestoreOutcome, type UpdateSource, type UpdateTimes } from "@f1/core";
+import { announceApp, startBackups, startHub, startNotifications, startPlugins, startUpdates, type Backup, type Backups, type BackupsOptions, type BackupTimes, type HubOptions, type HubTimes, type InstalledPlugin, type PluginTimes, type RestoreOutcome, type UpdateSource, type UpdateTimes } from "@f1/core";
 import { replaceSaved } from "@f1/core-db";
+import { appFilesOf, describeApp, type AppOnPage } from "./app-files.ts";
 import { openCoreDb, savedFile } from "./data-folder.ts";
 import { servePageFiles } from "./page-files.ts";
 
 export interface ServerOptions {
+  /** What the app says about itself. A test that is not about it leaves it out. */
+  app?: AppOnPage;
   /** 0 picks a free port. */
   port: number;
   /** Names that the page may be opened by on other devices, besides the IP address, such as one that the router gives this computer. */
@@ -28,6 +31,8 @@ export interface ServerOptions {
   /** Shorter times than in daily use, so that a test does not have to wait for the real ones. */
   times?: Partial<HubTimes & PluginTimes & BackupTimes & UpdateTimes>;
 }
+
+const unnamedApp: AppOnPage = { name: "f1", title: "Framework1", shortTitle: "F1" };
 
 /** Everything that F1 consists of on this computer: the Core DB, the hub, the plugins, the backups and the page. */
 export interface Server {
@@ -79,16 +84,17 @@ export async function startServer(options: ServerOptions): Promise<Server> {
 }
 
 /** What is stopped and started again when a backup is put back. */
-async function startParts({ names, proxy, plugins, dataFolder, backupFolder, pageFolder, uiFolder, updates, times }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
+async function startParts({ app = unnamedApp, names, proxy, plugins, dataFolder, backupFolder, pageFolder, uiFolder, updates, times }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
   const coreDb = openCoreDb(dataFolder, { withHistory: true });
-  const respondWithPage = pageFolder || uiFolder ? servePageFiles({ pageFolder, uiFolder }) : undefined;
+  const respondWithPage = pageFolder || uiFolder ? servePageFiles({ app: appFilesOf(app), pageFolder, uiFolder }) : undefined;
   let backups: Backups | undefined;
   const respond: HubOptions["respond"] = (request, keepOpen) => backups?.respond(request, keepOpen) ?? respondWithPage?.(request);
   const hub = startHub({ coreDb, isOpenToNetwork: true, names, proxy, port, respond, times });
+  await announceApp(hub, describeApp(app));
   const notifications = await startNotifications({ hub, coreDb });
   const processes = await startPlugins(hub, plugins, times, notifications);
   backups = await startBackups({ hub, coreDb, folder: resolve(backupFolder ?? `${dataFolder}/backups`), temporaryFolder: `${dataFolder}/temporary`, restartWith, outcome, notifications, times });
-  const updating = updates && (await startUpdates({ ...updates, hub, notifications, times }));
+  const updating = updates && (await startUpdates({ ...updates, title: app.title, hub, notifications, times }));
   return {
     port: Number(new URL(hub.url).port),
     hubUrl: hub.url,

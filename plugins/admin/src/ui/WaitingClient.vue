@@ -14,7 +14,7 @@ const approve = (administrator: boolean) => call("approve", { administrator, ...
   <li>
     <strong v-if="client.code" class="code">{{ client.code }}</strong>
     <span class="who">{{ client.title }}<small v-if="aboutClient(client)">{{ aboutClient(client) }}</small></span>
-    <input v-model="name" :aria-label="`Name of ${client.name}`" placeholder="Name, such as Kitchen tablet" autocomplete="off" :maxlength="longestName" :disabled="!canChange" />
+    <input v-model="name" :aria-label="`Name of ${client.name}`" placeholder="Name, such as Tablet on the wall" autocomplete="off" :maxlength="longestName" :disabled="!canChange" />
     <span class="choices">
       <button type="button" :disabled="!canChange" @click="approve(true)">Approve as administrator</button>
       <button type="button" class="primary" :disabled="!canChange" @click="approve(false)">Approve</button>

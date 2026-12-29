@@ -68,7 +68,7 @@ test("the entries are sorted by title, those that ask for it are at the bottom, 
   expect(await names()).toEqual(["Animals", "Dashboards", "Flows", "History", "music", "Notifications", "Admin", "attic", "Explorer"]);
   expect(await hash()).toBe("#/zoo");
   expect(await page.evaluate(`document.querySelector("nav [aria-current=page] .name").textContent`)).toBe("Animals");
-  expect(await page.evaluate("document.title")).toBe("All animals – Framework1");
+  expect(await page.evaluate("document.title")).toBe("All animals – Home 1");
   await page.waitFor("nav a .badge", "3");
   const [music, attic] = [await boxOf('nav a[href="#/music"]'), await boxOf('nav a[href="#/attic"]')];
   expect(attic.y).toBeGreaterThan(music.y + music.height + 100);
@@ -204,7 +204,7 @@ test("the button is not there in a browser that cannot hide its menus", async ()
 test("the browser offers to install F1 as an app, with its name and icon", async () => {
   expect(await page.findInstallProblems()).toEqual([]);
   const app = await page.evaluate(`fetch(document.querySelector("link[rel=manifest]").href).then((answer) => answer.json())`);
-  expect(app).toMatchObject({ name: "Framework1", short_name: "F1", display: "standalone" });
+  expect(app).toMatchObject({ name: "Home 1", short_name: "H1", display: "standalone" });
   const wrong = await page.evaluate(`Promise.all(${JSON.stringify(app.icons)}.map(async ({ src, sizes }) => {
     const icon = new Image();
     icon.src = src;

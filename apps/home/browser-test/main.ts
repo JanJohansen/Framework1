@@ -5,7 +5,7 @@
  */
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { finishFiles } from "@f1/server";
+import { finishFiles, pluginsOf } from "@f1/server";
 import home1 from "../src/app.ts";
 import { leaveRoom } from "../../../tools/leave-room.ts";
 import { closeBrowserIn } from "./browser.ts";
@@ -26,7 +26,7 @@ if (parts.length === 0) throw new Error(`There is no part called ${wanted.join("
 leaveRoom();
 const startedAt = performance.now();
 // Once, and not by all parts at the same time.
-await finishFiles(home1.plugins);
+await finishFiles(pluginsOf(home1));
 const folder = await mkdtemp(`${tmpdir()}/f1-browser-test-`);
 const waiting = parts.values();
 const results: boolean[] = [];

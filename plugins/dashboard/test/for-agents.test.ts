@@ -38,7 +38,7 @@ test("every example in the guide can be saved, apart from what is made up in it"
   const { text } = await use("read_dashboard_guide");
   const examples = [...text.matchAll(/^\{.*\}$/gm)].map(([line]) => JSON.parse(line) as { type: string });
   expect(new Set(examples.map(({ type }) => type))).toEqual(new Set(["object", "value", "heading", "page-link", "group"]));
-  const known = JSON.parse(JSON.stringify(examples).replaceAll("home-assistant/device/ceiling", "home/lamp").replaceAll("home-assistant/device/meter", "home/meter").replaceAll("dashboard/board-3", "dashboard/board-1"));
+  const known = JSON.parse(JSON.stringify(examples).replaceAll("acme/pump", "home/lamp").replaceAll("acme/meter", "home/meter").replaceAll("dashboard/board-3", "dashboard/board-1"));
   await use("save_dashboard", { name: "First", screen: "tablet", cards: [] });
   const { text: answer } = await use("save_dashboard", { name: "Examples", screen: "tablet", format: "16:10", cards: known });
   expect(answer).not.toContain("Left out");

@@ -17,7 +17,7 @@ The page describes one design as it is now. What the owner has not agreed to yet
 | --- | --- |
 | **Harness type** | A program that can run agents, such as Pi. Each has a plugin |
 | **Harness instance** | One that runs, with one agent instance in it |
-| **Agent definition** | What an agent is to be: its role, instructions, skills, models and permission level. It can be used in many teams, and with any harness type |
+| **Agent definition** | What an agent is to be: its role, instructions, skills, models and permission mode. It can be used in many teams, and with any harness type |
 | **Agent instance** | A member of a team. "Agent" alone means this one |
 | **Team definition** | The graph: which agent definitions, how many of each, who may give work to whom, the columns of the board and the limits |
 | **Team instance** | A team that works on a project |
@@ -56,7 +56,7 @@ The page describes one design as it is now. What the owner has not agreed to yet
 - **When a session starts, F1 adds to its instructions** which agents it may give work to and ask, with their names, roles and this text. Whoever is given work is also told who gave it, and can ask back.
 - **An agent only learns about those that it is connected to,** and cannot reach others.
 
-**Agents hand work to each other by themselves, and it goes through F1,** which checks the lines, the limits and the permission levels. They get these tools **(proposed)**:
+**Agents hand work to each other by themselves, and it goes through F1,** which checks the lines, the limits and the permission modes. They get these tools **(proposed)**:
 
 | Tool | Does |
 | --- | --- |
@@ -110,35 +110,38 @@ The page shows "not known" for what a harness does not tell.
 
 ## Models
 
-- **Unsloth comes first,** on the owner's computer, with `Swift-Qwen4-35B-A3B-Abliterated-i1-GGUF`.
+- **Unsloth comes first,** on the owner's computer, with [`unsloth/Qwen4-35B-A3B-GGUF`](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) in the size `UD-IQ4_XS`, which Unsloth itself recommends for a graphics card with 24 GB. It is the original model, and not one whose refusals have been removed. **(proposed)**
 - **The model is chosen from a list** of those that the program has, which F1 asks it for.
-- **LM Studio and others work too,** since all have the interface of OpenAI. The address and the key are settings.
+- **LM Studio and others work too,** since all have the interface of OpenAI. The address and the key are settings, and the key is never in the repo.
 - **A definition has a list of models in order.** The first that can be used is taken when a task starts, and the next one if it stops answering. The card and the log say which was used.
 - **Work is only sent to a cloud model that is on the list.**
-- **The tools that Unsloth has itself must be off.** It can run commands and search the web on the computer where it runs, which is outside of the guard. `unsloth run` has them on unless it is started with `--disable-tools`, while the desktop app has them off unless a request asks for them, which F1 does not.
+- **The tools that Unsloth has itself must be off,** and the owner has turned them off. It can run commands and search the web on the computer where it runs, which is outside of the guard. `unsloth run` has them on unless it is started with `--disable-tools`, while the desktop app has them off unless a request asks for them, which F1 does not.
 
 ## Safety
 
 **At most 4 agents work at once,** each task and each day has an amount of tokens, and a button stops all.
 
-**Permission.** An agent asks at a level that its definition has, and never gives another a freer one:
+**The permission mode** says what an agent does without asking. The modes have the names that Claude Code uses, as the owner has decided, so that nobody has to learn new ones:
 
-| Level | Asks before |
+| Mode | The agent |
 | --- | --- |
-| Careful | Each command, and each change of a file |
-| Usual | Each command, and changes outside its folder |
-| Free | Nothing but what reaches other people, such as a post or a mail |
+| **Manual** | Asks before edits and most commands |
+| **Accept edits** | Edits and deletes files of the project without asking, and asks before commands |
+| **Plan** | Explores and presents a plan, and edits nothing |
+| **Auto** | Runs what is judged to have a lower risk, blocks the rest, and rarely asks |
 
-Usual comes first, and is tried in a prototype before more is decided.
+- **Each agent definition has a mode,** and it can be changed while the agent works. An agent never gives another a freer mode than its own. From the strictest: Plan, Manual, Accept edits, Auto.
+- **What reaches other people,** such as a post or a mail, is asked about in every mode at first.
+- **Auto needs somebody who judges.** In Claude Code, [a second model](https://code.claude.com/docs/en/permission-modes) looks at each action. The first three modes come first, and Auto when it has been tried whether a local model judges well enough **(proposed)**.
 
 **A guard in the harness keeps an agent in its folder.** It comes with the first harness, and works on Windows itself, without WSL or Docker:
 
 - **Each tool for files** has its path checked, after links have been followed. Inside the folder it is allowed, and outside it the agent asks, also to read.
-- **Each command is asked about,** with the whole command shown, unless it is on the list of the project. Nobody can see from a command everything that it will do, so the answer is what protects.
-- **A list of commands for each project (proposed)** runs without asking, such as `bun run test`. A command must be exactly as it is on the list, so that nothing can be added to it. Otherwise a tester would ask all the time. The price is that such a command runs what the agent has just written, without anybody having seen it.
+- **Each command is asked about** in the modes Manual and Accept edits, with the whole command shown, unless it is on the list of the project. In Plan, only commands on the list are run. Nobody can see from a command everything that it will do, so the answer is what protects.
+- **Each project has a list of commands** that run without asking, such as `bun run test`. It is empty at first, and grows when a question is answered with "Always allow this". A command must be exactly as it is on the list, so that nothing can be added to it. Otherwise a tester would ask all the time. The price is that such a command runs what the agent has just written, without anybody having seen it.
 - **What the harness cannot decide is asked about,** and is never allowed by itself.
 
-**A fence held by the operating system is prepared for and not made.** All commands are started in one place in each harness, so that a fence can be put around them there later. Until then, a command that has been allowed can do what the owner's user account can, and the level Free is not offered **(proposed)**. The [research](../research/fencing-agents.md) says what the fence could be.
+**A fence held by the operating system is prepared for and not made.** All commands are started in one place in each harness, so that a fence can be put around them there later. Until then, a command that has been allowed can do what the owner's user account can. The [research](../research/fencing-agents.md) says what the fence could be.
 
 ## Projects and Git
 

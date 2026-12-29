@@ -20,14 +20,7 @@ The owner has tried the most of it, 2026-12-29, and found that it works well. Th
 
 **Next is an [orchestrator of agents](../docs/design/orchestrator.md),** part 14.1, as the owner decided 2026-12-29. Its design is proposed, and is agreed before anything is built. Its [questions](questions.md#to-decide) are to the owner.
 
-**Remind the owner at the start of the next session** to measure what the tests cost, with Brave open and with it closed, and to paste the table that comes out. The computer was sluggish during the tests 2026-12-29. Each takes about a minute:
-
-```
-bun run load "with Brave"
-bun run load "without Brave"
-```
-
-It is then decided whether `verify` runs [gently](questions.md#to-decide). Until then, run heavy tests one at a time and at low priority, and nothing else beside `verify`. Remove this reminder when it is decided.
+The owner has measured the load of the tests, 2026-12-29, and the browser tests are what makes the computer sluggish. What is done about it is a [question](questions.md#to-decide). Until it is decided, run browser tests one part at a time, and nothing else beside `verify`.
 
 Two things about [Docker](8.3-docker/spec.md#tickets) are seen by themselves: that F1 starts when the server is restarted, and that the certificate is renewed.
 

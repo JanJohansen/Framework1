@@ -1,5 +1,5 @@
 import { computed, onScopeDispose, ref } from "vue";
-import type { Scope } from "@f1/sdk";
+import { typeNamesFrom, type Scope } from "@f1/sdk";
 import { flowTypes } from "../types/flow-types.ts";
 import type { ListedObject } from "./palette.ts";
 
@@ -15,5 +15,5 @@ export function useObjectList(f1: Scope) {
   const isLoaded = ref(false);
   all.ready.then(() => (isLoaded.value = true));
   const listed = computed(() => (Object.values(all.data) as ListedObject[]).filter(({ type }) => !type.some((name) => notListed.includes(name))));
-  return { all, listed, isLoaded };
+  return { all, listed, isLoaded, typeNames: typeNamesFrom(own) };
 }

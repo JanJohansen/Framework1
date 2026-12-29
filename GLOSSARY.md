@@ -11,7 +11,7 @@ Anything in the system that others can find and connect to, such as a lamp or a 
 _Avoid_: Entity, thing, item
 
 **Object type**:
-A named description of what a live object is, such as `device@1` or `lamp@1`. An object can have several at once. Shortened to "type" when the meaning is clear.
+A named description of what a live object is, such as `device@1` or `lamp@1`. An object can have several at once. Shortened to "type" when the meaning is clear. It can say what people call one and several, such as "Lamp" and "Lamps".
 _Avoid_: Class, category, kind
 
 **Type name**:

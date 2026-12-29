@@ -1,4 +1,5 @@
-import { titleOfTag, titleOfType, titleOfUserTag, type ObjectRow } from "./objects.ts";
+import { inWords, typeNamesIn } from "@f1/sdk";
+import { titleOfUserTag, type ObjectRow } from "./objects.ts";
 
 /**
  * What the user has chosen in the left panel and typed in the search. Values in one group are alternatives, so an object
@@ -14,7 +15,7 @@ export interface Query {
 export interface FilterValue {
   readonly value: string;
   readonly label: string;
-  /** What the value really is, where the label is a name for it, such as `dimmable-light@1` for "Dimmable light". */
+  /** What the value really is, where the label is a name for it, such as `dimmable-light@1` for "Dimmable lamp". */
   readonly hint?: string;
   readonly count: number;
   readonly isChosen: boolean;
@@ -95,7 +96,7 @@ export function groupsOf(rows: readonly ObjectRow[], query: Query, links: Readon
 
 /** The title of the group of a tag. */
 function titleOfKey(key: string): string {
-  return key.startsWith(userTagPrefix) ? titleOfUserTag(key.slice(userTagPrefix.length)) : titleOfTag(key.slice(tagPrefix.length));
+  return key.startsWith(userTagPrefix) ? titleOfUserTag(key.slice(userTagPrefix.length)) : inWords(key.slice(tagPrefix.length));
 }
 
 /** The keys of the tags whose values are the IDs of other objects. */
@@ -133,9 +134,8 @@ function labelOf({ ownerTitles, typeTitles }: Index, key: string, value: string)
 
 /** The name of each type, by its ID. Two types with the same name also show their IDs, so that they can be told apart. */
 function typeTitlesOf(rows: readonly ObjectRow[]): Map<string, string> {
-  const types = [...new Set(rows.flatMap((row) => row.types))];
-  const sameTitle = Map.groupBy(types, titleOfType);
-  return new Map(types.map((name) => [name, sameTitle.get(titleOfType(name))!.length > 1 ? `${titleOfType(name)} (${name})` : titleOfType(name)]));
+  const titles = new Map(rows.flatMap(({ types, typeTitles }) => types.map((type, index): [string, string] => [type, typeTitles[index]!])));
+  return new Map(typeNamesIn((type) => ({ one: titles.get(type)! })).choices(titles.keys()).map(({ value, name }) => [value, name]));
 }
 
 /** Whether a row has one of the chosen values in every group, except `skipped` one. A group with nothing chosen fits everything. */
@@ -157,7 +157,7 @@ function indexOf(rows: readonly ObjectRow[]): Index {
   const titles = new Map<string, string>([
     [ownerKey, "Owner"],
     [typeKey, "Type"],
-    ...groupedTags.map((name): [string, string] => [tagPrefix + name, titleOfTag(name)]),
+    ...groupedTags.map((name): [string, string] => [tagPrefix + name, inWords(name)]),
     ...groupedUserTags.map((name): [string, string] => [userTagPrefix + name, titleOfUserTag(name)]),
   ]);
   const valuesOf = rows.map((row) => {
@@ -175,7 +175,7 @@ function indexOf(rows: readonly ObjectRow[]): Index {
     valuesOf,
     typeTitles: typeTitlesOf(rows),
     ownerTitles: new Map(rows.map(({ ownerId, owner }) => [ownerId, owner])),
-    searchable: rows.map((row) => [row.name, row.id, row.owner, row.ownerId, ...row.types, ...row.types.map(titleOfType), ...Object.values(row.tags).flat(), ...Object.values(row.userTags).flat()].join("\n").toLowerCase()),
+    searchable: rows.map((row) => [row.name, row.id, row.owner, row.ownerId, ...row.types, ...row.typeTitles, ...Object.values(row.tags).flat(), ...Object.values(row.userTags).flat()].join("\n").toLowerCase()),
     names: rows.map(({ name }) => name.toLowerCase()),
   };
   indexes.set(rows, index);

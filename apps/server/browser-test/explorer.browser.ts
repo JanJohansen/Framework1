@@ -36,7 +36,7 @@ test("the Explorer is at the bottom of the navigation, next to Admin", async () 
 test("the list has every object with its name, and its room or else its type, and types, clients and plugins too", async () => {
   await page.click("nav a", "Explorer");
   await page.waitFor(".objects", "Desk lamp");
-  expect(await rowNamed("Desk lamp")).toEqual(["Desk lamp", "Light"]);
+  expect(await rowNamed("Desk lamp")).toEqual(["Desk lamp", "Lamp"]);
   expect(await rowNamed("Reading lamp")).toEqual(["Reading lamp", "Living room"]);
   expect((await rowsOnScreen()).map(([name]) => name)).toEqual(expect.arrayContaining(["Home Assistant", "client/test-administrator"]));
   await page.waitFor("main .content", "Choose an object in the list");

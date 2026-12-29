@@ -10,14 +10,14 @@ import type { Editor } from "./use-editor.ts";
 import { useObjectList } from "./use-object-list.ts";
 
 const { f1, search, editor } = defineProps<{ f1: Scope; search: string; editor: Editor | undefined }>();
-const { all, listed, isLoaded } = useObjectList(f1);
+const { all, listed, isLoaded, typeNames } = useObjectList(f1);
 
 const by = useRemembered<Grouping>("group-by", "room");
 const choices: Choice[] = Object.entries(groupings).map(([value, name]) => ({ value, name }));
 const titleOfPlugin = (name: string) => all.data[`plugin/${name}`]?.name ?? name;
 /** The nodes of the open flow are in its drawing already. */
 const isOfOthers = ({ id }: { id: string }) => !(editor && id.startsWith(`${editor.flowId}/`));
-const groups = computed(() => (isLoaded.value ? objectGroups(listed.value.filter(isOfOthers), by.value, search, titleOfPlugin) : []));
+const groups = computed(() => (isLoaded.value ? objectGroups(listed.value.filter(isOfOthers), by.value, search, titleOfPlugin, typeNames) : []));
 </script>
 
 <template>

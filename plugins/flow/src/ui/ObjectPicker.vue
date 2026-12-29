@@ -25,7 +25,7 @@ const search = ref("");
 /** How many are described and shown. A search finds the others. */
 const most = 40;
 
-const candidates = computed(() => (objects.isLoaded.value ? sortedCandidates(objects.listed.value.filter(({ id }) => id !== without), wanted, search.value) : []));
+const candidates = computed(() => (objects.isLoaded.value ? sortedCandidates(objects.listed.value.filter(({ id }) => id !== without), wanted, search.value, objects.typeNames) : []));
 /** What each object has, once F1 has told it. One that is gone meanwhile has nothing. */
 const described = reactive(new Map<string, Ports>());
 /** The IDs of those that are shown. They are described first, so that the list does not move while somebody reads it. */

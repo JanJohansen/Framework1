@@ -51,7 +51,7 @@ test("each value and control is under its heading", async () => {
 test("the header has the name, whether it is online, what it is, and a small button to show it in Architecture, which is an icon", async () => {
   expect(await page.evaluate(`document.querySelector(".object header h2").textContent`)).toBe("Reading lamp");
   expect(await page.evaluate(`document.querySelector(".object header .dot").ariaLabel`)).toBe("Online");
-  expect(await page.evaluate(`document.querySelector(".object header p").textContent`)).toBe("Light · Living room");
+  expect(await page.evaluate(`document.querySelector(".object header p").textContent`)).toBe("Lamp · Living room");
   const button = await page.evaluate(`(() => { const found = document.querySelector('.object header button[aria-label="Show in Architecture"]'); return found && { text: found.textContent.trim(), title: found.title }; })()`);
   expect(button).toEqual({ text: "", title: "Show in Architecture" });
 });
@@ -60,7 +60,7 @@ test("what is known of the object is in the tab About, which stays open for the 
   await openTab(page, "About");
   await page.waitFor(".object .facts");
   const facts = await page.evaluate(`[...document.querySelectorAll(".object .facts > div")].map((fact) => fact.querySelector("dt").textContent + ": " + [...fact.querySelectorAll("dd > *")].map((value) => value.textContent).join(", "))`);
-  expect(facts).toEqual(["Room: Living room", "Type: Light, Switchable, Dimmable light, Device", "Owner: Home Assistant", "ID: home-assistant/device/reading-lamp"]);
+  expect(facts).toEqual(["Room: Living room", "Type: Lamp, Switchable, Dimmable lamp, Device", "Owner: Home Assistant", "ID: home-assistant/device/reading-lamp"]);
   await page.click(".objects button", "Kettle");
   await page.waitFor(".object code", "test-administrator/kettle");
   await openTab(page, "Control");

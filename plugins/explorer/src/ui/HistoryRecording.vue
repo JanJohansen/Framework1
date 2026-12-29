@@ -4,11 +4,10 @@
  * recorded. How long it is kept follows from its type. Everybody else reads how it is. F1 checks the same thing before it changes anything.
  */
 import { computed, ref } from "vue";
-import { addressOfOutput, decisionText, recordingDecision, type LiveObject, type RecordingChoices, type Subscription } from "@f1/sdk";
+import { addressOfOutput, decisionText, recordingDecision, typeNamesFrom, type LiveObject, type RecordingChoices, type Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import { keptText, notRecorded } from "./history.ts";
 import { messageOf, type PortLine } from "./object-details.ts";
-import { titleOfType } from "./objects.ts";
 import { usePolicies } from "./use-policies.ts";
 
 const { id, port, types, recording, choices, canChange } = defineProps<{
@@ -27,6 +26,7 @@ const emit = defineEmits<{ changed: []; showPolicy: [id: string] }>();
 
 const f1 = useF1();
 const described = f1.subscribe({ type: "type@1" }, ["recording"]) as unknown as Subscription<Record<string, Pick<LiveObject, "recording">>>;
+const typeNames = typeNamesFrom(f1);
 const { titleOf, agesOf } = usePolicies();
 const ages = computed(() => agesOf(recording));
 
@@ -36,7 +36,7 @@ const otherwise = computed(() => {
   const { [`outputs.${port.name}`]: _, ...others } = choices;
   const ofTypes = types.map((type) => ({ type, choices: described.data?.[`type/${type}`]?.recording }));
   const decision = recordingDecision(port.name, { ofObject: others, ofTypes, suggested: port.recording });
-  return decisionText(decision, titleOfType(decision.type ?? ""));
+  return decisionText(decision, typeNames.one(decision.type ?? ""));
 });
 
 const isAsking = ref(false);

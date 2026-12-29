@@ -48,6 +48,7 @@ A plugin has a plugin server, UI or both, and leaves out the folders that it doe
 - **The ID is what the thing keeps for ever,** such as its ID in the other system, and not its name. F1 puts the name of the plugin before it. It has no dot, colon or slash that was not put there on purpose. See [IDs](design/core-db.md#ids).
 - **The name is what people call the thing,** and is patched when it changes.
 - **A type of the plugin begins with its name:** `teamspeak.channel@1`. Use a [shared type](architecture.md#shared-types) when one fits, since others then know the object. Use both when a type of your own adds something. A type that several plugins of an app are to share goes in the SDK of the app, such as `@home/sdk`, and never in `@f1/sdk`, which only has types that F1 itself gives a meaning.
+- **A type says what people call it,** with `names: { one: "Lamp", several: "Lamps" }`. Filters, groups and the Explorer show it. Without it, they make a name from the ID. Names and descriptions can be improved at any time, without a new version of the type. A page gets them with `typeNamesFrom(f1)`, and never writes the ID of a type where people read it.
 - **A tag is for finding or linking,** such as `room`. The ID of another object in a tag, such as `part-of`, becomes a link both ways in the Explorer.
 - **An object that is gone is removed.** One that cannot be reached for a while stays.
 

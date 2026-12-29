@@ -4,7 +4,7 @@ import { computed } from "vue";
 import { ChoiceControl } from "@f1/sdk/vue";
 import type { GroupFind } from "../types/layout.ts";
 import { flowsIn, roomsIn, sourceNames, sourcesIn } from "./find-objects.ts";
-import { typeName, typesIn } from "./group.ts";
+import { typesIn } from "./group.ts";
 import type { ObjectList } from "./use-object-list.ts";
 
 const { objects } = defineProps<{ objects: ObjectList }>();
@@ -19,7 +19,7 @@ interface Filter {
 const filters = computed((): Filter[] => {
   const [listed, everything] = [objects.listed.value, objects.all.value];
   return [
-    filter("type", "Type", "All types", typesIn(listed), typeName),
+    filter("type", "Type", "All types", typesIn(listed, objects.typeNames), objects.typeNames.several),
     filter("owner", "From", "All plugins", sourcesIn(listed, everything), sourceNames(everything)),
     filter("room", "Room", "All rooms", roomsIn(listed).map((name) => ({ value: name, name })), (room) => room),
     filter("flow", "Flow", "All flows", flowsIn(everything).map((id) => ({ value: id, name: objects.nameOf(id) })), objects.nameOf),

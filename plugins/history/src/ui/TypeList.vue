@@ -1,20 +1,22 @@
 <script setup lang="ts">
 /** Whether everything with a type is recorded, such as all thermometers. It is closed at first, since the suggestions of the plugins are usually right. */
 import { computed } from "vue";
-import type { LiveObject, RecordingChoices, Subscription } from "@f1/sdk";
+import { typeNamesFrom, type LiveObject, type RecordingChoices, type Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import { choicesIn, type HistoryObject } from "./overview.ts";
 import RecordingChoice from "./RecordingChoice.vue";
 import { useChoosing } from "./use-choosing.ts";
 
 const { objects } = defineProps<{ objects: readonly HistoryObject[]; canChange: boolean }>();
-const described = useF1().subscribe({ type: "type@1" }, ["recording"]) as unknown as Subscription<Record<string, Pick<LiveObject, "recording">>>;
+const f1 = useF1();
+const typeNames = typeNamesFrom(f1);
+const described = f1.subscribe({ type: "type@1" }, ["recording"]) as unknown as Subscription<Record<string, Pick<LiveObject, "recording">>>;
 const { choose, failure, isBusy } = useChoosing();
 
 const types = computed(() => {
   const counts = new Map<string, number>();
   for (const { types } of objects) for (const type of types) counts.set(type, (counts.get(type) ?? 0) + 1);
-  return choicesIn(objects)
+  return choicesIn(objects, typeNames)
     .types.filter(({ value }) => described.data?.[`type/${value}`] !== undefined)
     .map((type) => ({ ...type, id: `type/${type.value}`, count: counts.get(type.value)!, choices: described.data?.[`type/${type.value}`]?.recording ?? {} }));
 });

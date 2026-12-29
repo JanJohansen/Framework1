@@ -105,9 +105,12 @@ test("a mistake is shown at the node and in the list of problems, also when some
   await page.click('[aria-label="Problems"] button', "Counter");
   await waitForCode(page, "missing;");
   await writeCode(page, wrong);
+  await page.waitUntilGone(mark, "1 more");
+  await page.waitFor(mark, "Line 2");
   await page.click(".toolbar button", "Deploy");
   await untilDeployed();
-  await page.waitFor(mark, "Line 2");
+  // Now it runs, and what it says itself takes the place of the mark.
+  await page.waitFor(`${node("Counter")} .problem`, "Line 2");
   await writeCode(page, good);
   await page.waitUntilGone(mark);
   await page.click(".toolbar button", "Deploy");

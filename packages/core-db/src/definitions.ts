@@ -12,6 +12,7 @@ import {
   type LiveObject,
   type OutputDefinition,
   type PortGroup,
+  type TypeNaming,
   type ValueType,
 } from "@f1/protocol";
 
@@ -45,6 +46,18 @@ export function readDefinition(id: string, definition: unknown): Definition {
   }
   if (definition.config !== undefined) known.config = readConfigFields(definition.config, refuse);
   return known as Definition;
+}
+
+/** Reads what the definition of a type says that people call it, if it says anything. */
+export function readTypeNaming(id: string, definition: unknown): TypeNaming | undefined {
+  const names = isRecord(definition) ? definition.names : undefined;
+  if (names === undefined) return undefined;
+  const isText = (text: unknown): text is string => typeof text === "string" && text.trim() !== "";
+  if (!isRecord(names) || !isText(names.one) || !(names.several === undefined || isText(names.several))) {
+    throw new F1Error("invalid", `The definition of "${id}" is refused: "names" must have a text for "one", and can have one for "several"`);
+  }
+  const { one, several } = names;
+  return { one, ...(several !== undefined && { several }) };
 }
 
 function readPort(part: keyof typeof portTypes, name: string, port: unknown, refuse: Refuse): unknown {

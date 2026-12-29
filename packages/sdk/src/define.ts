@@ -203,6 +203,8 @@ export interface ObjectDefinition {
 
 export interface TypeDefinition extends ObjectDefinition {
   readonly name: TypeName;
+  /** What people call it, such as `{ one: "Lamp", several: "Lamps" }`. It can be changed without a new version. Without it, pages make a name from the ID. */
+  readonly names?: { readonly one: string; readonly several?: string };
   readonly description?: string;
 }
 

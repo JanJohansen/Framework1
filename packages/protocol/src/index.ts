@@ -12,6 +12,7 @@ export {
   type InputDefinition,
   type OutputDefinition,
   type PortGroup,
+  type TypeNaming,
   type ValueType,
 } from "./definitions.ts";
 export { F1Error, type ErrorCode, type ErrorData } from "./errors.ts";

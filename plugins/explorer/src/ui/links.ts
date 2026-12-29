@@ -1,6 +1,6 @@
-import { linkType } from "@f1/sdk";
+import { inWords, linkType } from "@f1/sdk";
 import { objectIdIn, partIn } from "./address-texts.ts";
-import { titleOfTag, titleOfType, titleOfUserTag, type ObjectRow } from "./objects.ts";
+import { titleOfUserTag, type ObjectRow } from "./objects.ts";
 
 /**
  * The links of the selected object, worked out from the rows of all objects. A link is a type, an owner, or a tag value that is
@@ -45,9 +45,9 @@ export function factsOf(object: ObjectRow, rows: ReadonlyMap<string, Pick<Object
   const factOf = (title: string, values: string[]): Fact => ({ title, values: unique(values).map((text) => (exists(text) ? { text: rows.get(text)!.name, id: text } : { text })) });
   // A link says more about its two ends than the tag does, see `endsOf`.
   const shownTags = Object.entries(object.tags).filter(([name]) => name !== "links" || !object.types.includes(linkType));
-  const facts = shownTags.map(([name, values]) => factOf(titleOfTag(name), values));
+  const facts = shownTags.map(([name, values]) => factOf(inWords(name), values));
   for (const [name, values] of Object.entries(object.userTags)) if (values.some(exists)) facts.push(factOf(titleOfUserTag(name), values));
-  facts.push({ title: "Type", values: object.types.map((name) => ({ text: titleOfType(name), hint: name, ...(exists(typePrefix + name) && { id: typePrefix + name }) })) });
+  facts.push({ title: "Type", values: object.types.map((name, index) => ({ text: object.typeTitles[index]!, hint: name, ...(exists(typePrefix + name) && { id: typePrefix + name }) })) });
   const owner = [...ownerPrefixes.map((prefix) => prefix + object.ownerId), object.ownerId].find(exists);
   facts.push({ title: "Owner", values: [owner === undefined ? { text: object.owner } : { text: object.owner, id: owner }] });
   return facts.filter(({ values }) => values.length > 0);

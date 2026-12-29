@@ -75,8 +75,17 @@ export interface ConfigDefinition {
   readonly secret?: boolean;
 }
 
+/** What people call one object of a type, such as "Lamp", and several, such as "Lamps". */
+export interface TypeNaming {
+  readonly one: string;
+  /** Left out when it is the same as for one. */
+  readonly several?: string;
+}
+
 /** What a type, or a single object, says about its ports. */
 export interface Definition {
+  /** Only on an object that represents a type of object. */
+  readonly names?: TypeNaming;
   readonly inputs?: { readonly [name: string]: InputDefinition };
   readonly outputs?: { readonly [name: string]: OutputDefinition };
   readonly calls?: { readonly [name: string]: CallDefinition };

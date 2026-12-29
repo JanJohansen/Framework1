@@ -1,15 +1,16 @@
 import { expect, test } from "bun:test";
-import { listOf, placeOf, titleOfTag, type ListedObject } from "../src/ui/objects.ts";
+import { typeNamesIn } from "@f1/sdk";
+import { listOf, placeOf, type ListedObject } from "../src/ui/objects.ts";
 
 function object(id: string, data: Partial<ListedObject> = {}): [string, ListedObject] {
   return [id, { id, type: ["light@1"], owner: "hue", online: true, ...data }];
 }
 
-const listed = (...objects: [string, ListedObject][]) => listOf(Object.fromEntries(objects));
+const listed = (...objects: [string, ListedObject][]) => listOf(Object.fromEntries(objects), typeNamesIn((type) => (type === "light@1" ? { one: "Lamp" } : undefined)));
 
 test("each object is listed with its name, ID, types and owner, and nothing else", () => {
-  const rows = listed(object("hue/reading", { name: "Reading lamp", type: ["light@1", "lamp@1"], tags: { room: ["living room"] } }));
-  expect(rows).toEqual([{ id: "hue/reading", name: "Reading lamp", description: "", types: ["light@1", "lamp@1"], owner: "hue", ownerId: "hue", online: true, tags: { room: ["living room"] }, userTags: {} }]);
+  const rows = listed(object("hue/reading", { name: "Reading lamp", type: ["light@1", "acme.bulb@1"], tags: { room: ["living room"] } }));
+  expect(rows).toEqual([{ id: "hue/reading", name: "Reading lamp", description: "", types: ["light@1", "acme.bulb@1"], typeTitles: ["Lamp", "Bulb"], owner: "hue", ownerId: "hue", online: true, tags: { room: ["living room"] }, userTags: {} }]);
 });
 
 test("an object's description comes with its row, for the hover over its name", () => {
@@ -45,16 +46,10 @@ test("the rows are sorted by name, without regard to capitals, and numbers count
 });
 
 test("the list says where an object is, and what it is when nothing says where", () => {
-  const lamp = { types: ["light@1", "switchable@1"], tags: {}, userTags: {} };
+  const lamp = { typeTitles: ["Lamp", "Switchable"], tags: {}, userTags: {} };
   expect(placeOf({ ...lamp, tags: { room: ["Hall"] } })).toBe("Hall");
   // A user knows better than the owner of the object.
   expect(placeOf({ ...lamp, tags: { room: ["Hall"] }, userTags: { room: ["Study", "Attic"] } })).toBe("Study, Attic");
-  expect(placeOf(lamp)).toBe("Light");
-  expect(placeOf({ ...lamp, types: [] })).toBe("");
-});
-
-test("the name of a tag is shown as words", () => {
-  expect(titleOfTag("connected-via")).toBe("Connected via");
-  expect(titleOfTag("room")).toBe("Room");
-  expect(titleOfTag("softwareVersion")).toBe("Software version");
+  expect(placeOf(lamp)).toBe("Lamp");
+  expect(placeOf({ ...lamp, typeTitles: [] })).toBe("");
 });

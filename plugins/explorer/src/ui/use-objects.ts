@@ -1,4 +1,5 @@
 import { ref, shallowRef, onScopeDispose } from "vue";
+import { typeNamesFrom } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import { listOf, type ObjectRow } from "./objects.ts";
 import { throttle } from "./throttle.ts";
@@ -12,13 +13,16 @@ const refreshWait = 100;
  */
 export function useObjects() {
   // Both values of `online` find every object, and the query needs no parts, so no values are asked for.
-  const objects = useF1().subscribe({ online: [true, false] });
+  const f1 = useF1();
+  const objects = f1.subscribe({ online: [true, false] });
+  const typeNames = typeNamesFrom(f1);
   const isLoaded = ref(false);
   objects.ready.then(() => (isLoaded.value = true));
-  const rows = shallowRef<ObjectRow[]>(listOf(objects.data));
+  const rows = shallowRef<ObjectRow[]>(listOf(objects.data, typeNames));
   // Thousands of objects can arrive one by one when the page opens. The list is sorted once for each batch of them, not for each.
-  const refresh = throttle(() => (rows.value = listOf(objects.data)), refreshWait);
+  const refresh = throttle(() => (rows.value = listOf(objects.data, typeNames)), refreshWait);
   objects.onChange(refresh.request);
+  typeNames.onChange(refresh.request);
   onScopeDispose(refresh.cancel);
   return { rows, isLoaded };
 }

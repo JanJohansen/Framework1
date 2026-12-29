@@ -1,37 +1,12 @@
 /** What a group shows: which objects fit what the user has chosen, how they are divided, and how much room they need. */
-import type { ObjectSummary } from "@f1/sdk";
+import type { ObjectSummary, TypeNames } from "@f1/sdk";
 import type { GroupCard, GroupFind } from "../types/layout.ts";
 import type { Box } from "../types/grid.ts";
 import type { PartsOfCard } from "./card-parts.ts";
 import { compareNames, objectsOfFlow, roomsOf } from "./find-objects.ts";
 
-/** The shared types that say what something is, as people call several of them. */
-const typeNames: Readonly<Record<string, string>> = {
-  "light@1": "Lamps",
-  "dimmable-light@1": "Lamps that can be dimmed",
-  "color-temperature-light@1": "Lamps with warm and cold white",
-  "color-light@1": "Lamps with colours",
-  "switchable@1": "Things to turn on and off",
-  "device@1": "Devices",
-  "sensor@1": "Sensors",
-  "push-button@1": "Buttons and remotes",
-  "media-player@1": "Media players",
-  "camera@1": "Cameras",
-  "cover@1": "Blinds and garage doors",
-  "lock@1": "Locks",
-  "climate@1": "Heating and cooling",
-  "fan@1": "Fans",
-  "vacuum@1": "Robot vacuums",
-  "siren@1": "Sirens",
-  "weather@1": "Weather",
-};
-export const typeName = (type: string) => typeNames[type] ?? type;
-
-/** The types that at least one of the objects is, sorted by name. */
-export function typesIn(objects: readonly ObjectSummary[]): { value: string; name: string }[] {
-  const types = new Set(objects.flatMap(({ type }) => type));
-  return Object.entries(typeNames).filter(([value]) => types.has(value)).map(([value, name]) => ({ value, name })).sort((first, second) => compareNames(first.name, second.name));
-}
+/** The types that at least one of the objects is, as people call several of them. */
+export const typesIn = (objects: readonly ObjectSummary[], typeNames: TypeNames) => typeNames.choices(objects.flatMap(({ type }) => type), "several");
 
 /** Those of `listed` that fit everything that is chosen. `all` has the links too, which tell what is in a flow. */
 export function filtered({ type, owner, room, flow }: GroupFind, listed: readonly ObjectSummary[], all: readonly ObjectSummary[]): ObjectSummary[] {
@@ -80,8 +55,8 @@ export function rowsOfGroup(card: GroupCard & Pick<Box, "width">, sections: read
 }
 
 /** The name that the user has given it, or else what it shows. */
-export function titleOfGroup({ name, find: { type, owner, room, flow } }: GroupCard, nameOf: (object: string) => string, nameOfSource: (owner: string) => string): string {
-  const parts = [type && typeName(type), owner && nameOfSource(owner), room, flow && nameOf(flow)].filter(Boolean);
+export function titleOfGroup({ name, find: { type, owner, room, flow } }: GroupCard, nameOf: (object: string) => string, nameOfSource: (owner: string) => string, typeNames: TypeNames): string {
+  const parts = [type && typeNames.several(type), owner && nameOfSource(owner), room, flow && nameOf(flow)].filter(Boolean);
   return name ?? (parts.join(", ") || "Group");
 }
 

@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { typeNamesIn } from "@f1/sdk";
 import { filterRows, groupsOf, linkKeysOf, type Query } from "../src/ui/filters.ts";
 import { listOf, type ListedObject, type ObjectRow } from "../src/ui/objects.ts";
 
@@ -7,7 +8,9 @@ function object(id: string, data: Partial<ListedObject> = {}): [string, ListedOb
   return [id, { id, type: ["light@1"], owner: "hue", online: true, ...data }];
 }
 
-const rowsOf = (...objects: [string, ListedObject][]): ObjectRow[] => listOf({ ...Object.fromEntries(objects), "plugin/hue": { id: "plugin/hue", type: ["plugin@1"], owner: "f1", online: true, name: "Hue" } });
+/** Every type has the name that is made from its ID. */
+const typeNames = typeNamesIn(() => undefined);
+const rowsOf = (...objects: [string, ListedObject][]): ObjectRow[] => listOf({ ...Object.fromEntries(objects), "plugin/hue": { id: "plugin/hue", type: ["plugin@1"], owner: "f1", online: true, name: "Hue" } }, typeNames);
 
 const none: Query = { selection: {}, search: "" };
 const namesOf = (rows: ObjectRow[]) => rows.map(({ name }) => name);
@@ -174,7 +177,7 @@ test("letters outside English are parts of words, and signs are found as they ar
 });
 
 test("a type has a name that can be read, and its ID as a hint", () => {
-  const rows = listOf(Object.fromEntries([object("hue/a", { type: ["dimmable-light@1", "hue.scene@2"] }), object("x/b", { type: ["hue.dial@1"] }), object("x/c", { type: ["ikea.dial@1"] })]));
+  const rows = listOf(Object.fromEntries([object("hue/a", { type: ["dimmable-light@1", "hue.scene@2"] }), object("x/b", { type: ["hue.dial@1"] }), object("x/c", { type: ["ikea.dial@1"] })]), typeNames);
   const types = groupsOf(rows, { selection: {}, search: "" }).find(({ title }) => title === "Type")!;
   expect(types.values.map(({ label, hint }) => [label, hint])).toEqual([
     ["Dial (hue.dial@1)", "hue.dial@1"],

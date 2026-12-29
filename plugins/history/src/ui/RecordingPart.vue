@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /** The objects with what is recorded of each and how much room it takes, where an administrator chooses. The search, the filters and the object that is open are in the web address. */
 import { computed, ref, watch } from "vue";
-import { sizeText } from "@f1/sdk";
+import { sizeText, typeNamesFrom } from "@f1/sdk";
+import { useF1 } from "@f1/sdk/vue";
 import type { Order, OutputPlace, RecordingPlace, Which } from "./address.ts";
 import ObjectRecording from "./ObjectRecording.vue";
 import { choicesIn, listedFor, roomOf, type HistoryObject } from "./overview.ts";
@@ -14,10 +15,11 @@ const emit = defineEmits<{ change: [place: RecordingPlace]; browse: [output: Out
 /** Drawing thousands for each letter that is typed would be slow. */
 const pageSize = 100;
 
+const typeNames = typeNamesFrom(useF1());
 const policies = usePolicies();
 
 const found = computed(() => listedFor(objects, place));
-const choices = computed(() => choicesIn(objects));
+const choices = computed(() => choicesIn(objects, typeNames));
 const limit = ref(pageSize);
 watch(() => [place.search, place.room, place.type, place.which, place.order], () => (limit.value = pageSize));
 /** The object that is open is always there, also when it does not fit the filters any more, such as when one has just stopped recording it. */

@@ -14,6 +14,7 @@ const mode = {
 
 export const tank = defineType({
   name: "plugin-template.tank@1",
+  names: { one: "Tank", several: "Tanks" },
   description: "A tank with a pump, which does not exist",
   inputs: {
     on: { portType: "state", valueType: "boolean@1", name: "On", description: "Turns the pump on or off" },
@@ -46,6 +47,7 @@ export const tank = defineType({
 
 export const bell = defineType({
   name: "plugin-template.bell@1",
+  names: { one: "Bell", several: "Bells" },
   description: "A bell that does not exist",
   outputs: {
     pressed: { portType: "event", valueType: "string@1", name: "Pressed", description: "Somebody has pressed it. The text is the greeting", recording: true },

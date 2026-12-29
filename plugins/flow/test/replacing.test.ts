@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { typeNamesIn } from "@f1/sdk";
 import type { Drawing, DrawnNode } from "../src/types/drawing.ts";
 import { viewOf } from "../src/ui/node-view.ts";
 import { fittingPorts, replaceInFlows, replaceObject, type Ports } from "../src/ui/replace-object.ts";
@@ -79,7 +80,7 @@ test("those of the same type come first, and among them those with the same name
   const object = (name: string, type: string[], room?: string) => ({ id: `home/${name}`, name, type, owner: "home", ...(room && { tags: { room: [room] } }) });
   const objects = [object("Oven", ["oven@1", "device@1"]), object("Ceiling", ["light@1", "device@1"], "Hall"), object("Desk", ["light@1", "device@1"], "Office"), object("Floor", ["light@1", "dimmable@1", "device@1"], "Hall")];
   const wanted = { type: ["light@1", "dimmable@1", "device@1"], name: "desk", room: ["Hall"] };
-  const names = (search = "", type = wanted.type) => sortedCandidates(objects, { ...wanted, type }, search).map(({ name, isSameType }) => `${name}${isSameType ? "" : " (other)"}`);
+  const names = (search = "", type = wanted.type) => sortedCandidates(objects, { ...wanted, type }, search, typeNamesIn(() => undefined)).map(({ name, isSameType }) => `${name}${isSameType ? "" : " (other)"}`);
   expect(names()).toEqual(["Desk", "Floor", "Ceiling", "Oven (other)"]);
   expect(names("hall")).toEqual(["Floor", "Ceiling"]);
   // Nothing is known about the type of one that was gone already.

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /** The list at the left of the browser: every object that there is history of, and inside each the outputs that can be shown. */
 import { computed, reactive, ref, watch } from "vue";
-import type { ValueGroup } from "@f1/sdk";
+import { typeNamesFrom, type ValueGroup } from "@f1/sdk";
+import { useF1 } from "@f1/sdk/vue";
 import { mostShown, textOfOutput, type OutputPlace } from "./address.ts";
 import { choicesIn, valueGroupsIn, matches, ofValueGroup, type HistoryObject } from "./overview.ts";
 import type { Descriptions } from "./use-descriptions.ts";
@@ -12,12 +13,13 @@ const emit = defineEmits<{ toggle: [output: OutputPlace] }>();
 /** Drawing thousands for each letter that is typed would be slow. */
 const drawnAtOnce = 200;
 
+const typeNames = typeNamesFrom(useF1());
 const search = ref("");
 const room = ref("");
 const valueGroup = ref<ValueGroup | "">("");
 // What is recorded from now on has no entries at first, and can be chosen anyway.
 const withHistory = computed(() => ofValueGroup(objects, ""));
-const rooms = computed(() => choicesIn(withHistory.value).rooms);
+const rooms = computed(() => choicesIn(withHistory.value, typeNames).rooms);
 const valueGroups = computed(() => valueGroupsIn(objects));
 const found = computed(() => ofValueGroup(objects, valueGroup.value).filter((object) => (room.value === "" || object.rooms.includes(room.value)) && matches(object, search.value)));
 

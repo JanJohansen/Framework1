@@ -2,10 +2,10 @@
 /** An object that is open in the list: whether each of its outputs is recorded and who has decided it, how much room it takes, and what an administrator can do about it. */
 import { computed, ref, watch } from "vue";
 import { ObjectProperties } from "@f1/explorer-sdk";
-import { decisionText, notRecorded, recordingDecision, sizeText, type LiveObject, type RecordedOutput, type RecordingChoices, type Subscription } from "@f1/sdk";
+import { decisionText, notRecorded, recordingDecision, sizeText, typeNamesFrom, type LiveObject, type RecordedOutput, type RecordingChoices, type Subscription } from "@f1/sdk";
 import { useF1, useIsOffered, useOpenView } from "@f1/sdk/vue";
 import type { OutputPlace } from "./address.ts";
-import { roomOf, titleOfType, type HistoryObject } from "./overview.ts";
+import { roomOf, type HistoryObject } from "./overview.ts";
 import RecordingChoice from "./RecordingChoice.vue";
 import type { Descriptions } from "./use-descriptions.ts";
 import { useChoosing } from "./use-choosing.ts";
@@ -18,6 +18,7 @@ const f1 = useF1();
 const live = f1.subscribe(object.id) as Subscription<LiveObject | undefined>;
 const types = f1.subscribe({ type: "type@1" }, ["recording"]) as unknown as Subscription<Record<string, Pick<LiveObject, "recording">>>;
 const choices = computed<RecordingChoices>(() => live.data?.recording ?? {});
+const typeNames = typeNamesFrom(f1);
 const { choose, remove, failure, isBusy } = useChoosing();
 const openView = useOpenView();
 const isInExplorer = useIsOffered(ObjectProperties);
@@ -40,7 +41,7 @@ function otherwiseFor(name: string): string {
   const { [`outputs.${name}`]: _, ...others } = choices.value;
   const ofTypes = (live.data?.type ?? []).map((type) => ({ type, choices: types.data?.[`type/${type}`]?.recording }));
   const decision = recordingDecision(name, { ofObject: others, ofTypes, suggested: descriptions.of(object.id)?.outputs[name]?.recording });
-  return decisionText(decision, titleOfType(decision.type ?? ""));
+  return decisionText(decision, typeNames.one(decision.type ?? ""));
 }
 const inTheEnd = ({ policy, expectedBytes }: RecordedOutput) => (policy === notRecorded ? "nothing" : expectedBytes === undefined ? "not known yet" : sizeText(expectedBytes));
 

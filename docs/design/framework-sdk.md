@@ -39,6 +39,7 @@ const f1 = await connect();
 ```ts
 export const heatPump = defineType({
   name: "acme.heat-pump@1",
+  names: { one: "Heat pump", several: "Heat pumps" },
   description: "A heat pump from Acme",
   outputs: {
     power: { portType: "state", valueType: { type: "number@1", unit: "W" }, description: "Power used right now" },
@@ -54,6 +55,7 @@ export const temperature = defineValueType({ name: "climate.temperature@1", valu
 outputs: { inside: { portType: "state", valueType: temperature } }
 ```
 
+- **`names` is what people call one object of the type, and several.** Every page gets them with `typeNamesFrom(f1)`, which makes a name from the ID for a type without one. They are saved in the definition of the type, and can be changed without a new version.
 - **A port can have a definition as its `valueType`**, so that TypeScript knows the values. In what is sent to F1, there is only the name.
 - **An event without a `valueType` carries no data.** Every other port must have one.
 - **A type can also be given by its name alone**, `type: ["acme.heat-pump@1"]`. TypeScript then accepts any output, but still checks those of the other types.

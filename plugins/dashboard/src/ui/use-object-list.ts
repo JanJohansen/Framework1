@@ -1,5 +1,5 @@
 import { computed, ref } from "vue";
-import type { ObjectSummary, Scope } from "@f1/sdk";
+import { typeNamesFrom, type ObjectSummary, type Scope } from "@f1/sdk";
 import { boardTypeName } from "../types/layout.ts";
 import { compareNames } from "./find-objects.ts";
 
@@ -17,6 +17,7 @@ export function useObjectList(f1: Scope) {
     /** Everything that F1 has, also what cannot be on a card, such as links. */
     all: computed(() => Object.values(all.data) as ObjectSummary[]),
     nameOf,
+    typeNames: typeNamesFrom(f1),
     has: (id: string) => all.data[id] !== undefined,
     listed: computed(() => (Object.values(all.data) as ObjectSummary[]).filter(({ type }) => !type.some((name) => notListed.includes(name))).sort((first, second) => compareNames(nameOf(first.id), nameOf(second.id)))),
   };

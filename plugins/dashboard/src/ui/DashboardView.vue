@@ -98,7 +98,7 @@ const objects = useObjectList(f1);
 const sourceOf = computed(() => sourceNames(objects.all.value));
 function nameOf(card: Card): string {
   if (card.type === "heading") return card.text;
-  if (card.type === "group") return titleOfGroup(card, objects.nameOf, sourceOf.value);
+  if (card.type === "group") return titleOfGroup(card, objects.nameOf, sourceOf.value, objects.typeNames);
   if (card.type !== "page-link") return card.name ?? objects.nameOf(card.object);
   const linked = boardOfTarget(card.to);
   return card.name ?? (linked === undefined ? (card.to?.replace(/^https?:\/\//i, "") ?? "Page link") : objects.nameOf(linked));

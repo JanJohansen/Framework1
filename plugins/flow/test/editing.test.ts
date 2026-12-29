@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { LiveObject } from "@f1/sdk";
+import { typeNamesIn, type LiveObject } from "@f1/sdk";
 import { problemWithPortName } from "../src/types/block-types.ts";
 import { changeType } from "../src/types/change-type.ts";
 import { replaceObject } from "../src/ui/replace-object.ts";
@@ -9,7 +9,7 @@ import { boxBetween, freePlace, overlaps, showingAll, toDrawing, zoomed } from "
 import { headerHeight, rowHeight } from "../src/types/node-size.ts";
 import { genericLayout, placeOfPort, viewOf, type KnownObject } from "../src/ui/node-view.ts";
 import { createUndo } from "../src/ui/undo.ts";
-import { blockGroups, objectGroups, titleOfType } from "../src/ui/palette.ts";
+import { blockGroups, objectGroups } from "../src/ui/palette.ts";
 import { examplesFor, insertExample } from "../src/ui/script-help.ts";
 import { findBlockTypeIn } from "../src/types/script-types.ts";
 import { exactDurationText, valueText } from "@f1/sdk";
@@ -335,12 +335,12 @@ test("a node of a script type has settings only where it differs from its versio
 test("objects are divided by room, type, plugin or nothing, and found by any of them", () => {
   const object = (name: string, type: string, room?: string, given?: string) => ({ id: `hue/${name}`, name, type: [type, "device@1"], owner: "hue", ...(room && { tags: { room: [room] } }), ...(given && { userTags: { room: given.split("+") } }) });
   const objects = [object("Lamp 10", "light@1", "Office"), object("Lamp 2", "light@1", "Office"), object("Button", "push-button@1"), object("Oven", "acme.oven@1", "Hall", "Kitchen+Office")];
-  const grouped = (by: "room" | "type" | "plugin" | "none", search = "") => objectGroups(objects, by, search, (name) => name.toUpperCase()).map(({ title, entries }) => `${title}: ${entries.map((each) => each.title).join(", ")}`);
+  const typeNames = typeNamesIn((type) => (type === "light@1" ? { one: "Lamp", several: "Lamps" } : undefined));
+  const grouped = (by: "room" | "type" | "plugin" | "none", search = "") => objectGroups(objects, by, search, (name) => name.toUpperCase(), typeNames).map(({ title, entries }) => `${title}: ${entries.map((each) => each.title).join(", ")}`);
   expect(grouped("room")).toEqual(["Kitchen: Oven", "Office: Lamp 2, Lamp 10, Oven", "No room: Button"]);
-  expect(grouped("type")).toEqual(["Light: Lamp 2, Lamp 10", "Oven: Oven", "Push button: Button"]);
+  expect(grouped("type")).toEqual(["Lamp: Lamp 2, Lamp 10", "Oven: Oven", "Push button: Button"]);
   expect(grouped("plugin")).toEqual(["HUE: Button, Lamp 2, Lamp 10, Oven"]);
   expect(grouped("none", "office lamp")).toEqual([": Lamp 2, Lamp 10"]);
-  expect(titleOfType("color-light@1")).toBe("Colour light");
 });
 
 test("a default value is set and taken away, follows its port, and goes away when it no longer fits", () => {

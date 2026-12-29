@@ -1,5 +1,5 @@
 import { computed, onScopeDispose, ref, shallowRef } from "vue";
-import { notRecorded, type LiveObject, type PolicyAges, type RecordedOutput, type Subscription } from "@f1/sdk";
+import { notRecorded, typeNamesFrom, type LiveObject, type PolicyAges, type RecordedOutput, type Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import { objectsOf, type HistoryObject } from "./overview.ts";
 
@@ -12,17 +12,19 @@ export function useHome() {
   const listed = f1.subscribe({ online: [true, false] });
   const recorded = f1.subscribe("f1/history:outputs._recorded.value") as Subscription<RecordedOutput[] | null>;
   const me = f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefined>;
+  const typeNames = typeNamesFrom(f1);
   const objects = shallowRef<HistoryObject[]>([]);
   const isListed = ref(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const refresh = () => {
     timer ??= setTimeout(() => {
       timer = undefined;
-      objects.value = objectsOf(listed.data, recorded.data ?? []);
+      objects.value = objectsOf(listed.data, recorded.data ?? [], typeNames);
     }, refreshWait);
   };
   listed.onChange(refresh);
   recorded.onChange(refresh);
+  typeNames.onChange(refresh);
   listed.ready.then(() => {
     isListed.value = true;
     refresh();

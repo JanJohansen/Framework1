@@ -1,4 +1,5 @@
-import { finder, titleOfType, type ListedObject } from "./palette.ts";
+import type { TypeNames } from "@f1/sdk";
+import { finder, type ListedObject } from "./palette.ts";
 
 /** What is known about the object that is to be replaced. */
 export interface WantedObject {
@@ -10,7 +11,7 @@ export interface WantedObject {
 export interface Candidate {
   readonly id: string;
   readonly name: string;
-  /** What it is and where, such as "Light, Kitchen". */
+  /** What it is and where, such as "Lamp, Kitchen". */
   readonly detail: string;
   /** Whether it is of the same type as the one that is to be replaced. */
   readonly isSameType: boolean;
@@ -23,10 +24,10 @@ const isSameType = (object: Pick<ListedObject, "type">, wanted: WantedObject) =>
 const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
 /** What an object is and where, in words. */
-export const detailOf = (type: readonly string[], rooms: readonly string[]) => [type[0] === undefined ? "Other" : titleOfType(type[0]), ...rooms].join(", ");
+export const detailOf = (type: readonly string[], rooms: readonly string[], typeNames: TypeNames) => [type[0] === undefined ? "Other" : typeNames.one(type[0]), ...rooms].join(", ");
 
 /** Everything that could come in place of an object, the best first: of the same type, then with the same name, then with most in common. */
-export function sortedCandidates(objects: readonly ListedObject[], wanted: WantedObject, search: string): Candidate[] {
+export function sortedCandidates(objects: readonly ListedObject[], wanted: WantedObject, search: string, typeNames: TypeNames): Candidate[] {
   const isFound = finder(search);
   return objects
     .map((object) => {
@@ -34,7 +35,7 @@ export function sortedCandidates(objects: readonly ListedObject[], wanted: Wante
       const rooms = roomsOf(object);
       const isSame = isSameType(object, wanted);
       const order = [isSame, isSameText(name, wanted.name), type.filter((each) => wanted.type.includes(each)).length, rooms.some((room) => wanted.room?.includes(room))].map(Number);
-      return { candidate: { id, name, detail: detailOf(type, rooms), isSameType: isSame }, order };
+      return { candidate: { id, name, detail: detailOf(type, rooms, typeNames), isSameType: isSame }, order };
     })
     .filter(({ candidate: { id, name, detail } }) => isFound(id, name, detail))
     .sort((first, second) => second.order.map((each, place) => each - first.order[place]!).find((difference) => difference !== 0) ?? compare(first.candidate.name, second.candidate.name))

@@ -31,7 +31,7 @@ It is a type of card, a **group**. It is placed and resized like any other, and 
 ```
 
 - **What it shows is chosen with the filters of the list at the left:** the type, where something comes from, the room and the flow. A new group begins with what is chosen there. An object must fit all that is chosen, and nothing is shown before something is.
-- **The types are the [shared types](../architecture.md#shared-types)** that some object has, with names that people use, such as "Lamps" for `light@1`. So a lamp is found whichever plugin it comes from.
+- **The types are all that some object has,** with [the names that the types say](framework-sdk.md#defining-types), such as "Lamps" for `light@1`. With a [shared type](../architecture.md#shared-types), a lamp is found whichever plugin it comes from.
 - **The panel lists what is found,** and one leaves out an object by removing its mark. What is left out is saved, and not what is found, so a new lamp appears by itself.
 - **It follows the objects.** The page already follows what every object is, for the list, and a group asks for the values only of what it shows.
 - **Without a name from the user, it is called what it shows,** such as "Lamps, Kitchen". The name can also be left out.

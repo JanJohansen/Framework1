@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { ObjectSummary } from "@f1/sdk";
+import { typeNamesIn, type ObjectSummary } from "@f1/sdk";
 import type { Card, GroupCard } from "../src/types/layout.ts";
 import { fitting, typesIn, partsOfAll, rowsOfGroup, sectionsOf, titleOfGroup } from "../src/ui/group.ts";
 
@@ -12,6 +12,8 @@ const all = [
   object("flow/heating/link", ["link@1"], undefined, { tags: { flow: ["flow/heating"], links: ["hue/loose"] } }),
 ];
 const listed = all.slice(0, 4);
+const several: Record<string, string> = { "light@1": "Lamps", "device@1": "Devices", "switchable@1": "Things to turn on and off" };
+const typeNames = typeNamesIn((type) => (several[type] === undefined ? undefined : { one: "Not used here", several: several[type] }));
 const find = (what: GroupCard["find"]) => fitting(what, listed, all).map(({ id }) => id);
 const group = (more: Partial<GroupCard> = {}): Card & GroupCard => ({ key: "c1", x: 0, y: 0, width: 32, height: 6, type: "group", find: { type: "light@1" }, each: { width: 12, height: 8 }, ...more });
 
@@ -23,8 +25,8 @@ test("an object must fit all that is chosen, and nothing is found before somethi
   expect(find({})).toEqual([]);
 });
 
-test("the types are the shared types that something has, in words", () => {
-  expect(typesIn(listed)).toEqual([{ value: "device@1", name: "Devices" }, { value: "light@1", name: "Lamps" }, { value: "switchable@1", name: "Things to turn on and off" }]);
+test("every type that something has can be chosen, also one that only a plugin knows", () => {
+  expect(typesIn(listed, typeNames)).toEqual([{ value: "device@1", name: "Devices" }, { value: "light@1", name: "Lamps" }, { value: "zigbee.plug@1", name: "Plug" }, { value: "switchable@1", name: "Things to turn on and off" }]);
 });
 
 test("a group leaves out what the user does not want, and can be divided by room with the rest last", () => {
@@ -46,7 +48,7 @@ test("a group needs a row of cards for as many as fit beside each other, and two
 });
 
 test("a group is called what it shows until the user gives it a name", () => {
-  const title = (card: GroupCard) => titleOfGroup(card, (id) => `the name of ${id}`, (owner) => `the plugin ${owner}`);
+  const title = (card: GroupCard) => titleOfGroup(card, (id) => `the name of ${id}`, (owner) => `the plugin ${owner}`, typeNames);
   expect(title(group({ find: { type: "light@1", room: "Kitchen" } }))).toBe("Lamps, Kitchen");
   expect(title(group({ find: { flow: "flow/heating", owner: "hue" } }))).toBe("the plugin hue, the name of flow/heating");
   expect(title(group({ name: "Upstairs" }))).toBe("Upstairs");

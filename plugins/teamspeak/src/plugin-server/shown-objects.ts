@@ -13,6 +13,7 @@ const visits = {
 
 const serverType = defineType({
   name: "teamspeak.server@1",
+  names: { one: "TeamSpeak server", several: "TeamSpeak servers" },
   description: "A TeamSpeak 3 server",
   outputs: {
     connected: { portType: "state", valueType: "boolean@1", name: "Connected", description: "Whether F1 has contact with the server" },
@@ -21,7 +22,7 @@ const serverType = defineType({
     ...visits,
   },
 });
-const channelType = defineType({ name: "teamspeak.channel@1", description: "A channel on a TeamSpeak 3 server", outputs: { ...guests, ...visits } });
+const channelType = defineType({ name: "teamspeak.channel@1", names: { one: "TeamSpeak channel", several: "TeamSpeak channels" }, description: "A channel on a TeamSpeak 3 server", outputs: { ...guests, ...visits } });
 
 /**
  * The server and its channels as objects of F1. `show` is given how it is now each time it has been read, changes only what is different, and sends the

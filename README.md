@@ -52,4 +52,5 @@ docs/                                  plan/
 | `bun run test:browser` | Tries the finished page in Edge |
 | `bun run test:docker` | Makes the image and tries F1, the updater and Caddy in containers. It needs Docker, and is no part of `verify` |
 | `bun run verify` | Runs the type check and all of the tests, several at the same time |
+| `bun run load "with Brave"` | Measures in about a minute how much longer tests take when they run gently, and what other programs use of the processor. The name is for comparing with the next time |
 | `bun run pictures dashboards` | Takes pictures of the page with a made-up home, following the steps in `tools/pictures/dashboards.ts` |

@@ -12,6 +12,7 @@
     "test:browser": "bun tools/browser-tests.ts",
     "test:docker": "bun test ./apps/home/docker/test/f1.docker.ts",
     "verify": "bun tools/verify.ts",
+    "load": "bun tools/load.ts",
     "pictures": "bun tools/pictures.ts",
     "benchmark": "bun framework/core-db/benchmark/main.ts",
     "check": "tsc && vue-tsc --project framework/main-frame && vue-tsc --project plugins"

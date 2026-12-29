@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { dimmableLight, switchable, type Client } from "@f1/sdk";
+import type { Client } from "@f1/sdk";
+import { dimmableLight, switchable } from "@f1/test-hub/types";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { expectError, settle } from "./helpers.ts";
 

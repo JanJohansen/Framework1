@@ -1,4 +1,5 @@
-import { colorLight, colorTemperatureLight, dimmableLight, type ValueOf } from "@f1/sdk";
+import type { ValueOf } from "@f1/sdk";
+import { colorLight, colorTemperatureLight, dimmableLight } from "@home/sdk";
 import type { EntityPart, LampControl } from "./entity-parts.ts";
 import type { EntityState } from "./entity-states.ts";
 

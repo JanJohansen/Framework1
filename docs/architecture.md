@@ -259,7 +259,11 @@ F1 itself defines these types, because it needs them to work:
 
 ### Shared types
 
+A shared type belongs to no plugin. The framework SDK, `@f1/sdk`, has only those that F1 itself gives a meaning. Those that the plugins of one app share are in the SDK of that app, such as `@home/sdk`, as the owner decided 2026-12-29. See [the framework and apps](design/framework-and-apps.md).
+
 **From the project owner.** An ability is a type of its own, and an object has every type that fits. A lamp that can be dimmed is both a light and something that can be switched: `["dimmable-light@1", "light@1", "switchable@1"]`. Whoever looks for everything that can be switched finds it, and so does whoever looks only for lights.
+
+These are in `@home/sdk`:
 
 | Type | Outputs | Represents |
 | --- | --- | --- |
@@ -270,17 +274,22 @@ F1 itself defines these types, because it needs them to work:
 | `color-light@1` | `color`: `rgb-color@1`, also as an input | A lamp with colours |
 | `device@1` | None | Something physical in the home, or a service that it uses |
 | `sensor@1`, `push-button@1`, `media-player@1`, `camera@1`, `cover@1`, `lock@1`, `climate@1`, `fan@1`, `vacuum@1`, `siren@1`, `weather@1` | None | What the object is |
+
+These are in `@f1/sdk`, besides those of [notifications](design/notifications.md):
+
+| Type | Outputs | Represents |
+| --- | --- | --- |
 | `plugin-configuration@1` | None | Has the [configuration of its plugin](#configuration-of-a-plugin) as a whole |
 | `agent-tools@2` | `tools`: which of its calls are tools | Gives [AI agents](design/agents.md#how-a-plugin-tells-about-its-tools) tools, which are its calls |
 
-`rgb-color@1` is a value type based on `record@1`, with `red`, `green` and `blue` from 0 to 255.
+`rgb-color@1` is a value type based on `record@1`, with `red`, `green` and `blue` from 0 to 255. It is in `@f1/sdk`, since a colour is a value like a number, and not only for lamps.
 
 Agreed:
 
 - **The types without ports** only say what an object is, so that it can be found and can later get a look of its own. They get ports when F1 agrees on what all of them have.
 - **`light@1` has no ports.** It only says what the object is. Without it, a lamp that can only be turned on and off could not be told apart from an outlet.
 - **The object lists all its types itself.** `dimmable-light@1` does not bring `light@1` with it, because a [type list is not a hierarchy](#types).
-- **They are part of the framework SDK**, since a plugin may depend on nothing else.
+- **They are part of an SDK**, that of F1 or that of the app, since a plugin may depend on nothing else.
 - **The inputs are added** when something can use them. `switchable@1` gets `on` and `dimmable-light@1` gets `brightness` with the [switching of lamps](../plan/4.2-switching-lamps/spec.md). That breaks nothing, so the version stays 1.
 
 ## Core DB
@@ -651,6 +660,7 @@ The name of a package is what other code writes to import it. The part before th
 | Folder | Package name | Used like this |
 | --- | --- | --- |
 | `packages/sdk` | `@f1/sdk` | `import { defineType } from "@f1/sdk"` |
+| `apps/home/sdk` | `@home/sdk` | `import { light } from "@home/sdk"` |
 | `packages/protocol` | `@f1/protocol` | Used by the core, the Core DB and the framework SDK |
 | `packages/test-hub` | `@f1/test-hub` | `import { startTestHub } from "@f1/test-hub"`, only in tests |
 | `plugins/flow` | `@f1/flow` | Listed as an installed plugin |

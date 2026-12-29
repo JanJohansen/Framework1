@@ -10,6 +10,16 @@
         "vue-tsc": "3.4.4",
       },
     },
+    "apps/home/sdk": {
+      "name": "@home/sdk",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "@f1/test-hub": "workspace:*",
+      },
+    },
     "apps/server": {
       "name": "@f1/server",
       "version": "0.0.0",
@@ -33,6 +43,7 @@
         "@f1/flow-sdk": "workspace:*",
         "@f1/sdk": "workspace:*",
         "@f1/test-hub": "workspace:*",
+        "@home/sdk": "workspace:*",
       },
     },
     "apps/web": {
@@ -129,6 +140,7 @@
       },
       "devDependencies": {
         "@f1/test-hub": "workspace:*",
+        "@home/sdk": "workspace:*",
         "vue": "3.5.48",
       },
       "peerDependencies": {
@@ -173,6 +185,7 @@
         "@f1/explorer-sdk": "workspace:*",
         "@f1/flow-sdk": "workspace:*",
         "@f1/sdk": "workspace:*",
+        "@home/sdk": "workspace:*",
       },
       "devDependencies": {
         "@f1/test-hub": "workspace:*",
@@ -286,6 +299,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@f1/sdk": "workspace:*",
+        "@home/sdk": "workspace:*",
       },
       "devDependencies": {
         "@f1/test-hub": "workspace:*",
@@ -367,6 +381,8 @@
     "@f1/test-hub": ["@f1/test-hub@workspace:packages/test-hub"],
 
     "@f1/web": ["@f1/web@workspace:apps/web"],
+
+    "@home/sdk": ["@home/sdk@workspace:apps/home/sdk"],
 
     "@jridgewell/sourcemap-codec": ["@jridgewell/sourcemap-codec@1.6.0", "", {}, "sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw=="],
 

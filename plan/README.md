@@ -16,7 +16,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
-| **13. A framework for any app** | [13.1 The framework and apps](13.1-the-framework-and-apps/spec.md): the framework knows nothing about homes, the home automation app Home 1 is built on top of it, and plugins are found and then added by an administrator. The design is agreed | Not started |
+| **13. A framework for any app** | [13.1 The framework and apps](13.1-the-framework-and-apps/spec.md): the framework knows nothing about homes, the home automation app Home 1 is built on top of it, and plugins are found and then added by an administrator. The design is agreed | Being built |
 | **12. Notifications** | [12.1 Notifications](12.1-notifications/spec.md): F1 tells people that something has happened, flows send notifications, and scripts find objects by themselves | Being built |
 | **11. Agents** | [11.2 Agents that run and control](11.2-agents-that-run-and-control/spec.md): an agent deploys flows, and controls devices | Done |
 | | [11.1 Agents](11.1-agents/spec.md): an MCP server, so that an AI agent can look around in F1 and make dashboards, flows and scripts | Done |

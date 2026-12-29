@@ -80,7 +80,7 @@ Before implementing a new package, protocol or public interface, agree on the de
   - A short sleep is allowed only to see that nothing more happens, since a slow computer cannot make that fail.
   - `F1_THREADS=2 bun run verify` runs everything as on a slow computer. Use it after a change to how tests wait.
 - Tests are in a `test` folder next to the package's `src` folder. The protocol, the hub, the Core DB and the SDK are tested together, in `packages/test-hub/test`.
-- A shared type that has been released is never changed in what it means, since homes have saved it. It gets a new version, which is added to `packages/test-hub/test/released-shared-types.json`. Tests begin without saved data, so they do not notice it otherwise.
+- A shared type that has been released is never changed in what it means, since homes have saved it. It gets a new version, which is added to `released-shared-types.json`: in `packages/test-hub/test` for those of `@f1/sdk`, and in `apps/home/sdk/test` for those of `@home/sdk`. Tests begin without saved data, so they do not notice it otherwise.
 - Work is done when the tests and the type check pass. If you could not run them, say so.
 
 ## Skills

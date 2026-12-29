@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { connect, light, patchInPlace, switchable, type Client, type OwnedObject } from "@f1/sdk";
+import { connect, patchInPlace, type Client, type OwnedObject } from "@f1/sdk";
+import { light, switchable } from "@f1/test-hub/types";
 import { provideF1, useF1 } from "@f1/sdk/vue";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { computed, defineComponent, h, nextTick, reactive, ref, type Component } from "vue";

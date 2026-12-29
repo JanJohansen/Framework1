@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { defineType, light, type Client } from "@f1/sdk";
+import { defineType, type Client } from "@f1/sdk";
+import { light } from "@home/sdk";
 import type { Page } from "./browser.ts";
 import { openTab, startTestHome, type TestHome } from "./home.ts";
 

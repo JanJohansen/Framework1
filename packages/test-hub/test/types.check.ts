@@ -2,7 +2,8 @@
  * Examples for the type check, which `bun run check` reads and nobody runs. Everything after
  * `@ts-expect-error` must be refused in the editor, and the type check fails if it is accepted.
  */
-import { colorLight, defineType, defineValueType, dimmableLight, light, switchable, type Client, type OwnedObject } from "@f1/sdk";
+import { defineType, defineValueType, type Client, type OwnedObject } from "@f1/sdk";
+import { colorLight, dimmableLight, light, switchable } from "@f1/test-hub/types";
 
 const percent = defineValueType({ name: "acme.percent@1", valueType: { type: "number@1", min: 0, max: 100, unit: "%" } });
 

@@ -25,7 +25,7 @@ In this order. The home works after each of them, with everything that it has sa
 
 | Ticket | Status |
 | --- | --- |
-| [01 The types for homes](tickets/01-the-types-for-homes.md) | Not started |
+| [01 The types for homes](tickets/01-the-types-for-homes.md) | Done |
 | [02 The plugin template](tickets/02-the-plugin-template.md) | Not started |
 | [03 Names of types](tickets/03-names-of-types.md) | Not started |
 | [04 Any tag instead of rooms](tickets/04-any-tag.md) | Not started |

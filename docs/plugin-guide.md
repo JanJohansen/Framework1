@@ -27,7 +27,7 @@ plugins/teamspeak/
 A plugin has a plugin server, UI or both, and leaves out the folders that it does not need.
 
 1. **`package.json`** has the name `@f1/<plugin>` and the entry points in `exports`: `./plugin-server` for `main.ts` and `./ui` for `index.ts`. Copy that of the TeamSpeak plugin, or of the demo plugin when there is UI.
-2. **It depends only on SDKs:** `@f1/sdk`, and the SDK of another plugin when it puts something in the UI of that one: `@f1/explorer-sdk`, `@f1/flow-sdk`, `@f1/dashboard-sdk`, `@f1/history-sdk` or `@f1/admin-sdk`. Never on the core or on another plugin. `@f1/test-hub` is a development dependency. A dependency from outside needs a yes from the owner.
+2. **It depends only on SDKs:** `@f1/sdk`, and the SDK of another plugin when it puts something in the UI of that one: `@f1/explorer-sdk`, `@f1/flow-sdk`, `@f1/dashboard-sdk`, `@f1/history-sdk` or `@f1/admin-sdk`. A plugin of an app can also depend on the SDK of that app, such as `@home/sdk`. Never on the core or on another plugin. `@f1/test-hub` is a development dependency. A dependency from outside needs a yes from the owner.
 3. **Install it** with a line in `apps/server/src/installed-plugins.ts`, `"@f1/<plugin>": "workspace:*"` in `apps/server/package.json`, and `bun install`. Nothing else in F1 knows its name.
 
 ## Objects
@@ -35,7 +35,7 @@ A plugin has a plugin server, UI or both, and leaves out the folders that it doe
 - **An object is a thing that somebody would look for,** such as a lamp, a server or a channel. What comes and goes all the time is a value of another object. A thing with many values is one object with many ports.
 - **The ID is what the thing keeps for ever,** such as its ID in the other system, and not its name. F1 puts the name of the plugin before it. It has no dot, colon or slash that was not put there on purpose. See [IDs](design/core-db.md#ids).
 - **The name is what people call the thing,** and is patched when it changes.
-- **A type of the plugin begins with its name:** `teamspeak.channel@1`. Use a [shared type](architecture.md#shared-types) when one fits, since others then know the object. Use both when a type of your own adds something.
+- **A type of the plugin begins with its name:** `teamspeak.channel@1`. Use a [shared type](architecture.md#shared-types) when one fits, since others then know the object. Use both when a type of your own adds something. A type that several plugins of an app are to share goes in the SDK of the app, such as `@home/sdk`, and never in `@f1/sdk`, which only has types that F1 itself gives a meaning.
 - **A tag is for finding or linking,** such as `room`. The ID of another object in a tag, such as `part-of`, becomes a link both ways in the Explorer.
 - **An object that is gone is removed.** One that cannot be reached for a while stays.
 

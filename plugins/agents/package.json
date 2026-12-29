@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "@f1/test-hub": "workspace:*",
+    "@home/sdk": "workspace:*",
     "vue": "3.5.48"
   }
 }

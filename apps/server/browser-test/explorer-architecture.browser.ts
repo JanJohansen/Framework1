@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { light, switchable, type Client, type Subscription } from "@f1/sdk";
+import type { Client, Subscription } from "@f1/sdk";
+import { light, switchable } from "@home/sdk";
 import type { Page } from "./browser.ts";
 import { startTestHome, type TestHome } from "./home.ts";
 import { findStickingOut, findTooSmall } from "./usable.ts";

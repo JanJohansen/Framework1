@@ -2,7 +2,7 @@
   "name": "framework1",
   "private": true,
   "type": "module",
-  "workspaces": ["apps/*", "packages/*", "plugins/*", "plugins/*/sdk"],
+  "workspaces": ["apps/*", "apps/*/sdk", "packages/*", "plugins/*", "plugins/*/sdk"],
   "scripts": {
     "start": "bun apps/server/src/start.ts",
     "dev": "bun apps/server/src/main.ts --development",

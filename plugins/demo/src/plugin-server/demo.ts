@@ -1,4 +1,5 @@
-import { climate, device, F1Error, pushButton, switchable, type Client } from "@f1/sdk";
+import { F1Error, type Client } from "@f1/sdk";
+import { climate, device, pushButton, switchable } from "@home/sdk";
 import { doorbell, heatPump } from "../types/index.ts";
 import { heatPumpAfter, isRunning, outdoorAt, powerOf, type HeatPumpSettings, type HeatPumpState } from "./heat-pump.ts";
 

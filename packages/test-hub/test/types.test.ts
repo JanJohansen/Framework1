@@ -1,16 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import {
-  connect,
-  colorLight,
-  colorTemperatureLight,
-  defineType,
-  defineValueType,
-  dimmableLight,
-  light,
-  switchable,
-  type Client,
-  type F1Error,
-} from "@f1/sdk";
+import { connect, defineType, defineValueType, type Client, type F1Error } from "@f1/sdk";
+import { light, switchable } from "@f1/test-hub/types";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { expectError, settle } from "./helpers.ts";
 import { connectRawClient } from "./raw-client.ts";
@@ -131,32 +121,6 @@ test("a value type becomes an object too, also when it is used inside another", 
   expect(await browser.get("type/climate.room@1:definition.outputs")).toEqual({
     limits: { portType: "state", valueType: "climate.limits@1" },
     latest: { portType: "state", valueType: { type: "list@1", items: "climate.temperature@1" } },
-  });
-});
-
-test("the shared types for lamps have the ports from the design", async () => {
-  plugin.announce("lamp-3", {
-    type: [colorLight, colorTemperatureLight, dimmableLight, light, switchable],
-    outputs: {
-      on: { value: true },
-      brightness: { value: 50 },
-      colorTemperature: { value: 2700 },
-      color: { value: { red: 255, green: 200, blue: 0 } },
-    },
-  });
-  await settle(plugin);
-  expect(errors).toEqual([]);
-
-  const portsOf = async (name: string) => ((await browser.get(`type/${name}`)).definition ?? {}).outputs;
-  expect(await portsOf("switchable@1")).toMatchObject({ on: { portType: "state", valueType: "boolean@1" } });
-  expect(await portsOf("light@1")).toBeUndefined();
-  expect(await portsOf("dimmable-light@1")).toMatchObject({ brightness: { valueType: { type: "number@1", min: 0, max: 100, unit: "%" } } });
-  expect(await portsOf("color-temperature-light@1")).toMatchObject({ colorTemperature: { valueType: { type: "number@1", unit: "K" } } });
-  expect(await portsOf("color-light@1")).toMatchObject({ color: { valueType: "rgb-color@1" } });
-  const part = { type: "number@1", min: 0, max: 255 };
-  expect(await browser.get("value-type/rgb-color@1:definition.valueType")).toMatchObject({
-    type: "record@1",
-    fields: { red: part, green: part, blue: part },
   });
 });
 

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { agentTools, defineType, light, switchable, type AgentAnswer, type AgentTool, type Client, type LiveObject } from "@f1/sdk";
+import { agentTools, defineType, type AgentAnswer, type AgentTool, type Client, type LiveObject } from "@f1/sdk";
+import { light, switchable } from "@f1/test-hub/types";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { startBoards } from "../src/plugin-server/boards.ts";
 import { startForAgents } from "../src/plugin-server/for-agents.ts";

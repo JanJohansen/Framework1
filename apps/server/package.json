@@ -25,6 +25,7 @@
     "@f1/explorer-sdk": "workspace:*",
     "@f1/flow-sdk": "workspace:*",
     "@f1/sdk": "workspace:*",
-    "@f1/test-hub": "workspace:*"
+    "@f1/test-hub": "workspace:*",
+    "@home/sdk": "workspace:*"
   }
 }

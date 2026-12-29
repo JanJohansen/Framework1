@@ -1,23 +1,5 @@
-import {
-  camera,
-  climate,
-  colorLight,
-  colorTemperatureLight,
-  cover,
-  device as deviceType,
-  dimmableLight,
-  fan,
-  light,
-  lock,
-  mediaPlayer,
-  pushButton,
-  sensor,
-  siren,
-  switchable,
-  vacuum,
-  weather,
-  type TypeDefinition,
-} from "@f1/sdk";
+import type { TypeDefinition } from "@f1/sdk";
+import { camera, climate, colorLight, colorTemperatureLight, cover, device as deviceType, dimmableLight, fan, light, lock, mediaPlayer, pushButton, sensor, siren, switchable, vacuum, weather } from "@home/sdk";
 import { isButton } from "./buttons.ts";
 import type { EntityPart } from "./entity-parts.ts";
 import type { EntityState } from "./entity-states.ts";

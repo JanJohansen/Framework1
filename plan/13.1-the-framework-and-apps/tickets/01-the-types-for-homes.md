@@ -4,8 +4,8 @@
 
 **Blocked by:** Nothing
 
-- [ ] The names and the meaning of the types are the same, and the list of released types follows them
-- [ ] `rgb-color@1` and the types for notifications, configuration of plugins and tools for agents are still in the SDK of F1
-- [ ] The tests of the framework use types of their own
-- [ ] Everything that is saved in a home is found as before: dashboards, flows, tags and history
-- [ ] The guide for plugin developers says where shared types go
+- [x] The names and the meaning of the types are the same, and the list of released types follows them
+- [x] `rgb-color@1` and the types for notifications, configuration of plugins and tools for agents are still in the SDK of F1
+- [x] The tests of the framework use types of their own
+- [x] Everything that is saved in a home is found as before: dashboards, flows, tags and history
+- [x] The guide for plugin developers says where shared types go

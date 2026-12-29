@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { connect, defineType, light, patchInPlace, switchable, type Client, type ObjectQuery } from "@f1/sdk";
+import { connect, defineType, patchInPlace, type Client, type ObjectQuery } from "@f1/sdk";
+import { light, switchable } from "@f1/test-hub/types";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { expectError, settle } from "./helpers.ts";
 import { connectRawClient } from "./raw-client.ts";

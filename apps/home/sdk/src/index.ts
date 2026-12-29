@@ -1,0 +1,1 @@
+export { camera, climate, colorLight, colorTemperatureLight, cover, device, dimmableLight, fan, light, lock, mediaPlayer, pushButton, sensor, siren, switchable, vacuum, weather } from "./shared-types.ts";

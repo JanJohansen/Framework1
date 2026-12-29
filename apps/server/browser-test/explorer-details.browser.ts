@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { dimmableLight, light, switchable, type Client, type OwnedObject } from "@f1/sdk";
+import type { Client, OwnedObject } from "@f1/sdk";
+import { dimmableLight, light, switchable } from "@home/sdk";
 import type { Page } from "./browser.ts";
 import { openTab, settle, startTestHome, type TestHome } from "./home.ts";
 

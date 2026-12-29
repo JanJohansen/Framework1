@@ -4,7 +4,6 @@ one is refused. It shows that the editor knows the properties and slots of a tem
 -->
 <script setup lang="ts">
 import { ref } from "vue";
-import { switchable } from "@f1/sdk";
 import { ChoiceControl, defineTemplate, NavigationTemplate, SliderControl, StatusTemplate, SwitchControl, TabsControl, TemplateSlot, ToolTemplate, TreeControl, ValueControl, type TreeActions, ViewTemplate } from "@f1/sdk/vue";
 
 const NodeTemplate = defineTemplate<{ title?: string; isWide?: boolean }, { heading: { selected: boolean }; default: {} }>("flow.node@1");
@@ -41,7 +40,7 @@ const expectText = (text: string) => text;
   <SwitchControl v-model="isOn" label="Pump" disabled />
   <SliderControl v-model="level" label="Level" :min="0" :max="10" unit="%" />
   <ChoiceControl label="Mode" :choices="[{ value: 'eco', name: 'Low' }]" @update:model-value="(mode) => mode.length" />
-  <ValueControl label="On" :value-type="switchable.outputs.on.valueType" />
+  <ValueControl label="On" value-type="boolean@1" />
 
   <TabsControl label="Parts" :tabs="[{ value: 'control', name: 'Control' }]" model-value="control" @update:model-value="expectText">Ports</TabsControl>
 

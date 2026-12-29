@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { rm } from "node:fs/promises";
-import { defineType, switchable, type Client, type OwnedObject } from "@f1/sdk";
+import { defineType, type Client, type OwnedObject } from "@f1/sdk";
+import { switchable } from "@home/sdk";
 import { writePlugin } from "../test/made-up-plugin.ts";
 import type { Page } from "./browser.ts";
 import { openTab, startTestHome, type TestHome } from "./home.ts";

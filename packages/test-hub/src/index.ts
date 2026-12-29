@@ -3,6 +3,7 @@ import { createCoreDb } from "@f1/core-db";
 import { connect, type Client, type ConnectOptions } from "@f1/sdk";
 
 export { holdTimers, type HeldTimers } from "./held-timers.ts";
+export { refusedAfterRelease, sharedTypesIn } from "./released-types.ts";
 export type { SubscriptionCount };
 
 /**

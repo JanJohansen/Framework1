@@ -8,7 +8,7 @@ It hides the [protocol](protocol.md): messages, request numbers, reconnecting, s
 
 | Import | Contains | Used by |
 | --- | --- | --- |
-| `@f1/sdk` | Everything below, without Vue, and the [shared types](../architecture.md#shared-types) | Plugin servers, pages and other programs |
+| `@f1/sdk` | Everything below, without Vue, and the few [shared types](../architecture.md#shared-types) that F1 itself gives a meaning | Plugin servers, pages and other programs |
 | `@f1/sdk/vue` | `useF1`, which gives a component the same interface with [reactive data](#in-vue), and the [templates](#templates) | Vue components |
 | `@f1/test-hub` | A hub for tests | Tests only |
 
@@ -46,7 +46,7 @@ export const heatPump = defineType({
 });
 ```
 
-`defineType` only returns the definition, which is plain data in the form described in [Ports](../architecture.md#ports). TypeScript knows the ports and their values from it, so nothing is written twice. The SDK sends a type to F1 the first time an object uses it. `defineValueType` does the same for a value type. The shared types are ready to import: `import { light, switchable } from "@f1/sdk"`.
+`defineType` only returns the definition, which is plain data in the form described in [Ports](../architecture.md#ports). TypeScript knows the ports and their values from it, so nothing is written twice. The SDK sends a type to F1 the first time an object uses it. `defineValueType` does the same for a value type. The [shared types](../architecture.md#shared-types) are ready to import: those of a home with `import { light, switchable } from "@home/sdk"`.
 
 ```ts
 export const temperature = defineValueType({ name: "climate.temperature@1", valueType: { type: "number@1", unit: "°C" } });
@@ -285,7 +285,7 @@ await doors.end("front");
 ```vue
 <script setup lang="ts">
 import { computed } from "vue";
-import { switchable } from "@f1/sdk";
+import { switchable } from "@home/sdk";
 import { useF1 } from "@f1/sdk/vue";
 
 const f1 = useF1();

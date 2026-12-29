@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { defineType, light, switchable, type Client } from "@f1/sdk";
+import { defineType, type Client } from "@f1/sdk";
+import { light, switchable } from "@home/sdk";
 import { runAgents, until, useTool, type RunningAgents } from "./running-agents.ts";
 
 // What an agent can find out about the home.

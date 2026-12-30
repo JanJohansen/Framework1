@@ -1,6 +1,6 @@
 # Spec: the orchestrator
 
-An app in which AI agents work together in teams, and are seen and controlled. The [design](../../docs/design/orchestrator.md) says what it is and what has been agreed. What is marked as proposed there waits for the owner, and so do the [questions](../questions.md#to-decide) before ticket 05.
+An app in which AI agents work together in teams, and are seen and controlled. The [design](../../docs/design/orchestrator.md) says what it is and what has been agreed. The owner agreed to it, and to the tickets 05 to 17, 2026-12-30.
 
 ## What it does
 
@@ -13,7 +13,9 @@ A person gives a user request to a team in an [app of its own](../../docs/design
 
 By the owner, 2026-12-29, besides those in the design:
 
-- **Nothing is implemented before the documents are agreed,** and each step is agreed before it begins.
+- **Nothing is implemented before the documents are agreed.** The tickets 05 to 17 are built one after the other, with a commit for each, as the owner agreed 2026-12-30. The work stops at a new package, at anything that is sent out of the computer, and at a change of what has been agreed.
+- **Real agents only run `bun test`, `bun run test` and the practice program** while the owner is away, in new practice repos and with the local model. Everything else is answered with no.
+- **Qwen4 is used for now,** and the comparison with Muse-Glimmer waits.
 - **The debugger is in the first prototype,** since it is needed while F1 itself is made.
 - **What is seen comes before the harness.**
 - **The first real agent works on a small repo that is made for it,** in a folder on the owner's computer, and nothing is sent to GitHub.

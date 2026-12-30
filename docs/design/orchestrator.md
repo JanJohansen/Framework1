@@ -64,7 +64,7 @@ The two prototypes are pages of their own and use nothing of F1. The app begins 
 - **When a session starts, F1 adds to its instructions** which agents it may give work to and ask, with their names, roles and this text. Whoever is given work is also told who gave it, and can ask back.
 - **An agent only learns about those that it is connected to,** and cannot reach others.
 
-**Agents hand work to each other by themselves, and it goes through F1,** which checks the lines, the limits and the permission modes. They get these tools **(proposed)**:
+**Agents hand work to each other by themselves, and it goes through F1,** which checks the lines, the limits and the permission modes. They get these tools:
 
 | Tool | Does |
 | --- | --- |
@@ -78,7 +78,7 @@ The two prototypes are pages of their own and use nothing of F1. The app begins 
 
 ## The board
 
-**A person gives a user request, and not a task,** as the owner decided 2026-12-30. The project manager refines it into tasks, and asks when something is unclear. The user request is not a card in a column, but stands above the board with how many of its tasks are done. A small one becomes a single task **(proposed)**.
+**A person gives a user request, and not a task,** as the owner decided 2026-12-30. The project manager refines it into tasks, and asks when something is unclear. The user request is not a card in a column, but stands above the board with how many of its tasks are done. A small one becomes a single task.
 
 Agents that may do so make tasks. Another agent checks the result, and the owner approves it at first. The columns belong to the team definition, so another team can have others. Those of the first team, as the owner has agreed 2026-12-29:
 
@@ -137,7 +137,7 @@ The page shows "not known" for what a harness does not tell.
 
 ### The shared type
 
-**(proposed)** A harness plugin is a [factory](framework-and-apps.md#an-orchestrator-that-needs-a-new-agent). It has one object for the harness type, and makes two for each agent: the harness instance and the agent instance. The orchestrator owns teams, user requests, tasks and questions.
+Agreed 2026-12-30, and corrected when Pi has been built. A harness plugin is a [factory](framework-and-apps.md#an-orchestrator-that-needs-a-new-agent). It has one object for the harness type, and makes two for each agent: the harness instance and the agent instance. The orchestrator owns teams, user requests, tasks and questions.
 
 | Object | Outputs | Calls |
 | --- | --- | --- |
@@ -152,7 +152,7 @@ The page shows "not known" for what a harness does not tell.
 
 ### The log
 
-**(proposed)** The orchestrator saves the entries in a SQLite file of its own, by agent, task and time. The history of F1 is made for values that are drawn and get compacted, and does not fit long texts that are read again as they were.
+Agreed 2026-12-30. The orchestrator saves the entries in a SQLite file of its own, by agent, task and time. The history of F1 is made for values that are drawn and get compacted, and does not fit long texts that are read again as they were.
 
 - **The framework gives each plugin a folder for files of its own,** which it does not have today. It is in the data folder of the app.
 - **Entries are read with a call,** some at a time, and new ones come as events.
@@ -176,7 +176,7 @@ The page shows "not known" for what a harness does not tell.
 
 ## Safety
 
-**At most 4 agents work at once,** each task and each day has an amount of tokens, and a button stops all. The amounts are settings, and begin at 1 million tokens for a task and 20 million for a day, in and out together **(proposed)**. A task that reaches its amount stops and asks a person.
+**At most 4 agents work at once,** each task and each day has an amount of tokens, and a button stops all. The amounts are settings, and begin at 1 million tokens for a task and 20 million for a day, in and out together. A task that reaches its amount stops and asks a person.
 
 **The permission mode** says what an agent does without asking. The modes have the names that Claude Code uses, as the owner has decided, so that nobody has to learn new ones:
 
@@ -206,8 +206,8 @@ The page shows "not known" for what a harness does not tell.
 
 - **A project has a repo,** usually on GitHub, which is cloned to a folder for the agents. That is a complete local copy, apart from the one that the owner works in. A project can also have only a local repo.
 - **A task has a branch and a git worktree of its own,** which is a folder with that branch, or tasks share a folder. The project says which. Only one task at a time changes files in a shared folder **(proposed)**.
-- **A task has a worktree unless the project says otherwise (proposed),** since two developers would otherwise disturb each other.
-- **When the owner approves a task, F1 merges its branch into the main branch of the local copy (proposed),** and removes the worktree. If it cannot be merged, the task goes back to the developer. Nothing is sent to GitHub by that.
+- **A task has a worktree unless the project says otherwise,** since two developers would otherwise disturb each other.
+- **When the owner approves a task, F1 merges its branch into the main branch of the local copy,** and removes the worktree. If it cannot be merged, the task goes back to the developer. Nothing is sent to GitHub by that.
 - **Agents send only branches to GitHub,** never `main`, and only for projects that are chosen. Nothing is sent during the prototype.
 - **The first agents work on a small repo that is made for it.**
 

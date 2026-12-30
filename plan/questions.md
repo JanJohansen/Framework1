@@ -6,13 +6,6 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
-| May the tickets 05 to 17 of the [orchestrator](14.1-the-orchestrator/spec.md#tickets) be built one after the other, without the owner agreeing to each step, and before the owner has tried the prototype of the simple harness? | Ticket 05 | Yes, with a commit for each ticket. The work stops at what needs the owner: a new package, anything that is sent out of the computer, or a change of what has been agreed |
-| Is the [shared type of harnesses](../docs/design/orchestrator.md#the-shared-type) right? | Ticket 06 | Yes. Ticket 12 corrects it with what Pi shows |
-| Does the [log](../docs/design/orchestrator.md#the-log) have a file of its own, and does the framework give each plugin a folder for it? | Ticket 09 | Yes, kept for 30 days and not in the backup |
-| What happens to the code when the owner approves a task? | Ticket 13 | F1 merges its branch into the main branch of the local copy. Each task has a worktree, and nothing is sent to GitHub |
-| Are the five [tools for colleagues](../docs/design/orchestrator.md#a-team) right, and does a small user request become a single task? | Ticket 15 | Yes to both |
-| How many tokens may a task and a day use? | Ticket 15 | 1 million and 20 million, as settings |
-| Which commands may real agents run while the owner is away? | Tickets 08, 12 and 17 | Only `bun test`, `bun run test` and the practice program itself, in new practice repos, with the local model. Everything else is answered with no |
 | Who may see and change which dashboards? Until then, everybody sees them and administrators change them | After the first dashboards | Together with the next question |
 | Who may set which inputs? Is a protected object marked with a tag? | Other people than the owner use F1 | A design discussion of its own |
 | Can calls and streams be recorded too? | Nothing | Decide after states and events work |

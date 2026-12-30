@@ -12,6 +12,8 @@ export interface ShownAgent {
   readonly name: string;
   readonly definition: string;
   readonly folder: string;
+  /** The ID of its team. */
+  readonly team?: string;
   readonly session?: string;
   readonly problem?: string;
   readonly mode: Mode;
@@ -31,6 +33,8 @@ export interface ShownQuestion {
   readonly id: string;
   /** The ID of the member that asks. */
   readonly member: string;
+  /** The ID of the task that it is about. */
+  readonly task?: string;
   readonly name: string;
   readonly text: string;
   readonly detail?: string;
@@ -78,7 +82,7 @@ export function useAgents(): Agents {
         .sort(byNumber),
     ),
     definitions: computed(() => Object.entries(definitions.data).map(([id, { name, outputs }]) => ({ ...valuesOf(outputs), id, key: keyOf(id), name: name ?? id }) as unknown as ShownDefinition).sort(byNumber)),
-    questions: computed(() => Object.entries(questions.data).map(([id, { name, tags, outputs }]) => ({ ...valuesOf(outputs), id, name: name ?? id, member: tags?.member?.[0] ?? "" }) as unknown as ShownQuestion).sort((first, second) => first.asked - second.asked)),
+    questions: computed(() => Object.entries(questions.data).map(([id, { name, tags, outputs }]) => ({ ...valuesOf(outputs), id, name: name ?? id, member: tags?.member?.[0] ?? "", task: tags?.task?.[0] }) as unknown as ShownQuestion).sort((first, second) => first.asked - second.asked)),
   };
 }
 

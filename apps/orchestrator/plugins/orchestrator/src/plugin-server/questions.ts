@@ -25,9 +25,10 @@ const questionType = defineType({
 export interface QuestionGiven {
   /** Unique among the open questions, of small letters, digits and `-`. */
   readonly key: string;
-  /** The ID and the name of the agent that asks. */
-  readonly member: string;
-  readonly memberName: string;
+  /** What people read first, such as `Developer 1 asks`. */
+  readonly name: string;
+  /** The ID of the agent that asks, if one does. */
+  readonly member?: string;
   readonly text: string;
   readonly detail?: string;
   readonly choices: readonly AnswerChoice[];
@@ -65,12 +66,12 @@ export function startQuestions(f1: Client): Questions {
 
   return {
     close,
-    open({ key, member, memberName, text, detail, choices, entry, task, leadsTo, onAnswer }) {
+    open({ key, name, member, text, detail, choices, entry, task, leadsTo, onAnswer }) {
       if (open.has(key)) return;
       const object = f1.announce(`question-${key}`, {
         type: [questionType],
-        name: `${memberName} asks`,
-        tags: { member: [member], ...(task !== undefined && { task: [task] }) },
+        name,
+        tags: { ...(member !== undefined && { member: [member] }), ...(task !== undefined && { task: [task] }) },
         outputs: { text: { value: text }, choices: { value: choices }, asked: { value: Date.now() }, ...(detail && { detail: { value: detail } }), ...(entry !== undefined && { entry: { value: entry } }) },
         onCall: {
           async answer({ choice, comment }) {
@@ -83,7 +84,9 @@ export function startQuestions(f1: Client): Questions {
         },
       });
       open.set(key, object);
-      notifications.show({ key, title: `${memberName} asks`, text: detail ? `${text}\n${detail.split("\n")[0]!.slice(0, 200)}` : text, level: "warning", to: ["role:administrator"], about: member, leadsTo }).catch(report);
+      // A command is what is asked about, while other details are to be read on the page.
+      const shownText = detail && entry !== undefined ? `${text}\n${detail.split("\n")[0]!.slice(0, 200)}` : text;
+      notifications.show({ key, title: name, text: shownText, level: "warning", to: ["role:administrator"], about: member ?? task ?? `${f1.name}/question-${key}`, leadsTo }).catch(report);
     },
   };
 }

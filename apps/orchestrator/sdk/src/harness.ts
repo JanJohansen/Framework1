@@ -94,6 +94,8 @@ function startAgent(f1: Client, { title, program, settings }: HarnessOptions, gi
   let { mode, models } = given;
   let allowed: readonly string[] = [];
   let session = "";
+  /** Whether the session can be told more. */
+  let isOpen = false;
   let isEnding = false;
   let process: Bun.Subprocess<"pipe", "pipe", "pipe"> | undefined;
   /** The entries of the present session as they were last told, and the number of each. */
@@ -126,14 +128,22 @@ function startAgent(f1: Client, { title, program, settings }: HarnessOptions, gi
         requireOrchestrator(from);
         const wanted = start as SessionStart;
         session = wanted.session;
+        isOpen = true;
         allowed = wanted.allowedCommands;
         told = new Map();
         object.patch({ outputs: { session: { value: session }, allowedCommands: { value: [...allowed] }, tokensUsed: { value: null }, contextUsed: { value: null }, doing: { value: null }, status: { value: "working" } } });
         tell({ op: "start", start: wanted });
       },
-      send: ({ text, from: sender }, { from }) => asked(from, { op: "send", text, ...(sender !== undefined && { from: sender }) }),
+      send: ({ text, from: sender }, { from }) => {
+        asked(from, { op: "send", text, ...(sender !== undefined && { from: sender }) });
+        // Said at once, so that whoever sent it does not take the agent for one that has finished.
+        if (isOpen) object.patch({ outputs: { status: { value: "working" } } });
+      },
       interrupt: (_, { from }) => asked(from, { op: "interrupt" }),
-      stop: (_, { from }) => asked(from, { op: "stop" }),
+      stop: (_, { from }) => {
+        asked(from, { op: "stop" });
+        isOpen = false;
+      },
       setMode: ({ mode: wanted }, { from }) => {
         requireOrchestrator(from);
         mode = wanted;
@@ -168,7 +178,7 @@ function startAgent(f1: Client, { title, program, settings }: HarnessOptions, gi
   }
 
   function startProgram() {
-    isEnding = false;
+    isEnding = isOpen = false;
     const started = (process = Bun.spawn([globalThis.process.execPath, program], { stdin: "pipe", stdout: "pipe", stderr: "pipe", windowsHide: true, env: withoutSecrets(globalThis.process.env) }));
     tell({ op: "settings", settings: settings() });
     tell({ op: "models", models });

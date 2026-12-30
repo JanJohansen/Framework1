@@ -54,3 +54,10 @@ export function agentPlaceIn(rest: string | undefined): { readonly key?: string;
   const [key, entry] = (rest ?? "").split("/");
   return { ...(key && { key }), ...(entry && /^\d+$/.test(entry) && { entry: Number(entry) }) };
 }
+
+/** What is seen of a team, such as `teams/team-1/task-3` with the task or user request that is selected. */
+export const teamPath = (team: string, job?: string) => `teams/${team}${job !== undefined ? `/${job}` : ""}`;
+export function teamPlaceIn(rest: string | undefined): { readonly team?: string; readonly job?: string } {
+  const [team, job] = (rest ?? "").split("/");
+  return { ...(team && team !== "new" && { team }), ...(job && { job }) };
+}

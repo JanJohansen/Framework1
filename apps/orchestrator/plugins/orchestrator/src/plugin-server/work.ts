@@ -1,0 +1,441 @@
+import { F1Error } from "@f1/sdk";
+import type { AgentTool } from "@orchestrator/sdk";
+import { person, type Column, type TaskNote } from "../types/own-types.ts";
+import { newSession, type Members, type MemberState, type Touch } from "./members.ts";
+import type { QuestionGiven, Questions } from "./questions.ts";
+import type { Assignment, Job, JobCalls, Jobs, Task, TaskKept } from "./tasks.ts";
+import type { Team, TeamCalls, Teams } from "./teams.ts";
+import { conflictText, goOnText, nudge, requestInstructions, requestText, taskInstructions, taskText, workBefore } from "./texts.ts";
+import type { Usage } from "./usage.ts";
+
+/** How often agents can send a task back before a person looks at it. */
+const mostReturns = 3;
+/** How often an agent that stops without a report is told to go on. */
+const mostNudges = 2;
+
+export interface Limits {
+  readonly agentsAtOnce: number;
+  readonly tokensPerTask: number;
+  readonly tokensPerDay: number;
+}
+
+export type Outcome = "done" | "back" | "stuck";
+
+/**
+ * Lets the agents of all teams work on what there is: it gives them tasks and user requests, moves the tasks over the board, and asks people when something cannot go on.
+ * Get it with `startWork`. Everything that lasts is in the objects of the jobs, so `review` can always find out from them what is to happen next, also after a restart.
+ */
+export interface Work {
+  readonly jobCalls: JobCalls;
+  readonly teamCalls: TeamCalls;
+  /** Looks at everything again. Called whenever something has changed. */
+  review(): void;
+  /** The ID of the task that a session is about. */
+  taskOf(session: string): string | undefined;
+  /** What a member has to do now. */
+  jobOf(member: string): Job | undefined;
+  /** A person has done something with a member directly. */
+  touched(member: string, touch: Touch): void;
+  /** A member says that it is finished, or why it is not. Returns what it is told. Fails with a text for it when that is not possible. */
+  report(member: string, outcome: Outcome, result: string): Promise<string>;
+  /** Makes a task that is ready to be worked on by a place. */
+  giveTask(team: Team, given: Pick<TaskKept, "title" | "description" | "request" | "madeBy" | "waitsFor">, place: string): Task;
+}
+
+export interface WorkOptions {
+  readonly jobs: Jobs;
+  readonly teams: Teams;
+  readonly members: Members;
+  readonly questions: Questions;
+  readonly usage: Usage;
+  limits(): Limits;
+  /** The tools of F1 that a member gets for a job. */
+  toolsFor(member: string, job: Job): readonly AgentTool[];
+  /** What a member must know about those that it can reach. */
+  colleaguesText(member: string): string;
+}
+
+export function startWork({ jobs, teams, members, questions, usage, limits, toolsFor, colleaguesText }: WorkOptions): Work {
+  /** The jobs that something is being done with, which are left alone meanwhile. */
+  const busy = new Set<string>();
+  const nudges = new Map<string, number>();
+  /** The task of each session, also of those that are over, since the last entries come late. */
+  const sessions = new Map<string, string>();
+  for (const { id, kept } of jobs.tasks.values()) if (kept.session !== undefined) sessions.set(kept.session, id);
+
+  const allJobs = (): Job[] => [...jobs.requests.values(), ...byAge(jobs.tasks.values())];
+  const jobOf = (member: string) => allJobs().find(({ kept }) => kept.member === member);
+  const teamOf = (job: Job) => teams.get(job.kept.team)!;
+  const isThere = (job: Job) => (job.type === "task" ? jobs.tasks : jobs.requests).get(job.id) === job;
+  const columnOf = (task: Task) => teamOf(task).plan.columns.find(({ key }) => key === task.kept.column)!;
+  const isActive = (state: MemberState | undefined) => state?.status === "working" || state?.status === "waiting";
+  const nobody = { member: undefined, session: undefined, tokensCounted: 0 } as const satisfies Partial<Assignment>;
+
+  let isDue = false;
+  function review() {
+    if (isDue) return;
+    isDue = true;
+    queueMicrotask(() => {
+      isDue = false;
+      for (const job of allJobs()) if (job.kept.member !== undefined) follow(job, job.kept.member);
+      for (const team of teams.all()) if (!team.paused) handOut(team);
+      finishRequests();
+      askPeople();
+    });
+  }
+
+  /** Does something with a job that takes time. */
+  async function doing(job: Job, act: () => Promise<void>): Promise<void> {
+    if (busy.has(job.id)) throw new F1Error("conflict", "Something is being done with it. Try again in a moment");
+    busy.add(job.id);
+    try {
+      await act();
+    } finally {
+      busy.delete(job.id);
+      review();
+    }
+  }
+  /** The same when nobody waits for it. */
+  const later = (job: Job, act: () => Promise<void>) => void doing(job, act).catch((error: Error) => isThere(job) && hold(job, error.message));
+
+  /** Stops a job until a person has answered. */
+  function hold(job: Job, why: string) {
+    if (job.kept.hold !== undefined) return;
+    job.change({ hold: why });
+    interrupt(job.kept.member);
+    review();
+  }
+
+  function interrupt(member: string | undefined) {
+    if (member === undefined || !isActive(members.stateOf(member))) return;
+    members.interrupt(member).catch((error: Error) => console.error(`${member} could not be interrupted: ${error.message}`));
+  }
+
+  /** Looks at how an agent is getting on. */
+  function follow(job: Job, member: string) {
+    const state = members.stateOf(member);
+    if (!state) return job.change(nobody);
+    count(job, state);
+    const { hold: isHeld, session } = job.kept;
+    // Without a status, its harness is still starting, or the page says why it is not there.
+    if (busy.has(job.id) || isHeld !== undefined || teamOf(job).paused || state.status === undefined) return;
+    if (state.status === "stopped") return hold(job, `The program of ${state.name} has stopped`);
+    // After a restart of its harness. What it has done is in its folder.
+    if (state.session !== session) return begin(job, member);
+    if (state.status !== "free") return;
+    const times = (nudges.get(job.id) ?? 0) + 1;
+    nudges.set(job.id, times);
+    if (times > mostNudges) return hold(job, `${state.name} stops without saying whether it is finished`);
+    later(job, () => members.tell(member, nudge, "F1"));
+  }
+
+  function count(job: Job, { session, tokensUsed }: MemberState) {
+    const { tokensCounted, tokensAllowed } = job.kept;
+    if (session !== job.kept.session || tokensUsed === undefined || tokensUsed <= tokensCounted) return;
+    job.change({ tokensUsed: job.kept.tokensUsed + tokensUsed - tokensCounted, tokensCounted: tokensUsed });
+    usage.add(tokensUsed - tokensCounted);
+    if (job.kept.tokensUsed >= tokensAllowed) hold(job, `It has used ${inWords(job.kept.tokensUsed)} tokens, and may use ${inWords(tokensAllowed)}`);
+    if (usage.today() >= limits().tokensPerDay) for (const team of teams.all()) if (!team.paused) stopTeam(team);
+  }
+
+  /** Gives the job to a member in a new session. */
+  function begin(job: Job, member: string) {
+    const session = newSession();
+    job.change({ member, session, tokensCounted: 0 });
+    later(job, async () => {
+      const team = teamOf(job);
+      let { folder } = team.works;
+      if (job.type === "task") {
+        sessions.set(session, job.id);
+        const place = await team.works.placeFor(job.key);
+        folder = place.folder;
+        if (!isThere(job) || job.kept.session !== session) return;
+        job.change({ folder, branch: place.branch });
+      }
+      const [text, about] = job.type === "task" ? [taskText(job, team), taskInstructions(team, columnOf(job))] : [requestText(job), requestInstructions];
+      await members.begin(member, { session, text, folder, allowedCommands: team.works.allowedCommands, instructions: [about, colleaguesText(member)].filter(Boolean).join("\n\n"), tools: toolsFor(member, job) });
+    });
+  }
+
+  function mayBegin(): boolean {
+    const { agentsAtOnce, tokensPerDay } = limits();
+    return allJobs().filter(({ kept }) => kept.member !== undefined && kept.hold === undefined).length < agentsAtOnce && usage.today() < tokensPerDay;
+  }
+
+  /** A free member of a place, and the same as last time if possible. */
+  function freeAt(team: Team, place: string, task?: Task): string | undefined {
+    const free = team.at(place).filter((member) => !jobOf(member) && members.stateOf(member)?.status === "free");
+    const last = task?.kept.notes.findLast((note) => note.member !== undefined && free.includes(note.member))?.member;
+    return last ?? free[0];
+  }
+
+  function handOut(team: Team) {
+    const { columns, lines } = team.plan;
+    const lead = lines.find(({ from }) => from === person)!.to;
+    for (const request of jobs.requests.values()) {
+      if (request.kept.team !== team.id || request.kept.state !== "waiting" || request.kept.hold !== undefined || busy.has(request.id)) continue;
+      if (columns.some(({ type, place }) => type === "work" && place === lead)) {
+        // Nobody refines it, so it is a single task.
+        const { title, description } = request.kept;
+        request.change({ state: "working" });
+        giveTask(team, { title, description, request: request.id, madeBy: person, waitsFor: [] }, lead);
+        continue;
+      }
+      const member = mayBegin() ? freeAt(team, lead) : undefined;
+      if (member === undefined) continue;
+      request.change({ state: "refining" });
+      begin(request, member);
+    }
+    // From the end of the board, so that what has been begun is finished first.
+    for (const [index, column] of [...columns.entries()].reverse()) {
+      if (column.type !== "work" && column.type !== "queue") continue;
+      for (const task of byAge(jobs.tasks.values())) {
+        const { kept } = task;
+        if (kept.team !== team.id || kept.column !== column.key || kept.member !== undefined || kept.hold !== undefined || busy.has(task.id)) continue;
+        if (column.type === "work") {
+          const member = mayBegin() ? freeAt(team, column.place!, task) : undefined;
+          if (member !== undefined) begin(task, member);
+          continue;
+        }
+        if (kept.waitsFor.some((id) => jobs.tasks.has(id) && !isDone(jobs.tasks.get(id)!))) continue;
+        const next = columns[index + 1]!;
+        if (next.type === "work") {
+          if (!team.works.ownFolders && isFolderInUse(task)) continue;
+          const member = mayBegin() ? freeAt(team, next.place!, task) : undefined;
+          if (member === undefined) continue;
+          task.change({ column: next.key });
+          begin(task, member);
+        } else later(task, () => enter(task, next));
+      }
+    }
+  }
+
+  const isDone = (task: Task) => columnOf(task).type === "done";
+  /** Whether another task in the same shared folder has been begun and is not done. */
+  const isFolderInUse = (task: Task) => {
+    const { project } = teamOf(task);
+    return [...jobs.tasks.values()].some((other) => other !== task && teamOf(other).project === project && ["work", "approve"].includes(columnOf(other).type));
+  };
+
+  function finishRequests() {
+    for (const request of jobs.requests.values()) {
+      if (request.kept.state !== "working") continue;
+      if ([...jobs.tasks.values()].every((task) => task.kept.request !== request.id || isDone(task))) request.change({ state: "finished", finished: Date.now() });
+    }
+  }
+
+  /** The keys of the questions that are open. */
+  let asked = new Set<string>();
+  function askPeople() {
+    const wanted: QuestionGiven[] = [];
+    for (const job of allJobs()) {
+      const { hold: why, title, team, member, result } = job.kept;
+      const common = { leadsTo: `#/orchestrator/teams/${lastPart(team)}/${job.key}`, ...(job.type === "task" && { task: job.id }) };
+      if (why !== undefined) {
+        wanted.push({
+          ...common, key: `${job.key}-stopped`, name: `${job.label} has stopped`, text: `${why}. Shall “${title}” go on?`, ...(member !== undefined && { member }),
+          choices: [{ value: "go-on", name: "Go on", hasComment: true, commentLabel: "What the agent is to know, if you want to say something" }],
+          onAnswer: (_, comment) => jobCalls.goOn(job, comment),
+        });
+      } else if (job.type === "task" && columnOf(job).type === "approve") {
+        wanted.push({
+          ...common, key: `${job.key}-approval`, name: `${job.label} waits for approval`, text: `“${title}” is finished. Approve it, and it is merged into ${teamOf(job).works.branch}.`, ...(result && { detail: result }),
+          choices: [{ value: "approve", name: "Approve" }, { value: "back", name: "Send back", hasComment: true, commentLabel: "What is to be different" }],
+          onAnswer: (choice, comment) => (choice === "approve" ? jobCalls.approve(job) : jobCalls.sendBack(job, comment)),
+        });
+      }
+    }
+    const keys = new Set(wanted.map(({ key }) => key));
+    for (const key of asked) if (!keys.has(key)) questions.close(key);
+    for (const each of wanted) questions.open(each);
+    asked = keys;
+  }
+
+  /** Takes a task from whoever has it and puts it into a column. What has been done is committed, and one that comes to the end is merged. */
+  async function enter(task: Task, column: Column, changes: Partial<TaskKept> = {}, by = "Agents 1"): Promise<void> {
+    const { works } = teamOf(task);
+    const { folder, branch, title } = task.kept;
+    const place = folder === undefined ? undefined : { folder, ...(branch !== undefined && { branch }) };
+    if (place) await works.commit(place, `${task.label}: ${title}`, by);
+    if (column.type === "done" && place) {
+      const { conflicts } = await works.finish(place, `${task.label}: ${title}`);
+      if (conflicts.length > 0) {
+        return task.change({ ...nobody, column: firstWork(teamOf(task)).key, notes: noted(task, { from: "F1", text: conflictText(conflicts, works.branch), isBack: true }) });
+      }
+    }
+    if (isThere(task)) task.change({ ...nobody, ...changes, column: column.key, ...(column.type === "done" && { finished: Date.now(), hold: undefined }) });
+  }
+
+  const firstWork = (team: Team) => team.plan.columns.find(({ type }) => type === "work")!;
+  const noted = (task: Task, note: Omit<TaskNote, "at">): TaskNote[] => [...task.kept.notes, { ...note, at: Date.now() }];
+
+  function giveTask(team: Team, given: Pick<TaskKept, "title" | "description" | "request" | "madeBy" | "waitsFor">, place: string): Task {
+    const { columns } = team.plan;
+    const work = columns.findIndex((column) => column.type === "work" && column.place === place);
+    if (work < 0) throw new F1Error("invalid", "Nobody there works on tasks");
+    const column = columns[work - 1]?.type === "queue" ? columns[work - 1]! : columns[work]!;
+    const task = jobs.makeTask({ ...given, team: team.id, column: column.key, tokensAllowed: limits().tokensPerTask });
+    review();
+    return task;
+  }
+
+  /** What changes when a person lets a job go on. */
+  function goOnChanges({ kept }: Job): Partial<Assignment> & { returns?: number } {
+    return { hold: undefined, ...("returns" in kept && { returns: 0 }), ...(kept.tokensUsed >= kept.tokensAllowed && { tokensAllowed: kept.tokensUsed + limits().tokensPerTask }) };
+  }
+
+  function stopTeam(team: Team) {
+    team.setPaused(true);
+    for (const { id } of team.members) interrupt(id);
+  }
+
+  const jobCalls: JobCalls = {
+    async move(task, key) {
+      const column = teamOf(task).plan.columns.find((each) => each.key === key);
+      if (!column) throw new F1Error("not-found", "There is no such column");
+      if (key === task.kept.column) return;
+      if (column.type === "done") throw new F1Error("invalid", "Approve it instead, so that its work is merged");
+      if (isDone(task)) throw new F1Error("conflict", "It is done and merged. Make a new task for more");
+      await doing(task, async () => {
+        interrupt(task.kept.member);
+        await enter(task, column, { hold: undefined, returns: 0 });
+      });
+    },
+    async approve(task) {
+      if (columnOf(task).type !== "approve") throw new F1Error("conflict", "It is not finished yet");
+      await doing(task, () => enter(task, teamOf(task).plan.columns.at(-1)!));
+    },
+    async sendBack(task, comment) {
+      if (columnOf(task).type !== "approve") throw new F1Error("conflict", "It is not finished yet");
+      await doing(task, async () => task.change({ ...nobody, column: firstWork(teamOf(task)).key, returns: 0, notes: noted(task, { from: "The person", text: comment ?? "Look at it again.", isBack: true }) }));
+    },
+    async changes({ kept }) {
+      if (kept.folder === undefined) return "";
+      return teams.get(kept.team)!.works.changes({ folder: kept.folder, ...(kept.branch !== undefined && { branch: kept.branch }) });
+    },
+    async goOn(job, comment) {
+      const { member, session, hold: why } = job.kept;
+      if (why === undefined) throw new F1Error("conflict", "It has not stopped");
+      nudges.delete(job.id);
+      const changes = goOnChanges(job);
+      if (job.type === "task" && comment !== undefined) job.change({ notes: noted(job, { from: "The person", text: comment }) });
+      const state = member === undefined ? undefined : members.stateOf(member);
+      if (member !== undefined && state?.status === "stopped") {
+        // It gets a new session as soon as its program runs again.
+        return doing(job, async () => {
+          await members.restart(member);
+          job.change({ ...changes, session: undefined });
+        });
+      }
+      if (member !== undefined && session !== undefined && state?.session === session) {
+        return doing(job, async () => {
+          await members.tell(member, comment ?? goOnText);
+          job.change(changes);
+        });
+      }
+      job.change(changes);
+      review();
+    },
+    async remove(job) {
+      interrupt(job.kept.member);
+      if (job.type === "request") for (const task of [...jobs.tasks.values()]) if (task.kept.request === job.id) await jobCalls.remove(task);
+      job.remove();
+      for (const { kept, change } of jobs.tasks.values()) if (kept.waitsFor.includes(job.id)) change({ waitsFor: kept.waitsFor.filter((id) => id !== job.id) });
+      review();
+    },
+  };
+
+  const teamCalls: TeamCalls = {
+    request(team, text) {
+      const description = text.trim();
+      if (!description) throw new F1Error("invalid", "Write what you want first");
+      const [firstLine = ""] = description.split("\n");
+      const request = jobs.makeRequest({ title: firstLine.length > 80 ? `${firstLine.slice(0, 79).trimEnd()}…` : firstLine, description, team: team.id, tokensAllowed: limits().tokensPerTask });
+      review();
+      return request.id;
+    },
+    addTask(team, { title, description, ready }) {
+      const { columns } = team.plan;
+      const given = { title, description, madeBy: person, waitsFor: [] };
+      if (ready || columns[0]!.type !== "describe") return giveTask(team, given, firstWork(team).place!).id;
+      return jobs.makeTask({ ...given, team: team.id, column: columns[0]!.key, tokensAllowed: limits().tokensPerTask }).id;
+    },
+    stop: stopTeam,
+    goOn(team) {
+      if (usage.today() >= limits().tokensPerDay) throw new F1Error("conflict", "The tokens of today have been used. Allow more under Configuration in Admin, or go on tomorrow");
+      team.setPaused(false);
+      for (const job of allJobs()) {
+        const { member, session, hold: why } = job.kept;
+        if (job.kept.team !== team.id || member === undefined || why !== undefined || busy.has(job.id)) continue;
+        const state = members.stateOf(member);
+        if (state?.status === "free" && state.session === session) later(job, () => members.tell(member, goOnText));
+      }
+      review();
+    },
+    beforeRemove(team) {
+      const its = allJobs().filter(({ kept }) => kept.team === team.id);
+      const open = its.filter((job) => (job.type === "task" ? !isDone(job) : job.kept.state !== "finished"));
+      if (open.length > 0) throw new F1Error("conflict", `It still has work to do: ${open.map(({ label }) => label).join(", ")}. Finish or remove that first`);
+      for (const job of its) job.remove();
+      review();
+    },
+  };
+
+  return {
+    jobCalls,
+    teamCalls,
+    review,
+    jobOf,
+    giveTask,
+    taskOf: (session) => sessions.get(session),
+    touched(member, touch) {
+      const job = jobOf(member);
+      if (!job) return;
+      const { name } = members.stateOf(member)!;
+      if (touch === "send") {
+        nudges.delete(job.id);
+        if (job.kept.hold !== undefined) job.change(goOnChanges(job));
+      } else if (touch === "interrupt") job.change({ hold: `A person interrupted ${name}` });
+      // Its conversation is over, so it gets a new one when it goes on.
+      else job.change({ hold: `A person stopped ${name}`, session: undefined });
+      review();
+    },
+    async report(member, outcome, result) {
+      const job = jobOf(member);
+      if (!job) throw new F1Error("not-found", "You have no task, so there is nothing to report");
+      const { name } = members.stateOf(member)!;
+      const over = "Your work with it is over. Stop now, and use no more tools.";
+      if (outcome === "stuck") {
+        job.change({ result, ...(job.type === "task" && { notes: noted(job, { from: name, member, text: result }) }) });
+        // It is not interrupted, since it is about to stop by itself.
+        job.change({ hold: `${name} cannot go on: ${result}` });
+        review();
+        return "A person has been told, and answers you here. Stop now, and use no more tools.";
+      }
+      if (job.type === "request") {
+        if (outcome === "back") throw new F1Error("invalid", "A user request cannot be sent back. Ask the person instead");
+        job.change({ ...nobody, state: "working", result });
+        review();
+        return over;
+      }
+      const team = teamOf(job);
+      const column = columnOf(job);
+      if (outcome === "back") {
+        const before = workBefore(team, column);
+        if (!before) throw new F1Error("invalid", "There is nobody before you to send it back to. If you cannot go on, use the outcome stuck");
+        const returns = job.kept.returns + 1;
+        await doing(job, () => enter(job, before, { returns, notes: noted(job, { from: name, member, text: result, isBack: true }), result }, name));
+        if (returns >= mostReturns) hold(job, `It has been sent back ${returns} times, the last time by ${name}: ${result}`);
+        return `It has been sent back. ${over}`;
+      }
+      const next = team.plan.columns[team.plan.columns.indexOf(column) + 1]!;
+      await doing(job, () => enter(job, next, { notes: noted(job, { from: name, member, text: result }), result }, name));
+      return `It has been handed over. ${over}`;
+    },
+  };
+}
+
+const byAge = (tasks: Iterable<Task>) => [...tasks].sort((first, second) => Number(lastPart(first.key)) - Number(lastPart(second.key)));
+/** Of `orchestrator/team-1` it is `team-1`, and of `task-3` it is `3`. */
+const lastPart = (id: string) => (id.includes("/") ? id.slice(id.indexOf("/") + 1) : id.slice(id.lastIndexOf("-") + 1));
+const inWords = (tokens: number) => tokens.toLocaleString("en-GB");

@@ -127,6 +127,18 @@ export function testHarness(harness: HarnessToTest): void {
     await tried.untilOutput("status", "free");
   });
 
+  test(`${name}: it is working as soon as it has been sent something`, async () => {
+    await tried.start("one");
+    await until(() => tried.told.some(({ from }) => from === "agent"));
+    await tried.untilOutput("status", "free");
+    const never = Promise.withResolvers<{ says: string }>();
+    tried.model.answerWith(() => never.promise);
+    await tried.call("send", { text: "two" });
+    expect(await tried.output("status")).toBe("working");
+    never.resolve({ says: "Fine." });
+    await tried.untilOutput("status", "free");
+  });
+
   test(`${name}: it can be interrupted, and then goes on`, async () => {
     const never = Promise.withResolvers<{ says: string }>();
     tried.model.answerWith(() => never.promise);

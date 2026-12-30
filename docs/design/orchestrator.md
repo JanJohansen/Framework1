@@ -96,6 +96,16 @@ Agents that may do so make tasks. Another agent checks the result, and the owner
 
 **Waiting for a person is a mark on the card and not a column,** since it can happen anywhere. A task that has gone back three times stops and asks a person, so that two agents do not go on for ever.
 
+**A column has a type,** which says what F1 does with a task there: it is described, waits, is worked on by the agents of a place in the graph, is approved, or is done. A team without a project manager has no refining, and its user request becomes a single task.
+
+**F1 hands out the work, and not an agent:**
+
+- **What is furthest on the board is taken first,** so that what has been begun is finished. A task that comes back goes to the agent that had it before, if that one is free.
+- **Only a report moves a task on.** An agent that stops without one is told so twice, and then a person is asked. Its result, and why it was sent back, are written on the task, since the next agent sees nothing else.
+- **A task stops and asks a person** when its agent cannot go on, when its program has stopped, when a person has interrupted it, and when its tokens are used. It goes on with the answer, in the same conversation if there still is one.
+- **A person can move a task to any column but Done,** which takes it from its agent. Only approving makes it done, since that merges it.
+- **Everything that is needed to go on is saved with the task.** After a restart, an agent gets a new session for it, in the folder with what had been done.
+
 ## What is seen
 
 | View | Shows |

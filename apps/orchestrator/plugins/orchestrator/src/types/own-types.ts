@@ -6,6 +6,70 @@ export const definitionTypeName = "orchestrator.agent-definition@1";
 export const memberTypeName = "orchestrator.member@1";
 export const projectTypeName = "orchestrator.project@1";
 export const questionTypeName = "orchestrator.question@1";
+export const teamDefinitionTypeName = "orchestrator.team-definition@1";
+export const teamTypeName = "orchestrator.team@1";
+export const requestTypeName = "orchestrator.user-request@1";
+export const taskTypeName = "orchestrator.task@1";
+
+/** Stands for the people in the lines of a team, and for who has made a task. */
+export const person = "person";
+
+/**
+ * What is done in a column of a board. `describe`: a task gets its description. `queue`: it is finished, and waits until somebody is free. `work`: an agent has it.
+ * `approve`: a person decides. `done`: nothing more happens.
+ */
+export type ColumnType = "describe" | "queue" | "work" | "approve" | "done";
+export interface Column {
+  /** Unique in the team. */
+  readonly key: string;
+  readonly name: string;
+  readonly type: ColumnType;
+  /** For `work`: the key of the place whose agents do it. */
+  readonly place?: string;
+}
+/** A place in a team, for one or more agents of the same definition. */
+export interface Place {
+  /** Unique in the team. */
+  readonly key: string;
+  /** The ID of the agent definition. */
+  readonly definition: string;
+  readonly count: number;
+}
+/** Those in `from` may give work to those in `to`, and both may ask each other. They are keys of places, or `person`. */
+export interface Line {
+  readonly from: string;
+  readonly to: string;
+}
+/** The graph of a team, and its board. */
+export interface TeamPlan {
+  readonly places: readonly Place[];
+  readonly lines: readonly Line[];
+  /** In their order. A task goes from one to the next. */
+  readonly columns: readonly Column[];
+}
+
+/** An agent in a team. */
+export interface TeamMember {
+  /** The ID of the member. */
+  readonly id: string;
+  /** The key of its place. */
+  readonly place: string;
+}
+
+/** Something that was said about a task, for whoever has it next. */
+export interface TaskNote {
+  /** The name of who said it. */
+  readonly from: string;
+  /** The ID of the member, if it was an agent. */
+  readonly member?: string;
+  readonly text: string;
+  readonly at: number;
+  /** It was sent back, and the text says why. */
+  readonly isBack?: boolean;
+}
+
+/** Until it is refined, it waits. While it is being worked on, its tasks are on the board. */
+export type RequestState = "waiting" | "refining" | "working" | "finished";
 
 /** What an agent is to be. It can be used for many agents. */
 export interface Definition {
@@ -27,13 +91,15 @@ export interface AnswerChoice {
   readonly name: string;
   /** Whether the person can write something with it, such as what must be changed. */
   readonly hasComment?: boolean;
+  /** What the field for it says. */
+  readonly commentLabel?: string;
 }
 
 /** The names of the answers to a question about a permission. */
 export const permissionChoices: Record<Choice, AnswerChoice> = {
   yes: { value: "yes", name: "Yes" },
   always: { value: "always", name: "Always allow this" },
-  no: { value: "no", name: "No", hasComment: true },
+  no: { value: "no", name: "No", hasComment: true, commentLabel: "What it should do instead, if you want to say" },
 };
 
 /** An entry with what it belongs to. `position` is its place in the whole log, and grows with time. */

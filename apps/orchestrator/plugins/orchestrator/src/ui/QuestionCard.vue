@@ -12,11 +12,11 @@ const f1 = useF1();
 const { isBusy, problem, run } = useAction();
 const comment = ref("");
 /** The answer that is being given a comment. */
-const commenting = ref<string>();
+const commenting = ref<AnswerChoice>();
 
 function choose(choice: AnswerChoice) {
   // The agent does better when it is told why, but nobody has to write something.
-  if (choice.hasComment && commenting.value !== choice.value) return void (commenting.value = choice.value);
+  if (choice.hasComment && commenting.value?.value !== choice.value) return void (commenting.value = choice);
   void run(() => f1.call(`${question.id}:calls.answer`, { choice: choice.value, ...(comment.value.trim() && choice.hasComment && { comment: comment.value }) }));
 }
 </script>
@@ -26,11 +26,11 @@ function choose(choice: AnswerChoice) {
     <p>{{ question.text }}</p>
     <DetailText v-if="question.detail" :text="question.detail" />
     <label v-if="commenting">
-      What it should do instead, if you want to say
-      <textarea v-model="comment" rows="2" @keydown.enter.exact.prevent="choose(question.choices.find(({ value }) => value === commenting)!)" />
+      {{ commenting.commentLabel }}
+      <textarea v-model="comment" rows="2" @keydown.enter.exact.prevent="choose(commenting)" />
     </label>
     <div class="choices">
-      <button v-for="(choice, index) in question.choices" :key="choice.value" type="button" :disabled="isBusy" :class="{ primary: commenting ? commenting === choice.value : index === 0 }" @click="choose(choice)">{{ commenting === choice.value ? `Send “${choice.name}”` : choice.name }}</button>
+      <button v-for="(choice, index) in question.choices" :key="choice.value" type="button" :disabled="isBusy" :class="{ primary: commenting ? commenting.value === choice.value : index === 0 }" @click="choose(choice)">{{ commenting?.value === choice.value ? `Send “${choice.name}”` : choice.name }}</button>
       <button v-if="commenting" type="button" class="quiet" @click="commenting = undefined">Back</button>
     </div>
     <p v-if="problem" role="alert">{{ problem }}</p>

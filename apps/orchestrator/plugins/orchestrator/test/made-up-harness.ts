@@ -1,5 +1,5 @@
 import type { Client } from "@f1/sdk";
-import { agent, harness, harnessType, type Mode, type Question, type SessionStart } from "@orchestrator/sdk";
+import { agent, harness, harnessType, type Entry, type Mode, toolsObject, type Question, type SessionStart, type ToolAnswer } from "@orchestrator/sdk";
 
 /** A harness without programs or models. The test says what its agents do. */
 export interface MadeUpHarness {
@@ -9,13 +9,18 @@ export interface MadeUpHarness {
   given(call: string): Record<string, any>[];
   /** Changes what an agent says about itself. */
   set(key: string, outputs: Record<string, unknown>): void;
+  /** The agent tells about something that has happened in its session. */
+  tell(key: string, entry: Entry, session: string): void;
+  /** The agent uses a tool of F1. */
+  use(key: string, tool: string, given?: object): Promise<ToolAnswer>;
   ask(key: string, question: Partial<Question> & { id: string }): void;
   keys(): string[];
 }
 
 export function startMadeUpHarness(f1: Client): MadeUpHarness {
   const asked: MadeUpHarness["asked"] = [];
-  const agents = new Map<string, { patch(outputs: Record<string, unknown>): void }>();
+  const agents = new Map<string, { patch(outputs: Record<string, unknown>): void; emit(entry: object): void }>();
+  let told = 0;
 
   function create(key: string, name: string, mode: Mode) {
     const note = (call: string, given: object = {}) => void asked.push({ call, given: { key, ...given } });
@@ -34,7 +39,7 @@ export function startMadeUpHarness(f1: Client): MadeUpHarness {
         },
       },
     });
-    const object: { readonly id: string; patch(changes: any): void; remove(): void } = f1.announce(`agent/${key}`, {
+    const object: { readonly id: string; patch(changes: any): void; emit(name: "entry", value: any): void; remove(): void } = f1.announce(`agent/${key}`, {
       type: [agent],
       name,
       outputs: { status: { value: "free" }, mode: { value: mode }, allowedCommands: { value: [] } },
@@ -44,8 +49,8 @@ export function startMadeUpHarness(f1: Client): MadeUpHarness {
           note("startSession", start as object);
           patch({ session, allowedCommands: [...allowedCommands], status: "working" });
         },
-        send: (given) => note("send", given),
-        interrupt: () => note("interrupt"),
+        send: (given) => (note("send", given), patch({ status: "working" })),
+        interrupt: () => (note("interrupt"), patch({ status: "free", question: null })),
         stop: () => (note("stop"), patch({ status: "free" })),
         setMode: (given) => (note("setMode", given), patch({ mode: given.mode })),
         setModels: (given) => note("setModels", given),
@@ -54,7 +59,7 @@ export function startMadeUpHarness(f1: Client): MadeUpHarness {
         entriesAfter: () => ({ entries: [] }),
       },
     });
-    agents.set(key, { patch });
+    agents.set(key, { patch, emit: (entry) => object.emit("entry", entry) });
     return object.id;
   }
 
@@ -75,6 +80,8 @@ export function startMadeUpHarness(f1: Client): MadeUpHarness {
     asked,
     given: (call) => asked.filter((each) => each.call === call).map(({ given }) => given),
     set: (key, outputs) => agents.get(key)!.patch(outputs),
+    tell: (key, entry, session) => agents.get(key)!.emit({ ...entry, session, number: ++told }),
+    use: (key, tool, given = {}) => f1.call(`${toolsObject}:calls.use`, { agent: `${f1.name}/agent/${key}`, tool, given }) as Promise<ToolAnswer>,
     ask: (key, question) => agents.get(key)!.patch({ status: "waiting", question: { text: "It wants to run a command.", detail: "bun run build", command: "bun run build", choices: ["yes", "always", "no"], ...question } }),
     keys: () => [...agents.keys()],
   };

@@ -97,16 +97,17 @@ test("events are recorded with the time when they happened, and those who subscr
   const pressed = browser.subscribe("acme/a:outputs.pressed");
   pressed.onEvent(({ data, ts }) => heard.push([data, ts]));
   await pressed.ready;
-  let happenedAt = 0;
+  let [before, after] = [0, 0];
   await withoutContact(() => {
-    happenedAt = Date.now();
+    before = Date.now();
     object.emitAt(start + 5000, "pressed", "earlier");
     object.emit("pressed", "now");
+    after = Date.now();
   });
   const entries = (await historyOf("pressed")).filter((entry) => "value" in entry);
   expect(entries[0]).toEqual({ ts: start + 5000, value: "earlier" });
   expect(entries[1]!.value).toBe("now");
-  expect(Math.abs(entries[1]!.ts - happenedAt)).toBeLessThan(10);
+  expect(entries[1]!.ts).toBeWithin(before - connectingTook, after + 1);
   expect(heard.map((event) => (event as unknown[])[0])).toEqual(["earlier", "now"]);
 });
 

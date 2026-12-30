@@ -1,10 +1,17 @@
 import { defineType, F1Error, pluginConfiguration, type Client, type LiveObject } from "@f1/sdk";
+import { startAgentTools, type AgentTools } from "./agent-tools.ts";
 import { startDefinitions } from "./definitions.ts";
 import { followAgents } from "./follow-agents.ts";
 import { openLog } from "./log.ts";
 import { startMembers, type Members } from "./members.ts";
 import { startProjects } from "./projects.ts";
 import { startQuestions } from "./questions.ts";
+import { startJobs } from "./tasks.ts";
+import { startTeamDefinitions } from "./team-definitions.ts";
+import { startTeams, type Team, type Teams } from "./teams.ts";
+import { workBefore } from "./texts.ts";
+import { startUsage } from "./usage.ts";
+import { startWork, type Limits, type Work } from "./work.ts";
 import type { EntriesWanted } from "../types/own-types.ts";
 
 const day = 24 * 60 * 60 * 1000;
@@ -15,6 +22,9 @@ const settingsType = defineType({
   description: "What holds for all teams",
   config: {
     keepLogDays: { valueType: { type: "number@1", unit: "days", min: 1 }, default: 30, name: "Keep the log for", description: "Older entries of what agents have done are removed" },
+    agentsAtOnce: { valueType: { type: "number@1", min: 1, max: 20 }, default: 4, name: "Agents at once", description: "How many work at the same time, in all teams together" },
+    tokensPerTask: { valueType: { type: "number@1", min: 1000 }, default: 1_000_000, name: "Tokens for a task", description: "In and out together. A task that has used so many stops and asks" },
+    tokensPerDay: { valueType: { type: "number@1", min: 1000 }, default: 20_000_000, name: "Tokens for a day", description: "In and out together, for all teams. When they are used, all teams stop" },
   },
 });
 
@@ -67,10 +77,16 @@ export interface OrchestratorOptions {
   readonly filesFolder: string;
 }
 
-/** Starts the plugin server, which owns the agent definitions, the projects, the members, the questions and the log. Finished when it follows the agents. The returned function closes its file. */
+/** Starts the plugin server, which owns the definitions, the projects, the teams with their members, the tasks, the questions and the log. Finished when it follows the agents. The returned function closes its file. */
 export async function startOrchestrator(f1: Client, { filesFolder }: OrchestratorOptions): Promise<() => void> {
   const log = openLog(`${filesFolder}/log.sqlite`);
+  // What was made last calls what was made first, so some of them are not there yet while the others start.
+  let members: Members | undefined;
+  let teams: Teams | undefined;
+  let work: Work | undefined;
+  let tools: AgentTools | undefined;
   let keepLogDays: number | undefined;
+  let limits: Limits = { agentsAtOnce: 4, tokensPerTask: 1_000_000, tokensPerDay: 20_000_000 };
   /** Not before the setting is known, since it could be longer than usual. */
   const removeOld = () => void (keepLogDays !== undefined && log.removeBefore(Date.now() - keepLogDays * day));
 
@@ -78,7 +94,8 @@ export async function startOrchestrator(f1: Client, { filesFolder }: Orchestrato
     type: [settingsType, pluginConfiguration],
     name: "Agents",
     onConfig(config) {
-      keepLogDays = config.keepLogDays;
+      ({ keepLogDays, ...limits } = config);
+      work?.review();
       removeOld();
     },
   });
@@ -93,12 +110,47 @@ export async function startOrchestrator(f1: Client, { filesFolder }: Orchestrato
     },
   } });
   const saved = await savedObjects(f1);
-  let members: Members | undefined;
-  const definitions = startDefinitions(f1, { saved, usersOf: (id) => members?.namesWith(id) ?? [], onChanged: (...change) => members?.definitionChanged(...change) });
-  startProjects(f1, { saved, usersOf: () => [], onAllowedCommands() {} });
-  members = await startMembers(f1, { saved, definitions, questions: startQuestions(f1) });
+  const teamsWith = (isIt: (team: Team) => boolean) => (teams?.all() ?? []).filter(isIt);
+  const namesOf = (found: readonly Team[]) => found.map(({ name }) => name);
+  const definitions = startDefinitions(f1, { saved, usersOf: (id) => [...(members?.namesWith(id) ?? []), ...teamDefinitions.namesWith(id)], onChanged: (...change) => members?.definitionChanged(...change) });
+  const teamDefinitions = startTeamDefinitions(f1, { saved, definitions, usersOf: (id) => namesOf(teamsWith(({ definition }) => definition === id)) });
+  const projects = startProjects(f1, {
+    saved,
+    usersOf: (id) => namesOf(teamsWith(({ project }) => project === id)),
+    onAllowedCommands({ id, allowedCommands }) {
+      for (const team of teamsWith(({ project }) => project === id)) for (const member of team.members) members?.allow(member.id, allowedCommands);
+    },
+  });
+  const questions = startQuestions(f1);
+  members = await startMembers(f1, {
+    saved, definitions, questions,
+    onChange() {
+      tools?.review();
+      work?.review();
+    },
+    onAllowed: (member, commands) => teams?.of(member)?.works.setAllowedCommands(commands),
+    onTouch: (member, touch) => work?.touched(member, touch),
+  });
+  const jobs = startJobs(f1, saved, () => work!.jobCalls);
+  teams = startTeams(f1, { saved, definitions, teamDefinitions, projects, members, calls: () => work!.teamCalls });
+  tools = startAgentTools(f1, { members, questions, work: () => work! });
+  const { toolsFor } = tools;
+  work = startWork({
+    jobs, teams, members, questions, usage: startUsage(f1, saved), limits: () => limits,
+    toolsFor: (member, job) => toolsFor(member, job, job.type === "task" && workBefore(teams.get(job.kept.team)!, teams.get(job.kept.team)!.plan.columns.find(({ key }) => key === job.kept.column)!) !== undefined),
+    colleaguesText: () => "",
+  });
+  const { taskOf } = work;
   const { memberOf } = members;
-  await followAgents(f1, { log, belongsTo: (agent, session) => ({ agent: memberOf(agent) ?? agent, session }), onSaved: (entry) => logObject.emit("entry", entry) });
+  await followAgents(f1, {
+    log,
+    belongsTo(agent, session) {
+      const task = taskOf(session);
+      return { agent: memberOf(agent) ?? agent, session, ...(task !== undefined && { task }) };
+    },
+    onSaved: (entry) => logObject.emit("entry", entry),
+  });
+  work.review();
   return () => {
     clearInterval(removing);
     log.close();

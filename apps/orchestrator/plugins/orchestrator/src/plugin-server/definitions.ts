@@ -44,13 +44,15 @@ export interface NamedDefinition extends Definition {
 /** The agent definitions. Get them with `startDefinitions`, which announces those from the last time. */
 export interface Definitions {
   get(id: string): NamedDefinition | undefined;
+  /** Returns the ID of the new one. */
+  make(given: NamedDefinition): string;
 }
 
 export interface DefinitionsOptions {
   /** The objects from the last time, by their IDs. */
   readonly saved: ReadonlyMap<string, LiveObject>;
   onChanged(id: string, now: NamedDefinition, before: NamedDefinition): void;
-  /** The names of the agents that use it, which keep it from being removed. */
+  /** The names of the agents and team definitions that use it, which keep it from being removed. */
   usersOf(id: string): readonly string[];
 }
 
@@ -88,19 +90,20 @@ export function startDefinitions(f1: Client, { saved, onChanged, usersOf }: Defi
     persist: true,
     outputs: { made: { value: made } },
     onCall: {
-      create(given) {
-        const definition = readDefinition(given);
-        const id = `${f1.name}/definition-${++made}`;
-        maker.patch({ outputs: { made: { value: made } } });
-        start(id, definition);
-        return id;
-      },
+      create: (given) => make(given),
     },
   });
+  function make(given: NamedDefinition): string {
+    const definition = readDefinition(given);
+    const id = `${f1.name}/definition-${++made}`;
+    maker.patch({ outputs: { made: { value: made } } });
+    start(id, definition);
+    return id;
+  }
   for (const [id, { type, name, outputs }] of saved) {
     if (type.includes(definitionTypeName)) start(id, { name: name ?? id, ...(Object.fromEntries(fieldNames.map((field) => [field, outputs[field]?.value])) as unknown as Definition) });
   }
-  return { get: (id) => definitions.get(id) };
+  return { get: (id) => definitions.get(id), make };
 }
 
 function described({ name, role, canDo, instructions, harness, models, mode }: NamedDefinition) {

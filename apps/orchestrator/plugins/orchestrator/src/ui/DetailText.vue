@@ -2,8 +2,10 @@
 /** A command, or the change of a file with what is added and removed in colour. */
 import { computed } from "vue";
 
-const { text } = defineProps<{ text: string }>();
-const lines = computed(() => text.split("\n").map((line) => ({ line, look: /^\+( |$)/.test(line) ? "added" : /^-( |$)/.test(line) ? "removed" : undefined })));
+/** `isGit` is for a difference as Git shows it, which has no space after the sign. */
+const { text, isGit = false } = defineProps<{ text: string; isGit?: boolean }>();
+const signs = computed(() => (isGit ? { added: /^\+(?!\+\+ )/, removed: /^-(?!-- )/ } : { added: /^\+( |$)/, removed: /^-( |$)/ }));
+const lines = computed(() => text.split("\n").map((line) => ({ line, look: signs.value.added.test(line) ? "added" : signs.value.removed.test(line) ? "removed" : undefined })));
 </script>
 
 <template>

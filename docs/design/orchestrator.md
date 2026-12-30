@@ -205,7 +205,7 @@ Agreed 2026-12-30. The orchestrator saves the entries in a SQLite file of its ow
 ## Projects and Git
 
 - **A project has a repo,** usually on GitHub, which is cloned to a folder for the agents. That is a complete local copy, apart from the one that the owner works in. A project can also have only a local repo.
-- **A task has a branch and a git worktree of its own,** which is a folder with that branch, or tasks share a folder. The project says which. Only one task at a time changes files in a shared folder **(proposed)**.
+- **A task has a branch and a git worktree of its own,** which is a folder with that branch, or tasks share a folder. The project says which. Only one task at a time changes files in a shared folder.
 - **A task has a worktree unless the project says otherwise,** since two developers would otherwise disturb each other.
 - **When the owner approves a task, F1 merges its branch into the main branch of the local copy,** and removes the worktree. If it cannot be merged, the task goes back to the developer. Nothing is sent to GitHub by that.
 - **Agents send only branches to GitHub,** never `main`, and only for projects that are chosen. Nothing is sent during the prototype.

@@ -1,0 +1,5 @@
+/* The look of Agents 1: violet, so that it is not mistaken for Home 1 in the tab beside it. Everything else is that of F1. */
+:root {
+  --f1-accent: light-dark(#5b34c4, #a78bfa);
+  --f1-selected: light-dark(#e2d9fb, #2f2650);
+}

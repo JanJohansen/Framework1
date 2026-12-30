@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- One that gives work to two others. The PNG files are made from this one with `bun tools/make-icons.ts apps/orchestrator/icons`. -->
+  <rect id="ground" width="512" height="512" rx="112" fill="#14171c" />
+  <g transform="translate(0 32)">
+    <path d="M170 224 342 128M170 224 342 320" fill="none" stroke="#eceff4" stroke-width="22" stroke-linecap="round" />
+    <circle cx="158" cy="224" r="62" fill="#a78bfa" />
+    <circle cx="354" cy="122" r="46" fill="#5fd0a5" />
+    <circle cx="354" cy="326" r="46" fill="#ffc857" />
+  </g>
+</svg>

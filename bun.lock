@@ -81,6 +81,35 @@
         "@f1/test-hub": "workspace:*",
       },
     },
+    "apps/orchestrator": {
+      "name": "@orchestrator/app",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/admin-sdk": "workspace:*",
+        "@f1/dashboard-sdk": "workspace:*",
+        "@f1/explorer-sdk": "workspace:*",
+        "@f1/flow-sdk": "workspace:*",
+        "@f1/history-sdk": "workspace:*",
+        "@f1/sdk": "workspace:*",
+        "@f1/server": "workspace:*",
+      },
+      "devDependencies": {
+        "@f1/browser-test": "workspace:*",
+      },
+    },
+    "apps/orchestrator/plugins/orchestrator": {
+      "name": "@orchestrator/orchestrator",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "vue": "3.5.48",
+      },
+      "peerDependencies": {
+        "vue": "^3.5.0",
+      },
+    },
     "apps/print-shop": {
       "name": "@print-shop/app",
       "version": "0.0.0",
@@ -453,6 +482,10 @@
     "@modelcontextprotocol/server": ["@modelcontextprotocol/server@2.6.0", "", { "dependencies": { "@modelcontextprotocol/core": "2.6.0", "@opentelemetry/api": "~1.9.0", "zod": "^4.2.0" } }, "sha512-pNAHpwuJ7EhB70XxG3EQOiRSe7/LMA70OaHzK38xnoUaSl/tVxTlqE2OR3fHDcwJsPyS6wNqLMlT4pvWiG7iFg=="],
 
     "@opentelemetry/api": ["@opentelemetry/api@1.9.1", "", {}, "sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q=="],
+
+    "@orchestrator/app": ["@orchestrator/app@workspace:apps/orchestrator"],
+
+    "@orchestrator/orchestrator": ["@orchestrator/orchestrator@workspace:apps/orchestrator/plugins/orchestrator"],
 
     "@oxc-project/types": ["@oxc-project/types@0.163.0", "", {}, "sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w=="],
 

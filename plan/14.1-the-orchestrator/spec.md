@@ -32,7 +32,7 @@ The mode Auto, sending anything to GitHub, a fence held by the operating system,
 | [02 A prototype of the simple harness](tickets/02-a-prototype-of-the-simple-harness.md) | To be tried. Comparing with Muse-Glimmer waits for an API key of Unsloth |
 | [03 A user request is not a task](tickets/03-a-user-request-is-not-a-task.md) | Done |
 | [04 A layout as a studio](tickets/04-a-layout-as-a-studio.md) | Decided, and is built with the real views |
-| [05 The app starts](tickets/05-the-app-starts.md) | Not started |
+| [05 The app starts](tickets/05-the-app-starts.md) | Done |
 | [06 A harness with a made-up model](tickets/06-a-harness-with-a-made-up-model.md) | Not started |
 | [07 The guard and the questions](tickets/07-the-guard-and-the-questions.md) | Not started |
 | [08 A real model](tickets/08-a-real-model.md) | Not started |

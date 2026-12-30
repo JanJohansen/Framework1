@@ -46,6 +46,7 @@ apps/
   home/           Home 1: what the app is, its icon and docker files, and:
     sdk/          @home/sdk, what the plugins of the app share: types, and later common code
     plugins/      home-assistant, teamspeak, mcp
+  orchestrator/   Agents 1, in which AI agents work together
   print-shop/     a small made-up app, see below
   <another app>/  the same
 ```

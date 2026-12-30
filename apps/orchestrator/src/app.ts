@@ -1,0 +1,18 @@
+import { defineApp } from "@f1/server";
+
+/** Agents 1, in which AI agents work together in teams, and are seen and controlled. It runs beside Home 1, with a port and data of its own. */
+export default defineApp({
+  name: "orchestrator",
+  title: "Agents 1",
+  shortTitle: "A1",
+  iconFolder: `${import.meta.dir}/../icons`,
+  lookFile: `${import.meta.dir}/../look.css`,
+  groupBy: "project",
+  port: 4300,
+  dataFolder: `${import.meta.dir}/../data`,
+  folder: `${import.meta.dir}/..`,
+  pluginFolders: [`${import.meta.dir}/../plugins`, `${import.meta.dir}/../../../plugins`],
+  approvedPlugins: ["orchestrator", "admin", "history", "notifications", "explorer"],
+  administratorCodeCommand: "bun run administrator-code apps/orchestrator/src/app.ts",
+  required: { admin: "to approve new browsers", orchestrator: "since the app is made of it" },
+});

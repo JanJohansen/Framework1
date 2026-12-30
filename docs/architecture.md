@@ -613,6 +613,7 @@ apps/
       mcp/          Lets AI agents use F1
     browser-test/   Tests of the finished page
     docker/         F1 and Caddy in containers
+  orchestrator/     Agents 1, in which AI agents work together
   print-shop/       A small made-up app that has nothing to do with homes, for tests and as an example
 tools/              Runs all tests, and takes pictures of the page with a made-up home
 ```

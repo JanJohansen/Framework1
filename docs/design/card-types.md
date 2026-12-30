@@ -1,14 +1,16 @@
 # Card types from plugins design
 
-**Proposed 2026-12-27, and not approved or built yet.** A plugin can add its own types of cards to [dashboards](dashboards.md), beside the heading, the page link and the group. The owner asked for it, and whether it should reuse the [node UI](node-ui.md). What is open is in the [questions](../../plan/questions.md#to-decide).
+**Proposed 2026-12-27, agreed 2026-12-30, and not built yet.** A plugin can add its own types of cards to [dashboards](dashboards.md), beside the heading, the page link and the group. The owner asked for it, and whether it should reuse the [node UI](node-ui.md).
 
 ## What a plugin can do today
 
 A plugin decides how an *object* looks on a card, with `CardTemplate` or with the look of its node. The history does so for its saved views. What it cannot do is add a card that has no object behind it, such as a clock, a picture from the web or a list of its own. Those types are built into the dashboard plugin.
 
-## The proposal
+## The design
 
 **The way of doing it is reused, and the template is a new one.** A plugin already fills templates with `fillTemplate`, and a card type is one more thing to fill. `NodeTemplate` itself does not fit, since it is made of an object, its ports and its links, and these cards have none of them.
+
+**The first new card is a clock,** in the plugin template or as a real one.
 
 ```ts
 import { fillCardType } from "@f1/dashboard-sdk";

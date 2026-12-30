@@ -1,10 +1,10 @@
 # 04: A layout as a studio
 
-A friend of the owner proposed, 2026-12-30, to make the orchestrator look like a studio for operating agents and not like a chat, and drew a page of it. The owner asked to take it into consideration. Nothing in it is decided. The suggestions below are the assistant's, and the owner answers the [question](../../questions.md#to-decide).
+A friend of the owner proposed, 2026-12-30, to make the orchestrator look like a studio for operating agents and not like a chat, and drew a page of it. The owner asked to take it into consideration, and agreed to the suggestions below, 2026-12-30.
 
-**What to build:** what the owner chooses from the table, when the views are made for real. It does not change the [simple harness](02-a-prototype-of-the-simple-harness.md).
+**What to build:** what the table says yes to, when the views are made for real. It does not change the [simple harness](02-a-prototype-of-the-simple-harness.md).
 
-**Blocked by:** the answer of the owner
+**Blocked by:** the views being made for real
 
 | Proposed | Today | Suggestion |
 | --- | --- | --- |
@@ -22,5 +22,6 @@ A friend of the owner proposed, 2026-12-30, to make the orchestrator look like a
 | The colour of an agent in the graph says whether it works, waits or is free | The state is shown in the graph | Yes, together with the text, so that it does not depend on the colour alone |
 | "2 seconds ago" | F1 writes a [moment](../../../docs/design/main-frame.md#times-dates-and-units) as `2026-12-30 14:05:09` | No, the rule of F1 holds |
 
-- [ ] The owner has said which of them are wanted
-- [ ] What is wanted is in the design
+- [x] The owner has said which of them are wanted
+- [x] What is wanted is in the [design](../../../docs/design/orchestrator.md#what-is-seen)
+- [ ] It is built

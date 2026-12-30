@@ -18,7 +18,9 @@ The owner has tried the [notifications](12.1-notifications/spec.md), as confirme
 
 The owner has tried the most of it, 2026-12-29, and found that it works well. The points that the owner had are built, in the tickets 14 and 15, and the owner has confirmed Admin and MCP after a restart, the same day.
 
-**Next is the [orchestrator of agents](14.1-the-orchestrator/spec.md),** part 14.1. The main lines of its [design](../docs/design/orchestrator.md) are agreed, 2026-12-29. [Ticket 01](14.1-the-orchestrator/tickets/01-a-prototype-of-what-is-seen.md), a prototype of what is seen with made-up agents, has been tried, and the owner finds that it looks good, 2026-12-30. It is now on the branch `prototype/orchestrator-views`. What comes next is [ticket 02](14.1-the-orchestrator/tickets/02-a-prototype-of-the-simple-harness.md), one real agent with a local model. It is built and is to be tried: `bun run harness-prototype` in the folder `Framework1-simple-harness` beside this repo, and then `http://localhost:4310`. A [layout as a studio](14.1-the-orchestrator/tickets/04-a-layout-as-a-studio.md) has been proposed, and waits for the owner.
+**Next is the [orchestrator of agents](14.1-the-orchestrator/spec.md),** part 14.1. The main lines of its [design](../docs/design/orchestrator.md) are agreed, 2026-12-29. [Ticket 01](14.1-the-orchestrator/tickets/01-a-prototype-of-what-is-seen.md), a prototype of what is seen with made-up agents, has been tried, and the owner finds that it looks good, 2026-12-30. It is now on the branch `prototype/orchestrator-views`. What comes next is [ticket 02](14.1-the-orchestrator/tickets/02-a-prototype-of-the-simple-harness.md), one real agent with a local model. It is built and is to be tried: `bun run harness-prototype` in the folder `Framework1-simple-harness` beside this repo, and then `http://localhost:4310`. Comparing it with a second model waits for an API key of Unsloth, which only the owner can make, as the ticket says. The [remaining tickets](14.1-the-orchestrator/spec.md#tickets) are written, and the app begins with ticket 05 when the owner has answered the [questions](questions.md#to-decide). The [layout as a studio](14.1-the-orchestrator/tickets/04-a-layout-as-a-studio.md) is decided, 2026-12-30.
+
+**To be tried:** the Explorer says which [plugin a type belongs to](5.2-explorer/tickets/16-the-plugin-of-a-type.md), built 2026-12-30.
 
 **To be tried:** the [administrator code in the terminal](13.1-the-framework-and-apps/tickets/16-the-code-is-in-the-terminal.md), built 2026-12-29. It is only seen when no approved browser is an administrator, such as the first time an app is started.
 
@@ -37,7 +39,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | **12. Notifications** | [12.1 Notifications](12.1-notifications/spec.md): F1 tells people that something has happened, flows send notifications, and scripts find objects by themselves | Done |
 | **11. Agents** | [11.2 Agents that run and control](11.2-agents-that-run-and-control/spec.md): an agent deploys flows, and controls devices | Done |
 | | [11.1 Agents](11.1-agents/spec.md): an MCP server, so that an AI agent can look around in F1 and make dashboards, flows and scripts | Done |
-| **10. Dashboards** | 10.4 [Card types from plugins](../docs/design/card-types.md): a plugin adds its own types of cards, with settings and an editor. The design is proposed | Put off |
+| **10. Dashboards** | 10.4 [Card types from plugins](../docs/design/card-types.md): a plugin adds its own types of cards, with settings and an editor. The design is agreed | Put off |
 | | [10.3 Dashboards in a format](10.3-dashboards-in-a-format/spec.md): a dashboard is made for a format, such as 16:10 lying, and looks the same on every screen | Done |
 | | [10.2 Pages that fill themselves](10.2-pages-that-fill-themselves/spec.md): a card that finds its objects by itself, such as all lamps, or everything in a room | Done |
 | | [10.1 Dashboards](10.1-dashboards/spec.md): pages that a user puts together from cards, such as a device, a value or a saved view of history | Done |
@@ -82,19 +84,19 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 2 | A faulty node: what a thread for each flow does not solve. See the [questions](questions.md#to-investigate) | An investigation |
 | 3 | A first small device, such as an ESP32, and streams | A design discussion |
 | 4 | Access rules for dashboards: who may see and change which. The owner wants them, but not at first, 2026-12-26 | Dashboards, and together with 1 |
-| 5 | [Card types from plugins](../docs/design/card-types.md), part 10.4. The design is proposed, and its [questions](questions.md#to-decide) are open. Put off by the owner, 2026-12-27 | The owner wants it |
+| 5 | [Card types from plugins](../docs/design/card-types.md), part 10.4. The design is agreed, 2026-12-30. Put off by the owner, 2026-12-27 | The owner wants it |
 | 6 | Scripts that decide what a [page that fills itself](10.2-pages-that-fill-themselves/spec.md) shows | It is seen what its choices cannot do |
 | 7 | More types of cards for dashboards, such as pictures and cameras, and a gauge as a block in flows | The owner chooses which |
 | 8 | [Plugins from outside this repo](../docs/architecture.md#developing-and-deploying-plugins-separately): updating them, and the fallback with the plugin's own Vue. Agreed in the architecture, and put off by the specs of 4.1 and 5.1. The description file and finding plugins in a folder are in [part 13.1](13.1-the-framework-and-apps/spec.md) | Somebody makes a plugin outside this repo |
 | 10 | Subflows: a flow that is used as a node in other flows, also as a type that is made once and reused in many places, as [script types](../docs/design/script-types.md) are. The owner asked for it, 2026-12-27 | A design discussion |
-| 11 | Choosing what [agents](../docs/design/mcp.md#what-leaves-the-home) do not see, such as a plugin with names of people | The owner wants to hold something back |
+| 11 | Choosing what [agents](../docs/design/mcp.md#what-leaves-the-home) do not see, such as a plugin with names of people. It is a list that an administrator chooses, empty from the start, as the owner agreed 2026-12-30 | The owner wants to hold something back |
 | 12 | Notifications on a phone where F1 is not open, through web push or the app of Home Assistant. The owner finds it interesting, 2026-12-28 | Notifications |
 | 13 | Notifications to one person. The owner wants F1 to be prepared for it, 2026-12-28 | Users, and together with 1 |
 | 14 | `f1.announce` in [scripts](../docs/design/script-api.md#modifying), so that a script has objects of its own | A design discussion |
 | 16 | Muting the notifications about a single device | It is seen whether it is needed |
 | 17 | Values that change together arrive together: F1 gives an object all that its links carry from one change in one message, and a block calculates once. A script still gets one `onChange` for each input, so the owner is not sure that it is worth it, 2026-12-29 | It is seen whether it is needed |
 | 18 | Flows without glitches. `A and not A` is true for a moment when A turns on, since the way through the block "not" is longer. A flow would be calculated in order, which cannot include devices, timers and scripts that wait. Perhaps never, as the owner said 2026-12-29 | A design discussion |
-| 19 | [Scripts that modify objects](12.1-notifications/tickets/10-scripts-that-modify-objects.md). Put off by the owner, 2026-12-29. Its [questions](questions.md#to-decide) are open | The owner wants it |
+| 19 | [Scripts that modify objects](12.1-notifications/tickets/10-scripts-that-modify-objects.md). Put off by the owner, 2026-12-29. What it may change is agreed, 2026-12-30 | The owner wants it |
 | 20 | [Finding plugins to download](../docs/design/framework-and-apps.md#finding-plugins-to-download), with catalogues for each app. The owner wants F1 to be prepared for it, 2026-12-29 | Somebody makes a plugin that others want |
 | 21 | [Several repos](../docs/design/framework-and-apps.md#several-repos-later) for the framework and the apps, perhaps with a workspace in VS Code. The owner's idea, 2026-12-29 | A second app that is used, and an [investigation](questions.md#to-investigate) |
 | 22 | Blocks in flows from other plugins, which can only decide how nodes look today. Found 2026-12-29 | An app needs it |

@@ -4,6 +4,12 @@
 
 The page describes one design as it is now. What the owner has not agreed to yet is marked **(proposed)**, and what must be decided is in the [questions](../../plan/questions.md#to-decide). The facts are in the research on [harnesses](../research/agent-harnesses.md), on [keeping agents in their folder](../research/fencing-agents.md) and on [speech](../research/speech-models.md).
 
+## An app of its own
+
+The orchestrator is a separate app, as Home 1 and the [print shop](framework-and-apps.md#the-print-shop) are, and not a part of Home 1. It is in `apps/orchestrator`, with its own name, look, plugins, port, data folder and process, so that either can be stopped or updated without the other. What they share is the framework and the generic plugins, such as Admin and the Explorer. They are in the same repo until it is [divided](framework-and-apps.md#several-repos-later).
+
+The two prototypes are pages of their own and use nothing of F1. The app begins with [ticket 05](../../plan/14.1-the-orchestrator/tickets/05-the-app-starts.md).
+
 ## The structure
 
 ![The orchestrator owns the team and the harness instances. Each harness instance runs one agent instance, which has a session for its task](../images/orchestrator-structure.svg)
@@ -85,6 +91,8 @@ Agents that may do so make tasks. Another agent checks the result, and the owner
 | For approval | The owner | Goes on, or goes back with a comment |
 | Done | Nobody | |
 
+**The owner approves each task at first,** as decided 2026-12-30, and the user request is then finished by itself when all of its tasks are. Approving only the user request as a whole is less work, and can be chosen when the tester is trusted.
+
 **Waiting for a person is a mark on the card and not a column,** since it can happen anywhere. A task that has gone back three times stops and asks a person, so that two agents do not go on for ever.
 
 ## What is seen
@@ -103,9 +111,19 @@ Agents that may do so make tasks. Another agent checks the result, and the owner
 - The person belongs in the graph. Selecting them shows everything that waits for an answer.
 - "Always allow this" is needed from the start. Without it, the same `bun run test` is asked about three times for one small task.
 
+**It is a studio for operating agents, inside the [main frame](main-frame.md) of F1,** as the owner decided 2026-12-30: navigation at the left, the work in the middle and an inspector at the right. The [comparison with what was proposed](../../plan/14.1-the-orchestrator/tickets/04-a-layout-as-a-studio.md) has the reasons.
+
+- **An overview of all teams** says how many agents, active tasks and tasks that wait for a person there are, with the latest activity. Each number leads to what it counts.
+- **A list of the teams** leads to each team, with its graph and its board.
+- **Configuration is a group of its own,** apart from the daily work, with agents, harnesses, models, tools and skills.
+- **Messages and executions have no pages of their own,** but are filters in the debugger, so that one sees which message led to which command. There is none for workflows either, since the board and the graph show them, nor for objects, which the Explorer shows.
+- **The footer shows which harnesses run.** The colour of an agent in the graph says whether it works, waits or is free, always together with the text.
+
 ## Harnesses
 
 Harnesses are Pi, Claude Code and GitHub Copilot, and the owner's own: made with the SDK of Claude or Copilot, or a simple one that is written for F1. All have the same shared type, which is generic enough for later ones too. It is agreed when the simple harness and Pi have both been looked at.
+
+### What every harness does
 
 | | What every harness does | What a harness says whether it can |
 | --- | --- | --- |
@@ -117,12 +135,38 @@ Harnesses are Pi, Claude Code and GitHub Copilot, and the owner's own: made with
 
 The page shows "not known" for what a harness does not tell.
 
+### The shared type
+
+**(proposed)** A harness plugin is a [factory](framework-and-apps.md#an-orchestrator-that-needs-a-new-agent). It has one object for the harness type, and makes two for each agent: the harness instance and the agent instance. The orchestrator owns teams, user requests, tasks and questions.
+
+| Object | Outputs | Calls |
+| --- | --- | --- |
+| Harness type | Whether it can be used and otherwise why not, its models, what it can do | `create`, with a name, instructions, models in order, a permission mode, a folder and the commands that are allowed |
+| Harness instance | Whether its program runs, and its last error | `restart`, `end` |
+| Agent instance | Free, working or waiting, its mode, model and session, how full the context is, tokens used, and the question that it waits for | `startSession`, `send`, `interrupt`, `stop`, `setMode`, `setModel`, `setAllowedCommands`, `answer` |
+
+- **What happens is the event `entry`** of the agent instance: a message, a request to a model, a tool or a question, with a number that grows by one. It is sent when it begins and when it ends. While a text is written, what has come so far is sent at most ten times a second, and only when somebody subscribes. Streams are therefore not needed at first.
+- **`entriesAfter(number)`** gives the entries of the session again, so that nothing is missing in the log when the orchestrator has been away.
+- **The tools of F1 are given with the session.** When the agent uses one, the harness calls the orchestrator, which checks it and answers.
+- **An agent waits for one question at a time.** The orchestrator makes an object of it, so that it can be shown anywhere, and also a notification.
+
+### The log
+
+**(proposed)** The orchestrator saves the entries in a SQLite file of its own, by agent, task and time. The history of F1 is made for values that are drawn and get compacted, and does not fit long texts that are read again as they were.
+
+- **The framework gives each plugin a folder for files of its own,** which it does not have today. It is in the data folder of the app.
+- **Entries are read with a call,** some at a time, and new ones come as events.
+- **The log is not in the backup** of F1 at first. It is kept for 30 days, which is a setting.
+
+### Which come first
+
 **The simple harness comes first,** since each step in it can be seen, and tests can use a made-up model with fixed answers. It is a loop: it sends the conversation to a model, runs the tools that the model asks for, and sends the results, until the model is done. It has four tools besides those of F1: read a file, write a file, find in files, and run a command. Pi comes right after.
 
 ## Models
 
 - **Unsloth comes first,** on the owner's computer.
 - **The first model is one that has not had its refusals removed,** as the owner has decided. It is [`unsloth/Qwen4-35B-A3B-GGUF`](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) in the size `UD-IQ4_XS`, which Unsloth recommends for a graphics card with 24 GB, as the owner chose 2026-12-30. It is compared with `unsloth/Muse-Glimmer-1.5-30B-GGUF`.
+- **F1 may ask Unsloth to load another model,** as the owner decided 2026-12-30, so that agents can have different ones. Unsloth only does so for a request with an API key, which is a setting. Without one, it answers only for the model that is loaded.
 - **The model is chosen from a list** of those that the program has, which F1 asks it for.
 - **LM Studio and others work too,** since all have the interface of OpenAI. The address and the key are settings, and the key is never in the repo.
 - **A definition has a list of models in order.** The first that can be used is taken when a task starts, and the next one if it stops answering. The card and the log say which was used.
@@ -132,7 +176,7 @@ The page shows "not known" for what a harness does not tell.
 
 ## Safety
 
-**At most 4 agents work at once,** each task and each day has an amount of tokens, and a button stops all.
+**At most 4 agents work at once,** each task and each day has an amount of tokens, and a button stops all. The amounts are settings, and begin at 1 million tokens for a task and 20 million for a day, in and out together **(proposed)**. A task that reaches its amount stops and asks a person.
 
 **The permission mode** says what an agent does without asking. The modes have the names that Claude Code uses, as the owner has decided, so that nobody has to learn new ones:
 
@@ -144,14 +188,16 @@ The page shows "not known" for what a harness does not tell.
 | **Auto** | Runs what is judged to have a lower risk, blocks the rest, and rarely asks |
 
 - **Each agent definition has a mode,** and it can be changed while the agent works. An agent never gives another a freer mode than its own. From the strictest: Plan, Manual, Accept edits, Auto.
+- **A developer in a folder of its own begins in Accept edits,** as the owner decided 2026-12-30, since Git can undo what it does. Others begin in Manual. The owner tries both in the [prototype](../../plan/14.1-the-orchestrator/tickets/02-a-prototype-of-the-simple-harness.md), which may change it.
 - **What reaches other people,** such as a post or a mail, is asked about in every mode at first.
-- **Auto needs somebody who judges.** In Claude Code, [a second model](https://code.claude.com/docs/en/permission-modes) looks at each action. The first three modes come first, and Auto when it has been tried whether a local model judges well enough **(proposed)**.
+- **Auto needs somebody who judges.** In Claude Code, [a second model](https://code.claude.com/docs/en/permission-modes) looks at each action. The first three modes come first, and Auto when it has been tried whether a local model judges well enough.
 
 **A guard in the harness keeps an agent in its folder.** It comes with the first harness, and works on Windows itself, without WSL or Docker:
 
 - **Each tool for files** has its path checked, after links have been followed. Inside the folder it is allowed, and outside it the agent asks, also to read.
 - **Each command is asked about** in the modes Manual and Accept edits, with the whole command shown, unless it is on the list of the project. In Plan, only commands on the list are run. Nobody can see from a command everything that it will do, so the answer is what protects.
 - **Each project has a list of commands** that run without asking, such as `bun run test`. It is empty at first, and grows when a question is answered with "Always allow this". A command must be exactly as it is on the list, so that nothing can be added to it. Otherwise a tester would ask all the time. The price is that such a command runs what the agent has just written, without anybody having seen it.
+- **An answer of no says which commands are allowed,** since a model otherwise gives up although it could go on. The [prototype](../../plan/14.1-the-orchestrator/tickets/02-a-prototype-of-the-simple-harness.md) showed it.
 - **What the harness cannot decide is asked about,** and is never allowed by itself.
 
 **A fence held by the operating system is prepared for and not made.** All commands are started in one place in each harness, so that a fence can be put around them there later. Until then, a command that has been allowed can do what the owner's user account can. The [research](../research/fencing-agents.md) says what the fence could be.
@@ -160,6 +206,8 @@ The page shows "not known" for what a harness does not tell.
 
 - **A project has a repo,** usually on GitHub, which is cloned to a folder for the agents. That is a complete local copy, apart from the one that the owner works in. A project can also have only a local repo.
 - **A task has a branch and a git worktree of its own,** which is a folder with that branch, or tasks share a folder. The project says which. Only one task at a time changes files in a shared folder **(proposed)**.
+- **A task has a worktree unless the project says otherwise (proposed),** since two developers would otherwise disturb each other.
+- **When the owner approves a task, F1 merges its branch into the main branch of the local copy (proposed),** and removes the worktree. If it cannot be merged, the task goes back to the developer. Nothing is sent to GitHub by that.
 - **Agents send only branches to GitHub,** never `main`, and only for projects that are chosen. Nothing is sent during the prototype.
 - **The first agents work on a small repo that is made for it.**
 

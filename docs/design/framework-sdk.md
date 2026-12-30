@@ -223,7 +223,7 @@ Decided by the owner, 2026-12-28: `onChange` is only called when a value has cha
 
 - **The function that is given to `onChange`, `onEvent` and `onLost` is an event handler:** it is called each time that something happens, until the subscription ends. An event handler is one type of callback, which is any function that is given to other code to be called. The documents say "event handler", since that says when it is called.
 - **A value that is set to what it already is, is no change.** `onChange` of `hue/lamp-3:outputs.on.value` is then not called. The time of the output is another one, though, so `onChange` of `hue/lamp-3:outputs.on` is called each time the owner sets it.
-- **The inputs of a script have both** `onChange` and `onSet`, which is called each time.
+- **The inputs of a script have both** `onChange` and `onSet`, which is called each time. A subscription has no `onSet`, as the owner decided 2026-12-30, since F1 would have to send messages about values that have not changed.
 
 ### History
 

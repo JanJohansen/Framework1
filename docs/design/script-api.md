@@ -72,11 +72,14 @@ function setup() {
 
 Not built yet. Decided: an administrator can allow a script to modify objects, and the calls that modify are kept apart from those that read. Without the permission, they are an error that says so.
 
-Approved by the owner for now, 2026-12-28:
+Approved by the owner for now, 2026-12-28 and 2026-12-30:
 
 - **The permission belongs to the node,** as "May modify objects" in its panel. It is off from the start, also when a flow or a script type is imported.
 - **The engine checks it,** in one place that all three calls go through, and not the thread that runs the script.
 - **An agent cannot give it.** When an agent changes the code of a node that has it, the node loses it until an administrator allows it again. An agent could otherwise get around [what it is kept from](mcp.md).
+- **It may change what a user who is not an administrator can on the page:** inputs, and calls that are not for administrators. No configuration, no tags, and nothing is removed.
+- **A new version of a script type keeps the permission of the node** when a user chooses the version, and not when an agent does.
+- **An object with the tag `protected` can be modified too.** Agents therefore cannot control a node that has the permission, or anything that leads to it, since they could reach the object through it.
 - **The panel lists the objects that the script has modified,** since the drawing has no links to them.
 - **`f1.patch` and `f1.call` come first.** `f1.announce` needs a design of its own: whose the objects are, what their IDs are, and what happens to them when the flow stops.
 

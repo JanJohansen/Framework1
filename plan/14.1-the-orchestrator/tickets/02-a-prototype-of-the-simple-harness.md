@@ -23,7 +23,8 @@
 **Seen while it was made:**
 
 - **Qwen4 uses its tools well.** It solved the practice task in both runs that count, in about 14 seconds with 10 and 12 requests to the model. A first run also succeeded, but its task was wrong: no test failed before it began.
-- **Muse-Glimmer has not been tried.** Unsloth only answers for the model that is loaded, unless "Switch model by request" is on under Settings > API. The orchestrator needs that too, if agents are to have different models.
+- **Muse-Glimmer has not been tried.** The owner has allowed F1 to have Unsloth load another model, 2026-12-30. It was then tried, and Unsloth answered that it only does so for a request with an API key. The owner makes one in Unsloth and writes it as `MODEL_KEY` in `.env` in the folder of the branch. "Switch model by request", under Settings > API, may have to be on too. Then `bun apps/orchestrator/harness-prototype/compare.ts unsloth/Muse-Glimmer-1.5-30B-GGUF unsloth/Qwen4-35B-A3B-GGUF` there compares them.
+- **Qwen4 got the task twice more, 2026-12-30,** in 15 and 16 seconds. Its program was right both times, but once it left two tests of its own that were wrong. It had asked for several commands on one line, was told no, and stopped, although `bun test` alone was on the list. It said openly that it had not seen the tests pass. A no must therefore say which commands are allowed.
 - **A command must be exactly as on the list,** and the model writes the same one in several ways: `bun test`, `bun run test`, or two commands on one line. It then asks more often than one expects.
 - **In Plan the tests cannot be run** until their command is on the list, so the agent can only reason about what fails.
 - **After a no, the agent does not try another way to the same,** and says what it could not check. It has been told to in its instructions.

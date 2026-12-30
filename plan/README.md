@@ -18,7 +18,7 @@ The owner has tried the [notifications](12.1-notifications/spec.md), as confirme
 
 The owner has tried the most of it, 2026-12-29, and found that it works well. The points that the owner had are built, in the tickets 14 and 15, and the owner has confirmed Admin and MCP after a restart, the same day.
 
-**Next is the new UI,** number 31 in [Later](#later), as the owner decided 2026-12-30. The [research](../docs/research/ui-libraries.md) is made, with a critical look at the UI of today. The next thing is a prototype of the same real pages in four versions, when the owner has answered the [questions](questions.md#to-decide) about it.
+**Next is the new UI,** number 31 in [Later](#later), as the owner decided 2026-12-30. The [research](../docs/research/ui-libraries.md) is made, with a critical look at the UI of today. It is [part 15.1](15.1-the-new-ui/spec.md), which begins with a [prototype in four versions](15.1-the-new-ui/tickets/01-four-versions-to-choose-from.md). The owner is to try it and choose.
 
 **To be tried first:** [the graph as an editor](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md) in the [orchestrator of agents](14.1-the-orchestrator/spec.md), part 14.1, which is called Agents 1, built 2026-12-30. It is tried with `bun run agents`, and then `http://localhost:4300`. Qwen4 stays the model for agents, and the comparison with Muse-Glimmer has ended, as the owner decided the same day.
 
@@ -38,6 +38,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
+| **15. A new UI** | [15.1 The new UI](15.1-the-new-ui/spec.md): more modern and unified, with themes, and perhaps with a UI library | Being built |
 | **14. An orchestrator of agents** | [14.1 The orchestrator](14.1-the-orchestrator/spec.md): an app that shows and controls AI agents, alone or in teams | To be tried |
 | **13. A framework for any app** | [13.1 The framework and apps](13.1-the-framework-and-apps/spec.md): the framework knows nothing about homes, the home automation app Home 1 is built on top of it, and plugins are found and then added by an administrator. The design is agreed | Done |
 | **12. Notifications** | [12.1 Notifications](12.1-notifications/spec.md): F1 tells people that something has happened, flows send notifications, and scripts find objects by themselves | Done |

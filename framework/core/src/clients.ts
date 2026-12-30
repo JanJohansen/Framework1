@@ -87,7 +87,7 @@ interface ConnectedClient<Connection> {
 /** The calls are added to its definition where they are made. */
 const clientType = {
   type: ["type@1"],
-  description: "A program or device that uses Framework1",
+  description: "A program or device that uses the app",
   definition: {
     outputs: {
       waiting: { portType: "state", valueType: "boolean@1", description: "Whether the client waits for a user to approve it" },

@@ -59,7 +59,7 @@ export interface Updates {
 
 const updateType = {
   type: ["type@1"],
-  description: "The version of Framework1 that runs, and whether there is a new one",
+  description: "The version that runs, and whether there is a new one",
   definition: {
     outputs: {
       version: { portType: "state", valueType: "string@1", description: "The version that runs. Open pages load themselves again when it has become another" },

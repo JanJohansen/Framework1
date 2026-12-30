@@ -135,7 +135,7 @@ export function createHistoryObject({ coreDb, set, patchLater, listIsReady, askF
       }
       await set("type/history@1", {
         type: ["type@1"],
-        description: "What Framework1 has recorded",
+        description: "What has been recorded",
         definition: {
           outputs: {
             size: { portType: "state", valueType: { type: "number@1", unit: "MB" }, name: "Size", description: "How much space the history takes" },

@@ -57,6 +57,8 @@ test("nothing that a user sees is about homes", async () => {
   for (const entry of ["Dashboards", "Flows", "History", "Notifications", "Admin", "Explorer"]) {
     await page.click("nav a", entry);
     await page.waitFor("header h1", entry === "Notifications" ? "Notification" : entry);
+    // Its list comes after its title, and has the descriptions of all objects.
+    if (entry === "Explorer") await page.waitFor(".objects li");
     await page.standStill();
     found.push(...(await findWrongWords(entry)));
   }

@@ -18,7 +18,7 @@ export interface AppDescription {
 
 const appType = {
   type: ["type@1"],
-  description: "The app that Framework1 runs as",
+  description: "The app that is running",
   definition: {
     outputs: {
       name: { portType: "state", valueType: "string@1", description: "What the app is called in code. It never changes" },

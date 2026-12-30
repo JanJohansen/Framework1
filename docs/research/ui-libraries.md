@@ -1,6 +1,6 @@
 # UI libraries, and how F1 looks today
 
-Research for the [new UI](../../plan/README.md#later), number 31, made 2026-12-30. It answers two questions: what is wrong with how F1 looks today, and which libraries are worth trying on real pages. The owner chooses by looking at those pages, so nothing here is a decision.
+Research for the [new UI](../../plan/README.md#later), number 31, made 2026-12-30. It answers two questions: what is wrong with how F1 looks today, and which libraries are worth trying on real pages. The owner chooses by looking at those pages, so the suggestions here are not decisions.
 
 **In short:** a library solves the smaller half. It gives good menus, choices, dialogs and tooltips. Most of what makes F1 look dated is that we have no scales for text and spacing, that the same thing looks different from page to page, and that everything has the same weight. That is ours to correct, with any library or none. The suggestion is to try Reka UI, Nuxt UI and Vuetify, beside a fourth version that shows what a better design does without a library.
 
@@ -31,7 +31,7 @@ Judged from 15 pictures of the page with a made-up home, in dark, some also in l
 | 10 | **Empty pages are only empty,** with a line of text in the corner of a dark page | History, Architecture |
 | 11 | **A phone loses a quarter of its height** to the top bar, its second line, the footer and the navigation. In Admin, the buttons of a row are on a line of their own | A phone |
 
-Two of these touch what the owner decided 2026-12-24: booleans are `true` and `false`, and inputs are at the left with outputs at the right. A suggestion is that the Explorer keeps both, since it shows F1 as it is, and that dashboards say "On" and "Off", or "Open" and "Closed".
+Two of these touch what the owner decided 2026-12-24: booleans are `true` and `false`, and inputs are at the left with outputs at the right. The owner answered the same day: a lamp or a switch may say "On" and "Off" on a dashboard, and every output stays `true` or `false`.
 
 A library helps with 6, and partly with 1. The others are design.
 
@@ -82,4 +82,6 @@ The weight is of a small page that was built with Vite 8.4.5, without Vue: butto
 
 If 4 is as good as 1, the library is only worth it for menus, choices and tooltips. If 2 or 3 is clearly better, our own design is not good enough, and that is worth knowing before the refactor.
 
-**The pages:** a dashboard, the lamp in the Explorer, and Admin. Together they have cards, controls, lists, filters, tabs, a table and a dialog. Each is shown in dark, in light and on a phone, with two themes.
+**The pages:** a dashboard, the lamp in the Explorer, and Admin. Together they have cards, controls, lists, filters, tabs, a table and a dialog. Each is shown in dark and on a phone, with two themes. The owner does not use light.
+
+The owner agreed to it 2026-12-30. It is built as [part 15.1](../../plan/15.1-the-new-ui/spec.md).

@@ -22,7 +22,7 @@ export interface FoundPlugin {
 
 const foundType = {
   type: ["type@1"],
-  description: "The plugins that Framework1 has found",
+  description: "The plugins that have been found",
   definition: {
     outputs: {
       available: {

@@ -60,7 +60,7 @@ const partType = { type: "enum@1", choices: [{ value: "framework1", name: "Every
 
 const backupType = {
   type: ["type@1"],
-  description: "Copies of what Framework1 has saved",
+  description: "Copies of what has been saved",
   definition: {
     outputs: {
       backups: {

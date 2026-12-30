@@ -5,6 +5,7 @@ import { momentText } from "@f1/sdk";
 import { useF1, useViewPath } from "@f1/sdk/vue";
 import { agentPath, debuggerPath, entryTypes, teamPath } from "./address.ts";
 import QuestionList from "./QuestionList.vue";
+import { useAction } from "./use-action.ts";
 import { keyOf, useAgents } from "./use-agents.ts";
 import { useEntries } from "./use-entries.ts";
 import { inShort, isOpen, useTeams } from "./use-teams.ts";
@@ -21,6 +22,10 @@ function showActive() {
   const its = new Set(active.value.map(({ team }) => team));
   changePath(its.size === 1 ? teamPath(keyOf([...its][0]!)) : "teams");
 }
+const stopped = computed(() => teams.value.filter(({ paused }) => paused));
+const isAnythingToStop = computed(() => stopped.value.length < teams.value.length || agents.value.some(({ team, status }) => team === undefined && (status === "working" || status === "waiting")));
+const { isBusy, problem, run } = useAction();
+const stopAll = () => run(() => f1.call("orchestrator/teams:calls.stopAll"));
 const waits = ref<HTMLElement>();
 const usage = f1.subscribe("orchestrator/usage:outputs.tokens.value");
 const { entries } = useEntries(() => ({ limit: shownEntries }));
@@ -31,6 +36,11 @@ const showEntry = (entry?: number) => changePath(debuggerPath({ ...(entry !== un
 
 <template>
   <div class="overview">
+    <div v-if="agents.length" class="stopping">
+      <button type="button" class="danger" title="Every team stops until you let it go on, and agents without a team are interrupted" :disabled="isBusy || !isAnythingToStop" @click="stopAll">Stop all teams</button>
+      <span v-if="stopped.length" role="status">{{ stopped.length === 1 ? `${stopped[0]!.name} is` : `${stopped.length} teams are` }} stopped. <button type="button" class="link" @click="changePath(stopped.length === 1 ? teamPath(stopped[0]!.key) : 'teams')">{{ stopped.length === 1 ? "Open it to let it go on" : "Open one to let it go on" }}</button></span>
+      <span v-if="problem" role="alert">{{ problem }}</span>
+    </div>
     <section class="numbers" aria-label="Numbers">
       <button type="button" class="card number" @click="changePath('agents')"><b>{{ agents.length }}</b><span>{{ agents.length === 1 ? "agent" : "agents" }}, {{ working }} working</span></button>
       <button type="button" class="card number" @click="showActive"><b>{{ active.length }}</b><span>active {{ active.length === 1 ? "task" : "tasks" }} in {{ teams.length }} {{ teams.length === 1 ? "team" : "teams" }}</span></button>
@@ -57,6 +67,9 @@ const showEntry = (entry?: number) => changePath(debuggerPath({ ...(entry !== un
 
 <style scoped>
 .overview { display: grid; gap: 0.8rem; max-width: 80rem; }
+.stopping { align-items: center; display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; }
+.stopping .link { color: var(--f1-accent); text-decoration: underline; }
+[role="alert"] { color: var(--f1-bad); }
 .numbers { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
 .number { border: 0; display: grid; font-weight: 400; padding: 0.8rem 1rem; text-align: left; }
 .number:hover:enabled { background: var(--f1-raised); }

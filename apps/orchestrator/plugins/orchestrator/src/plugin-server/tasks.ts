@@ -15,6 +15,7 @@ const jobOutputs = {
   member: id("Agent", "The ID of the agent that has it now. Missing when nobody has it"),
   session: id("Session", "The conversation in which it is worked on"),
   hold: { portType: "state", valueType: "string@1", name: "Stopped", description: "Why it does not go on before a person has answered. Missing when it goes on" },
+  resume: { portType: "state", valueType: "string@1", name: "Goes on with", description: "What its agent is told when it is its turn. Missing when it does not wait for its turn" },
   result: { portType: "state", valueType: "string@1", name: "Result", description: "What was reported last" },
   tokensUsed: number("Tokens used", "In and out together, in all of its sessions"),
   tokensAllowed: number("Tokens allowed", "It stops and asks when it has used so many"),
@@ -70,6 +71,7 @@ export interface Assignment {
   readonly member?: string;
   readonly session?: string;
   readonly hold?: string;
+  readonly resume?: string;
   readonly result?: string;
   readonly tokensUsed: number;
   readonly tokensAllowed: number;

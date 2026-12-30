@@ -30,7 +30,7 @@ Each got a test that failed first, except the unsaved text in the forms, the num
 
 ## For the owner to decide
 
-They are in the [questions](../../questions.md#to-decide).
+The owner has answered all of it, 2026-12-30, and it is [ticket 27](27-the-answers-about-the-review.md).
 
 ## Known, and not corrected
 

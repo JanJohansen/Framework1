@@ -69,6 +69,8 @@ export interface AgentTools {
   colleaguesText(member: string, job: Job): string;
   /** Whether a colleague is asking it, so that it must not get other work before that. */
   isAsked(member: string): boolean;
+  /** Whoever waits for the member to answer a question, the first one if there are several. */
+  askerOf(member: string): string | undefined;
   /** Goes on with the questions of agents. Called whenever an agent or a job has changed. */
   review(): void;
 }
@@ -174,6 +176,7 @@ export function startAgentTools(f1: Client, { members, questions, teams, work }:
     toolsFor,
     colleaguesText: colleagues.textFor,
     isAsked: colleagues.isAsked,
+    askerOf: colleagues.askerOf,
     review() {
       colleagues.review();
       for (const [member, { session }] of waiting) {

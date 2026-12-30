@@ -18,15 +18,15 @@ The owner has tried the [notifications](12.1-notifications/spec.md), as confirme
 
 The owner has tried the most of it, 2026-12-29, and found that it works well. The points that the owner had are built, in the tickets 14 and 15, and the owner has confirmed Admin and MCP after a restart, the same day.
 
-**Next is [the graph as an editor](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md)** in the [orchestrator of agents](14.1-the-orchestrator/spec.md), part 14.1, which is called Agents 1. The owner chose it 2026-12-30, after having tried the app and found it okay so far. Its design is agreed first, and waits for answers to the [questions](questions.md#the-graph-as-an-editor). It is tried with `bun run agents`, and then `http://localhost:4300`. Qwen4 stays the model for agents, and the comparison with Muse-Glimmer has ended, as the owner decided the same day.
+**Next is [the graph as an editor](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md)** in the [orchestrator of agents](14.1-the-orchestrator/spec.md), part 14.1, which is called Agents 1. The owner chose it 2026-12-30, after having tried the app and found it okay so far. The owner has agreed to the main lines of its design, and the rest waits for answers to the [questions](questions.md#the-graph-as-an-editor). It is tried with `bun run agents`, and then `http://localhost:4300`. Qwen4 stays the model for agents, and the comparison with Muse-Glimmer has ended, as the owner decided the same day.
 
-**To be tried:** [what the review of Agents 1 found](14.1-the-orchestrator/tickets/26-what-the-review-found.md), which is corrected, [a command for each new folder](14.1-the-orchestrator/tickets/25-a-command-for-each-new-folder.md) of a task, and [popups that cover nothing](12.1-notifications/tickets/14-popups-cover-nothing.md), both built 2026-12-30.
+**To be tried:** [what the review of Agents 1 found](14.1-the-orchestrator/tickets/26-what-the-review-found.md), which is corrected, [the owner's answers about it](14.1-the-orchestrator/tickets/27-the-answers-about-the-review.md), such as a limit of agents that is never exceeded and a button that stops all teams, [a command for each new folder](14.1-the-orchestrator/tickets/25-a-command-for-each-new-folder.md) of a task, and [popups that cover nothing](12.1-notifications/tickets/14-popups-cover-nothing.md), all built 2026-12-30.
 
 **To be tried:** the Explorer says which [plugin a type belongs to](5.2-explorer/tickets/16-the-plugin-of-a-type.md), built 2026-12-30.
 
 **To be tried:** the [administrator code in the terminal](13.1-the-framework-and-apps/tickets/16-the-code-is-in-the-terminal.md), built 2026-12-29. It is only seen when no approved browser is an administrator, such as the first time an app is started.
 
-The [browser tests are gentler](13.1-the-framework-and-apps/tickets/17-gentler-browser-tests.md) since 2026-12-29. The owner sees in daily use whether the computer is still sluggish while they run.
+The [browser tests are gentler](13.1-the-framework-and-apps/tickets/17-gentler-browser-tests.md) since 2026-12-29. The computer still [freezes](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) at times, which is being investigated.
 
 Two things about [Docker](8.3-docker/spec.md#tickets) are seen by themselves: that F1 starts when the server is restarted, and that the certificate is renewed.
 
@@ -106,7 +106,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 25 | A plugin that may [add instances](../docs/design/framework-and-apps.md#several-instances-of-a-plugin) of another, when an administrator has allowed it. Only administrators can today | Something needs it, such as an orchestrator |
 | 26 | Removing `apps/server`, which leads an F1 from before 2026-12-29 to where the program is now when it gets a new version | No home runs such an old version |
 | 28 | How the [prototype of the orchestrator](14.1-the-orchestrator/tickets/01-a-prototype-of-what-is-seen.md) looks. The owner finds so far that it works well, and lets another agent look at the visual side, 2026-12-30 | The owner brings what that agent finds |
-| 31 | A complete refactor of the UI, probably with a UI library. The owner expects it to be needed at some point, 2026-12-30. Number 28 can be a part of it | The owner wants it, and a design discussion with a choice of library |
+| 31 | A complete refactor of the UI with a UI library for the general things, such as buttons, texts, small popups and badges, so that F1 is much more modern, attractive and unified, and with themes to choose from. The owner wants it, 2026-12-30, and does not mean the flow editor, which needs no library. It replaces the [decision from 2026-12-24](5.5-the-look-of-the-ui/spec.md#decisions) to use none. Number 28 can be a part of it | The answers to the [questions](questions.md#the-new-ui) |
 | 27 | [A fence](../docs/research/fencing-agents.md) held by the operating system around the commands of agents. The design is prepared for it, as the owner decided 2026-12-29 | Agents are to run commands without asking |
 
 Small things that can be done at any time:

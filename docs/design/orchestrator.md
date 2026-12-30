@@ -84,6 +84,27 @@ How they work:
 
 **The first team is for software:** project manager, developer and tester. Others that have been mentioned are a spec writer, a reviewer and CI/CD, and teams for something else than programming.
 
+## The editor of a team
+
+The owner decided the main lines 2026-12-30. The rest is **(proposed)**, and how it is drawn is in the design of the [drawing area](drawing-area.md).
+
+Decided:
+
+- **The team definition is drawn in the editor,** with a button Save, and one can undo. The graph of a team that works stays as it is, to look at, with a link to its definition.
+- **Each agent is a node of its own.** Two developers are two nodes, and not one with a number on it.
+- **Each team keeps the plan that it was made with** when its definition is changed. A button on the team updates it, when it has no open tasks.
+- **The columns of the board are changed below the graph.** A new agent is offered a column of its own, since one without a column can only be asked.
+
+Proposed, as what follows from it:
+
+- **A place in the plan is one agent,** so its number goes away, and a column says which places work in it, one or several. A plan that has been saved with a number becomes one with as many places, and the agents of a team stay the same ones.
+- **Each agent has lines of its own.** Developer 1 can then have another tester to ask than Developer 2. A task still goes to whoever is free first in the column.
+- **A second developer is made by copying the first,** with Ctrl+C and Ctrl+V or a button. The copy gets the same lines and columns. Agents of the same definition are numbered, such as Developer 1 and Developer 2.
+- **A line is drawn** from the right side of a node to the left side of another. One that would make the plan impossible is refused while it is drawn, with the reason. What only is missing, such as somebody who gets user requests, is listed, and must be corrected before Save.
+- **Agent definitions are dragged in from a list** at the left. At the right is what is selected: for an agent its definition, with a link to it, and its columns. The person is always there, and cannot be removed.
+- **Nodes stay where they are put,** which is saved in the plan. One without a place is put where the graph puts it today, and a button arranges all of them again.
+- **When a team is updated,** agents whose places are still there stay, with their names and settings, new ones are made, and those whose places are gone end.
+
 ## The board
 
 **A person gives a user request, and not a task,** as the owner decided 2026-12-30. The project manager refines it into tasks, and asks when something is unclear. The user request is not a card in a column, but stands above the board with how many of its tasks are done. A small one becomes a single task.
@@ -212,7 +233,18 @@ Read a file, write a file, find in files, and run a command. They are in the SDK
 
 ## Safety
 
-**At most 4 agents work at once** in all teams together. One more may work when a person lets a task go on that had stopped, as the owner decided 2026-12-30. Also, each task and each day has an amount of tokens, and a button stops all. The amounts are settings, and begin at 1 million tokens for a task and 20 million for a day, in and out together. A task that reaches its amount stops and asks a person. When the amount of the day is used, all teams stop. A task of a team that has stopped does not go on before the team does, and nobody can write to its agents either. Tokens that an agent uses without a task, such as when a person asks it something, count for the day.
+**At most 4 agents work at once,** in all teams together and with those that have no team. The number is a setting, and never more than that work, as the owner decided 2026-12-30:
+
+- **A task that a person lets go on waits for its turn** when there is no room, and the page says so. It goes before what has not been begun. So do those of a team that goes on after it was stopped.
+- **A message to an agent that does nothing is refused** when there is no room, with the reason. An agent that works can always be written to.
+- **An agent that waits for a person's answer to its question keeps its place,** since it goes on in the middle of what it does. One whose task has stopped gives it up, and so does a team that is stopped.
+- **An agent and the colleague that it asks take one place together,** since the one that asks does nothing meanwhile. Agents that ask each other can then never block each other.
+
+**A button stops all teams,** in the overview, besides that of each team. It also interrupts agents without a team. Each team is let go on by itself.
+
+**An agent stops and asks after 40 requests** to the model for one message, which is a setting, so that one that goes in circles is noticed. A change holds from its next conversation.
+
+**Each task and each day has an amount of tokens.** The amounts are settings, and begin at 1 million tokens for a task and 20 million for a day, in and out together. A task that reaches its amount stops and asks a person. When the amount of the day is used, all teams stop. A task of a team that has stopped does not go on before the team does, and nobody can write to its agents either. Tokens that an agent uses without a task, such as when a person asks it something, count for the day.
 
 **The permission mode** says what an agent does without asking. The modes have the names that Claude Code uses, as the owner has decided, so that nobody has to learn new ones:
 
@@ -224,9 +256,11 @@ Read a file, write a file, find in files, and run a command. They are in the SDK
 | **Auto** | Runs what is judged to have a lower risk, blocks the rest, and rarely asks |
 
 - **Each agent definition has a mode,** and it can be changed while the agent works. An agent never gives another a freer mode than its own. From the strictest: Plan, Manual, Accept edits, Auto.
-- **A developer in a folder of its own begins in Accept edits,** as the owner decided 2026-12-30, since Git can undo what it does. Others begin in Manual. The owner tries both in the [prototype](../../plan/14.1-the-orchestrator/tickets/02-a-prototype-of-the-simple-harness.md), which may change it.
+- **A developer in a folder of its own begins in Accept edits,** as the owner decided 2026-12-30, since Git can undo what it does. The project manager begins in Plan, since it never changes files, as the owner decided the same day. Others begin in Manual. The owner tries both in the [prototype](../../plan/14.1-the-orchestrator/tickets/02-a-prototype-of-the-simple-harness.md), which may change it.
 - **What reaches other people,** such as a post or a mail, is asked about in every mode at first.
 - **Auto needs somebody who judges.** In Claude Code, [a second model](https://code.claude.com/docs/en/permission-modes) looks at each action. The first three modes come first, and Auto when it has been tried whether a local model judges well enough.
+
+**Every approved client can read what agents say and do,** and not only administrators. The owner accepts it until it is decided [who may do what](../../plan/README.md#later), 2026-12-30.
 
 **A guard in the harness keeps an agent in its folder.** It comes with the first harness, and works on Windows itself, without WSL or Docker:
 

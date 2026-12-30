@@ -153,5 +153,5 @@ test("the settings are whole numbers, also for an F1 that has saved them without
   before.close();
   await start();
   const steps = async () => Object.values((await page.get("type/orchestrator.settings@1:definition.config")) as Record<string, { valueType: { step?: number } }>).map(({ valueType }) => valueType.step);
-  await until(async () => Bun.deepEquals(await steps(), [1, 1, 1, 1]));
+  await until(async () => Bun.deepEquals(await steps(), [1, 1, 1, 1, 1]));
 });

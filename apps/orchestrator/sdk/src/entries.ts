@@ -62,6 +62,8 @@ export interface SessionStart {
   /** Commands that run without asking. */
   readonly allowedCommands: readonly string[];
   readonly tools: readonly AgentTool[];
+  /** After so many requests to a model for one message, it stops, and a person must say that it may go on. */
+  readonly mostRequests: number;
 }
 
 /** What a harness says whether it can. */

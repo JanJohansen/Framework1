@@ -19,6 +19,7 @@ export interface Limits {
   readonly agentsAtOnce: number;
   readonly tokensPerTask: number;
   readonly tokensPerDay: number;
+  readonly requestsPerMessage: number;
 }
 
 export type Outcome = "done" | "back" | "stuck";
@@ -36,6 +37,8 @@ export interface Work {
   taskOf(session: string): string | undefined;
   /** What a member has to do now. */
   jobOf(member: string): Job | undefined;
+  /** Fails when a person may not write to a member now, since as many as may do so work already. Otherwise it has a place among them, at least until what is returned is called. */
+  beforeSend(member: string): () => void;
   /** A person has done something with a member directly. */
   touched(member: string, touch: Touch): void;
   /** A member says that it is finished, or why it is not. Returns what it is told. Fails with a text for it when that is not possible. */
@@ -66,6 +69,8 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
   const metered = new Map<string, { session: string; tokens: number; job?: string }>();
   /** The task of each session, also of those that are over, since the last entries come late. */
   const sessions = new Map<string, string>();
+  /** The members that a person is writing to right now. */
+  const beingTold = new Set<string>();
   /** The tasks whose new folder a command is run in now. */
   const preparing = new Map<string, AbortController>();
   for (const { id, kept, change } of jobs.tasks.values()) {
@@ -80,7 +85,7 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
   const isThere = (job: Job) => (job.type === "task" ? jobs.tasks : jobs.requests).get(job.id) === job;
   const columnOf = (task: Task) => teamOf(task).plan.columns.find(({ key }) => key === task.kept.column)!;
   const isActive = (state: MemberState | undefined) => state?.status === "working" || state?.status === "waiting";
-  const nobody = { member: undefined, session: undefined, tokensCounted: 0 } as const satisfies Partial<Assignment>;
+  const nobody = { member: undefined, session: undefined, resume: undefined, tokensCounted: 0 } as const satisfies Partial<Assignment>;
 
   let isDue = false;
   function review() {
@@ -153,6 +158,7 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
     // Without a status, its harness is still starting, or the page says why it is not there.
     if (busy.has(job.id) || isHeld !== undefined || teamOf(job).paused || state.status === undefined) return;
     if (state.status === "stopped") return hold(job, `The program of ${state.name} has stopped`);
+    if (job.kept.resume !== undefined) return takeTurn(job, member, job.kept.resume);
     // After a restart of its harness. What it has done is in its folder.
     if (state.session !== session) return begin(job, member);
     if (state.status !== "free") return;
@@ -162,6 +168,16 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
     nudges.set(job.id, times);
     if (times > mostNudges) return hold(job, `${state.name} stops without saying whether it is finished`);
     later(job, () => members.tell(member, nudge, "F1"));
+  }
+
+  /** Lets a job go on that a person has allowed to, as soon as there is room for its agent. */
+  function takeTurn(job: Job, member: string, text: string) {
+    if (!hasRoomFor(member)) return;
+    if (members.stateOf(member)!.session !== job.kept.session) return begin(job, member);
+    later(job, async () => {
+      await members.tell(member, text);
+      if (isThere(job)) job.change({ resume: undefined });
+    });
   }
 
   function count(job: Job, { session, tokensUsed }: MemberState) {
@@ -203,7 +219,7 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
   function begin(job: Job, member: string) {
     const session = newSession();
     nudges.delete(job.id);
-    job.change({ member, session, tokensCounted: 0 });
+    job.change({ member, session, resume: undefined, tokensCounted: 0 });
     const isPresent = () => isThere(job) && job.kept.session === session;
     /** Somebody can stop it while its folder is made. It is begun when it goes on. */
     const isStopped = () => teamOf(job).paused || job.kept.hold !== undefined;
@@ -226,12 +242,32 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
     });
   }
 
-  function mayBegin(): boolean {
-    const { agentsAtOnce, tokensPerDay } = limits();
-    const atWork = new Set(allJobs().flatMap(({ kept }) => (kept.member !== undefined && kept.hold === undefined ? [kept.member] : [])));
+  /** The members that take a place among those that may work at once. */
+  function atWork(): Set<string> {
+    // One that begins does not work yet, and one whose team is stopped has given up its place.
+    const found = new Set(allJobs().flatMap((job) => {
+      const { member, hold, resume } = job.kept;
+      return member !== undefined && (busy.has(job.id) || (hold === undefined && resume === undefined && !teamOf(job).paused)) ? [member] : [];
+    }));
+    for (const member of beingTold) found.add(member);
     // One that has just handed over its task still says its last words, and one that is asked something has no task.
-    for (const { id } of teams.all().flatMap((team) => team.members)) if (isActive(members.stateOf(id))) atWork.add(id);
-    return atWork.size < agentsAtOnce && usage.today() < tokensPerDay;
+    const active = members.ids().filter((id) => isActive(members.stateOf(id)));
+    for (const id of active) found.add(id);
+    // Whoever waits for a colleague does nothing meanwhile, and gets the place back with the answer.
+    for (const id of active) {
+      const asker = tools.askerOf(id);
+      if (asker !== undefined) found.delete(asker);
+    }
+    return found;
+  }
+
+  /** Whether one more may work, or this member, which can have a place already or take over that of whoever waits for its answer. */
+  function hasRoomFor(member?: string): boolean {
+    const { agentsAtOnce, tokensPerDay } = limits();
+    if (usage.today() >= tokensPerDay) return false;
+    const now = atWork();
+    const asker = member === undefined ? undefined : tools.askerOf(member);
+    return now.size < agentsAtOnce || (member !== undefined && now.has(member)) || (asker !== undefined && now.has(asker));
   }
 
   /** A free member of a place, and the same as last time if possible. */
@@ -253,7 +289,7 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
         const mustWait = kept.folder === undefined && !team.works.ownFolders && isFolderInUse(task);
         if (column.type === "work") {
           if (mustWait) continue;
-          const member = mayBegin() ? freeAt(team, column.place!, task) : undefined;
+          const member = hasRoomFor() ? freeAt(team, column.place!, task) : undefined;
           if (member !== undefined) begin(task, member);
           continue;
         }
@@ -261,7 +297,7 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
         const next = columns[index + 1]!;
         if (next.type === "work") {
           if (mustWait) continue;
-          const member = mayBegin() ? freeAt(team, next.place!, task) : undefined;
+          const member = hasRoomFor() ? freeAt(team, next.place!, task) : undefined;
           if (member === undefined) continue;
           task.change({ column: next.key });
           begin(task, member);
@@ -280,7 +316,7 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
         makeReady(team, { title, description, request: request.id, madeBy: person, waitsFor: [] });
         continue;
       }
-      const member = mayBegin() ? freeAt(team, lead) : undefined;
+      const member = hasRoomFor() ? freeAt(team, lead) : undefined;
       if (member === undefined) continue;
       request.change({ state: "refining" });
       begin(request, member);
@@ -403,7 +439,7 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
       return teams.get(kept.team)!.works.changes({ folder: kept.folder, ...(kept.branch !== undefined && { branch: kept.branch }) });
     },
     async goOn(job, comment) {
-      const { member, session, hold: why } = job.kept;
+      const { member, hold: why } = job.kept;
       if (why === undefined) throw new F1Error("conflict", "It has not stopped");
       // Otherwise it would work on although the tokens of the day are used, since only a team that is not stopped is stopped by that.
       if (teamOf(job).paused) throw new F1Error("conflict", "The team is stopped. Let the team go on first");
@@ -415,16 +451,11 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
         // It gets a new session as soon as its program runs again.
         return doing(job, async () => {
           await members.restart(member);
-          job.change({ ...changes, session: undefined });
+          job.change({ ...changes, session: undefined, resume: comment ?? goOnText });
         });
       }
-      if (member !== undefined && session !== undefined && state?.session === session) {
-        return doing(job, async () => {
-          await members.tell(member, comment ?? goOnText);
-          job.change(changes);
-        });
-      }
-      job.change(changes);
+      // Its agent goes on when there is room for it. Without an agent, it is handed out like the others.
+      job.change({ ...changes, ...(member !== undefined && { resume: comment ?? goOnText }) });
       review();
     },
     async remove(job) {
@@ -453,14 +484,17 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
       return jobs.makeTask({ ...given, team: team.id, column: columns[0]!.key, tokensAllowed: limits().tokensPerTask }).id;
     },
     stop: stopTeam,
+    stopAll() {
+      const all = teams.all();
+      for (const team of all) if (!team.paused) stopTeam(team);
+      for (const id of members.ids()) if (!teams.of(id)) interrupt(id);
+    },
     goOn(team) {
       if (usage.today() >= limits().tokensPerDay) throw new F1Error("conflict", "The tokens of today have been used. Allow more under Configuration in Admin, or go on tomorrow");
       team.setPaused(false);
       for (const job of allJobs()) {
-        const { member, session, hold: why } = job.kept;
-        if (job.kept.team !== team.id || member === undefined || why !== undefined || busy.has(job.id)) continue;
-        const state = members.stateOf(member);
-        if (state?.status === "free" && state.session === session) later(job, () => members.tell(member, goOnText));
+        const { member, hold: why, resume } = job.kept;
+        if (job.kept.team === team.id && member !== undefined && why === undefined && !busy.has(job.id)) job.change({ resume: resume ?? goOnText });
       }
       review();
     },
@@ -501,6 +535,18 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
       else useToday(tokens);
     },
     taskOf: (session) => sessions.get(session),
+    beforeSend(member) {
+      if (!hasRoomFor(member)) {
+        const { agentsAtOnce, tokensPerDay } = limits();
+        if (usage.today() >= tokensPerDay) throw new F1Error("conflict", "The tokens of today have been used. Allow more under Configuration in Admin, or go on tomorrow");
+        throw new F1Error("conflict", `${agentsAtOnce} ${agentsAtOnce === 1 ? "agent works" : "agents work"} already, and no more may do so at once. Write again when one of them is finished`);
+      }
+      beingTold.add(member);
+      return () => {
+        beingTold.delete(member);
+        review();
+      };
+    },
     touched(member, touch) {
       const job = jobOf(member);
       if (!job) return;
@@ -508,7 +554,7 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
       if (touch !== "send") preparing.get(job.id)?.abort();
       if (touch === "send") {
         nudges.delete(job.id);
-        if (job.kept.hold !== undefined) job.change(goOnChanges(job));
+        if (job.kept.hold !== undefined || job.kept.resume !== undefined) job.change({ ...goOnChanges(job), resume: undefined });
       } else if (touch === "interrupt") job.change({ hold: `A person interrupted ${name}` });
       // Its conversation is over, so it gets a new one when it goes on.
       else job.change({ hold: `A person stopped ${name}`, session: undefined });

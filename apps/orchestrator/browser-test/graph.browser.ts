@@ -8,10 +8,11 @@ import { startTestAgents, type TestAgents } from "./agents.ts";
 let app: TestAgents;
 let page: Page;
 let repo: PracticeRepo;
+let administrator: Awaited<ReturnType<TestAgents["connectAdministrator"]>>;
 
 beforeAll(async () => {
   [app, repo] = await Promise.all([startTestAgents(), makePracticeRepo()]);
-  const administrator = await app.connectAdministrator("office");
+  administrator = await app.connectAdministrator("office");
   const project = await administrator.call("orchestrator/projects:calls.create", { name: "Practice", folder: repo.folder });
   const [definition] = (await administrator.call("orchestrator/team-definitions:calls.makeUsual", { harness: "simple-harness", models: [] })) as string[];
   await administrator.call("orchestrator/teams:calls.create", { name: "Our team", definition, project });
@@ -89,4 +90,38 @@ test("the person is asked in the graph, and the task goes on to the tester", asy
   await page.click("main .right .question button", "Approve");
   await page.waitFor("main .right .questions", "Nothing waits for you");
   await page.waitFor("main .node", "Nothing waits");
+});
+
+test("one button in the overview stops all teams, and says which one is stopped", async () => {
+  await page.click("header button", "Overview");
+  await page.click("main .stopping button", "Stop all teams");
+  await page.waitFor("main .stopping", "Our team is stopped");
+  await page.waitFor("main .stopping button:disabled", "Stop all teams");
+  await page.click("main .stopping .link", "Open it");
+  await page.waitFor("main .notice", "The team is stopped");
+  await page.click("main h2 button", "Go on");
+  await page.waitFor("main h2 button", "Stop all");
+});
+
+test("a task that a person lets go on says that it waits for its turn", async () => {
+  await administrator.patch("orchestrator/settings", { config: { agentsAtOnce: 1 } });
+  let finish = () => {};
+  const isFinished = new Promise<void>((resolve) => (finish = resolve));
+  app.model.answerWith(async ({ messages, last }) => {
+    if (last.startsWith("A person has been told")) return { says: "Finished." };
+    if (JSON.stringify(messages).includes("Task 2:")) return { uses: [{ tool: "report", given: { outcome: "stuck", result: "What is a word?" } }] };
+    await isFinished;
+    return { says: "Finished." };
+  });
+  const add = (title: string) => administrator.call("orchestrator/team-1:calls.addTask", { title, description: "It", ready: true });
+  await add("Count words");
+  await page.goTo(`${app.address}/#/orchestrator/teams/team-1/task-2`);
+  await page.waitFor("main .job .question button", "Go on");
+  await add("Count lines");
+  await page.waitFor("main section[aria-label='In development'] .task", "3 Count lines");
+  await page.click("main .job .question button", "Go on");
+  await page.click("main .job .question button", "Send “Go on”");
+  await page.waitFor("main .job [role='status']", "It waits for its turn");
+  await page.waitFor("main .task.selected", "waits for its turn");
+  finish();
 });

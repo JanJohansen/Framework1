@@ -93,6 +93,8 @@ export interface Members {
   make(given: { name: string; definition: string; folder: string; team: string; allowedCommands: readonly string[] }): string;
   /** Also one of a team. */
   remove(member: string): void;
+  /** The IDs of all, also of those without a team. */
+  ids(): string[];
   /** `undefined` when there is no such member. */
   stateOf(member: string): MemberState | undefined;
   /** Tells it something in its present session. */
@@ -131,8 +133,10 @@ export interface MembersOptions {
   onChange(): void;
   /** The list of commands of a member of a team has changed, such as with "Always allow this". */
   onAllowed(member: string, commands: readonly string[]): void;
-  /** Called before a person sends a member of a team something. Fails with the reason when it may not work now. */
-  beforeSend(member: string): void;
+  /** Called before a person sends a member something. Fails with the reason when it may not work now. What it returns is called when the member has been told, or could not be. */
+  beforeSend(member: string): () => void;
+  /** How many requests to a model an agent may make for one message. */
+  mostRequests(): number;
   /** Called before a person interrupts or stops a member of a team, and after they have sent it something. */
   onTouch(member: string, touch: Touch): void;
 }
@@ -151,7 +155,7 @@ export const newSession = () => `${Date.now().toString(36)}-${crypto.randomUUID(
 
 const keyPattern = /^(.+)\/agent\/(member-\d+)$/;
 
-export async function startMembers(f1: Client, { saved, definitions, questions, onChange, onAllowed, beforeSend, onTouch }: MembersOptions): Promise<Members> {
+export async function startMembers(f1: Client, { saved, definitions, questions, onChange, onAllowed, beforeSend, mostRequests, onTouch }: MembersOptions): Promise<Members> {
   const members = new Map<string, Member>();
   const sessionFolders = new Map<string, string>();
   const harnesses = f1.subscribe({ type: harnessType, online: true }, ["outputs.usable.value"]);
@@ -178,12 +182,16 @@ export async function startMembers(f1: Client, { saved, definitions, questions, 
       onCall: {
         async send({ text }) {
           if (text.trim() === "") throw new F1Error("invalid", "Write something first");
-          if (kept.team !== undefined) beforeSend(id);
-          const agent = runningAgent(member);
-          // After a restart, the harness has forgotten the conversation.
-          if (kept.session !== undefined && agents.data[agent]!.outputs.session?.value === kept.session) await f1.call(`${agent}:calls.send`, { text });
-          else await member.begin({ text, folder: kept.folder, allowedCommands: kept.allowedCommands });
-          if (kept.team !== undefined) onTouch(id, "send");
+          const sent = beforeSend(id);
+          try {
+            const agent = runningAgent(member);
+            // After a restart, the harness has forgotten the conversation.
+            if (kept.session !== undefined && agents.data[agent]!.outputs.session?.value === kept.session) await f1.call(`${agent}:calls.send`, { text });
+            else await member.begin({ text, folder: kept.folder, allowedCommands: kept.allowedCommands });
+            if (kept.team !== undefined) onTouch(id, "send");
+          } finally {
+            sent();
+          }
         },
         async interrupt() {
           const agent = runningAgent(member);
@@ -238,7 +246,7 @@ export async function startMembers(f1: Client, { saved, definitions, questions, 
         const agent = runningAgent(member);
         member.change({ session });
         sessionFolders.set(id, folder);
-        await f1.call(`${agent}:calls.startSession`, { start: { session, folder, instructions: [instructionsOf(kept.name, definitions.get(kept.definition)!), instructions].filter(Boolean).join("\n\n"), text, allowedCommands, tools } });
+        await f1.call(`${agent}:calls.startSession`, { start: { session, folder, instructions: [instructionsOf(kept.name, definitions.get(kept.definition)!), instructions].filter(Boolean).join("\n\n"), text, allowedCommands, tools, mostRequests: mostRequests() } });
         return session;
       },
     };
@@ -384,6 +392,7 @@ export async function startMembers(f1: Client, { saved, definitions, questions, 
       return add({ name, definition, folder, team, mode, models, allowedCommands });
     },
     remove: (id) => members.get(id)?.remove(),
+    ids: () => [...members.keys()],
     stateOf(id) {
       const member = members.get(id);
       if (!member) return undefined;

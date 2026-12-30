@@ -22,9 +22,10 @@ const settingsType = defineType({
   description: "What holds for all teams",
   config: {
     keepLogDays: { valueType: { type: "number@1", unit: "days", min: 1, step: 1 }, default: 30, name: "Keep the log for", description: "Older entries of what agents have done are removed" },
-    agentsAtOnce: { valueType: { type: "number@1", min: 1, max: 20, step: 1 }, default: 4, name: "Agents at once", description: "How many work at the same time, in all teams together" },
+    agentsAtOnce: { valueType: { type: "number@1", min: 1, max: 20, step: 1 }, default: 4, name: "Agents at once", description: "Never more than this work at the same time, in all teams together and with those that have no team. The others wait for their turn" },
     tokensPerTask: { valueType: { type: "number@1", min: 1000, step: 1 }, default: 1_000_000, name: "Tokens for a task", description: "In and out together. A task that has used so many stops and asks" },
     tokensPerDay: { valueType: { type: "number@1", min: 1000, step: 1 }, default: 20_000_000, name: "Tokens for a day", description: "In and out together, for all teams. When they are used, all teams stop" },
+    requestsPerMessage: { valueType: { type: "number@1", min: 1, step: 1 }, default: 40, name: "Requests for a message", description: "An agent that has asked its model so many times without being finished stops and asks. A change holds from its next conversation" },
   },
 });
 
@@ -85,7 +86,7 @@ export async function startOrchestrator(f1: Client, { filesFolder }: Orchestrato
   let teams: Teams | undefined;
   let work: Work | undefined;
   let keepLogDays: number | undefined;
-  let limits: Limits = { agentsAtOnce: 4, tokensPerTask: 1_000_000, tokensPerDay: 20_000_000 };
+  let limits: Limits = { agentsAtOnce: 4, tokensPerTask: 1_000_000, tokensPerDay: 20_000_000, requestsPerMessage: 40 };
   /** Not before the setting is known, since it could be longer than usual. */
   const removeOld = () => void (keepLogDays !== undefined && log.removeBefore(Date.now() - keepLogDays * day));
 
@@ -127,7 +128,9 @@ export async function startOrchestrator(f1: Client, { filesFolder }: Orchestrato
     onAllowed: (member, commands) => teams?.of(member)?.works.setAllowedCommands(commands),
     beforeSend(member) {
       if (teams?.of(member)?.paused) throw new F1Error("conflict", "The team is stopped. Let the team go on first");
+      return work!.beforeSend(member);
     },
+    mostRequests: () => limits.requestsPerMessage,
     onTouch: (member, touch) => work?.touched(member, touch),
   });
   const jobs = startJobs(f1, saved, () => work!.jobCalls);

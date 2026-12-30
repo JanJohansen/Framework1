@@ -26,6 +26,8 @@ interface ShownJob extends Shown {
   readonly member?: string;
   readonly session?: string;
   readonly hold?: string;
+  /** A person has let it go on, and it waits until fewer agents work. */
+  readonly resume?: string;
   readonly result?: string;
   readonly tokensUsed: number;
   readonly created: number;

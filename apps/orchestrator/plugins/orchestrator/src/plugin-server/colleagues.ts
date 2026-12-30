@@ -25,6 +25,8 @@ export interface Colleagues {
   ask(member: string, name: string, question: string): Promise<ToolAnswer>;
   /** Whether it is being asked, or is to be, and must not get other work before that. */
   isAsked(member: string): boolean;
+  /** The one that the member answers now, or next. That one does nothing before it has the answer. */
+  askerOf(member: string): string | undefined;
   /** Asks those that have become free, and gives the answers. Called whenever something has changed. */
   review(): void;
 }
@@ -161,6 +163,7 @@ export function startColleagues({ teams, members, work, toolsFor }: ColleaguesOp
     },
     list: (member) =>
       of(member).map((each) => described(each, members.stateOf(each)!.status === "free" && !work().jobOf(each) ? "free. " : "busy. ")).join("\n") || "You have no colleagues.",
+    askerOf: (member) => [...open.values()].find(({ to }) => to === member)?.from,
     isAsked: (member) => [...open.values()].some(({ to }) => to === member),
     async ask(member, name, question) {
       const reached = of(member);
@@ -174,6 +177,8 @@ export function startColleagues({ teams, members, work, toolsFor }: ColleaguesOp
       const { promise, resolve } = Promise.withResolvers<ToolAnswer>();
       open.set(member, { from: member, fromSession: members.stateOf(member)!.session, to, question, state: "waiting", after: 0, tokensBefore: 0, answer: resolve });
       review();
+      // A colleague whose task waits for its turn gets that of whoever asks it, and would otherwise never be free.
+      work().review();
       return promise;
     },
   };

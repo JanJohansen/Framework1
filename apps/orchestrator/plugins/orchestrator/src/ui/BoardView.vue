@@ -12,9 +12,10 @@ const partsOf = (request: ShownRequest) => tasks.filter((task) => task.request =
 const doneOf = (request: ShownRequest) => partsOf(request).filter(({ column }) => column === lastColumn()).length;
 const nameOf = (member: string) => agents.find(({ id }) => id === member)?.name ?? "An agent";
 const isWaiting = (job: ShownTask | ShownRequest) => job.hold !== undefined || questions.some(({ task, member }) => task === job.id || (job.member !== undefined && member === job.member));
+const waitsForTurn = (job: ShownTask | ShownRequest) => job.resume !== undefined && job.hold === undefined;
 /** Why nobody has it, or who has. */
 function about(task: ShownTask, { type }: Column): string | undefined {
-  if (task.member) return nameOf(task.member);
+  if (task.member) return `${nameOf(task.member)}${waitsForTurn(task) ? " waits for its turn" : ""}`;
   const open = task.waitsFor.filter((id) => tasks.some((other) => other.id === id && other.column !== lastColumn()));
   if (open.length) return `Waits for task ${open.map(numberOf).join(", ")}`;
   return type === "describe" ? "Is not described yet" : type === "queue" || type === "work" ? "Nobody has it yet" : undefined;
@@ -29,7 +30,7 @@ function about(task: ShownTask, { type }: Column): string | undefined {
       <span v-if="isWaiting(request)" class="waits">Waits for you</span>
       <span v-if="request.state === 'finished'" class="finished">Finished</span>
       <template v-else-if="partsOf(request).length"><progress :value="doneOf(request)" :max="partsOf(request).length" /><small>{{ doneOf(request) }} of {{ partsOf(request).length }} {{ partsOf(request).length === 1 ? "task" : "tasks" }} done</small></template>
-      <small v-else>{{ request.member ? `${nameOf(request.member)} refines it into tasks` : stateNames[request.state] }}</small>
+      <small v-else>{{ request.member ? `${nameOf(request.member)} ${waitsForTurn(request) ? "waits for its turn" : "refines it into tasks"}` : stateNames[request.state] }}</small>
     </button>
   </div>
   <div class="board" :style="{ gridTemplateColumns: `repeat(${columns.length}, minmax(9rem, 1fr))` }">

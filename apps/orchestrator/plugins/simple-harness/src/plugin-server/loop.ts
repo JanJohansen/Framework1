@@ -1,5 +1,5 @@
 import type { AgentTool, Entry, SessionStart } from "@orchestrator/sdk";
-import { createGuardedTools, mostRequests } from "@orchestrator/sdk/guard";
+import { createGuardedTools } from "@orchestrator/sdk/guard";
 import { listModels, type KnownModel, type ModelSettings } from "@orchestrator/sdk/models";
 import type { Told, ToldBy } from "@orchestrator/sdk/program";
 import { askModel, type Message, type ToolCall } from "./model.ts";
@@ -37,7 +37,7 @@ export function createLoop(tell: ToldBy): Told {
           messages.push({ role: "user", content: from ? `${from} says: ${text}` : text });
           requests = 0;
         }
-        if (requests >= mostRequests) return void noteProblem(`It has made ${mostRequests} requests to the model. Write to it if it may go on.`);
+        if (requests >= session.mostRequests) return void noteProblem(`It has made ${session.mostRequests} requests to the model. Write to it if it may go on.`);
         const calls = await ask(session, messages, mine.signal);
         for (const [index, call] of calls.entries()) {
           try {

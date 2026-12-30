@@ -27,7 +27,7 @@ export interface TriedHarness {
   readonly told: readonly Entry[];
   /** What F1 answers when the agent uses one of its tools. */
   answerTools(answer: (tool: string, given: Record<string, unknown>) => ToolAnswer | Promise<ToolAnswer>): void;
-  start(text: string, more?: { allowedCommands?: string[]; tools?: AgentTool[]; mode?: Mode }): Promise<void>;
+  start(text: string, more?: { allowedCommands?: string[]; tools?: AgentTool[]; mode?: Mode; mostRequests?: number }): Promise<void>;
   call(name: string, given?: Record<string, unknown>): Promise<unknown>;
   /** Until an output of the agent has the value. */
   untilOutput(name: string, value: unknown): Promise<void>;
@@ -62,9 +62,9 @@ export async function tryHarness({ name, serve }: HarnessToTest): Promise<TriedH
   return {
     hub, orchestrator, model, folder, agent, told, call, output,
     answerTools: (next) => void (answer = next),
-    async start(text, { allowedCommands = [], tools = [], mode } = {}) {
+    async start(text, { allowedCommands = [], tools = [], mode, mostRequests = 40 } = {}) {
       if (mode) await call("setMode", { mode });
-      await call("startSession", { start: { session: `session-${++sessions}`, folder, instructions: "You are Developer 1.", text, allowedCommands, tools } });
+      await call("startSession", { start: { session: `session-${++sessions}`, folder, instructions: "You are Developer 1.", text, allowedCommands, tools, mostRequests } });
     },
     untilOutput: (wanted, value) => until(async () => Bun.deepEquals(await output(wanted), value)),
     async stop() {
@@ -150,6 +150,18 @@ export function testHarness(harness: HarnessToTest): void {
     await until(() => tried.told.some(({ text }) => text === "Here I am"));
     await tried.untilOutput("status", "free");
     expect(await tried.output("problem")).toBeUndefined();
+  });
+
+  test(`${name}: it stops after as many requests for one message as it may make, and goes on when it is told something`, async () => {
+    tried.model.answerWith(() => ({ uses: [{ tool: "list_colleagues", given: {} }] }));
+    await tried.start("Go on for ever", { mostRequests: 2, tools: [{ name: "list_colleagues", description: "Those that you can reach", parameters: { type: "object", properties: {} } }] });
+    await until(async () => String(await tried.output("problem")).includes("It has made 2 requests to the model"));
+    await tried.untilOutput("status", "free");
+    expect(tried.model.asked).toHaveLength(2);
+    tried.model.answerWith(() => ({ says: "Finished" }));
+    await tried.call("send", { text: "Finish it" });
+    await until(() => tried.told.some(({ text }) => text === "Finished"));
+    await tried.untilOutput("status", "free");
   });
 
   test(`${name}: it can be interrupted, and then goes on`, async () => {

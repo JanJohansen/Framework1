@@ -4,6 +4,11 @@
 
 **Blocked by:** 17
 
-- [ ] The design is agreed with the owner
+The [editor](../../../docs/design/orchestrator.md#the-editor-of-a-team) and the [drawing area](../../../docs/design/drawing-area.md) have the design.
+
+- [ ] The design is agreed with the owner. The main lines are, 2026-12-30
+- [ ] The drawing area is in the SDK, and the flow editor uses it and works as before
+- [ ] Each agent is a node, and a plan from before is read as such
 - [ ] Agents and lines can be added, moved and removed
-- [ ] A team that works is not disturbed by a change
+- [ ] The columns are changed below the graph
+- [ ] A team that works is not disturbed by a change, and can be updated when it has no open tasks

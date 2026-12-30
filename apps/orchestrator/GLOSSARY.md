@@ -43,7 +43,11 @@ _Avoid_: Task, ticket, prompt
 
 **Task**:
 A piece of work that an agent can do, with a description, a column and a result.
-_Avoid_: Job, ticket, issue
+_Avoid_: Ticket, issue
+
+**Job**:
+What an agent can have to do, when it does not matter which of the two it is: a task or a user request. On the page it is always called what it is.
+_Avoid_: Assignment, work item
 
 **Session**:
 One conversation of an agent, about one task.

@@ -419,3 +419,129 @@ test("the tokens of a colleague of a colleague belong to the task that it began 
   tried.harness.says(tester, "With bun test");
   expect(await first).toEqual({ text: "Tester answers: With bun test" });
 });
+
+/** Developer 1 has stopped with task 1, and developer 2 works on task 2, which is all that there is room for. */
+async function fillAfterStop() {
+  await begin({ agentsAtOnce: 1 });
+  await addTask("One");
+  await addTask("Two");
+  await tried.session(developer1);
+  await tried.report(developer1, "stuck", "What is a word?");
+  await tried.session(developer2);
+}
+
+test("a task that a person lets go on waits for its turn, and goes before what has not been begun", async () => {
+  await fillAfterStop();
+  await addTask("Three");
+  await tried.answer("task-1-stopped", "go-on", "It is between spaces");
+  await tried.untilOutput(task(1), "resume", "It is between spaces");
+  await tried.settle();
+  expect(sent(developer1)).toEqual([]);
+  expect(await tried.questions()).toEqual([]);
+  await tried.report(developer2, "stuck", "I cannot either");
+  await until(() => sent(developer1).length === 1);
+  expect(sent(developer1)[0]).toMatchObject({ text: "It is between spaces" });
+  await tried.settle();
+  expect((await tried.outputs(task(1))).resume).toBeUndefined();
+  expect((await tried.outputs(task(3))).member).toBeUndefined();
+});
+
+test("a task still waits for its turn after a restart of the orchestrator", async () => {
+  await fillAfterStop();
+  await tried.answer("task-1-stopped", "go-on", "It is between spaces");
+  await tried.untilOutput(task(1), "resume", "It is between spaces");
+  await tried.restart();
+  await until(async () => (await tried.administrator.get(`${tried.team}:online`)) === true);
+  await tried.settle();
+  expect(sent(developer1)).toEqual([]);
+  await tried.report(developer2, "stuck");
+  await until(() => sent(developer1).length === 1);
+});
+
+test("a person cannot make an agent work above the limit by writing to it, but can write to one that works", async () => {
+  await fillAfterStop();
+  await expect(tried.call(`orchestrator/${developer1}:calls.send`, { text: "Go on" })).rejects.toThrow("1 agent works already");
+  await expect(tried.call(`orchestrator/${tester}:calls.send`, { text: "What do you test?" })).rejects.toThrow("1 agent works already");
+  await tried.call(`orchestrator/${developer2}:calls.send`, { text: "Be quick" });
+  expect(sent(developer2)).toHaveLength(1);
+  expect(await tried.questions()).toEqual(["task-1-stopped"]);
+});
+
+test("of two messages at the same moment, only one makes an agent work when there is room for one", async () => {
+  await begin({ agentsAtOnce: 1 });
+  const both = await Promise.allSettled([developer1, developer2].map((key) => tried.call(`orchestrator/${key}:calls.send`, { text: "What do you do?" })));
+  expect(both.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
+});
+
+test("an agent and the colleague that it asks take one place together", async () => {
+  await begin({ agentsAtOnce: 1 });
+  await addTask("One");
+  await addTask("Two");
+  await tried.session(developer1);
+  const answer = tried.harness.use(developer1, "ask", { colleague: "Tester", question: "How do you test it?" });
+  await tried.session(tester);
+  await tried.settle();
+  expect(sessionsOf(developer2)).toBe(0);
+  tried.harness.says(tester, "With bun test");
+  expect((await answer).text).toContain("With bun test");
+  await tried.settle();
+  expect(sessionsOf(developer2)).toBe(0);
+});
+
+test("a colleague that waits for its turn gets that of whoever asks it, so that they do not wait for each other", async () => {
+  await begin({ agentsAtOnce: 1 });
+  await addTask("One");
+  await tried.session(developer1);
+  await tried.report(developer1, "done");
+  await tried.session(tester);
+  await tried.report(tester, "stuck", "I cannot test it");
+  await addTask("Two");
+  await until(() => sessionsOf(developer1) + sessionsOf(developer2) === 2);
+  const asker = sessionsOf(developer2) === 1 ? developer2 : developer1;
+  await tried.answer("task-1-stopped", "go-on", "Try again");
+  await tried.untilOutput(task(1), "resume", "Try again");
+  const answer = tried.harness.use(asker, "ask", { colleague: "Tester", question: "How do you test it?" });
+  await until(() => sent(tester).length === 1);
+  await tried.report(tester, "done");
+  await until(() => sent(tester).length === 2);
+  tried.harness.says(tester, "With bun test");
+  expect((await answer).text).toContain("With bun test");
+});
+
+test("a team that is stopped takes no place, and its agents wait for their turn when it goes on", async () => {
+  await begin({ agentsAtOnce: 1 });
+  await addTask("One");
+  await tried.session(developer1);
+  await tried.call(`${tried.team}:calls.stop`);
+  const definition = (await tried.outputs(tried.team)).definition as string;
+  const other = (await tried.call("orchestrator/teams:calls.create", { name: "Team 2", definition, project: tried.project })) as string;
+  const its = ((await tried.outputs(other)).members as { id: string }[]).map(({ id }) => id.split("/")[1]!);
+  await tried.call(`${other}:calls.addTask`, { title: "Two", description: "It", ready: true });
+  await tried.session(its[1]!);
+  await tried.call(`${tried.team}:calls.goOn`);
+  await tried.settle();
+  expect(sent(developer1)).toEqual([]);
+  await tried.report(its[1]!, "stuck");
+  await until(() => sent(developer1).length === 1);
+});
+
+test("one button stops every team, and an agent without a team", async () => {
+  await addTask("One");
+  await tried.session(developer1);
+  const { definition } = await tried.outputs(`orchestrator/${developer1}`);
+  const alone = (await tried.call("orchestrator/members:calls.create", { name: "Alone", definition, folder: tried.repo.folder })) as string;
+  const key = alone.split("/")[1]!;
+  await tried.untilOutput(alone, "agent", `made-up/agent/${key}`);
+  await tried.call(`${alone}:calls.send`, { text: "What is this?" });
+  await tried.call("orchestrator/teams:calls.stopAll");
+  await tried.untilOutput(tried.team, "paused", true);
+  await until(() => [developer1, key].every((each) => tried.harness.given("interrupt").some((given) => given.key === each)));
+});
+
+test("how many requests an agent may make for one message is a setting", async () => {
+  await addTask("One");
+  expect(await tried.session(developer1)).toMatchObject({ mostRequests: 40 });
+  await begin({ requestsPerMessage: 5 });
+  await addTask("One");
+  expect(await tried.session(developer1)).toMatchObject({ mostRequests: 5 });
+});

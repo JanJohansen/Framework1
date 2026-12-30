@@ -41,6 +41,7 @@ const makerType = defineType({
       arguments: { name, definition: { valueType: "string@1", description: "The ID of the team definition" }, project: { valueType: "string@1", description: "The ID of the project" } },
       result: "string@1",
     },
+    stopAll: { name: "Stop all teams", description: "Every team is stopped until a person lets it go on, and agents without a team are interrupted", forAdministrators: true },
   },
 });
 
@@ -69,6 +70,8 @@ export interface TeamCalls {
   request(team: Team, text: string): string;
   addTask(team: Team, given: { title: string; description: string; ready: boolean }): string;
   stop(team: Team): void;
+  /** Stops every team, and what agents without a team do. */
+  stopAll(): void;
   goOn(team: Team): void;
   /** Fails when the team may not be removed yet, and removes what belongs to it. */
   beforeRemove(team: Team): void;
@@ -144,6 +147,7 @@ export function startTeams(f1: Client, { saved, definitions, teamDefinitions, pr
     persist: true,
     outputs: { made: { value: made } },
     onCall: {
+      stopAll: () => calls().stopAll(),
       create({ name, definition, project }) {
         const from = teamDefinitions.get(definition);
         if (!from) throw new F1Error("not-found", "Choose a team definition");

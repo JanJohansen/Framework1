@@ -90,7 +90,7 @@ export const agent = defineType({
     startSession: {
       name: "Start a session",
       description: "Forgets the conversation before, and gives it something to do",
-      arguments: { start: { valueType: "json@1", description: "The session, folder, instructions, text, allowedCommands and tools" } },
+      arguments: { start: { valueType: "json@1", description: "The session, folder, instructions, text, allowedCommands, tools and mostRequests" } },
     },
     send: { name: "Send", description: "Tells it something, also while it works", arguments: { text: { valueType: "string@1" }, from: { valueType: "string@1", optional: true } } },
     interrupt: { name: "Interrupt", description: "It stops what it does, and keeps its conversation" },

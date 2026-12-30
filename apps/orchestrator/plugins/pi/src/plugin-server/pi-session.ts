@@ -1,5 +1,5 @@
 import type { Entry, SessionStart, ToolAnswer } from "@orchestrator/sdk";
-import { mostRequests, type GuardedTools } from "@orchestrator/sdk/guard";
+import type { GuardedTools } from "@orchestrator/sdk/guard";
 import { noAnswer, whyRefused, type KnownModel, type ModelSettings } from "@orchestrator/sdk/models";
 import type { ToldBy } from "@orchestrator/sdk/program";
 import { findPi, notInstalled } from "./find-pi.ts";
@@ -135,8 +135,8 @@ export function startSession({ tell, guarded, start, settings, models, known, on
       pi?.request({ type: "abort" }).catch(() => {});
       return { instructions };
     }
-    if (++requests > mostRequests) {
-      if (!stopping.signal.aborted) stop(`It has made ${mostRequests} requests to the model. Write to it if it may go on.`, noteProblem);
+    if (++requests > start.mostRequests) {
+      if (!stopping.signal.aborted) stop(`It has made ${start.mostRequests} requests to the model. Write to it if it may go on.`, noteProblem);
     } else request = tell.begin({ type: "request", title: asked.model.split("/").at(-1)!, request: { model: asked.model, messages: asked.messages, instructions } });
     return { instructions };
   }

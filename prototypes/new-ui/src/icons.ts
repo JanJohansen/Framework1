@@ -22,5 +22,7 @@ export const icons: Record<string, string> = {
   history: '<path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500M12 8v4.500l3 1.500"/>',
   back: '<path d="M14.500 6l-6 6 6 6"/>',
   warning: '<path d="M12 4l9 16H3zM12 10v4.500M12 17.300h.01"/>',
+  configure: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  narrow: '<path d="M12 6l-6 6 6 6M19 6l-6 6 6 6"/>',
   device: '<rect x="4" y="5" width="16" height="11" rx="1.500"/><path d="M9 20h6M12 16v4"/>',
 };

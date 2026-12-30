@@ -1,17 +1,20 @@
 <script setup lang="ts">
 /** PROTOTYPE. Chooses the version, the theme and the size. Each version is in a frame, so that no library reaches the others. The address leads to the same view. */
-import { onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 
 const versions = [
+  { key: "chosen", name: "5. The one that was chosen" },
   { key: "reka", name: "1. Reka UI, a new design" },
   { key: "nuxt", name: "2. Nuxt UI" },
   { key: "vuetify", name: "3. Vuetify" },
   { key: "own", name: "4. Without a library" },
 ];
-const themes = [{ key: "night", name: "Night" }, { key: "ember", name: "Ember" }];
 const given = new URLSearchParams(location.search);
-const version = ref(versions.find(({ key }) => key === given.get("version"))?.key ?? "reka");
-const theme = ref(themes.find(({ key }) => key === given.get("theme"))?.key ?? "night");
+const version = ref(versions.find(({ key }) => key === given.get("version"))?.key ?? "chosen");
+/* The amber theme is only in the versions that were compared. */
+const themesOf = (key: string) => [{ key: "night", name: "Night" }, ...(key === "chosen" ? [{ key: "lagoon", name: "Lagoon" }, { key: "violet", name: "Violet" }, { key: "workshop", name: "Workshop" }] : [{ key: "ember", name: "Ember" }])];
+const themes = computed(() => themesOf(version.value));
+const theme = ref(themes.value.find(({ key }) => key === given.get("theme"))?.key ?? "night");
 const isPhone = ref(given.has("phone"));
 const frame = ref<HTMLIFrameElement>();
 const page = ref(location.hash || "#dashboard");
@@ -19,7 +22,10 @@ const addressOf = () => `app.html?version=${version.value}&theme=${theme.value}$
 const source = ref(addressOf());
 
 watch([version, theme, isPhone, page], () => history.replaceState(null, "", `?version=${version.value}&theme=${theme.value}${isPhone.value ? "&phone" : ""}${page.value}`));
-watch(version, () => (source.value = addressOf()));
+watch(version, () => {
+  if (!themes.value.some(({ key }) => key === theme.value)) theme.value = "night";
+  source.value = addressOf();
+});
 const tellTheme = () => frame.value?.contentWindow?.postMessage({ theme: theme.value }, location.origin);
 watch(theme, tellTheme);
 

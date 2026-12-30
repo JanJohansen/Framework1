@@ -19,6 +19,7 @@ Technical questions that have been investigated, with the answers. What is still
 | 13 | Agent harnesses: how can another program start, follow and control Pi, Claude Code and Copilot? | The orchestrator | Research, and then a trial | [Researched](agent-harnesses.md), and to be tried |
 | 14 | Speech: which languages do the speech models of the owner know, and what do they need? | Speech in the orchestrator | Research, and then a trial | [Researched](speech-models.md), and to be tried |
 | 15 | How can an agent be kept in its folder without Docker? | The orchestrator | Research, and a trial | [Done](fencing-agents.md): a guard in the harness is enough while a person is asked about commands. Remaining, if commands are to run without asking: a trial of a fence held by the operating system |
+| 16 | UI libraries: what is wrong with how F1 looks today, and which libraries are worth trying? | The new UI | Research, and then a prototype with real pages | [Researched](ui-libraries.md), and to be tried |
 
 ## 1. Vue versions across plugins
 

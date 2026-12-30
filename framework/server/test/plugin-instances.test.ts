@@ -75,6 +75,8 @@ test("another instance is a program of its own with its own objects and configur
 });
 
 test("an instance is disabled and removed by itself, and is there when F1 is started again", async () => {
+  // One that is stopped before it has announced its object has none that can be offline.
+  await isRunning("lion");
   await add("lion-south");
   await isRunning("lion-south");
   await administrator.call("plugin/lion:calls.setDisabled", { value: true });

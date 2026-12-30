@@ -18,7 +18,7 @@ The owner has tried the [notifications](12.1-notifications/spec.md), as confirme
 
 The owner has tried the most of it, 2026-12-29, and found that it works well. The points that the owner had are built, in the tickets 14 and 15, and the owner has confirmed Admin and MCP after a restart, the same day.
 
-**Next is the new UI,** number 31 in [Later](#later), as the owner decided 2026-12-30. It begins with new research about libraries.
+**Next is the new UI,** number 31 in [Later](#later), as the owner decided 2026-12-30. The [research](../docs/research/ui-libraries.md) is made, with a critical look at the UI of today. The next thing is a prototype of the same real pages in four versions, when the owner has answered the [questions](questions.md#to-decide) about it.
 
 **To be tried first:** [the graph as an editor](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md) in the [orchestrator of agents](14.1-the-orchestrator/spec.md), part 14.1, which is called Agents 1, built 2026-12-30. It is tried with `bun run agents`, and then `http://localhost:4300`. Qwen4 stays the model for agents, and the comparison with Muse-Glimmer has ended, as the owner decided the same day.
 

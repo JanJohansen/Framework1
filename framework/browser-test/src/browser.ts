@@ -265,9 +265,15 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
     return `[...document.querySelectorAll(${JSON.stringify(selector)})].find((element) => ${has})`;
   }
 
+  /** Asks the page again and again until the condition gives something. It must only read, since it is asked again from the start when the page is loaded again meanwhile. */
   async function untilOnPage(what: string, condition: string) {
+    const ask = () =>
+      evaluate(condition).catch((error: Error) => {
+        // The page that was asked is gone, and the one that comes instead can answer.
+        if (!error.message.endsWith("Inspected target navigated or closed")) throw error;
+      });
     try {
-      return await until(what, async () => (await evaluate(condition)) || undefined);
+      return await until(what, async () => (await ask()) || undefined);
     } catch (error) {
       const seen = await evaluate("document.body.innerText").catch(String);
       throw new Error(`${(error as Error).message}. The page shows:\n${seen}\n${problems.join("\n")}`);

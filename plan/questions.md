@@ -6,6 +6,9 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
+| Which versions are in the [prototype of the new UI](../docs/research/ui-libraries.md#suggestion)? | The prototype | Reka UI, Nuxt UI, Vuetify, and the assistant's own without a library |
+| Which pages does it show? | The prototype | A dashboard, the lamp in the Explorer, and Admin |
+| May the new design say "On" and "Off" on dashboards, where the owner decided `true` and `false` 2026-12-24? | The prototype | Yes on dashboards. The Explorer stays as it is |
 | Who may see and change which dashboards? Until then, everybody sees them and administrators change them | After the first dashboards | Together with the next question |
 | Who may set which inputs? Is a protected object marked with a tag? | Other people than the owner use F1 | A design discussion of its own |
 | Can calls and streams be recorded too? | Nothing | Decide after states and events work |

@@ -31,3 +31,8 @@ test("a click that lands beside a button that has just moved, on the box around 
   await page.click("#wanted");
   expect(await page.evaluate("window.presses")).toBe(1);
 });
+
+test("waiting goes on when the page is loaded again while it is asked", async () => {
+  await page.waitUntil("the page after it was loaded again", `sessionStorage.getItem("wasLoadedAgain") !== null || new Promise(() => { sessionStorage.setItem("wasLoadedAgain", "yes"); location.reload(); })`);
+  expect(await page.evaluate(`sessionStorage.getItem("wasLoadedAgain")`)).toBe("yes");
+});

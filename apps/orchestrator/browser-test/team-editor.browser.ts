@@ -16,7 +16,8 @@ const count = (selector: string) => page.evaluate(`document.querySelectorAll(${J
 const node = (key: string) => `main [data-node="${key}"]`;
 const save = async () => {
   await page.click("main .editor button", "Save");
-  await page.waitFor("main .editor button.primary[disabled]", "Save");
+  // Save is disabled while it saves too. Remove is disabled only then.
+  await page.waitFor("main .editor .card-heading:has(button.primary[disabled]) button.danger:not([disabled])", "Remove");
 };
 
 beforeAll(async () => {

@@ -31,7 +31,7 @@ It is on the branch `prototype/new-ui`, as [ticket 01](01-four-versions-to-choos
 - [x] There are themes without amber
 - [x] One theme replaces the whole style of the components, such as button, switch, slider and number, to show that it is possible
 - [x] It works on a phone
-- [ ] The owner has approved it
+- [x] The owner has approved it, with the changes in [ticket 03](03-what-the-owner-said-about-version-5.md)
 
 ## What it shows
 

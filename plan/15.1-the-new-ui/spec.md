@@ -2,7 +2,7 @@
 
 F1 becomes more modern, attractive and unified, with themes to choose from. The library, or none, is chosen by looking at the same pages in four versions.
 
-[Research](../../docs/research/ui-libraries.md) · [Main frame](../../docs/design/main-frame.md)
+[Research](../../docs/research/ui-libraries.md) · [Main frame](../../docs/design/main-frame.md) · [The look](../../docs/design/look.md)
 
 ## Decisions
 
@@ -19,14 +19,24 @@ By the owner, 2026-12-30, after trying the [four versions](tickets/01-four-versi
 
 - **F1 is built like version 4, without a library,** with some parts of version 1, which are in [ticket 02](tickets/02-the-version-that-was-chosen.md).
 - **The navigation stays in the style of today,** and the footer stays.
-- **No amber theme.** The dark one, "Night", is fine. The others are still to be chosen.
+- **No amber theme.** The dark one, "Night", is fine. Lagoon and Violet are the others.
 - **What fails is highlighted strongly everywhere,** such as with a large triangle. A line of red text is not enough.
 - **What waits for the user is highlighted too,** such as a client that wants to be approved.
 - **Actions are icons of their own,** and not behind three dots.
+
+What the owner approved with version 5, and how it is built, is in the [design](../../docs/design/look.md).
 
 ## Tickets
 
 | Ticket | Status |
 | --- | --- |
 | [01 Four versions to choose from](tickets/01-four-versions-to-choose-from.md) | Done |
-| [02 The version that was chosen](tickets/02-the-version-that-was-chosen.md) | To be tried |
+| [02 The version that was chosen](tickets/02-the-version-that-was-chosen.md) | Done |
+| [03 What the owner said about version 5](tickets/03-what-the-owner-said-about-version-5.md) | To be tried |
+| [04 Themes to choose from](tickets/04-themes-to-choose-from.md) | Not started |
+| [05 The signs for what is serious](tickets/05-the-signs-for-what-is-serious.md) | Not started |
+| [06 Admin in the new look](tickets/06-admin-in-the-new-look.md) | Not started |
+| [07 Dashboards in the new look](tickets/07-dashboards-in-the-new-look.md) | Not started |
+| [08 The Explorer in the new look](tickets/08-the-explorer-in-the-new-look.md) | Not started |
+| [09 The other plugins in the new look](tickets/09-the-other-plugins-in-the-new-look.md) | Not started |
+| [10 Nothing is left of the old look](tickets/10-nothing-is-left-of-the-old-look.md) | Not started |

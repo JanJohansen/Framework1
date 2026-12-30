@@ -6,7 +6,8 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
-| Is [version 5](15.1-the-new-ui/tickets/02-the-version-that-was-chosen.md) of the prototype what F1 is to look like, and which of its themes does F1 get? | The rest of the new UI | Yes, with Night as the one that F1 begins with |
+| Is the [design of the look](../docs/design/look.md) approved, with the tickets 04 to 10 of [part 15.1](15.1-the-new-ui/spec.md#tickets)? | The rest of the new UI | Yes |
+| Is the light look removed? The owner does not use it, and each theme would otherwise need every colour twice | Ticket 04 of the new UI | Yes. A light theme can be made later as a theme like any other |
 | Who may see and change which dashboards? Until then, everybody sees them and administrators change them | After the first dashboards | Together with the next question |
 | Who may set which inputs? Is a protected object marked with a tag? | Other people than the owner use F1 | A design discussion of its own |
 | Can calls and streams be recorded too? | Nothing | Decide after states and events work |

@@ -1,7 +1,7 @@
 /**
  * Gives the practice request to the whole team for software, with a real local model, in a new repo that is kept. Only the commands in `practiceCommands` are run. Every other
  * command is answered with no, a question is answered with "Decide it yourself", and what is finished is approved, so nobody needs to be there.
- * Use: bun apps/orchestrator/practice/a-team.ts [simple-harness or pi] [minutes at most] [model, or the loaded one]
+ * Use: bun apps/orchestrator/practice/a-team.ts [simple-harness or pi] [minutes at most] [model, or the loaded one] [three, for changes that do not depend on each other]
  * The address of the models is in `MODEL_ADDRESS`, and their key in `MODEL_KEY`. `AGENTS_AT_ONCE` is how many work at the same time. What happened is written into `story.txt` beside the repo.
  */
 import { mkdtemp, realpath, writeFile } from "node:fs/promises";
@@ -14,7 +14,7 @@ import { startOrchestrator } from "../plugins/orchestrator/src/plugin-server/orc
 import type { EntriesFound, LoggedEntry, TaskNote } from "../plugins/orchestrator/src/types/own-types.ts";
 import { startPiHarness } from "../plugins/pi/src/plugin-server/pi-harness.ts";
 import { startSimpleHarness } from "../plugins/simple-harness/src/plugin-server/simple-harness.ts";
-import { judgeWordCounter, makeWordCounter, practiceCommands, practiceRequest } from "./word-counter.ts";
+import { practiceCommands, practices } from "./word-counter.ts";
 
 const harnesses = { "simple-harness": startSimpleHarness, pi: startPiHarness };
 const name = (process.argv[2] ?? "simple-harness") as keyof typeof harnesses;
@@ -22,7 +22,8 @@ if (!(name in harnesses)) throw new Error(`There is no harness ${name}`);
 const mostTime = Number(process.argv[3] ?? 10) * 60_000;
 const place = await realpath(await mkdtemp(join(tmpdir(), "f1-practice-")));
 const folder = join(place, "word-counter");
-makeWordCounter(folder);
+const practice = practices[(process.argv[5] ?? "usual") as keyof typeof practices];
+practice.make(folder);
 
 const hub = await startTestHub({ plugins: [name, "orchestrator"] });
 await hub.configure(`${name}/models`, { address: process.env.MODEL_ADDRESS ?? "http://127.0.0.1:8888/v1", ...(process.env.MODEL_KEY && { key: process.env.MODEL_KEY }) });
@@ -45,7 +46,7 @@ await person.call(`${project}:calls.save`, { name: "Word counter", allowedComman
 const [definition] = (await person.call("orchestrator/team-definitions:calls.makeUsual", { harness: name, models: process.argv.slice(4, 5) })) as [string];
 const team = (await person.call("orchestrator/teams:calls.create", { name: "Practice team", definition, project })) as string;
 const began = Date.now();
-const request = (await person.call(`${team}:calls.request`, { text: practiceRequest })) as string;
+const request = (await person.call(`${team}:calls.request`, { text: practice.request })) as string;
 
 /** What was asked and how it was answered. */
 const story: string[] = [];
@@ -84,6 +85,17 @@ const whole = ({ type, text, title, tool, request, question }: LoggedEntry) =>
   type === "tool" ? `${tool!.name} ${JSON.stringify(tool!.arguments)}\n→ ${tool!.failed ? "FAILED " : ""}${tool!.result}` : type === "request" ? `${request!.tokensIn} in, ${request!.tokensOut} out${request!.error ? ` ${request!.error}` : ""}\n${request!.thoughts ?? ""}` : (question?.detail ?? text ?? title);
 await writeFile(join(place, "story.txt"), entries.map((entry) => `--- ${clockText(entry.start)} ${names.get(entry.agent)} ${entry.task ?? ""} ${entry.type} ${entry.from ?? ""} ${entry.end ? ((entry.end - entry.start) / 1000).toFixed(1) : "?"} s\n${whole(entry)}`).join("\n\n"));
 
+function together(requests: readonly LoggedEntry[]): number {
+  const moments = requests.flatMap(({ start, end = start }) => [[start, 1], [end, -1]] as const).sort((first, second) => first[0] - second[0] || first[1] - second[1]);
+  let [open, last, total] = [0, 0, 0];
+  for (const [at, change] of moments) {
+    if (open > 1) total += at - last;
+    open += change;
+    last = at;
+  }
+  return Math.round(total / 1000);
+}
+
 const tasks = await Promise.all(Object.keys(await person.get({ type: "orchestrator.task@1" })).map(async (id) => {
   const { column, tokensUsed, returns, notes, hold } = await outputs(id);
   return { title: ((await person.get(id)) as LiveObject).name, column, tokensUsed, returns, ...(hold && { hold }), notes: (notes as TaskNote[]).map(({ from, isBack, text }) => `${from}${isBack ? " sent it back" : ""}: ${text}`) };
@@ -94,11 +106,13 @@ console.dir({
   seconds,
   tokens: (await outputs("orchestrator/usage")).tokens,
   requests: entries.filter(({ type }) => type === "request").length,
+  // How long at least two asked the model at the same time.
+  secondsTogether: together(entries.filter(({ type }) => type === "request")),
   tools: Object.fromEntries(Map.groupBy(entries.filter(({ tool }) => tool), ({ tool }) => tool!.name).entries().map(([tool, uses]) => [tool, uses.length])),
   asked: story,
   tasks,
   // Before everything is approved, the repo has not all of it.
-  ...judgeWordCounter(folder),
+  ...practice.judge(folder),
   place,
 }, { depth: 5 });
 orchestrator.close();

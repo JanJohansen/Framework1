@@ -18,10 +18,10 @@ export const practiceRequest =
 /** What the owner has agreed that real agents run without anybody there, 2026-12-30: the tests, and the practice program itself. */
 export const practiceCommands = ["bun test", "bun run test", "bun src/main.ts notes.txt", "bun src/main.ts notes.txt --longest"];
 
-/** Makes the repo with one commit. The folder must not be there. */
-export function makeWordCounter(folder: string): void {
+/** Makes the repo with one commit. The folder must not be there. `changes` are files that are to be different from the usual ones. */
+export function makeWordCounter(folder: string, changes: Record<string, string> = {}): void {
   if (existsSync(folder)) throw new Error(`${folder} is there already`);
-  for (const [path, content] of Object.entries(files)) {
+  for (const [path, content] of Object.entries({ ...files, ...changes })) {
     mkdirSync(dirname(join(folder, path)), { recursive: true });
     writeFileSync(join(folder, path), content);
   }
@@ -49,3 +49,35 @@ export function judgeWordCounter(folder: string): Record<string, boolean> {
   const emptyText = run("src/main.ts", "nogit.empty.txt").text === "0 words";
   return { tests, count, longest, otherText, emptyText };
 }
+
+/** What a team is asked for, how the repo is made for it, and how the result is judged. */
+export interface Practice {
+  readonly request: string;
+  make(folder: string): void;
+  judge(folder: string): Record<string, boolean>;
+}
+
+/** Three changes that do not touch each other, so that several developers can work at the same time. No test fails before, or each of them would correct the same bug. */
+const three: Practice = {
+  request: `Add three functions, each in a new file of its own with a test file of its own. They have nothing to do with each other, and src/main.ts and src/count.ts stay as they are.
+
+1. countLines(text) in src/lines.ts: how many lines a text has. A line break at the very end does not begin another line, and an empty text has 0 lines.
+2. longestWord(text) in src/longest.ts: the longest word, without punctuation at its ends. If several are equally long, it is the first. An empty text gives an empty text.
+3. mostCommonWord(text) in src/common.ts: the word that is there most often, in lower case and without punctuation at its ends. Upper and lower case count as the same. If several are there equally often, it is the first of them in the text. An empty text gives an empty text.`,
+  make: (folder) => makeWordCounter(folder, { "src/count.ts": '/** How many words a text has. */\nexport function countWords(text: string): number {\n  return text.split(/\\s+/).filter(Boolean).length;\n}\n' }),
+  judge(folder) {
+    const gives = (file: string, name: string, cases: readonly (readonly [string, unknown])[]) =>
+      cases.every(([text, wanted]) => {
+        const { stdout } = Bun.spawnSync(["bun", "-e", `import { ${name} } from "./src/${file}.ts"; console.log(JSON.stringify(${name}(${JSON.stringify(text)})))`], { cwd: folder, timeout: 20_000 });
+        return stdout.toString().trim() === JSON.stringify(wanted);
+      });
+    return {
+      tests: Bun.spawnSync(["bun", "test"], { cwd: folder, timeout: 20_000 }).exitCode === 0,
+      lines: gives("lines", "countLines", [["a\nb\n", 2], ["a\n\nb", 3], ["", 0]]),
+      longest: gives("longest", "longestWord", [["The quick brown fox.", "quick"], ["  bee. cat", "bee"], ["", ""]]),
+      common: gives("common", "mostCommonWord", [["The cat, the dog.", "the"], ["b a A b", "b"], ["", ""]]),
+    };
+  },
+};
+
+export const practices = { usual: { request: practiceRequest, make: makeWordCounter, judge: judgeWordCounter }, three } satisfies Record<string, Practice>;

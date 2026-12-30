@@ -71,13 +71,27 @@ Then the cause of the crashes was found, and corrected in [ticket 24](24-unsloth
 | Qwen4, which had to be loaded first | 4 | Finished, all checks hold | 115 seconds | 110,827 |
 
 - **Qwen4 fits better than Muse-Glimmer here,** going by one run. Muse-Glimmer is thorough, but thinks for long, up to 38 seconds for one request, and made a task for tests although its instructions say not to.
-- **More agents at once did not help,** since the second task waits for the first, so there was nothing for Developer 2. A user request with changes that do not depend on each other has not been tried with a real model.
+- **More agents at once did not help,** since the second task waits for the first, so there was nothing for Developer 2. [Below](#several-agents-at-once) they did.
+
+## Several agents at once
+
+2026-12-30, Qwen4 and the simple harness, with a user request of three functions that have nothing to do with each other. It is run with `three` as the last word after `a-team.ts`. The rounds took turns, in the order of the table.
+
+| Agents at once | Time | Two or more asked the model together | Tokens |
+| --- | --- | --- | --- |
+| 1 | 85 seconds | 0 seconds | 96,516 |
+| 4 | 59 seconds | 34 seconds | 85,732 |
+| 1 | 95 seconds | 0 seconds | 117,507 |
+| 4 | 75 seconds | 44 seconds | 123,447 |
+
+- **All four finished,** all checks of the result hold, no task was sent back, and nothing was in conflict when it was merged.
+- **Four at once took about a quarter less time,** 67 seconds instead of 90 on average. Two rounds of each are few, so it is only roughly so. It is not faster than that since the agents share one graphics card, and there are two developers and one tester.
+- **With 1, no two agents asked the model together,** so the limit holds.
 
 ## Unsloth stops
 
-Unsloth stopped four times, with `Accept failed on a socket` and `WinError 64` in its log each time. F1 was the cause, as [ticket 24](24-unsloth-keeps-running.md#what-was-wrong) says. After the correction there were six runs without it, about 13 minutes of work.
+Unsloth stopped four times, with `Accept failed on a socket` and `WinError 64` in its log each time. F1 was the cause, as [ticket 24](24-unsloth-keeps-running.md#what-was-wrong) says. After the correction there were ten runs without it.
 
 ## What is left
 
 - The check against the spec and our rules.
-- A user request with several independent changes, if the owner wants it.

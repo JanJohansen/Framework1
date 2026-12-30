@@ -319,7 +319,10 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
           if (event.type === "pointerdown") {
             found = ${finding(selector, text)};
             pressed = event.target;
-            hasMissed = !found || !(found.contains(pressed) || pressed.contains(found));
+            // What is around it gets the click when it has just moved away. That is a hit only within its edges, such as for something that lets the mouse through.
+            const edges = found?.getBoundingClientRect();
+            const isWithin = edges && event.clientX >= edges.left && event.clientX <= edges.right && event.clientY >= edges.top && event.clientY <= edges.bottom;
+            hasMissed = !found || !(found.contains(pressed) || (pressed.contains(found) && isWithin));
           }
           // What is gone has been clicked, such as a menu that closes when the mouse is pressed.
           // The event itself can go to something else, which has asked for all that the mouse does while its button is held.

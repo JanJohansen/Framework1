@@ -15,6 +15,8 @@ export interface TestHub {
   readonly url: string;
   /** The options are those of `connect` in the SDK, such as the secret. */
   connect(name: string, options?: Partial<ConnectOptions>): Promise<Client>;
+  /** A client that is an administrator, which others are not while all are approved. It is the same one each time. */
+  connectAdministrator(): Promise<Client>;
   /** Makes the code that approves a waiting client, as the command on the computer of the server does. */
   createAdministratorCode(): Promise<string>;
   /**
@@ -63,7 +65,9 @@ export async function startTestHub({ approveAll = true, file, plugins, pluginSec
   /** Connected when it is needed the first time. */
   let administrator: Promise<Client> | undefined;
 
-  async function connectAdministrator(): Promise<Client> {
+  const connectAdministrator = () => (administrator ??= makeAdministrator());
+
+  async function makeAdministrator(): Promise<Client> {
     const name = "test-administrator";
     const client = await connect({ url: hub.url, name, secret: "made-up", onWaiting: async (_, enter) => enter(await createAdministratorCode(coreDb)) });
     clients.push(client);
@@ -79,9 +83,10 @@ export async function startTestHub({ approveAll = true, file, plugins, pluginSec
       clients.push(client);
       return client;
     },
+    connectAdministrator,
     createAdministratorCode: () => createAdministratorCode(coreDb),
     async configure(id, config) {
-      const client = await (administrator ??= connectAdministrator());
+      const client = await connectAdministrator();
       // The owner takes it over when it announces it.
       if ((await coreDb.get(id)) === undefined) await coreDb.set({ id, data: { type: ["plugin-configuration@1"] }, from: id.slice(0, id.indexOf("/")) });
       await client.patch(id, { config });

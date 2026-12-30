@@ -1,0 +1,50 @@
+import { mkdir } from "node:fs/promises";
+import { saveConfiguration, startTestApp, type TestApp } from "@f1/browser-test";
+import type { Client } from "@f1/sdk";
+import { startMadeUpModel, type MadeUpModel } from "@orchestrator/sdk/testing";
+import orchestrator from "../src/app.ts";
+
+/** Agents 1 as it is in daily use, with a made-up model. No test reaches a real one. */
+export interface TestAgents extends TestApp {
+  readonly model: MadeUpModel;
+  /** An empty folder for agents to work in. */
+  readonly folder: string;
+}
+
+export async function startTestAgents(): Promise<TestAgents> {
+  const model = startMadeUpModel();
+  const started = await startTestApp({ app: orchestrator, prepare: (dataFolder) => saveConfiguration(dataFolder, "simple-harness/models", { address: model.address }) }).catch(async (error) => {
+    await model.stop();
+    throw error;
+  });
+  const folder = `${started.dataFolder}/word-counter`;
+  await mkdir(folder, { recursive: true });
+  return {
+    ...started,
+    model,
+    folder,
+    async connectAdministrator(name) {
+      const client = await started.connectAdministrator(name);
+      await untilReady(client);
+      return client;
+    },
+    async stop() {
+      try {
+        await started.stop();
+      } finally {
+        await model.stop();
+      }
+    },
+  };
+}
+
+/** Until the client can call the plugins, also after a restart of F1. They have programs of their own, which can start later than F1. */
+export async function untilReady(client: Client): Promise<void> {
+  for (const id of ["orchestrator/members", "orchestrator/log", "simple-harness/type"]) while ((await client.get(`${id}:online`).catch(() => false)) !== true) await Bun.sleep(5);
+}
+
+/** Makes an agent from a definition of its own, and returns what the address has for it. */
+export async function makeAgent(client: Client, { name = "Developer 1", mode = "Accept edits", folder }: { name?: string; mode?: string; folder: string }): Promise<string> {
+  const definition = await client.call("orchestrator/definitions:calls.create", { name: name.replace(/ \d+$/, ""), role: "a careful software developer", canDo: "Writes and changes TypeScript", instructions: "Test what you change.", harness: "simple-harness", models: [], mode });
+  return ((await client.call("orchestrator/members:calls.create", { name, definition, folder })) as string).split("/")[1]!;
+}

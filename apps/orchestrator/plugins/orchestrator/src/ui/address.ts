@@ -1,9 +1,10 @@
 /** The parts of the view, in the order of their buttons. `path` is what the web address has, such as `#/orchestrator/debugger`. */
 export const parts = [
-  { path: "overview", name: "Overview", about: "How many agents, tasks and questions there are, for all teams" },
+  { path: "overview", name: "Overview", about: "How much there is to do, and what waits for you" },
+  { path: "agents", name: "Agents", about: "Each agent with its conversation" },
   { path: "teams", name: "Teams", about: "Each team with its graph and its board" },
   { path: "debugger", name: "Debugger", about: "Who did what and when" },
-  { path: "configuration", name: "Configuration", about: "Agents, harnesses, models, tools and skills" },
+  { path: "configuration", name: "Configuration", about: "What each agent is to be" },
 ] as const;
 export type PartPath = (typeof parts)[number]["path"];
 

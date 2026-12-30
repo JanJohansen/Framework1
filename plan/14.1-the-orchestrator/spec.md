@@ -37,7 +37,7 @@ The mode Auto, sending anything to GitHub, a fence held by the operating system,
 | [07 The guard and the questions](tickets/07-the-guard-and-the-questions.md) | Done |
 | [08 A real model](tickets/08-a-real-model.md) | Done. Another model with an API key of Unsloth is to be tried when there is one |
 | [09 The log](tickets/09-the-log.md) | Done |
-| [10 The view of an agent](tickets/10-the-view-of-an-agent.md) | Not started |
+| [10 The view of an agent](tickets/10-the-view-of-an-agent.md) | Done |
 | [11 The debugger](tickets/11-the-debugger.md) | Not started |
 | [12 Pi](tickets/12-pi.md) | Not started |
 | [13 Projects and worktrees](tickets/13-projects-and-worktrees.md) | Not started |

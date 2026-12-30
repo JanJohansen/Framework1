@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { startTestApp, waitForEntries, type Page, type TestApp } from "@f1/browser-test";
-import orchestrator from "../src/app.ts";
+import { waitForEntries, type Page } from "@f1/browser-test";
+import { startTestAgents, type TestAgents } from "./agents.ts";
 
-let app: TestApp;
+let app: TestAgents;
 let page: Page;
 
 beforeAll(async () => {
-  app = await startTestApp({ app: orchestrator });
+  app = await startTestAgents();
   page = await app.openAsAdministrator();
   await waitForEntries(page, 5);
 });
@@ -16,13 +16,13 @@ afterAll(() => app?.stop());
 test("the app has its own name, and the agents are the first that one sees", async () => {
   expect(await page.evaluate("document.title")).toContain("Agents 1");
   await page.waitFor("header h1", "Agents");
-  await page.waitFor("main h2", "Overview");
+  await page.waitFor("main h2", "Waits for you");
 });
 
 test("each part has an address that leads to it", async () => {
-  for (const [name, path] of [["Teams", "teams"], ["Debugger", "debugger"], ["Configuration", "configuration"]] as const) {
+  for (const [name, path, title] of [["Teams", "teams", "Teams"], ["Debugger", "debugger", "Debugger"], ["Configuration", "configuration", "Agent definitions"], ["Agents", "agents", "Agents"]] as const) {
     await page.click("header button", name);
-    await page.waitFor("main h2", name);
+    await page.waitFor("main h2", title);
     expect(await page.evaluate("location.hash")).toBe(`#/orchestrator/${path}`);
   }
   await page.goTo(`${app.address}/#/orchestrator/debugger`);

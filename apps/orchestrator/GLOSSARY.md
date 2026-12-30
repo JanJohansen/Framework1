@@ -22,6 +22,10 @@ _Avoid_: Template, profile, persona
 A lasting member with a name, such as Developer 1. "Agent" alone means this one.
 _Avoid_: Bot, worker, assistant
 
+**Member**:
+What the orchestrator saves of an agent, so that it is the same one after a restart or with another harness. On the page it is simply the agent.
+_Avoid_: User, participant
+
 **Team definition**:
 The graph of a team: which agent definitions, how many of each, who may give work to whom, the columns of its board and the limits.
 

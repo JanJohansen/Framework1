@@ -1,6 +1,10 @@
-import { defineType, pluginConfiguration, type Client } from "@f1/sdk";
+import { defineType, pluginConfiguration, type Client, type LiveObject } from "@f1/sdk";
+import { startDefinitions } from "./definitions.ts";
 import { followAgents } from "./follow-agents.ts";
-import { openLog, type EntriesWanted } from "./log.ts";
+import { openLog } from "./log.ts";
+import { startMembers, type Members } from "./members.ts";
+import { startQuestions } from "./questions.ts";
+import type { EntriesWanted } from "../types/own-types.ts";
 
 const day = 24 * 60 * 60 * 1000;
 
@@ -46,7 +50,7 @@ export interface OrchestratorOptions {
   readonly filesFolder: string;
 }
 
-/** Starts the plugin server, which owns the log. Finished when it follows the agents. The returned function closes its file. */
+/** Starts the plugin server, which owns the agent definitions, the members, the questions and the log. Finished when it follows the agents. The returned function closes its file. */
 export async function startOrchestrator(f1: Client, { filesFolder }: OrchestratorOptions): Promise<() => void> {
   const log = openLog(`${filesFolder}/log.sqlite`);
   let keepLogDays: number | undefined;
@@ -63,9 +67,20 @@ export async function startOrchestrator(f1: Client, { filesFolder }: Orchestrato
   });
   const removing = setInterval(removeOld, day / 24);
   const logObject = f1.announce("log", { type: [logType], name: "Log of agents", onCall: { read: (wanted) => log.read(wanted as EntriesWanted) } });
-  await followAgents(f1, { log, taskOf: () => undefined, onSaved: (entry) => logObject.emit("entry", entry) });
+  const saved = await savedObjects(f1);
+  let members: Members | undefined;
+  const definitions = startDefinitions(f1, { saved, usersOf: (id) => members?.namesWith(id) ?? [], onChanged: (...change) => members?.definitionChanged(...change) });
+  members = await startMembers(f1, { saved, definitions, questions: startQuestions(f1) });
+  const { memberOf } = members;
+  await followAgents(f1, { log, belongsTo: (agent, session) => ({ agent: memberOf(agent) ?? agent, session }), onSaved: (entry) => logObject.emit("entry", entry) });
   return () => {
     clearInterval(removing);
     log.close();
   };
+}
+
+/** What F1 has kept of the orchestrator's own objects. */
+async function savedObjects(f1: Client): Promise<Map<string, LiveObject>> {
+  const ids = Object.keys(await f1.get({ owner: f1.name, online: [true, false] }));
+  return new Map((await Promise.all(ids.map((id) => f1.get(id) as Promise<LiveObject>))).map((object) => [object.id, object]));
 }

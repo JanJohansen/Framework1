@@ -5,8 +5,9 @@ import type { Client } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { agent, type Entry } from "@orchestrator/sdk";
 import { until } from "@orchestrator/sdk/testing";
-import { openLog, type LoggedEntry } from "../src/plugin-server/log.ts";
+import { openLog } from "../src/plugin-server/log.ts";
 import { startOrchestrator } from "../src/plugin-server/orchestrator.ts";
+import type { LoggedEntry } from "../src/types/own-types.ts";
 
 let hub: TestHub;
 let filesFolder: string;

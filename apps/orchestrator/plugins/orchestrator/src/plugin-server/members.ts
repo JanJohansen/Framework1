@@ -1,0 +1,328 @@
+import { statSync } from "node:fs";
+import { isAbsolute, parse, resolve } from "node:path";
+import { defineType, F1Error, nameFrom, type Client, type LiveObject } from "@f1/sdk";
+import { agent, harnessType, modes, type AgentTool, type Mode, type Question } from "@orchestrator/sdk";
+import { memberTypeName, permissionChoices } from "../types/own-types.ts";
+import type { Definitions, NamedDefinition } from "./definitions.ts";
+import type { Questions } from "./questions.ts";
+
+const text = { type: "string@1", maxLength: 100_000 } as const;
+const name = { type: "string@1", maxLength: 80 } as const;
+const texts = { type: "list@1", items: "string@1" } as const;
+const mode = { type: "enum@1", choices: modes } as const;
+
+const memberType = defineType({
+  name: memberTypeName,
+  names: { one: "Member", several: "Members" },
+  description: "An agent that stays when F1 is started again. A harness runs it",
+  outputs: {
+    definition: { portType: "state", valueType: "string@1", name: "Definition", description: "The ID of the agent definition" },
+    folder: { portType: "state", valueType: "string@1", name: "Folder", description: "Where it works" },
+    agent: { portType: "state", valueType: "string@1", name: "Agent", description: "The ID of the agent that the harness runs for it. Missing while there is none" },
+    session: { portType: "state", valueType: "string@1", name: "Session", description: "Its present conversation. Missing when it has none" },
+    problem: { portType: "state", valueType: "string@1", name: "Problem", description: "Why no harness runs it. Missing when nothing is wrong" },
+    mode: { portType: "state", valueType: mode, name: "Permission mode", description: "What it does without asking" },
+    models: { portType: "state", valueType: texts, name: "Models", description: "The first that can be used is used. Without any, it is the one that is loaded" },
+    allowedCommands: { portType: "state", valueType: texts, name: "Allowed commands", description: "Those that it runs without asking" },
+  },
+  calls: {
+    send: { name: "Send", description: "Tells it something. It begins a session if it has none", forAdministrators: true, arguments: { text: { valueType: text } } },
+    interrupt: { name: "Interrupt", description: "It stops what it does, and keeps its conversation", forAdministrators: true },
+    stop: { name: "Stop", description: "It stops, and its session is over", forAdministrators: true },
+    restart: { name: "Start again", description: "Starts its harness again. Its session is over", forAdministrators: true },
+    setMode: { name: "Set the permission mode", forAdministrators: true, arguments: { mode: { valueType: mode } } },
+    setModels: { name: "Set the models", forAdministrators: true, arguments: { models: { valueType: texts } } },
+    setAllowedCommands: { name: "Set the allowed commands", forAdministrators: true, arguments: { commands: { valueType: texts } } },
+    remove: { name: "Remove", description: "The agent ends. What it has done stays in the log", forAdministrators: true },
+  },
+});
+
+const makerType = defineType({
+  name: "orchestrator.members@1",
+  names: { one: "Maker of members" },
+  description: "Makes agents from their definitions",
+  outputs: { made: { portType: "state", valueType: "number@1", name: "Made", description: "How many have ever been made. The number of one that is removed is not used again" } },
+  calls: {
+    create: {
+      name: "Make an agent",
+      description: "Returns its ID",
+      forAdministrators: true,
+      arguments: { name: { valueType: name }, definition: { valueType: "string@1", description: "The ID of the agent definition" }, folder: { valueType: "string@1", description: "The whole path of a folder on the computer of F1, where it works" } },
+      result: "string@1",
+    },
+  },
+});
+
+/** What is saved of a member. */
+interface Kept {
+  readonly name: string;
+  readonly definition: string;
+  readonly folder: string;
+  readonly session?: string;
+  readonly mode: Mode;
+  readonly models: readonly string[];
+  readonly allowedCommands: readonly string[];
+}
+
+/** What a member is given to do. */
+export interface Work {
+  readonly text: string;
+  readonly folder: string;
+  readonly allowedCommands: readonly string[];
+  /** What it must know besides its definition, such as who its colleagues are. */
+  readonly instructions?: string;
+  readonly tools?: readonly AgentTool[];
+}
+
+/**
+ * The agents as members, which last although the harnesses that run them come and go. Get them with `startMembers`. It asks the harness of each member for an agent whenever
+ * there is none, such as after a restart, and opens what the agents ask as questions.
+ */
+export interface Members {
+  /** The ID of the member that an agent of a harness is, or `undefined` for one of somebody else. */
+  memberOf(agent: string): string | undefined;
+  /** Those that use a definition. */
+  namesWith(definition: string): string[];
+  definitionChanged(id: string, now: NamedDefinition, before: NamedDefinition): void;
+  /** Begins a new session, and returns its name. */
+  begin(member: string, work: Work): Promise<string>;
+}
+
+export interface MembersOptions {
+  readonly saved: ReadonlyMap<string, LiveObject>;
+  readonly definitions: Definitions;
+  readonly questions: Questions;
+}
+
+interface Member {
+  readonly id: string;
+  readonly kept: Kept;
+  change(changes: Partial<Kept>): void;
+  show(changes: { agent?: string | null; problem?: string | null }): void;
+  begin(work: Work): Promise<string>;
+}
+
+const keyPattern = /^(.+)\/agent\/(member-\d+)$/;
+
+export async function startMembers(f1: Client, { saved, definitions, questions }: MembersOptions): Promise<Members> {
+  const members = new Map<string, Member>();
+  const harnesses = f1.subscribe({ type: harnessType, online: true }, ["outputs.usable.value"]);
+  const agents = f1.subscribe({ type: agent, online: true }, ["outputs.session.value", "outputs.status.value", "outputs.question.value", "outputs.allowedCommands.value"]);
+  const harnessOf = ({ definition }: Kept) => definitions.get(definition)?.harness;
+  const keyOf = (id: string) => id.slice(f1.name.length + 1);
+  const agentOf = ({ id, kept }: Member) => `${harnessOf(kept)}/agent/${keyOf(id)}`;
+  /** That of the agent now, or an error that says why there is none. */
+  function runningAgent(member: Member): string {
+    const id = agentOf(member);
+    if (!agents.data[id]) throw new F1Error("offline", `${member.kept.name} does not run. ${problemOf(member) ?? "It is being started"}`);
+    return id;
+  }
+  const problemOf = ({ kept }: Member) => (harnesses.data[`${harnessOf(kept)}/type`] ? undefined : `The harness ${harnessOf(kept) ?? ""} is not there. Add its plugin in Admin`);
+
+  function start(id: string, first: Kept) {
+    let kept = first;
+    const object = f1.announce(keyOf(id), {
+      type: [memberType],
+      name: kept.name,
+      persist: true,
+      tags: { definition: [kept.definition] },
+      outputs: { definition: { value: kept.definition }, folder: { value: kept.folder }, mode: { value: kept.mode }, models: { value: [...kept.models] }, allowedCommands: { value: [...kept.allowedCommands] }, ...(kept.session !== undefined && { session: { value: kept.session } }) },
+      onCall: {
+        async send({ text }) {
+          if (text.trim() === "") throw new F1Error("invalid", "Write something first");
+          const agent = runningAgent(member);
+          // After a restart, the harness has forgotten the conversation.
+          if (kept.session !== undefined && agents.data[agent]!.outputs.session?.value === kept.session) await f1.call(`${agent}:calls.send`, { text });
+          else await member.begin({ text, folder: kept.folder, allowedCommands: kept.allowedCommands });
+        },
+        interrupt: async () => void (await f1.call(`${runningAgent(member)}:calls.interrupt`)),
+        async stop() {
+          await f1.call(`${runningAgent(member)}:calls.stop`);
+          member.change({ session: undefined });
+        },
+        async restart() {
+          const agent = runningAgent(member);
+          member.change({ session: undefined });
+          await f1.call(`${agent.replace("/agent/", "/harness/")}:calls.restart`);
+        },
+        async setMode({ mode }) {
+          member.change({ mode });
+          if (agents.data[agentOf(member)]) await f1.call(`${agentOf(member)}:calls.setMode`, { mode });
+        },
+        async setModels({ models }) {
+          member.change({ models });
+          if (agents.data[agentOf(member)]) await f1.call(`${agentOf(member)}:calls.setModels`, { models });
+        },
+        async setAllowedCommands({ commands }) {
+          const allowedCommands = [...new Set(commands.map((command) => command.trim()).filter(Boolean))];
+          member.change({ allowedCommands });
+          if (agents.data[agentOf(member)]) await f1.call(`${agentOf(member)}:calls.setAllowedCommands`, { commands: allowedCommands });
+        },
+        remove() {
+          members.delete(id);
+          object.remove();
+          review();
+        },
+      },
+    });
+    const member: Member = {
+      id,
+      get kept() {
+        return kept;
+      },
+      change(changes) {
+        kept = { ...kept, ...changes };
+        const { session, mode, models, allowedCommands } = kept;
+        object.patch({ outputs: { session: { value: session ?? null }, mode: { value: mode }, models: { value: [...models] }, allowedCommands: { value: [...allowedCommands] } } });
+      },
+      show: ({ agent, problem }) => object.patch({ outputs: { ...(agent !== undefined && { agent: { value: agent } }), ...(problem !== undefined && { problem: { value: problem } }) } }),
+      async begin({ text, folder, allowedCommands, instructions, tools = [] }) {
+        const agent = runningAgent(member);
+        const session = `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 4)}`;
+        member.change({ session });
+        await f1.call(`${agent}:calls.startSession`, { start: { session, folder, instructions: [instructionsOf(kept.name, definitions.get(kept.definition)!), instructions].filter(Boolean).join("\n\n"), text, allowedCommands, tools } });
+        return session;
+      },
+    };
+    members.set(id, member);
+  }
+
+  let made = (saved.get(`${f1.name}/members`)?.outputs.made?.value as number | undefined) ?? 0;
+  const maker = f1.announce("members", {
+    type: [makerType],
+    name: "Agents",
+    persist: true,
+    outputs: { made: { value: made } },
+    onCall: {
+      create({ name: given, definition, folder }) {
+        const wanted = definitions.get(definition);
+        if (!wanted) throw new F1Error("not-found", "Choose an agent definition");
+        const kept: Kept = { name: nameFrom(given, "An agent"), definition, folder: existingFolder(folder), mode: wanted.mode, models: wanted.models, allowedCommands: [] };
+        const id = `${f1.name}/member-${++made}`;
+        maker.patch({ outputs: { made: { value: made } } });
+        start(id, kept);
+        review();
+        return id;
+      },
+    },
+  });
+  for (const [id, { type, name, outputs }] of saved) {
+    if (!type.includes(memberTypeName)) continue;
+    const value = <Value>(output: string) => outputs[output]?.value as Value;
+    start(id, { name: name ?? id, definition: value("definition"), folder: value("folder"), session: value("session"), mode: value("mode"), models: value("models"), allowedCommands: value("allowedCommands") });
+  }
+
+  /** The agents that a harness is being asked to make or end. */
+  const busy = new Set<string>();
+  function once(id: string, act: () => Promise<unknown>, onError: (error: Error) => void) {
+    if (busy.has(id)) return;
+    busy.add(id);
+    act().catch(onError).finally(() => busy.delete(id));
+  }
+
+  /** Before that, an agent that runs would be taken for one that does not. */
+  let hasArrived = false;
+
+  /** Makes the agents what they should be, whatever has happened. */
+  function review() {
+    if (!hasArrived) return;
+    const wanted = new Set<string>();
+    for (const member of members.values()) {
+      const agent = agentOf(member);
+      wanted.add(agent);
+      const isThere = agents.data[agent] !== undefined;
+      member.show({ agent: isThere ? agent : null, problem: isThere ? null : (problemOf(member) ?? null) });
+      if (isThere || problemOf(member) !== undefined) continue;
+      const { name, models, mode } = member.kept;
+      once(agent, () => f1.call(`${harnessOf(member.kept)}/type:calls.create`, { key: keyOf(member.id), name, models, mode }), (error) => {
+        // After a short loss of contact, the harness has it already and is about to say so.
+        if (!agents.data[agent]) member.show({ problem: error.message });
+      });
+    }
+    // One whose member is gone, or has got another harness.
+    for (const agent of Object.keys(agents.data)) {
+      if (keyPattern.test(agent) && !wanted.has(agent)) once(agent, () => f1.call(`${agent.replace("/agent/", "/harness/")}:calls.end`), (error) => console.error(`${agent} could not be ended: ${error.message}`));
+    }
+    askWhatWaits();
+  }
+
+  /** The key of the open question of each member. */
+  const asking = new Map<string, string>();
+  function askWhatWaits() {
+    const open = new Set<string>();
+    for (const member of members.values()) {
+      const agent = agentOf(member);
+      const question = agents.data[agent]?.outputs.question?.value as ({ id: string } & Question) | undefined;
+      if (!question) continue;
+      const key = `${keyOf(member.id)}-${question.id.toLowerCase().replaceAll(/[^a-z0-9-]/g, "-")}`;
+      open.add(key);
+      asking.set(key, member.id);
+      questions.open({
+        key, member: member.id, memberName: member.kept.name, text: question.text, detail: question.detail, entry: question.id,
+        choices: question.choices.map((choice) => permissionChoices[choice]),
+        leadsTo: `#/orchestrator/agents/${keyOf(member.id)}`,
+        onAnswer: async (choice, comment) => void (await f1.call(`${agent}:calls.answer`, { question: question.id, choice, ...(comment !== undefined && { comment }) })),
+      });
+    }
+    for (const key of [...asking.keys()]) {
+      if (open.has(key)) continue;
+      asking.delete(key);
+      questions.close(key);
+    }
+  }
+
+  agents.onChange((changes) => {
+    for (const member of members.values()) {
+      const agent = agentOf(member);
+      const allowed = agents.data[agent]?.outputs.allowedCommands?.value as string[] | undefined;
+      // "Always allow this" changes the list in the harness, and it is to last.
+      if (changes[agent] && allowed && agents.data[agent]!.outputs.session?.value === member.kept.session && !Bun.deepEquals(allowed, member.kept.allowedCommands)) member.change({ allowedCommands: allowed });
+    }
+    review();
+  });
+  harnesses.onChange(review);
+  await Promise.all([agents.ready, harnesses.ready]);
+  hasArrived = true;
+  review();
+
+  return {
+    memberOf(agent) {
+      const key = keyPattern.exec(agent)?.[2];
+      return key && members.has(`${f1.name}/${key}`) ? `${f1.name}/${key}` : undefined;
+    },
+    namesWith: (definition) => [...members.values()].filter(({ kept }) => kept.definition === definition).map(({ kept }) => kept.name),
+    definitionChanged(id, now, before) {
+      for (const member of members.values()) {
+        const { kept } = member;
+        if (kept.definition !== id) continue;
+        // What somebody has chosen for this agent alone stays.
+        const mode = kept.mode === before.mode ? now.mode : kept.mode;
+        const models = Bun.deepEquals(kept.models, before.models) ? now.models : kept.models;
+        const agent = agentOf(member);
+        const report = (error: Error) => console.error(`${kept.name} was not told about its new definition: ${error.message}`);
+        if (agents.data[agent] && mode !== kept.mode) f1.call(`${agent}:calls.setMode`, { mode }).catch(report);
+        if (agents.data[agent] && models !== kept.models) f1.call(`${agent}:calls.setModels`, { models }).catch(report);
+        member.change({ mode, models });
+      }
+      review();
+    },
+    begin(id, work) {
+      const member = members.get(id);
+      if (!member) throw new F1Error("not-found", `There is no agent ${id}`);
+      return member.begin(work);
+    },
+  };
+}
+
+function instructionsOf(name: string, { role, instructions }: NamedDefinition): string {
+  return `You are ${name}${role ? `, ${role}` : ""}. You work on the project in your folder, together with people and perhaps other agents.\n\n${instructions}`.trim();
+}
+
+/** The whole disk would let an agent read everything on it. */
+function existingFolder(given: string): string {
+  const folder = resolve(given.trim());
+  if (!isAbsolute(given.trim())) throw new F1Error("invalid", "Give the whole path of the folder");
+  if (folder === parse(folder).root) throw new F1Error("invalid", "An agent cannot have a whole disk");
+  if (!statSync(folder, { throwIfNoEntry: false })?.isDirectory()) throw new F1Error("not-found", `There is no folder ${folder}`);
+  return folder;
+}

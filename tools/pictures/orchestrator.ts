@@ -1,18 +1,51 @@
-import { startTestApp } from "../../framework/browser-test/src/index.ts";
-import orchestrator from "../../apps/orchestrator/src/app.ts";
+import { writeFile } from "node:fs/promises";
+import { makeAgent, startTestAgents, type TestAgents } from "../../apps/orchestrator/browser-test/agents.ts";
 import type { PictureTools } from "../pictures.ts";
 
-export const startApp = () => startTestApp({ app: orchestrator });
+export const startApp = startTestAgents;
 
-/** The parts of Agents 1, also in light colours and on a phone. */
-export default async function followSteps({ page, takePicture }: PictureTools): Promise<void> {
+/** Agents 1 with an agent that has done something and asks, also in light colours and on a phone. */
+export default async function followSteps({ page, home, owner, takePicture }: PictureTools): Promise<void> {
+  const app = home as TestAgents;
+  const { model, folder } = app;
+  await writeFile(`${folder}/count.ts`, 'export function countWords(text: string): number {\n  return text.split(" ").length;\n}\n');
+  let step = 0;
+  const steps = [
+    { says: "I will look at the code first.", uses: [{ tool: "read_file", given: { path: "count.ts" } }] },
+    { says: "Several spaces are counted as words. I split at any white space instead.", uses: [{ tool: "write_file", given: { path: "count.ts", content: "export function countWords(text: string): number {\n  return text.trim().split(/\\s+/).length;\n}\n" } }] },
+    { uses: [{ tool: "run_command", given: { command: "bun test" } }] },
+  ];
+  model.answerWith(() => steps[step++] ?? { says: "It is done." });
+  const key = await makeAgent(owner as never, { mode: "Manual", folder });
+  await makeAgent(owner as never, { name: "Tester 1", mode: "Manual", folder });
   await page.resize(1400, 900);
-  await page.waitFor("main h2", "Overview");
+  await page.goTo(`${app.address}/#/orchestrator/agents/${key}`);
+  await page.waitFor("main .agent .status", "Free");
+  await page.type("main .agent form textarea", "One test fails. Fix the bug.");
+  await page.click("main .agent form button", "Send");
+  await page.waitFor("main .question");
+  await takePicture("agents-change");
+  await page.click("main .question button", "Yes");
+  await page.waitFor("main .question pre", "bun test");
+  await takePicture("agents-command");
+  await page.click("main .settings summary");
+  await takePicture("agents-settings");
+  await page.click("main .settings summary");
+  await page.click("header button", "Overview");
+  await page.waitFor("main .question");
   await takePicture("agents-overview");
+  await page.click("header button", "Configuration");
+  await page.click("main .entry", "Developer");
+  await takePicture("agents-configuration");
   await page.click(".colours button");
   await page.click("label", "Light");
   await page.press("Escape");
+  await page.goTo(`${app.address}/#/orchestrator/agents/${key}`);
+  await page.waitFor("main .question");
   await takePicture("agents-light");
   await page.resize(390, 844);
   await takePicture("agents-phone");
+  await page.goTo(`${app.address}/#/orchestrator/agents`);
+  await page.waitFor("main .entry");
+  await takePicture("agents-phone-list");
 }

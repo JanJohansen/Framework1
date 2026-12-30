@@ -92,11 +92,11 @@
         "@f1/history-sdk": "workspace:*",
         "@f1/sdk": "workspace:*",
         "@f1/server": "workspace:*",
+        "@orchestrator/sdk": "workspace:*",
       },
       "devDependencies": {
         "@f1/browser-test": "workspace:*",
         "@f1/test-hub": "workspace:*",
-        "@orchestrator/sdk": "workspace:*",
       },
     },
     "apps/orchestrator/plugins/orchestrator": {

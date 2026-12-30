@@ -1,6 +1,7 @@
 import type { Client, OutputEvent } from "@f1/sdk";
 import { agent, type Entry } from "@orchestrator/sdk";
-import type { Log, LoggedEntry } from "./log.ts";
+import type { LoggedEntry } from "../types/own-types.ts";
+import type { Belongs, Log } from "./log.ts";
 
 interface ToldEntry extends Entry {
   readonly number: number;
@@ -9,8 +10,8 @@ interface ToldEntry extends Entry {
 
 export interface FollowOptions {
   readonly log: Log;
-  /** The ID of the task that a session is about, if it is about one. */
-  taskOf(session: string): string | undefined;
+  /** What the entries of an agent of a harness are saved as. An agent gets a new ID with another harness, and is still the same member. */
+  belongsTo(agent: string, session: string): Belongs;
   /** Called for each entry that is new or has ended, when it has been saved. */
   onSaved(entry: LoggedEntry): void;
 }
@@ -19,27 +20,30 @@ export interface FollowOptions {
  * Saves everything that every agent does in the log, for as long as the program runs. The harness numbers what it tells. When a number is missing, or there has been no
  * contact, the harness is asked for what came after the last one, so nothing is missing after the orchestrator has been restarted while an agent worked.
  */
-export async function followAgents(f1: Client, { log, taskOf, onSaved }: FollowOptions): Promise<void> {
+export async function followAgents(f1: Client, { log, belongsTo, onSaved }: FollowOptions): Promise<void> {
   const followed = new Map<string, { catchUp(): void; stop(): void }>();
-  const agents = f1.subscribe({ type: agent }, ["outputs.session.value"]);
+  const agents = f1.subscribe({ type: agent, online: true }, ["outputs.session.value"]);
 
   function follow(id: string) {
     let session = agents.data[id]?.outputs.session?.value ?? "";
     /** Everything up to this number has been saved. */
-    let savedTo = log.lastNumber(id, session);
+    let savedTo = lastNumber();
     let asking: Promise<void> | undefined;
     let isMissingMore = false;
 
+    function lastNumber() {
+      return log.lastNumber(belongsTo(id, session).agent, session);
+    }
+
     function save(entry: ToldEntry) {
       const { session: of, ...told } = entry;
-      const task = taskOf(of);
-      onSaved(log.save(told, { agent: id, session: of, ...(task !== undefined && { task }) }));
+      onSaved(log.save(told, belongsTo(id, of)));
     }
 
     function receive(entry: ToldEntry) {
       if (entry.session !== session) {
         session = entry.session;
-        savedTo = log.lastNumber(id, session);
+        savedTo = lastNumber();
       }
       if (entry.number <= savedTo) return;
       save(entry);
@@ -75,7 +79,7 @@ export async function followAgents(f1: Client, { log, taskOf, onSaved }: FollowO
       stop() {
         told.cancel();
         followed.delete(id);
-        log.endOpen(id, session);
+        log.endOpen(belongsTo(id, session).agent, session);
       },
     });
     catchUp();
@@ -93,5 +97,6 @@ export async function followAgents(f1: Client, { log, taskOf, onSaved }: FollowO
   await agents.ready;
   for (const id of Object.keys(agents.data)) if (!followed.has(id)) follow(id);
   // What was going on when F1 was stopped goes on no longer.
-  for (const { agent: id, session } of log.openSessions()) if (agents.data[id]?.outputs.session?.value !== session) log.endOpen(id, session);
+  const present = new Set(Object.values(agents.data).map(({ outputs }) => outputs.session?.value));
+  for (const { agent: id, session } of log.openSessions()) if (!present.has(session)) log.endOpen(id, session);
 }

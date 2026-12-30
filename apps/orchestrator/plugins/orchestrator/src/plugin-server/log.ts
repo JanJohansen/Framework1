@@ -1,37 +1,6 @@
 import { Database } from "bun:sqlite";
 import type { Entry } from "@orchestrator/sdk";
-
-/** An entry with what it belongs to. `position` is its place in the whole log, and grows with time. */
-export interface LoggedEntry extends Entry {
-  readonly position: number;
-  /** The ID of the agent. */
-  readonly agent: string;
-  readonly session: string;
-  /** The ID of the task that the session is about, if it is about one. */
-  readonly task?: string;
-  /** The number that the harness gave it when it was last told about. */
-  readonly number: number;
-}
-
-export interface EntriesWanted {
-  readonly agent?: string;
-  readonly session?: string;
-  readonly task?: string;
-  /** Only entries with a lower position, for whoever goes back in time. */
-  readonly before?: number;
-  /** Only entries that had not ended at this moment, in milliseconds. */
-  readonly from?: number;
-  /** Only entries that began before this moment. */
-  readonly to?: number;
-  /** How many at most. The latest are given. */
-  readonly limit?: number;
-}
-
-export interface EntriesFound {
-  /** The oldest first. */
-  readonly entries: readonly LoggedEntry[];
-  readonly hasEarlier: boolean;
-}
+import type { EntriesFound, EntriesWanted, LoggedEntry } from "../types/own-types.ts";
 
 /** What an entry is saved with. */
 export interface Belongs {

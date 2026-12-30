@@ -45,7 +45,8 @@ The two prototypes are pages of their own and use nothing of F1. The app begins 
 | --- | --- |
 | Agent definition, team definition | What is described above, as configuration |
 | Harness instance | Its type, whether its program runs, what it can do, the models that it can use, and calls to start it again and end it |
-| Agent instance | Whether it is free, working or waiting, what it does now, its model, its session, how full the context is, and calls to send, interrupt and stop |
+| Member | What the orchestrator saves of an agent: its name, definition, mode, models and folder. People control the agent with its calls |
+| Agent instance | Whether it is free, working or waiting, what it does now, its model, its session, how full the context is, and calls to send, interrupt and stop. Its harness owns it, and it is made again for the member after a restart |
 | Team instance | The project, what it has used, and a call that stops all |
 | User request | What was asked for, by whom, its tasks, and whether it is being refined, being worked on or finished |
 | Task | Its user request, title, description, column, who has it, who made it, what it waits for, its result and what it has used |
@@ -114,6 +115,7 @@ Agents that may do so make tasks. Another agent checks the result, and the owner
 **It is a studio for operating agents, inside the [main frame](main-frame.md) of F1,** as the owner decided 2026-12-30: navigation at the left, the work in the middle and an inspector at the right. The [comparison with what was proposed](../../plan/14.1-the-orchestrator/tickets/04-a-layout-as-a-studio.md) has the reasons.
 
 - **An overview of all teams** says how many agents, active tasks and tasks that wait for a person there are, with the latest activity. Each number leads to what it counts.
+- **A list of the agents** leads to each of them, also to one without a team.
 - **A list of the teams** leads to each team, with its graph and its board.
 - **Configuration is a group of its own,** apart from the daily work, with agents, harnesses, models, tools and skills.
 - **Messages and executions have no pages of their own,** but are filters in the debugger, so that one sees which message led to which command. There is none for workflows either, since the board and the graph show them, nor for objects, which the Explorer shows.

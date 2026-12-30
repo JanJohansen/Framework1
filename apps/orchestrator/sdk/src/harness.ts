@@ -162,7 +162,10 @@ function startAgent(f1: Client, { title, program, settings }: HarnessOptions, gi
         if (process) tell({ op: "allowed", commands });
       },
       answer: ({ question, choice, comment }, { from }) => asked(from, { op: "answer", question, choice, ...(comment !== undefined && { comment }) }),
-      entriesAfter: ({ number: after }) => ({ entries: [...told.values()].filter((each) => each.number > after).map(({ number, entry }) => ({ ...entry, number, session })) }),
+      entriesAfter: ({ number: after }, { from }) => {
+        requireOrchestrator(from);
+        return { entries: [...told.values()].filter((each) => each.number > after).map(({ number, entry }) => ({ ...entry, number, session })) };
+      },
     },
   });
 
@@ -185,7 +188,8 @@ function startAgent(f1: Client, { title, program, settings }: HarnessOptions, gi
     tell({ op: "mode", mode });
     tell({ op: "allowed", commands: allowed });
     instance.patch({ outputs: { running: { value: true }, problem: { value: null }, processId: { value: started.pid } } });
-    object.patch({ outputs: { status: { value: "free" } } });
+    // The new program knows nothing about the session before.
+    object.patch({ outputs: { status: { value: "free" }, session: { value: null }, tokensUsed: { value: null }, contextUsed: { value: null } } });
     const errors = new Response(started.stderr).text();
     void follow(started, errors);
   }

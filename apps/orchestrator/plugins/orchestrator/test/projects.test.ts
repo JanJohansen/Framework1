@@ -160,6 +160,8 @@ test("a task that cannot be merged gets both versions in its folder, and the mai
   expect(marked).toContain("three of the owner");
   // It is not taken as solved while the marks are there.
   await expect(project.commit(place, "Solved", "Developer 1")).rejects.toThrow("marks of a conflict: a.txt");
+  await repo.write("a.txt", "one\ntwo\nthree of the task\n>>>>>>> main\n", place.folder);
+  await expect(project.commit(place, "Solved", "Developer 1")).rejects.toThrow("marks of a conflict: a.txt");
   await repo.write("a.txt", "one\ntwo\nthree of both\n", place.folder);
   expect(await project.commit(place, "Solved", "Developer 1")).toBe(true);
   expect(await project.finish(place, "Task 1")).toEqual({ conflicts: [] });

@@ -11,6 +11,9 @@ export const teamTypeName = "orchestrator.team@1";
 export const requestTypeName = "orchestrator.user-request@1";
 export const taskTypeName = "orchestrator.task@1";
 
+/** How often agents can send a task back before a person looks at it. */
+export const mostReturns = 3;
+
 /** Stands for the people in the lines of a team, and for who has made a task. */
 export const person = "person";
 

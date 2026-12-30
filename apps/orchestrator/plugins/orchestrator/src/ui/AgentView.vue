@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** One agent: its conversation, what it asks, a field to write in, and its settings. Give it a `key`, since it is made for one agent. */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { useF1 } from "@f1/sdk/vue";
+import { tellEditing, useF1 } from "@f1/sdk/vue";
 import AgentSettings from "./AgentSettings.vue";
 import ConversationEntry from "./ConversationEntry.vue";
 import QuestionCard from "./QuestionCard.vue";
@@ -44,6 +44,7 @@ const present = computed(() => {
 
 const canSend = computed(() => f1.connection === "connected" && agent.status !== "stopped");
 const text = ref("");
+tellEditing(() => text.value.trim() !== "");
 async function send() {
   const wanted = text.value;
   if (!wanted.trim() || isBusy.value || !canSend.value) return;

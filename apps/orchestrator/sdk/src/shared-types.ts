@@ -30,7 +30,7 @@ export const harnessType = defineType({
   names: { one: "Harness type", several: "Harness types" },
   description: "A program that can run agents",
   outputs: {
-    usable: { portType: "state", valueType: "boolean@1", name: "Can be used" },
+    usable: { portType: "state", valueType: "boolean@1", name: "Can be used", description: "Whether agents can be made with it now" },
     problem: { portType: "state", valueType: "string@1", name: "Problem", description: "Why it cannot be used. Missing when it can" },
     models: { portType: "state", valueType: texts, name: "Models", description: "Those that it can use now, the one that is loaded first" },
     abilities: { portType: "state", valueType: "json@1", name: "Abilities", description: "What it does beyond what every harness does" },
@@ -71,7 +71,7 @@ export const agent = defineType({
   names: { one: "Agent", several: "Agents" },
   description: "A member of a team, which works on one task at a time",
   outputs: {
-    status: { portType: "state", valueType: { type: "enum@1", choices: statuses }, name: "Status" },
+    status: { portType: "state", valueType: { type: "enum@1", choices: statuses }, name: "Status", description: "Whether it can be given work" },
     problem: { portType: "state", valueType: "string@1", name: "Problem", description: "Why it stopped by itself, such as that no model answers. Missing when nothing is wrong" },
     doing: { portType: "state", valueType: "string@1", name: "Doing", description: "What it did last" },
     mode: { portType: "state", valueType: mode, name: "Permission mode", description: "What it does without asking" },
@@ -95,9 +95,9 @@ export const agent = defineType({
     send: { name: "Send", description: "Tells it something, also while it works", arguments: { text: { valueType: "string@1" }, from: { valueType: "string@1", optional: true } } },
     interrupt: { name: "Interrupt", description: "It stops what it does, and keeps its conversation" },
     stop: { name: "Stop", description: "It stops, and its session is over" },
-    setMode: { name: "Set the permission mode", arguments: { mode: { valueType: mode } } },
-    setModels: { name: "Set the models", arguments: { models: { valueType: texts } } },
-    setAllowedCommands: { name: "Set the allowed commands", arguments: { commands: { valueType: texts } } },
+    setMode: { name: "Set the permission mode", description: "It holds at once, also while the agent works", arguments: { mode: { valueType: mode } } },
+    setModels: { name: "Set the models", description: "In the order in which they are tried", arguments: { models: { valueType: texts } } },
+    setAllowedCommands: { name: "Set the allowed commands", description: "Replaces all that it runs without asking", arguments: { commands: { valueType: texts } } },
     answer: {
       name: "Answer",
       description: "Answers the question that it waits for",

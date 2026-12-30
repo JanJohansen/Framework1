@@ -26,7 +26,7 @@ const projectType = defineType({
     newFolderCommand: { portType: "state", ...newFolderCommand },
   },
   calls: {
-    save: { name: "Save", forAdministrators: true, arguments: { name: { valueType: name }, allowedCommands, ownFolders, newFolderCommand: { ...newFolderCommand, optional: true } } },
+    save: { name: "Save", description: "Tasks that have been begun keep the folder that they have", forAdministrators: true, arguments: { name: { valueType: name }, allowedCommands, ownFolders, newFolderCommand: { ...newFolderCommand, optional: true } } },
     remove: { name: "Remove", description: "Only when no team uses it. The folder stays as it is", forAdministrators: true },
   },
 });
@@ -71,12 +71,13 @@ export interface TaskPlace {
   readonly branch?: string;
 }
 
+/** One project, with what is done in its repo for the tasks. Get it with `get` of `Projects`. */
 export interface Project extends Kept {
   readonly id: string;
   /** For "Always allow this". */
   setAllowedCommands(commands: readonly string[]): void;
-  /** The folder of a task, which is made if it is not there. `task` is the last part of its ID, such as `task-3`. */
-  placeFor(task: string): Promise<TaskPlace>;
+  /** The folder of a task, which is made if it is not there. `task` is the last part of its ID, such as `task-3`. One that has been begun says whether its folder is its own, since the project can have been changed. */
+  placeFor(task: string, isOwn?: boolean): Promise<TaskPlace>;
   /** Runs the command for a new folder in the place. Fails with what the command said. */
   prepare(place: TaskPlace, signal: AbortSignal): Promise<void>;
   /** Saves what an agent has done in the place as a commit in the branch of the task, and says whether there was anything. In a shared folder nothing is committed. */
@@ -154,8 +155,8 @@ export function startProjects(f1: Client, { saved, usersOf, onAllowedCommands }:
       get ownFolders() { return kept.ownFolders; },
       get newFolderCommand() { return kept.newFolderCommand; },
       setAllowedCommands: (commands) => change({ allowedCommands: commandsIn(commands) }),
-      placeFor: (task) => oneAtATime(kept.folder, async () => {
-        if (!kept.ownFolders) return { folder: kept.folder };
+      placeFor: (task, isOwn = kept.ownFolders) => oneAtATime(kept.folder, async () => {
+        if (!isOwn) return { folder: kept.folder };
         // Beside the project and not in it, where the tools of the project would look into it.
         const all = join(dirname(kept.folder), `${basename(kept.folder)}-tasks`);
         await mkdir(all, { recursive: true });

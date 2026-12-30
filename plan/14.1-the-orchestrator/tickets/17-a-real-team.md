@@ -9,7 +9,7 @@
 - [x] What is wrong in F1 is corrected, and what is wrong with the instructions of the agents too.
 - [x] The team finishes the whole user request with the simple harness
 - [x] The team finishes it with Pi
-- [ ] The part is checked against its spec and our rules, with the skill `standards-and-spec-review`. So far only the guard, the commands, Git and the handing out of work have been read through
+- [x] The part is checked against its spec and our rules, with the skill `standards-and-spec-review`. What it found is in [ticket 26](26-what-the-review-found.md)
 - [x] The owner has tried it, and finds it okay so far, 2026-12-30
 
 ## The first run
@@ -91,7 +91,3 @@ Then the cause of the crashes was found, and corrected in [ticket 24](24-unsloth
 ## Unsloth stops
 
 Unsloth stopped four times, with `Accept failed on a socket` and `WinError 64` in its log each time. F1 was the cause, as [ticket 24](24-unsloth-keeps-running.md#what-was-wrong) says. After the correction there were ten runs without it.
-
-## What is left
-
-- The check against the spec and our rules.

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** A question that waits for a person, with its choices. */
 import { ref } from "vue";
-import { useF1 } from "@f1/sdk/vue";
+import { tellEditing, useF1 } from "@f1/sdk/vue";
 import type { AnswerChoice } from "../types/own-types.ts";
 import DetailText from "./DetailText.vue";
 import { useAction } from "./use-action.ts";
@@ -13,6 +13,7 @@ const { isBusy, problem, run } = useAction();
 const comment = ref("");
 /** The answer that is being given a comment. */
 const commenting = ref<AnswerChoice>();
+tellEditing(() => commenting.value !== undefined && comment.value.trim() !== "");
 
 function choose(choice: AnswerChoice) {
   // The agent does better when it is told why, but nobody has to write something.

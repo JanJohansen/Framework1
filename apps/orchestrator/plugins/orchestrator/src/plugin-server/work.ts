@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { F1Error } from "@f1/sdk";
-import { person, type Column, type TaskNote } from "../types/own-types.ts";
+import { mostReturns, person, type Column, type TaskNote } from "../types/own-types.ts";
 import type { AgentTools } from "./agent-tools.ts";
 import { newSession, type Members, type MemberState, type Touch } from "./members.ts";
 import type { QuestionGiven, Questions } from "./questions.ts";
@@ -10,8 +10,6 @@ import type { Team, TeamCalls, Teams } from "./teams.ts";
 import { conflictText, goOnText, nudge, requestInstructions, requestText, taskInstructions, taskText, workBefore } from "./texts.ts";
 import type { Usage } from "./usage.ts";
 
-/** How often agents can send a task back before a person looks at it. */
-const mostReturns = 3;
 /** How many tasks one user request can become, so that an agent that repeats itself does not go on for ever. */
 const mostTasks = 20;
 /** How often an agent that stops without a report is told to go on. */
@@ -64,6 +62,8 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
   const nudges = new Map<string, number>();
   /** The user requests whose agent has been told that it has made no task. */
   const warned = new Set<string>();
+  /** How many tokens each member had used in its session when it was last looked at, and the job that the session was for. */
+  const metered = new Map<string, { session: string; tokens: number; job?: string }>();
   /** The task of each session, also of those that are over, since the last entries come late. */
   const sessions = new Map<string, string>();
   /** The tasks whose new folder a command is run in now. */
@@ -88,6 +88,7 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
     isDue = true;
     queueMicrotask(() => {
       isDue = false;
+      for (const { id } of teams.all().flatMap((team) => team.members)) countAlone(id);
       tools.review();
       for (const job of allJobs()) if (job.kept.member !== undefined) follow(job, job.kept.member);
       for (const team of teams.all()) if (!team.paused) handOut(team);
@@ -173,29 +174,55 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
   function spend(job: Job, tokens: number) {
     const { tokensAllowed } = job.kept;
     job.change({ tokensUsed: job.kept.tokensUsed + tokens });
-    usage.add(tokens);
+    useToday(tokens);
     if (job.kept.tokensUsed >= tokensAllowed) hold(job, `It has used ${inWords(job.kept.tokensUsed)} tokens, and may use ${inWords(tokensAllowed)}`);
+  }
+
+  function useToday(tokens: number) {
+    usage.add(tokens);
     if (usage.today() >= limits().tokensPerDay) for (const team of teams.all()) if (!team.paused) stopTeam(team);
+  }
+
+  /** Counts what a member uses without a job: its last words after it has handed one over, and what a person asks it. What a colleague asks is counted when it is answered. */
+  function countAlone(member: string) {
+    const { session, tokensUsed: tokens = 0 } = members.stateOf(member) ?? {};
+    if (session === undefined) return;
+    const last = metered.get(member);
+    const isSame = last?.session === session;
+    const job = jobOf(member)?.id ?? (isSame ? last.job : undefined);
+    metered.set(member, { session, tokens, ...(job !== undefined && { job }) });
+    // After a restart of F1, nobody knows what has been counted.
+    const more = last === undefined ? 0 : tokens - (isSame ? last.tokens : 0);
+    if (more <= 0 || jobOf(member) || tools.isAsked(member)) return;
+    const its = job === undefined ? undefined : (jobs.tasks.get(job) ?? jobs.requests.get(job));
+    its?.change({ tokensUsed: its.kept.tokensUsed + more });
+    useToday(more);
   }
 
   /** Gives the job to a member in a new session. */
   function begin(job: Job, member: string) {
     const session = newSession();
+    nudges.delete(job.id);
     job.change({ member, session, tokensCounted: 0 });
+    const isPresent = () => isThere(job) && job.kept.session === session;
+    /** Somebody can stop it while its folder is made. It is begun when it goes on. */
+    const isStopped = () => teamOf(job).paused || job.kept.hold !== undefined;
     later(job, async () => {
       const team = teamOf(job);
       let { folder } = team.works;
       if (job.type === "task") {
         sessions.set(session, job.id);
         const isNew = job.kept.folder === undefined || !existsSync(job.kept.folder);
-        const place = await team.works.placeFor(job.key);
+        const place = await team.works.placeFor(job.key, job.kept.folder === undefined ? undefined : job.kept.branch !== undefined);
         folder = place.folder;
-        if (!isThere(job) || job.kept.session !== session) return;
+        if (!isPresent()) return;
         job.change({ folder, branch: place.branch, ...(isNew && { prepared: undefined }) });
-        if (!(await prepare(job, place)) || !isThere(job) || job.kept.session !== session || job.kept.hold !== undefined) return;
+        if (isStopped() || !(await prepare(job, place)) || !isPresent()) return;
       }
+      if (isStopped()) return;
       const [text, about] = job.type === "task" ? [taskText(job, team), taskInstructions(team, columnOf(job))] : [requestText(job, tasksOf(job)), requestInstructions];
       await members.begin(member, { session, text, folder, allowedCommands: team.works.allowedCommands, instructions: [about, tools.colleaguesText(member, job)].filter(Boolean).join("\n\n"), tools: tools.toolsFor(member, job) });
+      if (isPresent() && isStopped()) await members.interrupt(member);
     });
   }
 
@@ -217,6 +244,33 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
   function handOut(team: Team) {
     const { columns, lines } = team.plan;
     const lead = lines.find(({ from }) => from === person)!.to;
+    // From the end of the board, so that what has been begun is finished first.
+    for (const [index, column] of [...columns.entries()].reverse()) {
+      if (column.type !== "work" && column.type !== "queue") continue;
+      for (const task of byAge(jobs.tasks.values())) {
+        const { kept } = task;
+        if (kept.team !== team.id || kept.column !== column.key || kept.member !== undefined || kept.hold !== undefined || busy.has(task.id)) continue;
+        const mustWait = kept.folder === undefined && !team.works.ownFolders && isFolderInUse(task);
+        if (column.type === "work") {
+          if (mustWait) continue;
+          const member = mayBegin() ? freeAt(team, column.place!, task) : undefined;
+          if (member !== undefined) begin(task, member);
+          continue;
+        }
+        if (kept.waitsFor.some((id) => jobs.tasks.has(id) && !isDone(jobs.tasks.get(id)!))) continue;
+        const next = columns[index + 1]!;
+        if (next.type === "work") {
+          if (mustWait) continue;
+          const member = mayBegin() ? freeAt(team, next.place!, task) : undefined;
+          if (member === undefined) continue;
+          task.change({ column: next.key });
+          begin(task, member);
+        } else later(task, async () => {
+          await commit(task);
+          await enter(task, next);
+        });
+      }
+    }
     for (const request of jobs.requests.values()) {
       if (request.kept.team !== team.id || request.kept.state !== "waiting" || request.kept.hold !== undefined || busy.has(request.id)) continue;
       if (firstWork(team).place === lead) {
@@ -231,28 +285,6 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
       request.change({ state: "refining" });
       begin(request, member);
     }
-    // From the end of the board, so that what has been begun is finished first.
-    for (const [index, column] of [...columns.entries()].reverse()) {
-      if (column.type !== "work" && column.type !== "queue") continue;
-      for (const task of byAge(jobs.tasks.values())) {
-        const { kept } = task;
-        if (kept.team !== team.id || kept.column !== column.key || kept.member !== undefined || kept.hold !== undefined || busy.has(task.id)) continue;
-        if (column.type === "work") {
-          const member = mayBegin() ? freeAt(team, column.place!, task) : undefined;
-          if (member !== undefined) begin(task, member);
-          continue;
-        }
-        if (kept.waitsFor.some((id) => jobs.tasks.has(id) && !isDone(jobs.tasks.get(id)!))) continue;
-        const next = columns[index + 1]!;
-        if (next.type === "work") {
-          if (!team.works.ownFolders && isFolderInUse(task)) continue;
-          const member = mayBegin() ? freeAt(team, next.place!, task) : undefined;
-          if (member === undefined) continue;
-          task.change({ column: next.key });
-          begin(task, member);
-        } else later(task, () => enter(task, next));
-      }
-    }
   }
 
   const tasksOf = (request: Job) => byAge(jobs.tasks.values()).filter(({ kept }) => kept.request === request.id);
@@ -260,7 +292,7 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
   /** Whether another task in the same shared folder has been begun and is not done. */
   const isFolderInUse = (task: Task) => {
     const { project } = teamOf(task);
-    return [...jobs.tasks.values()].some((other) => other !== task && teamOf(other).project === project && ["work", "approve"].includes(columnOf(other).type));
+    return [...jobs.tasks.values()].some((other) => other !== task && teamOf(other).project === project && ["work", "approve"].includes(columnOf(other).type) && (other.kept.member !== undefined || other.kept.folder !== undefined));
   };
 
   function finishRequests() {
@@ -297,12 +329,18 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
     asked = keys;
   }
 
-  /** Takes a task from whoever has it and puts it into a column. What has been done is committed, and one that comes to the end is merged. */
-  async function enter(task: Task, column: Column, changes: Partial<TaskKept> = {}, by = "Agents 1"): Promise<void> {
+  const placeOf = ({ kept: { folder, branch } }: Task): TaskPlace | undefined => (folder === undefined ? undefined : { folder, ...(branch !== undefined && { branch }) });
+  /** Commits what has been done in the folder of a task, and says whether there was anything. */
+  async function commit(task: Task, by = "Agents 1"): Promise<boolean> {
+    const place = placeOf(task);
+    return place !== undefined && teamOf(task).works.commit(place, `${task.label}: ${task.kept.title}`, by);
+  }
+
+  /** Takes a task from whoever has it and puts it into a column, when what it has done is committed. One that comes to the end is merged. */
+  async function enter(task: Task, column: Column, changes: Partial<TaskKept> = {}): Promise<void> {
     const { works } = teamOf(task);
-    const { folder, branch, title } = task.kept;
-    const place = folder === undefined ? undefined : { folder, ...(branch !== undefined && { branch }) };
-    if (place) await works.commit(place, `${task.label}: ${title}`, by);
+    const { title } = task.kept;
+    const place = placeOf(task);
     if (column.type === "done" && place) {
       const { conflicts } = await works.finish(place, `${task.label}: ${title}`);
       if (conflicts.length > 0) {
@@ -343,12 +381,18 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
       if (isDone(task)) throw new F1Error("conflict", "It is done and merged. Make a new task for more");
       await doing(task, async () => {
         interrupt(task.kept.member);
+        // While a conflict is not solved, it stays in the folder as it is, for whoever gets the task next.
+        await commit(task).catch((error: Error) => console.error(`${task.label} is moved without a commit: ${error.message}`));
         await enter(task, column, { hold: undefined, returns: 0 });
       });
     },
     async approve(task) {
       if (columnOf(task).type !== "approve") throw new F1Error("conflict", "It is not finished yet");
-      await doing(task, () => enter(task, teamOf(task).plan.columns.at(-1)!));
+      await doing(task, async () => {
+        // Whoever approves has only seen what was committed.
+        if (await commit(task)) throw new F1Error("conflict", "Something in its folder has been changed since it was reported. Look at what it changes again, and then approve it");
+        await enter(task, teamOf(task).plan.columns.at(-1)!);
+      });
     },
     async sendBack(task, comment) {
       if (columnOf(task).type !== "approve") throw new F1Error("conflict", "It is not finished yet");
@@ -452,7 +496,9 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
     },
     spend(member, tokens) {
       const job = jobOf(member);
-      if (job && tokens > 0) spend(job, tokens);
+      if (tokens <= 0) return;
+      if (job) spend(job, tokens);
+      else useToday(tokens);
     },
     taskOf: (session) => sessions.get(session),
     touched(member, touch) {
@@ -498,11 +544,17 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
         const returns = job.kept.returns + 1;
         // Together with the move, or it would be handed out in between.
         const why = returns >= mostReturns ? { hold: `It has been sent back ${returns} times, the last time by ${name}: ${result}` } : {};
-        await doing(job, () => enter(job, before, { returns, notes: noted(job, { from: name, member, text: result, isBack: true }), result, ...why }, name));
+        await doing(job, async () => {
+          await commit(job, name);
+          await enter(job, before, { returns, notes: noted(job, { from: name, member, text: result, isBack: true }), result, ...why });
+        });
         return `It has been sent back. ${over}`;
       }
       const next = team.plan.columns[team.plan.columns.indexOf(column) + 1]!;
-      await doing(job, () => enter(job, next, { notes: noted(job, { from: name, member, text: result }), result }, name));
+      await doing(job, async () => {
+        await commit(job, name);
+        await enter(job, next, { notes: noted(job, { from: name, member, text: result }), result });
+      });
       return `It has been handed over. ${over}`;
     },
   };

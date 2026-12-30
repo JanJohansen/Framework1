@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** What an agent does without asking, its models, and where it works. */
 import { computed, ref, watch } from "vue";
-import { useF1 } from "@f1/sdk/vue";
+import { tellEditing, useF1 } from "@f1/sdk/vue";
 import { modes, type Mode } from "@orchestrator/sdk";
 import ModelsField from "./ModelsField.vue";
 import { useAction } from "./use-action.ts";
@@ -14,6 +14,7 @@ const call = (name: string, given: Record<string, unknown> = {}) => run(() => f1
 const harness = computed(() => agent.agent?.split("/")[0]);
 const commands = ref("");
 watch(() => agent.allowedCommands.join("\n"), (saved) => (commands.value = saved), { immediate: true });
+tellEditing(() => commands.value !== agent.allowedCommands.join("\n"));
 const isRemoving = ref(false);
 </script>
 

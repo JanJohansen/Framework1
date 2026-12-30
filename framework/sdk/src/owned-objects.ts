@@ -59,8 +59,7 @@ export interface OwnedObjects {
   /** F1 tells the whole configuration, also each time the object is announced. The author is told if it is another one than before. */
   configure(id: string, config: PlainRecord): void;
   configOf(id: string): PlainRecord;
-  /** Runs the function of the call that the address leads to. Calls do not wait for each other. Fails with what the caller is to be told. */
-  /** `from` is the client that makes the call. */
+  /** Runs the function of the call that the address leads to. Calls do not wait for each other. Fails with what the caller is to be told. `from` is the client that makes the call. */
   call(address: string, given: PlainRecord, from: string): Promise<unknown>;
   /** Asks the author about the history of an output from before. Fails with what F1 is to be told. */
   history(address: string, period: HistoryPeriod): Promise<EarlierHistory>;

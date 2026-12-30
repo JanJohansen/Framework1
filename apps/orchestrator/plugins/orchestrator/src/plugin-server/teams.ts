@@ -23,7 +23,7 @@ const teamType = defineType({
     addTask: { name: "Add a task", description: "Returns its ID", forAdministrators: true, arguments: { title: { valueType: { type: "string@1", maxLength: 200 } }, description: text, ready: { valueType: "boolean@1", description: "Its description is finished, so that somebody can begin" } }, result: "string@1" },
     stop: { name: "Stop all", description: "Every agent in it is interrupted, and nobody begins with anything", forAdministrators: true },
     goOn: { name: "Go on", description: "Everybody goes on where they were", forAdministrators: true },
-    rename: { name: "Rename", forAdministrators: true, arguments: { name } },
+    rename: { name: "Rename", description: "Gives the team another name", forAdministrators: true, arguments: { name } },
     remove: { name: "Remove", description: "Its agents end, and what has been done stays in the log. Only when no task is left that is not done", forAdministrators: true },
   },
 });
@@ -53,6 +53,7 @@ interface Kept {
   readonly paused: boolean;
 }
 
+/** One team as it is now, with its plan and its project. Get it with `get` or `of` of `Teams`. */
 export interface Team extends Kept {
   readonly id: string;
   readonly plan: TeamPlan;

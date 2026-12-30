@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** All agents, and the one that is selected. */
 import { computed, ref } from "vue";
-import { useF1, useViewPath } from "@f1/sdk/vue";
+import { tellEditing, useF1, useViewPath } from "@f1/sdk/vue";
 import AgentView from "./AgentView.vue";
 import { agentPath, agentPlaceIn, debuggerPath, entryTypes } from "./address.ts";
 import { useAction } from "./use-action.ts";
@@ -19,6 +19,7 @@ const questionsOf = (id: string) => questions.value.filter(({ member }) => membe
 
 const { isBusy, problem, run } = useAction();
 const given = ref({ name: "", definition: "", folder: "" });
+tellEditing(() => selected === "new" && Object.values(given.value).some((value) => value !== ""));
 async function make() {
   await run(async () => {
     const id = (await f1.call("orchestrator/members:calls.create", { ...given.value })) as string;

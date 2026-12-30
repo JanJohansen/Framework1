@@ -15,6 +15,8 @@ export function createLoop(tell: ToldBy): Told {
   let conversation: Message[] = [];
   /** What has been sent and not read yet. */
   let waiting: { text: string; from?: string }[] = [];
+  /** What was waiting when it was interrupted. It is read when the agent is next told something. */
+  let unread: typeof waiting = [];
   let running: AbortController | undefined;
   let tokensUsed = 0;
   /** What the program with the models has. Missing when it could not be asked. */
@@ -30,7 +32,7 @@ export function createLoop(tell: ToldBy): Told {
     tell.facts({ status: "working" });
     try {
       for (let requests = 0; ; requests++) {
-        for (const { text, from } of waiting.splice(0)) {
+        for (const { text, from } of [...unread.splice(0), ...waiting.splice(0)]) {
           tell.note({ type: "message", from: "person", title: text.slice(0, 200), text: from ? `${from}: ${text}` : text });
           messages.push({ role: "user", content: from ? `${from} says: ${text}` : text });
           requests = 0;
@@ -115,6 +117,7 @@ export function createLoop(tell: ToldBy): Told {
     running = undefined;
     conversation = [];
     waiting = [];
+    unread = [];
     tokensUsed = 0;
   }
 
@@ -134,7 +137,10 @@ export function createLoop(tell: ToldBy): Told {
       send(start.text);
     },
     send: ({ text, from }) => (start ? send(text, from) : void note("It has not been given a task yet, so it cannot be told anything.")),
-    interrupt: () => running?.abort(),
+    interrupt() {
+      unread.push(...waiting.splice(0));
+      running?.abort();
+    },
     stop() {
       leave();
       start = undefined;

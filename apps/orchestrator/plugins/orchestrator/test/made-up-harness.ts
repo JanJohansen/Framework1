@@ -50,7 +50,7 @@ export function startMadeUpHarness(f1: Client): MadeUpHarness {
         startSession({ start }) {
           const { session, allowedCommands } = start as SessionStart;
           note("startSession", start as object);
-          patch({ session, allowedCommands: [...allowedCommands], status: "working" });
+          patch({ session, allowedCommands: [...allowedCommands], tokensUsed: null, status: "working" });
         },
         send: (given) => (note("send", given), patch({ status: "working", problem: null })),
         interrupt: () => (note("interrupt"), patch({ status: "free", question: null })),

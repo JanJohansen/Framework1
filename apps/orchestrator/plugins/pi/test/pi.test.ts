@@ -118,19 +118,6 @@ describe.skipIf(!findPi())("an agent in Pi, which must be installed", () => {
     expect(tried.told.filter(({ from }) => from === "person").map(({ text }) => text)).toEqual(["one", "Tester 1: two"]);
   });
 
-  test("a message that is not read when it is interrupted is read next", async () => {
-    const never = Promise.withResolvers<{ says: string }>();
-    tried.model.answerWith(() => never.promise);
-    await tried.start("one");
-    await until(() => tried.model.asked.length === 1);
-    await tried.call("send", { text: "two" });
-    tried.model.answerWith(({ messages }) => ({ says: JSON.stringify(messages).includes("two") ? "Read two" : "Only one" }));
-    await tried.call("interrupt");
-    await says("Read two");
-    await tried.untilOutput("status", "free");
-    never.resolve({ says: "" });
-  });
-
   test("the next model is used when the first one fails, and the last one says why", async () => {
     tried.model.answerWith(({ model }) => (model === "made-up/model" ? { says: "Not enough memory", refusal: 500 } : { says: `I am ${model}` }));
     await tried.call("setModels", { models: ["made-up/model", "made-up/second"] });

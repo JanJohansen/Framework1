@@ -2,12 +2,12 @@ import { defineType, F1Error, pluginConfiguration, type Client, type LiveObject 
 import { endCommands } from "@orchestrator/sdk/commands";
 import { startAgentTools } from "./agent-tools.ts";
 import { startDefinitions } from "./definitions.ts";
-import { followAgents } from "./follow-agents.ts";
 import { openLog } from "./log.ts";
 import { startMembers, type Members } from "./members.ts";
 import { startProjects } from "./projects.ts";
 import { startQuestions } from "./questions.ts";
 import { startJobs } from "./tasks.ts";
+import { saveEntries } from "./save-entries.ts";
 import { startTeamDefinitions } from "./team-definitions.ts";
 import { startTeams, type Team, type Teams } from "./teams.ts";
 import { startUsage } from "./usage.ts";
@@ -125,6 +125,9 @@ export async function startOrchestrator(f1: Client, { filesFolder }: Orchestrato
     saved, definitions, questions,
     onChange: () => work?.review(),
     onAllowed: (member, commands) => teams?.of(member)?.works.setAllowedCommands(commands),
+    beforeSend(member) {
+      if (teams?.of(member)?.paused) throw new F1Error("conflict", "The team is stopped. Let the team go on first");
+    },
     onTouch: (member, touch) => work?.touched(member, touch),
   });
   const jobs = startJobs(f1, saved, () => work!.jobCalls);
@@ -135,7 +138,7 @@ export async function startOrchestrator(f1: Client, { filesFolder }: Orchestrato
   });
   const { taskOf } = work;
   const { memberOf } = members;
-  await followAgents(f1, {
+  await saveEntries(f1, {
     log,
     belongsTo(agent, session) {
       const task = taskOf(session);

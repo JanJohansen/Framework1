@@ -42,6 +42,8 @@ export function startSession({ tell, guarded, start, settings, models, known, on
   let pi: PiProcess | undefined;
   let isOver = false;
   let isWorking = false;
+  /** Interrupted, and told nothing since. What was not read then is read when it is next told something. */
+  let mustRest = false;
   /** Interrupted by a person, or stopped here. The tools listen to it. */
   let stopping = new AbortController();
   /** What has been sent and not read yet. `sent` is how Pi was told. */
@@ -128,6 +130,11 @@ export function startSession({ tell, guarded, start, settings, models, known, on
       return guarded.use(start, asked.tool, asked.given, stopping.signal);
     }
     const instructions = guarded.instructions(start);
+    if (mustRest) {
+      // Pi goes on by itself with what was waiting when it was interrupted. It has read that now, and is stopped before the model is asked.
+      pi?.request({ type: "abort" }).catch(() => {});
+      return { instructions };
+    }
     if (++requests > mostRequests) {
       if (!stopping.signal.aborted) stop(`It has made ${mostRequests} requests to the model. Write to it if it may go on.`, noteProblem);
     } else request = tell.begin({ type: "request", title: asked.model.split("/").at(-1)!, request: { model: asked.model, messages: asked.messages, instructions } });
@@ -192,6 +199,8 @@ export function startSession({ tell, guarded, start, settings, models, known, on
   }
 
   function answered(message: PiAnswer) {
+    // It was stopped before the model was asked.
+    if (!request && mustRest) return;
     // Without a request that was told about, the model was never asked.
     const entry = request ?? tell.begin({ type: "request", title: (candidates[place] ?? "").split("/").at(-1)!, request: { model: candidates[place] ?? "" } });
     request = undefined;
@@ -234,8 +243,8 @@ export function startSession({ tell, guarded, start, settings, models, known, on
           return prompt(goOn.message);
         }
         noteProblem(why);
-      } else if (state.pendingMessageCount > 0) {
-        // They came when the run was already ending, or it was interrupted before they were read.
+      } else if (state.pendingMessageCount > 0 && !mustRest) {
+        // They came when the run was already ending.
         return prompt(goOn.message);
       }
       if (run !== runs) return;
@@ -258,11 +267,14 @@ export function startSession({ tell, guarded, start, settings, models, known, on
     send(text, from) {
       const sent = from ? `${from} says: ${text}` : text;
       waiting.push({ text, sent, ...(from !== undefined && { from }) });
+      mustRest = false;
       work();
       if (pi) prompt(sent);
     },
     interrupt() {
-      if (!isWorking || stopping.signal.aborted) return;
+      if (!isWorking) return;
+      mustRest = true;
+      if (stopping.signal.aborted) return;
       if (pi) return stop("It was interrupted.");
       // Pi is still starting, so nothing has been read.
       waiting.forEach(noteMessage);

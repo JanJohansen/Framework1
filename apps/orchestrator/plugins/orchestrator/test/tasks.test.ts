@@ -219,3 +219,78 @@ test("the log knows which task an entry is about", async () => {
   tried.harness.tell(developer, { id: "e1", type: "message", from: "agent", title: "I begin", text: "I begin", start: 1000, end: 1000 }, session);
   await until(async () => ((await tried.call("orchestrator/log:calls.read", { task })) as { entries: unknown[] }).entries.length === 1);
 });
+
+test("what is changed after the last report must be looked at before it is merged", async () => {
+  await request();
+  const folder = await develop();
+  await tried.untilOutput(task, "column", "for-approval");
+  await tried.repo.write("later.txt", "Nobody has seen this\n", folder);
+  await expect(tried.call(`${task}:calls.approve`)).rejects.toThrow("changed since");
+  expect(await tried.outputs(task)).toMatchObject({ column: "for-approval" });
+  expect(await tried.call(`${task}:calls.changes`)).toContain("Nobody has seen this");
+  await tried.call(`${task}:calls.approve`);
+  expect(await tried.repo.read("later.txt")).toBe("Nobody has seen this\n");
+});
+
+test("a task keeps its folder when the project changes to a shared one, and is still merged", async () => {
+  await request();
+  const folder = await develop();
+  await tried.call(`${tried.project}:calls.save`, { name: "Practice", allowedCommands: [], ownFolders: false });
+  await tried.answer("task-1-approval", "back", "Say it in Danish");
+  expect((await tried.session(developer, 2)).folder).toBe(folder);
+  await develop("Hej\n", 2);
+  await tried.answer("task-1-approval", "approve");
+  await tried.untilOutput(task, "column", "done");
+  expect(await tried.repo.read("hello.txt")).toBe("Hej\n");
+});
+
+test("a task whose conflict is not solved can be moved", async () => {
+  await request();
+  const { folder } = await tried.session(developer);
+  await tried.repo.write("a.txt", "one\ntwo\nthree of the task\n", folder);
+  await tried.report(developer, "done");
+  await tried.untilOutput(task, "column", "for-approval");
+  await tried.repo.commit("a.txt", "one\ntwo\nthree of the owner\n");
+  await tried.answer("task-1-approval", "approve");
+  await tried.session(developer, 2);
+  await tried.call(`${task}:calls.move`, { column: "pending" });
+  expect(await tried.outputs(task)).toMatchObject({ column: "pending" });
+  expect(await tried.repo.read("a.txt", folder)).toContain("<<<<<<<");
+});
+
+test("the last tokens of a session are counted, and those of an agent without a task", async () => {
+  await request();
+  await tried.session(developer);
+  tried.harness.set(developer, { tokensUsed: 100 });
+  await tried.untilOutput(task, "tokensUsed", 100);
+  await tried.harness.use(developer, "report", { outcome: "done", result: "Ready" });
+  await tried.untilOutput(task, "column", "for-approval");
+  tried.harness.set(developer, { tokensUsed: 150, status: "free" });
+  await tried.untilOutput(task, "tokensUsed", 150);
+  await tried.call(`${task}:calls.approve`);
+  await tried.call(`orchestrator/${developer}:calls.stop`);
+  await tried.call(`orchestrator/${developer}:calls.send`, { text: "What did you do?" });
+  tried.harness.set(developer, { tokensUsed: 40 });
+  await tried.untilOutput("orchestrator/usage", "tokens", 190);
+  expect(await tried.outputs(task)).toMatchObject({ tokensUsed: 150 });
+});
+
+test("an agent of a team that is stopped cannot be told anything", async () => {
+  await request();
+  await tried.session(developer);
+  await tried.call(`${tried.team}:calls.stop`);
+  await expect(tried.call(`orchestrator/${developer}:calls.send`, { text: "Go on anyway" })).rejects.toThrow("team is stopped");
+  expect(tried.harness.given("send")).toEqual([]);
+});
+
+test("stopping a team also stops an agent that is just being started", async () => {
+  await request();
+  await tried.untilOutput(task, "member", `orchestrator/${developer}`);
+  await tried.call(`${tried.team}:calls.stop`);
+  await until(async () => (await tried.outputs(task)).folder !== undefined);
+  await tried.settle();
+  // It was not begun, or was interrupted at once.
+  expect(tried.harness.given("interrupt").length).toBe(tried.harness.given("startSession").length);
+  await tried.call(`${tried.team}:calls.goOn`);
+  await until(() => tried.harness.given("startSession").length + tried.harness.given("send").length > tried.harness.given("interrupt").length);
+});

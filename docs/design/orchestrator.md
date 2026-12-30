@@ -168,6 +168,7 @@ Agreed 2026-12-30, and corrected the same day with what Pi showed. A harness plu
 - **What happens is the event `entry`** of the agent instance: a message, a request to a model, a tool or a question, with a number that grows by one. It is sent when it begins and when it ends. While a text is written, what has come so far is sent at most ten times a second, and only when somebody subscribes. Streams are therefore not needed at first.
 - **`entriesAfter(number)`** gives the entries of the session again, so that nothing is missing in the log when the orchestrator has been away.
 - **The tools of F1 are given with the session.** When the agent uses one, the harness calls the orchestrator, which checks it and answers.
+- **An agent that is interrupted does nothing before it is told something.** A message that was waiting is read then, together with the new one.
 - **An agent waits for one question at a time.** The orchestrator makes an object of it, so that it can be shown anywhere, and also a notification.
 
 ### The log
@@ -211,7 +212,7 @@ Read a file, write a file, find in files, and run a command. They are in the SDK
 
 ## Safety
 
-**At most 4 agents work at once** in all teams together. One more may work when a person lets a task go on that had stopped, as the owner decided 2026-12-30. Also, each task and each day has an amount of tokens, and a button stops all. The amounts are settings, and begin at 1 million tokens for a task and 20 million for a day, in and out together. A task that reaches its amount stops and asks a person. When the amount of the day is used, all teams stop. A task of a team that has stopped does not go on before the team does.
+**At most 4 agents work at once** in all teams together. One more may work when a person lets a task go on that had stopped, as the owner decided 2026-12-30. Also, each task and each day has an amount of tokens, and a button stops all. The amounts are settings, and begin at 1 million tokens for a task and 20 million for a day, in and out together. A task that reaches its amount stops and asks a person. When the amount of the day is used, all teams stop. A task of a team that has stopped does not go on before the team does, and nobody can write to its agents either. Tokens that an agent uses without a task, such as when a person asks it something, count for the day.
 
 **The permission mode** says what an agent does without asking. The modes have the names that Claude Code uses, as the owner has decided, so that nobody has to learn new ones:
 
@@ -247,6 +248,8 @@ Read a file, write a file, find in files, and run a command. They are in the SDK
 - **When the owner approves a task, F1 merges its branch into the main branch of the local copy,** and removes the worktree. If it cannot be merged, the task goes back to the developer. Nothing is sent to GitHub by that.
 - **The folder of a task is beside the project,** such as `word-counter-tasks/task-3` with the branch `agents/task-3`, and not in it, where the tools of the project would look into it.
 - **F1 commits what an agent has done,** in the name of the agent, when it reports. Agents need no command of Git for it.
+- **Only what has been seen is merged.** If something in the folder has changed since the last report, F1 commits it and asks the person to look again before approving.
+- **A task keeps the folder that it began in,** also when the project changes to a shared one.
 - **When both have changed the same,** nothing is merged. F1 then puts both versions into the folder of the task with the marks of Git, and the developer solves it there. It is not taken as solved while a mark is left.
 - **Nothing is merged into a folder that is not ready,** such as one with another branch checked out, or with changes of the owner in the same files. The task then stays for approval, and the reason is said.
 - **F1 runs no program that a repo brings along by itself,** such as a hook, since an agent can have written it. The command for a new folder is run in what has been approved. Git may not fetch or send either.

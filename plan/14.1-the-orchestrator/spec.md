@@ -44,7 +44,7 @@ The mode Auto, sending anything to GitHub, a fence held by the operating system,
 | [14 User requests and tasks](tickets/14-user-requests-and-tasks.md) | Done |
 | [15 A team](tickets/15-a-team.md) | Done |
 | [16 The graph and the overview](tickets/16-the-graph-and-the-overview.md) | Done |
-| [17 A real team](tickets/17-a-real-team.md) | Begun. The team finishes with the simple harness and with Pi. The review is left |
+| [17 A real team](tickets/17-a-real-team.md) | Done |
 | [18 The graph as an editor](tickets/18-the-graph-as-an-editor.md) | The design is being discussed |
 | [19 Speech](tickets/19-speech.md) | Not started, and needs a design or an answer first |
 | [20 Claude Code and Copilot](tickets/20-claude-code-and-copilot.md) | Not started, and needs a design or an answer first |
@@ -53,4 +53,4 @@ The mode Auto, sending anything to GitHub, a fence held by the operating system,
 | [23 Files that are not in Git yet](tickets/23-files-that-are-not-in-git-yet.md) | Done |
 | [24 Unsloth keeps running](tickets/24-unsloth-keeps-running.md) | Done |
 | [25 A command for each new folder](tickets/25-a-command-for-each-new-folder.md) | To be tried |
-| [26 What the review found](tickets/26-what-the-review-found.md) | Being built |
+| [26 What the review found](tickets/26-what-the-review-found.md) | To be tried |

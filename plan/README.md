@@ -18,9 +18,9 @@ The owner has tried the [notifications](12.1-notifications/spec.md), as confirme
 
 The owner has tried the most of it, 2026-12-29, and found that it works well. The points that the owner had are built, in the tickets 14 and 15, and the owner has confirmed Admin and MCP after a restart, the same day.
 
-**Next is [the graph as an editor](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md)** in the [orchestrator of agents](14.1-the-orchestrator/spec.md), part 14.1, which is called Agents 1. The owner chose it 2026-12-30, after having tried the app and found it okay so far. Its design is agreed first. It is tried with `bun run agents`, and then `http://localhost:4300`. Qwen4 stays the model for agents, and the comparison with Muse-Glimmer has ended, as the owner decided the same day.
+**Next is [the graph as an editor](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md)** in the [orchestrator of agents](14.1-the-orchestrator/spec.md), part 14.1, which is called Agents 1. The owner chose it 2026-12-30, after having tried the app and found it okay so far. Its design is agreed first, and waits for answers to the [questions](questions.md#the-graph-as-an-editor). It is tried with `bun run agents`, and then `http://localhost:4300`. Qwen4 stays the model for agents, and the comparison with Muse-Glimmer has ended, as the owner decided the same day.
 
-**To be tried:** [a command for each new folder](14.1-the-orchestrator/tickets/25-a-command-for-each-new-folder.md) of a task, and [popups that cover nothing](12.1-notifications/tickets/14-popups-cover-nothing.md), both built 2026-12-30.
+**To be tried:** [what the review of Agents 1 found](14.1-the-orchestrator/tickets/26-what-the-review-found.md), which is corrected, [a command for each new folder](14.1-the-orchestrator/tickets/25-a-command-for-each-new-folder.md) of a task, and [popups that cover nothing](12.1-notifications/tickets/14-popups-cover-nothing.md), both built 2026-12-30.
 
 **To be tried:** the Explorer says which [plugin a type belongs to](5.2-explorer/tickets/16-the-plugin-of-a-type.md), built 2026-12-30.
 

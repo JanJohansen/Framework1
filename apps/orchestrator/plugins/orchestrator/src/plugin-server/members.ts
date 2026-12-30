@@ -30,9 +30,9 @@ const memberType = defineType({
     interrupt: { name: "Interrupt", description: "It stops what it does, and keeps its conversation", forAdministrators: true },
     stop: { name: "Stop", description: "It stops, and its session is over", forAdministrators: true },
     restart: { name: "Start again", description: "Starts its harness again. Its session is over", forAdministrators: true },
-    setMode: { name: "Set the permission mode", forAdministrators: true, arguments: { mode: { valueType: mode } } },
-    setModels: { name: "Set the models", forAdministrators: true, arguments: { models: { valueType: texts } } },
-    setAllowedCommands: { name: "Set the allowed commands", forAdministrators: true, arguments: { commands: { valueType: texts } } },
+    setMode: { name: "Set the permission mode", description: "It holds at once, also while the agent works", forAdministrators: true, arguments: { mode: { valueType: mode } } },
+    setModels: { name: "Set the models", description: "In the order in which they are tried", forAdministrators: true, arguments: { models: { valueType: texts } } },
+    setAllowedCommands: { name: "Set the allowed commands", description: "For one in a team, they are those of the project", forAdministrators: true, arguments: { commands: { valueType: texts } } },
     remove: { name: "Remove", description: "The agent ends. What it has done stays in the log. One in a team ends with the team", forAdministrators: true },
   },
 });
@@ -131,6 +131,8 @@ export interface MembersOptions {
   onChange(): void;
   /** The list of commands of a member of a team has changed, such as with "Always allow this". */
   onAllowed(member: string, commands: readonly string[]): void;
+  /** Called before a person sends a member of a team something. Fails with the reason when it may not work now. */
+  beforeSend(member: string): void;
   /** Called before a person interrupts or stops a member of a team, and after they have sent it something. */
   onTouch(member: string, touch: Touch): void;
 }
@@ -149,7 +151,7 @@ export const newSession = () => `${Date.now().toString(36)}-${crypto.randomUUID(
 
 const keyPattern = /^(.+)\/agent\/(member-\d+)$/;
 
-export async function startMembers(f1: Client, { saved, definitions, questions, onChange, onAllowed, onTouch }: MembersOptions): Promise<Members> {
+export async function startMembers(f1: Client, { saved, definitions, questions, onChange, onAllowed, beforeSend, onTouch }: MembersOptions): Promise<Members> {
   const members = new Map<string, Member>();
   const sessionFolders = new Map<string, string>();
   const harnesses = f1.subscribe({ type: harnessType, online: true }, ["outputs.usable.value"]);
@@ -176,6 +178,7 @@ export async function startMembers(f1: Client, { saved, definitions, questions, 
       onCall: {
         async send({ text }) {
           if (text.trim() === "") throw new F1Error("invalid", "Write something first");
+          if (kept.team !== undefined) beforeSend(id);
           const agent = runningAgent(member);
           // After a restart, the harness has forgotten the conversation.
           if (kept.session !== undefined && agents.data[agent]!.outputs.session?.value === kept.session) await f1.call(`${agent}:calls.send`, { text });
@@ -339,8 +342,9 @@ export async function startMembers(f1: Client, { saved, definitions, questions, 
     for (const member of members.values()) {
       const agent = agentOf(member);
       const allowed = agents.data[agent]?.outputs.allowedCommands?.value as string[] | undefined;
-      // "Always allow this" changes the list in the harness, and it is to last. An agent without a session has not been given the list yet.
-      if (changes[agent] && allowed && member.kept.session !== undefined && agents.data[agent]!.outputs.session?.value === member.kept.session && !Bun.deepEquals(allowed, member.kept.allowedCommands)) {
+      // "Always allow this" changes the list in the harness, and it is to last. An agent without a session has not been given the list yet. When something else has changed, the harness
+      // may not have been told yet about a command that has been taken away.
+      if (changes[agent]?.outputs?.allowedCommands !== undefined && allowed && member.kept.session !== undefined && agents.data[agent]!.outputs.session?.value === member.kept.session && !Bun.deepEquals(allowed, member.kept.allowedCommands)) {
         member.change({ allowedCommands: allowed });
         if (member.kept.team !== undefined) onAllowed(member.id, allowed);
       }

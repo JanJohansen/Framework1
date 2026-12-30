@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** The form that makes a team. Without a team definition, it makes the usual ones first. */
 import { computed, ref } from "vue";
-import { useF1, useViewPath } from "@f1/sdk/vue";
+import { tellEditing, useF1, useViewPath } from "@f1/sdk/vue";
 import { teamPath } from "./address.ts";
 import { useAction } from "./use-action.ts";
 import { keyOf } from "./use-agents.ts";
@@ -15,6 +15,7 @@ const { plans } = useTeams();
 const harnesses = f1.subscribe({ type: "harness-type@1", online: true });
 const { isBusy, problem, run } = useAction();
 const given = ref({ name: "", project: "", definition: "" });
+tellEditing(() => given.value.name !== "");
 const harness = ref("simple-harness");
 /** The first one is chosen until the user chooses, since there is often only one. */
 const project = computed({ get: () => given.value.project || (projects.value[0]?.id ?? ""), set: (id) => (given.value.project = id) });

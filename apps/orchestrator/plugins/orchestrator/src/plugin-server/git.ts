@@ -123,7 +123,7 @@ const isMerging = async (folder: string) => (await run(folder, "rev-parse", "--v
 /** Commits everything that has changed in the folder, and says whether there was anything. Fails while a file still has the marks of a conflict. */
 export async function commitAll(folder: string, message: string, author: string): Promise<boolean> {
   if (await isMerging(folder)) {
-    const unsolved = (await git(folder, "diff", "--name-only", "--diff-filter=U")).split("\n").filter((file) => file && existsSync(join(folder, file)) && /^<{7} /m.test(readFileSync(join(folder, file), "utf8")));
+    const unsolved = (await git(folder, "diff", "--name-only", "--diff-filter=U")).split("\n").filter((file) => file && existsSync(join(folder, file)) && /^(<{7}|>{7}) /m.test(readFileSync(join(folder, file), "utf8")));
     if (unsolved.length > 0) throw new F1Error("conflict", `These files still have the marks of a conflict: ${unsolved.join(", ")}`);
   }
   await git(folder, "add", "--all");

@@ -19,8 +19,8 @@ const jobOutputs = {
   tokensUsed: number("Tokens used", "In and out together, in all of its sessions"),
   tokensAllowed: number("Tokens allowed", "It stops and asks when it has used so many"),
   tokensCounted: { ...number("Tokens counted", "How many of the present session are in the tokens used"), group: "setting" },
-  created: { portType: "state", valueType: "date-time@1", name: "Created" },
-  finished: { portType: "state", valueType: "date-time@1", name: "Finished" },
+  created: { portType: "state", valueType: "date-time@1", name: "Created", description: "When it was made" },
+  finished: { portType: "state", valueType: "date-time@1", name: "Finished", description: "When it was done. Missing until then" },
 } as const;
 
 const taskType = defineType({
@@ -57,7 +57,7 @@ const requestType = defineType({
   description: "What a person asks a team for. It is refined into tasks",
   outputs: {
     ...jobOutputs,
-    state: { portType: "state", valueType: { type: "enum@1", choices: [{ value: "waiting", name: "Waiting" }, { value: "refining", name: "Being refined" }, { value: "working", name: "Being worked on" }, { value: "finished", name: "Finished" }] }, name: "State" },
+    state: { portType: "state", valueType: { type: "enum@1", choices: [{ value: "waiting", name: "Waiting" }, { value: "refining", name: "Being refined" }, { value: "working", name: "Being worked on" }, { value: "finished", name: "Finished" }] }, name: "State", description: "How far it has come" },
   },
   calls: {
     goOn: { name: "Go on", description: "For one that has stopped", forAdministrators: true, arguments: { comment } },

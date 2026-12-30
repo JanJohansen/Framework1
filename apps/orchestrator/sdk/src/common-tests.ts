@@ -165,6 +165,22 @@ export function testHarness(harness: HarnessToTest): void {
     never.resolve({ says: "" });
   });
 
+  test(`${name}: it stays interrupted when a message was waiting, and reads that one when it is told something`, async () => {
+    const never = Promise.withResolvers<{ says: string }>();
+    tried.model.answerWith(() => never.promise);
+    await tried.start("one");
+    await until(() => tried.model.asked.length === 1);
+    await tried.call("send", { text: "two" });
+    tried.model.answerWith(() => ({ says: "Read" }));
+    await tried.call("interrupt");
+    await tried.untilOutput("status", "free");
+    expect(tried.model.asked).toHaveLength(1);
+    await tried.call("send", { text: "three" });
+    await until(() => tried.model.asked.some(({ messages }) => ["two", "three"].every((text) => JSON.stringify(messages).includes(text))));
+    await tried.untilOutput("status", "free");
+    never.resolve({ says: "" });
+  });
+
   test(`${name}: a new session forgets the one before`, async () => {
     await tried.start("The secret word is pineapple");
     await until(() => tried.model.asked.length === 1);
@@ -199,6 +215,7 @@ export function testHarness(harness: HarnessToTest): void {
     const other = await tried.hub.connect("browser-1");
     await expect(other.call(`${tried.agent}:calls.setMode`, { mode: "Accept edits" })).rejects.toThrow("Only the orchestrator");
     await expect(other.call(`${tried.agent}:calls.startSession`, { start: {} })).rejects.toThrow("Only the orchestrator");
+    await expect(other.call(`${tried.agent}:calls.entriesAfter`, { number: 0 })).rejects.toThrow("Only the orchestrator");
     await expect(other.call(`${name}/type:calls.create`, { key: "mine", name: "Mine", models: [], mode: "Manual" })).rejects.toThrow("Only the orchestrator");
     expect(await tried.output("mode")).toBe("Manual");
   });
@@ -213,8 +230,11 @@ export function testHarness(harness: HarnessToTest): void {
     await until(() => typeof problem.data === "string" && problem.data.includes("has stopped"));
     expect(await tried.orchestrator.get(`${second}:outputs.status.value`)).toBe("free");
     await expect(tried.call("send", { text: "Are you there?" })).rejects.toThrow("does not run");
+    await tried.start("Before").catch(() => {});
     await tried.orchestrator.call(`${instance}:calls.restart`);
     await tried.untilOutput("status", "free");
+    // The new program knows nothing about a session.
+    expect(await tried.output("session")).toBeUndefined();
     await tried.start("Hello again");
     await until(() => tried.told.some(({ from }) => from === "agent"));
   });

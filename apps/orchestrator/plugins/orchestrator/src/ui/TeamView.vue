@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** A team: its board or its graph, what its agents have done and when, and at the right what is selected. What is selected in one of them is marked in the others. */
 import { computed, ref } from "vue";
-import { useF1, useViewPath } from "@f1/sdk/vue";
+import { tellEditing, useF1, useViewPath } from "@f1/sdk/vue";
 import { person } from "../types/own-types.ts";
 import { debuggerPath, entryTypes, teamPath, type TeamPlace } from "./address.ts";
 import AgentView from "./AgentView.vue";
@@ -58,6 +58,7 @@ const add = () => run(async () => {
   isAdding.value = false;
   select(keyOf(id));
 });
+tellEditing(() => wanted.value.trim() !== "" || (isAdding.value && (task.value.title !== "" || task.value.description !== "")));
 const isRemoving = ref(false);
 const remove = () => run(async () => {
   await call("remove");

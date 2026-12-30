@@ -73,13 +73,19 @@ export function startColleagues({ teams, members, work, toolsFor }: ColleaguesOp
     return `- ${name}${definition.role ? `, ${definition.role}` : ""}: ${more}${definition.canDo}`.trim();
   };
 
+  /** Whoever has the job that it is about, when the one that asks is only asked itself. */
+  function payerFor(member: string): string {
+    const asker = work().jobOf(member) ? undefined : [...open.values()].find(({ to, state }) => to === member && state !== "waiting")?.from;
+    return asker === undefined ? member : payerFor(asker);
+  }
+
   function finish(asked: Asked, answer: ToolAnswer) {
     if (open.get(asked.from) !== asked) return;
     open.delete(asked.from);
     if (asked.state === "being answered") {
       const { session, tokensUsed = 0 } = members.stateOf(asked.to) ?? {};
       // The colleague has no job of its own for it.
-      if (session === asked.session) work().spend(asked.from, tokensUsed - asked.tokensBefore);
+      if (session === asked.session) work().spend(payerFor(asked.from), tokensUsed - asked.tokensBefore);
     }
     asked.answer(answer);
     work().review();

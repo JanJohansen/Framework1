@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** The user requests of a team, and its tasks in their columns. What waits for a person has a mark, in whatever column it is. */
-import type { Column } from "../types/own-types.ts";
+import { mostReturns, type Column } from "../types/own-types.ts";
 import type { ShownAgent, ShownQuestion } from "./use-agents.ts";
 import { inShort, numberOf, stateNames, type ShownRequest, type ShownTask } from "./use-teams.ts";
 
@@ -40,7 +40,7 @@ function about(task: ShownTask, { type }: Column): string | undefined {
           <b>{{ numberOf(task.key) }} {{ task.name }}</b>
           <span v-if="isWaiting(task)" class="waits">Waits for you</span>
           <small v-if="about(task, column)">{{ about(task, column) }}</small>
-          <small v-if="task.returns" class="back">Sent back {{ task.returns }} of 3</small>
+          <small v-if="task.returns" class="back">Sent back {{ task.returns }} of {{ mostReturns }}</small>
           <small v-if="task.tokensUsed">{{ inShort(task.tokensUsed) }} tokens</small>
         </button>
       </TransitionGroup>

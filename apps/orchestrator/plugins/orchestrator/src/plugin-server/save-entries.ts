@@ -8,7 +8,7 @@ interface ToldEntry extends Entry {
   readonly session: string;
 }
 
-export interface FollowOptions {
+export interface SaveOptions {
   readonly log: Log;
   /** What the entries of an agent of a harness are saved as. An agent gets a new ID with another harness, and is still the same member. */
   belongsTo(agent: string, session: string): Belongs;
@@ -20,11 +20,11 @@ export interface FollowOptions {
  * Saves everything that every agent does in the log, for as long as the program runs. The harness numbers what it tells. When a number is missing, or there has been no
  * contact, the harness is asked for what came after the last one, so nothing is missing after the orchestrator has been restarted while an agent worked.
  */
-export async function followAgents(f1: Client, { log, belongsTo, onSaved }: FollowOptions): Promise<void> {
-  const followed = new Map<string, { catchUp(): void; stop(): void }>();
+export async function saveEntries(f1: Client, { log, belongsTo, onSaved }: SaveOptions): Promise<void> {
+  const subscribed = new Map<string, { catchUp(): void; stop(): void }>();
   const agents = f1.subscribe({ type: agent, online: true }, ["outputs.session.value"]);
 
-  function follow(id: string) {
+  function subscribe(id: string) {
     let session = agents.data[id]?.outputs.session?.value ?? "";
     /** Everything up to this number has been saved. */
     let savedTo = lastNumber();
@@ -58,7 +58,7 @@ export async function followAgents(f1: Client, { log, belongsTo, onSaved }: Foll
         .catch((error: Error) => console.error(`What ${id} did could not be read: ${error.message}`))
         .finally(() => {
           asking = undefined;
-          if (isMissingMore && followed.has(id)) catchUp();
+          if (isMissingMore && subscribed.has(id)) catchUp();
         });
     }
 
@@ -74,11 +74,11 @@ export async function followAgents(f1: Client, { log, belongsTo, onSaved }: Foll
     const told = f1.subscribe(`${id}:outputs.entry`);
     told.onEvent(({ data }: OutputEvent) => receive(data as ToldEntry));
     told.onLost(catchUp);
-    followed.set(id, {
+    subscribed.set(id, {
       catchUp,
       stop() {
         told.cancel();
-        followed.delete(id);
+        subscribed.delete(id);
         log.endOpen(belongsTo(id, session).agent, session);
       },
     });
@@ -87,15 +87,15 @@ export async function followAgents(f1: Client, { log, belongsTo, onSaved }: Foll
 
   agents.onChange((changes) => {
     for (const [id, change] of Object.entries(changes)) {
-      if (change === null) followed.get(id)?.stop();
-      else if (!followed.has(id)) follow(id);
+      if (change === null) subscribed.get(id)?.stop();
+      else if (!subscribed.has(id)) subscribe(id);
     }
   });
   f1.onConnection((state) => {
-    if (state === "connected") for (const { catchUp } of followed.values()) catchUp();
+    if (state === "connected") for (const { catchUp } of subscribed.values()) catchUp();
   });
   await agents.ready;
-  for (const id of Object.keys(agents.data)) if (!followed.has(id)) follow(id);
+  for (const id of Object.keys(agents.data)) if (!subscribed.has(id)) subscribe(id);
   // What was going on when F1 was stopped goes on no longer.
   const present = new Set(Object.values(agents.data).map(({ outputs }) => outputs.session?.value));
   for (const { agent: id, session } of log.openSessions()) if (!present.has(session)) log.endOpen(id, session);

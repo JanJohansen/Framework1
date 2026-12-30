@@ -369,3 +369,53 @@ test("a new team does not change which commands its project allows", async () =>
   await tried.call(`${other}:calls.addTask`, { title: "One", description: "It", ready: true });
   expect((await tried.session(member.id.split("/")[1]!)).allowedCommands).toEqual(["bun test"]);
 });
+
+test("each agent is told twice that it has not reported, also when the one before it was", async () => {
+  await addTask("Several files");
+  await tried.session(developer1);
+  for (const count of [1, 2]) {
+    tried.harness.set(developer1, { status: "free" });
+    await until(() => sent(developer1).length === count);
+  }
+  await tried.report(developer1, "done");
+  await tried.session(tester);
+  tried.harness.set(tester, { status: "free" });
+  await until(() => sent(tester).length === 1);
+  expect(await tried.questions()).toEqual([]);
+});
+
+test("what has been begun goes before a new user request", async () => {
+  await begin({ agentsAtOnce: 1 });
+  await addTask("Several files");
+  await tried.session(developer1);
+  await request();
+  await tried.report(developer1, "done");
+  await tried.session(tester);
+  await tried.settle();
+  expect(sessionsOf(manager)).toBe(0);
+});
+
+test("only one task is begun in a shared folder, also when a person moves another one", async () => {
+  await tried.call(`${tried.project}:calls.save`, { name: "Practice", allowedCommands: [], ownFolders: false });
+  await addTask("First");
+  await addTask("Second");
+  await tried.session(developer1);
+  await tried.call(`${task(2)}:calls.move`, { column: "in-development" });
+  await tried.settle();
+  expect(sessionsOf(developer2)).toBe(0);
+});
+
+test("the tokens of a colleague of a colleague belong to the task that it began with", async () => {
+  await addTask("Several files");
+  await tried.session(developer1);
+  const first = tried.harness.use(developer1, "ask", { colleague: "Tester", question: "How do you test it?" });
+  await tried.session(tester);
+  const second = tried.harness.use(tester, "ask", { colleague: "Developer 2", question: "Do you know?" });
+  await tried.session(developer2);
+  tried.harness.set(developer2, { tokensUsed: 70 });
+  tried.harness.says(developer2, "No");
+  await tried.untilOutput(task(1), "tokensUsed", 70);
+  expect(await second).toEqual({ text: "Developer 2 answers: No" });
+  tried.harness.says(tester, "With bun test");
+  expect(await first).toEqual({ text: "Tester answers: With bun test" });
+});

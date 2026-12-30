@@ -64,20 +64,20 @@ function saveForm(seen: SeenHistory, name: string, inside?: string) {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
   min-height: var(--f1-control);
 }
 
 h2 {
-  font-size: 1.1rem;
-  margin: 0 0.5rem 0 0;
+  font-size: var(--f1-text-large);
+  margin: 0 calc(var(--f1-step) * 2) 0 0;
   overflow-wrap: anywhere;
 }
 
 .differs {
   color: var(--f1-warning);
-  font-size: 0.85rem;
-  margin-right: 0.25rem;
+  font-size: var(--f1-text-normal);
+  margin-right: var(--f1-step);
 }
 
 .problem {

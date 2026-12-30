@@ -78,7 +78,7 @@ const followingText = (following: number) => (links === 0 ? "" : following === l
 .picker,
 section {
   display: grid;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -88,7 +88,7 @@ section {
 
 .found {
   display: grid;
-  gap: 0.6rem;
+  gap: calc(var(--f1-step) * 2.5);
   grid-template-columns: minmax(0, 1fr);
   max-height: min(24rem, 50dvh);
   overflow: auto;
@@ -96,18 +96,18 @@ section {
 
 h3 {
   color: var(--f1-quiet);
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   font-weight: 500;
-  margin: 0 0 0.2rem 0.4rem;
+  margin: 0 0 var(--f1-step) calc(var(--f1-step) * 1.5);
 }
 
 .entry {
   align-items: center;
   display: flex;
-  gap: 0.75rem;
+  gap: calc(var(--f1-step) * 3);
   height: auto;
   justify-content: space-between;
-  padding: 0.3rem 0.4rem;
+  padding: var(--f1-step) calc(var(--f1-step) * 1.5);
   text-align: left;
 }
 
@@ -124,7 +124,7 @@ strong {
 small,
 p {
   color: var(--f1-quiet);
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   margin: 0;
 }
 

@@ -60,18 +60,18 @@ async function send() {
 
 <style scoped>
 .waiting {
-  font-size: 1rem;
+  font-size: var(--f1-text-large);
   margin: 0 auto;
   max-width: 40rem;
-  padding: 1rem;
+  padding: calc(var(--f1-step) * 4);
 }
 
 .app {
   align-items: center;
   display: flex;
-  font-size: 1.2rem;
+  font-size: var(--f1-text-large);
   font-weight: 600;
-  gap: 0.6rem;
+  gap: calc(var(--f1-step) * 2.5);
 }
 
 .app img {
@@ -80,7 +80,7 @@ async function send() {
 }
 
 .code {
-  font-size: 2rem;
+  font-size: var(--f1-text-number);
   font-variant-numeric: tabular-nums;
   margin: 0;
 }
@@ -93,7 +93,7 @@ async function send() {
 form {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
 }
 
 label {

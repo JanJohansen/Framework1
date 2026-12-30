@@ -58,12 +58,12 @@ onErrorCaptured((error) => {
 .failed {
   border: 1px solid var(--f1-bad);
   border-radius: var(--f1-radius);
-  margin: 1rem;
-  padding: 0.5rem 1rem;
+  margin: calc(var(--f1-step) * 4);
+  padding: calc(var(--f1-step) * 2) calc(var(--f1-step) * 4);
 }
 
 p {
-  margin: 0.25rem 0 0;
+  margin: var(--f1-step) 0 0;
   overflow-wrap: anywhere;
 }
 </style>

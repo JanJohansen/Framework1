@@ -16,7 +16,7 @@ A card on a [dashboard](dashboards.md) that finds its objects by itself, such as
 
 ## The card
 
-It is a type of card, a **group**. It is placed and resized like any other, and is added with "+ Group" in the list at the left.
+It is a type of card, a **group**. It is placed and resized like any other, and is added with "+ Group" in the list at the left. Its heading can show up to six values, such as the temperature and the humidity of the room, which are chosen in its details.
 
 ```ts
 {

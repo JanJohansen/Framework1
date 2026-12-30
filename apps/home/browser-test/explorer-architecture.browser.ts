@@ -40,7 +40,7 @@ function clickLabelled(label: string) {
 }
 
 test("Architecture draws the owner of the lamp and the browser that uses it, with a blue line between them", async () => {
-  await page.click(".parts button", "Architecture");
+  await page.click("[aria-label=Part] button", "Architecture");
   await page.waitFor("main svg", "test-administrator");
   await page.waitFor("main svg", "kitchen-tablet");
   expect(await page.evaluate(`decodeURIComponent(location.hash)`)).toBe("#/explorer/architecture");
@@ -70,8 +70,8 @@ test("a program can be selected with the keyboard, and shows in the right panel"
 });
 
 test("what was asked for before the view was opened is drawn as a green line, and selecting it shows the input and when it was asked", async () => {
-  await page.click(".parts button", "Programs");
-  await page.click(".parts button", "Architecture");
+  await page.click("[aria-label=Part] button", "Programs");
+  await page.click("[aria-label=Part] button", "Architecture");
   await page.waitFor("main svg", "test-administrator");
   await clickLabelled("Requests from kitchen-tablet to test-administrator");
   await page.waitFor("aside.right", "input on");
@@ -134,7 +134,7 @@ test("an object found in Objects is shown in Architecture with its path lit and 
 });
 
 test("choosing Objects keeps the object, and the view comes back the same after a reload", async () => {
-  await page.click(".parts button", "Objects");
+  await page.click("[aria-label=Part] button", "Objects");
   expect(await page.evaluate(`decodeURIComponent(location.hash)`)).toBe("#/explorer/test-administrator/desk");
   await page.evaluate(`location.hash = "#/explorer/architecture:item:test-administrator/desk"`);
   await page.reload();
@@ -157,9 +157,9 @@ test("who uses an object of F1 is said, also while F1 itself is not shown", asyn
 
 test("nothing is said before the programs are known", async () => {
   // Every text that has been there from when the part is opened.
-  await page.click(".parts button", "Objects");
+  await page.click("[aria-label=Part] button", "Objects");
   await page.evaluate(`(() => { window.said = []; new MutationObserver(() => window.said.push(document.querySelector("main").textContent)).observe(document.querySelector("main"), { childList: true, subtree: true, characterData: true }); })()`);
-  await page.click(".parts button", "Architecture");
+  await page.click("[aria-label=Part] button", "Architecture");
   await page.waitFor("main svg", "kitchen-tablet");
   expect(await page.evaluate(`window.said.some((text) => text.includes("Nothing is running"))`)).toBe(false);
 });
@@ -169,7 +169,7 @@ test("Objects opens without a selection after a line was selected, and F1 itself
   await page.waitFor("main svg", "test-administrator");
   await clickLabelled("Values from test-administrator to kitchen-tablet");
   await page.waitFor("aside.right", "everything");
-  await page.click(".parts button", "Objects");
+  await page.click("[aria-label=Part] button", "Objects");
   await page.waitFor("main", "Choose an object in the list");
   await page.goTo(`${home.address}#/explorer/architecture:f1`);
   await page.waitFor("aside.right", "The core of F1");
@@ -191,7 +191,7 @@ test("Programs and Architecture can be used on a phone", async () => {
   await page.goTo(`${home.address}#/explorer/programs`);
   await page.resize(390, 844);
   for (const part of ["Programs", "Architecture"]) {
-    await page.click(".parts button", part);
+    await page.click("[aria-label=Part] button", part);
     await page.waitFor("main", "kitchen-tablet");
     expect(await findTooSmall(page)).toEqual([]);
     expect(await findStickingOut(page)).toEqual([]);

@@ -74,18 +74,18 @@ const nameFrom = (event: Event) => (event.target as HTMLInputElement).value.trim
 <style scoped>
 .details {
   display: grid;
-  gap: 0.85rem;
+  gap: calc(var(--f1-step) * 3.5);
   grid-template-columns: minmax(0, 1fr);
 }
 
 .field {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--f1-step);
 }
 
 .limits {
   display: grid;
-  gap: 0.6rem;
+  gap: calc(var(--f1-step) * 2.5);
   grid-template-columns: 1fr 1fr;
 }
 

@@ -186,7 +186,7 @@ test("an output is removed again, and the history of an object that is gone can 
 
 test("the policies have a part of their own, with how much room it takes and what is fetched", async () => {
   await goTo("/browse:list=build");
-  await page.click(".parts button", "Policies");
+  await page.click("[aria-label=Part] button", "Policies");
   await page.waitFor("dl", "Takes now");
   await page.waitFor('[aria-label="Policies"]', "Every entry is kept for 30 days");
   for (const card of ["Who decides", "Whole types", "Earlier history"]) await page.waitFor(`[aria-label="${card}"]`);
@@ -197,7 +197,7 @@ test("the policies have a part of their own, with how much room it takes and wha
 
 test("the recording part lists what is recorded", async () => {
   await goTo("/browse:list=build");
-  await page.click(".parts button", "Recording");
+  await page.click("[aria-label=Part] button", "Recording");
   await page.waitFor(".recording li[data-object]", "Heat pump");
   // What applies to everything has a part of its own.
   expect(await count("main .card")).toBe(1);

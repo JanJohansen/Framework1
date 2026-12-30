@@ -12,8 +12,8 @@ export interface NotificationLevel {
   readonly several: string;
   /** The variable of the common look with its colour. */
   readonly colour: string;
-  /** What is drawn on it, as the path of an icon with 24 units on each side, since not everybody can tell the colours apart. */
-  readonly icon: string;
+  /** Its sign, as two paths with 24 units on each side: a shape that is filled with the colour, and the mark on it. Not everybody can tell the colours apart. */
+  readonly sign: { readonly shape: string; readonly mark: string };
   /** How long its popup is shown, in milliseconds. Without it, the popup stays until the notification is closed. */
   readonly popupFor?: number;
   /** Whether it stays when its cause is gone, until somebody has acknowledged it. */
@@ -22,9 +22,9 @@ export interface NotificationLevel {
 
 /** From the least to the most serious. */
 export const notificationLevels = [
-  { value: "information", name: "Information", one: "information", several: "information", colour: "--f1-good", icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 11v5M12 7.5v.5", popupFor: 8000 },
-  { value: "warning", name: "Warning", one: "warning", several: "warnings", colour: "--f1-warning", icon: "M12 4 2.8 20h18.4L12 4M12 10v5M12 17.200v.3" },
-  { value: "alarm", name: "Alarm", one: "alarm", several: "alarms", colour: "--f1-bad", icon: "M8.300 3h7.400L21 8.300v7.400L15.700 21H8.300L3 15.700V8.300L8.300 3M12 7.500v5.500M12 16v.3", mustBeAcknowledged: true },
+  { value: "information", name: "Information", one: "information", several: "information", colour: "--f1-good", sign: { shape: "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z", mark: "M12 11.500v5.500M12 7.500h.01" }, popupFor: 8000 },
+  { value: "warning", name: "Warning", one: "warning", several: "warnings", colour: "--f1-warning", sign: { shape: "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z", mark: "M12 6.500v6.500M12 17.200h.01" } },
+  { value: "alarm", name: "Alarm", one: "alarm", several: "alarms", colour: "--f1-bad", sign: { shape: "M12 2.500L23 21.500H1z", mark: "M12 9.500v5.500M12 18.200h.01" }, mustBeAcknowledged: true },
 ] as const satisfies readonly NotificationLevel[];
 
 export type NotificationLevelName = (typeof notificationLevels)[number]["value"];

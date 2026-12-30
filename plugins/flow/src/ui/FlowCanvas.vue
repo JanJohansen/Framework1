@@ -38,10 +38,10 @@ label {
   border-radius: var(--f1-radius);
   cursor: pointer;
   display: flex;
-  font-size: 0.85rem;
-  gap: 0.5rem;
+  font-size: var(--f1-text-normal);
+  gap: calc(var(--f1-step) * 2);
   min-height: var(--f1-control);
-  padding: 0 0.7rem;
+  padding: 0 calc(var(--f1-step) * 3);
   pointer-events: auto;
 }
 </style>

@@ -26,13 +26,13 @@ const id = computed({ get: () => chosenId.value ?? idFrom(plugin.name, title.val
 <style scoped>
 label {
   display: block;
-  margin-top: 1rem;
+  margin-top: calc(var(--f1-step) * 4);
 }
 
 input {
   box-sizing: border-box;
   display: block;
-  margin-top: 0.3rem;
+  margin-top: var(--f1-step);
   width: 100%;
 }
 

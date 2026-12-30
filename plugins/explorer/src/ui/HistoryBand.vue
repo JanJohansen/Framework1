@@ -68,16 +68,16 @@ const share = (duration: number) => {
 .values {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem 1.5rem;
+  gap: calc(var(--f1-step) * 1.5) calc(var(--f1-step) * 6);
   list-style: none;
-  margin: 0.75rem 0 0;
+  margin: calc(var(--f1-step) * 3) 0 0;
   padding: 0;
 }
 
 .values li {
   align-items: center;
   display: flex;
-  gap: 0.45rem;
+  gap: calc(var(--f1-step) * 2);
 }
 
 .values small {
@@ -86,7 +86,7 @@ const share = (duration: number) => {
 
 .swatch {
   border: 1px solid var(--f1-line);
-  border-radius: 0.25rem;
+  border-radius: calc(var(--f1-radius) / 2);
   flex: none;
   height: 0.9rem;
   width: 0.9rem;

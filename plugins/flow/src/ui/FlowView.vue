@@ -6,7 +6,7 @@
 import { computed, effectScope, nextTick, onScopeDispose, ref, shallowRef, watch, type EffectScope } from "vue";
 import { NodeTemplate } from "@f1/flow-sdk";
 import { momentText } from "@f1/sdk";
-import { useF1, useFills, useViewPath, ViewTemplate } from "@f1/sdk/vue";
+import { Icon, ViewTemplate, useF1, useFills, useViewPath } from "@f1/sdk/vue";
 import { isBlock } from "../types/drawing.ts";
 import type { ExportChoice } from "../types/export-file.ts";
 import { isScript } from "../types/script-types.ts";
@@ -176,10 +176,10 @@ const title = computed(() => (exists.value ? editor.value!.name.value : "Flows")
     <template v-if="editor && exists && mayEdit" #toolbar>
       <DeployStatus :editor="editor" />
       <button type="button" class="quiet icon" title="Undo (Ctrl+Z)" aria-label="Undo" :disabled="!editor.canEdit.value || !editor.steps.canUndo" @click="editor.undo()">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3" /></svg>
+        <Icon name="undo" />
       </button>
       <button type="button" class="quiet icon" title="Redo (Ctrl+Y)" aria-label="Redo" :disabled="!editor.canEdit.value || !editor.steps.canRedo" @click="editor.redo()">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h3" /></svg>
+        <Icon name="redo" />
       </button>
       <button type="button" title="Go back to what was deployed" :disabled="!editor.canEdit.value || !editor.hasDraft.value || !editor.isDeployed.value || editor.isBusy.value" @click="editor.discard()">Discard</button>
       <DeployButton :editor="editor" />
@@ -188,7 +188,7 @@ const title = computed(() => (exists.value ? editor.value!.name.value : "Flows")
     <template v-if="!editor">
       <!-- On a phone, the panel on the left is closed at first. -->
       <div v-if="isNarrow" class="message"><FlowTree :f1="f1" :flows="flows" search="" :selected="undefined" :may-edit="mayEdit" @open="open" /></div>
-      <p v-else-if="flows.isLoaded.value" class="message">{{ flows.byId.value.size === 0 ? "There are no flows yet. Make one on the left" : "Choose a flow on the left" }}</p>
+      <p v-else-if="flows.isLoaded.value" class="message">{{ flows.byId.value.size === 0 ? (mayEdit ? "There are no flows yet. Make the first with “+ Flow” on the left. A flow links objects, such as a button to what it turns on." : "There are no flows yet. An administrator can make them.") : "Choose a flow on the left" }}</p>
     </template>
     <p v-else-if="!editor.isLoaded.value" class="message">Loading …</p>
     <p v-else-if="!exists" class="message">There is no flow at this address. It may have been removed.</p>
@@ -218,7 +218,7 @@ const title = computed(() => (exists.value ? editor.value!.name.value : "Flows")
 }
 
 .message {
-  margin: 1rem;
+  margin: calc(var(--f1-step) * 4);
 }
 
 .icon {
@@ -235,9 +235,9 @@ const title = computed(() => (exists.value ? editor.value!.name.value : "Flows")
   border: 1px solid var(--f1-warning);
   border-radius: var(--f1-radius);
   display: flex;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
   margin: 0;
-  padding: 0.25rem 0.25rem 0.25rem 0.75rem;
+  padding: var(--f1-step) var(--f1-step) var(--f1-step) calc(var(--f1-step) * 3);
   pointer-events: auto;
 }
 
@@ -246,7 +246,7 @@ const title = computed(() => (exists.value ? editor.value!.name.value : "Flows")
   align-items: flex-start;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
   left: 0.75rem;
   max-width: calc(100% - 1.5rem);
   pointer-events: none;

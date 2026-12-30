@@ -28,18 +28,18 @@ onMounted(() => field.value!.select());
 <style scoped>
 form {
   display: grid;
-  gap: 0.2rem;
+  gap: var(--f1-step);
 }
 
 label {
-  font-size: 0.85rem;
+  font-size: var(--f1-text-normal);
   font-weight: 500;
 }
 
 .choices {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.4rem;
+  gap: calc(var(--f1-step) * 2);
+  margin-top: calc(var(--f1-step) * 1.5);
 }
 </style>

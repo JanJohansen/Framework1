@@ -46,6 +46,6 @@ p {
 
 .cut {
   color: var(--f1-quiet);
-  margin-top: 0.75rem;
+  margin-top: calc(var(--f1-step) * 3);
 }
 </style>

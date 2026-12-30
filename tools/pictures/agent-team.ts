@@ -4,7 +4,7 @@ import type { PictureTools } from "../pictures.ts";
 
 export const startApp = startTestAgents;
 
-/** A team in Agents 1 with tasks in several columns, also in light colours and on a phone. */
+/** A team in Agents 1 with tasks in several columns, also in another theme and on a phone. */
 export default async function followSteps({ page, home, owner, takePicture }: PictureTools): Promise<void> {
   const { model, address } = home as TestAgents;
   const repo = await makePracticeRepo();
@@ -47,12 +47,12 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   await page.click("header button", "Overview");
   await page.waitFor("main .question");
   await takePicture("team-overview");
-  await page.click(".colours button");
-  await page.click("label", "Light");
+  await page.click(".themes button");
+  await page.click("label", "Violet");
   await page.press("Escape");
   await page.goTo(`${address}/#/orchestrator/teams/team-1/request-1`);
   await page.waitFor("main .job");
-  await takePicture("team-light");
+  await takePicture("team-violet");
   await page.resize(390, 844);
   await takePicture("team-phone-request");
   await page.goTo(`${address}/#/orchestrator/teams/team-1`);

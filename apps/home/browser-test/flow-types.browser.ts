@@ -209,9 +209,6 @@ test("on a phone everything is large enough for a finger, and can be read", asyn
   await page.waitFor(`${dialog} li`);
   expect(await tooSmall()).toEqual([]);
   expect(await page.evaluate(`document.querySelector("dialog").scrollWidth <= document.querySelector("dialog").clientWidth`)).toBe(true);
-  for (const colours of ["dark", "light"] as const) {
-    await page.imitateDevice(colours);
-    await page.standStill();
-    expect(await findUnreadable(page)).toEqual([]);
-  }
+  await page.standStill();
+  expect(await findUnreadable(page)).toEqual([]);
 });

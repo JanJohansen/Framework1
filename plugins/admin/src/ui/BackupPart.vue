@@ -2,7 +2,7 @@
 /** The backups of what F1 has saved: which there are, how many are kept, and for an administrator, downloading, uploading and putting one back. */
 import { computed, ref, shallowRef } from "vue";
 import { momentText, sizeText } from "@f1/sdk";
-import { ConfigurationEditor } from "@f1/sdk/vue";
+import { ConfigurationEditor, IconButton } from "@f1/sdk/vue";
 import { partText, reasonText, type ShownBackup } from "./backups.ts";
 import RestoreDialog from "./RestoreDialog.vue";
 import { useBackups } from "./use-backups.ts";
@@ -58,7 +58,7 @@ function putBack() {
           <span class="when">{{ momentText(backup.ts, "minutes") }}<small>{{ reasonText(backup) }}</small></span>
           <span>{{ partText(backup) }}<small>{{ sizeText(backup.bytes) }}</small></span>
           <span class="buttons">
-            <button type="button" :disabled="!canChange" :aria-label="`Download the backup from ${momentText(backup.ts)}`" @click="download(backup)">Download</button>
+            <IconButton icon="download" title="Download" :disabled="!canChange" :label="`Download the backup from ${momentText(backup.ts)}`" @click="download(backup)" />
             <button type="button" :disabled="!canChange || status.isRestoring" :aria-label="`Put back the backup from ${momentText(backup.ts)}`" @click="asked = backup">Put back</button>
           </span>
         </li>
@@ -75,9 +75,9 @@ function putBack() {
 <style scoped>
 .inside {
   display: grid;
-  gap: 0.75rem;
+  gap: calc(var(--f1-step) * 3);
   grid-template-columns: minmax(0, 1fr);
-  padding: 0.75rem 1rem;
+  padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
 }
 
 p {
@@ -93,25 +93,25 @@ p {
 .buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
 }
 
 /* Looks like the buttons beside it, and is used with the keyboard through what is in it. */
 .upload {
   align-items: center;
-  background: var(--f1-button);
+  background: var(--f1-raised);
   border-radius: var(--f1-radius);
   box-sizing: border-box;
   cursor: pointer;
   display: inline-flex;
   font-weight: 550;
   min-height: var(--f1-control);
-  padding: 0 0.8rem;
+  padding: 0 calc(var(--f1-step) * 3);
   position: relative;
 }
 
 .upload:hover:not(.disabled) {
-  background: var(--f1-button-over);
+  background: color-mix(in srgb, var(--f1-raised), var(--f1-text) 10%);
 }
 
 .upload:focus-within {
@@ -143,9 +143,9 @@ li {
   align-items: center;
   border-top: 1px solid var(--f1-line);
   display: grid;
-  gap: 0.35rem 1rem;
+  gap: calc(var(--f1-step) * 1.5) calc(var(--f1-step) * 4);
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-  padding-block: 0.5rem;
+  padding-block: calc(var(--f1-step) * 2);
 }
 
 .when {

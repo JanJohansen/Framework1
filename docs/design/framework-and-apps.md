@@ -86,7 +86,7 @@ export default defineApp({
 | `pluginFolders` | Where the plugins are that [come with the app](#where) |
 | `approvedPlugins` | The names of those that run without asking anybody |
 | `required` | Those that cannot be disabled, and why |
-| `lookFile` | A style file, which gives everything the [look](#one-look-for-everything) of the app. Optional |
+| `themes` | The [themes](#one-look-for-everything) that somebody can choose between, with a `key`, a `title` and a `file` for each. The first is what everyone begins with. Without it, the app has those of F1, which are `usualThemes` |
 | `uiFile` | The entry point of the [UI of the app](#the-ui-of-an-app), which can replace some parts of the page. Optional |
 | `port`, `dataFolder` | Where it runs and saves when the environment does not say. An app that runs beside Home 1 needs both |
 | `versions` | Where new versions come from |
@@ -132,7 +132,7 @@ An app wants Admin, the other generic plugins and the screen for approval to loo
 
 Most of the look is in one place, `style.css` of the main frame. It has variables for colours, spacing and rounding, such as `--f1-accent`, and styles for plain elements, such as buttons and fields. All plugins use them, and so does the screen for approval. The controls come from one place too.
 
-- **The app gives a style file, `lookFile`,** which is loaded after that of F1 and before anything is shown. It can change the variables, the font and the styles of plain elements:
+- **The app gives its [themes](look.md#themes),** a style file for each, which are loaded after that of F1 and before anything is shown. A theme can change the variables, the font and the styles of plain elements:
 
   ```css
   :root { --f1-accent: #c06; --f1-radius: 0; }
@@ -167,7 +167,7 @@ export default defineAppUi({ logo: Logo, approvalScreen: Welcome });
 | `controls` | [Controls](#replacing-a-control) that are used instead of those of F1: `switch`, `slider`, `choice` and `color` |
 
 - **If one of them fails, that of F1 is shown,** so that nobody is shut out. If the whole UI cannot be compiled or loaded, the page is as F1 has it, and says why.
-- **Home 1 has no UI of its own,** and no `lookFile`. It looks as F1 does.
+- **Home 1 has no UI of its own,** and no themes of its own. It looks as F1 does.
 
 ### Replacing a control
 

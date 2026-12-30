@@ -59,24 +59,24 @@ async function make() {
 </template>
 
 <style scoped>
-.part { display: grid; flex: 1; gap: 0.8rem; grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr); min-height: 0; }
+.part { display: grid; flex: 1; gap: calc(var(--f1-step) * 3); grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr); min-height: 0; }
 .list { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
 .list .card-heading span { flex: 1; }
-.entry { border-bottom: 1px solid var(--f1-line); border-radius: 0; display: grid; gap: 0 0.5rem; grid-template-columns: minmax(0, 1fr) auto; padding: 0.5rem 1rem; text-align: left; }
+.entry { border-bottom: 1px solid var(--f1-line); border-radius: 0; display: grid; gap: 0 calc(var(--f1-step) * 2); grid-template-columns: minmax(0, 1fr) auto; padding: calc(var(--f1-step) * 2) calc(var(--f1-step) * 4); text-align: left; }
 .entry.selected { background: var(--f1-selected); }
 .name { font-weight: 550; }
-.status { font-size: 0.78rem; }
+.status { font-size: var(--f1-text-small); }
 .working { color: var(--f1-good); }
 .waiting { color: var(--f1-warning); }
 .free, .doing, .quiet-text, small { color: var(--f1-quiet); }
 .stopped, [role="alert"] { color: var(--f1-bad); }
-.doing { font-size: 0.8rem; grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.quiet-text, .new > p { margin: 1rem; }
+.doing { font-size: var(--f1-text-small); grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quiet-text, .new > p { margin: calc(var(--f1-step) * 4); }
 .new { align-self: start; }
 .nothing { color: var(--f1-quiet); }
-form { display: grid; gap: 0.8rem; max-width: 34rem; padding: 1rem; }
+form { display: grid; gap: calc(var(--f1-step) * 3); max-width: 34rem; padding: calc(var(--f1-step) * 4); }
 form p { margin: 0; }
-label { display: grid; gap: 0.2rem; }
+label { display: grid; gap: var(--f1-step); }
 .primary { justify-self: start; }
 .back { display: none; }
 @media (max-width: 700px) {

@@ -47,12 +47,12 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   await page.goTo(`${address}/#/orchestrator/configuration/team-definition-1`);
   await page.waitFor("main form li");
   await takePicture("graph-definition");
-  await page.click(".colours button");
-  await page.click("label", "Light");
+  await page.click(".themes button");
+  await page.click("label", "Violet");
   await page.press("Escape");
   await page.goTo(`${address}/#/orchestrator/teams/team-1/task-2:graph`);
   await page.waitFor("main .job");
-  await takePicture("graph-light");
+  await takePicture("graph-violet");
   await page.resize(390, 844);
   await page.goTo(`${address}/#/orchestrator/teams/team-1:graph`);
   await page.waitFor("main .node");

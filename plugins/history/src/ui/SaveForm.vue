@@ -60,15 +60,15 @@ function save() {
 <style scoped>
 form {
   display: grid;
-  gap: 0.75rem;
+  gap: calc(var(--f1-step) * 3);
   grid-template-columns: minmax(0, 1fr);
   max-width: 28rem;
-  padding: 0.85rem 1rem;
+  padding: calc(var(--f1-step) * 3.5) calc(var(--f1-step) * 4);
 }
 
 .named {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--f1-step);
 }
 
 fieldset {
@@ -82,7 +82,7 @@ fieldset label {
   cursor: pointer;
   display: flex;
   font-variant-numeric: tabular-nums;
-  gap: 0.55rem;
+  gap: calc(var(--f1-step) * 2);
   min-height: var(--f1-control);
 }
 
@@ -97,6 +97,6 @@ p {
 
 .buttons {
   display: flex;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
 }
 </style>

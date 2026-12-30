@@ -2,7 +2,7 @@
 /** All flows, in the tree of folders that the user has made. The engine has the tree, so that all browsers show the same one. */
 import { computed, useTemplateRef } from "vue";
 import type { LiveObject, Scope, Subscription } from "@f1/sdk";
-import { TreeControl, type TreeActions, type TreeEntry } from "@f1/sdk/vue";
+import { Icon, type TreeActions, TreeControl, type TreeEntry } from "@f1/sdk/vue";
 import type { ExportChoice } from "../types/export-file.ts";
 import { flowTree, type FlowTree } from "../types/flow-tree.ts";
 import { engineId } from "../types/flow-types.ts";
@@ -80,7 +80,7 @@ async function read() {
     </template>
     <template #buttons="{ key, isBusy, run }">
       <button v-if="flowOf(key) && flowOf(key)!.status !== 'Not deployed'" type="button" class="quiet icon" :disabled="isBusy" :aria-label="`${flowOf(key)!.isDisabled ? 'Enable' : 'Disable'} ${flowOf(key)!.name}`" :title="flowOf(key)!.isDisabled ? 'Enable the flow' : 'Disable the flow, so that it does nothing until it is enabled again'" @click="run(() => setDisabled(key, !flowOf(key)!.isDisabled))">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="flowOf(key)!.isDisabled ? 'M7 5l12 7-12 7z' : 'M8 5v14M16 5v14'" /></svg>
+        <Icon :name="flowOf(key)!.isDisabled ? 'start' : 'pause'" />
       </button>
     </template>
     <template #menu="{ key, isFolder, open }">
@@ -99,7 +99,7 @@ async function read() {
   box-sizing: border-box;
   flex: none;
   height: 0.55rem;
-  margin: 0 0.125rem;
+  margin: 0 calc(var(--f1-step) * 0.5);
   width: 0.55rem;
 }
 
@@ -116,7 +116,7 @@ async function read() {
 small {
   color: var(--f1-quiet);
   flex: none;
-  font-size: 0.75rem;
+  font-size: var(--f1-text-small);
 }
 
 .changed {

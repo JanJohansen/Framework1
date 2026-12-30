@@ -13,7 +13,7 @@ const lines = computed(() => text.split("\n").map((line) => ({ line, look: signs
 </template>
 
 <style scoped>
-pre { background: var(--f1-field); border: 1px solid var(--f1-line); border-radius: var(--f1-radius); font-size: 0.8rem; margin: 0; max-height: 24rem; overflow: auto; overflow-wrap: anywhere; padding: 0.5rem 0.7rem; white-space: pre-wrap; }
+pre { background: var(--f1-surface); border: 1px solid var(--f1-line); border-radius: var(--f1-radius); font-size: var(--f1-text-small); margin: 0; max-height: 24rem; overflow: auto; overflow-wrap: anywhere; padding: calc(var(--f1-step) * 2) calc(var(--f1-step) * 3); white-space: pre-wrap; }
 .added { background: color-mix(in srgb, var(--f1-good) 16%, transparent); }
 .removed { background: color-mix(in srgb, var(--f1-bad) 16%, transparent); }
 </style>

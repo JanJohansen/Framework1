@@ -6,7 +6,7 @@
  * Programs and Architecture are made only while one of them is open.
  */
 import { computed, onScopeDispose, ref, watch } from "vue";
-import { useF1, useViewPath, ViewTemplate } from "@f1/sdk/vue";
+import { TabsControl, useF1, useViewPath, ViewTemplate } from "@f1/sdk/vue";
 import ArchitectureView from "./ArchitectureView.vue";
 import LineDetails from "./LineDetails.vue";
 import ObjectDetails from "./ObjectDetails.vue";
@@ -47,6 +47,11 @@ function go(next: Location) {
   showsDetails.value = true;
   changePath(pathOf({ ...next, tab: chosenTab.value }));
 }
+const parts: readonly { value: Part; name: string }[] = [
+  { value: "objects", name: "Objects" },
+  { value: "programs", name: "Programs" },
+  { value: "architecture", name: "Architecture" },
+];
 function setPart(next: Part) {
   go(inPart(location.value, next));
 }
@@ -142,7 +147,6 @@ const rightTitle = computed(() => {
     v-model:right-open="showsDetails"
     title="Explorer"
     :left-open="leftOpen"
-    :left-title="part === 'objects' ? 'Objects' : undefined"
     :right-title="rightTitle"
     :edge-to-edge="part === 'objects'"
     @update:left-open="(open) => (isListOpen = open)"
@@ -151,11 +155,7 @@ const rightTitle = computed(() => {
       <ObjectList :list="list" :is-loaded="isLoaded" :selected="location.selection" @select="select" />
     </template>
     <template v-if="isLoaded" #toolbar>
-      <div class="parts" role="group" aria-label="Part">
-        <button type="button" :aria-pressed="part === 'objects'" :class="{ selected: part === 'objects' }" @click="setPart('objects')">Objects</button>
-        <button type="button" :aria-pressed="part === 'programs'" :class="{ selected: part === 'programs' }" @click="setPart('programs')">Programs</button>
-        <button type="button" :aria-pressed="part === 'architecture'" :class="{ selected: part === 'architecture' }" @click="setPart('architecture')">Architecture</button>
-      </div>
+      <TabsControl :model-value="part" label="Part" :tabs="parts" @update:model-value="(next) => setPart(next as Part)" />
     </template>
 
     <template v-if="part === 'programs'">
@@ -226,7 +226,7 @@ const rightTitle = computed(() => {
   box-sizing: border-box;
   height: 100%;
   overflow: auto;
-  padding: 1rem 1.25rem 2rem;
+  padding: calc(var(--f1-step) * 4) calc(var(--f1-step) * 5) calc(var(--f1-step) * 8);
 }
 
 .page > p {
@@ -240,7 +240,7 @@ const rightTitle = computed(() => {
 
 @media (max-width: 700px) {
   .page {
-    padding-inline: 0.75rem;
+    padding-inline: calc(var(--f1-step) * 3);
   }
 
   .to-list {
@@ -251,39 +251,28 @@ const rightTitle = computed(() => {
 .note {
   color: var(--f1-quiet);
   margin: 0;
-  padding: 0.75rem 1rem;
+  padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
 }
 
 .framework {
-  padding: 0.75rem 1rem;
+  padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
 }
 
 .framework p {
-  margin: 0 0 0.75rem;
+  margin: 0 0 calc(var(--f1-step) * 3);
 }
 
 .options {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem 1rem;
-  padding: 0.75rem 1rem 0;
+  gap: var(--f1-step) calc(var(--f1-step) * 4);
+  padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4) 0;
 }
 
 .options label {
   align-items: center;
   display: flex;
-  gap: 0.4rem;
-}
-
-.parts {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.parts .selected,
-.parts .selected:hover {
-  background: var(--f1-selected);
-  box-shadow: inset 0 0 0 1px var(--f1-accent);
+  gap: calc(var(--f1-step) * 1.5);
 }
 </style>

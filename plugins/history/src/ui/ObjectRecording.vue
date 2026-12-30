@@ -89,10 +89,10 @@ async function removeAll() {
   background: var(--f1-surface);
   border-radius: var(--f1-radius);
   display: grid;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
   grid-template-columns: minmax(0, 1fr);
-  margin: 0.25rem 0 0.75rem;
-  padding: 0.75rem 1rem;
+  margin: var(--f1-step) 0 calc(var(--f1-step) * 3);
+  padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
 }
 
 .whole,
@@ -100,7 +100,7 @@ async function removeAll() {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1rem;
+  gap: calc(var(--f1-step) * 2) calc(var(--f1-step) * 4);
 }
 
 .whole {
@@ -111,7 +111,7 @@ label {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
+  gap: var(--f1-step) calc(var(--f1-step) * 3);
 }
 
 ul {
@@ -124,10 +124,10 @@ li {
   align-items: center;
   border-top: 1px solid var(--f1-line);
   display: grid;
-  gap: 0.25rem 1rem;
+  gap: var(--f1-step) calc(var(--f1-step) * 4);
   grid-template-columns: minmax(6rem, 1fr) minmax(0, 17rem) 9rem 5.5rem;
   min-height: 3rem;
-  padding-block: 0.35rem;
+  padding-block: calc(var(--f1-step) * 1.5);
 }
 
 .what {
@@ -143,7 +143,7 @@ li {
 
 small {
   color: var(--f1-quiet);
-  font-size: 0.75rem;
+  font-size: var(--f1-text-small);
 }
 
 p {
@@ -156,13 +156,13 @@ p {
 
 @media (max-width: 700px) {
   .opened {
-    margin-inline: -0.35rem;
-    padding-inline: 0.6rem;
+    margin-inline: calc(var(--f1-step) * -1.5);
+    padding-inline: calc(var(--f1-step) * 2.5);
   }
 
   li {
     grid-template-columns: minmax(0, 1fr) auto;
-    padding-block: 0.5rem;
+    padding-block: calc(var(--f1-step) * 2);
   }
 
   .size {

@@ -17,12 +17,12 @@ const emit = defineEmits<{ change: [change: CardChange]; remove: [] }>();
 <style scoped>
 .details {
   display: grid;
-  gap: 0.85rem;
+  gap: calc(var(--f1-step) * 3.5);
 }
 
 label {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--f1-step);
 }
 
 .danger {

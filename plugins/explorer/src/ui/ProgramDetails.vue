@@ -4,6 +4,7 @@
  * for, with the time of the last time. A button shows the objects that it owns in Objects. Nothing here can be changed.
  */
 import { clockText } from "@f1/sdk";
+import { ProblemText } from "@f1/sdk/vue";
 import { nameOf, stateTextOf, type Program } from "./programs.ts";
 
 const { program } = defineProps<{ program: Program }>();
@@ -21,9 +22,7 @@ const emit = defineEmits<{ owned: [name: string] }>();
       <span class="label">Status</span>
       {{ stateTextOf(program) }}
     </p>
-    <section v-for="error in program.errors" :key="error" aria-label="Errors" class="errors">
-      <p>{{ error }}</p>
-    </section>
+    <section v-if="program.errors.length > 0" aria-label="Errors"><ProblemText :text="program.errors" /></section>
     <p>
       <button type="button" class="quiet" @click="emit('owned', nameOf(program.id))">
         Show the {{ program.ownedCount }} objects it owns in Objects
@@ -52,22 +51,22 @@ const emit = defineEmits<{ owned: [name: string] }>();
 .program {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: calc(var(--f1-step) * 3.5);
   overflow-wrap: anywhere;
-  padding: 0.75rem 1rem;
+  padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
 }
 
 h2 {
   color: var(--f1-text);
-  font-size: 1.15rem;
+  font-size: var(--f1-text-large);
   margin: 0;
 }
 
 h3 {
   color: var(--f1-quiet);
-  font-size: 0.85rem;
+  font-size: var(--f1-text-normal);
   font-weight: 600;
-  margin: 0 0 0.35rem;
+  margin: 0 0 calc(var(--f1-step) * 1.5);
 }
 
 p,
@@ -87,7 +86,4 @@ ul {
   color: var(--f1-quiet);
 }
 
-.errors p {
-  color: var(--f1-bad);
-}
 </style>

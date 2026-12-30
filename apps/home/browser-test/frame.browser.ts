@@ -150,12 +150,12 @@ test("everything in the frame can be reached and used with the keyboard", async 
     await page.press("Tab");
     reached.push(await focused());
   }
-  expect(reached).toEqual(["Search objects", "Colours", "Hide the menus of the browser", expect.stringContaining("Animals"), expect.stringContaining("Dashboards"), expect.stringContaining("Flows"), expect.stringContaining("History"), expect.stringContaining("music"), expect.stringContaining("Notifications"), expect.stringContaining("Admin"), expect.stringContaining("attic"), expect.stringContaining("Explorer"), "«"]);
+  expect(reached).toEqual(["Search objects", "Theme", "Hide the menus of the browser", expect.stringContaining("Animals"), expect.stringContaining("Dashboards"), expect.stringContaining("Flows"), expect.stringContaining("History"), expect.stringContaining("music"), expect.stringContaining("Notifications"), expect.stringContaining("Admin"), expect.stringContaining("attic"), expect.stringContaining("Explorer"), "Show the names"]);
   expect(await page.evaluate("getComputedStyle(document.activeElement).outlineStyle")).toBe("solid");
   await page.press("Enter");
-  await page.waitFor("nav button", "»");
+  await page.waitFor("nav button[aria-pressed=false]");
   await page.press("Enter");
-  await page.waitFor("nav button", "«");
+  await page.waitFor("nav button[aria-pressed=true]");
   await page.evaluate(`document.querySelector("nav a").focus()`);
   await page.press("Enter");
   await page.waitFor("header h1", "All animals");
@@ -231,5 +231,5 @@ test("everything works in a browser that refuses to save, until the page is clos
   await strict.click("nav a", "Explorer");
   await strict.waitFor(".objects", "Reading lamp");
   await strict.click("nav button");
-  await strict.waitFor("nav button", "»");
+  await strict.waitFor("nav button[aria-pressed=false]");
 });

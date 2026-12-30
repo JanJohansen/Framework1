@@ -8,4 +8,4 @@ The owner approved [version 5](02-the-version-that-was-chosen.md) 2026-12-30, wi
 - [x] An object in the Explorer that is offline has the red triangle, without a red background
 - [x] What is shown on an icon says how serious it is: a red triangle for what fails, and a yellow exclamation mark for a warning
 - [x] The bell has the same signs, larger than a dot, by the highest level of the notifications
-- [ ] The owner has seen it
+- [x] The owner has seen it

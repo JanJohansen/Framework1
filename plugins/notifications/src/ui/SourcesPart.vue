@@ -71,11 +71,11 @@ section {
 }
 
 section > p {
-  margin: 0.75rem 1rem;
+  margin: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
 }
 
 table {
-  margin-inline: 1rem;
+  margin-inline: calc(var(--f1-step) * 4);
   width: calc(100% - 2rem);
 }
 
@@ -116,8 +116,8 @@ small {
     border-bottom: 1px solid var(--f1-line);
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    padding: 0.75rem 0;
+    gap: calc(var(--f1-step) * 2);
+    padding: calc(var(--f1-step) * 3) 0;
   }
 
   td {

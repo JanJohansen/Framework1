@@ -21,22 +21,22 @@ const id = useId();
 }
 
 .described {
-  border-radius: 0.2rem;
+  border-radius: calc(var(--f1-radius) / 2);
   cursor: help;
 }
 
 /* It is over what is below, so that nothing moves. It is placed in what is around the name, which must have a `position`. */
 .description {
   background: var(--f1-text);
-  border-radius: 0.4rem;
+  border-radius: var(--f1-radius);
   color: var(--f1-surface);
   display: none;
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   font-weight: normal;
   left: 0;
   line-height: 1.35;
   max-width: min(17rem, 75vw);
-  padding: 0.3rem 0.6rem;
+  padding: var(--f1-step) calc(var(--f1-step) * 2.5);
   pointer-events: none;
   position: absolute;
   top: calc(100% + 0.3rem);

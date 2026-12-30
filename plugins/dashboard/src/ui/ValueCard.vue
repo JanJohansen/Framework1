@@ -1,11 +1,13 @@
 <script setup lang="ts">
-/** A card with one output in large text and its last day below it, or as a gauge. A click opens its history. */
+/** A card with one output, as large as there is room for, and its last day below it, or as a gauge. A click opens its history. */
 import { computed, onScopeDispose, ref } from "vue";
 import { HistoryLink, historyPath } from "@f1/history-sdk";
 import { labelOf, spansOf, valueText } from "@f1/sdk";
-import { useIsOffered, useOpenView } from "@f1/sdk/vue";
+import { FittingText, useIsOffered, useOpenView } from "@f1/sdk/vue";
 import type { Card, ValueCard } from "../types/layout.ts";
+import { lastSeen } from "./card-state.ts";
 import DayGraph from "./DayGraph.vue";
+import DoesNotAnswer from "./DoesNotAnswer.vue";
 import GaugeDrawing from "./GaugeDrawing.vue";
 import { useObject } from "./use-object.ts";
 import { useLastDay, useOutputNow, whenText } from "./use-output.ts";
@@ -38,7 +40,6 @@ const text = computed(() => {
 });
 const unit = computed(() => (typeof now.value?.value === "number" && !isEvent.value ? /^(\S+) (\D+)$/.exec(text.value) : null));
 const note = computed(() => {
-  if (object.value && !object.value.online) return "Offline";
   if (isEvent.value && lastEvent.value?.value !== undefined && lastEvent.value.value !== null && lastEvent.value.value !== true) return valueText(lastEvent.value.value, valueType.value);
   return "";
 });
@@ -49,24 +50,30 @@ const showsGraph = computed(() => !card.hidesGraph && !card.gauge && !isEvent.va
 const open = () => (hasHistory.value ? openView("history", historyPath(card.object, card.output)) : openView("explorer", card.object));
 const title = computed(() => card.name ?? objectName.value);
 
-/** A long text gets smaller letters, so that more of it is seen. */
-const length = computed(() => (unit.value ? unit.value[1]! : text.value).length);
+/** A long text is written on several lines instead of being too small to read. */
+const isLong = computed(() => text.value.length > 24);
+/** An answer that takes a moment does not begin with a sign that there is none. */
 const isLate = ref(false);
 const timer = setTimeout(() => (isLate.value = true), 500);
 onScopeDispose(() => clearTimeout(timer));
 </script>
 
 <template>
-  <button type="button" class="value-card" :title="`${objectName}: ${label}. Click for its history`" @click="open">
-    <span class="name">{{ title }}</span>
-    <small v-if="card.name === undefined" class="label">{{ label }}</small>
-    <span v-if="gauged" class="gauged"><GaugeDrawing :value="now?.value as number | undefined" :limits="gauged" :value-type="valueType" :label="`${objectName}, ${label}`" /></span>
-    <strong class="value" :class="{ 'instead-of-gauge': gauged, long: length > 7, gone: isGone }">
-      <template v-if="unit">{{ unit[1] }}<small>{{ unit[2] }}</small></template>
-      <template v-else-if="text !== '–' || isLate">{{ text }}</template>
-    </strong>
-    <small v-if="note" class="note">{{ note }}</small>
-    <span v-if="showsGraph" class="graph"><DayGraph :history="day.history.value!" :from="day.from.value" :to="day.now.value" :value-type="valueType" /></span>
+  <DoesNotAnswer v-if="object && !object.online" :name="title" :last-seen="lastSeen(object)" can-open @open="open" />
+  <button v-else type="button" class="value-card" :title="`${objectName}: ${label}. Click for its history`" @click="open">
+    <span class="inside">
+      <span class="names">
+        <span class="name">{{ title }}</span>
+        <small v-if="card.name === undefined" class="label">{{ label }}</small>
+      </span>
+      <span v-if="gauged" class="gauged"><GaugeDrawing :value="now?.value as number | undefined" :limits="gauged" :value-type="valueType" :label="`${objectName}, ${label}`" /></span>
+      <strong class="value" :class="{ 'instead-of-gauge': gauged, long: isLong, gone: isGone }">
+        <template v-if="isLong">{{ text }}</template>
+        <FittingText v-else-if="text !== '–' || isLate" :text="unit ? unit[1]! : text" :unit="unit?.[2]" />
+      </strong>
+      <small v-if="note" class="note">{{ note }}</small>
+      <span v-if="showsGraph" class="graph"><DayGraph :history="day.history.value!" :from="day.from.value" :to="day.now.value" :value-type="valueType" /></span>
+    </span>
   </button>
 </template>
 
@@ -77,11 +84,10 @@ onScopeDispose(() => clearTimeout(timer));
   border: none;
   border-radius: inherit;
   container-type: size;
-  display: flex;
-  flex-direction: column;
+  display: block;
   height: 100%;
   overflow: hidden;
-  padding: 0.55rem 0.75rem;
+  padding: 0;
   text-align: left;
   width: 100%;
 }
@@ -90,17 +96,30 @@ onScopeDispose(() => clearTimeout(timer));
   background: color-mix(in srgb, var(--f1-raised) 45%, transparent);
 }
 
+.inside {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--f1-step) / 2);
+  height: 100%;
+  padding: calc(var(--f1-step) * 2) calc(var(--f1-step) * 3);
+}
+
+.names {
+  flex: none;
+  min-width: 0;
+}
+
 .name,
 .label,
 .note {
-  flex: none;
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .name {
-  font-weight: 650;
   line-height: 1.3;
 }
 
@@ -111,33 +130,27 @@ small {
 
 .label,
 .note {
-  font-size: 0.75rem;
+  flex: none;
+  font-size: var(--f1-text-small);
 }
 
 .value {
-  flex: none;
-  font-size: clamp(1.15rem, 17cqi, 2.1rem);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  line-height: 1.25;
-  margin-block: auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
 }
 
 .long {
-  font-size: clamp(0.95rem, 9cqi, 1.4rem);
+  align-items: center;
+  font-size: var(--f1-text-normal);
+  line-height: 1.3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .gone {
   color: var(--f1-quiet);
-}
-
-/* Not every small text on the card, which has the class of its type around it. */
-strong small {
-  font-size: 0.55em;
-  margin-left: 0.25em;
 }
 
 .gauged {
@@ -146,8 +159,7 @@ strong small {
 }
 
 .graph {
-  flex: 1 1 0;
-  max-height: 60%;
+  flex: 0 1 38%;
   min-height: 0;
 }
 
@@ -155,22 +167,32 @@ strong small {
   display: none;
 }
 
-/* In a card that is a single row, the value is what matters. */
+/* In a low card, the value is beside its name. */
 @container (max-height: 4rem) {
+  .inside {
+    align-items: center;
+    flex-direction: row;
+    gap: calc(var(--f1-step) * 3);
+    padding-block: var(--f1-step);
+  }
+
+  .names {
+    flex: 0 1 auto;
+  }
+
+  .value,
   .instead-of-gauge {
-    display: block;
+    display: flex;
+    flex: 1 0 40%;
+    height: 100%;
+    text-align: right;
   }
 
-  .gauged {
-    display: none;
+  .long {
+    justify-content: end;
   }
 
-  .value {
-    font-size: 1.15rem;
-    line-height: 1.1;
-  }
-
-  .label,
+  .gauged,
   .note,
   .graph {
     display: none;
@@ -178,8 +200,8 @@ strong small {
 }
 
 /* The smallest one has room for one line. */
-@container (max-height: 1.9rem) {
-  .name {
+@container (max-height: 2.6rem) {
+  .label {
     display: none;
   }
 }

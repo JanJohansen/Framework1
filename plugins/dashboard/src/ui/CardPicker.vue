@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** What can be added to a dashboard while it is edited: a heading, a page link, a group, an object, or one value of an object, which are listed below it when "Values" is opened. */
+import { Icon } from "@f1/sdk/vue";
 import { computed, ref } from "vue";
 import { inWords, tagValues } from "@f1/sdk";
 import type { CardContent, GroupFind } from "../types/layout.ts";
@@ -50,7 +51,7 @@ const found = computed(() =>
             <span>{{ name }}</span><small v-if="note">{{ note }}</small>
           </button>
           <button v-if="!look || look.isOfNode" type="button" class="quiet more" :aria-expanded="opened === id" :aria-label="`Values of ${name}`" title="Its values, which can be added one by one" @click="opened = opened === id ? undefined : id">
-            Values <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
+            Values <span class="arrow"><Icon name="down" /></span>
           </button>
         </div>
         <PickerValues v-if="opened === id" :object="id" @add="(output) => emit('add', { type: 'value', object: id, output })" />
@@ -62,7 +63,7 @@ const found = computed(() =>
 <style scoped>
 .picker {
   display: grid;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -95,7 +96,7 @@ ul {
 }
 
 small {
-  font-size: 0.75rem;
+  font-size: var(--f1-text-small);
 }
 
 small,
@@ -110,22 +111,16 @@ p {
 .more {
   color: var(--f1-quiet);
   flex: none;
-  font-size: 0.8rem;
-  padding: 0 0.4rem;
+  font-size: var(--f1-text-small);
+  padding: 0 calc(var(--f1-step) * 1.5);
 }
 
-.more svg {
+.arrow {
+  display: inline-block;
   vertical-align: middle;
 }
 
-[aria-expanded="true"] svg {
+[aria-expanded="true"] .arrow {
   rotate: 180deg;
-}
-
-path {
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-width: 1.8;
 }
 </style>

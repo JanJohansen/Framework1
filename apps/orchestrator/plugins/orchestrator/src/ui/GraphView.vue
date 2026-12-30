@@ -126,20 +126,20 @@ svg { height: 100%; position: absolute; width: 100%; }
 line { stroke: var(--f1-border); stroke-width: 1.5; }
 line.busy { stroke: var(--f1-series-7); stroke-width: 3; }
 marker path { fill: var(--f1-border); }
-.node { --edge: var(--f1-border); background: var(--f1-card); border: 1px solid var(--edge); display: grid; font-weight: 400; gap: 0.1rem; grid-template-columns: minmax(0, 1fr); line-height: 1.3; padding: 0.45rem 0.65rem; position: absolute; text-align: left; translate: -50% -50%; }
+.node { --edge: var(--f1-border); background: var(--f1-card); border: 1px solid var(--edge); display: grid; font-weight: 400; gap: calc(var(--f1-step) * 0.5); grid-template-columns: minmax(0, 1fr); line-height: 1.3; padding: calc(var(--f1-step) * 2) calc(var(--f1-step) * 2.5); position: absolute; text-align: left; translate: -50% -50%; }
 .node:hover:enabled { background: var(--f1-raised); }
 .node.selected { background: var(--f1-selected); outline: 2px solid var(--f1-accent); outline-offset: 2px; }
 .working { --edge: var(--f1-good); }
 .waiting { --edge: var(--f1-warning); }
 .stopped { --edge: var(--f1-bad); }
-.status { align-items: center; display: flex; gap: 0.35rem; }
+.status { align-items: center; display: flex; gap: calc(var(--f1-step) * 1.5); }
 .status i { background: var(--edge); border-radius: 50%; height: 0.6rem; width: 0.6rem; }
 .working .status i { animation: pulse 1.4s infinite alternate; }
 .waiting .status { color: var(--f1-warning); font-weight: 650; }
 small { color: var(--f1-quiet); }
 .given { font-weight: 550; }
 .given, small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.travel { animation: travel 1.5s ease-in-out both; background: var(--f1-series-7); border-radius: 1rem; color: #0d0820; font-weight: 700; left: 0; min-width: 1.1rem; padding: 0.1rem 0.5rem; pointer-events: none; position: absolute; text-align: center; top: 0; }
+.travel { animation: travel 1.5s ease-in-out both; background: var(--f1-series-7); border-radius: 100vmax; color: var(--f1-on-level); font-weight: 700; left: 0; min-width: 1.1rem; padding: calc(var(--f1-step) * 0.5) calc(var(--f1-step) * 2); pointer-events: none; position: absolute; text-align: center; top: 0; }
 @keyframes travel {
   from { transform: translate(var(--x1), var(--y1)) translate(-50%, -50%); }
   to { transform: translate(var(--x2), var(--y2)) translate(-50%, -50%); }

@@ -100,12 +100,12 @@ test("plain elements get the common look without a class", async () => {
   await page.waitFor("button.usual");
   expect(await style("button.usual", "borderRadius")).toBe("8px");
   // A button is filled and a field is a hole with an edge, so that nobody takes one for the other.
-  expect(await style("button.usual", "backgroundColor")).toBe(await colourOf("button"));
+  expect(await style("button.usual", "backgroundColor")).toBe(await colourOf("raised"));
   expect(await style("button.usual", "borderTopColor")).toBe("rgba(0, 0, 0, 0)");
   expect(await style("button.danger", "color")).toBe(await colourOf("bad"));
-  expect(await style(".card-heading", "backgroundColor")).toBe(await colourOf("raised"));
+  expect(await style(".card", "backgroundColor")).toBe(await colourOf("card"));
   for (const field of ["select", ".text", "textarea"]) {
-    expect(await style(field, "backgroundColor")).toBe(await colourOf("field"));
+    expect(await style(field, "backgroundColor")).toBe(await colourOf("surface"));
     expect(await style(field, "borderTopColor")).toBe(await colourOf("border"));
   }
   for (const field of ["select", ".text", "textarea"]) {
@@ -136,7 +136,7 @@ test("the styles of a plugin win over the common look, and it can leave it", asy
   await page.waitFor("button.changed");
   expect(await style("button.changed", "borderRadius")).toBe("11px");
   // The rest is still the common look.
-  expect(await style("button.changed", "backgroundColor")).toBe(await colourOf("button"));
+  expect(await style("button.changed", "backgroundColor")).toBe(await colourOf("raised"));
   const untouched = await page.evaluate(`(() => { const frame = document.body.appendChild(document.createElement("iframe")); const button = frame.contentDocument.body.appendChild(document.createElement("button")); const { borderTopStyle, paddingLeft } = frame.contentWindow.getComputedStyle(button); frame.remove(); return { borderTopStyle, paddingLeft }; })()`);
   expect({ borderTopStyle: await style("button.own", "borderTopStyle"), paddingLeft: await style("button.own", "paddingLeft") }).toEqual(untouched);
 });
@@ -187,32 +187,30 @@ test("tabs are chosen with the mouse and the arrow keys", async () => {
   await page.waitFor("button.usual");
 });
 
-test("the user chooses dark, light or as the device, and the browser remembers it", async () => {
-  const scheme = () => page.evaluate("getComputedStyle(document.documentElement).colorScheme");
+test("the user chooses a theme, the whole page follows at once, and the browser remembers it", async () => {
   const surface = () => style("main", "backgroundColor");
-  await page.imitateDevice("light");
-  expect(await scheme()).toBe("dark");
-  expect(await surface()).toBe("rgb(14, 16, 20)");
+  const night = await surface();
+  expect(await page.evaluate("document.documentElement.dataset.theme")).toBe("night");
   expect(await findUnreadable(page)).toEqual([]);
-
-  await page.click("header button", "Colours");
-  await page.click("label", "Light");
-  expect(await surface()).toBe("rgb(239, 241, 245)");
-  expect(await findUnreadable(page)).toEqual([]);
+  await page.click("header button", "Theme");
+  for (const theme of ["Lagoon", "Violet"]) {
+    await page.click("label", theme);
+    expect(await surface()).not.toBe(night);
+    await page.standStill();
+    expect(await findUnreadable(page)).toEqual([]);
+  }
+  expect(await style("button.usual", "borderRadius")).toBe("16px");
   await page.reload();
   await page.waitFor("button.usual");
-  expect(await surface()).toBe("rgb(239, 241, 245)");
+  // It is there from the first moment, also before the page is connected.
+  expect(await page.evaluate("document.documentElement.dataset.theme")).toBe("violet");
+  expect(await style("button.usual", "borderRadius")).toBe("16px");
 
-  await page.click("header button", "Colours");
-  await page.click("label", "As the device");
-  await page.imitateDevice("dark");
-  expect(await surface()).toBe("rgb(14, 16, 20)");
-  await page.imitateDevice("light");
-  expect(await surface()).toBe("rgb(239, 241, 245)");
-  await page.click("label", "Dark");
-  expect(await surface()).toBe("rgb(14, 16, 20)");
+  await page.click("header button", "Theme");
+  await page.click("label", "Night");
+  expect(await surface()).toBe(night);
   await page.press("Escape");
-  await page.waitUntilGone("label", "Light");
+  await page.waitUntilGone("label", "Night");
 });
 
 test("on a phone, everything that can be touched is large enough for a finger", async () => {

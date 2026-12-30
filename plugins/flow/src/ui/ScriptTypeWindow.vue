@@ -126,26 +126,26 @@ const remove = () =>
 
 <style scoped>
 h3 {
-  font-size: 0.95rem;
+  font-size: var(--f1-text-normal);
   margin: 0;
 }
 
 small {
   color: var(--f1-quiet);
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   font-weight: 400;
 }
 
 .fields {
   align-items: center;
   display: grid;
-  gap: 0.4rem 0.75rem;
+  gap: calc(var(--f1-step) * 1.5) calc(var(--f1-step) * 3);
   grid-template-columns: auto minmax(0, 1fr);
 }
 
 section {
   display: grid;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
 }
 
 section > button {
@@ -154,7 +154,7 @@ section > button {
 
 p {
   color: var(--f1-quiet);
-  font-size: 0.85rem;
+  font-size: var(--f1-text-normal);
   margin: 0;
 }
 
@@ -168,15 +168,15 @@ li {
   align-items: center;
   border-top: 1px solid var(--f1-line);
   display: grid;
-  gap: 0 0.5rem;
+  gap: 0 calc(var(--f1-step) * 2);
   grid-template-columns: minmax(0, 1fr) fit-content(40%);
-  padding: 0.35rem 0;
+  padding: calc(var(--f1-step) * 1.5) 0;
 }
 
 li label {
   align-items: center;
   display: flex;
-  gap: 0.6rem;
+  gap: calc(var(--f1-step) * 2.5);
 }
 
 .done {
@@ -216,8 +216,8 @@ footer {
   border-top: 1px solid var(--f1-line);
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
-  padding-top: 1rem;
+  gap: calc(var(--f1-step) * 2.5);
+  padding-top: calc(var(--f1-step) * 4);
 }
 
 .export {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** All dashboards, in the tree of folders that the administrators have made. */
 import { ref } from "vue";
-import { TreeControl, type TreeActions } from "@f1/sdk/vue";
+import { Icon, type TreeActions, TreeControl } from "@f1/sdk/vue";
 import type { Boards } from "./use-boards.ts";
 import { messageOf } from "./use-object.ts";
 
@@ -43,7 +43,7 @@ async function copy(board: string) {
       @open="(board: string) => emit('open', board)"
     >
       <template #mark>
-        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2 2h5v7H2zM9 2h5v4H9zM9 8h5v6H9zM2 11h5v3H2z" /></svg>
+        <span class="mark"><Icon name="dashboard" /></span>
       </template>
       <template #menu="{ key }">
         <button v-if="isBoard(key)" type="button" class="quiet" @click="copy(key)">Copy</button>
@@ -55,20 +55,14 @@ async function copy(board: string) {
 <style scoped>
 .dashboards {
   display: grid;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
   grid-template-columns: minmax(0, 1fr);
 }
 
-svg {
+.mark {
   color: var(--f1-quiet);
   flex: none;
-}
-
-path {
-  fill: none;
-  stroke: currentColor;
-  stroke-linejoin: round;
-  stroke-width: 1.4;
+  font-size: var(--f1-text-small);
 }
 
 p {

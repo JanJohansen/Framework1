@@ -1,0 +1,79 @@
+/*
+ * Night, which everyone begins with, and what every other theme is based on: it has a value for all variables, and the others write only what is different.
+ * Copy it to make a theme. See docs/design/look.md#making-a-theme.
+ */
+:root {
+  /* The five backgrounds, from the darkest to the lightest. They are the same colour with more and more light. */
+  /* Behind the view and its panels, and inside a field, which is a hole in what it lies on. */
+  --f1-surface: #0e1015;
+  /* Behind the top bar, the navigation and the footer. */
+  --f1-frame: #14171e;
+  /* Behind what belongs together, which lies on the surface. */
+  --f1-card: #191d26;
+  /* A button, a menu, and what else is raised on a card. */
+  --f1-raised: #242a36;
+  /* Around what can be used, and what is empty in a slider or a switch. */
+  --f1-border: #3a4353;
+  /* Between rows and around cards, which only divide. */
+  --f1-line: #272d39;
+
+  --f1-text: #edf0f6;
+  --f1-quiet: #9aa5b8;
+  /* What is selected, on or most important, and the text on it. */
+  --f1-accent: #7aa5ff;
+  --f1-on-accent: #0b1220;
+
+  /* What means something. They must stay green, yellow and red in every theme. */
+  --f1-good: #5fd0a5;
+  --f1-warning: #ffc857;
+  --f1-bad: #ff8a80;
+  /* The text on them, such as the mark in a sign. */
+  --f1-on-level: #16181d;
+  /* The port types, wherever a port is drawn. */
+  --f1-state: #5890ff;
+  --f1-event: #f5b942;
+  --f1-call: #c08cff;
+  --f1-stream: #3ecfb8;
+  /* For things in a graph that must be told apart, always in this order. Somebody who does not see all colours can tell each from the next. */
+  --f1-series-1: #338ced;
+  --f1-series-2: #e76624;
+  --f1-series-3: #00a888;
+  --f1-series-4: #d28e05;
+  --f1-series-5: #e24d8b;
+  --f1-series-6: #0aac23;
+  --f1-series-7: #9887ef;
+  --f1-series-8: #eb6263;
+  /* A light without a colour of its own, from the warmest to the coldest. */
+  --f1-warm-light: #ffb259;
+  --f1-cold-light: #cfe3ff;
+
+  /* Behind a dialog, over the rest of the page. */
+  --f1-shade: #000a;
+  /* Around what lies above the page: a dialog, a menu, and a node or another small thing. */
+  --f1-shadow-dialog: 0 1rem 4rem #0009;
+  --f1-shadow-menu: 0 1rem 2.5rem #0008;
+  --f1-shadow-node: 0 2px 8px #0003;
+
+  --f1-font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --f1-code-font: "Cascadia Code", Consolas, ui-monospace, monospace;
+  --f1-text-small: 0.75rem;
+  --f1-text-normal: 0.875rem;
+  --f1-text-large: 1.0625rem;
+  --f1-text-title: 1.5rem;
+  --f1-text-number: 1.75rem;
+
+  /* All spacing is a whole or half number of these. */
+  --f1-step: 0.25rem;
+  /* The corners of what can be used, and of a card, a menu or a dialog. */
+  --f1-radius: 0.5rem;
+  --f1-card-radius: 0.75rem;
+  /* The height of everything that can be touched. */
+  --f1-control: 2rem;
+}
+
+/* Large enough for a finger. */
+@media (max-width: 700px), (pointer: coarse) {
+  :root {
+    --f1-control: 2.75rem;
+  }
+}

@@ -46,11 +46,11 @@ summary:hover,
 .menu {
   background: var(--f1-card);
   border: 1px solid var(--f1-line);
-  border-radius: 0.6rem;
+  border-radius: var(--f1-card-radius);
   box-shadow: var(--f1-shadow-menu);
   display: grid;
   min-width: 11rem;
-  padding: 0.3rem;
+  padding: var(--f1-step);
   position: absolute;
   right: 0;
   top: 100%;

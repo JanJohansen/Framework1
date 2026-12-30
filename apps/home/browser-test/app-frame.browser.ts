@@ -115,7 +115,7 @@ test("a tool is shown, and leads to the view of another plugin", async () => {
 });
 
 test("a plugin that could not be loaded has an entry that leads to the reason", async () => {
-  await page.waitFor(".entry b", "!");
+  await page.waitFor(".entry .level-sign[data-level=alarm]");
   await page.click(".entry a", "failing");
   await page.waitFor("[role=alert]", "failing does not work as it should");
   expect(page.problems.splice(0).join()).toContain("definePluginUi");

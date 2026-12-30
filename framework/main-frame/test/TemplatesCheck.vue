@@ -4,7 +4,7 @@ one is refused. It shows that the editor knows the properties and slots of a tem
 -->
 <script setup lang="ts">
 import { ref } from "vue";
-import { ChoiceControl, defineTemplate, NavigationTemplate, SliderControl, StatusTemplate, SwitchControl, TabsControl, TemplateSlot, ToolTemplate, TreeControl, ValueControl, type TreeActions, ViewTemplate } from "@f1/sdk/vue";
+import { ChoiceControl, defineTemplate, FittingText, Icon, IconButton, LevelSign, NavigationTemplate, ProblemText, SliderControl, StatusTemplate, SwitchControl, TabsControl, TemplateSlot, ToolTemplate, TreeControl, ValueControl, type TreeActions, ViewTemplate } from "@f1/sdk/vue";
 
 const NodeTemplate = defineTemplate<{ title?: string; isWide?: boolean }, { heading: { selected: boolean }; default: {} }>("flow.node@1");
 const rightOpen = ref(false);
@@ -41,6 +41,16 @@ const expectText = (text: string) => text;
   <SliderControl v-model="level" label="Level" :min="0" :max="10" unit="%" />
   <ChoiceControl label="Mode" :choices="[{ value: 'eco', name: 'Low' }]" @update:model-value="(mode) => mode.length" />
   <ValueControl label="On" value-type="boolean@1" />
+
+  <Icon name="rename" />
+  <IconButton icon="remove" label="Remove" is-danger @click="isOn = false" />
+  <LevelSign level="warning" label="Look at it" />
+  <ProblemText title="It does not answer" text="The bridge is off" />
+  <FittingText text="21.5" unit="°C" />
+  <!-- @vue-expect-error: there is no such icon -->
+  <Icon name="banana" />
+  <!-- @vue-expect-error: a button without a text needs a label -->
+  <IconButton icon="remove" />
 
   <TabsControl label="Parts" :tabs="[{ value: 'control', name: 'Control' }]" model-value="control" @update:model-value="expectText">Ports</TabsControl>
 

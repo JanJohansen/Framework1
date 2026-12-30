@@ -52,7 +52,7 @@ label {
   align-items: center;
   cursor: pointer;
   display: flex;
-  gap: 0.55rem;
+  gap: calc(var(--f1-step) * 2);
   min-height: 2rem;
   overflow-wrap: anywhere;
 }
@@ -66,18 +66,18 @@ label {
 /* The ports are apart from the other parts. */
 label + .ports {
   border-top: 1px solid var(--f1-line);
-  margin-top: 0.35rem;
-  padding-top: 0.35rem;
+  margin-top: calc(var(--f1-step) * 1.5);
+  padding-top: calc(var(--f1-step) * 1.5);
 }
 
 small {
   color: var(--f1-quiet);
-  font-size: 0.75rem;
-  margin-left: 0.5rem;
+  font-size: var(--f1-text-small);
+  margin-left: calc(var(--f1-step) * 2);
 }
 
 .hint {
-  font-size: 0.85rem;
+  font-size: var(--f1-text-normal);
 }
 
 p {

@@ -52,7 +52,7 @@ const whole = computed(() => roomOf(outputs.value));
 <style scoped>
 .policies {
   display: grid;
-  gap: 1rem;
+  gap: calc(var(--f1-step) * 4);
   grid-template-columns: minmax(0, 1fr);
   margin: 0 auto;
   max-width: 68rem;
@@ -71,24 +71,24 @@ dd {
 .amounts {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 2.5rem;
+  gap: calc(var(--f1-step) * 2) calc(var(--f1-step) * 10);
 }
 
 dt {
   color: var(--f1-quiet);
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
 }
 
 .amounts dd {
-  font-size: 1.35rem;
+  font-size: var(--f1-text-title);
   font-weight: 650;
 }
 
 .rules {
   display: grid;
-  gap: 0.5rem 1.25rem;
+  gap: calc(var(--f1-step) * 2) calc(var(--f1-step) * 5);
   grid-template-columns: max-content minmax(0, 1fr);
-  padding: 0.75rem 1rem;
+  padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
 }
 
 .rules dt {
@@ -97,13 +97,13 @@ dt {
 
 small {
   color: var(--f1-quiet);
-  font-size: 0.85rem;
+  font-size: var(--f1-text-normal);
   font-weight: normal;
 }
 
 .help {
   color: var(--f1-quiet);
-  margin-top: -0.5rem;
+  margin-top: calc(var(--f1-step) * -2);
 }
 
 @media (max-width: 700px) {

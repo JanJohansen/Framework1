@@ -14,11 +14,11 @@ defineProps<{ title: string }>();
 
 <style scoped>
 section {
-  margin: 1rem auto 0;
+  margin: calc(var(--f1-step) * 4) auto 0;
   max-width: 60rem;
 }
 
 .inside {
-  padding: 0.75rem 1rem;
+  padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
 }
 </style>

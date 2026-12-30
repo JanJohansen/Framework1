@@ -33,7 +33,7 @@ const users = computed(() => usersOf(id, activityByClient(clients.data), `client
 p {
   border-top: 1px solid var(--f1-line);
   margin: 0;
-  padding: 0.8rem 1rem;
+  padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
 }
 
 p,

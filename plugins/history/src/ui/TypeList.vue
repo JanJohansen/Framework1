@@ -54,7 +54,7 @@ details[open] summary::before {
 }
 
 details:not([open]) summary {
-  border-radius: calc(0.7rem - 1px);
+  border-radius: calc(var(--f1-card-radius) - 1px);
 }
 
 ul {
@@ -68,10 +68,10 @@ li {
   border-top: 1px solid var(--f1-line);
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1rem;
+  gap: var(--f1-step) calc(var(--f1-step) * 4);
   justify-content: space-between;
   min-height: 2.75rem;
-  padding: 0.3rem 1rem;
+  padding: var(--f1-step) calc(var(--f1-step) * 4);
 }
 
 .what {
@@ -80,13 +80,13 @@ li {
 
 small {
   color: var(--f1-quiet);
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   font-weight: normal;
 }
 
 p {
   color: var(--f1-bad);
   margin: 0;
-  padding: 0.5rem 1rem;
+  padding: calc(var(--f1-step) * 2) calc(var(--f1-step) * 4);
 }
 </style>

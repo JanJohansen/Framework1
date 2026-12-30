@@ -8,6 +8,7 @@ import { gap, rowHeight, rowStep } from "../types/grid.ts";
 import type { Card, GroupCard, ObjectCard as ObjectContent } from "../types/layout.ts";
 import { useBoardInfo } from "./board-info.ts";
 import { countAcross, headingRows, itemKey } from "./group.ts";
+import HeadingValue from "./HeadingValue.vue";
 import ObjectCard from "./ObjectCard.vue";
 
 const { card, columns, isStacked } = defineProps<{ card: Card & GroupCard; /** How many columns of the grid it has. */ columns: number; /** It is on a narrow screen, where what it shows takes all of the width. */ isStacked: boolean }>();
@@ -35,7 +36,7 @@ function cardOf(object: string): Card & ObjectContent {
 
 <template>
   <section class="group" :aria-label="board.nameOf(card)" :style="styles">
-    <h2 v-if="!card.hidesName">{{ board.nameOf(card) }}</h2>
+    <h2 v-if="!card.hidesName"><span class="title">{{ board.nameOf(card) }}</span><HeadingValue v-for="value in card.values" :key="`${value.object}:${value.output}`" :value="value" /></h2>
     <template v-if="sections">
       <template v-for="{ title, objects } in sections" :key="title ?? ''">
         <h3 v-if="title !== undefined">{{ title }}</h3>
@@ -68,7 +69,7 @@ function cardOf(object: string): Card & ObjectContent {
 .item {
   background: var(--f1-card);
   border: 1px solid var(--f1-line);
-  border-radius: 0.5rem;
+  border-radius: var(--f1-card-radius);
   box-sizing: border-box;
   container: card / size;
   min-width: 0;
@@ -83,17 +84,25 @@ p {
   line-height: 1.2;
   margin: 0;
   overflow: hidden;
-  padding: 0 0.25rem;
+  padding: 0 var(--f1-step);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 h2 {
-  font-size: 1.1rem;
+  align-items: end;
+  display: flex;
+  font-size: var(--f1-text-large);
+  gap: calc(var(--f1-step) * 4);
+}
+
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 h3 {
-  font-size: 0.95rem;
+  font-size: var(--f1-text-normal);
 }
 
 h3,

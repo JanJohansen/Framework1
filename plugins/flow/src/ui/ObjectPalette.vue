@@ -36,10 +36,10 @@ const groups = computed(() => (isLoaded.value ? objectGroups(listed.value.filter
   align-items: center;
   color: var(--f1-quiet);
   display: flex;
-  font-size: 0.85rem;
-  gap: 0.6rem;
+  font-size: var(--f1-text-normal);
+  gap: calc(var(--f1-step) * 2.5);
   justify-content: space-between;
-  margin-bottom: 0.4rem;
+  margin-bottom: calc(var(--f1-step) * 1.5);
   white-space: nowrap;
 }
 

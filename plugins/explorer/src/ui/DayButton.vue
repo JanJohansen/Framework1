@@ -5,7 +5,7 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from "vue";
 import { addressOfOutput, type History } from "@f1/sdk";
-import { useF1 } from "@f1/sdk/vue";
+import { Icon, useF1 } from "@f1/sdk/vue";
 import { coloursOf, linesOf, numbersOf, pictureOf, rangeLengths, stepsOf, timesOf, valuesOf, type Period } from "./history.ts";
 import type { PortLine } from "./object-details.ts";
 import { useShownObject } from "./use-shown-object.ts";
@@ -80,7 +80,7 @@ watch([paths, parts], () => (isDrawn.value = paths.value.length + parts.value.le
       <path v-for="path in paths" :key="path" :d="path" />
       <rect v-for="part in parts" :key="part.x" :x="part.x" :width="part.width" y="4" :height="height - 8" :fill="part.colour" shape-rendering="crispEdges" />
     </svg>
-    <svg v-else class="clock" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" /><path d="M8 4.4V8l2.5 1.6" /></svg>
+    <span v-else class="clock"><Icon name="history" /></span>
   </button>
 </template>
 
@@ -89,9 +89,9 @@ watch([paths, parts], () => (isDrawn.value = paths.value.length + parts.value.le
   align-items: center;
   display: flex;
   justify-content: flex-start;
-  margin-left: -0.4rem;
+  margin-left: calc(var(--f1-step) * -1.5);
   min-width: var(--f1-control);
-  padding: 0 0.4rem;
+  padding: 0 calc(var(--f1-step) * 1.5);
 }
 
 .graph path {
@@ -102,9 +102,5 @@ watch([paths, parts], () => (isDrawn.value = paths.value.length + parts.value.le
 
 .clock {
   color: var(--f1-quiet);
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-width: 1.4;
 }
 </style>

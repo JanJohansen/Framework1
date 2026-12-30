@@ -40,7 +40,7 @@ const canCloseAll = computed(() => current.value.filter(({ level }) => !levelOf(
 <template>
   <section class="card" aria-label="Current notifications">
     <h2 class="card-heading">Current notifications</h2>
-    <p v-if="current.length === 0">No current notifications.</p>
+    <p v-if="current.length === 0">No current notifications. What needs you is shown here until it is over.</p>
     <ul>
       <li v-for="each in current" :key="each.id">
         <LevelMark :level="each.level" />

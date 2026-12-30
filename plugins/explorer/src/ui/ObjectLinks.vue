@@ -23,12 +23,12 @@ const emit = defineEmits<{ select: [id: string]; showAll: [group: LinkGroup] }>(
 <style scoped>
 .group {
   border-top: 1px solid var(--f1-line);
-  padding: 0.6rem 1rem;
+  padding: calc(var(--f1-step) * 2.5) calc(var(--f1-step) * 4);
 }
 
 h3 {
   color: var(--f1-quiet);
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   font-weight: normal;
   margin: 0;
 }
@@ -37,9 +37,9 @@ h3 {
 ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.1rem 0.4rem;
+  gap: calc(var(--f1-step) * 0.5) calc(var(--f1-step) * 1.5);
   list-style: none;
-  margin: 0 -0.5rem;
+  margin: 0 calc(var(--f1-step) * -2);
   padding: 0;
 }
 
@@ -47,7 +47,7 @@ ul {
   color: var(--f1-accent);
   min-width: var(--f1-control);
   overflow-wrap: anywhere;
-  padding-inline: 0.5rem;
+  padding-inline: calc(var(--f1-step) * 2);
   text-align: left;
 }
 </style>

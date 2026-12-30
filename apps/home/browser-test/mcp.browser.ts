@@ -61,7 +61,7 @@ test("an agent is added and approved in one step, and connects with the key that
   await choose("dialog", "copilot");
   await page.waitFor("dialog li", "MCP: Open User Configuration");
   expect(JSON.parse(await textIn("What to paste")).servers.f1).toEqual(shown);
-  await page.waitFor("main", "Nobody is waiting");
+  await page.waitUntilGone("[aria-label='Waiting for approval'] li");
   await page.waitFor("[aria-label=Clients] tbody tr", "agent-claude");
   await page.waitFor(`${part} li`, "Not used yet");
 

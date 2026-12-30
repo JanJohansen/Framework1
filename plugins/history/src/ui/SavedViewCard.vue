@@ -99,8 +99,8 @@ ul {
 li {
   align-items: center;
   display: flex;
-  font-size: 0.8rem;
-  gap: 0.5rem;
+  font-size: var(--f1-text-small);
+  gap: calc(var(--f1-step) * 2);
   height: 20px;
   white-space: nowrap;
 }
@@ -127,7 +127,7 @@ small {
 }
 
 .swatch {
-  border-radius: 0.2rem;
+  border-radius: calc(var(--f1-radius) / 2);
   flex: none;
   height: 0.65rem;
   width: 0.65rem;

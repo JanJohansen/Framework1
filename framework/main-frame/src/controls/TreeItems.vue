@@ -127,9 +127,9 @@ ul {
   align-items: center;
   display: flex;
   flex: 1;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
   min-width: 0;
-  padding: 0.1rem 0.2rem 0.1rem 0.4rem;
+  padding: calc(var(--f1-step) * 0.5) var(--f1-step) calc(var(--f1-step) * 0.5) calc(var(--f1-step) * 1.5);
   text-align: left;
 }
 
@@ -194,20 +194,20 @@ ul {
   border-left: 2px solid var(--f1-bad);
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 0.3rem 0.4rem;
-  padding-left: 0.6rem;
+  gap: calc(var(--f1-step) * 1.5);
+  margin: var(--f1-step) calc(var(--f1-step) * 1.5);
+  padding-left: calc(var(--f1-step) * 2.5);
 }
 
 .asking p {
   flex-basis: 100%;
-  font-size: 0.85rem;
+  font-size: var(--f1-text-normal);
   margin: 0;
 }
 
 .nothing {
   color: var(--f1-quiet);
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   margin: 0;
 }
 </style>

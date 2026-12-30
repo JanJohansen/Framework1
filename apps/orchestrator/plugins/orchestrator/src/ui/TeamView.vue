@@ -113,10 +113,10 @@ const remove = () => run(async () => {
 </template>
 
 <style scoped>
-.team { display: grid; flex: 1; gap: 0.8rem; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-height: 0; }
+.team { display: grid; flex: 1; gap: calc(var(--f1-step) * 3); grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-height: 0; }
 .time { max-height: 17rem; }
 .right { grid-area: 1 / 2 / 3; min-height: 0; overflow: auto; }
-.switch { display: flex; gap: 0.2rem; }
+.switch { display: flex; gap: var(--f1-step); }
 .switch [aria-pressed="true"] { background: var(--f1-selected); font-weight: 650; }
 .team.has-selected { grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem); }
 .work { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
@@ -124,14 +124,14 @@ const remove = () => run(async () => {
 .work h2 { flex-wrap: wrap; }
 .name { overflow: hidden; text-overflow: ellipsis; }
 h2 small { color: var(--f1-quiet); flex: 1; font-weight: 400; }
-.definition { margin-left: 0.6rem; }
-.notice { background: var(--f1-raised); margin: 0; padding: 0.6rem 1rem; }
-[role="alert"] { color: var(--f1-bad); margin: 0 1rem; }
-.ask { align-items: end; display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.7rem 0.8rem; }
+.definition { margin-left: calc(var(--f1-step) * 2.5); }
+.notice { background: var(--f1-raised); margin: 0; padding: calc(var(--f1-step) * 2.5) calc(var(--f1-step) * 4); }
+[role="alert"] { color: var(--f1-bad); margin: 0 calc(var(--f1-step) * 4); }
+.ask { align-items: end; display: flex; flex-wrap: wrap; gap: calc(var(--f1-step) * 1.5); padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 3); }
 .ask textarea { flex: 1 1 16rem; resize: vertical; }
-.add { display: grid; gap: 0.6rem; max-width: 44rem; padding: 0.8rem; }
-label { display: grid; gap: 0.2rem; }
-label.check { align-items: center; display: flex; gap: 0.5rem; }
+.add { display: grid; gap: calc(var(--f1-step) * 2.5); max-width: 44rem; padding: calc(var(--f1-step) * 3); }
+label { display: grid; gap: var(--f1-step); }
+label.check { align-items: center; display: flex; gap: calc(var(--f1-step) * 2); }
 textarea { width: 100%; }
 @media (max-width: 900px) {
   .team, .team.has-selected { grid-template-columns: minmax(0, 1fr); }

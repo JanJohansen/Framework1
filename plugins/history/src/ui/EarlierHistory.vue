@@ -55,9 +55,9 @@ watch(notFetched, (all) => all.slice(0, mostListed).forEach(({ address }) => des
 <style scoped>
 .inside {
   display: grid;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
   grid-template-columns: minmax(0, 1fr);
-  padding: 0.75rem 1rem;
+  padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
 }
 
 p {
@@ -72,7 +72,7 @@ p {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1rem;
+  gap: calc(var(--f1-step) * 2) calc(var(--f1-step) * 4);
   justify-content: space-between;
 }
 
@@ -95,10 +95,10 @@ ul {
 li {
   border-top: 1px solid var(--f1-line);
   display: grid;
-  gap: 0.15rem 1rem;
+  gap: calc(var(--f1-step) * 0.5) calc(var(--f1-step) * 4);
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   overflow-wrap: anywhere;
-  padding-block: 0.5rem;
+  padding-block: calc(var(--f1-step) * 2);
 }
 
 .what {

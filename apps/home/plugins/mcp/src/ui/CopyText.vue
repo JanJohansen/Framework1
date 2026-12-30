@@ -33,9 +33,9 @@ function copy() {
 .copy-text {
   align-items: start;
   display: grid;
-  gap: 0.35rem 0.5rem;
+  gap: calc(var(--f1-step) * 1.5) calc(var(--f1-step) * 2);
   grid-template-columns: 1fr auto;
-  margin: 0.75rem 0;
+  margin: calc(var(--f1-step) * 3) 0;
 }
 
 span {
@@ -45,7 +45,7 @@ span {
 textarea {
   box-sizing: border-box;
   field-sizing: content;
-  font-family: monospace;
+  font-family: var(--f1-code-font);
   overflow-wrap: anywhere;
   resize: vertical;
   width: 100%;

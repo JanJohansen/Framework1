@@ -24,10 +24,10 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   await page.waitFor("main .problems");
   await takePicture("team-editor-empty");
   await page.goTo(`${address}/#/orchestrator/configuration/team-definition-1/developer`);
-  await page.click(".colours button");
-  await page.click("label", "Light");
+  await page.click(".themes button");
+  await page.click("label", "Violet");
   await page.press("Escape");
-  await takePicture("team-editor-light");
+  await takePicture("team-editor-violet");
   await page.resize(390, 844);
   await takePicture("team-editor-phone");
 }

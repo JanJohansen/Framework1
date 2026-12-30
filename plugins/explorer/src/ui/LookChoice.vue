@@ -37,8 +37,8 @@ const emit = defineEmits<{ choose: [key: string] }>();
   color: var(--f1-quiet);
   display: flex;
   flex-wrap: wrap;
-  font-size: 0.85rem;
-  gap: 0.25rem 1rem;
+  font-size: var(--f1-text-normal);
+  gap: var(--f1-step) calc(var(--f1-step) * 4);
   justify-content: flex-end;
 }
 
@@ -51,6 +51,6 @@ p {
 label {
   align-items: center;
   display: flex;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
 }
 </style>

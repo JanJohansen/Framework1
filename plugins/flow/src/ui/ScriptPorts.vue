@@ -48,13 +48,13 @@ function add() {
 <style scoped>
 .ports {
   display: grid;
-  gap: 0.3rem;
+  gap: var(--f1-step);
 }
 
 /* The list of types has a lowest width of its own. */
 .row {
   display: grid;
-  gap: 0.3rem;
+  gap: var(--f1-step);
   grid-template-columns: minmax(0, 1fr) 9rem auto;
 }
 
@@ -65,7 +65,7 @@ function add() {
 
 .problem {
   color: var(--f1-bad);
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   grid-column: 1 / -1;
 }
 

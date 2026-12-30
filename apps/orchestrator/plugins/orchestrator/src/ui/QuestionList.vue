@@ -25,6 +25,6 @@ function show(question: ShownQuestion) {
 </template>
 
 <style scoped>
-.questions { display: grid; gap: 0.8rem; padding: 0.8rem 1rem; }
+.questions { display: grid; gap: calc(var(--f1-step) * 3); padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4); }
 p { color: var(--f1-quiet); margin: 0; }
 </style>

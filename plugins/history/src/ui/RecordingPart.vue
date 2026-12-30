@@ -93,7 +93,7 @@ const inTheEnd = (object: HistoryObject) => {
 <style scoped>
 .recording {
   display: grid;
-  gap: 1rem;
+  gap: calc(var(--f1-step) * 4);
   grid-template-columns: minmax(0, 1fr);
   margin: 0 auto;
   max-width: 68rem;
@@ -106,8 +106,8 @@ p {
 .filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
+  gap: calc(var(--f1-step) * 2);
+  padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
 }
 
 .filters input {
@@ -116,7 +116,7 @@ p {
 
 .none {
   color: var(--f1-quiet);
-  padding: 0 1rem 0.75rem;
+  padding: 0 calc(var(--f1-step) * 4) calc(var(--f1-step) * 3);
 }
 
 ul {
@@ -127,13 +127,13 @@ ul {
 
 li {
   border-top: 1px solid var(--f1-line);
-  padding: 0 0.35rem;
+  padding: 0 calc(var(--f1-step) * 1.5);
 }
 
 .object {
   align-items: center;
   display: grid;
-  gap: 0.25rem 1rem;
+  gap: var(--f1-step) calc(var(--f1-step) * 4);
   grid-template-columns: 0.8rem minmax(0, 1fr) 6rem 9.5rem;
   min-height: 3rem;
   text-align: left;
@@ -158,13 +158,13 @@ li {
 
 small {
   color: var(--f1-quiet);
-  font-size: 0.75rem;
+  font-size: var(--f1-text-small);
   font-weight: normal;
 }
 
 @media (max-width: 700px) {
   .filters {
-    padding-inline: 0.6rem;
+    padding-inline: calc(var(--f1-step) * 2.5);
   }
 
   .filters input {
@@ -177,7 +177,7 @@ small {
   }
 
   .object {
-    gap: 0.25rem 0.5rem;
+    gap: var(--f1-step) calc(var(--f1-step) * 2);
     grid-template-columns: 0.8rem minmax(0, 1fr) 7.5rem;
   }
 

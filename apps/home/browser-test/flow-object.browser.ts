@@ -80,10 +80,10 @@ test("a device has the ports of its object, as in the Explorer, and what the nod
   expect(await tooWide()).toBe(0);
 });
 
-test("a minus shows that there is no input or no output", async () => {
+test("nothing is written where there is no input or no output", async () => {
   const cells = await flows.page.evaluate(`[...document.querySelectorAll("${part} .port")].map((row) => [row.querySelector(".name").textContent, row.querySelector(".in").textContent.trim(), row.querySelector(".out").textContent.trim()])`);
-  expect(cells.find(([name]: string[]) => name === "On")).toEqual(["On", expect.not.stringContaining("−"), expect.not.stringContaining("−")]);
-  expect(cells.find(([name]: string[]) => name === "A")).toEqual(["A", expect.not.stringContaining("−"), "−"]);
+  expect(cells.find(([name]: string[]) => name === "On")).toEqual(["On", expect.stringMatching(/./), expect.stringMatching(/./)]);
+  expect(cells.find(([name]: string[]) => name === "A")).toEqual(["A", expect.stringMatching(/./), ""]);
 });
 
 test("a lamp is turned on from there at once, without changing the drawing", async () => {

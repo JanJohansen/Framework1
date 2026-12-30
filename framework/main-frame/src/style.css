@@ -1,69 +1,21 @@
+/* The values of the variables, which each theme can change. See docs/design/look.md. */
+@import "../themes/night.css" layer(f1);
+
 /* In a layer, so that whatever a plugin writes itself always wins, however simple its selector is. */
 @layer f1 {
   :root {
-    /* `colours.ts` changes it to what the user has chosen. */
     color-scheme: dark;
-    /* Behind the top bar, the navigation and the footer. */
-    --f1-frame: light-dark(#dfe3ea, #14171c);
-    /* Behind the view and its panels. */
-    --f1-surface: light-dark(#eff1f5, #0e1014);
-    /* Behind what belongs together, which lies on the surface. */
-    --f1-card: light-dark(#ffffff, #171a20);
-    --f1-raised: light-dark(#e4e8ef, #242932);
-    /* A button is filled. A field is a hole in what it lies on, with an edge. */
-    --f1-button: light-dark(#d5dbe6, #303744);
-    --f1-button-over: light-dark(#c5cddb, #3d4657);
-    --f1-field: light-dark(#ffffff, #08090c);
-    /* Around what can be used, which must be easy to see. */
-    --f1-border: light-dark(#848d9c, #6f798a);
-    /* Between rows and around cards, which only divide. */
-    --f1-line: light-dark(#d9dee7, #262b34);
-    --f1-text: light-dark(#171a21, #eceff4);
-    --f1-quiet: light-dark(#4d5665, #a3acbb);
-    --f1-accent: light-dark(#1747a8, #7aa5ff);
-    --f1-on-accent: light-dark(#ffffff, #0d1220);
-    --f1-selected: light-dark(#d3dff8, #22304f);
-    --f1-good: light-dark(#0a5f44, #5fd0a5);
-    --f1-warning: light-dark(#6b4500, #ffc857);
-    --f1-bad: light-dark(#a3001d, #ff8a80);
-    /* The port types, wherever a port is drawn. */
-    --f1-state: light-dark(#2563eb, #5890ff);
-    --f1-event: light-dark(#b45309, #f5b942);
-    --f1-call: light-dark(#7e22ce, #c08cff);
-    --f1-stream: light-dark(#0f766e, #3ecfb8);
-    /* For things in a graph that must be told apart, always in this order. Somebody who does not see all colours can tell each from the next. */
-    --f1-series-1: light-dark(#257de0, #338ced);
-    --f1-series-2: light-dark(#f47230, #e76624);
-    --f1-series-3: light-dark(#00b894, #00a888);
-    --f1-series-4: light-dark(#f2a600, #d28e05);
-    --f1-series-5: light-dark(#ee7fac, #e24d8b);
-    --f1-series-6: light-dark(#008a17, #0aac23);
-    --f1-series-7: light-dark(#6a4ce2, #9887ef);
-    --f1-series-8: light-dark(#ec4647, #eb6263);
-    /* Behind a dialog, over the rest of the page. */
-    --f1-shade: #0008;
-    /* Around what lies above the page: a dialog, a menu, and a node or another small thing. */
-    --f1-shadow-dialog: 0 1rem 4rem #0009;
-    --f1-shadow-menu: 0 0.6rem 1.6rem #0006;
-    --f1-shadow-node: 0 2px 8px #0003;
-    --f1-space: 0.5rem;
-    --f1-radius: 0.5rem;
-    /* The height of everything that can be touched. */
-    --f1-control: 2rem;
+    /* Behind what is selected. It is made from the accent, so that a theme needs none of its own. */
+    --f1-selected: color-mix(in srgb, var(--f1-accent) 18%, var(--f1-surface));
     background: var(--f1-surface);
     color: var(--f1-text);
-  }
-
-  /* Large enough for a finger. */
-  @media (max-width: 700px), (pointer: coarse) {
-    :root {
-      --f1-control: 2.75rem;
-    }
+    scrollbar-color: var(--f1-border) transparent;
+    scrollbar-width: thin;
   }
 
   /* The font size is not set on :root, where it would change what rem means for every plugin. */
   body {
-    font: 0.9rem/1.45 system-ui, sans-serif;
+    font: var(--f1-text-normal) / 1.45 var(--f1-font);
     margin: 0;
   }
 
@@ -78,7 +30,7 @@
     select,
     textarea,
     input:not([type="checkbox"], [type="radio"], [type="range"]) {
-      background: var(--f1-field);
+      background: var(--f1-surface);
       border: 1px solid var(--f1-border);
       border-radius: var(--f1-radius);
       box-sizing: border-box;
@@ -86,38 +38,42 @@
       font: inherit;
       max-width: 100%;
       min-height: var(--f1-control);
-      padding: 0.2rem 0.65rem;
+      padding: var(--f1-step) calc(var(--f1-step) * 3);
     }
 
     button,
     select {
       cursor: pointer;
+      padding-block: 0;
     }
 
+    /* A button is filled. A field is a hole in what it lies on, with an edge. */
     button {
-      background: var(--f1-button);
+      background: var(--f1-raised);
       border-color: transparent;
-      font-weight: 550;
-      padding-inline: 0.8rem;
     }
 
     button:hover:enabled {
-      background: var(--f1-button-over);
+      background: color-mix(in srgb, var(--f1-raised), var(--f1-text) 10%);
     }
 
-    select:hover:enabled {
-      background: var(--f1-raised);
+    /* An icon and a text beside each other, or an icon alone. */
+    button:has(> svg, > [data-frame] > svg) {
+      align-items: center;
+      display: inline-flex;
+      gap: calc(var(--f1-step) * 1.5);
+      justify-content: center;
     }
 
     /* The most important button in its place. */
     button.primary {
       background: var(--f1-accent);
-      border-color: transparent;
       color: var(--f1-on-accent);
+      font-weight: 600;
     }
 
     button.primary:hover:enabled {
-      background: color-mix(in srgb, var(--f1-accent), var(--f1-text) 15%);
+      background: color-mix(in srgb, var(--f1-accent), var(--f1-text) 18%);
     }
 
     button.primary:focus-visible {
@@ -127,46 +83,116 @@
     /* One that looks like text until the mouse is over it. */
     button.quiet {
       background: none;
-      font-weight: inherit;
-      padding-inline: 0.65rem;
     }
 
     button.quiet:hover:enabled {
       background: var(--f1-raised);
     }
 
+    /* The one that is chosen of several, such as how much time is shown. What leads to another part of a page is a tab instead. */
+    button[aria-pressed="true"],
+    button[aria-pressed="true"]:hover:enabled {
+      background: var(--f1-selected);
+      border-color: color-mix(in srgb, var(--f1-accent) 45%, transparent);
+    }
+
     /* One that removes something. */
     button.danger {
-      background: color-mix(in srgb, var(--f1-bad) 14%, transparent);
+      background: color-mix(in srgb, var(--f1-bad) 16%, transparent);
       color: var(--f1-bad);
     }
 
     button.danger:hover:enabled {
-      background: color-mix(in srgb, var(--f1-bad) 24%, transparent);
+      background: color-mix(in srgb, var(--f1-bad) 21%, transparent);
+    }
+
+    /* The list that opens has the look of the page where the browser can do it. Elsewhere it has its own. */
+    @supports (appearance: base-select) {
+      select:not([multiple]),
+      select::picker(select) {
+        appearance: base-select;
+      }
+
+      select:not([multiple]) {
+        align-items: center;
+        display: inline-flex;
+        justify-content: space-between;
+      }
+
+      select::picker-icon {
+        background: var(--f1-quiet);
+        content: "";
+        height: 1.1em;
+        mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg>') center / contain no-repeat;
+        width: 1.1em;
+      }
+
+      select::picker(select) {
+        background: var(--f1-raised);
+        border: 1px solid var(--f1-border);
+        border-radius: var(--f1-radius);
+        box-shadow: var(--f1-shadow-menu);
+        color: var(--f1-text);
+        margin-block: var(--f1-step);
+        padding: var(--f1-step);
+        scrollbar-width: thin;
+      }
+
+      option {
+        border-radius: calc(var(--f1-radius) / 2);
+        min-height: var(--f1-control);
+        padding: 0 calc(var(--f1-step) * 2);
+      }
+
+      option:checked {
+        background: color-mix(in srgb, var(--f1-accent) 22%, transparent);
+      }
+
+      option:is(:hover, :focus):enabled {
+        background: color-mix(in srgb, var(--f1-text) 12%, transparent);
+      }
+    }
+
+    /* What fails. A line of red text is not enough, so it has a triangle and a red background. */
+    p[role="alert"]:not(:empty) {
+      background: color-mix(in oklab, var(--f1-bad) 17%, var(--f1-card));
+      border-radius: var(--f1-radius);
+      color: var(--f1-bad);
+      font-weight: 600;
+      overflow-wrap: anywhere;
+      padding: calc(var(--f1-step) * 1.5) calc(var(--f1-step) * 3);
+    }
+
+    :is(p, small, span, td)[role="alert"]:not(:empty)::before {
+      background: currentColor;
+      content: "";
+      display: inline-block;
+      height: 1.3em;
+      margin-right: calc(var(--f1-step) * 1.5);
+      mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3zM12 10v4.500M12 17.300h.01"/></svg>') center / contain no-repeat;
+      vertical-align: -0.25em;
+      width: 1.3em;
     }
 
     /* What belongs together, such as a list or a group of settings. */
     .card {
       background: var(--f1-card);
       border: 1px solid var(--f1-line);
-      border-radius: 0.7rem;
+      border-radius: var(--f1-card-radius);
       box-sizing: border-box;
     }
 
-    /* The title of a card, from edge to edge. The card has no space of its own around it. */
+    /* The title of a card. The card has no space of its own around it. */
     .card-heading {
       align-items: center;
-      background: var(--f1-raised);
-      border-radius: calc(0.7rem - 1px) calc(0.7rem - 1px) 0 0;
       box-sizing: border-box;
-      color: var(--f1-text);
       display: flex;
-      font-size: 0.9rem;
-      font-weight: 650;
-      gap: 0.5rem;
+      font-size: var(--f1-text-large);
+      font-weight: 600;
+      gap: calc(var(--f1-step) * 2);
       margin: 0;
-      min-height: 2.5rem;
-      padding: 0.2rem 1rem;
+      min-height: calc(var(--f1-control) + var(--f1-step) * 3);
+      padding: calc(var(--f1-step) * 1.5) calc(var(--f1-step) * 4);
     }
 
     :disabled {
@@ -201,7 +227,7 @@
 
       &::before {
         border: 1px solid var(--f1-quiet);
-        border-radius: 0.25rem;
+        border-radius: calc(var(--f1-radius) / 2);
         box-sizing: border-box;
         content: "";
         height: 1.1rem;
@@ -248,29 +274,31 @@
       background: radial-gradient(var(--f1-accent) 50%, transparent 55%);
     }
 
+    /* As `SwitchControl`, for those who write the element themselves. */
     input[type="checkbox"][role="switch"] {
-      width: max(2.25rem, var(--f1-control));
+      width: max(2.5rem, var(--f1-control));
 
       &::before {
-        background: var(--f1-raised);
-        border-radius: 1rem;
-        height: 1.25rem;
-        transition: background 0.1s;
-        width: 2.25rem;
+        background: var(--f1-border);
+        border: none;
+        border-radius: 100vmax;
+        height: 1.375rem;
+        transition: background 0.15s;
+        width: 2.5rem;
       }
 
       &::after {
-        background: var(--f1-quiet);
+        background: var(--f1-text);
         border: none;
         border-radius: 50%;
         content: "";
-        height: 0.85rem;
-        inset: 0 auto 0 calc(50% - 0.925rem);
+        height: 1rem;
+        inset: 0 auto 0 calc(50% - 1.0625rem);
         margin: auto 0;
         position: absolute;
         rotate: none;
-        transition: left 0.1s;
-        width: 0.85rem;
+        transition: left 0.15s;
+        width: 1rem;
       }
 
       &:checked::before {
@@ -279,18 +307,17 @@
 
       &:checked::after {
         background: var(--f1-on-accent);
-        left: calc(50% + 0.075rem);
+        left: calc(50% + 0.0625rem);
       }
 
       /* Nobody knows whether it is on. */
       &:indeterminate::before {
-        background: var(--f1-raised);
-        border-color: var(--f1-quiet);
+        background: var(--f1-border);
       }
 
       &:indeterminate::after {
         background: var(--f1-quiet);
-        left: calc(50% - 0.425rem);
+        left: calc(50% - 0.5rem);
       }
     }
 
@@ -308,20 +335,21 @@
     th,
     td {
       border-bottom: 1px solid var(--f1-line);
-      padding: 0.3rem 0.6rem;
+      padding: calc(var(--f1-step) * 1.5) calc(var(--f1-step) * 2);
       text-align: left;
     }
 
     th {
       color: var(--f1-quiet);
-      font-weight: 500;
+      font-size: var(--f1-text-small);
+      font-weight: 400;
     }
 
     h2:not(.card-heading) {
       color: var(--f1-text);
-      font-size: 0.9rem;
-      font-weight: 650;
-      margin: 1.25rem 0 0.35rem;
+      font-size: var(--f1-text-large);
+      font-weight: 600;
+      margin: calc(var(--f1-step) * 5) 0 calc(var(--f1-step) * 1.5);
     }
 
     h2:not(.card-heading):first-child {

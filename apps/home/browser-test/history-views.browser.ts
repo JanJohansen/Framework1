@@ -55,7 +55,7 @@ const untilNames = (...wanted: string[]) =>
 test("what is seen is saved with a name, and shows the latest time unless one chooses otherwise", async () => {
   await goTo("");
   await page.waitFor(".tree", "There are no views yet");
-  expect(await page.evaluate(`[...document.querySelectorAll("[role=tab]")].map((tab) => tab.textContent.trim())`)).toEqual(["Views", "Build"]);
+  expect(await page.evaluate(`[...document.querySelectorAll('[aria-label="What is listed"] [role=tab]')].map((tab) => tab.textContent.trim())`)).toEqual(["Views", "Build"]);
   await page.click("main button", "Build a view");
   await page.waitFor("main", "Choose what to look at");
   await untilHash("#/history/browse:list=build");

@@ -47,14 +47,14 @@ const isRemoving = ref(false);
 </template>
 
 <style scoped>
-.settings { font-size: 0.85rem; padding: 0.2rem 0.9rem 0; }
+.settings { font-size: var(--f1-text-normal); padding: var(--f1-step) calc(var(--f1-step) * 3.5) 0; }
 summary { color: var(--f1-quiet); cursor: pointer; min-height: 1.6rem; }
-.fields { display: grid; gap: 0.6rem; max-height: 45vh; overflow: auto; padding: 0.3rem 0; }
-label { display: grid; gap: 0.2rem; }
+.fields { display: grid; gap: calc(var(--f1-step) * 2.5); max-height: 45vh; overflow: auto; padding: var(--f1-step) 0; }
+label { display: grid; gap: var(--f1-step); }
 small { color: var(--f1-quiet); }
-textarea { font-family: ui-monospace, monospace; font-size: 0.8rem; width: 100%; }
+textarea { font-family: var(--f1-code-font); font-size: var(--f1-text-small); width: 100%; }
 p { margin: 0; overflow-wrap: anywhere; }
 .save { justify-self: start; }
-.buttons { align-items: center; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.buttons { align-items: center; display: flex; flex-wrap: wrap; gap: calc(var(--f1-step) * 1.5); }
 [role="alert"] { color: var(--f1-bad); }
 </style>

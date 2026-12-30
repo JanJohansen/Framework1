@@ -1,0 +1,15 @@
+/* Lagoon: deep green water, with turquoise. */
+:root {
+  --f1-surface: #0a1113;
+  --f1-frame: #0f191c;
+  --f1-card: #142225;
+  --f1-raised: #1d3135;
+  --f1-border: #38555a;
+  --f1-line: #1f3337;
+  --f1-text: #e9f4f4;
+  --f1-quiet: #97b0b3;
+  --f1-accent: #3fd0c4;
+  --f1-on-accent: #04201e;
+  --f1-good: #8ddc8a;
+  --f1-bad: #ff8f86;
+}

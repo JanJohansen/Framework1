@@ -27,11 +27,11 @@ defineProps<{
   align-items: center;
   border-top: 1px solid var(--f1-line);
   box-sizing: border-box;
-  column-gap: 1rem;
+  column-gap: calc(var(--f1-step) * 4);
   display: grid;
   grid-template-columns: minmax(5.5rem, 1fr) minmax(0, auto);
   min-height: 3.1rem;
-  padding: 0.35rem 1rem;
+  padding: calc(var(--f1-step) * 1.5) calc(var(--f1-step) * 4);
   position: relative;
 }
 
@@ -72,7 +72,7 @@ defineProps<{
 
 @media (max-width: 700px) {
   .port {
-    padding-inline: 0.8rem;
+    padding-inline: calc(var(--f1-step) * 3);
   }
 }
 </style>

@@ -35,7 +35,7 @@ watch(
 const shown = computed(() => moved.value ?? modelValue);
 /** The text that a screen reader reads for the value. The visible text is hidden from it. */
 const valueText = computed(() => (shown.value === undefined ? "not set yet" : unit ? `${shown.value} ${unit}` : String(shown.value)));
-/** How much of the track is before the thumb, which has the accent colour. */
+/** How much of the track is before the thumb, which has the accent colour, or that of `--f1-control-fill`, as in `SwitchControl`. */
 const part = computed(() => (shown.value === undefined || max === min ? 0 : ((shown.value - min) / (max - min)) * 100));
 
 /** A browser says that a slider has changed after each step of an arrow key, and after a whole move of the mouse. */
@@ -77,88 +77,89 @@ function changed(event: Event) {
 </template>
 
 <style scoped>
-.slider {
-  align-items: center;
-  display: grid;
-  gap: 0.7rem;
-  flex: 1 1 auto;
-  /* What is around it can let it be wider, or without a place for the number. */
-  grid-template-columns: var(--f1-slider-columns, minmax(3rem, 11rem) minmax(3.6rem, auto));
-  min-width: 0;
-  position: relative;
-}
+/* In the same layer as the common look, so that a theme can change the shape with a rule that is more precise. */
+@layer f1 {
+  .slider {
+    align-items: center;
+    display: grid;
+    gap: calc(var(--f1-step) * 3);
+    flex: 1 1 auto;
+    /* What is around it can let it be wider, or without a place for the number. */
+    grid-template-columns: var(--f1-slider-columns, minmax(3rem, 11rem) minmax(3.6rem, auto));
+    min-width: 0;
+    position: relative;
+  }
 
-input {
-  appearance: none;
-  background: none;
-  min-width: 0;
-  width: 100%;
-}
+  input {
+    appearance: none;
+    background: none;
+    min-width: 0;
+    width: 100%;
+  }
 
-input::-webkit-slider-runnable-track {
-  background: linear-gradient(var(--f1-accent), var(--f1-accent)) 0 / var(--part) 100% no-repeat var(--f1-raised);
-  border-radius: 1rem;
-  height: 0.4rem;
-}
+  input::-webkit-slider-runnable-track {
+    background: linear-gradient(to right, var(--f1-control-fill, var(--f1-accent)) var(--part), var(--f1-border) var(--part));
+    border-radius: 100vmax;
+    height: 0.3125rem;
+  }
 
-input::-moz-range-track {
-  background: linear-gradient(var(--f1-accent), var(--f1-accent)) 0 / var(--part) 100% no-repeat var(--f1-raised);
-  border-radius: 1rem;
-  height: 0.4rem;
-}
+  input::-moz-range-track {
+    background: linear-gradient(to right, var(--f1-control-fill, var(--f1-accent)) var(--part), var(--f1-border) var(--part));
+    border-radius: 100vmax;
+    height: 0.3125rem;
+  }
 
-input::-webkit-slider-thumb {
-  appearance: none;
-  background: var(--f1-accent);
-  border: 3px solid var(--f1-card);
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--f1-accent);
-  box-sizing: border-box;
-  height: 1.1rem;
-  margin-top: -0.35rem;
-  width: 1.1rem;
-}
+  input::-webkit-slider-thumb {
+    appearance: none;
+    background: var(--f1-text);
+    border: none;
+    border-radius: 50%;
+    box-shadow: var(--f1-shadow-node);
+    height: 1rem;
+    margin-top: calc((0.3125rem - 1rem) / 2);
+    width: 1rem;
+  }
 
-input::-moz-range-thumb {
-  background: var(--f1-accent);
-  border: 3px solid var(--f1-card);
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--f1-accent);
-  box-sizing: border-box;
-  height: 1.1rem;
-  width: 1.1rem;
-}
+  input::-moz-range-thumb {
+    background: var(--f1-text);
+    border: none;
+    border-radius: 50%;
+    box-shadow: var(--f1-shadow-node);
+    height: 1rem;
+    width: 1rem;
+  }
 
-/* What is around it can leave out the number, when it is beside the slider already. While the user moves the slider, the number is then above it. */
-.value {
-  display: var(--f1-slider-number, inline);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  white-space: nowrap;
-}
+  /* What is around it can leave out the number, when it is beside the slider already. While the user moves the slider, the number is then above it. */
+  .value {
+    display: var(--f1-slider-number, inline);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
 
-small {
-  color: var(--f1-quiet);
-  font-size: 0.8em;
-  margin-left: 0.25rem;
-}
+  small {
+    color: var(--f1-quiet);
+    font-size: 0.8em;
+    margin-left: var(--f1-step);
+  }
 
-.value.unset {
-  color: var(--f1-quiet);
-  display: inline;
-}
+  .value.unset {
+    color: var(--f1-quiet);
+    display: inline;
+  }
 
-.moving {
-  background: var(--f1-text);
-  border-radius: 0.3rem;
-  bottom: calc(50% + 0.6rem);
-  color: var(--f1-surface);
-  font-size: 0.75rem;
-  padding: 0 0.35rem;
-  pointer-events: none;
-  position: absolute;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  z-index: 5;
+  .moving {
+    background: var(--f1-text);
+    border-radius: calc(var(--f1-radius) / 2);
+    bottom: calc(50% + 0.6rem);
+    color: var(--f1-surface);
+    font-size: var(--f1-text-small);
+    padding: 0 calc(var(--f1-step) * 1.5);
+    pointer-events: none;
+    position: absolute;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    z-index: 5;
+  }
 }
 </style>

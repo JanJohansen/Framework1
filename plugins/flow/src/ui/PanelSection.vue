@@ -20,7 +20,7 @@ defineProps<{ title: string; flat?: boolean }>();
 
 .card-heading {
   flex-wrap: wrap;
-  padding-inline: 0.8rem 0.4rem;
+  padding-inline: calc(var(--f1-step) * 3) calc(var(--f1-step) * 1.5);
 }
 
 .card-heading > span {
@@ -28,16 +28,16 @@ defineProps<{ title: string; flat?: boolean }>();
 }
 
 .card-heading :slotted(button) {
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   min-height: 1.7rem;
-  padding: 0 0.6rem;
+  padding: 0 calc(var(--f1-step) * 2.5);
 }
 
 .inside {
   display: grid;
-  gap: 0.75rem;
+  gap: calc(var(--f1-step) * 3);
   grid-template-columns: minmax(0, 1fr);
-  padding: 0.8rem;
+  padding: calc(var(--f1-step) * 3);
 }
 
 @media (max-width: 700px), (pointer: coarse) {

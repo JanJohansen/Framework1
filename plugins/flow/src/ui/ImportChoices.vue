@@ -112,24 +112,24 @@ async function run() {
 <style scoped>
 section {
   display: grid;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
   grid-template-columns: minmax(0, 1fr);
 }
 
 h3 {
-  font-size: 0.95rem;
+  font-size: var(--f1-text-normal);
   margin: 0;
 }
 
 p,
 small {
   color: var(--f1-quiet);
-  font-size: 0.85rem;
+  font-size: var(--f1-text-normal);
   margin: 0;
 }
 
 small {
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
 }
 
 ul {
@@ -151,7 +151,7 @@ ul {
 .field {
   align-items: center;
   display: flex;
-  gap: 0.75rem;
+  gap: calc(var(--f1-step) * 3);
 }
 
 .rows > li {
@@ -159,9 +159,9 @@ ul {
   border-top: 1px solid var(--f1-line);
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem 0.75rem;
+  gap: var(--f1-step) calc(var(--f1-step) * 3);
   justify-content: space-between;
-  padding: 0.4rem 0;
+  padding: calc(var(--f1-step) * 1.5) 0;
 }
 
 .what {
@@ -174,7 +174,7 @@ ul {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: var(--f1-step);
   max-width: 100%;
 }
 
@@ -199,6 +199,6 @@ footer {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: calc(var(--f1-step) * 3);
 }
 </style>

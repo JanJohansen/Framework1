@@ -9,10 +9,10 @@ import MainFrame from "../frame/MainFrame.vue";
 import { addressOf } from "./address.ts";
 import { appOfPage } from "./app-of-page.ts";
 import { appPlace, appUi } from "./app-ui.ts";
-import { colours } from "./colours.ts";
 import { loadedUisKey, usePluginUis, type LoadedUi } from "./plugin-uis.ts";
 import PluginPartInPlace from "./PluginPart.vue";
 import PluginPlace from "./PluginPlace.vue";
+import { theme, themes } from "./themes.ts";
 import { useAddress } from "./use-address.ts";
 import { useNotifications } from "./use-notifications.ts";
 import { useReloading } from "./use-reloading.ts";
@@ -52,11 +52,12 @@ providePage({
   replace,
   addressOf,
   notifications: useNotifications(),
-  get colours() {
-    return colours.value;
+  themes,
+  get theme() {
+    return theme.value;
   },
-  set colours(chosen) {
-    colours.value = chosen;
+  set theme(chosen) {
+    theme.value = chosen;
   },
   get needsReload() {
     return needsReload.value;

@@ -64,9 +64,9 @@ li {
   border-top: 1px solid var(--f1-line);
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1rem;
+  gap: var(--f1-step) calc(var(--f1-step) * 4);
   justify-content: space-between;
-  padding-block: 0.5rem;
+  padding-block: calc(var(--f1-step) * 2);
 }
 
 .name {
@@ -109,7 +109,7 @@ summary {
 
 ul {
   list-style: none;
-  margin: 0.5rem 0 0;
-  padding: 0 0 0 1rem;
+  margin: calc(var(--f1-step) * 2) 0 0;
+  padding: 0 0 0 calc(var(--f1-step) * 4);
 }
 </style>

@@ -1,4 +1,4 @@
-import { defineApp } from "@f1/server";
+import { defineApp, usualThemes } from "@f1/server";
 
 /**
  * A made-up app for a shop with printers. Nobody uses it. The tests run it, to show that F1 works for something that has nothing to do with homes, and it is an example of all that an app can have
@@ -9,7 +9,12 @@ export default defineApp({
   title: "The Print Shop",
   shortTitle: "Print",
   iconFolder: `${import.meta.dir}/../icons`,
-  lookFile: `${import.meta.dir}/../look.css`,
+  themes: [
+    { key: "print-shop", title: "The print shop", file: `${import.meta.dir}/../themes/print-shop.css` },
+    // An example of a theme that changes the shapes, and not only the colours.
+    { key: "workshop", title: "Workshop", file: `${import.meta.dir}/../themes/workshop.css` },
+    ...usualThemes,
+  ],
   uiFile: `${import.meta.dir}/../ui/src/index.ts`,
   groupBy: "department",
   port: 4200,

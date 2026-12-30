@@ -43,7 +43,7 @@ dialog {
   box-sizing: border-box;
   color: var(--f1-text);
   overflow-wrap: anywhere;
-  padding: 1rem;
+  padding: calc(var(--f1-step) * 4);
   width: min(28rem, 100vw - 2rem);
 }
 
@@ -53,35 +53,31 @@ dialog::backdrop {
 
 h2 {
   color: var(--f1-text);
-  font-size: 1.15rem;
+  font-size: var(--f1-text-large);
   margin: 0;
 }
 
 label {
   display: block;
-  margin-top: 1rem;
+  margin-top: calc(var(--f1-step) * 4);
 }
 
 input {
   box-sizing: border-box;
   display: block;
-  margin-top: 0.3rem;
+  margin-top: var(--f1-step);
   width: 100%;
 }
 
 p {
   color: var(--f1-quiet);
-  margin: 0.75rem 0 0;
-}
-
-.problem {
-  color: var(--f1-bad);
+  margin: calc(var(--f1-step) * 3) 0 0;
 }
 
 footer {
   display: flex;
-  gap: 0.75rem;
+  gap: calc(var(--f1-step) * 3);
   justify-content: flex-end;
-  margin-top: 1.25rem;
+  margin-top: calc(var(--f1-step) * 5);
 }
 </style>

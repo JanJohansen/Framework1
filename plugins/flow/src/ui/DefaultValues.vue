@@ -61,14 +61,14 @@ p {
 p,
 small {
   color: var(--f1-quiet);
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
 }
 
 .input {
   align-items: center;
   display: grid;
-  font-size: 0.85rem;
-  gap: 0 0.5rem;
+  font-size: var(--f1-text-normal);
+  gap: 0 calc(var(--f1-step) * 2);
   grid-template-columns: minmax(0, 1fr) minmax(5.5rem, 40%);
 }
 

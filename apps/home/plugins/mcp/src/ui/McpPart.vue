@@ -55,29 +55,29 @@ const sorted = computed(() => Object.values(agents.data).sort((first, second) =>
 
 <style scoped>
 p {
-  margin: 0 0 0.75rem;
+  margin: 0 0 calc(var(--f1-step) * 3);
 }
 
 details {
-  margin-top: 1rem;
+  margin-top: calc(var(--f1-step) * 4);
 }
 
 summary {
   cursor: pointer;
-  margin-bottom: 0.75rem;
+  margin-bottom: calc(var(--f1-step) * 3);
 }
 
 ul {
   list-style: none;
-  margin: 0 0 0.75rem;
+  margin: 0 0 calc(var(--f1-step) * 3);
   padding: 0;
 }
 
 dl {
   display: grid;
-  gap: 0.25rem 1rem;
+  gap: var(--f1-step) calc(var(--f1-step) * 4);
   grid-template-columns: auto 1fr;
-  margin: 0 0 0.75rem;
+  margin: 0 0 calc(var(--f1-step) * 3);
 }
 
 dt {

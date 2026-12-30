@@ -36,7 +36,7 @@ type Card = { key: string; x: number; y: number; width: number; height: number }
   | { type: "value"; object: string; output: string; name?: string; hidesGraph?: true; gauge?: { min: number; max: number } }
   | { type: "heading"; text: string }
   | { type: "page-link"; to?: string; name?: string; icon?: string; textSize?: "small" | "large" | "largest" }
-  | Group // See self-filling cards
+  | Group // With `values`, the outputs in its heading. See self-filling cards
 );
 ```
 
@@ -61,7 +61,8 @@ A dashboard is made for a [format](dashboard-formats.md), such as 16:10 lying, w
 - **An object** has its name and the ports that are chosen, each with its control or its value. Without a choice, it has the first three that the object describes, which are what [matters most](core-db.md), without settings and without whether it can be reached. A call without arguments is a button.
 - **What has a look as a node in a flow has it on a card too,** for the blocks of flows and for the devices of any plugin. See [the slots](#the-slots-of-a-card-and-of-a-node).
 - **A plugin can also give a type a look made for cards,** with [the SDK](#a-look-for-a-type). History does so for its saved views.
-- **A value** is one output in large text. Below it is its last day, as a line for a number and a band for true, false and choices. An event shows when it last happened during the last day. A click leads to the output in Browse, with `historyPath` from `@f1/history-sdk`.
+- **What is on is seen from afar:** the card of a lamp has the colour of its light, and any other the accent. The switch is in the heading, with "On, 50 %, 2700 K" below the name.
+- **A value** is one output in text that is as large as the card allows. Below it is its last day, as a line for a number and a band for true, false and choices. An event shows when it last happened during the last day. A click leads to the output in Browse, with `historyPath` from `@f1/history-sdk`.
 - **A number can also be a gauge,** from a lowest to a highest value. These are the limits of its value type from the start, or else a round number above what the value is, and can be changed.
 - **What is in a flow can be on a dashboard,** since its blocks are objects like everything else. A button, a slider and a graph look as they do in the flow, and the name on the card leads to the block there. A block shows what the flow that runs has, so a change is seen when it is deployed.
 - **A heading** is a text without a box.
@@ -72,7 +73,7 @@ A dashboard is made for a [format](dashboard-formats.md), such as 16:10 lying, w
   - It can have an icon and another size of the text, which the icon follows. The icon is above the name on a high card and beside it on a low one, and alone on the smallest when the name has no room. The icons are in `icons.ts` of the plugin, drawn for F1, so that no library is needed.
   - Only `http`, `https` and places in F1 are accepted, since other addresses could run a program in the page.
 - **A group** finds its objects by itself, such as all lamps. See [self-filling cards](self-filling-cards.md).
-- **What a card shows is said when it cannot be used:** that the object is offline, or gone.
+- **What a card shows is said when it cannot be used:** that the object is gone, or that it does not answer, with a red triangle and when it was last seen instead of its controls.
 
 ## Editing
 

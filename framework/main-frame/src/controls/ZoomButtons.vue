@@ -24,7 +24,7 @@ const { view } = defineProps<{ view: DrawingView }>();
   bottom: 0.75rem;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
   justify-content: flex-end;
   /* Between them, the drawing can be used. */
   pointer-events: none;
@@ -45,7 +45,7 @@ button {
   display: flex;
   justify-content: center;
   min-width: var(--f1-control);
-  padding: 0 0.4rem;
+  padding: 0 calc(var(--f1-step) * 1.5);
 }
 
 .percent {

@@ -107,6 +107,34 @@ test("a lamp that comes later appears by itself, what is below moves down and ba
   await untilRow("c2", 11);
 });
 
+test("the heading of a group shows the values that are chosen, and a lamp that is lost says since when", async () => {
+  const cellar = await home.connectAdministrator("cellar");
+  const measured = Date.now() - 3 * 60 * 60_000;
+  const sensor = "cellar/sensor";
+  cellar.announce("sensor", { type: ["sensor@1"], name: "Attic climate", tags: { room: ["Attic"] }, definition: { outputs: { temperature: { portType: "state", valueType: { type: "number@1", unit: "°C" }, name: "Temperature" } } }, outputs: { temperature: { value: 21.5, ts: measured } } } as never);
+  const board = await make("Attic with values", [group(), { key: "c2", x: 0, y: 20, width: 12, height: 8, type: "object", object: sensor }, { key: "c3", x: 12, y: 20, width: 12, height: 8, type: "value", object: sensor, output: "temperature" }]);
+  await show(board);
+  await page.click(".toolbar button", "Edit");
+  await page.click(card("c1", "h2"));
+  // What is in the same room is the first in the list.
+  await page.choose('.right [aria-label="Object with a value for the heading"]', "Attic climate, Attic");
+  await page.click('.right [aria-label="Values"] button', "Temperature");
+  await page.waitFor(card("c1", "h2 .heading-value"), "21.5 °C");
+  await save();
+  expect(await cardsNow(board)).toMatchObject([{ values: [{ object: sensor, output: "temperature" }] }, {}, {}]);
+  expect(await findUnreadable(page)).toEqual([]);
+
+  cellar.close();
+  // In the time of the page, which can be another than that of the test.
+  const lastSeen: string = await page.evaluate(`"Last seen " + new Date(${measured}).toLocaleString("sv-SE", { dateStyle: "short", timeStyle: "short" })`);
+  for (const key of ["c2", "c3"]) {
+    await page.waitFor(card(key, ".offline"), "Does not answer");
+    await page.waitFor(card(key, ".offline"), lastSeen);
+  }
+  await page.waitFor(card("c1", "h2 .heading-value"), "Does not answer");
+  expect(await findUnreadable(page)).toEqual([]);
+});
+
 test("beside a narrower group, the cards after it come in order, and an empty group says so", async () => {
   const board = await make("Beside", [group({ width: 24, each: { width: 24, height: 8 } }), heading("c2", [0, 6, 12]), heading("c3", [12, 6, 12]), { ...group({ find: { tags: { room: "Nowhere" } } }), key: "c4", y: 30 }, { ...group({ find: {} }), key: "c5", y: 40 }]);
   await show(board);

@@ -65,7 +65,7 @@ function choose(value: string, isChosen: boolean) {
 /* The list of units has a lowest width of its own. */
 .duration {
   display: grid;
-  gap: 0.4rem;
+  gap: calc(var(--f1-step) * 1.5);
   grid-template-columns: minmax(0, 1fr) 9rem;
 }
 
@@ -77,6 +77,6 @@ function choose(value: string, isChosen: boolean) {
 .choices label {
   align-items: center;
   display: flex;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
 }
 </style>

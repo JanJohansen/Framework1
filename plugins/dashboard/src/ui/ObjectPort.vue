@@ -71,7 +71,7 @@ async function run() {
   --f1-switch-text: none;
   --f1-slider-columns: minmax(0, 1fr) minmax(3.2rem, auto);
   align-items: center;
-  column-gap: 0.6rem;
+  column-gap: calc(var(--f1-step) * 2.5);
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -82,7 +82,7 @@ async function run() {
 
 /* Two fields below each other do not touch. */
 .port + .port {
-  margin-top: 0.2rem;
+  margin-top: var(--f1-step);
 }
 
 .label {
@@ -95,7 +95,7 @@ async function run() {
   align-items: center;
   display: flex;
   flex: 0 1 auto;
-  gap: 0.4rem;
+  gap: calc(var(--f1-step) * 1.5);
   justify-content: flex-end;
   max-width: 100%;
   min-width: 0;
@@ -121,10 +121,10 @@ async function run() {
 
 .swatch {
   border: 1px solid var(--f1-border);
-  border-radius: 0.3rem;
+  border-radius: calc(var(--f1-radius) / 2);
   display: inline-block;
   height: 1em;
-  margin-right: 0.4rem;
+  margin-right: calc(var(--f1-step) * 1.5);
   vertical-align: -0.15em;
   width: 1.3em;
 }
@@ -135,13 +135,13 @@ async function run() {
 
 small {
   color: var(--f1-quiet);
-  font-size: 0.75rem;
+  font-size: var(--f1-text-small);
 }
 
 p {
   color: var(--f1-bad);
   flex-basis: 100%;
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   margin: 0;
 }
 </style>

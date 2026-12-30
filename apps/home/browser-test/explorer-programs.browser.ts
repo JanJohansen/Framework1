@@ -31,7 +31,7 @@ afterAll(async () => {
 });
 
 test("Programs shows the devices and browsers that are connected, each with what it owns and subscribes to", async () => {
-  await page.click(".parts button", "Programs");
+  await page.click("[aria-label=Part] button", "Programs");
   await page.waitFor("main", "Devices");
   expect(await page.evaluate(`decodeURIComponent(location.hash)`)).toBe("#/explorer/programs");
   await page.waitFor("main", "Browsers");
@@ -57,8 +57,8 @@ test("the objects of a program can be shown in Objects, with its owner chosen in
 });
 
 test("the parts can be changed from the toolbar, and a plain object opens Objects", async () => {
-  await page.click(".parts button", "Programs");
+  await page.click("[aria-label=Part] button", "Programs");
   await page.waitFor("main", "Devices");
-  await page.click(".parts button", "Objects");
+  await page.click("[aria-label=Part] button", "Objects");
   await page.waitFor(".objects", "Desk lamp");
 });

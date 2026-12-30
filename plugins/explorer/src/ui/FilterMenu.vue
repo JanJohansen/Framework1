@@ -31,15 +31,15 @@ const chosenCount = computed(() => group.values.filter(({ isChosen }) => isChose
 summary {
   align-items: center;
   border: 1px solid var(--f1-line);
-  border-radius: 2rem;
+  border-radius: 100vmax;
   box-sizing: border-box;
   color: var(--f1-quiet);
   cursor: pointer;
   display: flex;
-  gap: 0.35rem;
+  gap: calc(var(--f1-step) * 1.5);
   list-style: none;
   min-height: min(var(--f1-control), 2.75rem);
-  padding: 0.15rem 0.7rem;
+  padding: calc(var(--f1-step) * 0.5) calc(var(--f1-step) * 3);
 }
 
 summary::-webkit-details-marker {
@@ -62,8 +62,8 @@ summary:hover {
 
 .chosen {
   background: var(--f1-raised);
-  border-radius: 2rem;
-  font-size: 0.75rem;
+  border-radius: 100vmax;
+  font-size: var(--f1-text-small);
   min-width: 1.3rem;
   text-align: center;
 }
@@ -71,13 +71,13 @@ summary:hover {
 .menu {
   background: var(--f1-card);
   border: 1px solid var(--f1-line);
-  border-radius: 0.6rem;
+  border-radius: var(--f1-card-radius);
   box-shadow: var(--f1-shadow-menu);
   box-sizing: border-box;
   left: 0;
   max-height: min(24rem, 60vh);
   overflow: auto;
-  padding: 0.35rem;
+  padding: calc(var(--f1-step) * 1.5);
   position: absolute;
   right: 0;
   top: calc(100% + 0.3rem);
@@ -86,13 +86,13 @@ summary:hover {
 
 label {
   align-items: center;
-  border-radius: 0.35rem;
+  border-radius: calc(var(--f1-radius) / 2);
   cursor: pointer;
   display: grid;
-  gap: 0.55rem;
+  gap: calc(var(--f1-step) * 2);
   grid-template-columns: auto minmax(0, 1fr) auto;
   min-height: var(--f1-control);
-  padding: 0 0.5rem;
+  padding: 0 calc(var(--f1-step) * 2);
 }
 
 label:hover {
@@ -105,6 +105,6 @@ label:hover {
 
 .count {
   color: var(--f1-quiet);
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
 }
 </style>

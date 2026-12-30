@@ -39,9 +39,9 @@ button:hover {
 
 /* What lies on top of the view has the colour of the frame, to stand out from it. */
 .window {
-  background: var(--f1-frame);
-  border: 1px solid var(--f1-line);
-  border-radius: 0.75rem;
+  background: var(--f1-raised);
+  border: 1px solid var(--f1-border);
+  border-radius: var(--f1-card-radius);
   box-shadow: var(--f1-shadow-menu);
   box-sizing: border-box;
   color: var(--f1-text);
@@ -51,7 +51,7 @@ button:hover {
   max-width: calc(100vw - 1.2rem);
   min-width: 11rem;
   overflow: auto;
-  padding: 0.75rem;
+  padding: calc(var(--f1-step) * 3);
   position: fixed;
 }
 </style>

@@ -2,11 +2,11 @@
 /** The main frame of F1: the top bar, the navigation, the view that is open, and the footer. It works also if every plugin fails. An app can have another one, so this one also knows only what `usePage` gives. */
 import { computed, provide, ref, shallowReactive, useTemplateRef, watch, watchEffect, watchPostEffect, type Component } from "vue";
 import { appFrom } from "@f1/sdk";
-import { NavigationTemplate, PluginPart, provideTemplateInside, StatusTemplate, ToolTemplate, useF1, usePage, ViewTemplate, type PluginOnPage, type PluginPartName } from "@f1/sdk/vue";
+import { Icon, LevelSign, NavigationTemplate, PluginPart, provideTemplateInside, StatusTemplate, ToolTemplate, useF1, usePage, ViewTemplate, type PluginOnPage, type PluginPartName } from "@f1/sdk/vue";
 import { useRemembered } from "../remembered.ts";
 import AppLogo from "./AppLogo.vue";
 import BrowserHider from "./BrowserHider.vue";
-import ColourChoice from "./ColourChoice.vue";
+import ThemeChoice from "./ThemeChoice.vue";
 import ConnectionStatus from "./ConnectionStatus.vue";
 import NavigationEntry from "./NavigationEntry.vue";
 import NotificationBell from "./NotificationBell.vue";
@@ -81,7 +81,7 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? app.title :
             <ToolButton :title="`${title} does not work as it should`"><template #icon>!</template>{{ problem }}</ToolButton>
           </template>
         </PluginPart>
-        <ColourChoice />
+        <ThemeChoice />
         <BrowserHider />
       </div>
     </header>
@@ -91,12 +91,12 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? app.title :
         <PluginPart v-for="{ name } in group" :key="name" :plugin="name" part="navigation" />
       </template>
       <button type="button" class="names" :aria-pressed="showsNames" aria-label="Show the names" :title="showsNames ? 'Hide the names' : 'Show the names'" @click="showsNames = !showsNames">
-        {{ showsNames ? "«" : "»" }}
+        <span class="arrow" :class="{ turned: !showsNames }"><Icon name="back" /></span>
       </button>
     </nav>
     <main>
       <p v-if="page.problem" class="notice" role="alert">{{ app.title }} does not look as it should. {{ page.problem }}</p>
-      <p v-if="page.needsReload" class="notice" role="status">There is a new version of {{ app.title }}. Save what you are editing, and then load the page again. <button type="button" @click="page.reload">Load it again</button></p>
+      <p v-if="page.needsReload" class="notice" role="status">There is a new version of {{ app.title }}. Save what you are editing, and then load the page again. <button type="button" class="primary" @click="page.reload">Load it again</button></p>
       <p v-else-if="outdated.length > 0" class="notice" role="status">There is a new version of {{ outdated.join(" and ") }}. Reload the page to use it.</p>
       <div v-if="shown" class="shown">
         <PluginPart :key="shown.name" :plugin="shown.name" part="view" />
@@ -110,7 +110,7 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? app.title :
     <footer v-show="!isFullScreen">
       <ConnectionStatus />
       <PluginPart v-for="{ name, title } in withStatus" :key="name" :plugin="name" part="status">
-        <template #failed="{ problem }"><span :title="problem">{{ title }} !</span></template>
+        <template #failed="{ problem }"><span class="failed" :title="problem"><LevelSign level="alarm" label="Failed" />{{ title }}</span></template>
       </PluginPart>
       <span ref="in-footer" class="in-footer" />
       <!-- When the footer is hidden, it is in the corner instead, as long as there are current notifications. -->
@@ -129,9 +129,9 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? app.title :
   background: var(--f1-frame);
   display: grid;
   grid-template:
-    "top top" 3rem
+    "top top" 3.25rem
     "navigation view" minmax(0, 1fr)
-    "footer footer" auto / 5.25rem minmax(0, 1fr);
+    "footer footer" auto / 5.5rem minmax(0, 1fr);
   height: 100dvh;
 }
 
@@ -142,19 +142,19 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? app.title :
 header {
   align-items: center;
   display: flex;
-  gap: var(--f1-space);
+  gap: calc(var(--f1-step) * 2);
   grid-area: top;
-  padding-right: 0.6rem;
+  padding-right: calc(var(--f1-step) * 2.5);
 }
 
 .brand {
   align-items: center;
   display: flex;
-  gap: 0.4rem;
+  gap: calc(var(--f1-step) * 1.5);
   justify-content: center;
   overflow: hidden;
   white-space: nowrap;
-  width: 5.25rem;
+  width: 5.5rem;
 }
 
 .brand img {
@@ -173,7 +173,7 @@ header {
 }
 
 h1 {
-  font-size: 1.05rem;
+  font-size: var(--f1-text-large);
   /* The title takes only the room it needs, so that the toolbar of a view stays next to it and does not move as it grows. */
   flex: 0 1 auto;
   font-weight: 600;
@@ -197,10 +197,10 @@ h1 {
 nav {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: calc(var(--f1-step) * 1.5);
   grid-area: navigation;
   overflow: hidden auto;
-  padding: 0.35rem 0.35rem 0.5rem;
+  padding: calc(var(--f1-step) * 1.5) calc(var(--f1-step) * 1.5) calc(var(--f1-step) * 2);
 }
 
 .compact nav {
@@ -211,24 +211,25 @@ nav {
   flex: 1;
 }
 
-.names {
+.names,
+.names:hover:enabled {
   background: none;
-  border: none;
-  border-radius: var(--f1-radius);
+  border-color: transparent;
   color: var(--f1-quiet);
-  cursor: pointer;
   flex: none;
-  font: inherit;
-  min-height: 1.9rem;
 }
 
-.names:hover {
+.turned {
+  rotate: 180deg;
+}
+
+.names:hover:enabled {
   color: var(--f1-text);
 }
 
 main {
   background: var(--f1-surface);
-  border-radius: 0.9rem 0 0 0.9rem;
+  border-radius: var(--f1-card-radius) 0 0 var(--f1-card-radius);
   display: flex;
   flex-direction: column;
   grid-area: view;
@@ -246,14 +247,27 @@ main {
 .nothing {
   color: var(--f1-quiet);
   margin: 0;
-  padding: 0.75rem 1rem;
+  padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
 }
 
+/* It waits for the user, or something does not work, and is highlighted like that. */
 .notice {
-  background: var(--f1-raised);
-  color: var(--f1-warning);
+  align-items: center;
+  background: color-mix(in oklab, var(--f1-accent) 26%, var(--f1-card));
+  border-bottom: 2px solid var(--f1-accent);
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--f1-step) * 2) calc(var(--f1-step) * 4);
   margin: 0;
-  padding: 0.5rem 1rem;
+  padding: calc(var(--f1-step) * 2) calc(var(--f1-step) * 4);
+}
+
+.notice[role="alert"] {
+  background: color-mix(in oklab, var(--f1-bad) 24%, var(--f1-card));
+  border-color: var(--f1-bad);
+  border-radius: 0;
+  color: var(--f1-bad);
+  font-weight: 600;
 }
 
 footer {
@@ -261,11 +275,18 @@ footer {
   color: var(--f1-quiet);
   display: flex;
   flex-wrap: wrap;
-  font-size: 0.75rem;
-  gap: 0 1.25rem;
+  font-size: var(--f1-text-small);
+  gap: 0 calc(var(--f1-step) * 5);
   grid-area: footer;
-  min-height: 1.6rem;
-  padding: 0 0.75rem;
+  min-height: 2.25rem;
+  padding: 0 calc(var(--f1-step) * 3);
+}
+
+.failed {
+  align-items: center;
+  color: var(--f1-bad);
+  display: flex;
+  gap: var(--f1-step);
 }
 
 .in-footer {
@@ -274,7 +295,7 @@ footer {
 
 .alone {
   background: var(--f1-frame);
-  border-radius: 0.6rem 0 0;
+  border-radius: var(--f1-card-radius) 0 0;
   bottom: 0;
   position: fixed;
   right: 0;
@@ -293,7 +314,7 @@ footer {
 
 /* The bell is alone in the corner there. */
 .full .popups.bottom-right {
-  padding-right: 4rem;
+  padding-right: calc(var(--f1-step) * 16);
 }
 
 @media (max-width: 700px) {
@@ -308,7 +329,7 @@ footer {
 
   header {
     flex-wrap: wrap;
-    padding-left: 0.6rem;
+    padding-left: calc(var(--f1-step) * 2.5);
   }
 
   .brand,
@@ -320,7 +341,7 @@ footer {
   .compact nav {
     flex-direction: row;
     overflow: auto hidden;
-    padding: 0 0.35rem;
+    padding: 0 calc(var(--f1-step) * 1.5);
   }
 
   .space,
@@ -329,7 +350,7 @@ footer {
   }
 
   main {
-    border-radius: 0.9rem;
+    border-radius: var(--f1-card-radius);
   }
 }
 </style>

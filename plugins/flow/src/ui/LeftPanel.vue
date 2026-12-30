@@ -43,19 +43,19 @@ const searches = reactive<Record<Tab, string>>({ flows: "", blocks: "", objects:
 .top,
 .list {
   display: grid;
-  gap: 0.6rem;
+  gap: calc(var(--f1-step) * 2.5);
   grid-template-columns: minmax(0, 1fr);
 }
 
 .list {
-  gap: 0.15rem;
+  gap: calc(var(--f1-step) * 0.5);
 }
 
 /* It stays while a long list is scrolled, and covers the edge that the panel has around it. */
 .top {
   background: var(--f1-surface);
-  margin-top: -0.75rem;
-  padding-top: 0.75rem;
+  margin-top: calc(var(--f1-step) * -3);
+  padding-top: calc(var(--f1-step) * 3);
   position: sticky;
   top: -0.75rem;
   z-index: 1;
@@ -67,7 +67,7 @@ input {
 
 .hint {
   color: var(--f1-quiet);
-  font-size: 0.8rem;
-  margin: 0.5rem 0.4rem;
+  font-size: var(--f1-text-small);
+  margin: calc(var(--f1-step) * 2) calc(var(--f1-step) * 1.5);
 }
 </style>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-/** The bell in the footer. Its colour is that of the most serious notification there is, and it opens a window with all of them. */
+/** The bell in the footer. The sign on it is that of the most serious notification there is, and it opens a window with all of them. */
 import { computed, ref, useId, useTemplateRef } from "vue";
-import type { Notifications } from "@f1/sdk/vue";
+import { Icon, LevelSign, type Notifications } from "@f1/sdk/vue";
 import NotificationItem from "./NotificationItem.vue";
 
 const { notifications } = defineProps<{ notifications: Notifications; hasCenter: boolean }>();
@@ -20,8 +20,8 @@ defineExpose({ open: () => place.value?.showPopover() });
 
 <template>
   <span class="bell">
-    <button type="button" class="quiet" data-own-look :popovertarget="id" :title="title" :aria-label="title" :data-level="highest?.value" :style="highest && { color: `var(${highest.colour})` }">
-      <svg viewBox="0 0 24 24" width="18" height="18" :fill="highest ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15L6 16.500M10 20.500a2.200 2.200 0 0 0 4 0" /></svg>
+    <button type="button" class="quiet" data-own-look :popovertarget="id" :title="title" :aria-label="title" :data-level="highest?.value">
+      <span class="with-sign"><Icon name="bell" /><span v-if="highest" class="sign"><LevelSign :level="highest.value" /></span></span>
       <span v-if="count > 0">{{ count }}</span>
     </button>
     <div :id="id" ref="place" popover class="window" role="dialog" aria-label="Notifications" @toggle="isOpen = ($event as ToggleEvent).newState === 'open'">
@@ -52,46 +52,57 @@ defineExpose({ open: () => place.value?.showPopover() });
   cursor: pointer;
   display: flex;
   font: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
-  gap: 0.25rem;
+  font-size: var(--f1-text-small);
+  gap: calc(var(--f1-step) * 2);
   justify-content: center;
-  min-height: 1.6rem;
+  min-height: 2rem;
   min-width: 2rem;
-  padding: 0 0.3rem;
+  padding: 0 var(--f1-step);
+}
+
+.with-sign {
+  font-size: var(--f1-text-large);
+  position: relative;
+}
+
+.sign {
+  font-size: var(--f1-text-small);
+  left: 50%;
+  position: absolute;
+  top: -0.25rem;
 }
 
 .window {
   background: var(--f1-frame);
   border: 1px solid var(--f1-line);
-  border-radius: 0.75rem;
+  border-radius: var(--f1-card-radius);
   box-shadow: var(--f1-shadow-menu);
   box-sizing: border-box;
   color: var(--f1-text);
-  font-size: 0.9rem;
-  inset: auto 0.6rem 2.3rem auto;
+  font-size: var(--f1-text-normal);
+  inset: auto 0.6rem 2.6rem auto;
   margin: 0;
   max-height: 70dvh;
   overflow: auto;
-  padding: 0.75rem;
+  padding: calc(var(--f1-step) * 3);
   position: fixed;
   width: min(26rem, calc(100vw - 1.2rem));
 }
 
 h2,
 p {
-  margin: 0 0 0.6rem;
+  margin: 0 0 calc(var(--f1-step) * 2.5);
 }
 
 .window > article {
-  margin-bottom: 0.5rem;
+  margin-bottom: calc(var(--f1-step) * 2);
 }
 
 .window footer {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1rem;
+  gap: calc(var(--f1-step) * 2) calc(var(--f1-step) * 4);
   justify-content: space-between;
 }
 

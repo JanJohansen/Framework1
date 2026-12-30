@@ -1,3 +1,4 @@
+import type { NotificationLevelName } from "@f1/protocol";
 import type { Choice } from "./define.ts";
 import type { Box, Place } from "./drawing-geometry.ts";
 import type { DrawingLine, DrawingView } from "./drawing-view.ts";
@@ -37,12 +38,23 @@ export const ColorControl = defineTemplate<ControlProperties<RgbColor>>("f1.colo
  */
 export const ValueControl = defineTemplate<ControlProperties<unknown> & { valueType: AnyValueType }>("f1.value@1");
 
+/** One of the tabs of `TabsControl`. */
+export interface Tab {
+  readonly value: string;
+  readonly name: string;
+  /** What is seen when the mouse rests on it. */
+  readonly hint?: string;
+  readonly sign?: NotificationLevelName;
+}
+
 /**
  * Tabs, of which one is shown at a time. `v-model` holds the `value` of the tab that is open, and the default slot is what is in it:
  *
  *     <TabsControl v-model="tab" label="Parts of the lamp" :tabs="[{ value: 'control', name: 'Control' }]">…</TabsControl>
+ *
+ * With `sign`, a tab has the sign of a level, such as "warning" when something in it waits for the user.
  */
-export const TabsControl = defineTemplate<{ label: string; tabs: readonly { value: string; name: string }[]; modelValue?: string; "onUpdate:modelValue"?: (value: string) => void }, { default: {} }>("f1.tabs@1");
+export const TabsControl = defineTemplate<{ label: string; tabs: readonly Tab[]; modelValue?: string; "onUpdate:modelValue"?: (value: string) => void }, { default: {} }>("f1.tabs@1");
 
 /** What a tree shows: a folder, which has `items`, or something in one. */
 export interface TreeEntry {

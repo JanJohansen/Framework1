@@ -65,7 +65,7 @@ test("a dashboard is made in the tree, and a device and a value are put on it", 
   await page.type(".picker input", "pump");
   await page.click(".picker .more");
   await page.click(".picker ul ul button", "Temperature");
-  await page.waitFor(card("c2", ".value"), "24.5°C");
+  await page.waitFor(card("c2", ".value"), "24.5 °C");
   expect((await layoutNow("dashboard/board-1")).cards).toEqual([]);
   await page.click(".toolbar button", "Save");
   await page.waitFor(".toolbar button", "Edit");

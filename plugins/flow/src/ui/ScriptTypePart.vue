@@ -106,14 +106,14 @@ p {
 }
 
 p {
-  font-size: 0.85rem;
+  font-size: var(--f1-text-normal);
 }
 
 .row {
   align-items: center;
   display: grid;
-  font-size: 0.85rem;
-  gap: 0.5rem;
+  font-size: var(--f1-text-normal);
+  gap: calc(var(--f1-step) * 2);
   /* The list has a lowest width of its own. */
   grid-template-columns: minmax(0, 1fr) auto 9rem;
 }
@@ -121,7 +121,7 @@ p {
 .name {
   color: var(--f1-accent);
   justify-self: start;
-  margin-left: -0.65rem;
+  margin-left: calc(var(--f1-step) * -2.5);
   max-width: calc(100% + 0.65rem);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -131,22 +131,22 @@ p {
 .takes {
   align-items: center;
   display: flex;
-  font-size: 0.85rem;
-  gap: 0.6rem;
+  font-size: var(--f1-text-normal);
+  gap: calc(var(--f1-step) * 2.5);
 }
 
 .choices {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
 }
 
 .asking {
   border-left: 2px solid var(--f1-warning);
   display: grid;
-  gap: 0.4rem;
+  gap: calc(var(--f1-step) * 1.5);
   justify-items: start;
-  padding-left: 0.6rem;
+  padding-left: calc(var(--f1-step) * 2.5);
 }
 
 .make {

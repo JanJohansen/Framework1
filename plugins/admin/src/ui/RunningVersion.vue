@@ -1,10 +1,10 @@
 <script setup lang="ts">
-/** Which version of F1 runs, and for an administrator, what is new and the button that restarts F1 with it. The open page has the version that runs, since it loads itself again when there is another, or says that it has to be. */
+/** What is new in F1, for an administrator, with `showsVersion` also which version runs and the button that restarts F1 with it. The open page has the version that runs, since it loads itself again when there is another, or says that it has to be. */
 import { computed, ref } from "vue";
 import { appFrom, type LiveObject, type Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 
-defineProps<{ canChange: boolean }>();
+defineProps<{ canChange: boolean; showsVersion?: boolean }>();
 const f1 = useF1();
 const app = appFrom(f1);
 const update = f1.subscribe("f1/update") as Subscription<LiveObject | undefined>;
@@ -33,8 +33,6 @@ async function restart() {
 </script>
 
 <template>
-  <!-- Not there during development. -->
-  <p v-if="commit" aria-label="Version">{{ app.title }} version <strong>{{ valueOf("release") ?? "without a name" }}</strong> <small>{{ commit }}</small></p>
   <section v-if="news.length > 0" class="card" aria-label="New version">
     <h2 class="card-heading">There is a new version of {{ app.title }}</h2>
     <div class="inside">
@@ -51,22 +49,33 @@ async function restart() {
       </template>
     </div>
   </section>
+  <section v-if="showsVersion" class="card" aria-label="Version">
+    <h2 class="card-heading">Version</h2>
+    <div class="inside">
+      <!-- There is none during development. -->
+      <p v-if="!commit">{{ app.title }} runs straight from files that are being worked on, so it has no version.</p>
+      <template v-else>
+        <p>{{ app.title }} runs version <strong>{{ valueOf("release") ?? "without a name" }}</strong> <small>{{ commit }}</small></p>
+        <p v-if="news.length === 0">It is the newest that is on this computer.</p>
+      </template>
+    </div>
+  </section>
 </template>
 
 <style scoped>
 section {
-  margin: 0 auto 1rem;
+  margin: 0 auto calc(var(--f1-step) * 4);
   max-width: 60rem;
 }
 
 .inside {
-  padding: 0.75rem 1rem;
+  padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
 }
 
 ul {
-  margin: 0 0 0.75rem;
+  margin: 0 0 calc(var(--f1-step) * 3);
   overflow-wrap: anywhere;
-  padding-left: 1.2rem;
+  padding-left: calc(var(--f1-step) * 5);
 }
 
 .problem {
@@ -79,8 +88,11 @@ ul {
 
 p {
   color: var(--f1-quiet);
-  margin: 0 auto 0.75rem;
-  max-width: 60rem;
+  margin: 0 0 calc(var(--f1-step) * 3);
+}
+
+.inside > :last-child {
+  margin-bottom: 0;
 }
 
 strong {

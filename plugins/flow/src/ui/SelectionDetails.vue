@@ -96,7 +96,7 @@ function rename(name: string) {
       </header>
       <h2 v-else-if="link">Link</h2>
       <h2 v-else>{{ editor.selection.value.size }} selected</h2>
-      <p v-if="problem" class="problem" role="status">{{ problem }}</p>
+      <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <p v-if="node && editor.lookProblemOf(node)" class="problem" role="alert">{{ editor.lookProblemOf(node) }}</p>
       <template v-if="node">
         <TabsControl v-if="tabs.length > 1" :label="`Parts of ${view!.title}`" :tabs="tabs.map((each) => ({ value: each, name: tabNames[each] }))" :model-value="tab" @update:model-value="(chosen: string) => (chosenTab = chosen)" />
@@ -130,26 +130,26 @@ function rename(name: string) {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: calc(var(--f1-step) * 3);
   min-height: 100%;
 }
 
 .part {
   display: grid;
-  gap: 0.75rem;
+  gap: calc(var(--f1-step) * 3);
   /* A long word in a column would otherwise make it wider than the panel. */
   grid-template-columns: minmax(0, 1fr);
 }
 
 h2 {
-  font-size: 1.25rem;
+  font-size: var(--f1-text-title);
   font-weight: 700;
   margin: 0;
 }
 
 .hint {
   color: var(--f1-quiet);
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   margin: 0;
 }
 
@@ -157,7 +157,7 @@ h2 {
   align-items: center;
   color: var(--f1-quiet);
   display: flex;
-  gap: 0.4rem;
+  gap: calc(var(--f1-step) * 1.5);
   margin: 0;
 }
 
@@ -176,14 +176,14 @@ footer {
   border-top: 1px solid var(--f1-border);
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: calc(var(--f1-step) * 1.5);
   margin-top: auto;
-  padding-top: 0.75rem;
+  padding-top: calc(var(--f1-step) * 3);
 }
 
 footer button {
-  font-size: 0.8rem;
-  padding-inline: 0.6rem;
+  font-size: var(--f1-text-small);
+  padding-inline: calc(var(--f1-step) * 2.5);
 }
 
 footer .danger {

@@ -2,7 +2,7 @@ import { notificationsFrom } from "../../framework/sdk/src/index.ts";
 import { waitForEntries } from "../../apps/home/browser-test/home.ts";
 import type { PictureTools } from "../pictures.ts";
 
-/** The popups of all levels, the window of the bell, and the notification center with its three parts, also in light colours and on a phone. */
+/** The popups of all levels, the window of the bell, and the notification center with its three parts, also in another theme and on a phone. */
 export default async function followSteps({ page, home, owner, takePicture }: PictureTools): Promise<void> {
   const batteries = notificationsFrom(owner, "batteries", { name: "Low batteries", description: "Notifications about devices with a low battery" });
   const doors = notificationsFrom(owner, "doors", { name: "Doors and windows" });
@@ -29,10 +29,10 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   await page.evaluate(`void (location.hash = "#/notifications/sources")`);
   await page.waitFor("main table select");
   await takePicture("notifications-sources");
-  await page.click(".colours button");
-  await page.click("label", "Light");
+  await page.click(".themes button");
+  await page.click("label", "Violet");
   await page.press("Escape");
-  await takePicture("notifications-light");
+  await takePicture("notifications-violet");
   await page.resize(390, 844);
   await takePicture("notifications-phone");
 }

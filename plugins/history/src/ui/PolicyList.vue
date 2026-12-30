@@ -44,9 +44,9 @@ li + li {
 .policy {
   align-items: center;
   display: grid;
-  gap: 0.35rem 1rem;
+  gap: calc(var(--f1-step) * 1.5) calc(var(--f1-step) * 4);
   grid-template-columns: minmax(0, 1fr) auto auto;
-  padding: 0.6rem 1rem;
+  padding: calc(var(--f1-step) * 2.5) calc(var(--f1-step) * 4);
 }
 
 .size {
@@ -58,7 +58,7 @@ li + li {
 small {
   color: var(--f1-quiet);
   display: block;
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
 }
 
 button {
@@ -68,7 +68,7 @@ button {
 @media (max-width: 700px) {
   .policy {
     grid-template-columns: minmax(0, 1fr) auto;
-    padding-inline: 0.8rem;
+    padding-inline: calc(var(--f1-step) * 3);
   }
 
   .what {

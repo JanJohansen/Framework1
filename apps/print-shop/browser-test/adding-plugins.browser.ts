@@ -63,11 +63,11 @@ test("two instances share the UI, which stays as long as one of them is enabled"
   await page.waitFor('.health[aria-label="Stock of paper: is disabled"]');
   expect(await entries()).toBe(1);
   await page.click("main [role=switch]", "Cellar is enabled");
-  await page.waitUntilGone("nav a", "Stock of paper");
+  await page.waitUntilGone("nav a .name", "Stock of paper");
   await page.click("main [role=switch]", "Stock of paper is enabled");
   await page.waitFor("nav a", "Stock of paper");
   await page.click('[aria-label="Remove Cellar"]');
-  await page.click("dialog button.primary", "Remove");
+  await page.click("dialog button.danger", "Remove");
   await page.waitUntilGone("tbody tr", "Cellar");
 });
 
@@ -77,7 +77,7 @@ test("a plugin whose folder is gone is shown as missing, and is back with the fo
   await page.waitFor("tbody tr", "Its folder is gone");
   await page.waitFor(".available [role=status]", "The folder of Stock of paper is gone");
   await page.waitFor('.health[aria-label="Stock of paper: is missing"]');
-  await page.waitUntilGone("nav a", "Stock of paper");
+  await page.waitUntilGone("nav a .name", "Stock of paper");
   expect(await findUnreadable(page)).toEqual([]);
   await rename(`${shop.dataFolder}/away`, `${folder()}/stock`);
   await page.click("button", "Look again");
@@ -94,7 +94,7 @@ test("a plugin is removed after a question, and can be added again", async () =>
   await page.resize(390, 844);
   expect(await findTooSmall(page)).toEqual([]);
   expect(await findUnreadable(page)).toEqual([]);
-  await page.click("dialog button.primary", "Remove");
+  await page.click("dialog button.danger", "Remove");
   await page.waitUntilGone("dialog");
   await page.waitUntilGone("tbody tr", "Stock of paper");
   await page.waitFor('[aria-label="Add Stock of paper"]');

@@ -6,7 +6,7 @@
 import { computed } from "vue";
 import { Card, HistoryGraph } from "@f1/explorer-sdk";
 import type { LiveObject, Subscription } from "@f1/sdk";
-import { ChoiceControl, SliderControl, SwitchControl, useF1 } from "@f1/sdk/vue";
+import { ChoiceControl, ProblemText, SliderControl, SwitchControl, useF1 } from "@f1/sdk/vue";
 import { tank } from "../types/index.ts";
 import { useInputs } from "./use-inputs.ts";
 
@@ -53,7 +53,7 @@ const markAngle = computed(() => 135 + shareOf(target.value) * 270);
       <label for="tank-mode">Mode</label>
       <ChoiceControl id="tank-mode" label="Mode" :choices="choices" :disabled="!isOn" :model-value="mode" @update:model-value="set('mode', $event)" />
     </div>
-    <p v-if="live.data?.online === false" role="status">It is offline, so this may be outdated.</p>
+    <ProblemText v-if="live.data?.online === false" title="It does not answer">What is seen here is how it was before.</ProblemText>
     <p v-for="problem in problems" :key="problem" class="failure" role="alert">{{ problem }}</p>
   </section>
   <Card title="Power, the last day" spaced><HistoryGraph output="power" /></Card>

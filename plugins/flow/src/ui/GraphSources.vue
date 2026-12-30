@@ -66,7 +66,7 @@ p {
 p,
 small {
   color: var(--f1-quiet);
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
 }
 
 button {

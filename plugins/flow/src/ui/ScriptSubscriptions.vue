@@ -13,7 +13,7 @@ const count = useF1().subscribe(address as `${string}:${string}`);
 <style scoped>
 .subscriptions {
   color: var(--f1-quiet);
-  font-size: 0.85rem;
+  font-size: var(--f1-text-normal);
   margin: 0;
 }
 </style>

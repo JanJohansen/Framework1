@@ -35,9 +35,9 @@ watch(() => modelValue, () => (moved.value = undefined));
   border-radius: var(--f1-radius);
   box-sizing: border-box;
   display: inline-flex;
-  gap: 0.25rem;
+  gap: var(--f1-step);
   height: var(--f1-control);
-  padding: 0.3rem;
+  padding: var(--f1-step);
   position: relative;
 }
 
@@ -48,7 +48,7 @@ watch(() => modelValue, () => (moved.value = undefined));
 .bar {
   background: var(--f1-raised);
   border: 1px solid var(--f1-border);
-  border-radius: 0.15rem;
+  border-radius: calc(var(--f1-radius) / 2);
   box-sizing: border-box;
   width: 1.1rem;
 }

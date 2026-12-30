@@ -39,10 +39,10 @@ function choose(choice: AnswerChoice) {
 </template>
 
 <style scoped>
-.question { background: var(--f1-raised); border-left: 4px solid var(--f1-warning); border-radius: var(--f1-radius); box-shadow: 0 0 0 1px var(--f1-warning); display: grid; gap: 0.5rem; padding: 0.6rem 0.8rem; }
+.question { background: var(--f1-raised); border-left: 4px solid var(--f1-warning); border-radius: var(--f1-radius); box-shadow: 0 0 0 1px var(--f1-warning); display: grid; gap: calc(var(--f1-step) * 2); padding: calc(var(--f1-step) * 2.5) calc(var(--f1-step) * 3); }
 p { margin: 0; }
-label { color: var(--f1-quiet); display: grid; font-size: 0.8rem; gap: 0.2rem; }
+label { color: var(--f1-quiet); display: grid; font-size: var(--f1-text-small); gap: var(--f1-step); }
 textarea { width: 100%; }
-.choices { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.choices { display: flex; flex-wrap: wrap; gap: calc(var(--f1-step) * 1.5); }
 [role="alert"] { color: var(--f1-bad); }
 </style>

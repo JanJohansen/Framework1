@@ -242,14 +242,14 @@ test("a port that gets another name is renamed in the code, and an example is in
   expect((await drawing("draft")).nodes.find(({ id }) => id === "n1")!.settings).toMatchObject({ code: await page.evaluate(shownCode) });
 });
 
-test("everything can be read, in light and in dark", async () => {
+test("everything can be read, in two themes", async () => {
   const { page } = flows;
   await page.press("a", "Control");
   await pasteCode(page, "// Comment\nconst text = 'a';\nfunction setup() { log(text, 5, /x/, true); }\n");
   await waitForCode(page, "// Comment");
-  for (const colours of ["Light", "Dark"]) {
-    await page.click("header button", "Colours");
-    await page.click("fieldset label", colours);
+  for (const theme of ["Violet", "Night"]) {
+    await page.click("header button", "Theme");
+    await page.click("fieldset label", theme);
     await page.press("Escape");
     await page.standStill();
     expect(await findUnreadable(page)).toEqual([]);

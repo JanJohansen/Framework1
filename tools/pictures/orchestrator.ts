@@ -5,7 +5,7 @@ import type { PictureTools } from "../pictures.ts";
 
 export const startApp = startTestAgents;
 
-/** Agents 1 with an agent that has done something and asks, also in light colours and on a phone. */
+/** Agents 1 with an agent that has done something and asks, also in another theme and on a phone. */
 export default async function followSteps({ page, home, owner, takePicture }: PictureTools): Promise<void> {
   const app = home as TestAgents;
   const { model, folder } = app;
@@ -52,12 +52,12 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   await page.waitFor("main form code");
   await takePicture("agents-project");
   await repo.remove();
-  await page.click(".colours button");
-  await page.click("label", "Light");
+  await page.click(".themes button");
+  await page.click("label", "Violet");
   await page.press("Escape");
   await page.goTo(`${app.address}/#/orchestrator/agents/${key}`);
   await page.waitFor("main .question");
-  await takePicture("agents-light");
+  await takePicture("agents-violet");
   await page.resize(390, 844);
   await takePicture("agents-phone");
   await page.goTo(`${app.address}/#/orchestrator/agents`);

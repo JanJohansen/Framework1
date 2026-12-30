@@ -23,14 +23,15 @@ watchEffect(() => navigationTitles.set(plugin, title));
 <style scoped>
 a {
   align-items: center;
-  border-radius: 0.5rem;
+  border-radius: var(--f1-radius);
   color: var(--f1-quiet);
   display: flex;
+  flex: none;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: calc(var(--f1-step) * 0.5);
   justify-content: center;
   min-height: 2.75rem;
-  padding: 0.35rem 0;
+  padding: calc(var(--f1-step) * 1.5) 0;
   position: relative;
   text-decoration: none;
 }
@@ -41,23 +42,24 @@ a:hover {
 
 .current {
   color: var(--f1-accent);
+  font-weight: 600;
 }
 
 .icon {
-  border-radius: 1rem;
+  border-radius: 100vmax;
   display: flex;
   justify-content: center;
   line-height: 1.375rem;
   min-width: 1.375rem;
-  padding: 0.15rem 0.9rem;
+  padding: calc(var(--f1-step) * 0.5) calc(var(--f1-step) * 3.5);
 }
 
 .current .icon {
-  background: var(--f1-selected);
+  background: color-mix(in srgb, var(--f1-accent) 26%, transparent);
 }
 
 .name {
-  font-size: 0.7rem;
+  font-size: var(--f1-text-small);
   max-width: 100%;
   overflow-wrap: anywhere;
   text-align: center;
@@ -65,9 +67,9 @@ a:hover {
 
 .badge {
   background: var(--f1-accent);
-  border-radius: 1rem;
+  border-radius: 100vmax;
   color: var(--f1-on-accent);
-  font-size: 0.65rem;
+  font-size: var(--f1-text-small);
   font-weight: 600;
   left: calc(50% + 0.3rem);
   line-height: 1rem;
@@ -77,10 +79,18 @@ a:hover {
   top: 0.2rem;
 }
 
+/* A sign has a colour and a shape of its own. */
+.badge:has(svg) {
+  background: none;
+  font-size: var(--f1-text-normal);
+  left: calc(50% + 0.5rem);
+  top: 0;
+}
+
 /* On a narrow screen, there is always room for the names. */
 @media (min-width: 701px) {
   .compact .icon {
-    padding-inline: 0.6rem;
+    padding-inline: calc(var(--f1-step) * 2.5);
   }
 
   /* Out of sight, but a screen reader still reads it. */
@@ -102,7 +112,7 @@ a:hover {
 
   /* The longest names have room for a whole word, also when there are six. */
   .name {
-    font-size: 0.65rem;
+    font-size: var(--f1-text-small);
     letter-spacing: -0.02em;
     max-width: none;
     white-space: nowrap;

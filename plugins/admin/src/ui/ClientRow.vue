@@ -2,9 +2,8 @@
 /** An approved client in the table. */
 import { computed, ref } from "vue";
 import { momentText } from "@f1/sdk";
-import { SwitchControl } from "@f1/sdk/vue";
+import { IconButton, SwitchControl } from "@f1/sdk/vue";
 import { aboutClient, type ShownClient } from "./clients.ts";
-import IconButton from "./IconButton.vue";
 import RemoveClients from "./RemoveClients.vue";
 import RenameClient from "./RenameClient.vue";
 import { useCalls } from "./use-calls.ts";
@@ -33,17 +32,10 @@ const connected = computed(() => {
 <template>
   <tr :class="{ disabled: client.isDisabled }">
     <td>
-      <div class="client">
-        <div class="about">
-          <span class="name">{{ client.title }}</span> <small v-if="isOwn">This browser</small>
-          <small v-if="about" class="line">{{ about }}</small>
-          <small class="line">{{ connected }}</small>
-        </div>
-        <div class="buttons">
-          <IconButton icon="rename" title="Rename" :disabled="!canChange" :label="`Rename ${label}`" @click="isRenaming = true" />
-          <!-- Not for one's own browser, which would shut out whoever clicks it, nor for the last administrator, which F1 refuses. -->
-          <IconButton v-if="!isOwn && !isLast" icon="remove" title="Remove" :disabled="!canChange" :label="`Remove ${label}`" @click="isAsking = true" />
-        </div>
+      <div>
+        <span class="name">{{ client.title }}</span> <small v-if="isOwn" class="own">This browser</small>
+        <small v-if="about" class="line">{{ about }}</small>
+        <small class="line">{{ connected }}</small>
       </div>
       <RenameClient v-if="isRenaming" :client="client" @close="isRenaming = false" />
       <RemoveClients v-if="isAsking" :groups="[{ title: '', clients: [client] }]" @close="isAsking = false" />
@@ -54,9 +46,16 @@ const connected = computed(() => {
     <td :title="isLast ? 'The last administrator cannot be disabled' : undefined">
       <SwitchControl :model-value="!client.isDisabled" :label="`${label} is enabled`" :disabled="!canChange || isLast" @update:model-value="(value) => call('setDisabled', { value: !value })" />
     </td>
+    <td>
+      <div class="buttons">
+        <IconButton icon="rename" title="Rename" :disabled="!canChange" :label="`Rename ${label}`" @click="isRenaming = true" />
+        <!-- Not for one's own browser, which would shut out whoever clicks it, nor for the last administrator, which F1 refuses. -->
+        <IconButton v-if="!isOwn && !isLast" icon="remove" title="Remove" is-danger :disabled="!canChange" :label="`Remove ${label}`" @click="isAsking = true" />
+      </div>
+    </td>
   </tr>
   <!-- In a row of its own, since there is little room for a text under the name on a phone. -->
-  <tr v-if="problem"><td colspan="3" class="problem" role="alert">{{ problem }}</td></tr>
+  <tr v-if="problem"><td colspan="4" class="problem" role="alert">{{ problem }}</td></tr>
 </template>
 
 <style scoped>
@@ -82,22 +81,24 @@ small {
   display: block;
 }
 
-/* The buttons are beside the name when there is room, and otherwise below it, as on a phone. */
-.client {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 1rem;
+.own {
+  background: var(--f1-raised);
+  border-radius: 100vmax;
+  padding: calc(var(--f1-step) / 2) calc(var(--f1-step) * 2);
 }
 
-.about {
-  flex: 1 1 9rem;
-  min-width: 0;
+.name {
+  font-weight: 600;
 }
 
 .buttons {
   display: flex;
-  margin-left: auto;
+}
+
+@media (max-width: 700px) {
+  .buttons {
+    flex-direction: column;
+  }
 }
 
 .problem {

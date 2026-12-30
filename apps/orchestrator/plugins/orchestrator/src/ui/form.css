@@ -1,12 +1,12 @@
 .form { min-height: 0; overflow: auto; }
-form { display: grid; gap: 0.8rem; max-width: 44rem; padding: 1rem; }
+form { display: grid; gap: calc(var(--f1-step) * 3); max-width: 44rem; padding: calc(var(--f1-step) * 4); }
 form p { margin: 0; }
-label { display: grid; gap: 0.2rem; }
-label.check { align-items: center; column-gap: 0.5rem; grid-template-columns: auto minmax(0, 1fr); }
+label { display: grid; gap: var(--f1-step); }
+label.check { align-items: center; column-gap: calc(var(--f1-step) * 2); grid-template-columns: auto minmax(0, 1fr); }
 label.check small { grid-column: 2; }
-small, .note { color: var(--f1-quiet); font-size: 0.8rem; }
+small, .note { color: var(--f1-quiet); font-size: var(--f1-text-small); }
 textarea { resize: vertical; width: 100%; }
-.commands { font-family: ui-monospace, monospace; }
-.buttons { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.commands { font-family: var(--f1-code-font); }
+.buttons { display: flex; flex-wrap: wrap; gap: calc(var(--f1-step) * 1.5); }
 code { overflow-wrap: anywhere; }
 [role="alert"] { color: var(--f1-bad); }

@@ -55,7 +55,8 @@ async function collapse(side: Side) {
   <div class="view" data-frame>
     <template v-if="!fullScreen && isLeftOpen && isFilled($slots.left)">
       <aside class="panel left" :aria-label="leftTitle ?? 'Left panel'" :style="{ width: `${leftSize}px` }">
-        <header v-if="leftTitle || isNarrow">
+        <!-- Without a title there is no room for a button of its own, since the one in the top bar is always there. -->
+        <header v-if="leftTitle">
           <span>{{ leftTitle }}</span>
           <PanelButton v-if="isNarrow" :model-value="true" side="left" @update:model-value="collapse('left')" />
         </header>
@@ -88,7 +89,7 @@ async function collapse(side: Side) {
   flex: 1;
   min-width: 0;
   overflow: auto;
-  padding: 0.75rem 1rem;
+  padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
 }
 
 .edge-to-edge {
@@ -109,25 +110,36 @@ async function collapse(side: Side) {
   align-items: center;
   color: var(--f1-quiet);
   display: flex;
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   font-weight: 600;
-  gap: var(--f1-space);
+  gap: calc(var(--f1-step) * 2);
   justify-content: space-between;
   overflow-wrap: anywhere;
-  padding: 0.75rem 0.75rem 0;
+  padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 3) 0;
 }
 
 .inside {
   flex: 1;
   overflow: auto;
-  padding: 0.75rem;
+  padding: calc(var(--f1-step) * 3);
 }
 
+/* What the view can do is at the right end, and its parts are beside the title. */
 .toolbar {
   align-items: center;
+  align-self: stretch;
   display: flex;
-  gap: var(--f1-space);
+  flex: 1;
+  gap: calc(var(--f1-step) * 2);
+  justify-content: flex-end;
   min-width: 0;
+}
+
+.toolbar :deep([role="tablist"]) {
+  align-self: stretch;
+  border: none;
+  flex-wrap: nowrap;
+  margin: 0 auto 0 calc(var(--f1-step) * 5);
 }
 
 @media (max-width: 700px) {
@@ -142,8 +154,16 @@ async function collapse(side: Side) {
   .toolbar {
     flex-basis: 100%;
     flex-wrap: wrap;
+    justify-content: flex-start;
     order: 1;
-    padding-bottom: 0.4rem;
+    padding-bottom: calc(var(--f1-step) * 1.5);
+  }
+
+  /* They can be moved sideways when there is no room for all. */
+  .toolbar :deep([role="tablist"]) {
+    margin: 0;
+    overflow-x: auto;
+    white-space: nowrap;
   }
 }
 </style>

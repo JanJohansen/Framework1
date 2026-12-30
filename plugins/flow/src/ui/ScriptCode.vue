@@ -88,7 +88,7 @@ defineExpose({ insert, focus: () => editor.value?.focus(), hasFocus: () => edito
 
 textarea {
   display: block;
-  font: 0.8rem/1.5 ui-monospace, Consolas, monospace;
+  font: var(--f1-text-small)/1.5 var(--f1-code-font);
   height: 100%;
   resize: none;
   tab-size: 2;

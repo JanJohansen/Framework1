@@ -66,19 +66,19 @@ const showEntry = (entry?: number) => changePath(debuggerPath({ ...(entry !== un
 </template>
 
 <style scoped>
-.overview { display: grid; gap: 0.8rem; max-width: 80rem; }
-.stopping { align-items: center; display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; }
+.overview { display: grid; gap: calc(var(--f1-step) * 3); max-width: 80rem; }
+.stopping { align-items: center; display: flex; flex-wrap: wrap; gap: calc(var(--f1-step) * 1.5) calc(var(--f1-step) * 3); }
 .stopping .link { color: var(--f1-accent); text-decoration: underline; }
 [role="alert"] { color: var(--f1-bad); }
-.numbers { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
-.number { border: 0; display: grid; font-weight: 400; padding: 0.8rem 1rem; text-align: left; }
+.numbers { display: grid; gap: calc(var(--f1-step) * 3); grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
+.number { border: 0; display: grid; font-weight: 400; padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4); text-align: left; }
 .number:hover:enabled { background: var(--f1-raised); }
-.number b { font-size: 1.6rem; line-height: 1.2; }
+.number b { font-size: var(--f1-text-title); line-height: 1.2; }
 .number span, small, p { color: var(--f1-quiet); }
 .number.waiting b { color: var(--f1-warning); }
-.lists { align-items: start; display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
-p { margin: 1rem; }
-.entry { border-bottom: 1px solid var(--f1-line); display: grid; gap: 0 1rem; grid-template-columns: minmax(0, 1fr) auto; padding: 0.5rem 1rem; }
+.lists { align-items: start; display: grid; gap: calc(var(--f1-step) * 3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+p { margin: calc(var(--f1-step) * 4); }
+.entry { border-bottom: 1px solid var(--f1-line); display: grid; gap: 0 calc(var(--f1-step) * 4); grid-template-columns: minmax(0, 1fr) auto; padding: calc(var(--f1-step) * 2) calc(var(--f1-step) * 4); }
 .link { background: none; border: 0; font: inherit; font-weight: 550; min-height: 0; padding: 0; text-align: left; }
 .link:hover:enabled { background: none; text-decoration: underline; }
 .title { color: var(--f1-quiet); font-weight: 400; grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -6,7 +6,12 @@ import { connect, F1Error, type Client, type EnterAdministratorCode } from "@f1/
 import * as sdk from "@f1/sdk/vue";
 import { createApp, type App } from "vue";
 import ConfigurationEditor from "./controls/ConfigurationEditor.vue";
+import FittingText from "./controls/FittingText.vue";
+import Icon from "./controls/Icon.vue";
+import IconButton from "./controls/IconButton.vue";
+import LevelSign from "./controls/LevelSign.vue";
 import { ChoiceControl, ColorControl, SliderControl, SwitchControl } from "./controls/of-app.ts";
+import ProblemText from "./controls/ProblemText.vue";
 import TabsControl from "./controls/TabsControl.vue";
 import DrawingArea from "./controls/DrawingArea.vue";
 import TreeControl from "./controls/TreeControl.vue";
@@ -14,14 +19,14 @@ import ValueControl from "./controls/ValueControl.vue";
 import ApprovalPlace from "./loader/ApprovalPlace.vue";
 import { appOfPage } from "./loader/app-of-page.ts";
 import { appUi } from "./loader/app-ui.ts";
-import { followColours } from "./loader/colours.ts";
 import { describeThisBrowser } from "./loader/describe-browser.ts";
 import MainPage from "./loader/MainPage.vue";
+import { followTheme } from "./loader/themes.ts";
 import "./style.css";
 
-followColours();
-// While the page is being edited, the styles of F1 come later than the look of the app, which must be the last.
-if (import.meta.env.DEV) document.head.append(...document.querySelectorAll('link[href="/look.css"]'));
+followTheme();
+// While the page is being edited, the styles of F1 come later than the themes, which must be the last.
+if (import.meta.env.DEV) document.head.append(...document.querySelectorAll('link[href="/themes.css"]'));
 const place = document.querySelector("#app")!;
 let shown: App | undefined;
 let isWaiting = false;
@@ -52,6 +57,11 @@ function showPlugins(f1: Client) {
   sdk.provideTemplate(app, sdk.DrawingArea, DrawingArea);
   sdk.provideTemplate(app, sdk.ValueControl, ValueControl);
   sdk.provideTemplate(app, sdk.ConfigurationEditor, ConfigurationEditor);
+  sdk.provideTemplate(app, sdk.Icon, Icon);
+  sdk.provideTemplate(app, sdk.IconButton, IconButton);
+  sdk.provideTemplate(app, sdk.LevelSign, LevelSign);
+  sdk.provideTemplate(app, sdk.ProblemText, ProblemText);
+  sdk.provideTemplate(app, sdk.FittingText, FittingText);
   show(app);
 }
 

@@ -55,7 +55,7 @@ test("the generic look has everything", async () => {
   await page.choose(".look select", "Generic");
   await page.waitFor(".object .port", "Service code");
   await page.waitFor(".object .port", "Full power");
-  expect(await page.evaluate(`[...document.querySelectorAll(".object [role=table] .group")].map((heading) => heading.textContent)`)).toEqual(["Settings"]);
+  expect(await page.evaluate(`[...document.querySelectorAll(".object [role=table] .head strong")].map((heading) => heading.textContent)`)).toEqual(["Control", "Readings", "Settings"]);
 });
 
 /** How many bars are filled in the control of the plugin with this name. */

@@ -68,8 +68,8 @@ async function run() {
 .argument :deep(.port) {
   border-top: none;
   min-height: 2.6rem;
-  padding-block: 0.15rem;
-  padding-inline: 0.8rem 0;
+  padding-block: calc(var(--f1-step) * 0.5);
+  padding-inline: calc(var(--f1-step) * 3) 0;
 }
 
 .argument :deep(.what) {
@@ -91,7 +91,7 @@ async function run() {
 
 small {
   color: var(--f1-quiet);
-  font-size: 0.75rem;
+  font-size: var(--f1-text-small);
 }
 
 .result,

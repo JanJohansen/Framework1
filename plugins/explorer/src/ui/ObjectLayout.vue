@@ -79,7 +79,7 @@ const openOf = (all: readonly Tab[]) => (shown.part !== undefined ? all : all.fi
 <style scoped>
 .part {
   display: grid;
-  gap: 1rem;
+  gap: calc(var(--f1-step) * 4);
   grid-template-columns: minmax(0, 1fr);
 }
 

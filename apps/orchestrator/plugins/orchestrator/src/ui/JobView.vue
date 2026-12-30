@@ -122,23 +122,23 @@ const isRemoving = ref(false);
 <style scoped>
 .job { display: flex; flex-direction: column; min-height: 0; }
 h2 span { flex: 1; }
-.content { display: flex; flex-direction: column; gap: 0.6rem; min-height: 0; overflow: auto; padding: 0.8rem 1rem 1rem; }
+.content { display: flex; flex-direction: column; gap: calc(var(--f1-step) * 2.5); min-height: 0; overflow: auto; padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4) calc(var(--f1-step) * 4); }
 .content > * { flex: none; }
 h3, h4, p, dl, dd { margin: 0; }
-h3 { font-size: 1.05rem; overflow-wrap: anywhere; }
-h4 { color: var(--f1-quiet); font-size: 0.8rem; margin-top: 0.4rem; }
+h3 { font-size: var(--f1-text-large); overflow-wrap: anywhere; }
+h4 { color: var(--f1-quiet); font-size: var(--f1-text-small); margin-top: calc(var(--f1-step) * 1.5); }
 .state, small, dt, .quiet-text, .buttons span { color: var(--f1-quiet); }
 .text { overflow-wrap: anywhere; white-space: pre-wrap; }
 .link { background: none; border: 0; color: var(--f1-accent); font: inherit; min-height: 0; padding: 0; text-decoration: underline; }
 .begin { align-self: start; }
-.note { border-left: 3px solid var(--f1-line); padding-left: 0.6rem; }
+.note { border-left: 3px solid var(--f1-line); padding-left: calc(var(--f1-step) * 2.5); }
 .note.back { border-color: var(--f1-warning); }
-.part { display: flex; gap: 0.6rem; justify-content: space-between; text-align: left; }
-form { display: grid; gap: 0.6rem; }
-label { display: grid; gap: 0.2rem; }
+.part { display: flex; gap: calc(var(--f1-step) * 2.5); justify-content: space-between; text-align: left; }
+form { display: grid; gap: calc(var(--f1-step) * 2.5); }
+label { display: grid; gap: var(--f1-step); }
 textarea { width: 100%; }
-dl { display: grid; font-size: 0.85rem; gap: 0.2rem 0.8rem; grid-template-columns: auto minmax(0, 1fr); }
+dl { display: grid; font-size: var(--f1-text-normal); gap: var(--f1-step) calc(var(--f1-step) * 3); grid-template-columns: auto minmax(0, 1fr); }
 dd { overflow-wrap: anywhere; }
-.buttons { align-items: end; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.buttons { align-items: end; display: flex; flex-wrap: wrap; gap: calc(var(--f1-step) * 2); }
 [role="alert"] { color: var(--f1-bad); }
 </style>

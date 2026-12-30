@@ -94,13 +94,13 @@ watch(
 .entry {
   align-items: center;
   display: flex;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
 }
 
 small {
   color: var(--f1-quiet);
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--f1-text-small);
 }
 
 /* A lamp usually answers at once, and then this would only flicker. */

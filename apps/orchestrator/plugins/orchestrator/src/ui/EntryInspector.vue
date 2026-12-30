@@ -45,14 +45,14 @@ const lasted = computed(() => (entry.value?.end === undefined ? undefined : (ent
       <button type="button" class="quiet" :disabled="found?.before === undefined" aria-label="The one before" title="The one before of the same agent" @click="emit('select', found!.before!)">‹</button>
       <button type="button" class="quiet" :disabled="found?.after === undefined" aria-label="The next" title="The next of the same agent" @click="emit('select', found!.after!)">›</button>
     </h2>
-    <p v-if="problem" class="problem">{{ problem }}</p>
+    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <div v-else-if="entry" class="facts">
       <p class="quiet-text">
         <button type="button" class="quiet link" title="Shows it in the conversation" @click="emit('showAgent', entry)">{{ agentName(entry.agent) ?? "An agent that is removed" }}</button><br />
         {{ momentText(entry.start, "milliseconds") }}, {{ lasted === undefined ? "still going on" : `took ${lasted.toFixed(1)} s` }}
       </p>
       <template v-if="entry.request">
-        <p v-if="entry.request.error" class="problem">{{ entry.request.error }}</p>
+        <p v-if="entry.request.error" class="problem" role="alert">{{ entry.request.error }}</p>
         <table>
           <tbody>
             <tr><th>Model</th><td>{{ entry.request.model }}</td></tr>
@@ -97,14 +97,14 @@ const lasted = computed(() => (entry.value?.end === undefined ? undefined : (ent
 .inspector { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .card-heading { border-radius: 0; gap: 0; }
 .name { flex: 1; }
-.facts { overflow: auto; overflow-wrap: anywhere; padding: 0.6rem 0.9rem; }
-p { margin: 0 0 0.5rem; }
+.facts { overflow: auto; overflow-wrap: anywhere; padding: calc(var(--f1-step) * 2.5) calc(var(--f1-step) * 3.5); }
+p { margin: 0 0 calc(var(--f1-step) * 2); }
 .message { white-space: pre-wrap; }
 small, .quiet-text { color: var(--f1-quiet); }
-small { font-size: 0.8rem; }
+small { font-size: var(--f1-text-small); }
 .problem { color: var(--f1-bad); }
-.inspector > .problem { margin: 0.8rem; }
-.link { color: var(--f1-text); font-weight: 550; margin-left: -0.65rem; min-height: 0; }
-summary { cursor: pointer; padding: 0.6rem 0; }
+.inspector > .problem { margin: calc(var(--f1-step) * 3); }
+.link { color: var(--f1-text); font-weight: 550; margin-left: calc(var(--f1-step) * -2.5); min-height: 0; }
+summary { cursor: pointer; padding: calc(var(--f1-step) * 2.5) 0; }
 th { white-space: nowrap; width: 1%; }
 </style>

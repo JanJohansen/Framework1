@@ -63,7 +63,7 @@ test("the status and the icon of a plugin are there whichever view is open, also
     await page.waitFor("header button", "Alarm");
   }
   // The plugins by their titles, and what belongs to the frame at the end.
-  expect(await page.evaluate(`[...document.querySelectorAll("header .tools button")].map(({ ariaLabel }) => ariaLabel)`)).toEqual(["Alarm", "Hammer", "Search objects", "Colours", "Hide the menus of the browser"]);
+  expect(await page.evaluate(`[...document.querySelectorAll("header .tools button")].map(({ ariaLabel }) => ariaLabel)`)).toEqual(["Alarm", "Hammer", "Search objects", "Theme", "Hide the menus of the browser"]);
 });
 
 test("the small window is closed by its content, with Escape and by a click outside it", async () => {
@@ -86,7 +86,7 @@ test("the small window is closed by its content, with Escape and by a click outs
 
 test("a status or a tool that fails says so in its own place, and the rest goes on", async () => {
   await page.click("nav a", "clumsy");
-  await page.waitFor("footer", "clumsy !");
+  await page.waitFor("footer .failed", "clumsy");
   expect(await page.evaluate(`[...document.querySelectorAll("footer [title]")].map(({ title }) => title)`)).toEqual(["No status today", "No notifications"]);
   await page.click("header button", "Hammer");
   await page.click("[popover] button", "Hit");

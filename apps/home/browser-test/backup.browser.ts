@@ -15,6 +15,7 @@ beforeAll(async () => {
   const hour: number = await page.evaluate(`new Date(${new Date(2026, 11, 20, 3).getTime()}).getHours()`);
   made = `2026-12-20 ${String(hour).padStart(2, "0")}:00`;
   await page.click("nav a", "Admin");
+  await page.click("[role=tab]", "Backup");
   await page.waitFor(card, "There are no backups yet");
   // The file is kept in the page instead of on the disk, so that a test can look at it and send it back.
   await page.evaluate(`void (HTMLAnchorElement.prototype.click = async function () {
@@ -91,17 +92,20 @@ test("a backup is put back, F1 restarts, and the page goes on by itself", async 
   page.problems.splice(0);
 });
 
-test("somebody else can only read, and everything can be used on a phone and in light", async () => {
+test("somebody else can only read, and everything can be used on a phone and in another theme", async () => {
   const other = await home.openPage();
   await other.waitFor("h1", "Waiting for approval");
+  await page.click("[role=tab]", "Clients and plugins");
   await page.click("[aria-label='Waiting for approval'] li button.primary", "Approve");
+  await page.click("[role=tab]", "Backup");
   await waitForEntries(other, 6);
   await other.click("nav a", "Admin");
+  await other.click("[role=tab]", "Backup");
   await other.waitFor(rows, made);
   expect(await other.evaluate(`document.querySelectorAll("${card} :is(.actions, li) :is(button, input):enabled").length`)).toBe(0);
 
-  await page.click("header button", "Colours");
-  await page.click("label", "Light");
+  await page.click("header button", "Theme");
+  await page.click("label", "Violet");
   await page.press("Escape");
   expect(await findUnreadable(page)).toEqual([]);
   await page.resize(390, 760);

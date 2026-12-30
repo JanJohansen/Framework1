@@ -36,7 +36,7 @@ const step = (by: number) => target.value !== undefined && set("target", Math.mi
   display: flex;
   height: 100%;
   justify-content: space-between;
-  padding: 0 0.9rem;
+  padding: 0 calc(var(--f1-step) * 3.5);
 }
 
 .working {
@@ -44,22 +44,22 @@ const step = (by: number) => target.value !== undefined && set("target", Math.mi
 }
 
 strong {
-  font-size: 1.4rem;
+  font-size: var(--f1-text-title);
   font-variant-numeric: tabular-nums;
 }
 
 small {
   color: var(--f1-quiet);
-  font-size: 0.72rem;
+  font-size: var(--f1-text-small);
   font-weight: 400;
-  margin-left: 0.3rem;
+  margin-left: var(--f1-step);
 }
 
 .wanted {
   align-items: center;
   display: flex;
   font-variant-numeric: tabular-nums;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
 }
 
 button {

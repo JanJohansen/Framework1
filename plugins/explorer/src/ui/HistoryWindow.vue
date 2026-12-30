@@ -6,7 +6,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 import { addressOfOutput, periodText, type RecordingChoices } from "@f1/sdk";
 import { HistoryLink } from "@f1/history-sdk";
-import { useF1, useIsOffered } from "@f1/sdk/vue";
+import { Icon, useF1, useIsOffered } from "@f1/sdk/vue";
 import HistoryPicture from "./HistoryPicture.vue";
 import HistoryRecording from "./HistoryRecording.vue";
 import { earlierThan, laterThan, periodOf, pictureOf, rangeLengths, type HistoryPlace, type HistoryPort, type HistoryRange } from "./history.ts";
@@ -52,7 +52,7 @@ onBeforeUnmount(() => window.value?.close());
       <header>
         <h2 id="history-title">{{ port.label }} <small>{{ objectName }}</small></h2>
         <button type="button" class="quiet close" aria-label="Close" title="Close" @click="window!.close()">
-          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" /></svg>
+          <Icon name="close" />
         </button>
       </header>
       <div class="controls">
@@ -61,10 +61,10 @@ onBeforeUnmount(() => window.value?.close());
         </div>
         <div class="moving" role="group" aria-label="When">
           <button type="button" :aria-label="`One ${place.range} back`" :title="`One ${place.range} back`" @click="emit('change', earlierThan(place, now()))">
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg>
+            <Icon name="back" />
           </button>
           <button type="button" :disabled="place.to === undefined" :aria-label="`One ${place.range} forward`" :title="`One ${place.range} forward`" @click="emit('change', laterThan(place, now()))">
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
+            <Icon name="forward" />
           </button>
           <button type="button" :aria-pressed="place.to === undefined" @click="emit('change', { port: place.port, range: place.range })">Now</button>
         </div>
@@ -107,28 +107,28 @@ dialog::backdrop {
 }
 
 .inside {
-  padding: 1rem 1.25rem 1.25rem;
+  padding: calc(var(--f1-step) * 4) calc(var(--f1-step) * 5) calc(var(--f1-step) * 5);
 }
 
 header {
   align-items: start;
   display: flex;
-  gap: 1rem;
+  gap: calc(var(--f1-step) * 4);
   justify-content: space-between;
 }
 
 h2 {
   color: var(--f1-text);
-  font-size: 1.25rem;
+  font-size: var(--f1-text-title);
   margin: 0;
   overflow-wrap: anywhere;
 }
 
 h2 small {
   color: var(--f1-quiet);
-  font-size: 0.9rem;
+  font-size: var(--f1-text-normal);
   font-weight: normal;
-  margin-left: 0.4rem;
+  margin-left: calc(var(--f1-step) * 1.5);
 }
 
 .close {
@@ -150,14 +150,14 @@ path {
 .controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
-  margin-top: 0.75rem;
+  gap: calc(var(--f1-step) * 2) calc(var(--f1-step) * 5);
+  margin-top: calc(var(--f1-step) * 3);
 }
 
 .ranges,
 .moving {
   display: flex;
-  gap: 0.25rem;
+  gap: var(--f1-step);
 }
 
 .controls button {
@@ -186,7 +186,7 @@ path {
 .period {
   color: var(--f1-quiet);
   font-variant-numeric: tabular-nums;
-  margin: 0.6rem 0 1rem;
+  margin: calc(var(--f1-step) * 2.5) 0 calc(var(--f1-step) * 4);
 }
 
 /* As high as a graph, so that the window does not jump when it has been fetched. */
@@ -216,7 +216,7 @@ path {
   }
 
   .inside {
-    padding: 0.75rem;
+    padding: calc(var(--f1-step) * 3);
   }
 
   .ranges {
@@ -225,7 +225,7 @@ path {
 
   .ranges button {
     flex: 1;
-    padding-inline: 0.25rem;
+    padding-inline: var(--f1-step);
   }
 
   .shown {

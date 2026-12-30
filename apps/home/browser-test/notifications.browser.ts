@@ -109,7 +109,7 @@ test("information goes away by itself and stays in the notification center", asy
 });
 
 test("the log says who closed each one, and the tab is in the address", async () => {
-  await page.click(".parts button", "Notification log");
+  await page.click("[aria-label=Part] button", "Notification log");
   await page.waitFor("main [aria-label='Notification log'] li", "The post has come");
   await page.waitFor("main [aria-label='Notification log'] li", "closed");
   expect(await page.evaluate("location.hash")).toBe("#/notifications/log");
@@ -117,7 +117,7 @@ test("the log says who closed each one, and the tab is in the address", async ()
 });
 
 test("an administrator chooses what a source does, and others can only look", async () => {
-  await page.click(".parts button", "Sources");
+  await page.click("[aria-label=Part] button", "Sources");
   await page.choose("select[aria-label='Level of Doors']", "Alarm");
   await page.waitUntil("the choice to be saved", `document.querySelector("select[aria-label='Level of Doors']").value === "alarm"`);
   await source.show({ key: "back", title: "The back door is open" });

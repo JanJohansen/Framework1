@@ -43,5 +43,5 @@ watch(() => selected, (position) => {
 
 <style scoped>
 section { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-p { color: var(--f1-bad); margin: 0.6rem 0.9rem; }
+p { color: var(--f1-bad); margin: calc(var(--f1-step) * 2.5) calc(var(--f1-step) * 3.5); }
 </style>

@@ -20,18 +20,18 @@ defineProps<{
 <style scoped>
 .count {
   background: var(--f1-surface);
-  border-radius: 2rem;
+  border-radius: 100vmax;
   color: var(--f1-quiet);
-  font-size: 0.75rem;
+  font-size: var(--f1-text-small);
   font-weight: normal;
   min-width: 1.4rem;
-  padding: 0 0.4rem;
+  padding: 0 calc(var(--f1-step) * 1.5);
   box-sizing: border-box;
   text-align: center;
 }
 
 .spaced {
-  padding: 0.8rem 1rem 1rem;
+  padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4) calc(var(--f1-step) * 4);
 }
 
 /* What opens in a card, such as the menu of a colour, is above the cards after it. */

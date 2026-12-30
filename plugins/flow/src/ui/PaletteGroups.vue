@@ -69,8 +69,8 @@ section {
 .entry {
   align-items: center;
   display: flex;
-  gap: 0.5rem;
-  padding: 0.1rem 0.4rem;
+  gap: calc(var(--f1-step) * 2);
+  padding: calc(var(--f1-step) * 0.5) calc(var(--f1-step) * 1.5);
   text-align: left;
   width: 100%;
 }
@@ -104,7 +104,7 @@ section {
 }
 
 .inside {
-  padding-left: 1.3rem;
+  padding-left: calc(var(--f1-step) * 5);
 }
 
 .entry svg {
@@ -134,7 +134,7 @@ section {
 small,
 p {
   color: var(--f1-quiet);
-  font-size: 0.78rem;
+  font-size: var(--f1-text-small);
 }
 
 small {
@@ -147,6 +147,6 @@ small {
 }
 
 p {
-  margin: 0.3rem 0.4rem;
+  margin: var(--f1-step) calc(var(--f1-step) * 1.5);
 }
 </style>

@@ -79,24 +79,24 @@ const descriptionsOf = (both: readonly PortView[]) => [...new Set(both.flatMap((
   align-items: center;
   border-top: 1px solid var(--f1-line);
   display: grid;
-  gap: 0 0.4rem;
+  gap: 0 calc(var(--f1-step) * 1.5);
   grid-template-columns: 4rem minmax(0, 1fr) 4rem;
   min-height: 2.2rem;
-  padding: 0 0.4rem;
+  padding: 0 calc(var(--f1-step) * 1.5);
   text-align: center;
 }
 
 .hint {
   color: var(--f1-quiet);
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   margin: 0;
-  padding: 0.6rem 0.8rem;
+  padding: calc(var(--f1-step) * 2.5) calc(var(--f1-step) * 3);
 }
 
 .head {
   border-top: none;
   color: var(--f1-quiet);
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   font-weight: 600;
   min-height: 1.9rem;
 }
@@ -115,7 +115,7 @@ const descriptionsOf = (both: readonly PortView[]) => [...new Set(both.flatMap((
 .what {
   grid-column: 2;
   overflow-wrap: anywhere;
-  padding-block: 0.25rem;
+  padding-block: var(--f1-step);
 }
 
 .out {
@@ -126,7 +126,7 @@ label {
   align-items: center;
   cursor: pointer;
   display: flex;
-  gap: 0.35rem;
+  gap: calc(var(--f1-step) * 1.5);
   justify-content: center;
 }
 
@@ -148,13 +148,13 @@ label {
 .value {
   color: var(--f1-quiet);
   font-variant-numeric: tabular-nums;
-  margin-left: 0.3rem;
+  margin-left: var(--f1-step);
 }
 
 small {
   color: var(--f1-quiet);
   display: block;
-  font-size: 0.78rem;
+  font-size: var(--f1-text-small);
   line-height: 1.3;
 }
 </style>

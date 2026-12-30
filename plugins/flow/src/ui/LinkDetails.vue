@@ -55,7 +55,7 @@ dt,
 dd {
   border-top: 1px solid var(--f1-line);
   margin: 0;
-  padding: 0.6rem 0.8rem;
+  padding: calc(var(--f1-step) * 2.5) calc(var(--f1-step) * 3);
 }
 
 :is(dt, dd):nth-of-type(1) {
@@ -64,14 +64,14 @@ dd {
 
 dt {
   color: var(--f1-quiet);
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   font-weight: 550;
   line-height: 1.5rem;
 }
 
 dd {
   display: grid;
-  gap: 0.2rem;
+  gap: var(--f1-step);
   justify-items: start;
   overflow-wrap: anywhere;
 }
@@ -81,13 +81,13 @@ small {
 }
 
 span > small {
-  margin-left: 0.4rem;
+  margin-left: calc(var(--f1-step) * 1.5);
 }
 
 /* The name is where it would be without the button. */
 button {
   color: var(--f1-accent);
-  margin-left: -0.65rem;
+  margin-left: calc(var(--f1-step) * -2.5);
   min-height: 1.5rem;
 }
 

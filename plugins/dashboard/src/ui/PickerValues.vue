@@ -22,7 +22,7 @@ const outputs = computed(() => ports.value.filter(({ output }) => output !== und
 ul {
   border-left: 1px solid var(--f1-line);
   list-style: none;
-  margin: 0 0 0.4rem 0.75rem;
+  margin: 0 0 calc(var(--f1-step) * 1.5) calc(var(--f1-step) * 3);
   padding: 0;
 }
 
@@ -35,6 +35,6 @@ button {
 
 p {
   color: var(--f1-quiet);
-  margin: 0 0 0.4rem 0.75rem;
+  margin: 0 0 calc(var(--f1-step) * 1.5) calc(var(--f1-step) * 3);
 }
 </style>

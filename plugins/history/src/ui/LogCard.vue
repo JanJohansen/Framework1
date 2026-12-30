@@ -61,24 +61,24 @@ const saveJsonLines = () => saveFile(fileNameOf(from, to, "jsonl"), jsonLinesOf(
 .card-heading label {
   align-items: center;
   display: flex;
-  gap: 0.35rem;
+  gap: calc(var(--f1-step) * 1.5);
 }
 
 .card-heading label,
 .card-heading button {
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   font-weight: normal;
 }
 
 p {
   color: var(--f1-quiet);
-  font-size: 0.85rem;
+  font-size: var(--f1-text-normal);
   margin: 0;
-  padding: 0.5rem 1rem;
+  padding: calc(var(--f1-step) * 2) calc(var(--f1-step) * 4);
 }
 
 table {
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   line-height: 1.3;
   width: 100%;
 }
@@ -86,13 +86,13 @@ table {
 th,
 td {
   overflow-wrap: break-word;
-  padding: 0.1rem 0.5rem;
+  padding: calc(var(--f1-step) * 0.5) calc(var(--f1-step) * 2);
   vertical-align: baseline;
 }
 
 th:first-child,
 td:first-child {
-  padding-left: 1rem;
+  padding-left: calc(var(--f1-step) * 4);
 }
 
 /* Only as wide as it must be, so that the rest is left for the names and the value. */
@@ -110,12 +110,12 @@ td:first-child {
 
 /* The mark has a place of its own, so that a long name does not go below it. */
 .port {
-  padding-left: 1.4rem;
+  padding-left: calc(var(--f1-step) * 5.5);
   position: relative;
 }
 
 .swatch {
-  border-radius: 0.15rem;
+  border-radius: calc(var(--f1-radius) / 2);
   height: 0.6rem;
   left: 0.4rem;
   position: absolute;
@@ -134,16 +134,16 @@ tbody tr:last-child td {
 @media (max-width: 700px) {
   th,
   td {
-    padding-inline: 0.3rem;
+    padding-inline: var(--f1-step);
   }
 
   .port {
-    padding-left: 1.2rem;
+    padding-left: calc(var(--f1-step) * 5);
   }
 
   th:first-child,
   td:first-child {
-    padding-left: 0.6rem;
+    padding-left: calc(var(--f1-step) * 2.5);
   }
 
 }

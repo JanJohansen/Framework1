@@ -37,11 +37,11 @@ const others = computed(() => notifications.popups.length - shown.value.length);
   display: flex;
   flex: none;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
   /* The view keeps most of the room, also on a phone. */
   max-height: 45%;
   overflow: auto;
-  padding: 0.5rem 0.6rem;
+  padding: calc(var(--f1-step) * 2) calc(var(--f1-step) * 2.5);
 }
 
 /* It stays in the page, so that a screen reader notices what comes. */

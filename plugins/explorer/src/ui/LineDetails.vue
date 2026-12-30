@@ -24,16 +24,16 @@ const { line, ownerName, userName } = defineProps<{ line: ArchitectureLine; owne
 
 <style scoped>
 .line-details {
-  padding: 0.75rem 1rem;
+  padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
 }
 
 p {
-  margin: 0 0 0.5rem;
+  margin: 0 0 calc(var(--f1-step) * 2);
 }
 
 ul {
   margin: 0;
-  padding-left: 1.1rem;
+  padding-left: calc(var(--f1-step) * 4.5);
 }
 
 .port {

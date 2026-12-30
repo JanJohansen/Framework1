@@ -4,7 +4,7 @@
 
 **Blocked by:** 05
 
-- [ ] A client that waits is highlighted, with its code in large letters
-- [ ] A plugin that fails has the large triangle and a red background
-- [ ] The actions are icons with tooltips
-- [ ] The other parts of Admin use the scales
+- [x] A client that waits is highlighted, with its code in large letters
+- [x] A plugin that fails has the large triangle and a red background
+- [x] The actions are icons with tooltips
+- [x] The other parts of Admin use the scales

@@ -33,8 +33,8 @@ const examples = computed(() => examplesFor(settings));
 
 <style scoped>
 .guide {
-  font-size: 0.85rem;
-  padding: 0.2rem 0.8rem;
+  font-size: var(--f1-text-normal);
+  padding: var(--f1-step) calc(var(--f1-step) * 3);
 }
 
 summary {
@@ -45,17 +45,17 @@ summary {
 
 p,
 ul {
-  margin: 0 0 0.5rem;
+  margin: 0 0 calc(var(--f1-step) * 2);
 }
 
 ul {
   display: grid;
-  gap: 0.3rem;
-  padding-left: 1.1rem;
+  gap: var(--f1-step);
+  padding-left: calc(var(--f1-step) * 4.5);
 }
 
 .examples {
-  gap: 0.6rem;
+  gap: calc(var(--f1-step) * 2.5);
   grid-template-columns: minmax(0, 1fr);
   list-style: none;
   padding: 0;
@@ -64,7 +64,7 @@ ul {
 .examples li {
   align-items: center;
   display: grid;
-  gap: 0 0.5rem;
+  gap: 0 calc(var(--f1-step) * 2);
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
@@ -79,14 +79,14 @@ ul {
 pre {
   background: var(--f1-surface);
   border-radius: var(--f1-radius);
-  font: 0.78rem/1.5 ui-monospace, Consolas, monospace;
+  font: var(--f1-text-small)/1.5 var(--f1-code-font);
   grid-column: 1 / -1;
   margin: 0;
   overflow: auto;
-  padding: 0.4rem 0.6rem;
+  padding: calc(var(--f1-step) * 1.5) calc(var(--f1-step) * 2.5);
 }
 
 code {
-  font: 0.95em ui-monospace, Consolas, monospace;
+  font: 0.95em var(--f1-code-font);
 }
 </style>

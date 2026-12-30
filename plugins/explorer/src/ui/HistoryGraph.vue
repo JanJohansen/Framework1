@@ -57,17 +57,17 @@ function readingOf(span: Span): string[] {
 .statistics {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 2rem;
-  margin: 0 0 1rem;
+  gap: var(--f1-step) calc(var(--f1-step) * 8);
+  margin: 0 0 calc(var(--f1-step) * 4);
 }
 
 dt {
   color: var(--f1-quiet);
-  font-size: 0.75rem;
+  font-size: var(--f1-text-small);
 }
 
 dd {
-  font-size: 1.15rem;
+  font-size: var(--f1-text-large);
   font-weight: 600;
   margin: 0;
 }
@@ -78,7 +78,7 @@ dd {
 
 .axis text {
   fill: var(--f1-quiet);
-  font-size: 0.75rem;
+  font-size: var(--f1-text-small);
   font-variant-numeric: tabular-nums;
 }
 

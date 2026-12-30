@@ -20,7 +20,7 @@ onMounted(() => field.value!.select());
 <style scoped>
 form {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--f1-step);
   grid-template-columns: minmax(0, 1fr) auto auto;
 }
 </style>

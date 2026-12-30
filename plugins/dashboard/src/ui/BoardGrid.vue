@@ -230,7 +230,7 @@ function press(event: KeyboardEvent, card: Card) {
 .place {
   background: var(--f1-card);
   border: 1px solid var(--f1-line);
-  border-radius: 0.5rem;
+  border-radius: var(--f1-card-radius);
   box-sizing: border-box;
   position: absolute;
 }

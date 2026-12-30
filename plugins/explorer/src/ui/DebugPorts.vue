@@ -23,7 +23,7 @@ onScopeDispose(() => (shown.isDebugOpen = false));
 <style scoped>
 small {
   color: var(--f1-quiet);
-  font-size: 0.75rem;
+  font-size: var(--f1-text-small);
 }
 
 .role {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** The browser: which time is seen, the outputs with what they were, the drawing, and the log. The period and the outputs come from the web address. */
+import { Icon } from "@f1/sdk/vue";
 import { computed, ref, watch } from "vue";
 import { addressOfOutput, momentText, periodText } from "@f1/sdk";
 import { type BrowsePlace, type OutputPlace } from "./address.ts";
@@ -61,13 +62,13 @@ const names = Object.entries(namedLengths).map(([name, length]) => ({ name: name
         <button v-for="{ name, length } in names" :key="name" type="button" :aria-pressed="place.period.length === length" @click="setLength(length)">{{ name }}</button>
       </div>
       <div role="group" aria-label="When">
-        <button type="button" aria-label="Back" title="Back" @click="setPeriod(moved(place.period, -1, now))"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg></button>
-        <button type="button" aria-label="Forward" title="Forward" :disabled="place.period.to === undefined" @click="setPeriod(moved(place.period, 1, now))"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg></button>
+        <button type="button" aria-label="Back" title="Back" @click="setPeriod(moved(place.period, -1, now))"><Icon name="back" /></button>
+        <button type="button" aria-label="Forward" title="Forward" :disabled="place.period.to === undefined" @click="setPeriod(moved(place.period, 1, now))"><Icon name="forward" /></button>
         <button type="button" :aria-pressed="place.period.to === undefined" @click="setPeriod({ length: place.period.length })">Now</button>
       </div>
       <div role="group" aria-label="Zoom">
-        <button type="button" aria-label="Zoom out" title="Zoom out" @click="setPeriod(zoomed(place.period, 2, center(), now))"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10" /></svg></button>
-        <button type="button" aria-label="Zoom in" title="Zoom in. One can also drag over a part of the drawing" @click="setPeriod(zoomed(place.period, 0.5, center(), now))"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10M8 3v10" /></svg></button>
+        <button type="button" aria-label="Zoom out" title="Zoom out" @click="setPeriod(zoomed(place.period, 2, center(), now))"><Icon name="subtract" /></button>
+        <button type="button" aria-label="Zoom in" title="Zoom in. One can also drag over a part of the drawing" @click="setPeriod(zoomed(place.period, 0.5, center(), now))"><Icon name="add" /></button>
       </div>
       <slot name="actions" />
       <p class="period">{{ pointed === undefined ? periodText(range.from, range.to) : momentText(pointed) }}</p>
@@ -107,7 +108,7 @@ const names = Object.entries(namedLengths).map(([name, length]) => ({ name: name
 <style scoped>
 .browse {
   display: grid;
-  gap: 0.85rem;
+  gap: calc(var(--f1-step) * 3.5);
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -119,12 +120,12 @@ p {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
+  gap: calc(var(--f1-step) * 2) calc(var(--f1-step) * 5);
 }
 
 .controls [role="group"] {
   display: flex;
-  gap: 0.25rem;
+  gap: var(--f1-step);
 }
 
 .controls button {
@@ -159,15 +160,15 @@ path {
 
 .empty {
   display: grid;
-  gap: 1rem;
+  gap: calc(var(--f1-step) * 4);
   justify-items: start;
-  padding: 2rem 0;
+  padding: calc(var(--f1-step) * 8) 0;
 }
 
 /* Below each other and as wide as they can be, so that what is read does not move when the numbers change. */
 .outputs {
   display: grid;
-  gap: 0 1.5rem;
+  gap: 0 calc(var(--f1-step) * 6);
   grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr));
   list-style: none;
   margin: 0;
@@ -178,7 +179,7 @@ path {
   align-items: center;
   border-bottom: 1px solid var(--f1-line);
   display: grid;
-  gap: 0.6rem;
+  gap: calc(var(--f1-step) * 2.5);
   grid-template-columns: auto minmax(0, 1fr) minmax(0, auto) auto;
   min-height: 2.8rem;
 }
@@ -190,7 +191,7 @@ path {
 
 small {
   color: var(--f1-quiet);
-  font-size: 0.75rem;
+  font-size: var(--f1-text-small);
 }
 
 .reading {
@@ -201,7 +202,7 @@ small {
 }
 
 .swatch {
-  border-radius: 0.25rem;
+  border-radius: calc(var(--f1-radius) / 2);
   display: inline-block;
   height: 0.8rem;
   width: 0.8rem;
@@ -213,7 +214,7 @@ small {
 }
 
 .drawn {
-  padding: 0.75rem;
+  padding: calc(var(--f1-step) * 3);
 }
 
 @media (max-width: 700px) {
@@ -223,7 +224,7 @@ small {
 
   .controls [role="group"]:first-child button {
     flex: 1;
-    padding-inline: 0.25rem;
+    padding-inline: var(--f1-step);
   }
 }
 </style>

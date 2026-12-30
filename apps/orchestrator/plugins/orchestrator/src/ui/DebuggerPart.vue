@@ -89,7 +89,7 @@ const showAgent = (entry: LoggedEntry) => changePath(agentPath(keyOf(entry.agent
           <button v-for="{ type, name } in entryTypes" :key="type" type="button" class="quiet" :class="`type-${type}`" :aria-pressed="place.types.includes(type)" @click="toggle(type)"><i />{{ name }}</button>
         </span>
       </h2>
-      <p v-if="problem" class="problem">{{ problem }}</p>
+      <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <p v-else-if="hasMore" class="note">There is too much in this time to show all of it. Only the latest is shown. Show a shorter time to see the rest.</p>
       <TimeLine :agents="agents" :entries="entries" :selected="position" :selected-agent="selectedAgent" :period="period" :follows="follows" :now="now" @move="move" @follow="follow" @select="selectEntry" @select-agent="(id) => (selectedAgent = id)" />
     </div>
@@ -104,8 +104,8 @@ const showAgent = (entry: LoggedEntry) => changePath(agentPath(keyOf(entry.agent
 .left > :last-child { flex: 1; }
 .right { border-left: 1px solid var(--f1-line); }
 .card-heading { border-radius: 0; flex-wrap: wrap; }
-.filters { display: flex; flex-wrap: wrap; font-size: 0.8rem; font-weight: 400; }
-.filters button { align-items: center; display: flex; gap: 0.35rem; }
+.filters { display: flex; flex-wrap: wrap; font-size: var(--f1-text-small); font-weight: 400; }
+.filters button { align-items: center; display: flex; gap: calc(var(--f1-step) * 1.5); }
 .filters button[aria-pressed="false"] { color: var(--f1-quiet); text-decoration: line-through; }
 .filters i { background: var(--type); border-radius: 2px; height: 0.7rem; width: 0.7rem; }
 .filters button[aria-pressed="false"] i { background: none; box-shadow: inset 0 0 0 1px var(--type); }
@@ -114,8 +114,8 @@ const showAgent = (entry: LoggedEntry) => changePath(agentPath(keyOf(entry.agent
 .type-tool { --type: var(--f1-series-3); }
 .type-question { --type: var(--f1-series-5); }
 .note { color: var(--f1-quiet); }
-.note, .problem { margin: 0.6rem 0.9rem; }
-.note.right { margin: 0; padding: 1rem; }
+.note, .problem { margin: calc(var(--f1-step) * 2.5) calc(var(--f1-step) * 3.5); }
+.note.right { margin: 0; padding: calc(var(--f1-step) * 4); }
 .problem { color: var(--f1-bad); }
 @media (max-width: 900px) {
   .debugger { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(12rem, 1fr) minmax(12rem, 1.2fr); }

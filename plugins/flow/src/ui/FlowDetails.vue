@@ -39,7 +39,7 @@ function rename(name: string) {
 <template>
   <EditableTitle :title="editor.name.value" what="flow" :can-edit="editor.canEdit.value" @rename="rename" />
   <p class="status" :class="{ stopped: editor.isDeployed.value && !editor.isRunning.value && !editor.isDisabled.value }">{{ status }}</p>
-  <p v-for="text in editor.errors.value" :key="text" class="problem">{{ text }}</p>
+  <p v-for="text in editor.errors.value" :key="text" class="problem" role="alert">{{ text }}</p>
   <PanelSection v-if="problems.length > 0" title="Problems">
     <button v-for="{ id, title, text, isMistake } in problems" :key="`${id} ${isMistake}`" type="button" class="quiet found" @click="editor.select([id])"><strong>{{ title }}</strong><span :class="isMistake ? 'mistake' : 'problem'">{{ text }}</span></button>
   </PanelSection>
@@ -84,15 +84,15 @@ p {
   display: grid;
   height: auto;
   justify-items: start;
-  margin-left: -0.65rem;
+  margin-left: calc(var(--f1-step) * -2.5);
   overflow-wrap: anywhere;
   text-align: left;
 }
 
 dl {
   display: grid;
-  font-size: 0.8rem;
-  gap: 0.2rem 0.75rem;
+  font-size: var(--f1-text-small);
+  gap: var(--f1-step) calc(var(--f1-step) * 3);
   grid-template-columns: auto 1fr;
   margin: 0;
 }
@@ -109,13 +109,13 @@ footer {
   border-top: 1px solid var(--f1-border);
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: calc(var(--f1-step) * 1.5);
   margin-top: auto;
-  padding-top: 0.75rem;
+  padding-top: calc(var(--f1-step) * 3);
 }
 
 footer button {
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
 }
 
 footer .danger {

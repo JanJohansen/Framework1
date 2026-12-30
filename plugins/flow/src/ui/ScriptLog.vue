@@ -29,19 +29,19 @@ useF1()
 <style scoped>
 p {
   color: var(--f1-quiet);
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   margin: 0;
 }
 
 ol {
   background: var(--f1-surface);
   border-radius: var(--f1-radius);
-  font: 0.78rem/1.5 ui-monospace, Consolas, monospace;
+  font: var(--f1-text-small)/1.5 var(--f1-code-font);
   list-style: none;
   margin: 0;
   max-height: var(--log-height, 16rem);
   overflow: auto;
-  padding: 0.5rem;
+  padding: calc(var(--f1-step) * 2);
 }
 
 li {

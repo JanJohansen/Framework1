@@ -306,11 +306,11 @@ test("an object is shown in the Explorer with a click", async () => {
   await page.waitFor(node("Desk lamp"));
 });
 
-test("everything can be read, in light and in dark", async () => {
+test("everything can be read, in two themes", async () => {
   const { page } = flows;
-  for (const colours of ["Light", "Dark"]) {
-    await page.click("header button", "Colours");
-    await page.click("fieldset label", colours);
+  for (const theme of ["Violet", "Night"]) {
+    await page.click("header button", "Theme");
+    await page.click("fieldset label", theme);
     await page.press("Escape");
     // Each selection shows something else on the right.
     for (const title of ["Script", "Desk lamp"]) {

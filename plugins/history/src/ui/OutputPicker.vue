@@ -76,7 +76,7 @@ const chosenIn = (id: string) => shown.filter(({ object }) => object === id).len
 <style scoped>
 .picker {
   display: grid;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -94,8 +94,8 @@ ul {
 .object {
   align-items: center;
   display: flex;
-  gap: 0.5rem;
-  padding: 0.25rem 0.4rem;
+  gap: calc(var(--f1-step) * 2);
+  padding: var(--f1-step) calc(var(--f1-step) * 1.5);
   text-align: left;
   width: 100%;
 }
@@ -115,27 +115,27 @@ ul {
 
 small {
   color: var(--f1-quiet);
-  font-size: 0.75rem;
+  font-size: var(--f1-text-small);
 }
 
 .count {
   background: var(--f1-selected);
-  border-radius: 1rem;
-  font-size: 0.75rem;
+  border-radius: 100vmax;
+  font-size: var(--f1-text-small);
   min-width: 1.3rem;
   text-align: center;
 }
 
 .choices {
-  padding-left: 1.6rem;
+  padding-left: calc(var(--f1-step) * 6.5);
 }
 
 label {
   align-items: center;
-  border-radius: 0.35rem;
+  border-radius: calc(var(--f1-radius) / 2);
   cursor: pointer;
   display: flex;
-  gap: 0.55rem;
+  gap: calc(var(--f1-step) * 2);
   min-height: var(--f1-control);
   overflow-wrap: anywhere;
 }

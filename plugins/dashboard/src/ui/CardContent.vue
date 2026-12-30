@@ -5,11 +5,13 @@
  */
 import { computed, onBeforeUnmount, onMounted, onUpdated, ref, useSlots, useTemplateRef, watch } from "vue";
 import type { CardPortInfo } from "@f1/dashboard-sdk";
-import { isFilled, TemplateSlot, useIsOffered, useOpenView } from "@f1/sdk/vue";
+import { Icon, isFilled, TemplateSlot, useIsOffered, useOpenView, ValueControl } from "@f1/sdk/vue";
 import { ObjectProperties } from "@f1/explorer-sdk";
 import type { CardPart } from "../types/layout.ts";
 import { useCard } from "./card-frame.ts";
 import { useTellParts } from "./card-parts.ts";
+import { lastSeen, stateOnCard, switchOf } from "./card-state.ts";
+import DoesNotAnswer from "./DoesNotAnswer.vue";
 import ObjectPort from "./ObjectPort.vue";
 import { cardRows, type CardPort } from "../types/ports.ts";
 
@@ -24,7 +26,12 @@ const object = computed(() => shown.object.value);
 const name = computed(() => frame.card.name ?? object.value?.name ?? frame.card.object.slice(frame.card.object.lastIndexOf("/") + 1));
 const canOpen = computed(() => !shown.isGone.value && (onOpen !== undefined || hasExplorer.value));
 const open = () => (onOpen ? onOpen() : openView("explorer", frame.card.object));
-const status = computed(() => (shown.isGone.value ? "Gone" : object.value && !object.value.online ? "Offline" : ""));
+const isOffline = computed(() => object.value !== undefined && !object.value.online);
+const status = computed(() => (shown.isGone.value ? "Gone" : isOffline.value ? "Does not answer" : ""));
+/** What a plugin has made is shown also without contact, since it knows best what it is worth then. */
+const isGeneric = computed(() => !["heading", "ports", "body", "card"].some((name) => slots[name] !== undefined));
+/** Whether it is on, for the heading, and for the colour of the card. */
+const state = computed(() => stateOnCard(shown.ports.value, shown.valueOf));
 
 interface Row {
   readonly port: CardPort;
@@ -57,6 +64,14 @@ const rowsOf = (): Row[] =>
     const own = slotsOf(port).find(({ content, data }) => isFilled(content, data));
     return { port, ...(own && { own }) };
   });
+
+/** What is drawn now. The switch is in the heading of the generic look when it is one of the ports that are shown, and has no row of its own then. */
+function drawn(): { rows: Row[]; toggle?: CardPort } {
+  const rows = shown.isLoaded.value ? rowsOf() : [];
+  const port = isGeneric.value && !isHidden("heading") ? switchOf(shown.ports.value) : undefined;
+  const inHeading = port && rows.find((row) => row.port.name === port.name && row.own === undefined);
+  return inHeading ? { rows: rows.filter((row) => row !== inHeading), toggle: inHeading.port } : { rows };
+}
 
 const tellParts = useTellParts(frame.card.key);
 function tell() {
@@ -96,13 +111,16 @@ onBeforeUnmount(() => observer.disconnect());
 
 <template>
   <div v-if="$slots.card" ref="whole" class="whole own"><TemplateSlot :content="size.width > 0 ? $slots.card : undefined" :data="size" /></div>
-  <div v-else class="card-content" role="group" :aria-label="name">
-    <TemplateSlot v-if="!isHidden('heading')" as="div" class="heading" :content="$slots.heading" :data="{ name }">
-      <component :is="canOpen ? 'button' : 'span'" :type="canOpen ? 'button' : undefined" class="quiet name" :title="canOpen ? `Opens ${name}` : name" @click="canOpen && open()">{{ name }}</component>
-      <small v-if="status">{{ status }}</small>
-    </TemplateSlot>
-    <p v-if="frame.lookProblem" class="problem" role="alert">{{ frame.lookProblem }}</p>
-    <template v-for="rows in [shown.isLoaded.value ? rowsOf() : []]">
+  <DoesNotAnswer v-else-if="isOffline && isGeneric" :name="name" :last-seen="lastSeen(object)" :can-open="canOpen" @open="open" />
+  <div v-else class="card-content" :class="{ on: state?.isOn }" :style="state?.isOn ? { '--light': state.light } : undefined" role="group" :aria-label="name">
+    <template v-for="{ rows, toggle } in [drawn()]">
+      <TemplateSlot v-if="!isHidden('heading')" as="div" class="heading" :class="{ 'with-switch': toggle }" :content="$slots.heading" :data="{ name }">
+        <span v-if="toggle" class="round"><Icon :name="state?.isLamp ? 'lamp' : 'power'" /></span>
+        <component :is="canOpen ? 'button' : 'span'" :type="canOpen ? 'button' : undefined" class="quiet name" :title="canOpen ? `Opens ${name}` : name" @click="canOpen && open()"><span class="line">{{ name }}</span><small v-if="toggle && state?.text" class="line">{{ state.text }}</small></component>
+        <span v-if="status" class="status"><Icon name="warning" /><small>{{ status }}</small></span>
+        <span v-if="toggle" class="switch"><ValueControl :label="`${toggle.label} of ${name}`" :value-type="toggle.input!.valueType" :model-value="shown.valueOf(toggle.name)" :disabled="object?.online !== true" @update:model-value="(value) => shown.set(toggle.name, value)" /></span>
+      </TemplateSlot>
+      <p v-if="frame.lookProblem" class="problem" role="alert">{{ frame.lookProblem }}</p>
       <div v-if="$slots.ports ? isFilled($slots.ports) && !isHidden('ports') : !$slots.body || rows.length > 0" class="ports" :class="{ above: $slots.body && !isHidden('body') }">
         <TemplateSlot :content="$slots.ports">
           <p v-if="shown.isGone.value" class="gone">There is no such object any more.</p>
@@ -110,7 +128,7 @@ onBeforeUnmount(() => observer.disconnect());
             <div v-if="own" class="own-row" :title="port.description"><TemplateSlot :content="own.content" :data="own.data" /></div>
             <ObjectPort v-else :port="port" />
           </template>
-          <p v-if="shown.isLoaded.value && !shown.isGone.value && rows.length === 0 && frame.card.ports === undefined" class="gone">It has nothing to show.</p>
+          <p v-if="shown.isLoaded.value && !shown.isGone.value && rows.length === 0 && !toggle && frame.card.ports === undefined" class="gone">It has nothing to show.</p>
         </TemplateSlot>
       </div>
     </template>
@@ -128,23 +146,31 @@ onBeforeUnmount(() => observer.disconnect());
   height: 100%;
 }
 
+/* What is on has its light, so that one sees it from across the room. The border belongs to what is around it. */
+.on {
+  --f1-control-fill: var(--light);
+  background: linear-gradient(150deg, color-mix(in oklab, var(--light) 32%, var(--f1-card)), color-mix(in oklab, var(--light) 12%, var(--f1-card)));
+  border-radius: inherit;
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--light) 35%, var(--f1-card));
+}
+
 .heading {
   align-items: center;
   display: flex;
   flex: none;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
   justify-content: space-between;
   min-height: 2rem;
-  padding: 0.25rem 0.75rem 0;
+  padding: var(--f1-step) calc(var(--f1-step) * 3) 0;
 }
 
 .name {
   font-weight: 650;
   justify-self: start;
-  margin-left: -0.4rem;
+  margin-left: calc(var(--f1-step) * -1.5);
   min-width: 0;
   overflow: hidden;
-  padding: 0 0.4rem;
+  padding: 0 calc(var(--f1-step) * 1.5);
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -155,10 +181,65 @@ span.name {
   padding: 0;
 }
 
-small {
-  color: var(--f1-warning);
+.line {
+  display: block;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.name small {
+  color: var(--f1-quiet);
+  font-size: var(--f1-text-small);
+  font-weight: 400;
+}
+
+.on .name small {
+  color: color-mix(in srgb, var(--f1-text) 80%, var(--light));
+}
+
+.with-switch {
+  min-height: 2.75rem;
+}
+
+.with-switch .name {
+  flex: 1;
+}
+
+.round {
+  background: var(--f1-raised);
+  border-radius: 50%;
+  color: var(--f1-quiet);
+  display: grid;
   flex: none;
-  font-size: 0.75rem;
+  height: 2.125rem;
+  place-items: center;
+  width: 2.125rem;
+}
+
+.on .round {
+  background: color-mix(in srgb, var(--light) 28%, transparent);
+  color: var(--light);
+}
+
+.switch {
+  --f1-switch-text: none;
+  flex: none;
+}
+
+.status {
+  align-items: center;
+  color: var(--f1-bad);
+  display: flex;
+  flex: none;
+  font-weight: 600;
+  gap: var(--f1-step);
+}
+
+@container card (max-width: 11rem) {
+  .round {
+    display: none;
+  }
 }
 
 /* What fills all of the card is placed from its edges, as in a node. */
@@ -173,7 +254,7 @@ small {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 0 0.75rem 0.3rem;
+  padding: 0 calc(var(--f1-step) * 3) var(--f1-step);
   scrollbar-width: thin;
 }
 
@@ -195,8 +276,8 @@ small {
 .own-row {
   align-items: center;
   display: flex;
-  font-size: 0.8rem;
-  gap: 0.5rem;
+  font-size: var(--f1-text-small);
+  gap: calc(var(--f1-step) * 2);
   min-height: 20px;
 }
 
@@ -204,7 +285,7 @@ small {
 .body {
   flex: 1 0 0;
   overflow: hidden;
-  padding: 0 0.75rem 0.3rem;
+  padding: 0 calc(var(--f1-step) * 3) var(--f1-step);
 }
 
 .to-edges {
@@ -214,7 +295,19 @@ small {
 
 /* A card that is only a few rows high has room for what is used on it, and not for the name too. */
 @container card (max-height: 3.9rem) {
-  .heading {
+  .heading:not(.with-switch) {
+    display: none;
+  }
+
+  /* The switch is what matters most. */
+  .with-switch {
+    box-sizing: border-box;
+    height: 100%;
+    min-height: 0;
+    padding-block: 0;
+  }
+
+  .with-switch ~ .ports {
     display: none;
   }
 
@@ -226,20 +319,20 @@ small {
 
 .gone {
   color: var(--f1-quiet);
-  font-size: 0.85rem;
-  margin: 0.25rem 0;
+  font-size: var(--f1-text-normal);
+  margin: var(--f1-step) 0;
 }
 
 .problem {
   color: var(--f1-bad);
   display: -webkit-box;
   flex: none;
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   margin: 0;
   overflow: hidden;
   overflow-wrap: anywhere;
-  padding: 0 0.75rem 0.4rem;
+  padding: 0 calc(var(--f1-step) * 3) calc(var(--f1-step) * 1.5);
 }
 </style>

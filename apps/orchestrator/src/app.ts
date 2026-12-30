@@ -1,4 +1,4 @@
-import { defineApp } from "@f1/server";
+import { defineApp, usualThemes } from "@f1/server";
 
 /** Agents 1, in which AI agents work together in teams, and are seen and controlled. It runs beside Home 1, with a port and data of its own. */
 export default defineApp({
@@ -6,7 +6,7 @@ export default defineApp({
   title: "Agents 1",
   shortTitle: "A1",
   iconFolder: `${import.meta.dir}/../icons`,
-  lookFile: `${import.meta.dir}/../look.css`,
+  themes: [{ key: "agents", title: "Agents 1", file: `${import.meta.dir}/../themes/agents.css` }, ...usualThemes],
   groupBy: "project",
   port: 4300,
   dataFolder: `${import.meta.dir}/../data`,

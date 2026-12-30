@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** The headline of the panel, which is also where the name is changed: the pencil makes a field of it. Enter and leaving the field save it, and Escape does not. */
+import { Icon } from "@f1/sdk/vue";
 import { nextTick, ref, useTemplateRef } from "vue";
 
 const { title, what, canEdit } = defineProps<{ title: string; /** What has the name, such as "node". */ what: string; canEdit: boolean }>();
@@ -35,7 +36,7 @@ async function finish(isSaved: boolean) {
     <template v-else>
       <h2>{{ title }}</h2>
       <button v-if="canEdit" ref="pencil" type="button" class="quiet" :title="`Change the name of the ${what}`" :aria-label="`Change the name of the ${what}`" @click="begin">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z" /></svg>
+        <Icon name="rename" />
       </button>
     </template>
   </div>
@@ -45,12 +46,12 @@ async function finish(isSaved: boolean) {
 .title {
   align-items: center;
   display: flex;
-  gap: 0.4rem;
+  gap: calc(var(--f1-step) * 1.5);
   min-height: var(--f1-control);
 }
 
 h2 {
-  font-size: 1.25rem;
+  font-size: var(--f1-text-title);
   font-weight: 700;
   line-height: 1.25;
   margin: 0;
@@ -70,7 +71,7 @@ button {
 
 input {
   flex: 1;
-  font-size: 1.05rem;
+  font-size: var(--f1-text-large);
   font-weight: 650;
   min-width: 0;
 }

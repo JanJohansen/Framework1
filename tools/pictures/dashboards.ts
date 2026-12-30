@@ -3,7 +3,7 @@ import type { PictureTools } from "../pictures.ts";
 const minute = 60_000;
 const scrollTo = (distance: number) => `document.querySelector(".scroller").scrollTo(0, ${distance})`;
 
-/** A dashboard with every type of card, as it is used, while it is edited, in full screen, in light colours, on a tablet and on a phone. */
+/** A dashboard with every type of card, as it is used, while it is edited, in full screen, in another theme, on a tablet and on a phone. */
 export default async function followSteps({ page, home, owner, takePicture }: PictureTools): Promise<void> {
   const heatPump = await addHeatPump(owner);
   const view = await owner.call("history/views:calls.create", {
@@ -34,10 +34,10 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   await takePicture("dashboard-full-screen");
   await page.press("F11");
 
-  await page.click(".colours button");
-  await page.click("label", "Light");
+  await page.click(".themes button");
+  await page.click("label", "Violet");
   await page.press("Escape");
-  await takePicture("dashboard-light");
+  await takePicture("dashboard-violet");
 
   await page.resize(800, 1000);
   await takePicture("dashboard-tablet");

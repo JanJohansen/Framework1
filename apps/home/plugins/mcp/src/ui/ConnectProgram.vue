@@ -28,12 +28,12 @@ const { hostname } = location;
 <style scoped>
 label {
   display: grid;
-  gap: 0.35rem;
+  gap: calc(var(--f1-step) * 1.5);
 }
 
 ol {
-  margin: 0.75rem 0;
-  padding-left: 1.5rem;
+  margin: calc(var(--f1-step) * 3) 0;
+  padding-left: calc(var(--f1-step) * 6);
 }
 
 li,
@@ -42,11 +42,11 @@ p {
 }
 
 li + li {
-  margin-top: 0.25rem;
+  margin-top: var(--f1-step);
 }
 
 p {
-  margin: 0.75rem 0 0;
+  margin: calc(var(--f1-step) * 3) 0 0;
 }
 
 .quiet-text {

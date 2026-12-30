@@ -79,7 +79,7 @@ test("one is switched off without the other, and the second is removed", async (
   await page.click("main [role=switch]", "Home Assistant is enabled");
   await page.click('[aria-label="Remove Summer house"]');
   await page.waitFor("dialog", "the other instances of Home Assistant go on");
-  await page.click("dialog button.primary", "Remove");
+  await page.click("dialog button.danger", "Remove");
   await page.waitUntilGone("tbody tr", "Summer house");
   await page.waitFor("tbody tr", "Home Assistant");
 });

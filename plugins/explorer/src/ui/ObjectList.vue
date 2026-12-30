@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * The left panel of Objects: the search, a small button for each filter, and every object that matches, by name. Each has a dot that says
- * whether it is online, and where it belongs, such as the room it is in. What the user has searched for and chosen is kept by the view, in `list`.
+ * The left panel of Objects: the search, a small button for each filter, and every object that matches, by name. Each has a dot, or a
+ * triangle when it is offline, and where it belongs, such as the room it is in. What the user has searched for and chosen is kept by the view, in `list`.
  */
 import { computed, nextTick, onMounted, useTemplateRef, watch } from "vue";
 import { appFrom, inWords } from "@f1/sdk";
-import { useF1 } from "@f1/sdk/vue";
+import { Icon, useF1 } from "@f1/sdk/vue";
 import FilterMenu from "./FilterMenu.vue";
 import { searchHint } from "./filters.ts";
 import { placeOf } from "./objects.ts";
@@ -45,8 +45,8 @@ onMounted(showSelected);
     <ul v-else ref="objects" class="objects">
       <li v-for="row in list.displayed" :key="row.id" :class="{ offline: !row.online }">
         <button type="button" :title="row.description || undefined" :aria-current="row.id === selected ? 'true' : undefined" @click="emit('select', row.id)">
-          <span class="dot" role="img" :aria-label="row.online ? 'Online' : 'Offline'" />
-          <span class="names"><span class="name">{{ row.name }}</span><span class="place">{{ placeOf(row, app.groupBy) }}</span></span>
+          <span class="mark"><span class="dot" role="img" :aria-label="row.online ? 'Online' : 'Offline'"><Icon v-if="!row.online" name="warning" /></span></span>
+          <span class="names"><span class="name">{{ row.name }}</span><span class="place">{{ row.online ? placeOf(row, app.groupBy) : ["Does not answer", placeOf(row, app.groupBy)].filter(Boolean).join(" · ") }}</span></span>
         </button>
       </li>
       <li v-if="list.nextCount > 0" class="more"><button type="button" @click="list.showMore()">Show {{ list.nextCount }} more</button></li>
@@ -58,13 +58,13 @@ onMounted(showSelected);
 .list {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: calc(var(--f1-step) * 2.5);
   height: 100%;
 }
 
 header {
   display: grid;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
 }
 
 input {
@@ -74,7 +74,7 @@ input {
 .filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: calc(var(--f1-step) * 1.5);
   position: relative;
 }
 
@@ -85,7 +85,7 @@ p {
 
 .quiet {
   color: var(--f1-accent);
-  padding-inline: 0.4rem;
+  padding-inline: calc(var(--f1-step) * 1.5);
 }
 
 /* The list has a scroll bar of its own, at the edge of the panel, so that the search stays where it is. */
@@ -93,10 +93,10 @@ p {
   border-top: 1px solid var(--f1-line);
   flex: 1;
   list-style: none;
-  margin: 0 -0.75rem -0.75rem;
+  margin: 0 calc(var(--f1-step) * -3) calc(var(--f1-step) * -3);
   min-height: 0;
   overflow: auto;
-  padding: 0.4rem;
+  padding: calc(var(--f1-step) * 1.5);
 }
 
 .objects button {
@@ -104,8 +104,9 @@ p {
   background: none;
   border: none;
   display: flex;
-  gap: 0.65rem;
-  padding: 0.4rem 0.6rem;
+  gap: calc(var(--f1-step) * 2.5);
+  min-height: max(2.5rem, var(--f1-control));
+  padding: calc(var(--f1-step) * 0.5) calc(var(--f1-step) * 2.5);
   text-align: left;
   width: 100%;
 }
@@ -116,6 +117,13 @@ p {
 
 .objects button[aria-current] {
   background: var(--f1-selected);
+}
+
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.25rem;
 }
 
 .dot {
@@ -129,12 +137,14 @@ p {
 
 .offline .dot {
   background: none;
-  border: 2px solid var(--f1-bad);
+  color: var(--f1-bad);
+  height: auto;
+  width: auto;
 }
 
 .names {
   display: grid;
-  line-height: 1.3;
+  line-height: 1.25;
   min-width: 0;
 }
 
@@ -149,13 +159,9 @@ p {
   font-weight: 550;
 }
 
-.offline .name {
-  color: var(--f1-quiet);
-}
-
 .place {
   color: var(--f1-quiet);
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
 }
 
 .objects .more button {

@@ -89,6 +89,14 @@ export interface GroupCard {
   readonly each: GroupEach;
   /** The tag that divides it, such as `room`. There is a heading for each of its values. */
   readonly headings?: string;
+  /** What its name has beside it, such as the temperature of the room. */
+  readonly values?: readonly ShownValue[];
+}
+
+/** One output of an object. */
+export interface ShownValue {
+  readonly object: string;
+  readonly output: string;
 }
 
 /** What an object must be to be in a group. It must fit all that is there. */
@@ -115,6 +123,8 @@ export interface GroupEach extends Pick<ObjectCard, "hides"> {
 export const emptyLayout: Layout = { screen: "computer", format: "16:9", columns: 48, cards: [] };
 
 export const longestName = 80;
+/** More would not be read at a glance. */
+export const mostValues = 6;
 /** Far more than anybody can look at, so that a mistake in a program does not make a page that cannot be opened. */
 const mostCards = 200;
 const mostRows = 4000;
@@ -222,11 +232,12 @@ function contentOf(value: Record<string, unknown>, key: string): CardContent {
 }
 
 function groupOf(value: Record<string, unknown>, key: string): Omit<GroupCard, "type" | "name"> {
-  const { find, leavesOut, each, headings, hidesName } = value;
+  const { find, leavesOut, each, headings, hidesName, values } = value;
   if (!isRecord(find) || !findNames.every((name) => find[name] === undefined || isText(find[name]))) throw invalid(`The group "${key}" must say what it finds, with texts`);
   const { tags } = find;
   if (tags !== undefined && !(isRecord(tags) && Object.values(tags).every(isText))) throw invalid(`The tags that the group "${key}" finds must each have a text`);
   if (headings !== undefined && !isText(headings)) throw invalid(`What divides the group "${key}" must be the name of a tag`);
+  if (values !== undefined && !(Array.isArray(values) && values.length <= mostValues && values.every((shown) => isRecord(shown) && isText(shown.object) && isText(shown.output)))) throw invalid(`The values in the heading of the group "${key}" must be a list of at most ${mostValues}, each with an object and an output`);
   if (leavesOut !== undefined && !(Array.isArray(leavesOut) && leavesOut.every(isText))) throw invalid(`What the group "${key}" leaves out must be a list of IDs`);
   if (!isRecord(each) || ![each.width, each.height].every((size) => Number.isSafeInteger(size) && (size as number) >= leastSize && (size as number) <= mostSteps)) {
     throw invalid(`The cards in the group "${key}" must be from ${leastSize} to ${mostSteps} steps wide and high`);
@@ -237,6 +248,7 @@ function groupOf(value: Record<string, unknown>, key: string): Omit<GroupCard, "
     ...(Array.isArray(leavesOut) && leavesOut.length > 0 && { leavesOut }),
     each: { width: each.width as number, height: each.height as number, ...shownParts(each, key), ...(each.look === "generic" && { look: each.look }) },
     ...(headings !== undefined && { headings }),
+    ...(Array.isArray(values) && values.length > 0 && { values: values.map(({ object, output }: ShownValue) => ({ object, output })) }),
   };
 }
 const findNames = ["type", "owner", "flow"] as const;

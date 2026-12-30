@@ -48,8 +48,12 @@ export interface Notifications {
   hold(id: string, isHeld: boolean): void;
 }
 
-/** Dark, light, or what the device has. */
-export type Colours = "dark" | "light" | "device";
+/** One of the themes that the app has. */
+export interface ThemeChoice {
+  readonly key: string;
+  /** What people see. */
+  readonly title: string;
+}
 
 /**
  * What the page loader gives the main frame, which gets it with `usePage`. All of it is reactive. The connection is what `useF1` gives, as in a plugin, and what the app is called is in
@@ -71,8 +75,10 @@ export interface Page {
   /** What a link to a view has in its `href`. */
   addressOf(plugin: string, path?: string): string;
   readonly notifications: Notifications;
-  /** What the user has chosen, which the main frame can change. */
-  colours: Colours;
+  /** What the user can choose between. The first is what everyone begins with. */
+  readonly themes: readonly ThemeChoice[];
+  /** The key of the one that the user has chosen, which the main frame can change. The page follows at once, and the browser remembers it. */
+  theme: string;
   /** F1 has another version than the page, and somebody is editing, so the user decides when the page is loaded again. Otherwise it happens by itself. */
   readonly needsReload: boolean;
   reload(): void;

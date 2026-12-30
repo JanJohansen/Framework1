@@ -50,20 +50,20 @@ function about(task: ShownTask, { type }: Column): string | undefined {
 </template>
 
 <style scoped>
-.requests { display: flex; flex-direction: column; gap: 0.3rem; max-height: 9rem; overflow: auto; padding: 0 0.8rem; }
-.request { align-items: center; background: var(--f1-card); border: 1px solid var(--f1-line); display: flex; flex: none; flex-wrap: wrap; font-weight: 400; gap: 0.1rem 0.7rem; text-align: left; }
+.requests { display: flex; flex-direction: column; gap: var(--f1-step); max-height: 9rem; overflow: auto; padding: 0 calc(var(--f1-step) * 3); }
+.request { align-items: center; background: var(--f1-card); border: 1px solid var(--f1-line); display: flex; flex: none; flex-wrap: wrap; font-weight: 400; gap: calc(var(--f1-step) * 0.5) calc(var(--f1-step) * 3); text-align: left; }
 .request b { flex: 1; min-width: 8rem; overflow-wrap: anywhere; }
 progress { accent-color: var(--f1-good); width: 7rem; }
 .finished { color: var(--f1-good); font-weight: 650; }
-.board { display: grid; flex: 1; gap: 0.4rem; min-height: 14rem; overflow: auto; padding: 0.6rem 0.8rem 0.8rem; }
-section { background: var(--f1-surface); border-radius: var(--f1-radius); padding: 0.4rem; }
-h3 { font-size: 0.8rem; margin: 0 0 0.4rem 0.2rem; }
+.board { display: grid; flex: 1; gap: calc(var(--f1-step) * 1.5); min-height: 14rem; overflow: auto; padding: calc(var(--f1-step) * 2.5) calc(var(--f1-step) * 3) calc(var(--f1-step) * 3); }
+section { background: var(--f1-surface); border-radius: var(--f1-radius); padding: calc(var(--f1-step) * 1.5); }
+h3 { font-size: var(--f1-text-small); margin: 0 0 calc(var(--f1-step) * 1.5) var(--f1-step); }
 h3 span { color: var(--f1-quiet); font-weight: 400; }
-.task { align-items: start; background: var(--f1-card); border: 1px solid var(--f1-line); display: flex; flex-direction: column; font-weight: 400; gap: 0.15rem; line-height: 1.3; margin-bottom: 0.4rem; overflow-wrap: anywhere; padding: 0.45rem 0.55rem; text-align: left; width: 100%; }
+.task { align-items: start; background: var(--f1-card); border: 1px solid var(--f1-line); display: flex; flex-direction: column; font-weight: 400; gap: calc(var(--f1-step) * 0.5); line-height: 1.3; margin-bottom: calc(var(--f1-step) * 1.5); overflow-wrap: anywhere; padding: calc(var(--f1-step) * 2) calc(var(--f1-step) * 2); text-align: left; width: 100%; }
 .task:hover:enabled, .request:hover:enabled { background: var(--f1-raised); }
 .task.selected, .request.selected { background: var(--f1-selected); border-color: var(--f1-accent); }
 small { color: var(--f1-quiet); }
-.waits { color: var(--f1-warning); font-size: 0.8rem; font-weight: 650; }
+.waits { color: var(--f1-warning); font-size: var(--f1-text-small); font-weight: 650; }
 .back { color: var(--f1-warning); }
 .card-enter-active { transition: 0.35s; }
 .card-enter-from { opacity: 0; translate: -1rem; }

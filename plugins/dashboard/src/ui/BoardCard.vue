@@ -22,11 +22,11 @@ defineProps<{ card: Card; /** How many columns of the grid it has. */ columns: n
 h2 {
   align-content: end;
   box-sizing: border-box;
-  font-size: 1.1rem;
+  font-size: var(--f1-text-large);
   height: 100%;
   margin: 0;
   overflow: hidden;
-  padding: 0 0.25rem 0.1rem;
+  padding: 0 var(--f1-step) calc(var(--f1-step) * 0.5);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

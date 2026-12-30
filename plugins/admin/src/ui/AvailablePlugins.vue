@@ -68,15 +68,15 @@ async function add({ name }: AvailablePlugin) {
 <style scoped>
 .available {
   border-top: 1px solid var(--f1-line);
-  margin-block: 0.75rem;
-  padding-top: 0.75rem;
+  margin-block: calc(var(--f1-step) * 3);
+  padding-top: calc(var(--f1-step) * 3);
 }
 
 header,
 li {
   align-items: center;
   display: flex;
-  gap: 0.35rem 0.75rem;
+  gap: calc(var(--f1-step) * 1.5) calc(var(--f1-step) * 3);
 }
 
 header {
@@ -89,7 +89,7 @@ header {
 }
 
 h3 {
-  font-size: 1rem;
+  font-size: var(--f1-text-large);
   margin: 0;
 }
 
@@ -100,7 +100,7 @@ ul {
 }
 
 li {
-  padding: 0.5rem 0.6rem;
+  padding: calc(var(--f1-step) * 2) calc(var(--f1-step) * 2.5);
 }
 
 li + li {
@@ -123,7 +123,7 @@ small,
 }
 
 p {
-  margin: 0.5rem 0 0;
+  margin: calc(var(--f1-step) * 2) 0 0;
 }
 
 .problem {

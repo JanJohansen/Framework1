@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** One notification, in a popup or in the window of the bell. */
 import { momentText } from "@f1/sdk";
-import type { ShownNotification } from "@f1/sdk/vue";
+import { LevelSign, type ShownNotification } from "@f1/sdk/vue";
 
 defineProps<{ notification: ShownNotification; refusal?: string }>();
 defineEmits<{ close: []; followed: [] }>();
@@ -9,7 +9,7 @@ defineEmits<{ close: []; followed: [] }>();
 
 <template>
   <article class="notification" :data-level="notification.level.value" :style="{ '--level': `var(${notification.level.colour})` }">
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" :aria-label="notification.level.name"><path :d="notification.level.icon" /></svg>
+    <span class="sign"><LevelSign :level="notification.level.value" :label="notification.level.name" /></span>
     <div class="what">
       <a v-if="notification.leadsTo" :href="notification.leadsTo" class="title" @click="$emit('followed')">{{ notification.title }}</a>
       <strong v-else class="title">{{ notification.title }}</strong>
@@ -28,17 +28,16 @@ defineEmits<{ close: []; followed: [] }>();
   background: var(--f1-card);
   border: 1px solid var(--f1-line);
   border-left: 5px solid var(--level);
-  border-radius: 0.6rem;
+  border-radius: var(--f1-card-radius);
   color: var(--f1-text);
   display: flex;
-  font-size: 0.9rem;
-  gap: 0.6rem;
-  padding: 0.6rem 0.7rem;
+  font-size: var(--f1-text-normal);
+  gap: calc(var(--f1-step) * 2.5);
+  padding: calc(var(--f1-step) * 2.5) calc(var(--f1-step) * 3);
 }
 
-svg {
-  color: var(--level);
-  flex: none;
+.sign {
+  font-size: var(--f1-text-large);
 }
 
 .what {
@@ -54,7 +53,7 @@ svg {
 
 .text,
 .refusal {
-  margin: 0.15rem 0;
+  margin: calc(var(--f1-step) * 0.5) 0;
   max-height: 9rem;
   overflow: auto;
   white-space: pre-line;

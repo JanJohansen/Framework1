@@ -144,9 +144,9 @@ const id = useId();
   align-items: center;
   color: var(--f1-quiet);
   display: flex;
-  font-size: 0.75rem;
-  gap: 0.45rem;
-  margin: 0.4rem 0 0;
+  font-size: var(--f1-text-small);
+  gap: calc(var(--f1-step) * 2);
+  margin: calc(var(--f1-step) * 1.5) 0 0;
 }
 
 .key svg {
@@ -165,7 +165,7 @@ const id = useId();
 
 .axis text {
   fill: var(--f1-quiet);
-  font-size: 0.75rem;
+  font-size: var(--f1-text-small);
 }
 
 .pointer {
@@ -176,11 +176,11 @@ const id = useId();
 .reading {
   background: var(--f1-raised);
   border: 1px solid var(--f1-border);
-  border-radius: 0.4rem;
+  border-radius: var(--f1-radius);
   display: grid;
   left: calc(var(--place) + 0.6rem);
   max-width: calc(var(--width) / 2 - 1.2rem);
-  padding: 0.3rem 0.6rem;
+  padding: var(--f1-step) calc(var(--f1-step) * 2.5);
   pointer-events: none;
   position: absolute;
   top: 0.4rem;

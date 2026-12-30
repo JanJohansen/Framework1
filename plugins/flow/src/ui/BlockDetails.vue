@@ -108,7 +108,7 @@ async function closeLarge() {
       <div ref="middle" class="middle"></div>
       <div class="right">
         <p v-if="editor.notice.value" class="problem" role="alert">{{ editor.notice.value }}</p>
-        <p v-if="problem" class="problem" role="status">{{ problem }}</p>
+        <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
         <div ref="log"></div>
       </div>
     </div>
@@ -118,24 +118,24 @@ async function closeLarge() {
 <style scoped>
 .part {
   display: grid;
-  gap: 0.75rem;
+  gap: calc(var(--f1-step) * 3);
   grid-template-columns: minmax(0, 1fr);
 }
 
 .plain {
-  padding: 0.8rem;
+  padding: calc(var(--f1-step) * 3);
 }
 
 .fields {
   display: grid;
-  gap: 0.75rem 0.6rem;
+  gap: calc(var(--f1-step) * 3) calc(var(--f1-step) * 2.5);
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
 .field {
   align-content: start;
   display: grid;
-  gap: 0.25rem;
+  gap: var(--f1-step);
   grid-column: 1 / -1;
   grid-template-columns: minmax(0, 1fr);
 }
@@ -151,7 +151,7 @@ async function closeLarge() {
 /* A short field with a description has a row of its own, with the description beside it. */
 .third:has(> small) {
   align-items: center;
-  column-gap: 0.6rem;
+  column-gap: calc(var(--f1-step) * 2.5);
   grid-column: 1 / -1;
   grid-template-columns: calc((100% - 1.2rem) / 3) minmax(0, 1fr);
 }
@@ -162,7 +162,7 @@ async function closeLarge() {
 
 .field > label {
   color: var(--f1-quiet);
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   font-weight: 550;
 }
 
@@ -182,7 +182,7 @@ async function closeLarge() {
 }
 
 .box {
-  border-radius: 0 0 0.7rem 0.7rem;
+  border-radius: 0 0 var(--f1-card-radius) var(--f1-card-radius);
   height: 20rem;
   min-height: 8rem;
   overflow: hidden;
@@ -192,7 +192,7 @@ async function closeLarge() {
 .hint,
 small {
   color: var(--f1-quiet);
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   margin: 0;
 }
 
@@ -204,7 +204,7 @@ small {
 
 .columns {
   display: grid;
-  gap: 1.25rem;
+  gap: calc(var(--f1-step) * 5);
   grid-template-columns: 19rem minmax(0, 2fr) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   min-height: 0;
@@ -214,7 +214,7 @@ small {
 .right {
   align-content: start;
   display: grid;
-  gap: 0.75rem;
+  gap: calc(var(--f1-step) * 3);
   grid-template-columns: minmax(0, 1fr);
   overflow: auto;
 }

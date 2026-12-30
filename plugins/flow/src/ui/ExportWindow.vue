@@ -84,19 +84,19 @@ async function save() {
 <style scoped>
 p {
   color: var(--f1-quiet);
-  font-size: 0.85rem;
+  font-size: var(--f1-text-normal);
   margin: 0;
 }
 
 .content {
   color: var(--f1-text);
-  font-size: 1rem;
+  font-size: var(--f1-text-large);
 }
 
 label {
   align-items: center;
   display: flex;
-  gap: 0.6rem;
+  gap: calc(var(--f1-step) * 2.5);
 }
 
 button {

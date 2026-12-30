@@ -47,7 +47,7 @@ test("it is on a dashboard, in a configuration, and in the lists of Admin and No
   await page.waitFor("main", "Clients");
   expect(await findOtherSwitches()).toEqual([]);
   await page.click("nav a", "Notifications");
-  await page.click(".parts button", "Sources");
+  await page.click("[aria-label=Part] button", "Sources");
   await page.waitFor("main table", "Recipients");
   expect(await findOtherSwitches()).toEqual([]);
   const source: string = await page.evaluate(`document.querySelector("main .press").ariaLabel.replace("Enable ", "")`);
@@ -60,6 +60,20 @@ test("it is on a dashboard, in a configuration, and in the lists of Admin and No
   await page.resize(390, 844);
   await page.standStill();
   expect(await findTooSmall(page)).toEqual([]);
+});
+
+test("the theme Workshop changes the shapes, and everything can still be read", async () => {
+  await page.resize(1400, 900);
+  await page.goTo(`${shop.address}/#/admin`);
+  await page.waitFor("[role=tab]", "Backup");
+  await page.evaluate(`localStorage.setItem("f1.page.theme", '"workshop"')`);
+  await page.reload();
+  await page.waitFor("[role=tab][aria-selected=true]", "Clients and plugins");
+  const styleOf = (selector: string, name: string) => page.evaluate(`getComputedStyle(document.querySelector(${JSON.stringify(selector)}))[${JSON.stringify(name)}]`);
+  expect(await styleOf("[role=tab][aria-selected=true]", "backgroundColor")).toBe("rgb(182, 227, 75)");
+  expect(await styleOf(".card", "borderTopWidth")).toBe("3px");
+  expect(await styleOf(".card", "borderTopLeftRadius")).toBe("0px");
+  expect(await findUnreadable(page)).toEqual([]);
 });
 
 test("a control that cannot be drawn is replaced by that of F1, whether it is of the app or of a plugin", async () => {

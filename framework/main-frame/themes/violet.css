@@ -1,0 +1,16 @@
+/* Violet: rounder than the others, with a little more air. */
+:root {
+  --f1-surface: #100e17;
+  --f1-frame: #171421;
+  --f1-card: #1e1a2b;
+  --f1-raised: #2b2540;
+  --f1-border: #4b4266;
+  --f1-line: #2c2740;
+  --f1-text: #f1eef9;
+  --f1-quiet: #aaa2c1;
+  --f1-accent: #b79cff;
+  --f1-on-accent: #170d30;
+  --f1-step: 0.27rem;
+  --f1-radius: 1rem;
+  --f1-card-radius: 1.25rem;
+}

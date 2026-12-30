@@ -54,7 +54,9 @@ const waitUntilLoaded = (which: Page) => which.waitUntil("the page to be loaded 
 const forgetProblems = () => [page, tablet].forEach(({ problems }) => problems.splice(0));
 
 test("Admin says which version runs", async () => {
+  await page.click("[role=tab]", "Version");
   await page.waitFor("[aria-label='Version']", "2026-12-28.a");
+  await page.waitFor("[aria-label='Version']", "It is the newest");
 });
 
 test("an administrator is told about a new version, and nobody else is", async () => {
@@ -135,10 +137,10 @@ test("where somebody is editing, the page asks instead, also when the dashboard 
   forgetProblems();
 });
 
-test("everything can be read and used on a phone and in light", async () => {
+test("everything can be read and used on a phone and in another theme", async () => {
   commit("d", "A very long line about everything that is new in this version, which is written as one sentence, and which must not make the window wider than the phone is");
-  await page.click("header button", "Colours");
-  await page.click("label", "Light");
+  await page.click("header button", "Theme");
+  await page.click("label", "Violet");
   await page.press("Escape");
   await page.resize(390, 760);
   await page.click("nav a", "Admin");

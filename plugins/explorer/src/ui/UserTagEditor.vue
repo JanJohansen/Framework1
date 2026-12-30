@@ -60,25 +60,25 @@ async function remove(name: string, value: string) {
 .values {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: calc(var(--f1-step) * 1.5);
   justify-content: flex-end;
 }
 
 .user-tag {
   align-items: center;
   background: var(--f1-raised);
-  border-radius: 2rem;
+  border-radius: 100vmax;
   display: inline-flex;
   min-height: var(--f1-control);
-  padding-left: 0.8rem;
+  padding-left: calc(var(--f1-step) * 3);
 }
 
 .user-tag:not(:has(button)) {
-  padding-right: 0.8rem;
+  padding-right: calc(var(--f1-step) * 3);
 }
 
 .quiet {
-  border-radius: 2rem;
+  border-radius: 100vmax;
   color: var(--f1-quiet);
   min-width: var(--f1-control);
   padding: 0;
@@ -89,15 +89,15 @@ form {
   border-top: 1px solid var(--f1-line);
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
-  padding: 0.6rem 1rem;
+  gap: calc(var(--f1-step) * 2.5);
+  padding: calc(var(--f1-step) * 2.5) calc(var(--f1-step) * 4);
 }
 
 label {
   color: var(--f1-quiet);
   display: grid;
   flex: 1 1 8rem;
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   grid-template-columns: minmax(0, 1fr);
   max-width: 16rem;
   min-width: 0;
@@ -106,6 +106,6 @@ label {
 .problem {
   color: var(--f1-bad);
   margin: 0;
-  padding: 0 1rem 0.6rem;
+  padding: 0 calc(var(--f1-step) * 4) calc(var(--f1-step) * 2.5);
 }
 </style>

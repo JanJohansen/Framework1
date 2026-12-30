@@ -71,7 +71,7 @@ dialog {
   color: var(--f1-text);
   max-height: calc(100dvh - 2rem);
   overflow: auto;
-  padding: 1rem;
+  padding: calc(var(--f1-step) * 4);
   width: min(38rem, 100vw - 2rem);
 }
 
@@ -81,25 +81,25 @@ dialog::backdrop {
 
 h2 {
   color: var(--f1-text);
-  font-size: 1.15rem;
+  font-size: var(--f1-text-large);
   margin: 0;
   overflow-wrap: anywhere;
 }
 
 p {
-  margin: 0.75rem 0;
+  margin: calc(var(--f1-step) * 3) 0;
   overflow-wrap: anywhere;
 }
 
 label {
   display: grid;
-  gap: 0.35rem;
+  gap: calc(var(--f1-step) * 1.5);
 }
 
 h3 {
   color: var(--f1-text);
-  font-size: 1rem;
-  margin: 1.25rem 0 0.5rem;
+  font-size: var(--f1-text-large);
+  margin: calc(var(--f1-step) * 5) 0 calc(var(--f1-step) * 2);
 }
 
 .problem {
@@ -109,8 +109,8 @@ h3 {
 footer {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: calc(var(--f1-step) * 3);
   justify-content: flex-end;
-  margin-top: 1.25rem;
+  margin-top: calc(var(--f1-step) * 5);
 }
 </style>

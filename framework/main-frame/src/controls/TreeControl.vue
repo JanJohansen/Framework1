@@ -52,13 +52,13 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 <style scoped>
 .tree {
   display: grid;
-  gap: 0.3rem;
+  gap: var(--f1-step);
   grid-template-columns: minmax(0, 1fr);
 }
 
 .new {
   display: flex;
-  gap: 0.25rem;
+  gap: var(--f1-step);
   position: relative;
 }
 
@@ -76,8 +76,8 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 p {
   color: var(--f1-quiet);
-  font-size: 0.85rem;
-  margin: 0.2rem 0.4rem;
+  font-size: var(--f1-text-normal);
+  margin: var(--f1-step) calc(var(--f1-step) * 1.5);
 }
 
 .problem {

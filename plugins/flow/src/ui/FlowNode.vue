@@ -6,7 +6,7 @@
 import { computed } from "vue";
 import { NodeTemplate, type NodeInfo, type NodeSource } from "@f1/flow-sdk";
 import type { LiveObject } from "@f1/sdk";
-import { provideTemplateInside } from "@f1/sdk/vue";
+import { LevelSign, provideTemplateInside } from "@f1/sdk/vue";
 import { completeSettings } from "../types/block-types.ts";
 import { isBlock, objectIdOf, type DrawnNode } from "../types/drawing.ts";
 import NodeContent from "./NodeContent.vue";
@@ -71,8 +71,8 @@ const sources = computed(() => {
     <!-- The canvas lets the buttons in here be pressed. A look can keep the ID of its object, so another object gets a new one. -->
     <div v-if="look" class="look" data-look><component :is="look.component" :key="`${look.key} ${info.objectId}`" :node="info" @failed="(reason: string) => editor.lookFailed(node, look!, reason)" /></div>
     <NodeContent v-else />
-    <span v-if="problem" class="problem" role="img" :aria-label="`Problem: ${problem}`" :title="problem">!</span>
-    <span v-else-if="warning" class="mistake" role="img" :aria-label="warning" :title="warning">!</span>
+    <span v-if="problem" class="problem" role="img" :aria-label="`Problem: ${problem}`" :title="problem"><LevelSign level="alarm" /></span>
+    <span v-else-if="warning" class="mistake" role="img" :aria-label="warning" :title="warning"><LevelSign level="warning" /></span>
     <button v-if="view.hidden > 0 && !editor.isNarrow.value" type="button" class="quiet more" data-more :style="moreStyle" @click="editor.open.add(node.id)">{{ view.hidden }} more</button>
     <span v-else-if="view.hidden > 0" class="more" :style="moreStyle">{{ view.hidden }} more</span>
     <button v-else-if="editor.open.has(node.id) && !view.marksOnly && !editor.isNarrow.value" type="button" class="quiet more" :style="moreStyle" aria-label="Show fewer ports" title="Show fewer ports" @click="editor.open.delete(node.id)">−</button>
@@ -85,27 +85,10 @@ const sources = computed(() => {
   display: contents;
 }
 
-.problem,
-.mistake {
-  background: var(--f1-bad);
-  border-radius: 50%;
-  color: var(--f1-card);
-  flex: none;
-  font-size: 0.75rem;
-  font-weight: 700;
-  height: 1.1rem;
-  line-height: 1.1rem;
-  text-align: center;
-  width: 1.1rem;
-}
-
-.mistake {
-  background: var(--f1-warning);
-}
-
 /* In the corner, where it is also seen when a look has no heading. */
 .problem,
 .mistake {
+  font-size: 1.1rem;
   position: absolute;
   right: 0.6rem;
   top: 13px;

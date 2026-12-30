@@ -113,9 +113,9 @@ test("nothing can be changed in the tabs that only say something, except the use
   await openTab(page, "Control");
 });
 
-test("an offline object keeps its last values, dimmed, and says that they may be outdated", async () => {
+test("an offline object keeps its last values, dimmed, and says that it does not answer", async () => {
   await page.waitFor(".objects li.offline", "Kiln lamp");
   await choose("Kiln lamp");
   await page.waitFor(".object h2", "Kiln lamp");
-  await page.waitFor(".object .notice", "may be outdated");
+  await page.waitFor(".object [role=alert]", "It does not answer");
 });

@@ -29,9 +29,9 @@ const press = () => ask(() => f1.call(`${id}:calls.press`));
 <style scoped>
 .bell {
   display: grid;
-  gap: 0.75rem;
+  gap: calc(var(--f1-step) * 3);
   justify-items: center;
-  padding: 1rem;
+  padding: calc(var(--f1-step) * 4);
 }
 
 button {

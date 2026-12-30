@@ -10,12 +10,14 @@ export function useAdministration() {
   const pluginMatches = f1.subscribe({ type: "plugin@1" }, pluginParts);
   const available = f1.subscribe("f1/plugins:outputs.available.value");
   const configured = f1.subscribe({ type: pluginConfiguration });
+  const news = f1.subscribe("f1/update:outputs.news.value");
   /** Until then, an installed plugin could look like another client. */
   const isLoaded = ref(false);
   Promise.all([clientMatches.ready, pluginMatches.ready]).then(() => (isLoaded.value = true));
 
   const pluginNames = computed(() => new Set(Object.keys(pluginMatches.data).map((id) => id.slice("plugin/".length))));
   const clients = computed(() => readClients(clientMatches.data, pluginNames.value));
+  const plugins = computed(() => readPlugins(pluginMatches.data, configured.data));
   const isAdministrator = computed(() => clients.value.approved.some(({ name, isAdministrator, isDisabled }) => name === f1.name && isAdministrator && !isDisabled));
 
   return {
@@ -24,7 +26,10 @@ export function useAdministration() {
     isLoaded,
     waiting: computed(() => clients.value.waiting),
     approved: computed(() => clients.value.approved),
-    plugins: computed(() => readPlugins(pluginMatches.data, configured.data)),
+    plugins,
+    /** Those that cannot do what they are for. */
+    failing: computed(() => plugins.value.filter(({ health }) => health === "problem" || health === "missing")),
+    hasNewVersion: computed(() => Array.isArray(news.data) && news.data.length > 0),
     available: computed(() => readAvailable((available.data as readonly AvailablePlugin[] | undefined) ?? [])),
     isAdministrator,
     /** F1 decides, but what it would refuse is not offered. */

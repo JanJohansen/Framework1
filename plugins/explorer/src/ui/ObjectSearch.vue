@@ -47,9 +47,9 @@ function choose(id: string) {
 .search {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
   min-width: min(22rem, 80vw);
-  padding: 0.75rem;
+  padding: calc(var(--f1-step) * 3);
 }
 
 input {
@@ -71,7 +71,7 @@ ul {
 .choose {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.2rem 0.6rem;
+  gap: var(--f1-step) calc(var(--f1-step) * 2.5);
   justify-content: space-between;
   width: 100%;
 }

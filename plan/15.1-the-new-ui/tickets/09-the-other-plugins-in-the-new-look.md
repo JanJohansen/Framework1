@@ -4,6 +4,6 @@
 
 **Blocked by:** 05
 
-- [ ] Each uses the scales and the components. The drawing in the flow editor only gets the colours
-- [ ] Choosing one of several has the same look everywhere
-- [ ] Pages without anything say what can be done there
+- [x] Each uses the scales and the components. The drawing in the flow editor only gets the colours
+- [x] Choosing one of several has the same look everywhere
+- [x] Pages without anything say what can be done there

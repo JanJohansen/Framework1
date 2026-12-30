@@ -12,7 +12,7 @@ const { editor } = defineProps<{ editor: Editor }>();
 <style scoped>
 .status {
   color: var(--f1-quiet);
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   white-space: nowrap;
 }
 

@@ -20,7 +20,7 @@ const shown = computed(() => Object.entries(types.data).map(([id, { name, output
 </template>
 
 <style scoped>
-.harness { align-items: center; display: inline-flex; gap: 0.35rem; margin-right: 1rem; }
+.harness { align-items: center; display: inline-flex; gap: calc(var(--f1-step) * 1.5); margin-right: calc(var(--f1-step) * 4); }
 i { background: var(--f1-good); border-radius: 50%; height: 0.5rem; width: 0.5rem; }
 .bad { background: var(--f1-warning); }
 </style>

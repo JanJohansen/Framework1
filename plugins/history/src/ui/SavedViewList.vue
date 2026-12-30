@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** The tab with the saved views: a search, and the tree in which the user has organised them. */
 import { ref } from "vue";
-import { TreeControl, type TreeActions, type TreeEntry } from "@f1/sdk/vue";
+import { Icon, type TreeActions, TreeControl, type TreeEntry } from "@f1/sdk/vue";
 
 defineProps<{ entries: readonly TreeEntry[]; actions: TreeActions; isLoaded: boolean; canChange: boolean; opened: string | undefined }>();
 const emit = defineEmits<{ open: [view: string] }>();
@@ -25,7 +25,7 @@ const search = ref("");
       @open="(view: string) => emit('open', view)"
     >
       <template #mark>
-        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M1.500 12l4-5 3.500 3 5.500-7" /></svg>
+        <span class="mark"><Icon name="chart" /></span>
       </template>
     </TreeControl>
   </div>
@@ -34,20 +34,13 @@ const search = ref("");
 <style scoped>
 .saved {
   display: grid;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
   grid-template-columns: minmax(0, 1fr);
 }
 
-svg {
+.mark {
   color: var(--f1-quiet);
   flex: none;
-}
-
-path {
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.8;
+  font-size: var(--f1-text-small);
 }
 </style>

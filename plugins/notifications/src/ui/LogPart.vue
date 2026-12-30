@@ -35,7 +35,7 @@ function endOf({ endedAt, closedAt, closedBy, isOngoing }: LoggedNotification): 
     <h2 class="card-heading">Notification log</h2>
     <p v-if="problem" class="refusal" role="alert">{{ problem }}</p>
     <p v-else-if="!logged">Loading …</p>
-    <p v-else-if="logged.length === 0">The log is empty.</p>
+    <p v-else-if="logged.length === 0">The log is empty. Every notification is kept here, also after it is closed.</p>
     <ul v-if="logged">
       <li v-for="each in logged" :key="each.id">
         <LevelMark :level="each.level" />

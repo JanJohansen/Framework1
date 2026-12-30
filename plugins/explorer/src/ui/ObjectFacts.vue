@@ -26,18 +26,18 @@ const shown = useShownObject();
 
 <style scoped>
 .description {
-  margin: 0 0 0.75rem;
+  margin: 0 0 calc(var(--f1-step) * 3);
 }
 
 .facts {
   display: grid;
-  gap: 0.45rem;
+  gap: calc(var(--f1-step) * 2);
   margin: 0;
 }
 
 .facts > div {
   display: grid;
-  gap: 1rem;
+  gap: calc(var(--f1-step) * 4);
   grid-template-columns: minmax(4.5rem, 7rem) minmax(0, 1fr);
 }
 
@@ -49,7 +49,7 @@ dd {
   align-items: baseline;
   display: flex;
   flex-wrap: wrap;
-  gap: 0 0.8rem;
+  gap: 0 calc(var(--f1-step) * 3);
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -73,9 +73,9 @@ code {
 /* Large enough for a finger, without moving the lines apart. */
 @media (max-width: 700px), (pointer: coarse) {
   .link {
-    margin-block: -0.75rem;
+    margin-block: calc(var(--f1-step) * -3);
     min-width: var(--f1-control);
-    padding-block: 0.75rem;
+    padding-block: calc(var(--f1-step) * 3);
   }
 }
 </style>

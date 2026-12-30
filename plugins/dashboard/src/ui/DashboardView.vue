@@ -5,7 +5,7 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { momentText } from "@f1/sdk";
-import { useF1, useViewPath, ViewTemplate } from "@f1/sdk/vue";
+import { Icon, IconButton, useF1, useViewPath, ViewTemplate } from "@f1/sdk/vue";
 import type { Card, CardContent } from "../types/layout.ts";
 import { boardOfTarget } from "../types/page-link.ts";
 import { pathOf, placeIn } from "./address.ts";
@@ -228,16 +228,14 @@ onBeforeUnmount(() => {
         <button type="button" class="primary" :disabled="isSaving" @click="save">Save</button>
         <button type="button" :disabled="isSaving" @click="stopEditing()">Cancel</button>
       </template>
-      <button v-else-if="mayEdit" type="button" @click="edit">Edit</button>
-      <button type="button" class="icon" aria-label="Full screen" title="Full screen (F11)" @click="setFull(true)">
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" /></svg>
-      </button>
+      <button v-else-if="mayEdit" type="button" @click="edit"><Icon name="rename" />Edit</button>
+      <IconButton icon="full-screen" label="Full screen" title="Full screen (F11)" @click="setFull(true)" />
     </template>
     <div class="board">
       <template v-if="isFull">
         <span v-if="f1.connection !== 'connected'" class="lost" role="status">No connection to F1. Trying again …</span>
         <button type="button" class="icon back" :class="{ hidden: !showsBack }" aria-label="Leave full screen" title="Leave full screen (F11)" @click="setFull(false)">
-          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4" /></svg>
+          <Icon name="leave-full-screen" />
         </button>
       </template>
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
@@ -250,11 +248,11 @@ onBeforeUnmount(() => {
       <p v-if="!isLoaded">Loading …</p>
       <p v-else-if="id !== undefined && !board">There is no such dashboard. It may have been removed.</p>
       <template v-else-if="!board">
-        <p>{{ boards.first.value === undefined ? "There are no dashboards yet." : "Choose a dashboard in the list." }}</p>
+        <p>{{ boards.first.value === undefined ? (mayEdit ? "There are no dashboards yet. Make the first with “+ Dashboard” in the list at the left." : "There are no dashboards yet. An administrator can make them.") : "Choose a dashboard in the list." }}</p>
         <button v-if="!isLeftOpen" type="button" class="primary" @click="isLeftOpen = true">Show the list</button>
       </template>
       <template v-else>
-        <p v-if="layout!.cards.length === 0">{{ isEditing ? "Choose in the list at the left what the dashboard is to show." : "There is nothing on this dashboard yet." }}</p>
+        <p v-if="layout!.cards.length === 0">{{ isEditing ? "Choose in the list at the left what the dashboard is to show." : (mayEdit ? "There is nothing on this dashboard yet. Press Edit to choose what it is to show." : "There is nothing on this dashboard yet.") }}</p>
         <BoardGrid :key="board.id" v-model:selected="selected" :layout="layout!" :is-editing="isEditing" :name-of="nameOf" :needed="rowsNeeded" @change="draft.change" />
       </template>
     </div>
@@ -283,15 +281,11 @@ onBeforeUnmount(() => {
 
 .board > p {
   color: var(--f1-quiet);
-  margin: 0.75rem 1rem;
+  margin: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
 }
 
 .board > .primary {
-  margin: 0 1rem;
-}
-
-.board > .problem {
-  color: var(--f1-bad);
+  margin: 0 calc(var(--f1-step) * 4);
 }
 
 .board > .notice {
@@ -302,8 +296,8 @@ onBeforeUnmount(() => {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 0.75rem;
-  margin: 0.75rem 1rem;
+  gap: calc(var(--f1-step) * 2) calc(var(--f1-step) * 3);
+  margin: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
 }
 
 .icon {
@@ -312,14 +306,6 @@ onBeforeUnmount(() => {
   justify-content: center;
   min-width: var(--f1-control);
   padding: 0;
-}
-
-path {
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.6;
 }
 
 /* Over the cards, since only they have room of their own. */
@@ -345,10 +331,10 @@ path {
 
 .lost {
   background: var(--f1-raised);
-  border-radius: 0.5rem;
+  border-radius: var(--f1-radius);
   color: var(--f1-warning);
   left: 50%;
-  padding: 0.5rem 0.9rem;
+  padding: calc(var(--f1-step) * 2) calc(var(--f1-step) * 3.5);
   translate: -50%;
 }
 </style>

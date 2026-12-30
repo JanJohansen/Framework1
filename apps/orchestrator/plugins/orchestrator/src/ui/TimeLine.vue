@@ -107,19 +107,19 @@ watch(() => selected, () => requestAnimationFrame(() => lanes.value?.querySelect
 
 <style scoped>
 .timeline { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-.controls { align-items: center; display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.4rem 0.7rem; }
+.controls { align-items: center; display: flex; flex-wrap: wrap; gap: var(--f1-step); padding: calc(var(--f1-step) * 1.5) calc(var(--f1-step) * 3); }
 .controls button { min-width: 2.2rem; }
 .controls .selected { background: var(--f1-selected); outline: 1px solid var(--f1-accent); }
-.period { color: var(--f1-quiet); flex: 1; font-size: 0.8rem; }
+.period { color: var(--f1-quiet); flex: 1; font-size: var(--f1-text-small); }
 .rows { border-top: 1px solid var(--f1-line); display: flex; flex: 1; min-height: 0; overflow: hidden auto; }
 .names { display: flex; flex: none; flex-direction: column; max-width: 35%; width: 9rem; }
 .names button { border-radius: 0; flex: none; height: 2.4rem; min-height: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
 .names .selected, .lane.selected { background: var(--f1-raised); }
 .ruler { flex: none; height: 1.5rem; position: relative; }
-.ruler span { border-left: 1px solid var(--f1-line); color: var(--f1-quiet); font-size: 0.72rem; padding-left: 0.2rem; position: absolute; white-space: nowrap; }
+.ruler span { border-left: 1px solid var(--f1-line); color: var(--f1-quiet); font-size: var(--f1-text-small); padding-left: var(--f1-step); position: absolute; white-space: nowrap; }
 .lanes { align-self: flex-start; cursor: grab; flex: 1; min-height: 100%; min-width: 0; overflow: hidden; position: relative; touch-action: pan-y; }
 .lane { border-top: 1px solid var(--f1-line); box-sizing: border-box; height: 2.4rem; position: relative; }
-.entry { background: var(--type); border: 0; border-radius: 3px; color: #0b0d12; font-size: 0.72rem; font-weight: 550; height: 1.6rem; min-height: 0; overflow: hidden; padding: 0 0.25rem; position: absolute; text-align: left; text-overflow: ellipsis; top: 0.35rem; white-space: nowrap; }
+.entry { background: var(--type); border: 0; border-radius: 3px; color: var(--f1-on-level); font-size: var(--f1-text-small); font-weight: 550; height: 1.6rem; min-height: 0; overflow: hidden; padding: 0 var(--f1-step); position: absolute; text-align: left; text-overflow: ellipsis; top: 0.35rem; white-space: nowrap; }
 .entry:hover:enabled { background: color-mix(in srgb, var(--type), white 30%); }
 .entry.selected { outline: 2px solid var(--f1-text); outline-offset: 1px; z-index: 1; }
 .entry.failed { border-bottom: 4px solid var(--f1-bad); }

@@ -59,7 +59,7 @@ h2:focus {
 .actions {
   align-items: center;
   display: flex;
-  gap: 0.75rem;
+  gap: calc(var(--f1-step) * 3);
   margin-left: auto;
 }
 
@@ -69,28 +69,28 @@ dialog::backdrop {
 
 .inside {
   display: grid;
-  gap: 1rem;
+  gap: calc(var(--f1-step) * 4);
   grid-template-columns: minmax(0, 1fr);
-  padding: 1rem 1.25rem 1.25rem;
+  padding: calc(var(--f1-step) * 4) calc(var(--f1-step) * 5) calc(var(--f1-step) * 5);
 }
 
 header {
   align-items: start;
   display: flex;
-  gap: 1rem;
+  gap: calc(var(--f1-step) * 4);
   justify-content: space-between;
 }
 
 h2 {
   color: var(--f1-text);
-  font-size: 1.25rem;
+  font-size: var(--f1-text-title);
   margin: 0;
   overflow-wrap: anywhere;
 }
 
 small {
   color: var(--f1-quiet);
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
   font-weight: 400;
 }
 

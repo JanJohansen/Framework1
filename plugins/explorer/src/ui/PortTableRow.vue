@@ -19,14 +19,14 @@ const shown = useShownObject();
     <span class="what" role="rowheader"><DescribedName :name="row.label" :description="row.description" /></span>
     <InputCell v-if="row.input" class="in" :input="row.input" :has-output="row.output !== undefined" />
     <CallCell v-else-if="row.call" class="in" :call="row.call" />
-    <div v-else class="in none" role="cell" aria-label="No input">−</div>
+    <div v-else class="in" role="cell" aria-label="No input" />
     <template v-if="row.output">
       <div class="out" role="cell"><OutputValue :port="row.output" /></div>
       <div class="wide" role="cell"><DayButton v-if="row.output.isPresent" :port="row.output" /></div>
       <div class="wide time" role="cell"><MeasuredTime v-if="row.output.isPresent" :port="row.output" /></div>
       <EarlierEvents v-if="row.output.isEvent" :port="row.output" />
     </template>
-    <div v-else class="out none" role="cell" aria-label="No output">−</div>
+    <div v-else class="out" role="cell" aria-label="No output" />
   </div>
 </template>
 
@@ -34,13 +34,12 @@ const shown = useShownObject();
 /* Descriptions and menus are placed in the row, see DescribedName and ColorControl. */
 .port {
   align-items: center;
-  border-top: 1px solid var(--f1-line);
-  column-gap: 0.6rem;
+  column-gap: calc(var(--f1-step) * 2.5);
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
-  min-height: 2.6rem;
-  padding: 0.15rem 0.8rem;
+  min-height: max(2.25rem, var(--f1-control));
+  padding: 0 calc(var(--f1-step) * 3);
   position: relative;
 }
 
@@ -54,7 +53,6 @@ const shown = useShownObject();
 }
 
 .what {
-  font-weight: 550;
   overflow-wrap: anywhere;
 }
 
@@ -62,13 +60,9 @@ const shown = useShownObject();
   grid-column: 2;
 }
 
-/* There is nothing here, which can be seen without looking for it. */
-.none {
-  color: var(--f1-quiet);
-}
-
 .out {
   font-variant-numeric: tabular-nums;
+  font-weight: 650;
   grid-column: 3;
   overflow-wrap: anywhere;
   text-align: right;
@@ -81,7 +75,7 @@ const shown = useShownObject();
 
 .time {
   color: var(--f1-quiet);
-  font-size: 0.75rem;
+  font-size: var(--f1-text-small);
 }
 
 /* The components of the cells have a part below them too. */
@@ -102,8 +96,8 @@ const shown = useShownObject();
 
 @container object (min-width: 44rem) {
   .port {
-    column-gap: 1rem;
-    padding-inline: 1rem;
+    column-gap: calc(var(--f1-step) * 4);
+    padding-inline: calc(var(--f1-step) * 4);
   }
 
   .out {

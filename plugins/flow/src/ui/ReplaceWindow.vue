@@ -67,19 +67,19 @@ async function replaceInOthers(by: Replacement) {
 <style scoped>
 p {
   color: var(--f1-quiet);
-  font-size: 0.85rem;
+  font-size: var(--f1-text-normal);
   margin: 0;
 }
 
 label {
   align-items: center;
   display: flex;
-  gap: 0.6rem;
+  gap: calc(var(--f1-step) * 2.5);
 }
 
 small {
   color: var(--f1-quiet);
   display: block;
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
 }
 </style>

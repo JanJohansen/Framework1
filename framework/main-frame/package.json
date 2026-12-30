@@ -3,7 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": "./build/index.ts",
+  "exports": {
+    ".": "./build/index.ts",
+    "./themes": "./build/themes.ts"
+  },
   "scripts": {
     "test": "bun test --timeout 120000"
   },

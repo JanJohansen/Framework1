@@ -23,7 +23,7 @@ const reload = () => location.reload();
 .connection {
   align-items: center;
   display: flex;
-  gap: 0.4rem;
+  gap: calc(var(--f1-step) * 1.5);
 }
 
 .connection::before {
@@ -49,7 +49,7 @@ button {
   color: inherit;
   cursor: pointer;
   font: inherit;
-  padding: 0 0.25rem;
+  padding: 0 var(--f1-step);
   text-decoration: underline;
 }
 </style>

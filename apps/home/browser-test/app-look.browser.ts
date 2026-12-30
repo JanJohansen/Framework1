@@ -4,7 +4,7 @@ import { writePlugin } from "@f1/server/testing";
 import type { Page } from "@f1/browser-test";
 import { startTestHome, type TestHome } from "./home.ts";
 
-// Another look, logo and screen for approval than those of F1. They are beside the other packages, so that they find the SDK.
+// Another theme, logo and screen for approval than those of F1. They are beside the other packages, so that they find the SDK.
 const folder = `${import.meta.dir}/../dist/app-look-${crypto.randomUUID()}`;
 let home: TestHome;
 let waiting: Page;
@@ -48,13 +48,13 @@ const send = () => enterAdministratorCode(entered.value).catch((error: Error) =>
 
 beforeAll(async () => {
   await mkdir(folder, { recursive: true });
-  await Bun.write(`${folder}/look.css`, look);
+  await Bun.write(`${folder}/zoo.css`, look);
   const { uiFile } = await writePlugin(folder, "ui", {
     "index.ts": 'import { defineAppUi } from "@f1/sdk/vue";\nimport Logo from "./Logo.vue";\nimport Welcome from "./Welcome.vue";\nexport default defineAppUi({ logo: Logo, approvalScreen: Welcome });\n',
     "Logo.vue": logo,
     "Welcome.vue": welcome,
   });
-  home = await startTestHome({ app: { title: "The Zoo", lookFile: `${folder}/look.css`, uiFile } });
+  home = await startTestHome({ app: { title: "The Zoo", themes: [{ key: "zoo", title: "Zoo", file: `${folder}/zoo.css` }], uiFile } });
   waiting = await home.openPage();
 });
 
@@ -85,7 +85,7 @@ test("a screen for approval that fails is replaced by that of F1, so that nobody
   page = waiting;
 });
 
-test("the look reaches the main frame and the plugins, before anything is shown", async () => {
+test("the theme reaches the main frame and the plugins, before anything is shown", async () => {
   await page.click("nav a", "Admin");
   await page.waitFor("button", "Rename");
   expect(await styleOf(page, "body", "font-family")).toContain("Made up");
@@ -96,7 +96,7 @@ test("the look reaches the main frame and the plugins, before anything is shown"
   await page.evaluate(`document.body.insertAdjacentHTML("beforeend", '<button class="primary" id="made-up">x</button>')`);
   expect(await styleOf(page, "#made-up", "background-color")).toBe("rgb(200, 0, 100)");
   // A browser shows nothing before the styles in the head are there.
-  expect(await page.evaluate(`[...document.querySelectorAll("head link[rel=stylesheet]")].at(-1).getAttribute("href")`)).toBe("/look.css");
+  expect(await page.evaluate(`[...document.querySelectorAll("head link[rel=stylesheet]")].at(-1).getAttribute("href")`)).toBe("/themes.css");
 });
 
 test("the logo is in the corner, and knows when there is little room", async () => {

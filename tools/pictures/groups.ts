@@ -1,7 +1,7 @@
 import { waitForEntries } from "../../apps/home/browser-test/home.ts";
 import type { PictureTools } from "../pictures.ts";
 
-/** Dashboards with groups and links: one that takes the whole width, one with cards beside it, while they are edited, in light colours, on a tablet and on a phone. */
+/** Dashboards with groups and links: one that takes the whole width, one with cards beside it, while they are edited, in another theme, on a tablet and on a phone. */
 export default async function followSteps({ page, home, owner, takePicture }: PictureTools): Promise<void> {
   const make = async (name: string, cards: object[]) => (await owner.call("dashboard/dashboards:calls.create", { name, layout: { screen: "computer", columns: 48, cards } })) as string;
   const card = (key: string, [x, y, width, height]: [number, number, number, number], more: object) => ({ key, x, y, width, height, ...more });
@@ -44,11 +44,11 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   await page.click(".toolbar button", "Cancel");
   await show(beside);
   await takePicture("groups-beside");
-  await page.click(".colours button");
-  await page.click("label", "Light");
+  await page.click(".themes button");
+  await page.click("label", "Violet");
   await page.press("Escape");
   await show(lamps);
-  await takePicture("groups-light");
+  await takePicture("groups-violet");
   await page.resize(800, 1000);
   await takePicture("groups-tablet");
   await page.resize(390, 844);

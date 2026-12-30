@@ -42,17 +42,17 @@ function turn(direction: unknown) {
 <style scoped>
 .details {
   display: grid;
-  gap: 0.75rem;
+  gap: calc(var(--f1-step) * 3);
 }
 
 label {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--f1-step);
 }
 
 p {
   color: var(--f1-quiet);
-  font-size: 0.85rem;
+  font-size: var(--f1-text-normal);
   margin: 0;
 }
 </style>

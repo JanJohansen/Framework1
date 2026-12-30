@@ -48,5 +48,5 @@ const make = () => run(async () => changePath(teamPath(keyOf((await f1.call("orc
 <style scoped src="./form.css"></style>
 <style scoped>
 .form { align-self: start; max-width: 50rem; width: 100%; }
-.none { margin: 1rem; }
+.none { margin: calc(var(--f1-step) * 4); }
 </style>

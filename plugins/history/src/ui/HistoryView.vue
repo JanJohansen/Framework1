@@ -33,6 +33,9 @@ watch(place, (now) => {
   if (now.part === "recording") recording.value = now;
 }, { immediate: true });
 
+const parts = [{ value: "browse", name: "Browse" }, { value: "recording", name: "Recording" }, { value: "policies", name: "Policies" }];
+const goToPart = (part: string) => go(part === "browse" ? lastBrowse.value : part === "recording" ? recording.value : { part: "policies" });
+
 /** The saved view that is open, if it exists. */
 const opened = computed(() => (lastBrowse.value.view === undefined ? undefined : views.byId.value.get(lastBrowse.value.view)));
 /** With what one sees. The address leaves that out when it is what the open view has. */
@@ -97,11 +100,7 @@ const viewActions: TreeActions = {
 <template>
   <ViewTemplate title="History" :left-open="isListOpen" @update:left-open="(open) => (isListOpen = open)">
     <template #toolbar>
-      <div class="parts" role="group" aria-label="Part">
-        <button type="button" :aria-pressed="place.part === 'browse'" @click="go(lastBrowse)">Browse</button>
-        <button type="button" :aria-pressed="place.part === 'recording'" @click="go(recording)">Recording</button>
-        <button type="button" :aria-pressed="place.part === 'policies'" @click="go({ part: 'policies' })">Policies</button>
-      </div>
+      <TabsControl :model-value="place.part" label="Part" :tabs="parts" @update:model-value="goToPart" />
     </template>
     <template v-if="place.part === 'browse'" #left>
       <TabsControl :model-value="listOf(browse)" label="What is listed" :tabs="lists" @update:model-value="(list) => change(withList(lastBrowse, list as BrowseList))">
@@ -134,22 +133,11 @@ const viewActions: TreeActions = {
 .list,
 .browsing {
   display: grid;
-  gap: 0.75rem;
+  gap: calc(var(--f1-step) * 3);
   grid-template-columns: minmax(0, 1fr);
 }
 
 .list {
-  padding-top: 0.6rem;
-}
-
-.parts {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.parts [aria-pressed="true"],
-.parts [aria-pressed="true"]:hover {
-  background: var(--f1-selected);
-  box-shadow: inset 0 0 0 1px var(--f1-accent);
+  padding-top: calc(var(--f1-step) * 2.5);
 }
 </style>

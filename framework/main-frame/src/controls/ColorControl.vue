@@ -111,16 +111,16 @@ function choose(color: string) {
 
 summary {
   align-items: center;
-  background: var(--f1-field);
+  background: var(--f1-surface);
   border: 1px solid var(--f1-border);
   border-radius: var(--f1-radius);
   box-sizing: border-box;
   cursor: pointer;
   display: flex;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
   list-style: none;
   min-height: var(--f1-control);
-  padding: 0.2rem 0.65rem;
+  padding: var(--f1-step) calc(var(--f1-step) * 2.5);
 }
 
 summary::-webkit-details-marker {
@@ -138,7 +138,7 @@ summary::after {
 
 .swatch {
   border: 1px solid var(--f1-border);
-  border-radius: 0.3rem;
+  border-radius: calc(var(--f1-radius) / 2);
   height: 1.1rem;
   width: 2.4rem;
 }
@@ -147,13 +147,13 @@ summary::after {
 .menu {
   background: var(--f1-card);
   border: 1px solid var(--f1-line);
-  border-radius: 0.6rem;
+  border-radius: var(--f1-card-radius);
   box-shadow: var(--f1-shadow-menu);
   box-sizing: border-box;
   display: grid;
-  gap: 0.7rem;
+  gap: calc(var(--f1-step) * 3);
   max-width: 100%;
-  padding: 0.8rem;
+  padding: calc(var(--f1-step) * 3);
   position: absolute;
   right: 0;
   top: calc(100% + 0.3rem);
@@ -163,13 +163,13 @@ summary::after {
 
 .ready {
   display: grid;
-  gap: 0.35rem;
+  gap: calc(var(--f1-step) * 1.5);
   grid-template-columns: repeat(auto-fit, minmax(max(1.4rem, var(--f1-control) - 0.7rem), 1fr));
 }
 
 .ready button {
   border-color: var(--f1-border);
-  border-radius: 0.3rem;
+  border-radius: calc(var(--f1-radius) / 2);
   min-height: 0;
   padding: 0;
   aspect-ratio: 1;
@@ -177,7 +177,7 @@ summary::after {
 
 .field {
   background: linear-gradient(to bottom, #fff, #fff0), linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
-  border-radius: 0.5rem;
+  border-radius: var(--f1-radius);
   cursor: crosshair;
   height: 9rem;
   position: relative;
@@ -199,7 +199,7 @@ summary::after {
 .hint {
   color: var(--f1-quiet);
   display: flex;
-  font-size: 0.75rem;
+  font-size: var(--f1-text-small);
   justify-content: space-between;
   margin: 0;
 }

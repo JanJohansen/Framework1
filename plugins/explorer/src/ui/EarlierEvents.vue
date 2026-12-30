@@ -37,14 +37,14 @@ ol {
 li {
   align-items: baseline;
   display: flex;
-  gap: 1rem;
+  gap: calc(var(--f1-step) * 4);
   justify-content: space-between;
-  padding: 0.1rem 0;
+  padding: calc(var(--f1-step) * 0.5) 0;
 }
 
 summary {
   cursor: pointer;
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
 }
 
 summary,
@@ -53,7 +53,7 @@ small {
 }
 
 small {
-  font-size: 0.75rem;
+  font-size: var(--f1-text-small);
 }
 
 .data {

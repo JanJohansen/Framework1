@@ -1,0 +1,109 @@
+/*
+ * Workshop: the example of a theme that changes the shapes too. It has square corners, buttons that are only an outline, tabs that are filled, a lever instead of a switch, and a bar that is
+ * filled instead of a slider. The variables are first, as in every theme, and the rules for the components after them. See docs/design/look.md#making-a-theme.
+ */
+:root {
+  --f1-surface: #101010;
+  --f1-frame: #181818;
+  --f1-card: #1d1d1d;
+  --f1-raised: #2a2a2a;
+  --f1-border: #666;
+  --f1-line: #333;
+
+  --f1-text: #f2f2f2;
+  --f1-quiet: #adadad;
+  --f1-accent: #b6e34b;
+  --f1-on-accent: #141a04;
+
+  --f1-font: Bahnschrift, "Segoe UI", system-ui, sans-serif;
+  --f1-radius: 0;
+  --f1-card-radius: 0;
+}
+
+.card {
+  border-top: 3px solid var(--f1-border);
+}
+
+/* A button that says what it does is an outline. One with only an icon, and one that looks like text, stay as they are. */
+button:not(.quiet, .danger, [role]) {
+  background: none;
+  border: 2px solid var(--f1-border);
+  letter-spacing: 0.04em;
+}
+
+button:not(.quiet, .danger, [role]):hover:enabled {
+  background: none;
+  border-color: var(--f1-accent);
+  color: var(--f1-accent);
+}
+
+button.primary:not(.quiet, .danger, [role]) {
+  background: var(--f1-accent);
+  border-color: var(--f1-accent);
+  color: var(--f1-on-accent);
+}
+
+/* A tab is filled when it is open. */
+[role="tablist"][aria-label] {
+  column-gap: 0;
+}
+
+button[role="tab"] {
+  padding-inline: calc(var(--f1-step) * 3);
+}
+
+button[role="tab"][aria-selected="true"] {
+  background: var(--f1-accent);
+  box-shadow: none;
+  color: var(--f1-on-accent);
+}
+
+/* A lever, instead of a round thumb in a round track. */
+button[role="switch"] .track {
+  background: none;
+  border: 2px solid var(--f1-border);
+  border-radius: 0;
+  padding: 1px;
+}
+
+button[role="switch"] .thumb {
+  background: var(--f1-border);
+  border-radius: 0;
+}
+
+button[role="switch"][aria-checked="true"] .track {
+  background: none;
+  border-color: var(--f1-control-fill, var(--f1-accent));
+}
+
+button[role="switch"][aria-checked="true"] .thumb {
+  background: var(--f1-control-fill, var(--f1-accent));
+}
+
+/* A bar that is filled, with a thin mark at its end. */
+input[type="range"] {
+  height: 1.75rem;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  border-radius: 0;
+  height: 1.25rem;
+}
+
+input[type="range"]::-moz-range-track {
+  border-radius: 0;
+  height: 1.25rem;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  border-radius: 0;
+  height: 1.75rem;
+  margin-top: -0.25rem;
+  width: 0.25rem;
+}
+
+input[type="range"]::-moz-range-thumb {
+  border-radius: 0;
+  height: 1.75rem;
+  width: 0.25rem;
+}

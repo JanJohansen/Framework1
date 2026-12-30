@@ -181,7 +181,7 @@ export function createScriptEditor(place: HTMLElement, { code, settings, isReadO
   };
 }
 
-/** Gives the editor the colours of the page, now and when the user chooses others. */
+/** Gives the editor the colours of the page, now and when the user chooses another theme. */
 function followColours(place: HTMLElement): () => void {
   const canvas = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true })!;
   /** What a variable of the page is right now, such as `#171a20`. */
@@ -196,11 +196,10 @@ function followColours(place: HTMLElement): () => void {
   }
   function update() {
     const [background, text, quiet, raised, border, selected, accent] = [colour("--f1-card"), colour("--f1-text"), colour("--f1-quiet"), colour("--f1-raised"), colour("--f1-border"), colour("--f1-selected"), colour("--f1-accent")];
-    const isDark = parseInt(background.slice(1, 3), 16) < 128;
     editors.defineTheme("f1", {
-      base: isDark ? "vs-dark" : "vs",
+      base: "vs-dark",
       inherit: true,
-      // The colours of the page can be read on its background, both in light and in dark.
+      // The colours of the page can be read on its background, in every theme.
       rules: Object.entries({ "": text, comment: quiet, keyword: accent, string: colour("--f1-good"), number: colour("--f1-warning"), regexp: colour("--f1-good"), delimiter: text, type: text }).map(([token, foreground]) => ({ token, foreground: foreground.slice(1) })),
       colors: {
         "editor.background": background,
@@ -224,11 +223,6 @@ function followColours(place: HTMLElement): () => void {
   }
   update();
   const chosen = new MutationObserver(update);
-  chosen.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "class"] });
-  const device = matchMedia("(prefers-color-scheme: dark)");
-  device.addEventListener("change", update);
-  return () => {
-    chosen.disconnect();
-    device.removeEventListener("change", update);
-  };
+  chosen.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => chosen.disconnect();
 }

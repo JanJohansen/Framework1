@@ -34,32 +34,32 @@ const titleOf = (time: number | undefined) => [time !== undefined && `${port.isE
 <style scoped>
 small {
   color: var(--f1-quiet);
-  font-size: 0.75rem;
+  font-size: var(--f1-text-small);
   line-height: 1.35;
 }
 
 /* The text is where it would be without the button. */
 .value-button {
   font-variant-numeric: tabular-nums;
-  margin-inline: -0.4rem;
+  margin-inline: calc(var(--f1-step) * -1.5);
   max-width: calc(100% + 0.8rem);
   overflow-wrap: anywhere;
-  padding: 0 0.4rem;
+  padding: 0 calc(var(--f1-step) * 1.5);
   text-align: inherit;
   white-space: pre-line;
 }
 
 .unit {
   font-size: 0.8em;
-  margin-left: 0.25rem;
+  margin-left: var(--f1-step);
 }
 
 .swatch {
   border: 1px solid var(--f1-border);
-  border-radius: 0.3rem;
+  border-radius: calc(var(--f1-radius) / 2);
   display: inline-block;
   height: 1em;
-  margin-right: 0.4rem;
+  margin-right: calc(var(--f1-step) * 1.5);
   vertical-align: -0.15em;
   width: 1.3em;
 }

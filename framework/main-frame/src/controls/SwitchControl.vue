@@ -2,7 +2,8 @@
 /**
  * An on-off switch for a yes-or-no value. It is a button that shows its state as `true` or `false` to the left of its track, so that
  * switches above each other line up at the right. Without a value it says so, instead of claiming that it is `false`. A click asks for the
- * other value, and the parent decides what to do with it. Where the state is already said beside it, `--f1-switch-text: none` leaves it out.
+ * other value, and the parent decides what to do with it. Where the state is already said beside it, `--f1-switch-text: none` leaves it out. What is around it
+ * can give it another colour than the accent with `--f1-control-fill`, such as that of a lamp.
  */
 const { id, label, modelValue = undefined, disabled = false } = defineProps<{ id?: string; label: string; modelValue?: boolean; disabled?: boolean }>();
 const emit = defineEmits<{ "update:modelValue": [value: boolean] }>();
@@ -15,71 +16,73 @@ const emit = defineEmits<{ "update:modelValue": [value: boolean] }>();
 </template>
 
 <style scoped>
-.switch {
-  align-items: center;
-  background: none;
-  border: none;
-  display: inline-flex;
-  font-variant-numeric: tabular-nums;
-  gap: 0.6rem;
-  justify-content: flex-end;
-  min-width: var(--f1-control);
-  padding: 0;
-}
+/* In the same layer as the common look, so that a theme can change the shape with a rule that is more precise. */
+@layer f1 {
+  .switch {
+    align-items: center;
+    background: none;
+    border: none;
+    display: inline-flex;
+    font-variant-numeric: tabular-nums;
+    gap: calc(var(--f1-step) * 2.5);
+    justify-content: flex-end;
+    min-width: var(--f1-control);
+    padding: 0;
+  }
 
-.switch:hover {
-  background: none;
-}
+  .switch:hover {
+    background: none;
+  }
 
-.switch:focus-visible {
-  outline-offset: 2px;
-}
+  .switch:focus-visible {
+    outline-offset: 2px;
+  }
 
-.text {
-  display: var(--f1-switch-text, inline);
-}
+  .text {
+    display: var(--f1-switch-text, inline);
+  }
 
-.track {
-  background: var(--f1-raised);
-  border: 1px solid var(--f1-border);
-  border-radius: 1rem;
-  box-sizing: border-box;
-  height: 1.4rem;
-  padding: 0.15rem;
-  width: 2.5rem;
-}
+  .track {
+    background: var(--f1-border);
+    border-radius: 100vmax;
+    box-sizing: border-box;
+    height: 1.375rem;
+    padding: 3px;
+    width: 2.5rem;
+  }
 
-.thumb {
-  background: var(--f1-border);
-  border-radius: 50%;
-  display: block;
-  height: 0.98rem;
-  transition: translate 0.12s;
-  width: 0.98rem;
-}
-
-[aria-checked="true"] .track {
-  background: var(--f1-accent);
-  border-color: var(--f1-accent);
-}
-
-[aria-checked="true"] .thumb {
-  background: var(--f1-on-accent);
-  translate: 1.1rem;
-}
-
-.unset {
-  color: var(--f1-quiet);
-}
-
-/* Nobody knows whether it is on. */
-.unset .thumb {
-  translate: 0.55rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
   .thumb {
-    transition: none;
+    background: var(--f1-text);
+    border-radius: 50%;
+    display: block;
+    height: 1rem;
+    transition: translate 0.15s;
+    width: 1rem;
+  }
+
+  [aria-checked="true"] .track {
+    background: var(--f1-control-fill, var(--f1-accent));
+  }
+
+  [aria-checked="true"] .thumb {
+    background: var(--f1-on-accent);
+    translate: 1.125rem;
+  }
+
+  .unset {
+    color: var(--f1-quiet);
+  }
+
+  /* Nobody knows whether it is on. */
+  .unset .thumb {
+    background: var(--f1-quiet);
+    translate: 0.5625rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .thumb {
+      transition: none;
+    }
   }
 }
 </style>

@@ -88,7 +88,7 @@ async function showEarlier() {
       <span class="status" :class="agent.status">{{ statusNames[agent.status] }}</span>
       <slot name="after" />
     </h2>
-    <p v-if="agent.problem" class="problem">{{ agent.problem }}</p>
+    <p v-if="agent.problem" class="problem" role="alert">{{ agent.problem }}</p>
     <div class="facts">
       <span>{{ agent.model ?? "No model used yet" }}</span>
       <span v-if="agent.contextUsed">Context <meter v-if="agent.contextSize" :value="agent.contextUsed" :max="agent.contextSize" /> {{ thousands(agent.contextUsed) }}{{ agent.contextSize ? ` of ${thousands(agent.contextSize)}` : "" }}</span>
@@ -96,7 +96,7 @@ async function showEarlier() {
     </div>
     <AgentSettings :agent="agent" />
     <div ref="list" class="list" @scroll="scrolled">
-      <p v-if="readingProblem" class="problem">{{ readingProblem }}</p>
+      <p v-if="readingProblem" class="problem" role="alert">{{ readingProblem }}</p>
       <button v-if="hasEarlier" type="button" class="quiet" @click="showEarlier">Show earlier</button>
       <p v-if="isLoaded && !shown.length && !questions.length" class="quiet-text">It has not been given anything yet. Write below what it is to do.</p>
       <template v-for="(entry, index) in shown" :key="entry.position">
@@ -122,23 +122,23 @@ async function showEarlier() {
 <style scoped>
 .agent { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .name { flex: 1; }
-.status { font-size: 0.8rem; font-weight: 550; }
+.status { font-size: var(--f1-text-small); font-weight: 550; }
 .working { color: var(--f1-good); }
 .waiting { color: var(--f1-warning); }
 .free { color: var(--f1-quiet); }
 .stopped, .problem { color: var(--f1-bad); }
-.problem { margin: 0.4rem 0.9rem; }
-.facts { color: var(--f1-quiet); display: flex; flex-wrap: wrap; font-size: 0.8rem; gap: 0.2rem 1.2rem; padding: 0.5rem 0.9rem 0; }
+.problem { margin: calc(var(--f1-step) * 1.5) calc(var(--f1-step) * 3.5); }
+.facts { color: var(--f1-quiet); display: flex; flex-wrap: wrap; font-size: var(--f1-text-small); gap: var(--f1-step) calc(var(--f1-step) * 5); padding: calc(var(--f1-step) * 2) calc(var(--f1-step) * 3.5) 0; }
 meter { vertical-align: middle; width: 5rem; }
-.list { border-top: 1px solid var(--f1-line); display: flex; flex: 1; flex-direction: column; gap: 0.55rem; margin-top: 0.5rem; min-height: 8rem; overflow: auto; overflow-wrap: anywhere; padding: 0.7rem 0.9rem; }
+.list { border-top: 1px solid var(--f1-line); display: flex; flex: 1; flex-direction: column; gap: calc(var(--f1-step) * 2); margin-top: calc(var(--f1-step) * 2); min-height: 8rem; overflow: auto; overflow-wrap: anywhere; padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 3.5); }
 .list > * { flex: none; margin: 0; }
 .list > .selected { outline: 2px solid var(--f1-accent); outline-offset: 3px; }
 .quiet-text { color: var(--f1-quiet); }
-.new-session { align-items: center; color: var(--f1-quiet); display: flex; font-size: 0.78rem; gap: 0.6rem; }
+.new-session { align-items: center; color: var(--f1-quiet); display: flex; font-size: var(--f1-text-small); gap: calc(var(--f1-step) * 2.5); }
 .new-session::before, .new-session::after { background: var(--f1-line); content: ""; flex: 1; height: 1px; }
 .writing { max-width: 92%; white-space: pre-wrap; }
-form { border-top: 1px solid var(--f1-line); padding: 0.6rem 0.9rem; }
+form { border-top: 1px solid var(--f1-line); padding: calc(var(--f1-step) * 2.5) calc(var(--f1-step) * 3.5); }
 textarea { resize: vertical; width: 100%; }
-.buttons { display: flex; gap: 0.4rem; margin-top: 0.4rem; }
+.buttons { display: flex; gap: calc(var(--f1-step) * 1.5); margin-top: calc(var(--f1-step) * 1.5); }
 .primary { margin-left: auto; }
 </style>

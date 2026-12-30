@@ -1,19 +1,22 @@
 <script setup lang="ts">
-import { NavigationTemplate } from "@f1/sdk/vue";
+/** The entry of Admin in the navigation. Its sign says from every page that a plugin fails, or else that something waits for an administrator. */
+import { computed } from "vue";
+import { Icon, LevelSign, NavigationTemplate } from "@f1/sdk/vue";
 import { useAdministration } from "./use-administration.ts";
 
-const { waiting, isLoaded } = useAdministration();
+const { waiting, failing, hasNewVersion, isLoaded } = useAdministration();
+const texts = computed(() => [
+  ...(failing.value.length > 0 ? [`${failing.value.map(({ title }) => title).join(", ")} ${failing.value.length === 1 ? "has" : "have"} a problem`] : []),
+  ...(waiting.value.length > 0 ? [`${waiting.value.length} waiting for approval`] : []),
+  ...(hasNewVersion.value ? ["There is a new version"] : []),
+]);
 </script>
 
 <template>
   <NavigationTemplate title="Admin">
-    <template #icon>
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 3l7 3v5.500c0 4.300-2.900 7.800-7 9.500-4.100-1.700-7-5.200-7-9.500V6zM9 12l2.200 2.200L15.300 10" />
-      </svg>
-    </template>
-    <template v-if="isLoaded && waiting.length > 0" #badge>
-      <span :title="`${waiting.length} waiting for approval`">{{ waiting.length }}</span>
+    <template #icon><Icon name="shield" /></template>
+    <template v-if="isLoaded && texts.length > 0" #badge>
+      <LevelSign :level="failing.length > 0 ? 'alarm' : 'warning'" :label="texts.join('. ')" />
     </template>
   </NavigationTemplate>
 </template>

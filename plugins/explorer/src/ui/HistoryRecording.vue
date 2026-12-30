@@ -108,23 +108,23 @@ async function remove() {
 footer {
   border-top: 1px solid var(--f1-line);
   display: grid;
-  gap: 0.5rem;
-  margin-top: 1rem;
-  padding-top: 0.85rem;
+  gap: calc(var(--f1-step) * 2);
+  margin-top: calc(var(--f1-step) * 4);
+  padding-top: calc(var(--f1-step) * 3.5);
 }
 
 .row {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1rem;
+  gap: calc(var(--f1-step) * 2) calc(var(--f1-step) * 4);
 }
 
 label {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.6rem;
+  gap: var(--f1-step) calc(var(--f1-step) * 2.5);
 }
 
 .delete {
@@ -135,7 +135,7 @@ label {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
 }
 
 .yes {
@@ -146,7 +146,7 @@ label {
 small,
 .kept {
   color: var(--f1-quiet);
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
 }
 
 p {

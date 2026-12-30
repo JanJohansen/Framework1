@@ -19,7 +19,7 @@ img,
 
 .none {
   border: 1px dashed var(--f1-border);
-  border-radius: 6px;
+  border-radius: var(--f1-radius);
   box-sizing: border-box;
 }
 </style>

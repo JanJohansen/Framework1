@@ -5,7 +5,7 @@ import type { Card, CardContent, Layout } from "../types/layout.ts";
 import { grown, ungrown, type RowsNeeded } from "./growing.ts";
 
 /** What can be changed about a card without moving it. A property that is `undefined` is removed. */
-export type CardChange = { readonly [Name in "name" | "ports" | "hides" | "look" | "output" | "hidesGraph" | "gauge" | "text" | "to" | "icon" | "textSize" | "find" | "leavesOut" | "each" | "headings" | "hidesName"]?: unknown };
+export type CardChange = { readonly [Name in "name" | "ports" | "hides" | "look" | "output" | "hidesGraph" | "gauge" | "text" | "to" | "icon" | "textSize" | "find" | "leavesOut" | "each" | "headings" | "hidesName" | "values"]?: unknown };
 
 /** What is known about the look that a new card gets from a plugin. */
 export interface NewLook {

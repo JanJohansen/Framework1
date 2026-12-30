@@ -68,7 +68,7 @@ const hint = computed(() => {
 }
 
 .band {
-  border-radius: 0.25rem;
+  border-radius: calc(var(--f1-radius) / 2);
   max-height: 0.9rem;
 }
 

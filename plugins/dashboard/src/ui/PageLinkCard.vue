@@ -33,25 +33,25 @@ const name = computed(() => board.nameOf(card));
   color: var(--f1-text);
   display: flex;
   font-weight: 650;
-  gap: 0.4rem;
+  gap: calc(var(--f1-step) * 1.5);
   height: 100%;
   justify-content: space-between;
   line-height: 1.2;
   overflow: hidden;
-  padding: 0 0.75rem;
+  padding: 0 calc(var(--f1-step) * 3);
   text-decoration: none;
 }
 
 .small {
-  font-size: 0.75rem;
+  font-size: var(--f1-text-small);
 }
 
 .large {
-  font-size: 1.4rem;
+  font-size: var(--f1-text-title);
 }
 
 .largest {
-  font-size: 2rem;
+  font-size: calc(var(--f1-text-number) * 1.25);
 }
 
 .with-icon {
@@ -92,7 +92,7 @@ span {
 @container card (max-width: 5.5rem) {
   .link {
     justify-content: center;
-    padding: 0 0.3rem;
+    padding: 0 var(--f1-step);
     text-align: center;
   }
 

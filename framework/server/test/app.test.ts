@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { appFrom } from "@f1/sdk";
 import { appArguments, loadApp, type App } from "../src/app.ts";
+import { appFilesOf } from "../src/app-files.ts";
 import { finishFiles } from "../src/finished-files.ts";
 import { startServer } from "../src/server.ts";
 import { installPackages } from "../src/updates.ts";
@@ -71,6 +72,31 @@ test("the page has the names and the icon of the app before it is connected, and
   } finally {
     await server.stop();
   }
+});
+
+test("the page has the themes of the app before anything is shown, and those of F1 when the app says nothing", async () => {
+  await Bun.write(`${folder}/page/index.html`, "<html><head><title>Framework1</title></head><body></body></html>");
+  await Bun.write(`${folder}/jungle.css`, '@font-face { font-family: Vines; src: local("Consolas"); }\n:root { --f1-frame: #012345; }');
+  const themes = [{ key: "jungle", title: "The <jungle>", file: `${folder}/jungle.css` }];
+  const read = async (app: App) => {
+    const server = await startServer({ app, port: 0, plugins: [], dataFolder: `${folder}/data`, pageFolder: `${folder}/page` });
+    try {
+      return await Promise.all(["/", "/themes.css", "/app.webmanifest"].map(async (path) => (await fetch(server.address + path)).text()));
+    } finally {
+      await server.stop();
+    }
+  };
+  const [page, styles, manifest] = await read({ ...zoo, themes });
+  expect(page).toContain('f1Themes = [{"key":"jungle","title":"The \\u003cjungle>"}]');
+  expect(page).toContain('<link rel="stylesheet" href="/themes.css" />');
+  expect(styles).toContain('@scope (:root[data-theme="jungle"])');
+  // A font cannot be in a scope.
+  expect(styles!.indexOf("@font-face")).toBeLessThan(styles!.indexOf("@layer"));
+  expect(styles).toContain(":scope { --f1-frame: #012345; }");
+  // What the theme does not say is as in Night.
+  expect(JSON.parse(manifest!)).toMatchObject({ theme_color: "#012345", background_color: "#0e1015" });
+  expect((await read(zoo))[0]).toContain('[{"key":"night","title":"Night"},{"key":"lagoon","title":"Lagoon"},{"key":"violet","title":"Violet"}]');
+  expect(() => appFilesOf({ ...zoo, themes: [{ ...themes[0]!, key: "no good" }] })).toThrow("The key of a theme");
 });
 
 test("an app without a page runs its plugins, and nothing is compiled or served for it", async () => {

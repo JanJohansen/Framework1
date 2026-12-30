@@ -44,8 +44,8 @@ function about(team: ShownTeam): string {
 <style scoped>
 section { align-self: start; max-width: 50rem; width: 100%; }
 h2 span { flex: 1; }
-p { color: var(--f1-quiet); margin: 1rem; }
-.entry { border-bottom: 1px solid var(--f1-line); border-radius: 0; display: grid; gap: 0 1rem; grid-template-columns: minmax(0, 1fr) auto; padding: 0.6rem 1rem; text-align: left; width: 100%; }
+p { color: var(--f1-quiet); margin: calc(var(--f1-step) * 4); }
+.entry { border-bottom: 1px solid var(--f1-line); border-radius: 0; display: grid; gap: 0 calc(var(--f1-step) * 4); grid-template-columns: minmax(0, 1fr) auto; padding: calc(var(--f1-step) * 2.5) calc(var(--f1-step) * 4); text-align: left; width: 100%; }
 span, small { color: var(--f1-quiet); font-weight: 400; }
 small { grid-column: 1 / -1; }
 </style>

@@ -41,11 +41,11 @@ const isThere = (type: ColumnType) => plan.value.columns.some((column) => column
 </template>
 
 <style scoped>
-.columns { border-top: 1px solid var(--f1-line); display: flex; flex: none; gap: 0.5rem; max-height: 17rem; overflow: auto; padding: 0.6rem; }
-.column { background: var(--f1-raised); border-radius: var(--f1-radius); display: flex; flex: 1 0 8.4rem; flex-direction: column; gap: 0.25rem; max-width: 15rem; padding: 0.45rem; }
+.columns { border-top: 1px solid var(--f1-line); display: flex; flex: none; gap: calc(var(--f1-step) * 2); max-height: 17rem; overflow: auto; padding: calc(var(--f1-step) * 2.5); }
+.column { background: var(--f1-raised); border-radius: var(--f1-radius); display: flex; flex: 1 0 8.4rem; flex-direction: column; gap: var(--f1-step); max-width: 15rem; padding: calc(var(--f1-step) * 2); }
 .column > input { font-weight: 600; min-width: 0; width: 100%; }
 small { color: var(--f1-quiet); }
-label { align-items: center; display: flex; font-size: 0.85rem; gap: 0.4rem; min-height: 0; }
+label { align-items: center; display: flex; font-size: var(--f1-text-normal); gap: calc(var(--f1-step) * 1.5); min-height: 0; }
 label input { height: 1rem; min-height: 0; width: 1rem; }
 .buttons { display: flex; margin-top: auto; }
 .buttons button { min-width: var(--f1-control); }

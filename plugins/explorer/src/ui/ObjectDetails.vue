@@ -92,7 +92,7 @@ const historyPort = computed(() => {
   container: object / inline-size;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: calc(var(--f1-step) * 4);
   margin: 0 auto;
   max-width: 78rem;
   overflow-wrap: anywhere;
@@ -109,7 +109,7 @@ p {
   align-self: flex-start;
   color: var(--f1-accent);
   display: none;
-  margin-bottom: -0.5rem;
+  margin-bottom: calc(var(--f1-step) * -2);
   padding-inline: 0;
 }
 

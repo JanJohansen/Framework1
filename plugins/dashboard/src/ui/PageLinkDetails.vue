@@ -69,18 +69,18 @@ const nameFrom = (event: Event) => (event.target as HTMLInputElement).value.trim
 <style scoped>
 .details {
   display: grid;
-  gap: 0.85rem;
+  gap: calc(var(--f1-step) * 3.5);
   grid-template-columns: minmax(0, 1fr);
 }
 
 label {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--f1-step);
 }
 
 p {
   color: var(--f1-quiet);
-  font-size: 0.85rem;
+  font-size: var(--f1-text-normal);
   margin: 0;
 }
 
@@ -92,13 +92,13 @@ fieldset {
 }
 
 legend {
-  margin-bottom: 0.25rem;
+  margin-bottom: var(--f1-step);
   padding: 0;
 }
 
 .icons {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--f1-step);
   grid-template-columns: repeat(auto-fill, minmax(max(2.5rem, var(--f1-control)), 1fr));
 }
 
@@ -123,7 +123,7 @@ legend {
 }
 
 .icons .none {
-  font-size: 0.8rem;
+  font-size: var(--f1-text-small);
 }
 
 .problem {

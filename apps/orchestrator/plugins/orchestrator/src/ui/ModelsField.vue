@@ -32,7 +32,7 @@ function choose(event: Event) {
 </template>
 
 <style scoped>
-.models { display: grid; gap: 0.2rem; }
+.models { display: grid; gap: var(--f1-step); }
 .model { align-items: center; display: flex; }
 .model span { flex: 1; overflow-wrap: anywhere; }
 small { color: var(--f1-quiet); }

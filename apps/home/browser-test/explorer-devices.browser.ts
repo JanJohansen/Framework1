@@ -22,7 +22,7 @@ afterAll(async () => {
 const panel = ".object";
 /** The names of the ports that have something in a column of the table. */
 const portsIn = (column: "in" | "out"): Promise<string[]> =>
-  page.evaluate(`[...document.querySelectorAll('${panel} .port:has(.${column}:not(.none)) .name')].map((name) => name.textContent.trim())`);
+  page.evaluate(`[...document.querySelectorAll('${panel} .port:has(.${column}:not(:empty)) .name')].map((name) => name.textContent.trim())`);
 /** The text of the value of a port in the panel, or undefined when there is no such port. */
 const valueOf = (name: string): Promise<string | undefined> =>
   page.evaluate(`[...document.querySelectorAll('${panel} .port')].find((port) => port.querySelector(".name")?.textContent.trim() === ${JSON.stringify(name)})?.querySelector(".reading")?.textContent.replace(/\\s+/g, " ").trim()`);
@@ -78,11 +78,11 @@ test("a command that Home Assistant refuses is said next to the switch, until on
 test("while the plugin does not run, its devices are offline and cannot be used, and they return with it", async () => {
   const administrator = await home.connectAdministrator();
   await administrator.call("plugin/home-assistant:calls.setDisabled", { value: true });
-  await page.waitFor(".object", "The object is offline");
+  await page.waitFor(".object", "It does not answer");
   await page.click('.object .port [role=switch]');
   await page.waitFor('.object .port [role=alert]', "not connected");
   await administrator.call("plugin/home-assistant:calls.setDisabled", { value: false });
-  await page.waitUntilGone(".object", "The object is offline");
+  await page.waitUntilGone(".object", "It does not answer");
   await page.click('.object .port [role=switch]');
   await page.waitUntilGone('.object .port [role=alert]');
 });

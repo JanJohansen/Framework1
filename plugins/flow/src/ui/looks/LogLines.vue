@@ -94,7 +94,7 @@ watch(() => timeFormat, () => isAtEnd.value && goToEnd(), { flush: "post" });
   background: var(--f1-surface);
   box-sizing: border-box;
   cursor: text;
-  font: 0.7rem/1.25 ui-monospace, Consolas, monospace;
+  font: 0.7rem/1.25 var(--f1-code-font);
   height: 100%;
   overflow: hidden auto;
   padding: 0.2rem 0.4rem;
@@ -115,7 +115,7 @@ time {
 
 p {
   color: var(--f1-quiet);
-  font-family: system-ui, sans-serif;
+  font-family: var(--f1-font);
   font-size: 0.8rem;
   margin: 0.3rem;
 }

@@ -62,16 +62,16 @@ const isDrawing = computed(() => teamDefinition.value !== undefined || selected.
 </template>
 
 <style scoped>
-.part { display: grid; flex: 1; gap: 0.8rem; grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr); min-height: 0; }
-.lists { display: flex; flex-direction: column; gap: 0.8rem; min-height: 0; overflow: auto; }
+.part { display: grid; flex: 1; gap: calc(var(--f1-step) * 3); grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr); min-height: 0; }
+.lists { display: flex; flex-direction: column; gap: calc(var(--f1-step) * 3); min-height: 0; overflow: auto; }
 .list { display: flex; flex: none; flex-direction: column; }
 .list .card-heading span { flex: 1; }
-.entry { border-bottom: 1px solid var(--f1-line); border-radius: 0; display: grid; padding: 0.5rem 1rem; text-align: left; }
+.entry { border-bottom: 1px solid var(--f1-line); border-radius: 0; display: grid; padding: calc(var(--f1-step) * 2) calc(var(--f1-step) * 4); text-align: left; }
 .entry.selected { background: var(--f1-selected); }
 .name { font-weight: 550; }
-.about, .quiet-text { color: var(--f1-quiet); font-size: 0.8rem; }
+.about, .quiet-text { color: var(--f1-quiet); font-size: var(--f1-text-small); }
 .about { overflow-wrap: anywhere; }
-.quiet-text { margin: 1rem; }
+.quiet-text { margin: calc(var(--f1-step) * 4); }
 .back { display: none; }
 @media (max-width: 700px) {
   .part { grid-template-columns: minmax(0, 1fr); }

@@ -13,10 +13,10 @@ const emit = defineEmits<{ "update:modelValue": [value: boolean] }>();
 <style scoped>
 .press {
   display: inline-flex;
-  font-size: 0.75rem;
+  font-size: var(--f1-text-small);
   font-weight: 700;
   gap: 0;
-  padding: 0.15rem;
+  padding: calc(var(--f1-step) * 0.5);
 }
 
 span {

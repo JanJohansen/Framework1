@@ -57,23 +57,23 @@ function summaryOf(object: LiveObject): string {
   border: 1px solid var(--f1-line);
   border-radius: var(--f1-radius);
   display: grid;
-  gap: 1rem;
+  gap: calc(var(--f1-step) * 4);
   grid-template-columns: auto 1fr auto;
-  padding: 1rem;
+  padding: calc(var(--f1-step) * 4);
 }
 
 .drawing > span {
   color: var(--f1-quiet);
   display: grid;
-  font-size: 0.85rem;
-  gap: 0.2rem;
+  font-size: var(--f1-text-normal);
+  gap: var(--f1-step);
   justify-items: center;
   text-align: center;
 }
 
 .drawing strong {
   color: var(--f1-text);
-  font-size: 1.35rem;
+  font-size: var(--f1-text-title);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   white-space: nowrap;
@@ -82,7 +82,7 @@ function summaryOf(object: LiveObject): string {
 /* What is moved, from the left to the right. */
 .flow {
   background: var(--f1-line);
-  border-radius: 1rem;
+  border-radius: 100vmax;
   height: 0.35rem;
   justify-self: stretch;
 }
@@ -105,7 +105,7 @@ function summaryOf(object: LiveObject): string {
 .boosts {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: calc(var(--f1-step) * 1.5);
   justify-content: flex-end;
 }
 

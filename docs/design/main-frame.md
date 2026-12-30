@@ -37,10 +37,10 @@ The top bar has the logo, the title and toolbar of the open view, and the icons 
 - **The UI of a plugin is trusted.** It has the same rights as the browser it runs in, so in the browser of an administrator it could approve a client. Accepted for now. It must be reconsidered before plugins from strangers are installed.
 - **The top bar and the navigation have the names and the title as in version B, and the panels are flat**, not cards. A button hides the names in the navigation, to make it narrower.
 - **The colours are dark.** The top bar, the navigation and the footer are one connected area without lines between them. The view lies in it with rounded corners on the left. The panels and the content have the same colour, which is the darkest, with a thin line between them.
-- **Dark is what everyone gets.** A user can choose light, or the setting of the device. The light colours are those of version D, except for a few that were too weak to be read easily.
+- **There is no light look,** as the owner decided 2026-12-30. Everyone begins with the first [theme](look.md#themes) of the app, and can choose another at the right end of the top bar.
 - **A place in the top bar that is always there**, whichever view is open. Each plugin that uses it shows an icon. For the Explorer it is a search.
 - **Clients and plugins can be disabled**, with a switch in the admin plugin like the one for administrators. It says "Enabled" and is on from the start, as the owner decided 2026-12-26.
-- **Each plugin in Admin has its health beside the switch:** a green dot when its output `error` is empty, an exclamation mark when it is not, and a line when it is disabled. The text of the error is below its name. The owner asked for it, 2026-12-26.
+- **Each plugin in Admin has its health beside the switch:** a green dot when its output `error` is empty, a red triangle and a red row when it is not, and a line when it is disabled. The text of the error is below its name, and in the footer of every page. The owner asked for it, 2026-12-26 and 2026-12-30.
 - **A button at the far right of the top bar hides the menus of the browser,** so that F1 fills the whole screen, and brings them back. The owner asked for it, 2026-12-27. It has nothing to do with the [full screen of a dashboard](dashboards.md#full-screen), which hides the menus of F1, and both can be used at once. The browser ends it when the page is loaded again, and only allows it when somebody presses something, so F1 cannot bring it back by itself. It is not there in a browser that cannot do it, such as on an iPhone.
 - **The navigation is in alphabetical order**, with Admin and the Explorer at the bottom. A new browser opens the first entry, and the Explorer would otherwise come before the lamps. The user can change the order later, when there are enough plugins to need it.
 - **Each browser remembers** the last view and the size of the panels for each view. What is selected is a part of the web address, so that a link can open a certain lamp. An address that leads to a plugin that is not installed is replaced by the last view.
@@ -139,7 +139,7 @@ provideTemplateInside(ViewTemplate, View);
 
 | From | What |
 | --- | --- |
-| `usePage()` | The plugins with their parts, the address with `open`, `replace` and `addressOf`, the current notifications, the choice of dark and light, whether the page must be loaded again, and what the app could not have on the page. All of it is reactive |
+| `usePage()` | The plugins with their parts, the address with `open`, `replace` and `addressOf`, the current notifications, the themes and which one is chosen, whether the page must be loaded again, and what the app could not have on the page. All of it is reactive |
 | `PluginPart` | Shows one part of a plugin: `navigation`, `view`, `status` or `tool`. A part that fails says so where it is, and the rest goes on |
 | `useF1`, `appFrom` | The connection, and what the app is called, as in a plugin |
 
@@ -167,7 +167,8 @@ The code of the page loader is in `framework/main-frame/src/loader`, and that of
 | Uses the common look | Writes plain elements, and the colours and spacing as variables, such as `var(--f1-accent)` |
 | Needs a switch, a slider, a choice, a colour, or whatever fits a value type | Uses `SwitchControl`, `SliderControl`, `ChoiceControl`, `ColorControl` or `ValueControl` from `@f1/sdk/vue`, with `label`, `v-model` and `disabled`. The page provides them, so a change reaches every plugin at once, and so does [a control of the app](framework-and-apps.md#replacing-a-control). The styles of a plugin do not change them |
 | Has a value type of its own that needs another control | [Says how it looks](framework-and-apps.md#controls-for-value-types), and `ValueControl` uses it in all plugins |
-| Divides something into tabs | Uses `TabsControl` from `@f1/sdk/vue`, with `label`, `tabs` and `v-model` |
+| Has several parts, or divides something into tabs | Uses `TabsControl` from `@f1/sdk/vue`, with `label`, `tabs` and `v-model`. The parts of a view are in the slot `toolbar`, and are then beside the title. A tab can have a sign |
+| Has an icon, a button with only an icon, a sign of how serious something is, or something that fails | Uses [the components](look.md#components) `Icon`, `IconButton`, `LevelSign` and `ProblemText` |
 | Has something that the user organises in folders | Uses `TreeControl` from `@f1/sdk/vue`. See [a tree of folders](framework-sdk.md#a-tree-of-folders) |
 | Has something that is drawn as nodes with lines between them | Uses `DrawingArea` from `@f1/sdk/vue`. See the [drawing area](drawing-area.md) |
 | Lets the user configure an object | Uses `ConfigurationEditor` from `@f1/sdk/vue`, with `object`, the ID. It has a control for each field, the checks, and the button that saves |
@@ -181,14 +182,14 @@ Components are needed only for what plain elements cannot do.
 As built:
 
 - **The look covers** buttons, selects, text fields, checkboxes, radio buttons, switches, sliders, tables and `<h2>`. A switch is `SwitchControl`. An `<input type="checkbox" role="switch">` looks the same, but an app cannot replace it.
-- **A button is filled, and a field has a border and a dark inside,** or a white one in light, so that they cannot be mistaken for each other. The owner found them too alike until 2026-12-26.
-- **Five classes are there for those who want them:** `primary` for the most important button, `danger` for one that removes something, `quiet` for one that looks like text, `card` for a box around what belongs together, and `card-heading` for its filled heading.
-- **What is important is seen at once:** the headline is the largest, the heading of a section is bold on a filled background, the name of a field is small and quiet, and a hint is small, quiet and thin.
+- **A button is filled, and a field has a border and a dark inside,** so that they cannot be mistaken for each other. The owner found them too alike until 2026-12-26.
+- **Five classes are there for those who want them:** `primary` for the most important button, `danger` for one that removes something, `quiet` for one that looks like text, `card` for a box around what belongs together, and `card-heading` for its heading.
+- **What is important is seen at once:** the headline is the largest, the heading of a section is bold, the name of a field is small and quiet, and a hint is small, quiet and thin.
 - **Two colours are for lines:** `--f1-border` is around what can be used and is easy to see, and `--f1-line` only divides, such as rows and cards.
 - **Each port type has a colour,** such as `--f1-event`, wherever ports are drawn. They are those of the [architecture](../architecture.md#flows).
-- **Eight colours are for things in a graph that must be told apart,** `--f1-series-1` to `--f1-series-8`, always in that order. Each can be told from the next also by those who do not see all colours. Four of them are hard to see on white, so the names are also written.
-- **The variables** are in `framework/main-frame/src/style.css`. `--f1-control` is the height of what can be touched, which is larger on a phone. `--f1-shadow-menu`, `--f1-shadow-dialog` and `--f1-shadow-node` are the shadows, and `--f1-shade` is what is laid over the page behind a dialog.
-- **An app can change all of it** with [a look of its own](framework-and-apps.md#one-look-for-everything). It reaches only what uses the variables and plain elements, so a plugin has no fixed colours.
+- **Eight colours are for things in a graph that must be told apart,** `--f1-series-1` to `--f1-series-8`, always in that order. Each can be told from the next also by those who do not see all colours. The names are also written.
+- **The variables** are in `framework/main-frame/themes/night.css`, with a comment for each, and a plugin writes sizes with [the scales](look.md#the-scales). `--f1-control` is the height of what can be touched, which is larger on a phone. `--f1-shade` is what is laid over the page behind a dialog.
+- **An app can change all of it** with [themes of its own](framework-and-apps.md#one-look-for-everything). They reach only what uses the variables and plain elements, so a plugin has no fixed colours.
 - **The styles are limited while a plugin is edited too.** The page marks the places of a plugin with `data-plugin`, and its own parts inside them with `data-frame`.
 - **What a plugin moves to `body`** is outside its places and gets none of its styles. A `popover` or a `<dialog>` that stays where it is written works.
 
@@ -211,4 +212,4 @@ The code is on the branch `prototype/main-frame`, in `prototypes/main-frame`. It
 | A careless `button { ... }` in one plugin | Changes the buttons of another plugin without `@scope`, and does not with it |
 | Setting the font size on the root of the page | A mistake: it changes what `rem` means for every plugin. It belongs on `body` |
 
-**Not tried:** Firefox and Safari, dialogs and menus that are placed outside the plugin's own places, a plugin in the [fallback](../architecture.md#developing-and-deploying-plugins-separately), and real data.
+**Not tried:** Firefox and Safari, of which Firefox was [tried later](look.md#components), dialogs and menus that are placed outside the plugin's own places, a plugin in the [fallback](../architecture.md#developing-and-deploying-plugins-separately), and real data.

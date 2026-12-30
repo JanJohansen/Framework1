@@ -8,6 +8,7 @@ import { longestName, mostSteps, type GroupCard, type GroupEach } from "../types
 import type { PartsOfCard } from "./card-parts.ts";
 import type { CardChange } from "./edit-layout.ts";
 import { fitting } from "./group.ts";
+import HeadingValues from "./HeadingValues.vue";
 import ObjectFilters from "./ObjectFilters.vue";
 import PartsChooser from "./PartsChooser.vue";
 import { useCardLooks } from "./use-card-looks.ts";
@@ -61,6 +62,7 @@ const nameFrom = (event: Event) => (event.target as HTMLInputElement).value.trim
     <div>
       <label class="check"><input type="checkbox" :checked="!card.hidesName" @change="(event) => emit('change', { hidesName: isChecked(event) ? undefined : true })" /> Shows its name</label>
     </div>
+    <HeadingValues v-if="!card.hidesName" :values="card.values ?? []" :objects="objects" :find="card.find" @change="(values) => emit('change', { values })" />
     <div v-if="headings.length > 1" class="field">Headings <ChoiceControl label="Headings" :choices="headings" :model-value="card.headings ?? ''" @update:model-value="(tag) => emit('change', { headings: tag || undefined })" /></div>
     <fieldset>
       <legend>Each card</legend>
@@ -79,13 +81,13 @@ const nameFrom = (event: Event) => (event.target as HTMLInputElement).value.trim
 <style scoped>
 .details {
   display: grid;
-  gap: 0.85rem;
+  gap: calc(var(--f1-step) * 3.5);
   grid-template-columns: minmax(0, 1fr);
 }
 
 .field {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--f1-step);
 }
 
 fieldset {
@@ -97,19 +99,19 @@ fieldset {
 
 legend {
   font-weight: 650;
-  padding: 0 0 0.35rem;
+  padding: 0 0 calc(var(--f1-step) * 1.5);
 }
 
 .filters {
   display: grid;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
 }
 
 .check {
   align-items: center;
   cursor: pointer;
   display: flex;
-  gap: 0.55rem;
+  gap: calc(var(--f1-step) * 2);
   min-height: 2rem;
   overflow-wrap: anywhere;
 }
@@ -129,7 +131,7 @@ legend {
 
 .size {
   display: grid;
-  gap: 0.6rem;
+  gap: calc(var(--f1-step) * 2.5);
   grid-template-columns: 1fr 1fr;
 }
 
@@ -145,13 +147,13 @@ small {
 }
 
 p {
-  font-size: 0.85rem;
-  margin: 0.35rem 0 0;
+  font-size: var(--f1-text-normal);
+  margin: calc(var(--f1-step) * 1.5) 0 0;
 }
 
 small {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--f1-text-small);
 }
 
 .danger {

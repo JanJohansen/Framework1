@@ -30,18 +30,18 @@ const toolState = computed(() => (entry.end === undefined ? "still running" : en
 </template>
 
 <style scoped>
-p { margin: 0 0 0.3rem; }
-small, .quiet-text { color: var(--f1-quiet); font-size: 0.78rem; }
+p { margin: 0 0 var(--f1-step); }
+small, .quiet-text { color: var(--f1-quiet); font-size: var(--f1-text-small); }
 .text { white-space: pre-wrap; }
 .message { max-width: 92%; }
-.person { align-self: end; background: var(--f1-selected); border-radius: var(--f1-radius); padding: 0.45rem 0.7rem; }
-.harness { border-left: 3px solid var(--f1-warning); padding-left: 0.6rem; }
-.tool { border: 1px solid var(--f1-line); border-radius: var(--f1-radius); font-size: 0.82rem; padding: 0.15rem 0.6rem; }
-.tool[open] { display: grid; gap: 0.3rem; padding-bottom: 0.5rem; }
+.person { align-self: end; background: var(--f1-selected); border-radius: var(--f1-radius); padding: calc(var(--f1-step) * 2) calc(var(--f1-step) * 3); }
+.harness { border-left: 3px solid var(--f1-warning); padding-left: calc(var(--f1-step) * 2.5); }
+.tool { border: 1px solid var(--f1-line); border-radius: var(--f1-radius); font-size: var(--f1-text-normal); padding: calc(var(--f1-step) * 0.5) calc(var(--f1-step) * 2.5); }
+.tool[open] { display: grid; gap: var(--f1-step); padding-bottom: calc(var(--f1-step) * 2); }
 .tool summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tool b { color: var(--f1-series-3); font-weight: 550; }
 .failed summary .quiet-text { color: var(--f1-bad); }
-.answered { background: var(--f1-raised); border-left: 4px solid var(--f1-series-5); border-radius: var(--f1-radius); padding: 0.5rem 0.8rem; }
+.answered { background: var(--f1-raised); border-left: 4px solid var(--f1-series-5); border-radius: var(--f1-radius); padding: calc(var(--f1-step) * 2) calc(var(--f1-step) * 3); }
 .time { color: inherit; font-size: inherit; min-height: 0; padding: 0; text-decoration: underline dotted; }
 summary { cursor: pointer; min-height: 1.6rem; }
 </style>

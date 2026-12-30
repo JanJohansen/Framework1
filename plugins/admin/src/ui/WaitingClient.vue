@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** A client that waits for approval, with what it can be recognised by. */
 import { ref } from "vue";
+import { Icon } from "@f1/sdk/vue";
 import { aboutClient, longestName, type ShownClient } from "./clients.ts";
 import { useCalls } from "./use-calls.ts";
 
@@ -11,42 +12,74 @@ const approve = (administrator: boolean) => call("approve", { administrator, ...
 </script>
 
 <template>
-  <li>
+  <li class="card">
+    <span class="device" aria-hidden="true"><Icon name="device" /></span>
+    <div class="who">
+      <h2>{{ client.title }} wants to be approved</h2>
+      <small v-if="aboutClient(client)">{{ aboutClient(client) }}</small>
+      <span v-if="client.code">Check that it shows this code:</span>
+    </div>
     <strong v-if="client.code" class="code">{{ client.code }}</strong>
-    <span class="who">{{ client.title }}<small v-if="aboutClient(client)">{{ aboutClient(client) }}</small></span>
-    <input v-model="name" :aria-label="`Name of ${client.name}`" placeholder="Name, such as Tablet on the wall" autocomplete="off" :maxlength="longestName" :disabled="!canChange" />
-    <span class="choices">
+    <div class="choices">
+      <input v-model="name" :aria-label="`Name of ${client.name}`" placeholder="Name, such as Tablet on the wall" autocomplete="off" :maxlength="longestName" :disabled="!canChange" />
       <button type="button" :disabled="!canChange" @click="approve(true)">Approve as administrator</button>
       <button type="button" class="primary" :disabled="!canChange" @click="approve(false)">Approve</button>
-    </span>
+    </div>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
   </li>
 </template>
 
 <style scoped>
+/* Somebody stands beside the device and waits, so it is what one sees first. */
 li {
   align-items: center;
-  background: var(--f1-raised);
+  background: color-mix(in oklab, var(--f1-accent) 26%, var(--f1-card));
+  border: 2px solid var(--f1-accent);
+  display: grid;
+  gap: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
+}
+
+.device {
+  background: var(--f1-accent);
   border-radius: var(--f1-radius);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  padding: 0.6rem 0.75rem;
-}
-
-li + li {
-  margin-top: 0.4rem;
-}
-
-.code {
-  font-size: 1.2rem;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  color: var(--f1-on-accent);
+  display: grid;
+  font-size: var(--f1-text-title);
+  height: 3rem;
+  place-items: center;
+  width: 3rem;
 }
 
 .who {
-  flex: 1 1 8rem;
   overflow-wrap: anywhere;
+}
+
+h2 {
+  margin: 0;
+}
+
+.who > * {
+  display: block;
+}
+
+.code {
+  font-family: var(--f1-code-font);
+  font-size: var(--f1-text-number);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--f1-step) * 2);
+  grid-column: 1 / -1;
+}
+
+button:not(.primary) {
+  background: var(--f1-surface);
 }
 
 input {
@@ -54,20 +87,19 @@ input {
   min-width: 0;
 }
 
-small {
-  color: var(--f1-quiet);
-  display: block;
-}
-
-.choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--f1-space);
-}
-
 .problem {
-  color: var(--f1-bad);
-  flex-basis: 100%;
+  grid-column: 1 / -1;
   margin: 0;
+}
+
+@media (max-width: 700px) {
+  .code {
+    grid-column: 1 / -1;
+    text-align: center;
+  }
+
+  .choices button {
+    flex: 1 1 auto;
+  }
 }
 </style>

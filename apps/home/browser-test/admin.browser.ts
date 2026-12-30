@@ -20,7 +20,7 @@ beforeAll(async () => {
   page = await home.openAsAdministrator();
   await waitForEntries(page, 6);
   await page.click("nav a", "Admin");
-  await page.waitFor("main", "Nobody is waiting");
+  await page.waitFor("main .name", "Edge");
   ownName = await nameOf(page);
 });
 
@@ -34,6 +34,8 @@ afterAll(async () => {
 
 const nameOf = (browser: Page): Promise<string> => browser.evaluate(`localStorage.getItem("f1.name")`);
 const waitingList = "[aria-label='Waiting for approval'] li";
+/** The sign of Admin in the navigation, which says why it is there. */
+const sign = (level: string, text: string) => `nav a .badge [data-level=${level}][aria-label*="${text}"]`;
 const clientRows = "[aria-label=Clients] tbody tr";
 const pluginRows = "[aria-label=Plugins] tbody tr";
 /** How a switch is, by its label for screen readers. */
@@ -42,12 +44,13 @@ const switchCalled = (browser: Page, label: string): Promise<{ checked: boolean;
 const waitForSwitch = (browser: Page, label: string, state: "checked" | "unchecked") =>
   browser.waitUntil(`the switch "${label}" to be ${state}`, `[...document.querySelectorAll("main [role=switch]")].some((found) => found.ariaLabel === ${JSON.stringify(label)} && found.ariaChecked === "${state === "checked"}")`);
 
-test("the badge tells that somebody waits, and the client is approved after comparing the code", async () => {
-  expect(await page.evaluate(`document.querySelectorAll("nav .badge").length`)).toBe(0);
+test("the sign tells that somebody waits, and the client is approved after comparing the code", async () => {
+  // One plugin fails, which is more serious.
+  await page.waitFor(sign("alarm", "broken has a problem"));
   other = await home.openPage();
   await other.waitFor("h1", "Waiting for approval");
   otherName = await nameOf(other);
-  await page.waitFor("nav a .badge", "1");
+  await page.waitFor(sign("alarm", "1 waiting for approval"));
   const code = (await other.text()).match(/\d{3} \d{3}/)![0];
   await page.waitFor(waitingList, code);
   await page.waitFor(waitingList, otherName);
@@ -55,8 +58,8 @@ test("the badge tells that somebody waits, and the client is approved after comp
 
   await page.click(`${waitingList} button.primary`, "Approve");
   await other.waitFor("nav a", "Explorer");
-  await page.waitFor("main", "Nobody is waiting");
-  await page.waitUntilGone("nav a .badge");
+  await page.waitUntilGone(waitingList);
+  await page.waitUntilGone(sign("alarm", "waiting for approval"));
   await page.waitFor(clientRows, otherName);
   expect(await switchCalled(page, `${otherName} is an administrator`)).toEqual({ checked: false, disabled: false });
 });
@@ -155,8 +158,8 @@ test("a client is disabled and enabled, and is removed in one step after a quest
   await page.waitFor("dialog", "It is connected now");
   expect(await findUnreadable(page)).toEqual([]);
   // The button has another colour under the mouse.
-  await page.moveMouse("dialog button.primary");
-  expect(await page.evaluate(`document.querySelector("dialog button.primary").matches(":hover")`)).toBe(true);
+  await page.moveMouse("dialog button.danger");
+  expect(await page.evaluate(`document.querySelector("dialog button.danger").matches(":hover")`)).toBe(true);
   expect(await findUnreadable(page)).toEqual([]);
   await page.click("dialog button", "Cancel");
   await page.waitUntilGone("dialog");
@@ -167,7 +170,7 @@ test("a client is disabled and enabled, and is removed in one step after a quest
   await page.waitUntilGone(clientRows, otherName);
   await page.waitUntilGone("dialog");
   await page.waitFor(waitingList, otherName);
-  await page.waitFor("nav a .badge", "1");
+  await page.waitFor(sign("alarm", "1 waiting for approval"));
 });
 
 test("browsers that are not used are removed together, chosen by the computer that they are on", async () => {
@@ -189,8 +192,8 @@ test("browsers that are not used are removed together, chosen by the computer th
   expect(await findUnreadable(page)).toEqual([]);
   await page.resize(1400, 950);
   await page.click("dialog legend label", "Browsers on this computer");
-  await page.waitFor("dialog button.primary", "Remove");
-  await page.click("dialog button.primary");
+  await page.waitFor("dialog button.danger", "Remove");
+  await page.click("dialog button.danger");
   await page.waitUntilGone("dialog");
   await page.waitUntilGone(clientRows, "old-");
   await page.waitFor(clientRows, ownName);
@@ -249,13 +252,13 @@ test("the list of plugins says what is wrong with each", async () => {
   expect(health.filter((label) => label.endsWith(": no problems"))).toHaveLength(health.length - 1);
 });
 
-test("everything can be read in light too, and used on a phone", async () => {
+test("everything can be read in another theme too, and used on a phone", async () => {
   await page.click("main [role=switch]", "Explorer is enabled");
   await waitForSwitch(page, "Explorer is enabled", "unchecked");
   await page.waitFor('.health[aria-label="Explorer: is disabled"]');
   expect(await findUnreadable(page)).toEqual([]);
-  await page.click("header button", "Colours");
-  await page.click("label", "Light");
+  await page.click("header button", "Theme");
+  await page.click("label", "Violet");
   await page.press("Escape");
   expect(await findUnreadable(page)).toEqual([]);
   await page.resize(390, 760);

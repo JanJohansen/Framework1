@@ -12,6 +12,6 @@ defineProps<{ isNarrow: boolean }>();
   border: 2px solid var(--f1-accent);
   color: var(--f1-accent);
   letter-spacing: 0.08em;
-  padding: 0 0.35rem;
+  padding: 0 calc(var(--f1-step) * 1.5);
 }
 </style>

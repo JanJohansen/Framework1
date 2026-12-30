@@ -4,6 +4,7 @@
  * many objects its program owns and how many subscriptions it has. A switch shows those that are not connected. Choosing a card
  * selects it, and the right panel then shows it. Nothing here can be changed.
  */
+import { Icon } from "@f1/sdk/vue";
 import { stateTextOf, type Program, type ProgramGroups } from "./programs.ts";
 import { useNow } from "./time.ts";
 import { graphPoints, summaryOf } from "./traffic.ts";
@@ -56,11 +57,11 @@ const sections = [
           <button
             type="button"
             class="card"
-            :class="{ selected: program.id === selected, missing: program.isMissing, quiet: !program.isConnected }"
+            :class="{ selected: program.id === selected, missing: program.isMissing || program.errors.length > 0, quiet: !program.isConnected }"
             :aria-pressed="program.id === selected"
             @click="emit('select', program.id)"
           >
-            <span class="name">{{ program.name }}</span>
+            <span class="name"><span v-if="program.isMissing || program.errors.length > 0" class="sign"><Icon name="warning" /></span>{{ program.name }}</span>
             <span class="state">{{ stateTextOf(program) }}</span>
             <span class="numbers">
               {{ program.ownedCount }} {{ program.ownedCount === 1 ? "object" : "objects" }} owned,
@@ -89,23 +90,23 @@ const sections = [
 .programs {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
-  padding: 0.75rem 1rem;
+  gap: calc(var(--f1-step) * 3.5);
+  padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
 }
 
 .bar {
   align-items: baseline;
   border-bottom: 1px solid var(--f1-line);
   display: flex;
-  gap: 0.75rem;
-  padding-bottom: 0.5rem;
+  gap: calc(var(--f1-step) * 3);
+  padding-bottom: calc(var(--f1-step) * 2);
 }
 
 h3 {
   color: var(--f1-quiet);
-  font-size: 0.85rem;
+  font-size: var(--f1-text-normal);
   font-weight: 600;
-  margin: 0 0 0.45rem;
+  margin: 0 0 calc(var(--f1-step) * 2);
 }
 
 p,
@@ -115,7 +116,7 @@ ul {
 
 ul {
   display: grid;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
   grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
   list-style: none;
   padding: 0;
@@ -126,16 +127,16 @@ ul {
   align-self: start;
   color: var(--f1-quiet);
   display: flex;
-  gap: 0.4rem;
+  gap: calc(var(--f1-step) * 1.5);
 }
 
 .card {
   align-items: flex-start;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--f1-step);
   inline-size: 100%;
-  padding: 0.7rem 1rem;
+  padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
   text-align: start;
 }
 
@@ -143,9 +144,23 @@ ul {
   outline: 2px solid var(--f1-accent);
 }
 
+/* What fails is seen from afar, as everywhere. */
+.card.missing {
+  background: color-mix(in srgb, var(--f1-bad) 14%, var(--f1-card));
+  border-color: color-mix(in srgb, var(--f1-bad) 45%, transparent);
+}
+
 .card.missing .state,
-.card .error {
+.card .error,
+.sign {
   color: var(--f1-bad);
+}
+
+.name {
+  align-items: center;
+  display: flex;
+  font-weight: 650;
+  gap: calc(var(--f1-step) * 1.5);
 }
 
 .card.quiet {

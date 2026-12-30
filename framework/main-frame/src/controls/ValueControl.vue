@@ -40,7 +40,7 @@ const typedIn = (event: Event) => (event.target as HTMLInputElement).value;
 .number {
   align-items: center;
   display: inline-flex;
-  gap: 0.5rem;
+  gap: calc(var(--f1-step) * 2);
   max-width: 100%;
 }
 

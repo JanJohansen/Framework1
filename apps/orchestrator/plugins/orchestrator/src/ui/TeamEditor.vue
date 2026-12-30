@@ -126,21 +126,21 @@ const remove = () => run(async () => {
 .card-heading { flex-wrap: wrap; }
 .name { flex: 1 1 10rem; font-weight: 600; min-width: 8rem; }
 .middle { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) 15rem; min-height: 16rem; }
-aside { border-left: 1px solid var(--f1-line); display: flex; flex-direction: column; gap: 0.6rem; overflow: auto; padding: 0.8rem; }
+aside { border-left: 1px solid var(--f1-line); display: flex; flex-direction: column; gap: calc(var(--f1-step) * 2.5); overflow: auto; padding: calc(var(--f1-step) * 3); }
 aside p { margin: 0; }
-h3 { font-size: 0.95rem; margin: 0; }
-fieldset { border: 0; display: grid; gap: 0.4rem; margin: 0; padding: 0; }
-legend { color: var(--f1-quiet); font-size: 0.8rem; padding: 0 0 0.3rem; }
-label { align-items: center; display: flex; gap: 0.45rem; }
-.buttons { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.quiet-text { color: var(--f1-quiet); font-size: 0.85rem; }
+h3 { font-size: var(--f1-text-normal); margin: 0; }
+fieldset { border: 0; display: grid; gap: calc(var(--f1-step) * 1.5); margin: 0; padding: 0; }
+legend { color: var(--f1-quiet); font-size: var(--f1-text-small); padding: 0 0 var(--f1-step); }
+label { align-items: center; display: flex; gap: calc(var(--f1-step) * 2); }
+.buttons { display: flex; flex-wrap: wrap; gap: calc(var(--f1-step) * 1.5); }
+.quiet-text { color: var(--f1-quiet); font-size: var(--f1-text-normal); }
 .link { background: none; border: 0; color: var(--f1-accent); font: inherit; min-height: 0; padding: 0; text-decoration: underline; }
-.problems { border-top: 1px solid var(--f1-line); margin-top: auto; padding-top: 0.6rem; }
-.problems ul { display: grid; font-size: 0.85rem; gap: 0.3rem; margin: 0.3rem 0 0; padding-left: 1.1rem; }
+.problems { border-top: 1px solid var(--f1-line); margin-top: auto; padding-top: calc(var(--f1-step) * 2.5); }
+.problems ul { display: grid; font-size: var(--f1-text-normal); gap: var(--f1-step); margin: var(--f1-step) 0 0; padding-left: calc(var(--f1-step) * 4.5); }
 .problems h3 { color: var(--f1-warning); }
-[role="alert"], .notice { margin: 0; padding: 0.5rem 1rem; }
+[role="alert"], .notice { margin: 0; padding: calc(var(--f1-step) * 2) calc(var(--f1-step) * 4); }
 [role="alert"] { color: var(--f1-bad); }
-.agent { align-content: center; display: grid; height: 100%; line-height: 1.3; padding: 0 1rem; }
+.agent { align-content: center; display: grid; height: 100%; line-height: 1.3; padding: 0 calc(var(--f1-step) * 4); }
 .agent > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .agent small { color: var(--f1-quiet); }
 .port { background: var(--f1-card); border: 2px solid var(--f1-quiet); border-radius: 50%; cursor: crosshair; height: 16px; min-height: 0; min-width: 0; padding: 0; position: absolute; top: 22px; width: 16px; }

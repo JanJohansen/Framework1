@@ -58,7 +58,7 @@ async function remove() {
     <p v-for="problem in problems" :key="problem" class="problem" role="alert">{{ problem }}</p>
     <footer>
       <button type="button" autofocus @click="window!.close()">Cancel</button>
-      <button type="button" class="primary" :disabled="isBusy || leaving.length === 0" @click="remove">{{ only || leaving.length === 0 ? "Remove" : `Remove ${leaving.length}` }}</button>
+      <button type="button" class="danger" :disabled="isBusy || leaving.length === 0" @click="remove">{{ only || leaving.length === 0 ? "Remove" : `Remove ${leaving.length}` }}</button>
     </footer>
   </dialog>
 </template>
@@ -71,7 +71,7 @@ dialog {
   max-height: calc(100dvh - 2rem);
   overflow: auto;
   overflow-wrap: anywhere;
-  padding: 1rem;
+  padding: calc(var(--f1-step) * 4);
   width: min(34rem, 100vw - 2rem);
 }
 
@@ -81,17 +81,17 @@ dialog::backdrop {
 
 h2 {
   color: var(--f1-text);
-  font-size: 1.15rem;
+  font-size: var(--f1-text-large);
   margin: 0;
 }
 
 p {
-  margin: 0.75rem 0 0;
+  margin: calc(var(--f1-step) * 3) 0 0;
 }
 
 fieldset {
   border: none;
-  margin: 1rem 0 0;
+  margin: calc(var(--f1-step) * 4) 0 0;
   padding: 0;
 }
 
@@ -103,12 +103,12 @@ legend {
 label {
   align-items: center;
   display: flex;
-  gap: 0.6rem;
-  padding: 0.2rem 0;
+  gap: calc(var(--f1-step) * 2.5);
+  padding: var(--f1-step) 0;
 }
 
 fieldset > label {
-  padding-left: 1.5rem;
+  padding-left: calc(var(--f1-step) * 6);
 }
 
 small {
@@ -120,15 +120,11 @@ small {
   color: var(--f1-warning);
 }
 
-.problem {
-  color: var(--f1-bad);
-}
-
 footer {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: calc(var(--f1-step) * 3);
   justify-content: flex-end;
-  margin-top: 1.25rem;
+  margin-top: calc(var(--f1-step) * 5);
 }
 </style>

@@ -42,11 +42,15 @@ export function rowsOf({ inputs, outputs, calls, events }: PortLists): PortRow[]
   return presentFirst([...values, ...calls.map((call) => ({ ...about("call", call), call })), ...events.map((output) => ({ ...about("output", output), output }))]);
 }
 
-/** The rows under their headings: first what the object is for, which needs none. A group without rows is left out. */
-export function groupsOf(rows: readonly PortRow[]): { title: string | undefined; rows: PortRow[] }[] {
-  return ([[undefined, undefined], ["setting", "Settings"]] as const)
-    .map(([group, title]) => ({ title, rows: rows.filter((row) => row.group === group) }))
-    .filter((group) => group.rows.length > 0);
+/** The rows under their headings: what one can do with the object, what it only tells, and what is seldom changed. A group without rows is left out. */
+export function groupsOf(rows: readonly PortRow[]): { title: string; rows: PortRow[] }[] {
+  const isSetting = (row: PortRow) => row.group === "setting";
+  const canBeUsed = ({ input, call }: PortRow) => input !== undefined || call !== undefined;
+  return [
+    { title: "Control", rows: rows.filter((row) => !isSetting(row) && canBeUsed(row)) },
+    { title: "Readings", rows: rows.filter((row) => !isSetting(row) && !canBeUsed(row)) },
+    { title: "Settings", rows: rows.filter(isSetting) },
+  ].filter((group) => group.rows.length > 0);
 }
 
 const about = (what: string, { name, label, description, group, isPresent }: Pick<PortLine, "name" | "label" | "description" | "group" | "isPresent">) => ({ key: `${what} ${name}`, label, description, ...(group !== undefined && { group }), isPresent });

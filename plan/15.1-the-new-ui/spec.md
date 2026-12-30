@@ -26,17 +26,24 @@ By the owner, 2026-12-30, after trying the [four versions](tickets/01-four-versi
 
 What the owner approved with version 5, and how it is built, is in the [design](../../docs/design/look.md).
 
+By the owner, 2026-12-30, after seeing the changed version 5:
+
+- **The design is approved,** with all the tickets.
+- **The light look is removed.**
+- **When it is built, each page is evaluated** as a user sees it: whether it shows the right things and all of them, what only distracts, how one filters, and whether the buttons are clear. That is [ticket 11](tickets/11-the-pages-as-a-user-sees-them.md).
+
 ## Tickets
 
 | Ticket | Status |
 | --- | --- |
 | [01 Four versions to choose from](tickets/01-four-versions-to-choose-from.md) | Done |
 | [02 The version that was chosen](tickets/02-the-version-that-was-chosen.md) | Done |
-| [03 What the owner said about version 5](tickets/03-what-the-owner-said-about-version-5.md) | To be tried |
-| [04 Themes to choose from](tickets/04-themes-to-choose-from.md) | Not started |
-| [05 The signs for what is serious](tickets/05-the-signs-for-what-is-serious.md) | Not started |
-| [06 Admin in the new look](tickets/06-admin-in-the-new-look.md) | Not started |
-| [07 Dashboards in the new look](tickets/07-dashboards-in-the-new-look.md) | Not started |
-| [08 The Explorer in the new look](tickets/08-the-explorer-in-the-new-look.md) | Not started |
-| [09 The other plugins in the new look](tickets/09-the-other-plugins-in-the-new-look.md) | Not started |
-| [10 Nothing is left of the old look](tickets/10-nothing-is-left-of-the-old-look.md) | Not started |
+| [03 What the owner said about version 5](tickets/03-what-the-owner-said-about-version-5.md) | Done |
+| [04 Themes to choose from](tickets/04-themes-to-choose-from.md) | To be tried |
+| [05 The signs for what is serious](tickets/05-the-signs-for-what-is-serious.md) | To be tried |
+| [06 Admin in the new look](tickets/06-admin-in-the-new-look.md) | To be tried |
+| [07 Dashboards in the new look](tickets/07-dashboards-in-the-new-look.md) | To be tried |
+| [08 The Explorer in the new look](tickets/08-the-explorer-in-the-new-look.md) | To be tried |
+| [09 The other plugins in the new look](tickets/09-the-other-plugins-in-the-new-look.md) | To be tried |
+| [10 Nothing is left of the old look](tickets/10-nothing-is-left-of-the-old-look.md) | To be tried |
+| [11 The pages as a user sees them](tickets/11-the-pages-as-a-user-sees-them.md) | To be decided by the owner |

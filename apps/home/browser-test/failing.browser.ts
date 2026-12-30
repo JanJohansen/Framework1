@@ -63,7 +63,7 @@ test("a plugin that cannot be loaded or drawn says so in its own place", async (
 });
 
 test("an entry in the navigation that cannot be drawn is replaced by one that works", async () => {
-  await page.click("nav a", "no-entry!");
+  await page.click("nav a", "no-entry");
   await page.waitFor(".made-up", "Reached");
 });
 

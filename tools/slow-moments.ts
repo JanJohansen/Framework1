@@ -1,7 +1,9 @@
 /**
  * Writes down when the computer was slow for whoever uses it while tests run, to find out why it sometimes freezes. It is a small program of its own beside the tests:
- * it moves the mouse by nothing, waits for the screen to be drawn, and asks the taskbar and the window in front whether they answer. What takes long is printed, and
+ * it waits for the screen to be drawn, asks the taskbar whether it answers, and looks whether Windows says that the window in front hangs. What takes long is printed, and
  * added to `slow-moments.txt` in the folder of the test files. Only on Windows.
+ *
+ * It must never send input, or anything to the program that is used: that can be a game, whose protection against cheating takes it for a cheat.
  *
  * Call `noteSlowMoments` before `leaveRoom`, since it would otherwise have to wait for the processor as the tests do, and before `useTestFolder`.
  */
@@ -25,23 +27,28 @@ export function noteSlowMoments(): void {
   process.on("exit", () => running.kill());
 }
 
-/** Does each thing once, and returns a line for each that took long. A thing can return what tells more about it, which is only asked for then. */
-export function findSlow(things: Record<string, () => void | (() => string)>, now: () => number = () => performance.now()): string[] {
+/** Does each thing once, and returns a line for each that took long. */
+export function findSlow(things: Record<string, () => void>, now: () => number = () => performance.now()): string[] {
   return Object.entries(things).flatMap(([name, act]) => {
     const startedAt = now();
-    const tellMore = act();
+    act();
     const time = Math.round(now() - startedAt);
-    return time >= slowFrom ? [`${name}${tellMore ? ` (${tellMore()})` : ""} took ${time} ms`] : [];
+    return time >= slowFrom ? [`${name} took ${time} ms`] : [];
   });
 }
 
 if (import.meta.main) {
   const [program, command] = process.argv.slice(2);
-  const things = await thingsOfWindows();
+  const { things, hangingProgram, programInFront } = await lookAtWindows();
   mkdirSync(testFiles, { recursive: true });
+  let hangingBefore: string | undefined;
   while (isRunning(Number(program))) {
-    for (const slow of findSlow(things)) {
-      const line = `${momentText(Date.now())} ${slow}, during ${command}`;
+    const slow = findSlow(things);
+    const hanging = hangingProgram();
+    if (hanging !== undefined && hanging !== hangingBefore) slow.push(`${hanging} does not answer`);
+    hangingBefore = hanging;
+    for (const what of slow) {
+      const line = `${momentText(Date.now())} ${what}, with ${programInFront()} in front, during ${command}`;
       console.log(`SLOW ${line}`);
       appendFileSync(`${testFiles}/slow-moments.txt`, `${line}\n`);
     }
@@ -49,37 +56,33 @@ if (import.meta.main) {
   }
 }
 
-/** What the owner sees and uses, from what is nearest to Windows itself to a program. */
-async function thingsOfWindows(): Promise<Record<string, () => void | (() => string)>> {
+async function lookAtWindows() {
   const { dlopen, ptr } = await import("bun:ffi");
   const { symbols: user } = dlopen("user32.dll", {
-    mouse_event: { args: ["u32", "i32", "i32", "u32", "u64"], returns: "void" },
     FindWindowW: { args: ["ptr", "ptr"], returns: "u64" },
     GetForegroundWindow: { args: [], returns: "u64" },
     GetWindowThreadProcessId: { args: ["u64", "ptr"], returns: "u32" },
+    IsHungAppWindow: { args: ["u64"], returns: "i32" },
     SendMessageTimeoutW: { args: ["u64", "u32", "u64", "u64", "u32", "u32", "ptr"], returns: "u64" },
   });
   const { symbols: composer } = dlopen("dwmapi.dll", { DwmFlush: { args: [], returns: "i32" } });
   const taskbar = Uint16Array.from("Shell_TrayWnd\0", (letter) => letter.charCodeAt(0));
   const answer = new BigUint64Array(1);
-  const [movement, nothing] = [1, 0];
-  /** With a message that does nothing. */
-  const ask = (window: bigint | number) => void user.SendMessageTimeoutW(window, nothing, 0, 0, 0, answerLimit, ptr(answer));
   /** Such as `Code.exe`. Not the title of the window, which can say something private. */
-  const programOf = (window: bigint | number) => {
+  const programInFront = () => {
     const program = new Uint32Array(1);
-    user.GetWindowThreadProcessId(window, ptr(program));
-    return /^"([^"]+)"/.exec(Bun.spawnSync(["tasklist", "/fi", `PID eq ${program[0]}`, "/fo", "csv", "/nh"]).stdout.toString().trim())?.[1] ?? "unknown";
+    user.GetWindowThreadProcessId(user.GetForegroundWindow(), ptr(program));
+    return /^"([^"]+)"/.exec(Bun.spawnSync(["tasklist", "/fi", `PID eq ${program[0]}`, "/fo", "csv", "/nh"]).stdout.toString().trim())?.[1] ?? "nothing";
   };
   return {
-    "waking up": () => Bun.sleepSync(1),
-    "the mouse": () => user.mouse_event(movement, 0, 0, 0, 0),
-    "the screen": () => void composer.DwmFlush(),
-    "the taskbar": () => ask(user.FindWindowW(ptr(taskbar), null)),
-    "the window in front": () => {
-      const window = user.GetForegroundWindow();
-      ask(window);
-      return () => programOf(window);
+    programInFront,
+    /** Windows says it by itself about a window that has not answered for five seconds. */
+    hangingProgram: () => (user.IsHungAppWindow(user.GetForegroundWindow()) ? programInFront() : undefined),
+    things: {
+      "waking up": () => Bun.sleepSync(1),
+      "the screen": () => void composer.DwmFlush(),
+      // With a message that does nothing.
+      "the taskbar": () => void user.SendMessageTimeoutW(user.FindWindowW(ptr(taskbar), null), 0, 0, 0, 0, answerLimit, ptr(answer)),
     },
   };
 }

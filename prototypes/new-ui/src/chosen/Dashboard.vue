@@ -23,18 +23,18 @@ const failing = "printer";
       </div>
     </section>
     <section style="--cards: 3">
-      <div class="heading"><h2>Heat pump</h2></div>
-      <div class="grid three">
-        <article class="card value"><h3>Wanted</h3><p class="number">{{ pump.wanted }} <small>°C</small></p><Slide v-model="pump.wanted" label="Wanted temperature" :min="16" :max="25" /></article>
-        <article class="card value"><h3>Running</h3><p class="number">{{ pump.running }}</p></article>
-        <article class="card value"><h3>Mode</h3><p class="number">{{ pump.mode }}</p></article>
+      <div class="heading"><h2>Climate</h2></div>
+      <div class="grid">
+        <article v-for="each in climates" :key="each.id" class="card climate"><div class="row"><h3>{{ each.name }}</h3><p class="humidity"><Icon name="drop" />{{ each.humidity }}<small> %</small></p></div><p class="number large">{{ each.temperature }}<small> °C</small></p></article>
       </div>
     </section>
     <section style="--cards: 5">
-      <div class="heading"><h2>Climate</h2></div>
-      <div class="grid">
-        <article class="card graph"><div class="row"><div><h3>Heat pump</h3><small>Temperature, the last day</small></div><p class="number">{{ pump.temperature }} <small>°C</small></p></div><DayGraph /></article>
-        <article v-for="each in climates" :key="each.id" class="card climate"><h3>{{ each.name }}</h3><p class="number large">{{ each.temperature }}<small> °C</small></p><p class="number humidity"><Icon name="drop" />{{ each.humidity }}<small> %</small></p></article>
+      <div class="heading"><h2>Heat pump</h2></div>
+      <div class="grid pump">
+        <article class="card graph"><div class="row"><div><h3>Temperature</h3><small>The last day</small></div><p class="number">{{ pump.temperature }} <small>°C</small></p></div><DayGraph /></article>
+        <article class="card value"><div class="row"><h3>Wanted</h3><p class="number">{{ pump.wanted }}<small> °C</small></p></div><Slide v-model="pump.wanted" label="Wanted temperature" :min="16" :max="25" /></article>
+        <article class="card value row"><h3>Running</h3><p class="number">{{ pump.running }}</p></article>
+        <article class="card value row"><h3>Mode</h3><p class="number">{{ pump.mode }}</p></article>
       </div>
     </section>
   </div>
@@ -61,30 +61,38 @@ section { display: grid; grid-column: span var(--cards); grid-template-rows: aut
 .failing p { color: var(--bad); font-weight: 600; }
 .failing small { color: var(--text); }
 .triangle { color: var(--bad); font-size: 3rem; }
-.power { font-size: var(--large); }
+.power { font-size: 2.25rem; font-weight: 600; line-height: 1; }
+.power small { font-size: var(--normal); font-weight: 400; }
 .number { font-size: var(--number); font-variant-numeric: tabular-nums; font-weight: 600; line-height: 1.2; white-space: nowrap; }
 .number small { font-size: var(--normal); font-weight: 400; letter-spacing: 0; }
-.value { display: flex; flex-direction: column; gap: var(--step); justify-content: space-between; min-height: 7rem; }
+.value { align-content: center; display: grid; padding-block: calc(var(--step) * 2); }
+.value.row { display: flex; }
 .value h3, .climate h3 { color: var(--quiet); font-weight: 400; }
-/* The numbers are as large as the width of the card allows. */
-.climate { container-type: inline-size; display: flex; flex-direction: column; justify-content: space-between; min-height: 9rem; }
-.climate .large { font-size: clamp(2.5rem, var(--number-width, 42cqi), 7rem); letter-spacing: -0.03em; line-height: 1; }
-.climate .large small { font-size: 0.4em; }
-.climate .humidity { align-items: center; display: flex; font-size: clamp(1.5rem, 24cqi, 4rem); font-weight: 400; gap: 0.15em; line-height: 1; }
-.climate .humidity .icon { color: var(--accent); font-size: 0.9em; }
-.climate .humidity small { font-size: 0.6em; }
-.graph { display: grid; gap: calc(var(--step) * 4); grid-column: span 2; }
+.value .number { font-size: 2.25rem; line-height: 1; }
+/* The numbers fill the card, whatever its width is, and the card is not higher than the others. */
+.climate { container-type: inline-size; display: flex; flex-direction: column; justify-content: space-between; min-height: 7rem; overflow: hidden; padding: calc(var(--step) * 2.5) calc(var(--step) * 4); }
+.climate p { font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+.climate small { font-weight: 400; }
+.climate .large { font-size: clamp(2.5rem, var(--number-width, 37cqi), 6rem); font-weight: 600; letter-spacing: -0.03em; line-height: 0.85; }
+.climate .large small { font-size: 0.45em; }
+.climate .humidity { align-items: baseline; display: flex; font-size: 1.5rem; gap: 0.15em; }
+.climate .humidity .icon { align-self: center; color: var(--accent); font-size: 0.85em; }
+.climate .humidity small { font-size: 0.65em; }
+.graph { display: grid; gap: calc(var(--step) * 3); grid-column: span 4; grid-row: span 3; }
+.graph :deep(.plot) { height: 9rem; }
 .row { justify-content: space-between; }
 @media (max-width: 1250px) {
   .board { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   section { grid-column: 1 / -1; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
+  .grid.pump { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .graph { grid-column: span 2; }
 }
 @media (max-width: 700px) {
   .board { padding: 1rem; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lamp, .graph { grid-column: 1 / -1; }
-  .value:first-child { grid-column: 1 / -1; }
+  .graph, .value { grid-column: 1 / -1; grid-row: auto; }
   .climate:last-child { grid-column: 1 / -1; }
 }
 </style>

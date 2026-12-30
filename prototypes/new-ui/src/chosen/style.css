@@ -1,7 +1,7 @@
 /* PROTOTYPE, version 5. Version 4 with what the owner said. One scale for text, spacing and corners, and plain elements that get their look from here. */
 :root {
   --bg: #0e1015; --frame: #14171e; --card: #191d26; --raised: #242a36; --line: #272d39; --edge: #3a4353;
-  --text: #edf0f6; --quiet: #9aa5b8; --accent: #7aa5ff; --on-accent: #0b1220; --good: #5fd0a5; --bad: #ff8a80;
+  --text: #edf0f6; --quiet: #9aa5b8; --accent: #7aa5ff; --on-accent: #0b1220; --good: #5fd0a5; --warning: #ffc857; --bad: #ff8a80;
   --small: 0.75rem; --normal: 0.875rem; --large: 1.0625rem; --title: 1.5rem; --number: 1.75rem;
   --step: 0.25rem; --radius: 0.5rem; --card-radius: 0.75rem; --control: 2rem;
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
@@ -75,7 +75,7 @@ dialog form { display: flex; gap: calc(var(--step) * 2); justify-content: end; }
 [data-theme="workshop"] {
   --bg: #101010; --frame: #181818; --card: #1d1d1d; --raised: #2a2a2a; --line: #333; --edge: #666;
   --text: #f2f2f2; --quiet: #adadad; --accent: #b6e34b; --on-accent: #141a04; --good: #b6e34b; --bad: #ff7d8a;
-  --number-width: 35cqi; --radius: 0; --card-radius: 0; --font: Bahnschrift, "Segoe UI", sans-serif;
+  --number-width: 31cqi; --radius: 0; --card-radius: 0; --font: Bahnschrift, "Segoe UI", sans-serif;
 
   .card { border-top: 3px solid var(--edge); }
   .card.on { border-top-color: var(--light, var(--accent)); }

@@ -19,7 +19,7 @@ const isListOpen = ref(false);
         <label><small>Room</small><select v-model="wantedRoom"><option v-for="each in roomChoices" :key="each">{{ each }}</option></select></label>
       </div>
       <ul>
-        <li v-for="each in found" :key="each.name"><button :class="{ failing: failing.includes(each.name) }" :aria-current="each.name === 'Reading lamp' || undefined" @click="isListOpen = false"><Icon v-if="failing.includes(each.name)" name="warning" class="fails" /><span v-else class="dot" /><span>{{ each.name }}<small v-if="failing.includes(each.name)" class="fails">Does not answer</small><small v-else>{{ each.type }} · {{ each.room }}</small></span></button></li>
+        <li v-for="each in found" :key="each.name"><button :aria-current="each.name === 'Reading lamp' || undefined" @click="isListOpen = false"><Icon v-if="failing.includes(each.name)" name="warning" class="fails" /><span v-else class="dot" /><span>{{ each.name }}<small v-if="failing.includes(each.name)">Does not answer</small><small v-else>{{ each.type }} · {{ each.room }}</small></span></button></li>
         <li v-if="!found.length" class="nothing quiet">Nothing fits. <button @click="((search = ''), (wantedType = wantedRoom = 'All'))">Show all</button></li>
       </ul>
     </aside>
@@ -65,8 +65,7 @@ li button[aria-current] { background: color-mix(in srgb, var(--accent) 18%, tran
 .nothing button { background: none; color: var(--accent); }
 .dot { background: var(--good); border-radius: 50%; flex: none; height: 0.4375rem; width: 0.4375rem; }
 .dot { margin-inline: 0.40625rem; }
-.failing:not([aria-current]) { background: color-mix(in oklab, var(--bad) 17%, transparent); }
-.fails { color: var(--bad); font-weight: 600; }
+.fails { color: var(--bad); }
 .icon.fails { height: 1.25rem; width: 1.25rem; }
 .object { container-type: inline-size; display: grid; gap: calc(var(--step) * 4); align-content: start; overflow: auto; padding: calc(var(--step) * 6); }
 .online { color: var(--good); }

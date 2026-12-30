@@ -26,10 +26,11 @@ test("the address of an agent can have an entry", () => {
   expect(agentPlaceIn(undefined)).toEqual({});
 });
 
-test("the address of a team can have a task or a user request", () => {
+test("the address of a team has what is selected, and whether the board or the graph is seen", () => {
   expect(teamPath("team-1")).toBe("teams/team-1");
-  expect(teamPath("team-1", "task-3")).toBe("teams/team-1/task-3");
-  expect(teamPlaceIn("team-1/task-3")).toEqual({ team: "team-1", job: "task-3" });
-  expect(teamPlaceIn("new")).toEqual({});
-  expect(teamPlaceIn(undefined)).toEqual({});
+  expect(teamPath("team-1", { selected: "task-3" })).toBe("teams/team-1/task-3");
+  for (const place of [{ view: "graph" }, { selected: "task-3", view: "board" }, { selected: "member-2", entry: 12, view: "graph" }] as const) {
+    expect(teamPlaceIn(placeIn(teamPath("team-1", place)).rest)).toEqual({ team: "team-1", ...place });
+  }
+  for (const nothing of ["new", undefined]) expect(teamPlaceIn(nothing)).toEqual({ view: "board" });
 });

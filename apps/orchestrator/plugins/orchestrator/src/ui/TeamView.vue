@@ -1,17 +1,22 @@
 <script setup lang="ts">
-/** A team with its board, and the task or user request that is selected. */
+/** A team: its board or its graph, what its agents have done and when, and at the right what is selected. What is selected in one of them is marked in the others. */
 import { computed, ref } from "vue";
 import { useF1, useViewPath } from "@f1/sdk/vue";
-import { teamPath } from "./address.ts";
+import { person } from "../types/own-types.ts";
+import { debuggerPath, entryTypes, teamPath, type TeamPlace } from "./address.ts";
+import AgentView from "./AgentView.vue";
 import BoardView from "./BoardView.vue";
+import GraphView from "./GraphView.vue";
 import JobView from "./JobView.vue";
+import QuestionList from "./QuestionList.vue";
+import TeamTimeLine from "./TeamTimeLine.vue";
 import { useAction } from "./use-action.ts";
 import { keyOf, useAgents } from "./use-agents.ts";
 import { useProjects } from "./use-projects.ts";
-import { useTeams, type ShownTeam } from "./use-teams.ts";
+import { useTeams, waitingIn, type ShownTeam } from "./use-teams.ts";
 
-/** `selected` is the key of a task or a user request, such as `task-3`. */
-const { team, selected } = defineProps<{ team: ShownTeam; selected?: string }>();
+/** `place` is what the address has. */
+const { team, place } = defineProps<{ team: ShownTeam; place: TeamPlace }>();
 const f1 = useF1();
 const changePath = useViewPath();
 const now = useTeams();
@@ -20,8 +25,22 @@ const projects = useProjects();
 const project = computed(() => projects.value.find(({ id }) => id === team.project));
 const tasks = computed(() => now.tasks.value.filter((task) => task.team === team.id));
 const requests = computed(() => now.requests.value.filter((request) => request.team === team.id));
-const job = computed(() => tasks.value.find(({ key }) => key === selected) ?? requests.value.find(({ key }) => key === selected));
-const select = (key?: string) => changePath(teamPath(team.key, key));
+const job = computed(() => tasks.value.find(({ key }) => key === place.selected) ?? requests.value.find(({ key }) => key === place.selected));
+const members = computed(() => agents.value.filter(({ id }) => team.members.some((member) => member.id === id)));
+const agent = computed(() => members.value.find(({ key }) => key === place.selected));
+const isPerson = computed(() => place.selected === person);
+const waiting = computed(() => waitingIn(team, [...tasks.value, ...requests.value], questions.value));
+const waitingAgents = computed(() => new Set([
+  ...members.value.filter(({ id, status }) => status === "waiting" || questions.value.some(({ member }) => member === id)).map(({ id }) => id),
+  ...[...tasks.value, ...requests.value].flatMap(({ hold, member }) => (hold !== undefined && member !== undefined ? [member] : [])),
+]));
+/** The agent that has the selected task, and the task that the selected agent has. */
+const nearAgent = computed(() => agent.value ?? members.value.find(({ id }) => id === job.value?.member));
+const nearJob = computed(() => job.value ?? [...tasks.value, ...requests.value].find(({ member }) => member !== undefined && member === agent.value?.id));
+
+const select = (selected?: string, entry?: number) => changePath(teamPath(team.key, { selected, entry, view: place.view }));
+const show = (view: TeamPlace["view"]) => changePath(teamPath(team.key, { ...place, view }));
+const showInDebugger = (entry: number) => changePath(debuggerPath({ entry, types: entryTypes.map(({ type }) => type) }));
 
 const { isBusy, problem, run } = useAction();
 const call = (name: string, given: Record<string, unknown> = {}) => f1.call(`${team.id}:calls.${name}`, given);
@@ -47,11 +66,15 @@ const remove = () => run(async () => {
 </script>
 
 <template>
-  <div class="team" :class="{ 'has-selected': job }">
+  <div class="team" :class="{ 'has-selected': job || agent || isPerson }">
     <section class="card work" :aria-label="team.name">
       <h2 class="card-heading">
         <button type="button" class="quiet" aria-label="All teams" @click="changePath('teams')">‹</button>
-        <span class="name">{{ team.name }}</span><small v-if="project">{{ project.name }}</small>
+        <span class="name">{{ team.name }}</span><small>{{ project?.name }}</small>
+        <span class="switch" role="group" aria-label="What is shown">
+          <button type="button" class="quiet" :aria-pressed="place.view === 'board'" @click="show('board')">Board</button>
+          <button type="button" class="quiet" :aria-pressed="place.view === 'graph'" @click="show('graph')">Graph</button>
+        </span>
         <button v-if="team.paused" type="button" class="primary" :disabled="isBusy" @click="run(() => call('goOn'))">Go on</button>
         <button v-else type="button" class="danger" title="Every agent is interrupted, and nobody begins with anything" :disabled="isBusy" @click="run(() => call('stop'))">Stop all</button>
         <button type="button" class="quiet" :aria-pressed="isRemoving" title="Its agents end, and what has been done stays in the log" @click="isRemoving = !isRemoving">Remove</button>
@@ -70,16 +93,33 @@ const remove = () => run(async () => {
         <div><button class="primary" :disabled="isBusy">Add the task</button> <button type="button" class="quiet" @click="isAdding = false">Cancel</button></div>
       </form>
       <p v-if="problem" role="alert">{{ problem }}</p>
-      <BoardView v-if="team.plan" :columns="team.plan.columns" :tasks="tasks" :requests="requests" :agents="agents" :questions="questions" :selected="selected" @select="select" />
+      <template v-if="team.plan">
+        <BoardView v-if="place.view === 'board'" :columns="team.plan.columns" :tasks="tasks" :requests="requests" :agents="agents" :questions="questions" :selected="nearJob?.key" @select="select" />
+        <GraphView v-else :plan="team.plan" :members="team.members" :agents="members" :tasks="tasks" :requests="requests" :waiting="waiting.length" :waiting-agents="waitingAgents" :selected="isPerson ? person : nearAgent?.key" @select="select" />
+      </template>
     </section>
-    <JobView v-if="job" :key="job.id" :job="job" :team="team" :tasks="tasks" :agents="agents" :questions="questions" @close="select()" @select="select" />
+    <TeamTimeLine v-if="members.length" class="time" :agents="members" :selected="place.entry" :selected-agent="nearAgent?.id" @select="(id, entry) => select(keyOf(id), entry)" />
+    <JobView v-if="job" :key="job.id" :job="job" :team="team" :tasks="tasks" :agents="agents" :questions="questions" class="right" @close="select()" @select="select" />
+    <AgentView v-else-if="agent" :key="agent.key" class="right" :agent="agent" :questions="questions.filter(({ member }) => member === agent!.id)" :selected="place.entry" @show-in-debugger="showInDebugger">
+      <template #after><button type="button" class="quiet" aria-label="Close" @click="select()">✕</button></template>
+    </AgentView>
+    <section v-else-if="isPerson" class="card right" aria-label="Waits for you">
+      <h2 class="card-heading"><span class="title">Waits for you</span><button type="button" class="quiet" aria-label="Close" @click="select()">✕</button></h2>
+      <QuestionList :questions="waiting" :jobs="[...tasks, ...requests]" />
+    </section>
   </div>
 </template>
 
 <style scoped>
-.team { display: grid; flex: 1; gap: 0.8rem; grid-template-columns: minmax(0, 1fr); min-height: 0; }
-.has-selected { grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem); }
+.team { display: grid; flex: 1; gap: 0.8rem; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-height: 0; }
+.time { max-height: 17rem; }
+.right { grid-area: 1 / 2 / 3; min-height: 0; overflow: auto; }
+.switch { display: flex; gap: 0.2rem; }
+.switch [aria-pressed="true"] { background: var(--f1-selected); font-weight: 650; }
+.team.has-selected { grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem); }
 .work { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
+.title { flex: 1; }
+.work h2 { flex-wrap: wrap; }
 .name { overflow: hidden; text-overflow: ellipsis; }
 h2 small { color: var(--f1-quiet); flex: 1; font-weight: 400; }
 .notice { background: var(--f1-raised); margin: 0; padding: 0.6rem 1rem; }
@@ -91,7 +131,8 @@ label { display: grid; gap: 0.2rem; }
 label.check { align-items: center; display: flex; gap: 0.5rem; }
 textarea { width: 100%; }
 @media (max-width: 900px) {
-  .team, .has-selected { grid-template-columns: minmax(0, 1fr); }
-  .has-selected .work { display: none; }
+  .team, .team.has-selected { grid-template-columns: minmax(0, 1fr); }
+  .time, .has-selected .work { display: none; }
+  .right { grid-area: 1 / 1 / 3; }
 }
 </style>

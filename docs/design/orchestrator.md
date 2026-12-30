@@ -119,14 +119,14 @@ Agents that may do so make tasks. Another agent checks the result, and the owner
 
 | View | Shows |
 | --- | --- |
-| **Graph** | The team, who works, and who gives work to whom. The same view is the editor of the team |
+| **Graph** | The team with the person, who works, waits or is free, and work on its way from one to another. The same view becomes the editor of the team |
 | **Board** | The tasks in their columns, in the style of Kanban |
 | **Debugger** | A time line of who did what and when, and an inspector with everything about the entry that is selected: the message, the tool with its arguments and its result, or the request to the model with its instructions, tokens and time. It is there from the first prototype, since it is needed while F1 itself is made |
 | **Agent** | The conversation, a field to write in, and buttons to answer, interrupt and stop |
 
 **A prototype with a made-up team was tried, and the owner found that it looks good, 2026-12-30.** The code is on the branch `prototype/orchestrator-views`, in `apps/orchestrator/prototype`, and its `README.md` says how to start it. It showed that:
 
-- Everything can be seen at once: the graph or the board at the top, the time line of the debugger below, and the selected agent on the right. What is selected in one view is selected in the others, and is in the address.
+- Everything can be seen at once: the graph or the board at the top, the time line of the debugger below, and the selected agent, task or user request on the right. What is selected in one view is selected in the others, and is in the address.
 - What a person asks for is not a task, and is therefore a [user request](#the-board).
 - The person belongs in the graph. Selecting them shows everything that waits for an answer.
 - "Always allow this" is needed from the start. Without it, the same `bun run test` is asked about three times for one small task.

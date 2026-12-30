@@ -8,7 +8,7 @@ import DetailText from "./DetailText.vue";
 import QuestionCard from "./QuestionCard.vue";
 import { useAction } from "./use-action.ts";
 import { keyOf, type ShownAgent, type ShownQuestion } from "./use-agents.ts";
-import { inShort, numberOf, stateNames, type ShownRequest, type ShownTask, type ShownTeam } from "./use-teams.ts";
+import { inShort, isAbout, numberOf, stateNames, type ShownRequest, type ShownTask, type ShownTeam } from "./use-teams.ts";
 
 const { job, team, tasks, agents, questions } = defineProps<{ job: ShownTask | ShownRequest; team: ShownTeam; tasks: readonly ShownTask[]; agents: readonly ShownAgent[]; questions: readonly ShownQuestion[] }>();
 const emit = defineEmits<{ close: []; select: [key: string] }>();
@@ -26,7 +26,7 @@ const parts = computed(() => (task.value ? [] : tasks.filter(({ request }) => re
 /** A user request has used what its tasks have, besides what it took to refine it. */
 const tokens = computed(() => parts.value.reduce((sum, { tokensUsed }) => sum + tokensUsed, job.tokensUsed));
 /** What must be answered before it goes on, also what its agent asks. */
-const waiting = computed(() => questions.filter((question) => question.task === job.id || question.id === `orchestrator/question-${job.key}-stopped` || (job.member !== undefined && question.member === job.member)));
+const waiting = computed(() => questions.filter((question) => isAbout(question, job) || (job.member !== undefined && question.member === job.member)));
 
 const changes = ref<string>();
 const showChanges = () => run(async () => (changes.value = (await call("changes")) as string));

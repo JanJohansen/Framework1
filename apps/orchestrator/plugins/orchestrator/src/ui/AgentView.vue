@@ -85,6 +85,7 @@ async function showEarlier() {
       <slot name="before" />
       <span class="name">{{ agent.name }}</span>
       <span class="status" :class="agent.status">{{ statusNames[agent.status] }}</span>
+      <slot name="after" />
     </h2>
     <p v-if="agent.problem" class="problem">{{ agent.problem }}</p>
     <div class="facts">

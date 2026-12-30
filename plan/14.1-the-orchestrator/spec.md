@@ -43,7 +43,7 @@ The mode Auto, sending anything to GitHub, a fence held by the operating system,
 | [13 Projects and worktrees](tickets/13-projects-and-worktrees.md) | Done |
 | [14 User requests and tasks](tickets/14-user-requests-and-tasks.md) | Done |
 | [15 A team](tickets/15-a-team.md) | Done |
-| [16 The graph and the overview](tickets/16-the-graph-and-the-overview.md) | Not started |
+| [16 The graph and the overview](tickets/16-the-graph-and-the-overview.md) | Done |
 | [17 A real team](tickets/17-a-real-team.md) | Not started |
 | [18 The graph as an editor](tickets/18-the-graph-as-an-editor.md) | Not started, and needs a design or an answer first |
 | [19 Speech](tickets/19-speech.md) | Not started, and needs a design or an answer first |

@@ -1,7 +1,7 @@
 import { computed, type ComputedRef } from "vue";
 import { useF1 } from "@f1/sdk/vue";
 import { requestTypeName, taskTypeName, teamDefinitionTypeName, teamTypeName, type RequestState, type TaskNote, type TeamMember, type TeamPlan } from "../types/own-types.ts";
-import { byNumber, keyOf, valuesOf } from "./use-agents.ts";
+import { byNumber, keyOf, valuesOf, type ShownQuestion } from "./use-agents.ts";
 
 interface Shown {
   readonly id: string;
@@ -58,6 +58,14 @@ export const numberOf = (key: string) => key.split("-").at(-1)!;
 /** Such as `35,128`, or `1.2 million`. */
 export const inShort = (tokens: number) => (tokens >= 1_000_000 ? `${(tokens / 1_000_000).toFixed(1)} million` : tokens.toLocaleString("en-GB"));
 export const stateNames: Record<RequestState, string> = { waiting: "Waits to be refined", refining: "Is being refined into tasks", working: "Is being worked on", finished: "Finished" };
+
+/** Whether a task is not done. */
+export const isOpen = (task: ShownTask, team: ShownTeam) => team.plan?.columns.find(({ key }) => key === task.column)?.type !== "done";
+/** What waits for a person in a team. */
+export const waitingIn = (team: ShownTeam, jobs: readonly { readonly id: string; readonly key: string; readonly team: string }[], questions: readonly ShownQuestion[]) =>
+  questions.filter((question) => team.members.some(({ id }) => id === question.member) || jobs.some((job) => job.team === team.id && isAbout(question, job)));
+/** Whether a question is about a task or a user request itself, and not only from its agent. */
+export const isAbout = (question: ShownQuestion, job: { readonly id: string; readonly key: string }) => question.task === job.id || question.id === `orchestrator/question-${job.key}-stopped`;
 
 export function useTeams(): TeamsNow {
   const f1 = useF1();

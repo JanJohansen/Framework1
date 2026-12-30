@@ -55,9 +55,22 @@ export function agentPlaceIn(rest: string | undefined): { readonly key?: string;
   return { ...(key && { key }), ...(entry && /^\d+$/.test(entry) && { entry: Number(entry) }) };
 }
 
-/** What is seen of a team, such as `teams/team-1/task-3` with the task or user request that is selected. */
-export const teamPath = (team: string, job?: string) => `teams/${team}${job !== undefined ? `/${job}` : ""}`;
-export function teamPlaceIn(rest: string | undefined): { readonly team?: string; readonly job?: string } {
-  const [team, job] = (rest ?? "").split("/");
-  return { ...(team && team !== "new" && { team }), ...(job && { job }) };
+/** What is seen of a team. */
+export interface TeamPlace {
+  /** The key of the team. */
+  readonly team?: string;
+  /** The key of a task, a user request or an agent, or `person` for what waits for people. */
+  readonly selected?: string;
+  /** The position of the entry of the agent that is selected. */
+  readonly entry?: number;
+  readonly view: "board" | "graph";
+}
+
+/** Such as `teams/team-1/task-3`, or `teams/team-1/member-2/12:graph` with an entry of the agent and the graph instead of the board. */
+export const teamPath = (team: string, { selected, entry, view }: Partial<Omit<TeamPlace, "team">> = {}): string =>
+  `teams/${team}${selected !== undefined ? `/${selected}${entry !== undefined ? `/${entry}` : ""}` : ""}${view === "graph" ? ":graph" : ""}`;
+export function teamPlaceIn(rest: string | undefined): TeamPlace {
+  const [path = "", view] = (rest ?? "").split(":");
+  const [team, selected, entry] = path.split("/");
+  return { ...(team && team !== "new" && { team }), ...(selected && { selected }), ...(entry && /^\d+$/.test(entry) && { entry: Number(entry) }), view: view === "graph" ? "graph" : "board" };
 }

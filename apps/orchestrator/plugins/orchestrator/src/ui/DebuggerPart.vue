@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /** The time line of all agents, and the inspector for the entry that is selected. */
-import { computed, onScopeDispose, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useF1, useViewPath } from "@f1/sdk/vue";
 import type { BriefEntry, EntriesFound, EntryFound, LoggedEntry } from "../types/own-types.ts";
 import { agentPath, debuggerPath, debuggerPlaceIn, entryTypes, type ShownType } from "./address.ts";
 import EntryInspector from "./EntryInspector.vue";
 import TimeLine from "./TimeLine.vue";
-import { endingAt, showing, type TimeWindow } from "./time-window.ts";
 import { keyOf, useAgents } from "./use-agents.ts";
+import { useMovingPeriod } from "./use-moving-period.ts";
 import { usePeriod } from "./use-period.ts";
 
 /** `selected` is what the address has after the part. */
@@ -17,16 +17,8 @@ const changePath = useViewPath();
 const { agents } = useAgents();
 const place = computed(() => debuggerPlaceIn(selected));
 
-const now = ref(Date.now());
-/** The last five minutes. */
-const period = ref<TimeWindow>(endingAt({ from: 0, to: 5 * 60_000 }, now.value));
-const follows = ref(true);
+const { now, period, follows, move, follow, show, showEnd } = useMovingPeriod();
 const { entries, hasMore, problem } = usePeriod(() => period.value, () => place.value.types);
-const timer = setInterval(() => {
-  now.value = Date.now();
-  if (follows.value) period.value = endingAt(period.value, now.value);
-}, 1000);
-onScopeDispose(() => clearInterval(timer));
 
 const latest = ref<number>();
 f1.subscribe("orchestrator/log:outputs.entry").onEvent(({ data }) => (latest.value = Math.max(latest.value ?? 0, (data as LoggedEntry).position)));
@@ -44,8 +36,8 @@ async function begin() {
   selectedAgent.value = entry.agent;
   const end = entry.end ?? Date.now();
   if (entry.start >= period.value.from) return;
-  follows.value = false;
-  period.value = wanted !== undefined ? showing(period.value, entry.start) : endingAt(period.value, end);
+  if (wanted !== undefined) show(entry.start);
+  else showEnd(end);
 }
 const isThere = f1.subscribe("orchestrator/log:online");
 let hasBegun = false;
@@ -68,7 +60,7 @@ watch(entries, () => bringIntoView());
 watch(() => place.value.entry, async (wanted) => {
   if (wanted === undefined || bringIntoView()) return;
   const found = (await f1.call("orchestrator/log:calls.get", { position: wanted }).catch(() => undefined)) as EntryFound | undefined;
-  if (found && place.value.entry === wanted) move(showing(period.value, found.entry.start));
+  if (found && place.value.entry === wanted) show(found.entry.start);
 });
 let shown: number | undefined;
 function bringIntoView(): boolean {
@@ -77,17 +69,8 @@ function bringIntoView(): boolean {
   if (!entry) return false;
   if (shown === wanted) return true;
   shown = wanted;
-  if (entry.start > period.value.to || (entry.end ?? now.value) < period.value.from) move(showing(period.value, entry.start));
+  if (entry.start > period.value.to || (entry.end ?? now.value) < period.value.from) show(entry.start);
   return true;
-}
-function move(next: TimeWindow) {
-  period.value = next;
-  follows.value = now.value >= next.from && next.to > now.value && follows.value && next.to - now.value < (next.to - next.from) * 0.1;
-}
-function follow() {
-  follows.value = true;
-  now.value = Date.now();
-  period.value = endingAt(period.value, now.value);
 }
 function toggle(type: ShownType) {
   const types = entryTypes.map((each) => each.type).filter((each) => (each === type) !== place.value.types.includes(each));

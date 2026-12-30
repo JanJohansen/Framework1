@@ -20,9 +20,9 @@ const isChanged = computed(() => name.value !== definition.name);
 tellEditing(() => isChanged.value);
 
 /** The name of a place is that of its agent definition. */
-const nameOf = (key: string) => (key === person ? "You" : (definitions.find(({ id }) => id === definition.plan.places.find((place) => place.key === key)?.definition)?.name ?? key));
+const nameOf = (key: string) => definitions.find(({ id }) => id === definition.plan.places.find((place) => place.key === key)?.definition)?.name ?? key;
 const places = computed(() => definition.plan.places.map(({ key, count, definition: id }) => {
-  const from = definition.plan.lines.filter(({ to }) => to === key).map((line) => nameOf(line.from));
+  const from = definition.plan.lines.filter(({ to }) => to === key).map((line) => (line.from === person ? "you" : nameOf(line.from)));
   return { key, id, count, name: nameOf(key), from: from.join(" and ") };
 }));
 const save = () => run(() => f1.call(`${definition.id}:calls.save`, { name: name.value, plan: definition.plan }));

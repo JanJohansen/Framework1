@@ -1,3 +1,5 @@
+import { mkdirSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import type { Hub } from "./hub.ts";
 import type { Notifications } from "./notifications.ts";
 import type { InstalledPlugin } from "./plugin-source.ts";
@@ -31,10 +33,20 @@ export interface PluginProcesses {
   stop(name: string): Promise<void>;
   /** Stops it for good. */
   remove(name: string): Promise<void>;
+  /** Removes the files of a plugin that does not run any more. */
+  forgetFiles(name: string): Promise<void>;
   stopAll(): Promise<void>;
 }
 
-export async function createPluginProcesses(hub: Hub, times?: Partial<PluginTimes>, notifications?: Notifications): Promise<PluginProcesses> {
+export interface PluginProcessesOptions {
+  hub: Hub;
+  /** Each plugin gets a folder in it for files of its own, whose path is in `F1_FILES_FOLDER`. */
+  filesFolder: string;
+  times?: Partial<PluginTimes>;
+  notifications?: Notifications;
+}
+
+export async function createPluginProcesses({ hub, filesFolder, times, notifications }: PluginProcessesOptions): Promise<PluginProcesses> {
   const source = await notifications?.ownSource("stopped-plugins", { name: "Stopped plugins", description: "Notifies administrators when a plugin has stopped and does not come back at once" });
   /** Why each plugin that administrators are notified about has stopped, by its name. */
   const stopped = new Map<string, { title: string; reason: string }>();
@@ -45,9 +57,10 @@ export async function createPluginProcesses(hub: Hub, times?: Partial<PluginTime
   }
   source?.now([]);
   const watched = new Map<string, WatchedPlugin>();
+  const filesOf = (name: string) => `${filesFolder}/${name}`;
   return {
     add({ name, title, plugin, serverFile, uiProblem }) {
-      if (serverFile !== undefined) watched.set(name, watchPlugin(hub, { name, title, plugin, serverFile, uiProblem }, { ...usualTimes, ...times }, (reason) => tellStopped(name, title, reason)));
+      if (serverFile !== undefined) watched.set(name, watchPlugin(hub, { name, title, plugin, serverFile, uiProblem, filesFolder: filesOf(name) }, { ...usualTimes, ...times }, (reason) => tellStopped(name, title, reason)));
       // Nobody is told the secret, so the name stays reserved.
       else hub.admitPlugin(name, createSecret(), { plugin });
     },
@@ -58,6 +71,8 @@ export async function createPluginProcesses(hub: Hub, times?: Partial<PluginTime
       await watched.get(name)?.stop("SIGKILL");
       watched.delete(name);
     },
+    // Windows lets go of a file a moment after the process that had it open has ended.
+    forgetFiles: (name) => rm(filesOf(name), { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }),
     async stopAll() {
       await Promise.all([...watched.values()].map(({ stop }) => stop()));
     },
@@ -73,7 +88,7 @@ interface WatchedPlugin {
 }
 
 /** The name of the plugin is reserved for it at once, so that no other client can ask for it. */
-function watchPlugin(hub: Hub, { name, title, plugin, serverFile, uiProblem }: StartedPlugin & { serverFile: string }, { connectWithin, steadyAfter, notifyAfter }: PluginTimes, notify: (reason: string | undefined) => void): WatchedPlugin {
+function watchPlugin(hub: Hub, { name, title, plugin, serverFile, uiProblem, filesFolder }: StartedPlugin & { serverFile: string; filesFolder: string }, { connectWithin, steadyAfter, notifyAfter }: PluginTimes, notify: (reason: string | undefined) => void): WatchedPlugin {
   const secret = createSecret();
   let running: Bun.Subprocess | undefined;
   /** Finished when `running` has ended and the object of the plugin has been told. */
@@ -118,9 +133,10 @@ function watchPlugin(hub: Hub, { name, title, plugin, serverFile, uiProblem }: S
     isEnding = false;
     ending = Promise.withResolvers<void>();
     const { resolve } = ending;
+    mkdirSync(filesFolder, { recursive: true });
     running = Bun.spawn([process.execPath, serverFile], {
       // The SDK reads these, so that a plugin does not have to know where F1 is or what it is called.
-      env: { ...process.env, F1_ADDRESS: hub.url, F1_NAME: name, F1_SECRET: secret },
+      env: { ...process.env, F1_ADDRESS: hub.url, F1_NAME: name, F1_SECRET: secret, F1_FILES_FOLDER: filesFolder },
       stdio: ["ignore", "inherit", "inherit"],
       windowsHide: true,
       onExit(_, exitCode, signal) {

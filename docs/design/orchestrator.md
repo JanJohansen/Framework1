@@ -155,7 +155,7 @@ Agreed 2026-12-30, and corrected when Pi has been built. A harness plugin is a [
 
 Agreed 2026-12-30. The orchestrator saves the entries in a SQLite file of its own, by agent, task and time. The history of F1 is made for values that are drawn and get compacted, and does not fit long texts that are read again as they were.
 
-- **The framework gives each plugin a folder for files of its own,** which it does not have today. It is in the data folder of the app.
+- **The framework gives each plugin a [folder for files of its own](../plugin-guide.md#files-of-its-own),** and the log is there.
 - **Entries are read with a call,** some at a time, and new ones come as events.
 - **The log is not in the backup** of F1 at first. It is kept for 30 days, which is a setting.
 

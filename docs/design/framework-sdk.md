@@ -21,6 +21,7 @@ const f1 = await connect();
 ```
 
 - **A plugin that F1 has started needs no arguments.** F1 gives the process its address, name and secret, in the environment variables `F1_ADDRESS`, `F1_NAME` and `F1_SECRET`.
+- **It also has a folder for files of its own,** whose path is in `F1_FILES_FOLDER`. It is `plugin-files/<name>` in the data folder, and is there before the plugin starts. The files stay when the plugin is removed, unless the administrator chooses to forget what it has saved.
 - **`f1.name`** is what F1 knows the client as. The object that F1 has for it is `client/<name>`.
 - **A page needs none either.** The address is where the page came from. The first time, it makes a name such as `browser-7f3a` and a secret, and the browser keeps both. If the browser refuses to save them, the page works, but is a new client each time it is loaded. They belong to the address, so a browser that opens the page as both `localhost` and `192.168.1.20` is two clients.
 - Any other program gives `{ url, name, description, secret }`. What is left out is filled in as above, if possible.

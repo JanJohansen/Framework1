@@ -119,7 +119,7 @@ async function startParts({ app = unnamedApp, names, proxy, plugins: given, data
   const hub = startHub({ coreDb, isOpenToNetwork: true, names, proxy, port, respond, showAdministratorCode, times });
   await announceApp(hub, describeApp(app));
   const notifications = await startNotifications({ hub, coreDb });
-  const plugins = await prepared.start({ hub, times, notifications });
+  const plugins = await prepared.start({ hub, filesFolder: resolve(dataFolder, "plugin-files"), times, notifications });
   backups = await startBackups({ hub, coreDb, folder: resolve(backupFolder ?? `${dataFolder}/backups`), temporaryFolder: `${dataFolder}/temporary`, restartWith, outcome, notifications, times });
   const updating = updates && (await startUpdates({ ...updates, title: app.title, hub, notifications, times }));
   return {

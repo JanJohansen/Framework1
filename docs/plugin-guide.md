@@ -100,6 +100,16 @@ It is put in `plugins` in the data folder of the app, which is `data/plugins` he
 - **A tag is for finding or linking,** such as `room`. The ID of another object in a tag, such as `part-of`, becomes a link both ways in the Explorer. A plugin that lists objects offers whatever tags there are, with `tagFilters` of [the SDK](design/framework-sdk.md#tags), and knows no tag by name.
 - **An object that is gone is removed.** One that cannot be reached for a while stays.
 
+## Files of its own
+
+What a plugin saves is normally a [persistent object](design/core-db.md#what-is-held-and-saved), which F1 keeps, shows and has in its backups. Use a file only for what does not fit there, such as thousands of long texts.
+
+- **F1 gives each plugin a folder,** and its path is in the environment variable `F1_FILES_FOLDER`. It is there when the plugin starts, and each instance has another. Write nowhere else.
+- **It is not in the backup,** so say so in the design of the plugin, and what is lost without it.
+- **Remove what is old,** with a setting for how long it is kept. Nobody else does.
+
+See `log.ts` of the orchestrator in `apps/orchestrator`, which has a SQLite file there.
+
 ## Ports
 
 - **Every port has a `name` and a `description`.** The name is one or two words, and is what the thing itself calls it. The description is a short sentence, which is shown as help.

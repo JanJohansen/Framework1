@@ -36,7 +36,7 @@ The mode Auto, sending anything to GitHub, a fence held by the operating system,
 | [06 A harness with a made-up model](tickets/06-a-harness-with-a-made-up-model.md) | Done |
 | [07 The guard and the questions](tickets/07-the-guard-and-the-questions.md) | Done |
 | [08 A real model](tickets/08-a-real-model.md) | Done. Another model with an API key of Unsloth is to be tried when there is one |
-| [09 The log](tickets/09-the-log.md) | Not started |
+| [09 The log](tickets/09-the-log.md) | Done |
 | [10 The view of an agent](tickets/10-the-view-of-an-agent.md) | Not started |
 | [11 The debugger](tickets/11-the-debugger.md) | Not started |
 | [12 Pi](tickets/12-pi.md) | Not started |

@@ -9,6 +9,8 @@ import { problemWithPluginName, type InstalledPlugin, type PluginSource } from "
 
 export interface PluginsOptions {
   hub: Hub;
+  /** Where each plugin gets a folder for files of its own. */
+  filesFolder: string;
   times?: Partial<PluginTimes>;
   notifications?: Notifications;
 }
@@ -98,13 +100,13 @@ export async function preparePlugins(coreDb: CoreDb, source: PluginSource): Prom
   const prepared = new Map(await Promise.all(usedNames().map(async (name) => [name, await lookAt(name)] as const)));
 
   return {
-    async start({ hub, times, notifications }) {
+    async start({ hub, filesFolder, times, notifications }) {
       /** Those that were removed with all that they have saved. */
       const toForget = new Set<string>();
       let hasStopped = false;
       /** One review after the other. The calls do not wait for them, since F1 answers nobody else during a call, and compiling a UI can take seconds. */
       let work: Promise<void> = Promise.resolve();
-      const processes = await createPluginProcesses(hub, times, notifications);
+      const processes = await createPluginProcesses({ hub, filesFolder, times, notifications });
       const objects = await announcePluginObjects(hub, usedNames(), {
         onDisabled(name, isDisabled) {
           if (isDisabled) void processes.stop(name);
@@ -165,7 +167,9 @@ export async function preparePlugins(coreDb: CoreDb, source: PluginSource): Prom
         await processes.remove(name);
         const { plugin } = current.get(name)!;
         current.delete(name);
-        await objects.forget(name, { forgetsSaved: toForget.delete(name), keepsTypes: [...current.values()].some((other) => other.plugin === plugin) });
+        const forgetsSaved = toForget.delete(name);
+        if (forgetsSaved) await processes.forgetFiles(name);
+        await objects.forget(name, { forgetsSaved, keepsTypes: [...current.values()].some((other) => other.plugin === plugin) });
       }
 
       /** For one that is new, and for one that has changed, whose process then has to begin again. */

@@ -104,8 +104,10 @@
       "version": "0.0.0",
       "dependencies": {
         "@f1/sdk": "workspace:*",
+        "@orchestrator/sdk": "workspace:*",
       },
       "devDependencies": {
+        "@f1/test-hub": "workspace:*",
         "vue": "3.5.48",
       },
       "peerDependencies": {

@@ -139,6 +139,19 @@ export function testHarness(harness: HarnessToTest): void {
     await tried.untilOutput("status", "free");
   });
 
+  test(`${name}: it says why it stopped when no model answers, until it works again`, async () => {
+    tried.model.answerWith(() => ({ refusal: 400, says: "The model is not loaded" }));
+    await tried.start("Hello");
+    await until(async () => String(await tried.output("problem")).includes("The model is not loaded"));
+    await tried.untilOutput("status", "free");
+    tried.model.answerWith(() => ({ says: "Here I am" }));
+    await tried.call("send", { text: "Try again" });
+    expect(await tried.output("problem")).toBeUndefined();
+    await until(() => tried.told.some(({ text }) => text === "Here I am"));
+    await tried.untilOutput("status", "free");
+    expect(await tried.output("problem")).toBeUndefined();
+  });
+
   test(`${name}: it can be interrupted, and then goes on`, async () => {
     const never = Promise.withResolvers<{ says: string }>();
     tried.model.answerWith(() => never.promise);

@@ -18,6 +18,8 @@ export type ToProgram =
 /** What is known of the agent. Only what is given changes, and `null` means that it is not known any more. */
 export interface Facts {
   status?: "free" | "working" | "waiting";
+  /** Why it has stopped by itself, such as when no model answers. It is taken away when the agent works again. */
+  problem?: string;
   model?: string;
   contextUsed?: number | null;
   contextSize?: number | null;

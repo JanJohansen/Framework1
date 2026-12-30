@@ -170,6 +170,8 @@ test("one that has no conversation yet begins one with the question", async () =
   await tried.session(developer1);
   const answer = tried.harness.use(developer1, "ask", { colleague: "Tester", question: "How do you test it?" });
   const asked = await tried.session(tester);
+  // It is asked about something there.
+  expect(asked.folder).toBe((await tried.session(developer1)).folder);
   expect(asked.text).toStartWith("Developer 1 asks: How do you test it?");
   expect(asked.tools.map(({ name }: { name: string }) => name)).toEqual(["ask_person", "list_colleagues", "ask"]);
   tried.harness.says(tester, "By hand");
@@ -300,4 +302,44 @@ test("a task that was merged right before F1 stopped is only marked as done", as
   await tried.repo.git(["branch", "-d", "agents/task-1"]);
   await tried.answer("task-1-approval", "approve");
   await tried.untilOutput(task(1), "column", "done");
+});
+
+test("one whose conversation was in a folder that is gone begins a new one", async () => {
+  await addTask("One");
+  await tried.session(developer1);
+  await tried.report(developer1, "done");
+  await tried.session(tester);
+  await tried.report(tester, "done");
+  await tried.answer("task-1-approval", "approve");
+  await tried.untilOutput(task(1), "column", "done");
+  await addTask("Two");
+  const { folder } = await tried.session(developer1, 2);
+  const answer = tried.harness.use(developer1, "ask", { colleague: "Tester", question: "How do you test it?" });
+  expect((await tried.session(tester, 2)).folder).toBe(folder);
+  tried.harness.says(tester, "By hand");
+  expect((await answer).text).toContain("By hand");
+});
+
+test("an agent that no model answers waits for a person, who is told why", async () => {
+  await addTask("One");
+  await tried.session(developer1);
+  tried.harness.set(developer1, { status: "free", problem: "No model answers." });
+  await tried.untilOutput(task(1), "hold", "Developer 1 has stopped: No model answers");
+  await tried.settle();
+  expect(sent(developer1)).toEqual([]);
+  await tried.answer("task-1-stopped", "go-on");
+  await until(() => sent(developer1).length === 1);
+  expect((await tried.outputs(task(1))).hold).toBeUndefined();
+});
+
+test("a new team does not change which commands its project allows", async () => {
+  await tried.call(`${tried.project}:calls.save`, { name: "Practice", allowedCommands: ["bun test"], ownFolders: true });
+  const [, definition] = (await tried.call("orchestrator/team-definitions:calls.makeUsual", { harness: "made-up", models: [] })) as [string, string];
+  const other = (await tried.call("orchestrator/teams:calls.create", { name: "Team 2", definition, project: tried.project })) as string;
+  const [member] = (await tried.outputs(other)).members as [{ id: string }];
+  await until(() => tried.harness.keys().includes(member.id.split("/")[1]!));
+  await tried.settle();
+  expect((await tried.outputs(tried.project)).allowedCommands).toEqual(["bun test"]);
+  await tried.call(`${other}:calls.addTask`, { title: "One", description: "It", ready: true });
+  expect((await tried.session(member.id.split("/")[1]!)).allowedCommands).toEqual(["bun test"]);
 });

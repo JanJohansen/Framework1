@@ -131,13 +131,13 @@ function startAgent(f1: Client, { title, program, settings }: HarnessOptions, gi
         isOpen = true;
         allowed = wanted.allowedCommands;
         told = new Map();
-        object.patch({ outputs: { session: { value: session }, allowedCommands: { value: [...allowed] }, tokensUsed: { value: null }, contextUsed: { value: null }, doing: { value: null }, status: { value: "working" } } });
+        object.patch({ outputs: { session: { value: session }, allowedCommands: { value: [...allowed] }, tokensUsed: { value: null }, contextUsed: { value: null }, doing: { value: null }, problem: { value: null }, status: { value: "working" } } });
         tell({ op: "start", start: wanted });
       },
       send: ({ text, from: sender }, { from }) => {
         asked(from, { op: "send", text, ...(sender !== undefined && { from: sender }) });
         // Said at once, so that whoever sent it does not take the agent for one that has finished.
-        if (isOpen) object.patch({ outputs: { status: { value: "working" } } });
+        if (isOpen) object.patch({ outputs: { status: { value: "working" }, problem: { value: null } } });
       },
       interrupt: (_, { from }) => asked(from, { op: "interrupt" }),
       stop: (_, { from }) => {
@@ -266,11 +266,12 @@ function startAgent(f1: Client, { title, program, settings }: HarnessOptions, gi
 type AgentObject = OwnedObject<readonly [typeof agent]>;
 
 function showFacts(object: AgentObject, facts: Facts, allow: (commands: readonly string[]) => void): void {
-  const { status, model, contextUsed, contextSize, tokensUsed, allowedCommands, question } = facts;
+  const { status, problem, model, contextUsed, contextSize, tokensUsed, allowedCommands, question } = facts;
   if (allowedCommands) allow(allowedCommands);
   object.patch({
     outputs: {
       ...(status && { status: { value: status } }),
+      ...((problem !== undefined || status === "working") && { problem: { value: problem ?? null } }),
       ...(model !== undefined && { model: { value: model } }),
       ...(contextUsed !== undefined && { contextUsed: { value: contextUsed } }),
       ...(contextSize !== undefined && { contextSize: { value: contextSize } }),

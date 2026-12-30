@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { F1Error } from "@f1/sdk";
 import type { AgentTool, ToolAnswer } from "@orchestrator/sdk";
 import { person } from "../types/own-types.ts";
@@ -88,12 +89,14 @@ export function startColleagues({ teams, members, work, toolsFor }: ColleaguesOp
     asked.state = "being sent";
     const { from, to, question } = asked;
     try {
-      const { session, tokensUsed = 0 } = members.stateOf(to)!;
+      const { session, sessionFolder, tokensUsed = 0 } = members.stateOf(to)!;
       const text = askedText(nameOf(from), question);
-      if (session === undefined) {
+      // The folder of a task that has been merged is gone, and nothing can be looked at in a conversation about it.
+      if (session === undefined || sessionFolder === undefined || !existsSync(sessionFolder)) {
         const team = teams.of(to)!;
+        const job = work().jobOf(from);
         asked.session = newSession();
-        await members.begin(to, { session: asked.session, text: `${nameOf(from)} asks: ${text}`, folder: team.works.folder, allowedCommands: team.works.allowedCommands, instructions: [answerInstructions, textFor(to)].filter(Boolean).join("\n\n"), tools: toolsFor(to) });
+        await members.begin(to, { session: asked.session, text: `${nameOf(from)} asks: ${text}`, folder: (job?.type === "task" && job.kept.folder) || team.works.folder, allowedCommands: team.works.allowedCommands, instructions: [answerInstructions, textFor(to)].filter(Boolean).join("\n\n"), tools: toolsFor(to) });
       } else {
         asked.session = session;
         asked.tokensBefore = tokensUsed;

@@ -34,7 +34,7 @@ export const requestInstructions = "You have been given a user request. Refine i
 
 /** A question from a colleague. Its name stands before it. */
 export const askedText = (name: string, question: string) => `${question}\n\nWhat you say when you are finished is the answer that ${name} gets. It is not a task, so do not use the tool report for it, and change no files.`;
-export const answerInstructions = "A colleague asks you something. Answer it as shortly as you can, and look at the project if you need to.";
+export const answerInstructions = "A colleague asks you something. Answer it as shortly as you can. What it works on is in your folder, if you need to look at it.";
 
 /** For an agent that has stopped without a report. */
 export const nudge = "You have stopped, but you have not used the tool report, so nobody knows whether you are finished. If you are, use report with the outcome done. If you are not, go on. If you cannot go on, use report with the outcome stuck.";

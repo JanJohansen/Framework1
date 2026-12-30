@@ -72,6 +72,7 @@ export const agent = defineType({
   description: "A member of a team, which works on one task at a time",
   outputs: {
     status: { portType: "state", valueType: { type: "enum@1", choices: statuses }, name: "Status" },
+    problem: { portType: "state", valueType: "string@1", name: "Problem", description: "Why it stopped by itself, such as that no model answers. Missing when nothing is wrong" },
     doing: { portType: "state", valueType: "string@1", name: "Doing", description: "What it did last" },
     mode: { portType: "state", valueType: mode, name: "Permission mode", description: "What it does without asking" },
     model: { portType: "state", valueType: "string@1", name: "Model", description: "The one that it used last" },

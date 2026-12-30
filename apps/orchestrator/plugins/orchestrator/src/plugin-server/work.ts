@@ -127,6 +127,8 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
     // After a restart of its harness. What it has done is in its folder.
     if (state.session !== session) return begin(job, member);
     if (state.status !== "free") return;
+    // It would only happen again, so it is not told to go on.
+    if (state.problem !== undefined) return hold(job, `${state.name} has stopped: ${state.problem.replace(/\.$/, "")}`);
     const times = (nudges.get(job.id) ?? 0) + 1;
     nudges.set(job.id, times);
     if (times > mostNudges) return hold(job, `${state.name} stops without saying whether it is finished`);

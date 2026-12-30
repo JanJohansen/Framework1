@@ -140,7 +140,7 @@ describe.skipIf(!findPi())("an agent in Pi, which must be installed", () => {
     expect(tried.told.some(({ from, text }) => from === "harness" && /made-up\/model could not be used: .*Not enough memory.*made-up\/second is used instead/.test(text!))).toBe(true);
     tried.model.answerWith(() => ({ says: "Not enough memory", refusal: 500 }));
     await tried.call("send", { text: "And now?" });
-    await until(() => tried.told.some(({ text }) => text?.startsWith("It stopped, since something went wrong") ?? false));
+    await until(() => tried.told.some(({ text }) => text?.startsWith("It stopped by itself") ?? false));
     await tried.untilOutput("status", "free");
   });
 

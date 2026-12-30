@@ -52,7 +52,7 @@ export function startMadeUpHarness(f1: Client): MadeUpHarness {
           note("startSession", start as object);
           patch({ session, allowedCommands: [...allowedCommands], status: "working" });
         },
-        send: (given) => (note("send", given), patch({ status: "working" })),
+        send: (given) => (note("send", given), patch({ status: "working", problem: null })),
         interrupt: () => (note("interrupt"), patch({ status: "free", question: null })),
         stop: () => (note("stop"), patch({ status: "free" })),
         setMode: (given) => (note("setMode", given), patch({ mode: given.mode })),

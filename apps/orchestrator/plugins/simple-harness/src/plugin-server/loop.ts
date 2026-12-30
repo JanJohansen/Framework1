@@ -35,7 +35,7 @@ export function createLoop(tell: ToldBy): Told {
           messages.push({ role: "user", content: from ? `${from} says: ${text}` : text });
           requests = 0;
         }
-        if (requests >= mostRequests) return void note(`It stopped after ${mostRequests} requests to the model. Write to it if it may go on.`);
+        if (requests >= mostRequests) return void noteProblem(`It has made ${mostRequests} requests to the model. Write to it if it may go on.`);
         const calls = await ask(session, messages, mine.signal);
         for (const [index, call] of calls.entries()) {
           try {
@@ -49,7 +49,8 @@ export function createLoop(tell: ToldBy): Told {
         if (calls.length === 0 && waiting.length === 0) return;
       }
     } catch (error) {
-      if (isPresent()) note(mine.signal.aborted ? "It was interrupted." : `It stopped, since something went wrong: ${(error as Error).message}`);
+      if (isPresent() && mine.signal.aborted) note("It was interrupted.");
+      else if (isPresent()) noteProblem((error as Error).message);
     } finally {
       if (running === mine) running = undefined;
       if (!running && waiting.length > 0) void work();
@@ -58,6 +59,11 @@ export function createLoop(tell: ToldBy): Told {
   }
 
   const note = (text: string) => tell.note({ type: "message", from: "harness", title: text, text });
+  /** Why it stops, although nobody has asked it to. */
+  function noteProblem(problem: string) {
+    note(`It stopped by itself: ${problem}`);
+    tell.facts({ problem });
+  }
 
   /** Asks the first model that answers, in the order in which they were given. */
   async function ask(session: SessionStart, messages: Message[], signal: AbortSignal): Promise<ToolCall[]> {

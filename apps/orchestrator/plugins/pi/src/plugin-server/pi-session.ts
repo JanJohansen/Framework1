@@ -57,6 +57,11 @@ export function startSession({ tell, guarded, start, settings, models, known, on
   const given = new Map<string, Record<string, unknown>>();
 
   const note = (text: string) => void tell.note({ type: "message", from: "harness", title: text.slice(0, 200), text });
+  /** Why it stops, although nobody has asked it to. */
+  function noteProblem(problem: string) {
+    note(`It stopped by itself: ${problem}`);
+    tell.facts({ problem });
+  }
   const noteMessage = ({ text, from }: { text: string; from?: string }) => void tell.note({ type: "message", from: "person", title: text.slice(0, 200), text: from ? `${from}: ${text}` : text });
 
   // It may never be looked at, when Pi is not there.
@@ -94,7 +99,7 @@ export function startSession({ tell, guarded, start, settings, models, known, on
   function prompt(sent: string) {
     pi?.request({ ...goOn, message: sent }).catch((error: Error) => {
       if (isOver) return;
-      note(`Pi did not take the message: ${error.message}`);
+      noteProblem(`Pi did not take the message: ${error.message}`);
       void settle();
     });
   }
@@ -105,7 +110,7 @@ export function startSession({ tell, guarded, start, settings, models, known, on
     stopping.abort();
     waiting.forEach(noteMessage);
     endRequest("Pi has ended");
-    note(`It stopped, since something went wrong: ${reason}`);
+    noteProblem(reason);
     tell.facts({ status: "free" });
     onLost();
   }
@@ -124,7 +129,7 @@ export function startSession({ tell, guarded, start, settings, models, known, on
     }
     const instructions = guarded.instructions(start);
     if (++requests > mostRequests) {
-      if (!stopping.signal.aborted) stop(`It stopped after ${mostRequests} requests to the model. Write to it if it may go on.`);
+      if (!stopping.signal.aborted) stop(`It has made ${mostRequests} requests to the model. Write to it if it may go on.`, noteProblem);
     } else request = tell.begin({ type: "request", title: asked.model.split("/").at(-1)!, request: { model: asked.model, messages: asked.messages, instructions } });
     return { instructions };
   }
@@ -228,7 +233,7 @@ export function startSession({ tell, guarded, start, settings, models, known, on
           note(`${failed} could not be used: ${why}. ${candidates[place]} is used instead.`);
           return prompt(goOn.message);
         }
-        note(`It stopped, since something went wrong: ${why}`);
+        noteProblem(why);
       } else if (state.pendingMessageCount > 0) {
         // They came when the run was already ending, or it was interrupted before they were read.
         return prompt(goOn.message);
@@ -243,9 +248,9 @@ export function startSession({ tell, guarded, start, settings, models, known, on
   }
 
   /** Stops what it does now, and says why. */
-  function stop(why: string) {
+  function stop(why: string, tellWhy: (text: string) => void = note) {
     stopping.abort();
-    note(why);
+    tellWhy(why);
     pi?.request({ type: "abort" }).catch(() => {});
   }
 

@@ -114,6 +114,10 @@ export interface MemberState {
   readonly status?: AgentStatus;
   readonly session?: string;
   readonly tokensUsed?: number;
+  /** Why it stopped by itself. */
+  readonly problem?: string;
+  /** Where its present session works. Missing when that is not known, such as after a restart of F1. */
+  readonly sessionFolder?: string;
 }
 
 /** What a person has done with a member directly. */
@@ -147,8 +151,9 @@ const keyPattern = /^(.+)\/agent\/(member-\d+)$/;
 
 export async function startMembers(f1: Client, { saved, definitions, questions, onChange, onAllowed, onTouch }: MembersOptions): Promise<Members> {
   const members = new Map<string, Member>();
+  const sessionFolders = new Map<string, string>();
   const harnesses = f1.subscribe({ type: harnessType, online: true }, ["outputs.usable.value"]);
-  const agents = f1.subscribe({ type: agent, online: true }, ["outputs.session.value", "outputs.status.value", "outputs.question.value", "outputs.allowedCommands.value", "outputs.tokensUsed.value"]);
+  const agents = f1.subscribe({ type: agent, online: true }, ["outputs.session.value", "outputs.status.value", "outputs.question.value", "outputs.allowedCommands.value", "outputs.tokensUsed.value", "outputs.problem.value"]);
   const harnessOf = ({ definition }: Kept) => definitions.get(definition)?.harness;
   const keyOf = (id: string) => id.slice(f1.name.length + 1);
   const agentOf = ({ id, kept }: Member) => `${harnessOf(kept)}/agent/${keyOf(id)}`;
@@ -222,12 +227,14 @@ export async function startMembers(f1: Client, { saved, definitions, questions, 
       show: ({ agent, problem }) => object.patch({ outputs: { ...(agent !== undefined && { agent: { value: agent } }), ...(problem !== undefined && { problem: { value: problem } }) } }),
       remove() {
         members.delete(id);
+        sessionFolders.delete(id);
         object.remove();
         review();
       },
       async begin({ text, folder, allowedCommands, instructions, tools = [], session = newSession() }) {
         const agent = runningAgent(member);
         member.change({ session });
+        sessionFolders.set(id, folder);
         await f1.call(`${agent}:calls.startSession`, { start: { session, folder, instructions: [instructionsOf(kept.name, definitions.get(kept.definition)!), instructions].filter(Boolean).join("\n\n"), text, allowedCommands, tools } });
         return session;
       },
@@ -332,8 +339,8 @@ export async function startMembers(f1: Client, { saved, definitions, questions, 
     for (const member of members.values()) {
       const agent = agentOf(member);
       const allowed = agents.data[agent]?.outputs.allowedCommands?.value as string[] | undefined;
-      // "Always allow this" changes the list in the harness, and it is to last.
-      if (changes[agent] && allowed && agents.data[agent]!.outputs.session?.value === member.kept.session && !Bun.deepEquals(allowed, member.kept.allowedCommands)) {
+      // "Always allow this" changes the list in the harness, and it is to last. An agent without a session has not been given the list yet.
+      if (changes[agent] && allowed && member.kept.session !== undefined && agents.data[agent]!.outputs.session?.value === member.kept.session && !Bun.deepEquals(allowed, member.kept.allowedCommands)) {
         member.change({ allowedCommands: allowed });
         if (member.kept.team !== undefined) onAllowed(member.id, allowed);
       }
@@ -377,7 +384,7 @@ export async function startMembers(f1: Client, { saved, definitions, questions, 
       const member = members.get(id);
       if (!member) return undefined;
       const outputs = agents.data[agentOf(member)]?.outputs;
-      return { name: member.kept.name, definition: definitions.get(member.kept.definition)!, status: outputs?.status?.value as AgentStatus | undefined, session: outputs?.session?.value, tokensUsed: outputs?.tokensUsed?.value };
+      return { name: member.kept.name, definition: definitions.get(member.kept.definition)!, status: outputs?.status?.value as AgentStatus | undefined, session: outputs?.session?.value, tokensUsed: outputs?.tokensUsed?.value, problem: outputs?.problem?.value, sessionFolder: sessionFolders.get(id) };
     },
     tell: async (id, text, from) => void (await f1.call(`${runningAgent(existing(id))}:calls.send`, { text, ...(from !== undefined && { from }) })),
     interrupt: async (id) => void (await f1.call(`${runningAgent(existing(id))}:calls.interrupt`)),

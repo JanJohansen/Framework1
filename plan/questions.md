@@ -6,7 +6,7 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
-| Which of the [four versions](15.1-the-new-ui/tickets/01-four-versions-to-choose-from.md) of the new UI is F1 built like, or which parts of which? | The rest of the new UI | The design of version 1 with Reka UI, and the table of version 4 in the Explorer |
+| Is [version 5](15.1-the-new-ui/tickets/02-the-version-that-was-chosen.md) of the prototype what F1 is to look like, and which of its themes does F1 get? | The rest of the new UI | Yes, with Night as the one that F1 begins with |
 | Who may see and change which dashboards? Until then, everybody sees them and administrators change them | After the first dashboards | Together with the next question |
 | Who may set which inputs? Is a protected object marked with a tag? | Other people than the owner use F1 | A design discussion of its own |
 | Can calls and streams be recorded too? | Nothing | Decide after states and events work |

@@ -12,7 +12,7 @@ It is throwaway code on the branch `prototype/new-ui`, in `prototypes/new-ui`, w
 - [x] Each works on a phone
 - [x] A lamp and a switch say "On" and "Off" on the dashboard, and all outputs say `true` and `false`
 - [x] The assistant says what each was like to make
-- [ ] The owner has chosen
+- [x] The owner has chosen version 4, with some parts of version 1
 
 It is started in the folder `prototypes/new-ui` of the branch with `bun install` and `bun start`, and is then at `http://localhost:4500`.
 

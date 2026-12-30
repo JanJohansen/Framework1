@@ -8,7 +8,7 @@ From the owner, who tried it 2026-12-30:
 
 - [x] A folder without a repo is refused, and F1 should make the repo itself
 - [x] A new repo is refused because it has no commit yet, which is a bug, since one should be able to begin with an empty project
-- [ ] The owner has tried it
+- [x] The owner has tried it
 
 What F1 does:
 

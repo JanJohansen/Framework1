@@ -16,7 +16,7 @@ Anything in F1 can show a notification: that there is a new version, that a flow
 - **Flows have a block that sends a notification,** and perhaps one that lists them.
 - **A battery is low** when the device says so or its level is below 15 %, until it is above 20 %. There is one notification for each device, and the limit can be changed.
 - **They are shown everywhere,** according to the role, also on a dashboard that fills the screen.
-- **A popup is in the lower right corner,** and the place can perhaps be changed. It is red for an alarm, yellow for a warning and green for information. The green one goes away by itself.
+- **A popup is at the lower right,** and the place can perhaps be changed. It is red for an alarm, yellow for a warning and green for information. The green one goes away by itself.
 - **A bell at the right of the footer** has the same colours, and says that there is something in the notification center.
 - **Administrators choose which sources are enabled.**
 - **The core keeps the notifications,** and the notification center is a plugin. The core is a framework for any use and assumes nothing about it, and notifications belong in such a framework.
@@ -99,6 +99,7 @@ There are two ways to send one:
 
 - **The bell** is at the far right of the footer. It has the colour of the highest level there is and the number of notifications, and is grey without any. It opens a small list, with a way to the notification center.
 - **At most three popups are shown,** with the highest level and then the newest first, and below them "4 more".
+- **Popups cover nothing.** They are a row of their own below the view, or above it when an upper corner is chosen, and the view gets smaller meanwhile. The row takes less than half of the height.
 - **When a page is opened,** warnings and alarms that are current are shown, and information is not.
 - **On a dashboard that fills the screen,** the popups are shown, and a small bell in the corner while there is something.
 - **The corner is chosen in each browser,** in the window of the bell. It is the lower right one from the start.

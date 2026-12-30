@@ -15,7 +15,7 @@ By the owner, 2026-12-29, besides those in the design:
 
 - **Nothing is implemented before the documents are agreed.** The tickets 05 to 17 are built one after the other, with a commit for each, as the owner agreed 2026-12-30. The work stops at a new package, at anything that is sent out of the computer, and at a change of what has been agreed.
 - **Real agents only run `bun test`, `bun run test` and the practice program** while the owner is away, in new practice repos and with the local model. Everything else is answered with no.
-- **Qwen4 is used for now,** and the comparison with Muse-Glimmer waits.
+- **Qwen4 is the model for agents.** The comparison with Muse-Glimmer has ended, as the owner decided 2026-12-30.
 - **The debugger is in the first prototype,** since it is needed while F1 itself is made.
 - **What is seen comes before the harness.**
 - **The first real agent works on a small repo that is made for it,** in a folder on the owner's computer, and nothing is sent to GitHub.
@@ -29,7 +29,7 @@ The mode Auto, sending anything to GitHub, a fence held by the operating system,
 | Ticket | Status |
 | --- | --- |
 | [01 A prototype of what is seen](tickets/01-a-prototype-of-what-is-seen.md) | Done |
-| [02 A prototype of the simple harness](tickets/02-a-prototype-of-the-simple-harness.md) | To be tried. Muse-Glimmer has been [compared](tickets/17-a-real-team.md#the-later-runs) with Qwen4 in Agents 1 |
+| [02 A prototype of the simple harness](tickets/02-a-prototype-of-the-simple-harness.md) | Done. Muse-Glimmer has been [compared](tickets/17-a-real-team.md#the-later-runs) with Qwen4 in Agents 1 |
 | [03 A user request is not a task](tickets/03-a-user-request-is-not-a-task.md) | Done |
 | [04 A layout as a studio](tickets/04-a-layout-as-a-studio.md) | Decided, and is built with the real views |
 | [05 The app starts](tickets/05-the-app-starts.md) | Done |
@@ -45,10 +45,12 @@ The mode Auto, sending anything to GitHub, a fence held by the operating system,
 | [15 A team](tickets/15-a-team.md) | Done |
 | [16 The graph and the overview](tickets/16-the-graph-and-the-overview.md) | Done |
 | [17 A real team](tickets/17-a-real-team.md) | Begun. The team finishes with the simple harness and with Pi. The review is left |
-| [18 The graph as an editor](tickets/18-the-graph-as-an-editor.md) | Not started, and needs a design or an answer first |
+| [18 The graph as an editor](tickets/18-the-graph-as-an-editor.md) | The design is being discussed |
 | [19 Speech](tickets/19-speech.md) | Not started, and needs a design or an answer first |
 | [20 Claude Code and Copilot](tickets/20-claude-code-and-copilot.md) | Not started, and needs a design or an answer first |
-| [21 A project from nothing](tickets/21-a-project-from-nothing.md) | To be tried |
-| [22 Whole numbers in the settings](tickets/22-whole-numbers-in-the-settings.md) | To be tried |
-| [23 Files that are not in Git yet](tickets/23-files-that-are-not-in-git-yet.md) | To be tried |
-| [24 Unsloth keeps running](tickets/24-unsloth-keeps-running.md) | To be tried |
+| [21 A project from nothing](tickets/21-a-project-from-nothing.md) | Done |
+| [22 Whole numbers in the settings](tickets/22-whole-numbers-in-the-settings.md) | Done |
+| [23 Files that are not in Git yet](tickets/23-files-that-are-not-in-git-yet.md) | Done |
+| [24 Unsloth keeps running](tickets/24-unsloth-keeps-running.md) | Done |
+| [25 A command for each new folder](tickets/25-a-command-for-each-new-folder.md) | To be tried |
+| [26 What the review found](tickets/26-what-the-review-found.md) | Being built |

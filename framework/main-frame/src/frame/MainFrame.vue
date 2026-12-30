@@ -104,6 +104,8 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? app.title :
       <p v-else-if="!page.isLoaded" class="nothing">Loading …</p>
       <p v-else-if="sorted.length === 0" class="nothing">No installed plugin has anything to show.</p>
       <p v-else class="nothing">There is no view called “{{ current }}” right now. Its plugin may be disabled. Choose another one in the navigation.</p>
+      <!-- The notification center shows the same in the middle of the page. -->
+      <NotificationPopups v-if="!(current === 'notifications' && !page.address?.path)" :notifications="notifications" :corner="popupCorner" @show-all="bell?.open()" />
     </main>
     <footer v-show="!isFullScreen">
       <ConnectionStatus />
@@ -118,8 +120,6 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? app.title :
         </span>
       </Teleport>
     </footer>
-    <!-- The notification center shows the same in the middle of the page. -->
-    <NotificationPopups v-if="!(current === 'notifications' && !page.address?.path)" :notifications="notifications" :corner="popupCorner" @show-all="bell?.open()" />
   </div>
 </template>
 
@@ -289,6 +289,11 @@ footer {
 .full main {
   border-radius: 0;
   height: 100%;
+}
+
+/* The bell is alone in the corner there. */
+.full .popups.bottom-right {
+  padding-right: 4rem;
 }
 
 @media (max-width: 700px) {

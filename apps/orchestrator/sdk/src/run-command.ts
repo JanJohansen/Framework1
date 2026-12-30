@@ -1,7 +1,7 @@
 /** Passed on to commands. All else in the environment can be a secret of F1 or of the user. */
 const passedOn = ["PATH", "PATHEXT", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "TEMP", "TMP", "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "APPDATA", "LOCALAPPDATA", "PROGRAMFILES", "PROGRAMDATA", "HOME", "LANG"];
-/** In milliseconds. */
-const longest = 120_000;
+/** In minutes. */
+const longest = 2;
 /** How many characters the model gets of what a command writes. */
 const most = 20_000;
 const isWindows = process.platform === "win32";
@@ -10,10 +10,10 @@ const isWindows = process.platform === "win32";
 const running = new Set<Bun.Subprocess>();
 
 /**
- * The only place that starts a command of an agent, so that a fence of the operating system can be put around it here later. Runs it in the folder, in PowerShell on Windows, and gives
- * what it wrote. It is ended, with all that it started, when it is interrupted or takes too long.
+ * The only place that starts a command of an agent or of a project, so that a fence of the operating system can be put around it here later. Runs it in the folder, in PowerShell on Windows, and gives
+ * what it wrote. It is ended, with all that it started, when it is interrupted or takes longer than `minutes`.
  */
-export async function runCommand(command: string, folder: string, signal: AbortSignal): Promise<{ output: string; failed: boolean }> {
+export async function runCommand(command: string, folder: string, signal: AbortSignal, minutes = longest): Promise<{ output: string; failed: boolean }> {
   signal.throwIfAborted();
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => passedOn.includes(name.toUpperCase())));
   const child = Bun.spawn(inShell(command), { cwd: folder, env, stdin: "ignore", stdout: "pipe", stderr: "pipe", windowsHide: true });
@@ -25,7 +25,7 @@ export async function runCommand(command: string, folder: string, signal: AbortS
   };
   const interrupt = () => end("It was interrupted.");
   signal.addEventListener("abort", interrupt, { once: true });
-  const timer = setTimeout(() => end("It was ended after 2 minutes."), longest);
+  const timer = setTimeout(() => end(`It was ended after ${minutes} minutes.`), minutes * 60_000);
   try {
     const [out, wrong, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
     const all = [out.trimEnd(), wrong.trimEnd()].filter(Boolean).join("\n");

@@ -47,7 +47,7 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   await takePicture("agents-configuration");
   const repo = await makePracticeRepo();
   const project = (await owner.call("orchestrator/projects:calls.create", { name: "Word counter", folder: repo.folder })) as string;
-  await owner.call(`${project}:calls.save`, { name: "Word counter", allowedCommands: ["bun test", "bun run test"], ownFolders: true });
+  await owner.call(`${project}:calls.save`, { name: "Word counter", allowedCommands: ["bun test", "bun run test"], ownFolders: true, newFolderCommand: "bun install" });
   await page.click("main .entry", "Word counter");
   await page.waitFor("main form code");
   await takePicture("agents-project");

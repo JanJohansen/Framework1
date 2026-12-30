@@ -40,6 +40,8 @@ export interface ShownTask extends ShownJob {
   readonly returns: number;
   readonly folder?: string;
   readonly branch?: string;
+  /** The command that F1 runs in its new folder now. */
+  readonly preparing?: string;
 }
 export interface ShownRequest extends ShownJob {
   readonly state: RequestState;

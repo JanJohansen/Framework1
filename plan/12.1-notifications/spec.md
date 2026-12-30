@@ -40,3 +40,4 @@ Users, notifications on a phone where F1 is not open, and muting a single device
 | [11 The ports that a node shows after a deploy](tickets/11-the-ports-that-a-node-shows.md) | Done |
 | [12 The button has a state](tickets/12-the-button-has-a-state.md) | Done |
 | [13 Tests that do not depend on the load](tickets/13-tests-that-do-not-depend-on-the-load.md) | Done |
+| [14 Popups cover nothing](tickets/14-popups-cover-nothing.md) | To be tried |

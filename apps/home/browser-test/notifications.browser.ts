@@ -46,6 +46,26 @@ test("a popup is in the lower right corner, and closing it closes it on every pa
   await page.waitFor(`${bell}[title="No notifications"]`);
 });
 
+test("a popup covers nothing of the view, in any corner and at any width", async () => {
+  /** How many pixels of the view are below the popups, and whether the view still has most of the page. */
+  const look = () => page.evaluate(`((view, popups) => ({ covered: Math.max(0, Math.min(view.bottom, popups.bottom) - Math.max(view.top, popups.top)), hasRoom: view.height > innerHeight / 3 }))(document.querySelector("main > .shown").getBoundingClientRect(), document.querySelector(".popups").getBoundingClientRect())`);
+  for (const name of ["one", "two", "three"]) await source.show({ key: name, title: `Window ${name} is open`, text: "It has been open for a long time", level: "warning" });
+  await page.waitFor(`${popup}:nth-child(3)`);
+  for (const corner of ["Upper left", "Upper right", "Lower left", "Lower right"]) {
+    await page.click(bell);
+    await page.choose(".bell .window select", corner);
+    await page.press("Escape");
+    await page.standStill();
+    expect(await look()).toEqual({ covered: 0, hasRoom: true });
+  }
+  await page.resize(390, 760);
+  await page.standStill();
+  expect(await look()).toEqual({ covered: 0, hasRoom: true });
+  await page.resize(1440, 860);
+  await source.end();
+  await page.waitUntilGone(popup);
+});
+
 test("what is for administrators is seen by nobody else", async () => {
   await source.show({ key: "for-administrators", title: "Only for some", level: "warning", to: ["role:administrator"] });
   await page.waitFor(popup, "Only for some");

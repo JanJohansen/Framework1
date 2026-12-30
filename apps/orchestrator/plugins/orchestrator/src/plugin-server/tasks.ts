@@ -37,6 +37,8 @@ const taskType = defineType({
     returns: number("Sent back", "How many times agents have sent it back since a person looked at it"),
     folder: { portType: "state", valueType: "string@1", name: "Folder", description: "Where it is worked on. Missing until somebody has begun" },
     branch: { portType: "state", valueType: "string@1", name: "Branch", description: "That of Git. Missing when it shares the folder of the project" },
+    preparing: { portType: "state", valueType: "string@1", name: "Preparing", description: "The command that F1 runs in its new folder now. Missing when none is run" },
+    prepared: { portType: "state", valueType: "boolean@1", name: "Prepared", description: "The command for a new folder has been run in its folder", group: "setting" },
   },
   calls: {
     save: { name: "Save", description: "An agent that has the task is not told, but the next one is", forAdministrators: true, arguments: { title: { valueType: title }, description: { valueType: text } } },
@@ -89,6 +91,8 @@ export interface TaskKept extends JobKept {
   readonly returns: number;
   readonly folder?: string;
   readonly branch?: string;
+  readonly preparing?: string;
+  readonly prepared?: boolean;
 }
 export interface RequestKept extends JobKept {
   readonly state: RequestState;

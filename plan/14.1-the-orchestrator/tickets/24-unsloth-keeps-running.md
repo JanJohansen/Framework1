@@ -12,7 +12,7 @@ From the owner, who tried it 2026-12-30:
 Seen in the run that the owner asked for:
 
 - [x] An agent wrote over a file of the project to try something, and left it like that. The instructions of the usual developer now say that it must not. They hold for teams that are made from now on
-- [ ] The owner has tried it
+- [x] The owner has tried it
 
 ## What was wrong
 

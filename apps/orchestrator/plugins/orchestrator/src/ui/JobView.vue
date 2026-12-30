@@ -60,6 +60,7 @@ const isRemoving = ref(false);
         <template v-if="column">{{ column.name }}</template><template v-else-if="'state' in job">{{ stateNames[job.state] }}</template>
         <template v-if="agent">, <button type="button" class="link" @click="changePath(agentPath(agent.key))">{{ agent.name }}</button> has it</template>
       </p>
+      <p v-if="task?.preparing" class="state" role="status">F1 runs <code>{{ task.preparing }}</code> in its new folder. The agent begins after that.</p>
       <QuestionCard v-for="question in waiting" :key="question.id" :question="question" />
       <template v-if="task && column?.type === 'describe'"><button type="button" class="primary begin" :disabled="isBusy" @click="run(() => call('move', { column: team.plan!.columns[1]!.key }))">It is ready to be worked on</button></template>
 

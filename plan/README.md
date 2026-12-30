@@ -18,7 +18,9 @@ The owner has tried the [notifications](12.1-notifications/spec.md), as confirme
 
 The owner has tried the most of it, 2026-12-29, and found that it works well. The points that the owner had are built, in the tickets 14 and 15, and the owner has confirmed Admin and MCP after a restart, the same day.
 
-**Next is to try the [orchestrator of agents](14.1-the-orchestrator/spec.md),** part 14.1, which is called Agents 1. The tickets 05 to 16 are built, and are to be tried: `bun run agents`, and then `http://localhost:4300`. [Ticket 17](14.1-the-orchestrator/tickets/17-a-real-team.md), a real team, has begun: the team finishes with the simple harness and with Pi, and the review is left. The corrections in the tickets 21 to 24 are to be tried too. The tickets 18 to 20 begin when the owner has tried it. Muse-Glimmer has been compared with Qwen4, which fits better so far.
+**Next is [the graph as an editor](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md)** in the [orchestrator of agents](14.1-the-orchestrator/spec.md), part 14.1, which is called Agents 1. The owner chose it 2026-12-30, after having tried the app and found it okay so far. Its design is agreed first. It is tried with `bun run agents`, and then `http://localhost:4300`. Qwen4 stays the model for agents, and the comparison with Muse-Glimmer has ended, as the owner decided the same day.
+
+**To be tried:** [a command for each new folder](14.1-the-orchestrator/tickets/25-a-command-for-each-new-folder.md) of a task, and [popups that cover nothing](12.1-notifications/tickets/14-popups-cover-nothing.md), both built 2026-12-30.
 
 **To be tried:** the Explorer says which [plugin a type belongs to](5.2-explorer/tickets/16-the-plugin-of-a-type.md), built 2026-12-30.
 
@@ -104,8 +106,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 25 | A plugin that may [add instances](../docs/design/framework-and-apps.md#several-instances-of-a-plugin) of another, when an administrator has allowed it. Only administrators can today | Something needs it, such as an orchestrator |
 | 26 | Removing `apps/server`, which leads an F1 from before 2026-12-29 to where the program is now when it gets a new version | No home runs such an old version |
 | 28 | How the [prototype of the orchestrator](14.1-the-orchestrator/tickets/01-a-prototype-of-what-is-seen.md) looks. The owner finds so far that it works well, and lets another agent look at the visual side, 2026-12-30 | The owner brings what that agent finds |
-| 29 | A notification does not cover what the user is working with, such as the button Send in the view of an agent. It stays at the bottom right for as long as an agent waits. Seen in Agents 1, 2026-12-30. It also covers the panel of a task there, which is at the right too | The owner has tried it, and says whether it is a nuisance |
-| 30 | A command that F1 runs in each new folder of a task, such as `bun install`. `node_modules` is not in Git, so the tests of most projects cannot be run in a new worktree | A team works on a project with packages |
+| 31 | A complete refactor of the UI, probably with a UI library. The owner expects it to be needed at some point, 2026-12-30. Number 28 can be a part of it | The owner wants it, and a design discussion with a choice of library |
 | 27 | [A fence](../docs/research/fencing-agents.md) held by the operating system around the commands of agents. The design is prepared for it, as the owner decided 2026-12-29 | Agents are to run commands without asking |
 
 Small things that can be done at any time:

@@ -12,6 +12,7 @@ export interface ShownProject {
   readonly branch: string;
   readonly allowedCommands: readonly string[];
   readonly ownFolders: boolean;
+  readonly newFolderCommand: string;
 }
 
 export function useProjects(): ComputedRef<readonly ShownProject[]> {

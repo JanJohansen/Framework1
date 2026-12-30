@@ -300,7 +300,7 @@ To close an alarm, which says that somebody has seen it. An alarm stays until th
 _Avoid_: Confirm, dismiss
 
 **Popup**:
-A notification in the corner of the page.
+A notification that is shown on the page when it comes, in the corner that the user has chosen.
 _Avoid_: Toast, snackbar
 
 **Notification log**:

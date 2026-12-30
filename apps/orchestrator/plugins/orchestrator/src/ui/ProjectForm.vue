@@ -12,7 +12,7 @@ const f1 = useF1();
 const changePath = useViewPath();
 const { isBusy, problem, run } = useAction();
 
-const savedNow = () => ({ name: project?.name ?? "", folder: project?.folder ?? "", commands: project?.allowedCommands.join("\n") ?? "", ownFolders: project?.ownFolders ?? true });
+const savedNow = () => ({ name: project?.name ?? "", folder: project?.folder ?? "", commands: project?.allowedCommands.join("\n") ?? "", ownFolders: project?.ownFolders ?? true, newFolderCommand: project?.newFolderCommand ?? "" });
 const given = ref(savedNow());
 /** What the form had when it was opened or last saved. */
 const before = ref(JSON.stringify(given.value));
@@ -46,9 +46,9 @@ async function make(name: string, folder: string) {
 }
 
 async function save() {
-  const { name, folder, commands, ownFolders } = given.value;
+  const { name, folder, commands, ownFolders, newFolderCommand } = given.value;
   await run(async () => {
-    if (project) await f1.call(`${project.id}:calls.save`, { name, allowedCommands: commands.split("\n"), ownFolders });
+    if (project) await f1.call(`${project.id}:calls.save`, { name, allowedCommands: commands.split("\n"), ownFolders, newFolderCommand });
     else if (!(await make(name, folder))) return;
     before.value = JSON.stringify(given.value);
   });
@@ -69,6 +69,7 @@ const remove = () => run(async () => {
         <p>It is in <code>{{ project.folder }}</code>, and approved tasks are merged into the branch <code>{{ project.branch }}</code>. Nothing is sent anywhere.</p>
         <label>Commands that agents run without asking, one on each line<textarea v-model="given.commands" class="commands" rows="4" spellcheck="false" placeholder="bun run test" /><small>Such a command runs what an agent has just written, before anybody has seen it.</small></label>
         <label class="check"><input v-model="given.ownFolders" type="checkbox" />Each task has a folder of its own<small>A Git worktree beside the project. Without it, all tasks share the folder of the project, and only one is worked on at a time.</small></label>
+        <label v-if="given.ownFolders">Command for each new folder<input v-model="given.newFolderCommand" class="commands" maxlength="1000" spellcheck="false" placeholder="bun install" /><small>F1 runs it before the agent begins, for what is not in Git, such as packages. What it makes must be in <code>.gitignore</code>, since everything else in the folder is put in Git with the work of the agent.</small></label>
       </template>
       <div v-if="notInGit" class="not-in-git">
         <p>{{ notInGit.count === 1 ? "This file is" : `These ${notInGit.count} files are` }} not in Git yet. Agents only get what is in Git. Look for what must not be there, such as passwords, or folders with packages. Name those in a file <code>.gitignore</code>, or remove them.</p>

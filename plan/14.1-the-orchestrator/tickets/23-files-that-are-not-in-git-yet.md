@@ -11,4 +11,4 @@ The owner agreed to it, 2026-12-30:
 - [x] Files that `.gitignore` leaves out are not in the list, and not in the commit
 - [x] If the files have changed since the list was shown, it is shown again, so that nothing is committed that nobody has seen
 - [x] Without a yes, nothing in the folder is changed
-- [ ] The owner has tried it
+- [x] The owner has tried it

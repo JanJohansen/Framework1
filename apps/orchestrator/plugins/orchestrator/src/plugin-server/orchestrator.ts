@@ -1,4 +1,5 @@
 import { defineType, F1Error, pluginConfiguration, type Client, type LiveObject } from "@f1/sdk";
+import { endCommands } from "@orchestrator/sdk/commands";
 import { startAgentTools } from "./agent-tools.ts";
 import { startDefinitions } from "./definitions.ts";
 import { followAgents } from "./follow-agents.ts";
@@ -145,6 +146,7 @@ export async function startOrchestrator(f1: Client, { filesFolder }: Orchestrato
   work.review();
   return () => {
     clearInterval(removing);
+    void endCommands();
     log.close();
   };
 }

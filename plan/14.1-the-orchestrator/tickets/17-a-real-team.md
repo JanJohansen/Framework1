@@ -10,7 +10,7 @@
 - [x] The team finishes the whole user request with the simple harness
 - [x] The team finishes it with Pi
 - [ ] The part is checked against its spec and our rules, with the skill `standards-and-spec-review`. So far only the guard, the commands, Git and the handing out of work have been read through
-- [ ] The owner has tried it
+- [x] The owner has tried it, and finds it okay so far, 2026-12-30
 
 ## The first run
 

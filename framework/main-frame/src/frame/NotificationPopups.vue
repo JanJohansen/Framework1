@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** What has just happened, in the corner that the user has chosen. It lies on top of everything, also a dashboard that fills the screen. */
+/**
+ * What has just happened, in the corner that the user has chosen. It is a row of its own above or below the view, which gets smaller meanwhile, so that nothing that the user works with
+ * is covered. Put it beside the view in a column.
+ */
 import { computed } from "vue";
 import type { Notifications } from "@f1/sdk/vue";
 import NotificationItem from "./NotificationItem.vue";
@@ -14,7 +17,7 @@ const others = computed(() => notifications.popups.length - shown.value.length);
 </script>
 
 <template>
-  <div class="popups" :class="corner" role="log" aria-label="New notifications">
+  <div class="popups" :class="[corner, { empty: shown.length === 0 }]" role="log" aria-label="New notifications">
     <NotificationItem
       v-for="each in shown"
       :key="each.id"
@@ -30,51 +33,34 @@ const others = computed(() => notifications.popups.length - shown.value.length);
 
 <style scoped>
 .popups {
+  align-items: end;
   display: flex;
-  flex-direction: column;
+  flex: none;
+  flex-wrap: wrap;
   gap: 0.5rem;
-  max-width: calc(100vw - 1.2rem);
-  pointer-events: none;
-  position: fixed;
-  width: 24rem;
-  z-index: 1000;
+  /* The view keeps most of the room, also on a phone. */
+  max-height: 45%;
+  overflow: auto;
+  padding: 0.5rem 0.6rem;
 }
 
-.popups > * {
-  box-shadow: var(--f1-shadow-menu);
-  pointer-events: auto;
+/* It stays in the page, so that a screen reader notices what comes. */
+.empty {
+  padding: 0;
 }
 
-/* Above the footer, which has the bell. */
-.bottom-right {
-  bottom: 2.3rem;
-  right: 0.6rem;
+.popups > .notification {
+  flex: 0 1 24rem;
 }
 
-.bottom-left {
-  bottom: 2.3rem;
-  left: 0.6rem;
-}
-
+.top-left,
 .top-right {
-  right: 0.6rem;
-  top: 3.4rem;
+  align-items: start;
+  order: -1;
 }
 
-.top-left {
-  left: 0.6rem;
-  top: 3.4rem;
-}
-
-.more {
-  align-self: end;
-}
-
-/* The navigation is below the footer there. */
-@media (max-width: 700px) {
-  .bottom-right,
-  .bottom-left {
-    bottom: 6.5rem;
-  }
+.bottom-right,
+.top-right {
+  justify-content: end;
 }
 </style>

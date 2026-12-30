@@ -1,9 +1,11 @@
+import { existsSync } from "node:fs";
 import { F1Error } from "@f1/sdk";
 import { person, type Column, type TaskNote } from "../types/own-types.ts";
 import type { AgentTools } from "./agent-tools.ts";
 import { newSession, type Members, type MemberState, type Touch } from "./members.ts";
 import type { QuestionGiven, Questions } from "./questions.ts";
 import type { Assignment, Job, JobCalls, Jobs, Task, TaskKept } from "./tasks.ts";
+import type { TaskPlace } from "./projects.ts";
 import type { Team, TeamCalls, Teams } from "./teams.ts";
 import { conflictText, goOnText, nudge, requestInstructions, requestText, taskInstructions, taskText, workBefore } from "./texts.ts";
 import type { Usage } from "./usage.ts";
@@ -64,7 +66,13 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
   const warned = new Set<string>();
   /** The task of each session, also of those that are over, since the last entries come late. */
   const sessions = new Map<string, string>();
-  for (const { id, kept } of jobs.tasks.values()) if (kept.session !== undefined) sessions.set(kept.session, id);
+  /** The tasks whose new folder a command is run in now. */
+  const preparing = new Map<string, AbortController>();
+  for (const { id, kept, change } of jobs.tasks.values()) {
+    if (kept.session !== undefined) sessions.set(kept.session, id);
+    // F1 was stopped meanwhile. It is run again when the task goes on.
+    if (kept.preparing !== undefined) change({ preparing: undefined });
+  }
 
   const allJobs = (): Job[] => [...jobs.requests.values(), ...byAge(jobs.tasks.values())];
   const jobOf = (member: string) => allJobs().find(({ kept }) => kept.member === member);
@@ -108,6 +116,26 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
     job.change({ hold: why });
     interrupt(job.kept.member);
     review();
+  }
+
+  /** Runs the command of the project in the folder of a task that is new. Says whether the task can go on, which it cannot when somebody has stopped it meanwhile. */
+  async function prepare(task: Task, place: TaskPlace): Promise<boolean> {
+    const { works } = teamOf(task);
+    if (works.newFolderCommand === "" || place.branch === undefined || task.kept.prepared) return true;
+    const stopping = new AbortController();
+    preparing.set(task.id, stopping);
+    task.change({ preparing: works.newFolderCommand });
+    try {
+      await works.prepare(place, stopping.signal);
+      if (isThere(task)) task.change({ prepared: true });
+    } catch (error) {
+      // It fails because it was ended.
+      if (!stopping.signal.aborted) throw error;
+    } finally {
+      preparing.delete(task.id);
+      if (isThere(task)) task.change({ preparing: undefined });
+    }
+    return !stopping.signal.aborted;
   }
 
   function interrupt(member: string | undefined) {
@@ -159,10 +187,12 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
       let { folder } = team.works;
       if (job.type === "task") {
         sessions.set(session, job.id);
+        const isNew = job.kept.folder === undefined || !existsSync(job.kept.folder);
         const place = await team.works.placeFor(job.key);
         folder = place.folder;
         if (!isThere(job) || job.kept.session !== session) return;
-        job.change({ folder, branch: place.branch });
+        job.change({ folder, branch: place.branch, ...(isNew && { prepared: undefined }) });
+        if (!(await prepare(job, place)) || !isThere(job) || job.kept.session !== session || job.kept.hold !== undefined) return;
       }
       const [text, about] = job.type === "task" ? [taskText(job, team), taskInstructions(team, columnOf(job))] : [requestText(job, tasksOf(job)), requestInstructions];
       await members.begin(member, { session, text, folder, allowedCommands: team.works.allowedCommands, instructions: [about, tools.colleaguesText(member, job)].filter(Boolean).join("\n\n"), tools: tools.toolsFor(member, job) });
@@ -300,6 +330,7 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
 
   function stopTeam(team: Team) {
     team.setPaused(true);
+    for (const task of jobs.tasks.values()) if (task.kept.team === team.id) preparing.get(task.id)?.abort();
     for (const { id } of team.members) interrupt(id);
   }
 
@@ -353,6 +384,7 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
       review();
     },
     async remove(job) {
+      preparing.get(job.id)?.abort();
       interrupt(job.kept.member);
       if (job.type === "request") for (const task of tasksOf(job)) await jobCalls.remove(task);
       job.remove();
@@ -427,6 +459,7 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
       const job = jobOf(member);
       if (!job) return;
       const { name } = members.stateOf(member)!;
+      if (touch !== "send") preparing.get(job.id)?.abort();
       if (touch === "send") {
         nudges.delete(job.id);
         if (job.kept.hold !== undefined) job.change(goOnChanges(job));

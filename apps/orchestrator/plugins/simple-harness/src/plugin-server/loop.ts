@@ -21,7 +21,8 @@ export function createLoop(tell: ToldBy): Told {
   let waiting: { text: string; from?: string }[] = [];
   let running: AbortController | undefined;
   let tokensUsed = 0;
-  let known: KnownModel[] = [];
+  /** What the program with the models has. Missing when it could not be asked. */
+  let known: Promise<KnownModel[] | undefined> = Promise.resolve(undefined);
   let mode: Mode = "Manual";
   let allowed: readonly string[] = [];
   const asking = createAsking(tell);
@@ -64,19 +65,35 @@ export function createLoop(tell: ToldBy): Told {
 
   const note = (text: string) => tell.note({ type: "message", from: "harness", title: text, text });
 
-  async function ask({ instructions, tools }: SessionStart, messages: Message[], signal: AbortSignal): Promise<ToolCall[]> {
-    const model = models[0] ?? known[0]?.id;
-    if (!model) throw new Error("No model has been chosen, and the program with the models has none");
+  /** Asks the first model that answers, in the order in which they were given. */
+  async function ask(session: SessionStart, messages: Message[], signal: AbortSignal): Promise<ToolCall[]> {
+    // If it did not answer when the settings came, it may do so now, and otherwise says why.
+    const candidates = models.length > 0 ? models : ((await known) ?? (await listModels(settings))).slice(0, 1).map(({ id }) => id);
+    signal.throwIfAborted();
+    if (candidates.length === 0) throw new Error("No model has been chosen, and the program with the models has none");
+    for (const [index, model] of candidates.entries()) {
+      try {
+        return await askOne(model, session, messages, signal);
+      } catch (error) {
+        const next = candidates[index + 1];
+        if (signal.aborted || next === undefined) throw error;
+        note(`${model} could not be used: ${(error as Error).message}. ${next} is used instead.`);
+      }
+    }
+    throw new Error("No model answered");
+  }
+
+  async function askOne(model: string, { instructions, tools }: SessionStart, messages: Message[], signal: AbortSignal): Promise<ToolCall[]> {
     // The mode and the list can have changed since the last request.
     const system = `${instructions}\n\nThe permission mode is ${mode}. ${allowedText(allowed)}`;
     const request: NonNullable<Entry["request"]> = { model, messages: messages.length + 1, instructions: system };
     const entry = tell.begin({ type: "request", title: model.split("/").at(-1)!, request });
-    tell.facts({ model });
     try {
       const answer = await askModel(settings, model, [{ role: "system", content: system }, ...messages], [...ownTools, ...tools].map(describe), signal, ({ says, thoughts }) => tell.writing(entry.id, says, thoughts));
       Object.assign(request, { says: answer.says, ...(answer.thoughts && { thoughts: answer.thoughts }), tokensIn: answer.tokensIn, tokensOut: answer.tokensOut });
-      tokensUsed += (answer.tokensIn ?? 0) + (answer.tokensOut ?? 0);
-      tell.facts({ tokensUsed, contextUsed: (answer.tokensIn ?? 0) + (answer.tokensOut ?? 0), contextSize: known.find(({ id }) => id === model)?.contextSize ?? null });
+      const tokens = (answer.tokensIn ?? 0) + (answer.tokensOut ?? 0);
+      tokensUsed += tokens;
+      tell.facts({ model, tokensUsed, contextUsed: tokens, contextSize: (await known)?.find(({ id }) => id === model)?.contextSize ?? null });
       if (answer.reason === "length") throw new Error("The answer of the model was too long and was cut off");
       messages.push({ role: "assistant", content: answer.says || null, ...(answer.thoughts && { reasoning_content: answer.thoughts }), ...(answer.calls.length > 0 && { tool_calls: answer.calls }) });
       return answer.calls;
@@ -146,8 +163,8 @@ export function createLoop(tell: ToldBy): Told {
   return {
     settings({ settings: given }) {
       settings = given as unknown as ModelSettings;
-      // Only for how much room there is, so it is no problem when it fails.
-      if (settings.address) listModels(settings).then((found) => (known = found), () => {});
+      // When it fails, a session asks again if it needs to, and then says why.
+      if (settings.address) known = listModels(settings).catch(() => undefined);
     },
     models: (message) => void (models = message.models),
     mode: (message) => void (mode = message.mode),

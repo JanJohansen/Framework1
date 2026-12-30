@@ -26,6 +26,8 @@ export interface MadeUpModel {
   readonly keys: readonly (string | null)[];
   /** Changes who decides the answers. */
   answerWith(answer: (asked: Asked) => MadeUpAnswer | Promise<MadeUpAnswer>): void;
+  /** The list of models is not given before this is finished, as when the program is slow. */
+  holdListUntil(ready: Promise<void>): void;
   stop(): Promise<void>;
 }
 
@@ -33,6 +35,7 @@ export function startMadeUpModel(answer: (asked: Asked) => MadeUpAnswer | Promis
   const asked: Asked[] = [];
   const keys: (string | null)[] = [];
   let decide = answer;
+  let listReady = Promise.resolve();
   const server = Bun.serve({
     port,
     hostname: "127.0.0.1",
@@ -40,7 +43,7 @@ export function startMadeUpModel(answer: (asked: Asked) => MadeUpAnswer | Promis
     async fetch(request) {
       const { pathname } = new URL(request.url);
       keys.push(request.headers.get("authorization"));
-      if (pathname.endsWith("/models")) return Response.json({ data: models.map((id, index) => ({ id, loaded: index === 0, context_length: 32_000 })) });
+      if (pathname.endsWith("/models")) return listReady.then(() => Response.json({ data: models.map((id, index) => ({ id, loaded: index === 0, context_length: 32_000 })) }));
       const body = (await request.json()) as { model: string; messages: Asked["messages"]; tools?: { function: { name: string } }[] };
       const last = body.messages.at(-1)!.content;
       const one: Asked = { model: body.model, messages: body.messages, tools: (body.tools ?? []).map((tool) => tool.function.name), last: textIn(last) };
@@ -60,7 +63,7 @@ export function startMadeUpModel(answer: (asked: Asked) => MadeUpAnswer | Promis
       return new Response(parts.join(""), { headers: { "content-type": "text/event-stream" } });
     },
   });
-  return { address: `http://127.0.0.1:${server.port}/v1`, asked, keys, answerWith: (next) => void (decide = next), stop: () => server.stop(true) };
+  return { address: `http://127.0.0.1:${server.port}/v1`, asked, keys, answerWith: (next) => void (decide = next), holdListUntil: (ready) => void (listReady = ready), stop: () => server.stop(true) };
 }
 
 /** A content can be a text, or a list of parts with texts. */

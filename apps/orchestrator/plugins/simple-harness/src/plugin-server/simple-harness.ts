@@ -5,6 +5,8 @@ import { listModels } from "./model.ts";
 /** Where the program with the models is. It is given to the programs of the agents as it is. */
 export interface ModelSettings {
   readonly address: string;
+  /** Only some programs want one. Unsloth needs it to load another model than the one that is loaded. */
+  readonly key?: string;
 }
 
 const connectionType = defineType({
@@ -13,6 +15,7 @@ const connectionType = defineType({
   description: "Where the program that runs the models is",
   config: {
     address: { valueType: "string@1", default: "http://localhost:8888/v1", name: "Address", description: "That of a program with the interface of OpenAI, such as Unsloth or LM Studio. It ends with /v1" },
+    key: { valueType: "string@1", secret: true, name: "Key", description: "An API key, if the program wants one. Unsloth needs it to load another model than the one that is loaded" },
   },
 });
 
@@ -32,7 +35,8 @@ export function startSimpleHarness(f1: Client): ServedHarness {
     type: [connectionType, pluginConfiguration],
     name: "Program with models",
     async onConfig(config) {
-      settings = { address: config.address.trim().replace(/\/$/, "") };
+      const key = config.key?.trim();
+      settings = { address: config.address.trim().replace(/\/$/, ""), ...(key && { key }) };
       await served.settingsChanged();
     },
   });

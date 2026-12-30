@@ -95,6 +95,8 @@
       },
       "devDependencies": {
         "@f1/browser-test": "workspace:*",
+        "@f1/test-hub": "workspace:*",
+        "@orchestrator/sdk": "workspace:*",
       },
     },
     "apps/orchestrator/plugins/orchestrator": {

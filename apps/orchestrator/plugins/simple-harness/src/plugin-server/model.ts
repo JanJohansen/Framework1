@@ -32,7 +32,7 @@ export interface KnownModel {
   readonly contextSize?: number;
 }
 
-const headersOf = (_settings: ModelSettings) => ({ "content-type": "application/json" });
+const headersOf = ({ key }: ModelSettings) => ({ "content-type": "application/json", ...(key && { authorization: `Bearer ${key}` }) });
 
 /** Those that can use tools, the loaded one first. */
 export async function listModels(settings: ModelSettings): Promise<KnownModel[]> {
@@ -50,8 +50,11 @@ export async function listModels(settings: ModelSettings): Promise<KnownModel[]>
 /** Sends the conversation, and calls `onMore` with what has come so far each time that more comes. */
 export async function askModel(settings: ModelSettings, model: string, messages: readonly Message[], tools: readonly unknown[], signal: AbortSignal, onMore: (answer: Answer) => void): Promise<Answer> {
   const body = { model, messages, ...(tools.length > 0 && { tools }), stream: true, stream_options: { include_usage: true }, max_tokens: 16_000 };
-  const response = await fetch(`${settings.address}/chat/completions`, { method: "POST", headers: headersOf(settings), signal, body: JSON.stringify(body) });
-  if (!response.ok) throw new Error(`The model gave ${response.status}: ${messageIn(await response.text())}`);
+  const response = await fetch(`${settings.address}/chat/completions`, { method: "POST", headers: headersOf(settings), signal, body: JSON.stringify(body) }).catch((error: Error) => {
+    if (signal.aborted) throw error;
+    throw new Error("The program with the models does not answer. Is it running, and is the address right?");
+  });
+  if (!response.ok) throw new Error(whyRefused(response.status, messageIn(await response.text()), settings));
   const answer: Answer = { says: "", thoughts: "", calls: [] };
   const decoder = new TextDecoder();
   let rest = "";
@@ -88,6 +91,13 @@ function takeIn(answer: Answer, part: any): boolean {
     known.function.arguments += call.function?.arguments ?? "";
   }
   return true;
+}
+
+/** Unsloth keeps to the loaded model for whoever has no key, and says so in its own words. */
+function whyRefused(status: number, text: string, { key }: ModelSettings): string {
+  if (status === 401 || status === 403) return `The program with the models refused the key (${status}). Set it in Admin, under Configuration`;
+  if (status === 404 && !key && /not loaded/i.test(text)) return "The model is not loaded, and the program only loads another one for a request with a key. Set it in Admin, under Configuration, or load the model yourself";
+  return `The model gave ${status}: ${text}`;
 }
 
 /** Such an answer is often JSON with a message for people. */

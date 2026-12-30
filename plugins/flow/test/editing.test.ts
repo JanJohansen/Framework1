@@ -4,11 +4,10 @@ import { problemWithPortName } from "../src/types/block-types.ts";
 import { changeType } from "../src/types/change-type.ts";
 import { replaceObject } from "../src/ui/replace-object.ts";
 import { isSameFlow, readDrawing, type DrawnNode, type Drawing } from "../src/types/drawing.ts";
-import { addLink, addNode, grid, changeSetting, changeValue, copyParts, freeId, moveNodes, pasteParts, removeParts, resizeNode, showPort, hideUnlinked } from "../src/ui/edit-drawing.ts";
-import { boxBetween, freePlace, overlaps, showingAll, toDrawing, zoomed } from "../src/ui/geometry.ts";
+import { addLink, addNode, changeSetting, changeValue, copyParts, freeId, moveNodes, pasteParts, removeParts, resizeNode, showPort, hideUnlinked } from "../src/ui/edit-drawing.ts";
+import { grid } from "@f1/sdk/vue";
 import { headerHeight, rowHeight } from "../src/types/node-size.ts";
 import { genericLayout, placeOfPort, viewOf, type KnownObject } from "../src/ui/node-view.ts";
-import { createUndo } from "../src/ui/undo.ts";
 import { blockGroups, groupingsFor, objectGroups, usualGrouping, type Grouping } from "../src/ui/palette.ts";
 import { examplesFor, insertExample } from "../src/ui/script-help.ts";
 import { findBlockTypeIn } from "../src/types/script-types.ts";
@@ -93,44 +92,6 @@ test("a body is below the ports and has the space that is left", () => {
   expect(view.outputs).toHaveLength(3);
   expect([view.bodyTop, view.bodyHeight]).toEqual([headerHeight + 3 * rowHeight, 400 - headerHeight - 3 * rowHeight]);
   expect(view.least.height).toBeLessThan(400);
-});
-
-test("undo goes back a step at a time, and quick changes of the same thing are one step", () => {
-  const undo = createUndo("a");
-  undo.change("b");
-  undo.change("bc", "name", 1000);
-  undo.change("bcd", "name", 1500);
-  undo.change("bcde", "name", 4000);
-  const back = () => (undo.undo(), undo.current);
-  expect([back(), back(), back(), back()]).toEqual(["bcd", "b", "a", "a"]);
-  undo.redo();
-  expect([undo.current, undo.canRedo]).toEqual(["b", true]);
-  undo.change("x");
-  expect([undo.canRedo, undo.canUndo]).toEqual([false, true]);
-  undo.reset("new");
-  expect([undo.current, undo.canUndo]).toEqual(["new", false]);
-});
-
-test("zooming keeps what the mouse points at, and has limits", () => {
-  const camera = zoomed({ x: 0, y: 0, zoom: 1 }, 2, { x: 100, y: 50 });
-  expect(toDrawing(camera, { x: 100, y: 50 })).toEqual({ x: 100, y: 50 });
-  expect(zoomed(camera, 50, { x: 0, y: 0 }).zoom).toBe(2);
-  expect(zoomed(camera, 0, { x: 0, y: 0 }).zoom).toBe(0.2);
-});
-
-test("showing all puts everything in the middle, and never larger than it is", () => {
-  const box = { x: 100, y: 100, width: 200, height: 100 };
-  expect(showingAll([box], { width: 1000, height: 500 })).toEqual({ zoom: 1, x: 300, y: 100 });
-  const camera = showingAll([box, { ...box, x: 2000 }], { width: 1000, height: 500 });
-  expect(camera.zoom).toBeCloseTo(920 / 2100);
-  expect(showingAll([], { width: 10, height: 10 })).toEqual({ x: 0, y: 0, zoom: 1 });
-});
-
-test("a new node does not cover another one", () => {
-  const box = { x: 0, y: 0, width: 200, height: 100 };
-  const place = freePlace({ x: 10, y: 10 }, box, [box]);
-  expect(overlaps({ ...box, ...place }, box)).toBe(false);
-  expect(boxBetween({ x: 10, y: 0 }, { x: 0, y: 5 })).toEqual({ x: 0, y: 0, width: 10, height: 5 });
 });
 
 test("a node of the flow has the ports that its settings give, and its links end at them", () => {

@@ -1,34 +1,19 @@
 import { computed, onScopeDispose, reactive, ref, shallowReactive, shallowRef, watch } from "vue";
 import { F1Error, standardTypeOf, whyNotLinked, type LinkableOutput, type LinkableTarget, type LiveObject, type Scope, type Subscription } from "@f1/sdk";
-import { chosenLook, looksFor, type AvailableFill, type Look } from "@f1/sdk/vue";
+import { chosenLook, createUndo, freePlace, grid, looksFor, useDrawingView, type AvailableFill, type DrawingActions, type DrawingNode, type Look, type Place, type Seen } from "@f1/sdk/vue";
 import { portsOfBlock } from "../types/block-ports.ts";
 import type { Settings } from "../types/block-types.ts";
 import { changeType } from "../types/change-type.ts";
 import { emptyDrawing, isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing } from "../types/drawing.ts";
 import { contentOf, isScript } from "../types/script-types.ts";
-import { addLink, addNode, changeNode, changeSetting, changeValue, copyParts, grid, hideAllUnlinked, moveNodes, pasteParts, removeParts, resizeNode, type NewNode } from "./edit-drawing.ts";
-import { cameraAt, freePlace, seenIn, showingAll, toDrawing, zoomed, type Camera, type Place, type Seen } from "./geometry.ts";
-import { portOf, viewOf, type NodeLayout, type NodeView, type PortView } from "./node-view.ts";
+import { addLink, addNode, changeNode, changeSetting, changeValue, copyParts, hideAllUnlinked, moveNodes, pasteParts, removeParts, resizeNode, type NewNode } from "./edit-drawing.ts";
+import { placeOfPort, portOf, viewOf, type NodeLayout, type NodeView, type PortView } from "./node-view.ts";
 import { definitionAt, fittingPorts, replaceObject, type Ports, type Replacement } from "./replace-object.ts";
 import { createScriptMistakes, type Mistake } from "./script-mistakes.ts";
-import { createUndo } from "./undo.ts";
 import { useKnownObjects } from "./use-known-objects.ts";
 import { useRights } from "./use-rights.ts";
 import type { ScriptTypes } from "./use-script-types.ts";
 import { useValueTypes } from "./use-value-types.ts";
-
-/** A link that is being drawn, from a port to wherever the pointer is. */
-export interface Linking {
-  readonly end: DrawnEnd;
-  readonly side: PortView["side"];
-  readonly portType: PortView["portType"];
-  /** In the drawing. */
-  pointer: Place;
-  /** The port that it would be linked to when the user lets go. */
-  target?: DrawnEnd;
-  /** Why the port that the pointer is over cannot be linked. */
-  reason?: string;
-}
 
 /** In milliseconds. How long the user must pause before the draft is saved. */
 const savePause = 500;
@@ -226,29 +211,24 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
 
   const portTypeOf = ({ from }: DrawnLink) => portOf(views.value.get(from.node), from.port)?.portType ?? "state";
 
-  // What is seen.
-  const camera = shallowRef<Camera>({ x: 0, y: 0, zoom: 1 });
-  /** Of the part of the page where the drawing is. */
-  const windowSize = shallowRef({ width: 0, height: 0 });
-  /** The camera that shows the whole flow, for as long as the user has not moved it. */
-  const showingWhole = shallowRef<Camera>();
-  function showAll() {
-    camera.value = showingWhole.value = showingAll([...views.value.values()], windowSize.value);
-  }
-  /** What is to be seen first. Without it, that is the whole flow. */
-  let first: Seen | undefined;
-  /** Whether the drawing has been shown, which it is as soon as it is known what there is and how large the window is. */
-  const isShown = ref(false);
-  const canShow = computed(() => isLoaded.value && windowSize.value.width > 0);
-  watch(canShow, (can) => {
-    if (!can || isShown.value) return;
-    isShown.value = true;
-    see(first);
+  const area = useDrawingView({
+    nodes: () => shown.value.nodes.map((node) => drawnNode(node, views.value.get(node.id)!)),
+    isReady: () => isLoaded.value,
+    whyNot,
+    link,
   });
-  function see(place: Seen | undefined) {
-    if (!isShown.value) first = place;
-    else if (place) camera.value = cameraAt(place, windowSize.value);
-    else showAll();
+  const drawnNode = (node: DrawnNode, view: NodeView): DrawingNode => ({
+    id: node.id, x: view.x, y: view.y, width: view.width, height: view.height,
+    title: view.title,
+    ports: [...view.inputs, ...view.outputs].map(({ address, side, portType }) => ({ id: address, side, ...placeOfPort(view, address)!, colour: `var(--f1-${portType})`, style: portType === "event" ? "dashed" : "solid" })),
+    canResize: true,
+    isWrong: problemOf(node) !== undefined,
+  });
+  function link(first: DrawnEnd, second: DrawnEnd) {
+    if (whyNot(first, second) !== undefined) return;
+    const [from, to] = portOf(views.value.get(first.node), first.port)?.side === "output" ? [first, second] : [second, first];
+    const isState = portOf(views.value.get(from.node), from.port)?.portType === "state";
+    change(addLink(drawing.value, from, to, isState, (link) => portTypeOf(link) === "state"));
   }
   /** The node or link that is to be brought into view, a link with both of its nodes. */
   const wanted = shallowRef<string>();
@@ -257,7 +237,7 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
     return drawing.value.nodes.filter(({ id }) => (link ? id === link.from.node || id === link.to.node : id === wanted.value));
   });
   /** A node gets its size when it is known which ports its object has. */
-  const canReveal = computed(() => wanted.value !== undefined && isLoaded.value && windowSize.value.width > 0 && wantedNodes.value.every((node) => isBlock(node) || known.get(node.object)?.isLoaded === true));
+  const canReveal = computed(() => wanted.value !== undefined && area.isShown.value && wantedNodes.value.every((node) => isBlock(node) || known.get(node.object)?.isLoaded === true));
   watch(
     canReveal,
     (can) => {
@@ -265,22 +245,13 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
       if (wantedNodes.value.length === 0) notice.value = "It is in what runs, but it has been removed from the drawing";
       else {
         selection.value = new Set([wanted.value!]);
-        camera.value = showingAll(wantedNodes.value.map(({ id }) => views.value.get(id)!), windowSize.value);
+        area.show(new Set(wantedNodes.value.map(({ id }) => id)));
       }
       wanted.value = undefined;
     },
     // After the drawing has been shown as a whole, which it is when it is opened.
     { flush: "post" },
   );
-  const middle = () => ({ x: windowSize.value.width / 2, y: windowSize.value.height / 2 });
-
-  // A link that is being drawn.
-  const linking = ref<Linking>();
-  const linkingReasons = computed(() => {
-    const end = linking.value?.end;
-    if (!end) return undefined;
-    return new Map([...views.value.values()].flatMap((view) => [...view.inputs, ...view.outputs].map((port): [string, string | undefined] => [keyOf({ node: view.id, port: port.address }), whyNot(end, { node: view.id, port: port.address })])));
-  });
 
   const deployedLinks = computed(() => new Map(deployed.value?.links.map((link) => [link.id, link]) ?? []));
   const madeObject = (id: string) => made.data[`${flowId}/${id}`];
@@ -343,6 +314,59 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
   let copied: { drawing: Drawing; times: number } | undefined;
   const select = (ids: Iterable<string>) => (selection.value = new Set(ids));
 
+  const resized = (id: string, size: { width?: number; height?: number } | undefined) => {
+    const least = views.value.get(id)?.least;
+    const wanted = size && least && { ...(size.width !== undefined && { width: Math.max(size.width, least.width) }), ...(size.height !== undefined && { height: Math.max(size.height, least.height) }) };
+    return resizeNode(drawing.value, id, wanted);
+  };
+  /** What the drawing area asks for. */
+  const actions = {
+    move: ({ x, y }) => void (dragged.value = moveNodes(drawing.value, selection.value, x, y)),
+    resize: (id, size) => void (dragged.value = resized(id, size)),
+    letGo() {
+      const moved = dragged.value;
+      dragged.value = undefined;
+      if (moved && !isSameData(moved, drawing.value)) change(moved);
+    },
+    resetSize: (id) => change(resized(id, undefined)),
+    moveBy: (x, y) => change(moveNodes(drawing.value, selection.value, x, y), "nudge"),
+    resizeBy(x, y) {
+      let result = drawing.value;
+      for (const id of selection.value) {
+        const view = views.value.get(id);
+        if (view) result = resizeNode(result, id, { ...(x !== 0 && { width: Math.max(view.least.width, view.width + x) }), ...(y !== 0 && { height: Math.max(view.least.height, view.height + y) }) });
+      }
+      change(result, "stretch");
+    },
+    removeSelected: () => change(removeParts(drawing.value, selection.value)),
+    copy() {
+      const parts = copyParts(drawing.value, selection.value);
+      if (parts.nodes.length > 0) copied = { drawing: parts, times: 0 };
+    },
+    paste() {
+      if (!copied || !canEdit.value) return;
+      const pasted = pasteParts(drawing.value, copied.drawing, ++copied.times * 2 * grid);
+      change(pasted.drawing);
+      select(pasted.ids);
+    },
+    undo() {
+      if (!canEdit.value || !undo.canUndo) return;
+      undo.undo();
+      changed();
+    },
+    redo() {
+      if (!canEdit.value || !undo.canRedo) return;
+      undo.redo();
+      changed();
+    },
+    /** A block or an object from the list on the left. Only that list uses this type of data. */
+    drop(data, place) {
+      const text = data.getData("application/x-f1-node");
+      if (text) editor.add(JSON.parse(text) as NewNode, place);
+    },
+    showMore: (id) => void open.add(id),
+  } satisfies DrawingActions;
+
   const editor = {
     flowId,
     f1,
@@ -379,27 +403,16 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
     selection,
     selectedNode: computed(() => (selection.value.size === 1 ? shown.value.nodes.find(({ id }) => selection.value.has(id)) : undefined)),
     selectedLink: computed(() => (selection.value.size === 1 ? shown.value.links.find(({ id }) => selection.value.has(id)) : undefined)),
-    camera,
-    /** Of the part of the page where the drawing is. What is in the middle stays there, such as when a phone is turned. */
-    setWindowSize(size: { width: number; height: number }) {
-      const before = windowSize.value;
-      const isWhole = camera.value === showingWhole.value;
-      if (before.width > 0) camera.value = cameraAt(seenIn(camera.value, before), size);
-      if (isWhole) showingWhole.value = camera.value;
-      windowSize.value = size;
-    },
-    isShown,
-    /** Which part of the drawing is seen, or `undefined` for the whole flow. */
-    seen: computed(() => (camera.value === showingWhole.value ? undefined : seenIn(camera.value, windowSize.value))),
+    /** What is seen of the drawing, and the link that is being drawn. */
+    area,
+    actions,
     /** Shows what an address says: what is selected, and which part of the drawing is seen. */
     goTo(selected: Iterable<string>, place: Seen | undefined) {
       wanted.value = undefined;
       select(selected);
-      if (isShown.value) show(drawing.value);
-      see(place);
+      if (area.isShown.value) show(drawing.value);
+      area.see(place);
     },
-    linking,
-    linkingReasons,
     known,
     open,
     hidesUnlinked,
@@ -468,21 +481,14 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
       await whileChangedByMe(() => ask("discardDraft"));
     },
 
-    undo() {
-      if (!canEdit.value || !undo.canUndo) return;
-      undo.undo();
-      changed();
-    },
-    redo() {
-      if (!canEdit.value || !undo.canRedo) return;
-      undo.redo();
-      changed();
-    },
+    undo: actions.undo,
+    redo: actions.redo,
+    removeSelected: actions.removeSelected,
 
     /** Puts a new node in the drawing and selects it. Without a place, which is the middle of it in the drawing, it comes where there is room in what is seen. */
     add(node: NewNode, place?: Place) {
       const { width, height } = viewOf({ ...node, id: "new" } as DrawnNode, emptyDrawing, undefined, false, types.find);
-      const wanted = place ?? toDrawing(camera.value, middle());
+      const wanted = place ?? area.middle();
       const corner = { x: wanted.x - width / 2, y: wanted.y - height / 2 };
       const added = addNode(drawing.value, { ...node, ...(place ? corner : freePlace(corner, { width, height }, [...views.value.values()])) });
       change(added.drawing);
@@ -494,39 +500,8 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
     changeType: (id: string, typeName: string, settings: Settings = {}) => change(changeType(drawing.value, id, typeName, settings, types.find).drawing),
     /** Sets the default value of an input, or takes it away with `undefined`. */
     setDefault: (id: string, input: string, value: unknown) => change(changeValue(drawing.value, id, input, value), `${id}.values.${input}`),
-    link(first: DrawnEnd, second: DrawnEnd) {
-      if (whyNot(first, second) !== undefined) return;
-      const [from, to] = portOf(views.value.get(first.node), first.port)?.side === "output" ? [first, second] : [second, first];
-      const isState = portOf(views.value.get(from.node), from.port)?.portType === "state";
-      change(addLink(drawing.value, from, to, isState, (link) => portTypeOf(link) === "state"));
-    },
-    /** Shows the selected nodes somewhere else while the user holds them. Without a distance, they stay where they are now. */
-    drag(distance?: Place) {
-      if (distance) dragged.value = moveNodes(drawing.value, selection.value, distance.x, distance.y);
-      else if (dragged.value) {
-        const moved = dragged.value;
-        dragged.value = undefined;
-        if (!isSameData(moved, drawing.value)) change(moved);
-      }
-    },
-    /** Gives a node another size, or with `undefined` the one that it has by itself. While `isHeld`, it is only shown, as with `drag`. */
-    resize(id: string, size: { width?: number; height?: number } | undefined, isHeld = false) {
-      const least = views.value.get(id)?.least;
-      const wanted = size && least && { ...(size.width !== undefined && { width: Math.max(size.width, least.width) }), ...(size.height !== undefined && { height: Math.max(size.height, least.height) }) };
-      const resized = resizeNode(drawing.value, id, wanted);
-      if (isHeld) dragged.value = resized;
-      else change(resized);
-    },
-    /** With the keys: makes all selected nodes larger or smaller. */
-    stretch(x: number, y: number) {
-      let result = drawing.value;
-      for (const id of selection.value) {
-        const view = views.value.get(id);
-        if (view) result = resizeNode(result, id, { ...(x !== 0 && { width: Math.max(view.least.width, view.width + x) }), ...(y !== 0 && { height: Math.max(view.least.height, view.height + y) }) });
-      }
-      change(result, "stretch");
-    },
-    nudge: (x: number, y: number) => change(moveNodes(drawing.value, selection.value, x, y), "nudge"),
+    /** Gives a node another size, or with `undefined` the one that it has by itself. */
+    resize: (id: string, size: { width?: number; height?: number } | undefined) => change(resized(id, size)),
     /** The ports that an end of the link can be moved to. */
     portsFor(link: DrawnLink, which: "from" | "to"): PortView[] {
       const [node, otherEnd] = [nodeAt(link[which]), link[which === "from" ? "to" : "from"]];
@@ -544,26 +519,8 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
       change(replaced);
       if (left.length > 0) notice.value = `${left.length === 1 ? "One link" : `${left.length} links`} found no port on “${by.name ?? by.object}”. Choose ports for what is marked, or remove it`;
     },
-    removeSelected: () => change(removeParts(drawing.value, selection.value)),
-    copy() {
-      const parts = copyParts(drawing.value, selection.value);
-      if (parts.nodes.length > 0) copied = { drawing: parts, times: 0 };
-    },
-    paste() {
-      if (!copied || !canEdit.value) return;
-      const pasted = pasteParts(drawing.value, copied.drawing, ++copied.times * 2 * grid);
-      change(pasted.drawing);
-      select(pasted.ids);
-    },
-    selectAll: () => select([...drawing.value.nodes, ...drawing.value.links].map(({ id }) => id)),
-
-    zoomBy: (factor: number, fixed = middle()) => (camera.value = zoomed(camera.value, camera.value.zoom * factor, fixed)),
-    zoomTo: (zoom: number) => (camera.value = zoomed(camera.value, zoom, middle())),
     /** Selects a node or a link and brings it into view, as soon as that is possible. */
     reveal: (id: string) => void (wanted.value = id),
-    showAll,
   };
   return editor;
 }
-
-export const keyOf = ({ node, port }: DrawnEnd): string => `${node}:${port}`;

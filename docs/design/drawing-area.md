@@ -14,28 +14,39 @@ What the [flow editor](flows.md#the-flow-editor) and the [editor of a team](orch
 | Selects one or several nodes and lines | What a node looks like, in a slot |
 | Moves nodes in steps of 20 pixels, and resizes those that may be | Which ends can be linked, and why not |
 | Draws lines, lights up the ends that match, and jumps to the nearest one | What is saved, and when |
-| Calls the editor for Delete, copy, paste, undo and redo | What is copied, and what a new node is |
+| Asks the editor for Delete, copy, paste, undo and redo | What is copied, and what a new node is |
 | Shows the grid, and the buttons for the zoom | The lists and panels around it |
 
 ## Its interface
 
-| Property | Is |
+It has two parts, since an editor needs to know what is seen too, such as for the address and to put something new where the user looks.
+
+**`useDrawingView` makes a `DrawingView`,** which the editor keeps and gives to its drawing area. It gets four functions:
+
+| Function | Says |
 | --- | --- |
-| `nodes` | Each with `key`, place, size, whether it can be resized, and its `ends`: `key`, side and place on the node |
-| `lines` | Each with `key`, `from` and `to`, which are a node and an end, and a colour |
-| `v-model:selected` | The keys of the nodes and lines that are selected |
-| `v-model:seen` | The place in the middle and the zoom, for the address |
+| `nodes()` | The nodes, each with an ID, a title, a place, a size and its ports, which say where lines end |
+| `isReady()` | Whether it is known what there is, so that all of it can be shown |
+| `whyNot(first, second)` | Why two ports cannot be linked, in words, or nothing |
+| `link(first, second)` | A line was drawn between them |
+
+It has the camera, the line that is being drawn, and functions such as `see`, `show`, `showAll`, `zoomBy` and `middle`.
+
+**`DrawingArea` shows it:**
+
+| Property or slot | Is |
+| --- | --- |
+| `view`, `label` | The view, and what the drawing is |
+| `lines` | Each with an ID, its two ends, a colour and a style. One with a `problem` is red, and one lights up when its `carriedAt` changes |
+| `v-model:selected` | The IDs of the nodes and lines that are selected |
 | `canEdit` | Without it, one can only look and select |
-| `whyNot(from, to)` | A reason why two ends cannot be linked, or nothing |
+| `actions` | What the area asks for: `move`, `resize`, `letGo`, `moveBy`, `removeSelected`, `undo`, `redo` and others that can be left out, such as `copy`, `paste` and `drop` |
+| `emptyText` | What is said while there are no nodes |
+| The slot `node` | What is in the frame of a node. What has `data-port` in it is where a line begins |
+| The slot `corner` | More boxes beside the buttons for the zoom |
 
-| Event | When |
-| --- | --- |
-| `change` | Nodes were moved or resized, with all of their new places. It is told once, when the user lets go |
-| `link` | A line was drawn between two ends |
-| `drop` | Something was dragged in from a list, with its place |
-| `command` | A key for remove, copy, paste, undo or redo was pressed |
-
-- **The slot `node` has what is in a node.** The slot `line` is for what is at the middle of a line, such as a value.
-- **The area never changes the drawing itself.** It shows what it is given, and tells what the user wants. The undo of the editor then has every change.
-- **`createUndo` moves to the SDK too,** as it is.
-- **The flow editor looks and works as before.** Its browser tests are the proof, and are not changed for it.
+- **The area never changes the drawing itself.** It shows what it is given, and asks for what the user wants. The undo of the editor then has every change.
+- **What is held is only shown.** `move` and `resize` are asked for all the time while the user holds something, and `letGo` makes it one change.
+- **The keys work for the whole plugin that the drawing belongs to,** also in its panels. A field and what has `data-own-keys` keep theirs.
+- **`createUndo` is in `@f1/sdk/vue` too,** and so are the functions for places, such as `freePlace`.
+- **The flow editor looks and works as before.** Its browser tests are the proof, and were not changed for it.

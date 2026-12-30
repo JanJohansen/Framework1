@@ -4,21 +4,26 @@ import { computed } from "vue";
 import { useViewPath } from "@f1/sdk/vue";
 import DefinitionForm from "./DefinitionForm.vue";
 import ProjectForm from "./ProjectForm.vue";
-import TeamDefinitionForm from "./TeamDefinitionForm.vue";
+import TeamEditor from "./TeamEditor.vue";
 import { useAgents } from "./use-agents.ts";
 import { useProjects } from "./use-projects.ts";
+import { agentData } from "./use-plan-editor.ts";
 import { useTeams } from "./use-teams.ts";
 
-/** `selected` is what the address has after the part, such as `definition-2`, `project-1`, or `new` and `new-project` for a new one. */
-const { selected } = defineProps<{ selected?: string }>();
+/** `selected` is what the address has after the part, such as `definition-2`, `project-1`, or `new`, `new-project` and `new-team` for a new one. After a team definition, it has the selected agent, such as `team-definition-1/developer`. */
+const { selected: rest } = defineProps<{ selected?: string }>();
+const selected = computed(() => rest?.split("/")[0]);
+const selectedAgent = computed(() => rest?.split("/")[1]);
 const changePath = useViewPath();
 const { definitions } = useAgents();
 const projects = useProjects();
 const { plans } = useTeams();
-const teamDefinition = computed(() => plans.value.find(({ key }) => key === selected));
-const definition = computed(() => definitions.value.find(({ key }) => key === selected));
-const project = computed(() => projects.value.find(({ key }) => key === selected));
-const isOpen = computed(() => definition.value !== undefined || project.value !== undefined || teamDefinition.value !== undefined || selected === "new" || selected === "new-project");
+const teamDefinition = computed(() => plans.value.find(({ key }) => key === selected.value));
+const definition = computed(() => definitions.value.find(({ key }) => key === selected.value));
+const project = computed(() => projects.value.find(({ key }) => key === selected.value));
+const isOpen = computed(() => definition.value !== undefined || project.value !== undefined || teamDefinition.value !== undefined || ["new", "new-project", "new-team"].includes(selected.value ?? ""));
+/** While a team is drawn, an agent definition can be dragged into it. */
+const isDrawing = computed(() => teamDefinition.value !== undefined || selected.value === "new-team");
 </script>
 
 <template>
@@ -34,12 +39,12 @@ const isOpen = computed(() => definition.value !== undefined || project.value !=
       <section class="card list" aria-label="Agent definitions">
         <h2 class="card-heading"><span>Agent definitions</span><button type="button" class="quiet" @click="changePath('configuration/new')">New definition</button></h2>
         <p v-if="!definitions.length" class="quiet-text">There are none yet. A definition says what an agent is to be, and can be used for many.</p>
-        <button v-for="each in definitions" :key="each.id" type="button" class="quiet entry" :class="{ selected: each.key === selected }" @click="changePath(`configuration/${each.key}`)">
+        <button v-for="each in definitions" :key="each.id" type="button" class="quiet entry" :draggable="isDrawing" @dragstart="(event) => event.dataTransfer?.setData(agentData, each.id)" :class="{ selected: each.key === selected }" @click="changePath(`configuration/${each.key}`)">
           <span class="name">{{ each.name }}</span><span class="about">{{ each.role }}</span>
         </button>
       </section>
-      <section v-if="plans.length" class="card list" aria-label="Team definitions">
-        <h2 class="card-heading"><span>Team definitions</span></h2>
+      <section v-if="definitions.length" class="card list" aria-label="Team definitions">
+        <h2 class="card-heading"><span>Team definitions</span><button type="button" class="quiet" @click="changePath('configuration/new-team')">New team</button></h2>
         <button v-for="each in plans" :key="each.id" type="button" class="quiet entry" :class="{ selected: each.key === selected }" @click="changePath(`configuration/${each.key}`)"><span class="name">{{ each.name }}</span></button>
       </section>
       <p class="quiet-text">The address and the key of the program with the models are in <a href="#/admin/configuration">Admin</a>.</p>
@@ -47,9 +52,9 @@ const isOpen = computed(() => definition.value !== undefined || project.value !=
     <ProjectForm v-if="project || selected === 'new-project'" :key="selected" :project="project">
       <template #before><button type="button" class="quiet back" aria-label="All of the configuration" @click="changePath('configuration')">‹</button></template>
     </ProjectForm>
-    <TeamDefinitionForm v-else-if="teamDefinition" :key="teamDefinition.id" :definition="teamDefinition" :definitions="definitions">
+    <TeamEditor v-else-if="isDrawing && definitions.length" :key="selected" :definition="teamDefinition" :definitions="definitions" :selected="selectedAgent">
       <template #before><button type="button" class="quiet back" aria-label="All of the configuration" @click="changePath('configuration')">‹</button></template>
-    </TeamDefinitionForm>
+    </TeamEditor>
     <DefinitionForm v-else-if="definition || selected === 'new'" :key="selected" :definition="definition">
       <template #before><button type="button" class="quiet back" aria-label="All of the configuration" @click="changePath('configuration')">‹</button></template>
     </DefinitionForm>

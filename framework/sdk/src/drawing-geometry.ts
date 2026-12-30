@@ -21,6 +21,11 @@ export interface Seen extends Place {
 
 type Size = Pick<Box, "width" | "height">;
 
+/** In pixels. What is moved or resized in a drawing goes in steps of it, and the dots show it. */
+export const grid = 20;
+/** The nearest line of the grid. Never -0, which is not saved as such. */
+export const onGrid = (place: number): number => Math.round(place / grid) * grid + 0;
+
 export const smallestZoom = 0.2;
 export const largestZoom = 2;
 /** What one press on a button does. */

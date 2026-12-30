@@ -1,15 +1,11 @@
 import { problemWithValue } from "@f1/sdk";
+import { grid, onGrid } from "@f1/sdk/vue";
 import { isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing, type BlockNode, type ObjectNode } from "../types/drawing.ts";
 import { readVersionName } from "../types/script-types.ts";
 import { fittingValues, withValues } from "../types/default-values.ts";
 import { completeSettings, blockTypeOf, type BlockType, type FindBlockType, type ScriptPort } from "../types/block-types.ts";
 
 /** What a user does to a drawing. Each function returns a new drawing and leaves the old one as it is, which is what makes undo simple. */
-
-/** Places and sizes are rounded to this many pixels, so that nodes are easy to line up. The dots in the drawing are as far apart. */
-export const grid = 20;
-// Adding 0 makes 0 of -0, which JSON does not have.
-const onGrid = (place: number) => Math.round(place / grid) * grid + 0;
 
 /** The first free ID, such as `n4`. Nodes and links share them, since both become objects. */
 export function freeId({ nodes, links }: Drawing, letter: "n" | "l"): string {

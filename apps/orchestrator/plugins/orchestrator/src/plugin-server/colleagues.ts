@@ -158,8 +158,8 @@ export function startColleagues({ teams, members, work, toolsFor }: ColleaguesOp
       const team = teams.of(member);
       if (!team) return false;
       const own = placeOf(team, member);
-      const first = team.plan.columns.find(({ type }) => type === "work")!.place;
-      return team.plan.lines.some(({ from, to }) => from === own && to === first);
+      const first = team.plan.columns.find(({ type }) => type === "work")!.places!;
+      return team.plan.lines.some(({ from, to }) => from === own && first.includes(to));
     },
     list: (member) =>
       of(member).map((each) => described(each, members.stateOf(each)!.status === "free" && !work().jobOf(each) ? "free. " : "busy. ")).join("\n") || "You have no colleagues.",

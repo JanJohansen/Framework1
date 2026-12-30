@@ -1,6 +1,7 @@
 import { computed, type ComputedRef } from "vue";
 import { useF1 } from "@f1/sdk/vue";
 import { requestTypeName, taskTypeName, teamDefinitionTypeName, teamTypeName, type RequestState, type TaskNote, type TeamMember, type TeamPlan } from "../types/own-types.ts";
+import { isSamePlan } from "../types/team-plan.ts";
 import { byNumber, keyOf, valuesOf, type ShownQuestion } from "./use-agents.ts";
 
 interface Shown {
@@ -17,8 +18,9 @@ export interface ShownTeam extends Shown {
   readonly project: string;
   readonly members: readonly TeamMember[];
   readonly paused: boolean;
-  /** Missing until its definition has arrived. */
-  readonly plan?: TeamPlan;
+  readonly plan: TeamPlan;
+  /** The plan of its definition is another one now. */
+  readonly isBehind: boolean;
 }
 interface ShownJob extends Shown {
   readonly team: string;
@@ -64,7 +66,7 @@ export const inShort = (tokens: number) => (tokens >= 1_000_000 ? `${(tokens / 1
 export const stateNames: Record<RequestState, string> = { waiting: "Waits to be refined", refining: "Is being refined into tasks", working: "Is being worked on", finished: "Finished" };
 
 /** Whether a task is not done. */
-export const isOpen = (task: ShownTask, team: ShownTeam) => team.plan?.columns.find(({ key }) => key === task.column)?.type !== "done";
+export const isOpen = (task: ShownTask, team: ShownTeam) => team.plan.columns.find(({ key }) => key === task.column)?.type !== "done";
 /** What waits for a person in a team. */
 export const waitingIn = (team: ShownTeam, jobs: readonly { readonly id: string; readonly key: string; readonly team: string }[], questions: readonly ShownQuestion[]) =>
   questions.filter((question) => team.members.some(({ id }) => id === question.member) || jobs.some((job) => job.team === team.id && isAbout(question, job)));
@@ -81,7 +83,10 @@ export function useTeams(): TeamsNow {
   const teams = shown<ShownTeam>(teamTypeName);
   return {
     plans,
-    teams: computed(() => teams.value.map((team) => ({ ...team, plan: plans.value.find(({ id }) => id === team.definition)?.plan }))),
+    teams: computed(() => teams.value.map((team) => {
+      const now = plans.value.find(({ id }) => id === team.definition)?.plan;
+      return { ...team, isBehind: now !== undefined && !isSamePlan(team.plan, now) };
+    })),
     tasks: shown<ShownTask>(taskTypeName),
     requests: shown<ShownRequest>(requestTypeName),
   };

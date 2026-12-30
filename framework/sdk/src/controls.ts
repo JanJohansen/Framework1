@@ -1,4 +1,6 @@
 import type { Choice } from "./define.ts";
+import type { Box, Place } from "./drawing-geometry.ts";
+import type { DrawingLine, DrawingView } from "./drawing-view.ts";
 import { defineTemplate } from "./templates.ts";
 import type { TreePlace } from "./tree.ts";
 import type { AnyValueType, RgbColor } from "./value-types.ts";
@@ -99,6 +101,60 @@ export const TreeControl = defineTemplate<
     more: {};
   }
 >("f1.tree@1");
+
+/** What a drawing area asks for. The editor has the drawing, so that every change is one that can be undone. */
+export interface DrawingActions {
+  /** Shows the selected nodes this far from where they are, while the user holds them. */
+  move(distance: Place): void;
+  /** Shows a node with another size, while the user holds its edge. Only what is dragged is there. */
+  resize(node: string, size: Partial<Pick<Box, "width" | "height">>): void;
+  /** The user has let go, and what was shown becomes a change. */
+  letGo(): void;
+  /** Gives a node the size that it has by itself. */
+  resetSize?(node: string): void;
+  /** Moves what is selected with the keys. */
+  moveBy(x: number, y: number): void;
+  /** Makes what is selected larger or smaller with the keys. */
+  resizeBy?(x: number, y: number): void;
+  removeSelected(): void;
+  copy?(): void;
+  paste?(): void;
+  undo(): void;
+  redo(): void;
+  /** Something was dragged in from outside. The place is in the drawing. */
+  drop?(data: { getData(type: string): string }, place: Place): void;
+  /** A line is drawn over what has `data-more` in a node, and the port that is wanted can be one that is not shown. */
+  showMore?(node: string): void;
+}
+
+/**
+ * Where nodes and the lines between them are drawn: moving and zooming the view, selecting, moving and resizing nodes, drawing lines, the keys and the buttons for the
+ * zoom. The editor that uses it has the drawing and makes a `view` with `useDrawingView`, and the area asks for each change through `actions`.
+ *
+ * The slot `node` is what is in the frame of a node. What has `data-port` in it is where a line begins. A button works there, and with `data-look` around it, a node
+ * can also be moved by it. What has `data-own-pointer` or `data-own-wheel` keeps the mouse or the wheel for itself.
+ */
+export const DrawingArea = defineTemplate<
+  {
+    /** What it is, such as "Drawing of the flow". */
+    label: string;
+    view: DrawingView;
+    lines: readonly DrawingLine[];
+    /** The IDs of the nodes and lines that are selected. */
+    selected: ReadonlySet<string>;
+    "onUpdate:selected"?: (ids: ReadonlySet<string>) => void;
+    /** Without it, one can only look and select. */
+    canEdit?: boolean;
+    actions: DrawingActions;
+    /** What is said while there are no nodes. */
+    emptyText?: string;
+  },
+  {
+    node: { id: string };
+    /** More boxes beside the buttons for the zoom. */
+    corner: {};
+  }
+>("f1.drawing-area@1");
 
 /**
  * The configuration of an object, with a control for each field, the checks of the value types, and a button that saves. It follows the object by itself, and

@@ -169,6 +169,7 @@ The code of the page loader is in `framework/main-frame/src/loader`, and that of
 | Has a value type of its own that needs another control | [Says how it looks](framework-and-apps.md#controls-for-value-types), and `ValueControl` uses it in all plugins |
 | Divides something into tabs | Uses `TabsControl` from `@f1/sdk/vue`, with `label`, `tabs` and `v-model` |
 | Has something that the user organises in folders | Uses `TreeControl` from `@f1/sdk/vue`. See [a tree of folders](framework-sdk.md#a-tree-of-folders) |
+| Has something that is drawn as nodes with lines between them | Uses `DrawingArea` from `@f1/sdk/vue`. See the [drawing area](drawing-area.md) |
 | Lets the user configure an object | Uses `ConfigurationEditor` from `@f1/sdk/vue`, with `object`, the ID. It has a control for each field, the checks, and the button that saves |
 | Changes something | Writes its own style, which always wins. The common look is in a cascade layer (`@layer`), which loses to everything outside it, however simple the selector |
 | Wants nothing of it | Puts `data-own-look` on an element. The common look stops there |

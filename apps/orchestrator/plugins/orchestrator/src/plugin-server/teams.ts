@@ -1,5 +1,6 @@
 import { defineType, F1Error, nameFrom, type Client, type LiveObject } from "@f1/sdk";
 import { teamTypeName, type TeamMember, type TeamPlan } from "../types/own-types.ts";
+import { placeNames, presentPlan } from "../types/team-plan.ts";
 import type { Definitions } from "./definitions.ts";
 import type { Members } from "./members.ts";
 import type { Project, Projects } from "./projects.ts";
@@ -15,6 +16,7 @@ const teamType = defineType({
   outputs: {
     definition: { portType: "state", valueType: "string@1", name: "Definition", description: "The ID of the team definition" },
     project: { portType: "state", valueType: "string@1", name: "Project", description: "The ID of the project" },
+    plan: { portType: "state", valueType: "json@1", name: "Plan", description: "What it has got from its definition: its places, the lines between them and the columns of its board" },
     members: { portType: "state", valueType: "json@1", name: "Agents", description: "The IDs of its agents, each with its place" },
     paused: { portType: "state", valueType: "boolean@1", name: "Stopped", description: "Nobody in it works before a person lets it go on" },
   },
@@ -23,6 +25,7 @@ const teamType = defineType({
     addTask: { name: "Add a task", description: "Returns its ID", forAdministrators: true, arguments: { title: { valueType: { type: "string@1", maxLength: 200 } }, description: text, ready: { valueType: "boolean@1", description: "Its description is finished, so that somebody can begin" } }, result: "string@1" },
     stop: { name: "Stop all", description: "Every agent in it is interrupted, and nobody begins with anything", forAdministrators: true },
     goOn: { name: "Go on", description: "Everybody goes on where they were", forAdministrators: true },
+    update: { name: "Update", description: "It gets the plan that its definition has now. Agents whose places are still there stay, and the others end. Only when no task is left that is not done", forAdministrators: true },
     rename: { name: "Rename", description: "Gives the team another name", forAdministrators: true, arguments: { name } },
     remove: { name: "Remove", description: "Its agents end, and what has been done stays in the log. Only when no task is left that is not done", forAdministrators: true },
   },
@@ -50,18 +53,19 @@ interface Kept {
   readonly name: string;
   readonly definition: string;
   readonly project: string;
+  /** What it was made with, or was updated to. A change of its definition does not disturb it. */
+  readonly plan: TeamPlan;
   readonly members: readonly TeamMember[];
   readonly paused: boolean;
 }
 
-/** One team as it is now, with its plan and its project. Get it with `get` or `of` of `Teams`. */
+/** One team as it is now, with its project. Get it with `get` or `of` of `Teams`. */
 export interface Team extends Kept {
   readonly id: string;
-  readonly plan: TeamPlan;
   /** Its project, and not only the ID. */
   readonly works: Project;
-  /** The IDs of the members in a place. */
-  at(place: string): string[];
+  /** The IDs of the members in the places. */
+  at(places: readonly string[]): string[];
   setPaused(paused: boolean): void;
 }
 
@@ -75,6 +79,8 @@ export interface TeamCalls {
   goOn(team: Team): void;
   /** Fails when the team may not be removed yet, and removes what belongs to it. */
   beforeRemove(team: Team): void;
+  /** Fails when the team still has something to do, and otherwise calls `change`, which gives it another plan. */
+  changePlan(team: Team, change: () => void): void;
 }
 
 /** The teams. Get them with `startTeams`, which announces those from the last time. */
@@ -97,7 +103,14 @@ export interface TeamsOptions {
 
 export function startTeams(f1: Client, { saved, definitions, teamDefinitions, projects, members, calls }: TeamsOptions): Teams {
   const teams = new Map<string, Team>();
-  const described = ({ name, definition, project, members, paused }: Kept) => ({ name, outputs: { definition: { value: definition }, project: { value: project }, members: { value: members }, paused: { value: paused } } });
+  const described = ({ name, definition, project, plan, members, paused }: Kept) => ({ name, outputs: { definition: { value: definition }, project: { value: project }, plan: { value: plan }, members: { value: members }, paused: { value: paused } } });
+
+  const definitionOf = ({ places }: TeamPlan, place: string) => places.find(({ key }) => key === place)?.definition;
+  /** An agent for each place, in their order. Those in `present` stay, and the others are made. */
+  function membersFor(plan: TeamPlan, team: string, { folder, allowedCommands }: Project, present: readonly TeamMember[] = []): TeamMember[] {
+    const names = placeNames(plan, (id) => definitions.get(id)?.name);
+    return plan.places.map(({ key, definition }) => present.find(({ place }) => place === key) ?? { id: members.make({ name: names.get(key)!, definition, folder, team, allowedCommands }), place: key });
+  }
 
   function start(id: string, first: Kept) {
     let kept = first;
@@ -115,6 +128,16 @@ export function startTeams(f1: Client, { saved, definitions, teamDefinitions, pr
         addTask: (given) => calls().addTask(team, given),
         stop: () => calls().stop(team),
         goOn: () => calls().goOn(team),
+        update() {
+          const { plan } = teamDefinitions.get(kept.definition)!;
+          calls().changePlan(team, () => {
+            const stays = ({ place, id }: TeamMember) => plan.places.some(({ key, definition }) => key === place && definition === definitionOf(kept.plan, place) && members.stateOf(id) !== undefined);
+            const [staying, leaving] = [kept.members.filter(stays), kept.members.filter((member) => !stays(member))];
+            const its = membersFor(plan, id, team.works, staying);
+            change({ plan, members: its });
+            for (const each of leaving) members.remove(each.id);
+          });
+        },
         rename: ({ name }) => change({ name: nameFrom(name, "A team") }),
         remove() {
           calls().beforeRemove(team);
@@ -131,10 +154,10 @@ export function startTeams(f1: Client, { saved, definitions, teamDefinitions, pr
       get project() { return kept.project; },
       get members() { return kept.members; },
       get paused() { return kept.paused; },
+      get plan() { return kept.plan; },
       // What a team uses cannot be removed.
-      get plan() { return teamDefinitions.get(kept.definition)!.plan; },
       get works() { return projects.get(kept.project)!; },
-      at: (place) => kept.members.filter((member) => member.place === place).map((member) => member.id),
+      at: (places) => kept.members.filter(({ place }) => places.includes(place)).map((member) => member.id),
       setPaused: (paused) => change({ paused }),
     };
     teams.set(id, team);
@@ -155,13 +178,7 @@ export function startTeams(f1: Client, { saved, definitions, teamDefinitions, pr
         if (!works) throw new F1Error("not-found", "Choose a project");
         const id = `${f1.name}/team-${++made}`;
         maker.patch({ outputs: { made: { value: made } } });
-        const its = from.plan.places.flatMap((place) =>
-          Array.from({ length: place.count }, (_, index) => ({
-            id: members.make({ name: `${definitions.get(place.definition)!.name}${place.count > 1 ? ` ${index + 1}` : ""}`, definition: place.definition, folder: works.folder, team: id, allowedCommands: works.allowedCommands }),
-            place: place.key,
-          })),
-        );
-        start(id, { name: nameFrom(name.trim() || from.name, "A team"), definition, project, members: its, paused: false });
+        start(id, { name: nameFrom(name.trim() || from.name, "A team"), definition, project, plan: from.plan, members: membersFor(from.plan, id, works), paused: false });
         return id;
       },
     },
@@ -169,7 +186,9 @@ export function startTeams(f1: Client, { saved, definitions, teamDefinitions, pr
   for (const [id, { type, name, outputs }] of saved) {
     if (!type.includes(teamTypeName)) continue;
     const value = <Value>(output: string) => outputs[output]?.value as Value;
-    start(id, { name: name ?? id, definition: value("definition"), project: value("project"), members: value("members"), paused: value("paused") });
+    // One from before teams kept their plans has that of its definition.
+    const { plan, membersIn } = presentPlan(value("plan") ?? saved.get(value("definition"))!.outputs.plan!.value);
+    start(id, { name: name ?? id, definition: value("definition"), project: value("project"), plan, members: membersIn(value("members")), paused: value("paused") });
   }
   return {
     all: () => [...teams.values()],

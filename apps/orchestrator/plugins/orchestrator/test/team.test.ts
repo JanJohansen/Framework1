@@ -545,3 +545,41 @@ test("how many requests an agent may make for one message is a setting", async (
   await addTask("One");
   expect(await tried.session(developer1)).toMatchObject({ mostRequests: 5 });
 });
+
+const definition = "orchestrator/team-definition-1";
+const saveDefinition = (plan: object) => tried.call(`${definition}:calls.save`, { name: "Team for software", plan });
+const planOf = async (id: string) => (await tried.outputs(id)).plan;
+
+test("a team keeps its plan when its definition is changed, and gets the new one when it has nothing left to do", async () => {
+  const before = await planOf(tried.team);
+  // Without the tester, and with a third developer that only gets work in the board.
+  const [pending, ready, development, , approval, done] = before.columns;
+  const developers = ["developer", "developer-2", "developer-3"];
+  const plan = {
+    places: [...before.places.filter(({ key }: { key: string }) => key !== "tester"), { key: "developer-3", definition: before.places[1].definition }],
+    lines: [{ from: "person", to: "project-manager" }, ...developers.map((to) => ({ from: "project-manager", to }))],
+    columns: [pending, ready, { ...development, places: developers }, approval, { ...done, key: "finished" }],
+  };
+  await saveDefinition(plan);
+  expect(await planOf(tried.team)).toEqual(before);
+  await addTask("Several files");
+  await tried.session(developer1);
+  await expect(tried.call(`${tried.team}:calls.update`)).rejects.toThrow("It still has work to do: Task 1");
+  await tried.report(developer1, "done");
+  await tried.session(tester);
+  await tried.report(tester, "done");
+  await tried.answer("task-1-approval", "approve");
+  await tried.untilOutput(task(1), "column", "done");
+
+  const members = (await tried.outputs(tried.team)).members as { id: string; place: string }[];
+  await tried.call(`${tried.team}:calls.update`);
+  const now = (await tried.outputs(tried.team)).members as { id: string; place: string }[];
+  expect(await planOf(tried.team)).toEqual(plan);
+  expect(now.slice(0, 3)).toEqual(members.slice(0, 3));
+  expect(now[3]).toMatchObject({ place: "developer-3" });
+  expect(await tried.administrator.get(`orchestrator/${tester}:online`).catch(() => false)).not.toBe(true);
+  expect(((await tried.administrator.get(now[3]!.id)) as { name?: string }).name).toBe("Developer 3");
+  expect(await tried.outputs(task(1))).toMatchObject({ column: "finished" });
+  for (const title of ["One", "Two", "Three"]) await addTask(title);
+  await tried.session(now[3]!.id.split("/")[1]!);
+});

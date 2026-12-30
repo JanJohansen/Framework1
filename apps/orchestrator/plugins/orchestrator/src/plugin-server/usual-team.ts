@@ -49,8 +49,8 @@ export const usualDefinitions: readonly (Omit<Definition, "harness" | "models"> 
 const start = [
   { key: "pending", name: "Pending", type: "describe" },
   { key: "ready", name: "Ready", type: "queue" },
-  { key: "in-development", name: "In development", type: "work", place: "developer" },
 ] as const;
+const development = { key: "in-development", name: "In development", type: "work" } as const;
 const end = [
   { key: "for-approval", name: "For approval", type: "approve" },
   { key: "done", name: "Done", type: "done" },
@@ -62,20 +62,23 @@ export const usualPlans = ({ manager, developer, tester }: { manager: string; de
     name: "Team for software",
     plan: {
       places: [
-        { key: "project-manager", definition: manager, count: 1 },
-        { key: "developer", definition: developer, count: 2 },
-        { key: "tester", definition: tester, count: 1 },
+        { key: "project-manager", definition: manager },
+        { key: "developer", definition: developer },
+        { key: "developer-2", definition: developer },
+        { key: "tester", definition: tester },
       ],
       lines: [
         { from: "person", to: "project-manager" },
         { from: "project-manager", to: "developer" },
+        { from: "project-manager", to: "developer-2" },
         { from: "developer", to: "tester" },
+        { from: "developer-2", to: "tester" },
       ],
-      columns: [...start, { key: "testing", name: "Testing", type: "work", place: "tester" }, ...end],
+      columns: [...start, { ...development, places: ["developer", "developer-2"] }, { key: "testing", name: "Testing", type: "work", places: ["tester"] }, ...end],
     },
   },
   {
     name: "Single developer",
-    plan: { places: [{ key: "developer", definition: developer, count: 1 }], lines: [{ from: "person", to: "developer" }], columns: [...start, ...end] },
+    plan: { places: [{ key: "developer", definition: developer }], lines: [{ from: "person", to: "developer" }], columns: [...start, { ...development, places: ["developer"] }, ...end] },
   },
 ];

@@ -27,16 +27,22 @@ export interface Column {
   readonly key: string;
   readonly name: string;
   readonly type: ColumnType;
-  /** For `work`: the key of the place whose agents do it. */
-  readonly place?: string;
+  /** For `work`: the keys of the places whose agents do it. Whoever is free first gets the next task. */
+  readonly places?: readonly string[];
 }
-/** A place in a team, for one or more agents of the same definition. */
+/** The place of one agent in a team. */
 export interface Place {
   /** Unique in the team. */
   readonly key: string;
   /** The ID of the agent definition. */
   readonly definition: string;
-  readonly count: number;
+  /** Where it is in the editor, if somebody has put it there. */
+  readonly at?: DrawnAt;
+}
+/** In pixels from the corner of the drawing. */
+export interface DrawnAt {
+  readonly x: number;
+  readonly y: number;
 }
 /** Those in `from` may give work to those in `to`, and both may ask each other. New tasks go to those who work in the first column of work. They are keys of places, or `person`. */
 export interface Line {
@@ -49,6 +55,8 @@ export interface TeamPlan {
   readonly lines: readonly Line[];
   /** In their order. A task goes from one to the next. */
   readonly columns: readonly Column[];
+  /** Where the person is in the editor. */
+  readonly personAt?: DrawnAt;
 }
 
 /** An agent in a team. */

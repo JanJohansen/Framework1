@@ -55,14 +55,15 @@ test("its commands are saved, and a definition is one click away", async () => {
   await page.waitFor("main form code", repo.folder);
 });
 
-test("a team definition says who is in it, and leads to the agent definitions", async () => {
+test("a team definition shows who is in it, and leads to the agent definitions", async () => {
   const administrator = await app.connectAdministrator("office");
   await administrator.call("orchestrator/team-definitions:calls.makeUsual", { harness: "simple-harness", models: [] });
   await page.click("main .entry", "Team for software");
-  await page.waitFor("main form li", "2 × Developer, with work from Project manager");
-  await page.type("main form input", "Our team");
-  await page.click("main form button", "Save");
+  for (const name of ["You", "Project manager", "Developer 1", "Developer 2", "Tester"]) await page.waitFor("main [data-node]", name);
+  await page.type("main .editor .name", "Our team");
+  await page.click("main .editor button", "Save");
   await page.waitFor("main .entry.selected", "Our team");
-  await page.click("main form li button", "Tester");
+  await page.click("main [data-node=tester] .agent");
+  await page.click("main .editor aside button", "Open its definition");
   await page.waitFor("main .entry.selected", "Tester");
 });

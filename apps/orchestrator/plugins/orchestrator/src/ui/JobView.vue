@@ -17,7 +17,7 @@ const changePath = useViewPath();
 const { isBusy, problem, run } = useAction();
 const call = (name: string, given: Record<string, unknown> = {}) => f1.call(`${job.id}:calls.${name}`, given);
 const task = computed(() => ("column" in job ? job : undefined));
-const column = computed(() => team.plan?.columns.find(({ key }) => key === task.value?.column));
+const column = computed(() => team.plan.columns.find(({ key }) => key === task.value?.column));
 const label = computed(() => `${task.value ? "Task" : "User request"} ${numberOf(job.key)}`);
 const agent = computed(() => agents.find(({ id }) => id === job.member));
 /** The agent that made the task, if it was one. */
@@ -63,7 +63,7 @@ const isRemoving = ref(false);
       <p v-if="job.resume !== undefined && job.hold === undefined" class="state" role="status">It waits for its turn, since no more agents may work at once. It goes on by itself.</p>
       <p v-if="task?.preparing" class="state" role="status">F1 runs <code>{{ task.preparing }}</code> in its new folder. The agent begins after that.</p>
       <QuestionCard v-for="question in waiting" :key="question.id" :question="question" />
-      <template v-if="task && column?.type === 'describe'"><button type="button" class="primary begin" :disabled="isBusy" @click="run(() => call('move', { column: team.plan!.columns[1]!.key }))">It is ready to be worked on</button></template>
+      <template v-if="task && column?.type === 'describe'"><button type="button" class="primary begin" :disabled="isBusy" @click="run(() => call('move', { column: team.plan.columns[1]!.key }))">It is ready to be worked on</button></template>
 
       <form v-if="isEditing" @submit.prevent="save">
         <label>Title<input v-model="given.title" required maxlength="200" /></label>
@@ -77,7 +77,7 @@ const isRemoving = ref(false);
 
       <template v-if="parts.length">
         <h4>Its tasks</h4>
-        <button v-for="part in parts" :key="part.id" type="button" class="quiet part" @click="emit('select', part.key)">{{ numberOf(part.key) }} {{ part.name }}<small>{{ team.plan?.columns.find(({ key }) => key === part.column)?.name }}</small></button>
+        <button v-for="part in parts" :key="part.id" type="button" class="quiet part" @click="emit('select', part.key)">{{ numberOf(part.key) }} {{ part.name }}<small>{{ team.plan.columns.find(({ key }) => key === part.column)?.name }}</small></button>
       </template>
 
       <template v-if="task?.notes.length">
@@ -106,7 +106,7 @@ const isRemoving = ref(false);
       </dl>
 
       <div class="buttons">
-        <label v-if="task && column?.type !== 'done'">Move to<select :value="task.column" :disabled="isBusy" @change="move"><option v-for="each in team.plan?.columns.filter(({ type }) => type !== 'done')" :key="each.key" :value="each.key">{{ each.name }}</option></select></label>
+        <label v-if="task && column?.type !== 'done'">Move to<select :value="task.column" :disabled="isBusy" @change="move"><option v-for="each in team.plan.columns.filter(({ type }) => type !== 'done')" :key="each.key" :value="each.key">{{ each.name }}</option></select></label>
         <button v-if="!isRemoving" type="button" class="danger" @click="isRemoving = true">Remove</button>
         <template v-else>
           <span>{{ task ? "Its folder and its branch stay." : "Its tasks are removed too." }}</span>

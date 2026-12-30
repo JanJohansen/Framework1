@@ -7,14 +7,13 @@
 import { computed, onBeforeUnmount, onMounted, onUpdated, useSlots } from "vue";
 import type { NodePort } from "@f1/flow-sdk";
 import { valueText } from "@f1/sdk";
-import { isFilled, TemplateSlot } from "@f1/sdk/vue";
+import { endKey, isFilled, TemplateSlot } from "@f1/sdk/vue";
 import { isBlock } from "../types/drawing.ts";
 import NodeIcon from "./NodeIcon.vue";
 import { useNodeFrame } from "./node-frame.ts";
 import { headerHeight, rowHeight } from "../types/node-size.ts";
 import { type PortType, type PortView } from "./node-view.ts";
 import PortMark from "./PortMark.vue";
-import { keyOf } from "./use-editor.ts";
 
 const { minWidth = 0, minHeight = 0, marksOnly = false } = defineProps<{ minWidth?: number; minHeight?: number; marksOnly?: boolean }>();
 const slots = useSlots();
@@ -32,10 +31,10 @@ const linkedAs = computed(() => {
   return types;
 });
 
-const reasons = computed(() => editor.linkingReasons.value);
-const isBeginning = (port: PortView) => editor.linking.value?.end.node === node.value.id && editor.linking.value.end.port === port.address;
-const isTarget = (port: PortView) => editor.linking.value?.target?.node === node.value.id && editor.linking.value.target.port === port.address;
-const matches = (port: PortView) => reasons.value !== undefined && reasons.value.get(keyOf({ node: node.value.id, port: port.address })) === undefined;
+const reasons = computed(() => editor.area.reasons.value);
+const isBeginning = (port: PortView) => editor.area.linking.value?.end.node === node.value.id && editor.area.linking.value.end.port === port.address;
+const isTarget = (port: PortView) => editor.area.linking.value?.target?.node === node.value.id && editor.area.linking.value.target.port === port.address;
+const matches = (port: PortView) => reasons.value !== undefined && reasons.value.get(endKey({ node: node.value.id, port: port.address })) === undefined;
 const isDimmed = (port: PortView) => reasons.value !== undefined && !matches(port) && !isBeginning(port);
 /** A default value has a sign in front, so that it is not taken for something that comes from somewhere. */
 const textOf = (port: PortView) => (port.defaultValue !== undefined ? `= ${valueText(port.defaultValue, port.valueType)}` : valueText(editor.valueAt(node.value, port.address), port.valueType));

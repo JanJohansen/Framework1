@@ -95,13 +95,14 @@ Decided:
 - **Each team keeps the plan that it was made with** when its definition is changed. A button on the team updates it, when it has no open tasks.
 - **The columns of the board are changed below the graph.** A new agent is offered a column of its own, since one without a column can only be asked.
 
-To be tried, as what follows from it:
+Built as what follows from it, for the owner to try:
 
 - **A place in the plan is one agent,** so its number goes away, and a column says which places work in it, one or several. A plan that has been saved with a number becomes one with as many places, and the agents of a team stay the same ones.
 - **Each agent has lines of its own,** as the owner has decided. Developer 1 can then have another tester to ask than Developer 2. A task still goes to whoever is free first in the column.
-- **A second developer is made by copying the first,** with Ctrl+C and Ctrl+V or a button. The copy gets the same lines and columns. Agents of the same definition are numbered, such as Developer 1 and Developer 2.
+- **A second developer is made by copying the first,** with Ctrl+C and Ctrl+V or a button. The copy gets the same lines and columns. Agents of the same definition are numbered, such as Developer 1 and Developer 2. Only one agent gets user requests, so that line is not copied.
 - **A line is drawn** from the right side of a node to the left side of another. One that would make the plan impossible is refused while it is drawn, with the reason. What only is missing, such as somebody who gets user requests, is listed, and must be corrected before Save.
-- **Agent definitions are dragged in from a list** at the left. At the right is what is selected: for an agent its definition, with a link to it, and its columns. The person is always there, and cannot be removed.
+- **Whoever gets user requests has a line to everybody in the first column of work,** or works in it, since its tasks go to whoever is free first there.
+- **Agent definitions are dragged in from a list** at the left, or added from a list above the drawing, which also works on a phone. At the right is what is selected: for an agent its definition, with a link to it, and its columns. The person is always there, and cannot be removed.
 - **Nodes stay where they are put,** which is saved in the plan. One without a place is put where the graph puts it today, and a button arranges all of them again.
 - **When a team is updated,** agents whose places are still there stay, with their names and settings, new ones are made, and those whose places are gone end.
 
@@ -124,7 +125,7 @@ Agents that may do so make tasks. Another agent checks the result, and the owner
 
 **Waiting for a person is a mark on the card and not a column,** since it can happen anywhere. A task that has gone back three times stops and asks a person, so that two agents do not go on for ever.
 
-**A column has a type,** which says what F1 does with a task there: it is described, waits, is worked on by the agents of a place in the graph, is approved, or is done. A team without a project manager has no refining, and its user request becomes a single task.
+**A column has a type,** which says what F1 does with a task there: it is described, waits, is worked on by one or several agents of the graph, is approved, or is done. A team without a project manager has no refining, and its user request becomes a single task.
 
 **F1 hands out the work, and not an agent:**
 

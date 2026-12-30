@@ -25,13 +25,13 @@ export function noteSlowMoments(): void {
   process.on("exit", () => running.kill());
 }
 
-/** Does each thing once, and returns a line for each that took long. */
-export function findSlow(things: Record<string, () => void>, now: () => number = () => performance.now()): string[] {
+/** Does each thing once, and returns a line for each that took long. A thing can return what tells more about it, which is only asked for then. */
+export function findSlow(things: Record<string, () => void | (() => string)>, now: () => number = () => performance.now()): string[] {
   return Object.entries(things).flatMap(([name, act]) => {
     const startedAt = now();
-    act();
+    const tellMore = act();
     const time = Math.round(now() - startedAt);
-    return time >= slowFrom ? [`${name} took ${time} ms`] : [];
+    return time >= slowFrom ? [`${name}${tellMore ? ` (${tellMore()})` : ""} took ${time} ms`] : [];
   });
 }
 
@@ -50,12 +50,13 @@ if (import.meta.main) {
 }
 
 /** What the owner sees and uses, from what is nearest to Windows itself to a program. */
-async function thingsOfWindows(): Promise<Record<string, () => void>> {
+async function thingsOfWindows(): Promise<Record<string, () => void | (() => string)>> {
   const { dlopen, ptr } = await import("bun:ffi");
   const { symbols: user } = dlopen("user32.dll", {
     mouse_event: { args: ["u32", "i32", "i32", "u32", "u64"], returns: "void" },
     FindWindowW: { args: ["ptr", "ptr"], returns: "u64" },
     GetForegroundWindow: { args: [], returns: "u64" },
+    GetWindowThreadProcessId: { args: ["u64", "ptr"], returns: "u32" },
     SendMessageTimeoutW: { args: ["u64", "u32", "u64", "u64", "u32", "u32", "ptr"], returns: "u64" },
   });
   const { symbols: composer } = dlopen("dwmapi.dll", { DwmFlush: { args: [], returns: "i32" } });
@@ -64,11 +65,21 @@ async function thingsOfWindows(): Promise<Record<string, () => void>> {
   const [movement, nothing] = [1, 0];
   /** With a message that does nothing. */
   const ask = (window: bigint | number) => void user.SendMessageTimeoutW(window, nothing, 0, 0, 0, answerLimit, ptr(answer));
+  /** Such as `Code.exe`. Not the title of the window, which can say something private. */
+  const programOf = (window: bigint | number) => {
+    const program = new Uint32Array(1);
+    user.GetWindowThreadProcessId(window, ptr(program));
+    return /^"([^"]+)"/.exec(Bun.spawnSync(["tasklist", "/fi", `PID eq ${program[0]}`, "/fo", "csv", "/nh"]).stdout.toString().trim())?.[1] ?? "unknown";
+  };
   return {
     "waking up": () => Bun.sleepSync(1),
     "the mouse": () => user.mouse_event(movement, 0, 0, 0, 0),
     "the screen": () => void composer.DwmFlush(),
     "the taskbar": () => ask(user.FindWindowW(ptr(taskbar), null)),
-    "the window in front": () => ask(user.GetForegroundWindow()),
+    "the window in front": () => {
+      const window = user.GetForegroundWindow();
+      ask(window);
+      return () => programOf(window);
+    },
   };
 }

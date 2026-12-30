@@ -1,4 +1,4 @@
-import type { Seen } from "./geometry.ts";
+import type { Seen } from "@f1/sdk/vue";
 
 /**
  * What the web address says about the flow editor: which flow is open, and after that what one sees of it, such as

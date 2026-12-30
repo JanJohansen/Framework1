@@ -5,8 +5,7 @@ import { portsOfBlock } from "../types/block-ports.ts";
 import { blockTypeOf, problemWithSettings, type FindBlockType } from "../types/block-types.ts";
 import { isChangedFrom, missingTypeText, readVersionName } from "../types/script-types.ts";
 import { defaultValuesOf, problemWithValues } from "../types/default-values.ts";
-import { grid } from "./edit-drawing.ts";
-import type { Box, Place } from "./geometry.ts";
+import { grid, type Box, type Place } from "@f1/sdk/vue";
 
 export type PortType = "state" | "event" | "call" | "stream";
 

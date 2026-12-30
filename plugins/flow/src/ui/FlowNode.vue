@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * One node in the drawing: its frame, what is wrong with it, and the edges that change its size. What is inside is the look that a plugin has made for its
- * type, or else the generic one. Moving, selecting, resizing and linking is done by the canvas around it.
+ * What is in the frame of one node: the look that a plugin has made for its type, or else the generic one, and what is wrong with it. The frame, moving, selecting,
+ * resizing and linking are those of the drawing area.
  */
 import { computed } from "vue";
 import { NodeTemplate, type NodeInfo, type NodeSource } from "@f1/flow-sdk";
@@ -12,11 +12,10 @@ import { isBlock, objectIdOf, type DrawnNode } from "../types/drawing.ts";
 import NodeContent from "./NodeContent.vue";
 import { provideNodeFrame } from "./node-frame.ts";
 import { moreHeight } from "../types/node-size.ts";
-import { portOf, type NodeView, type PortView } from "./node-view.ts";
-import { keyOf, type Editor } from "./use-editor.ts";
+import { portOf, type NodeView } from "./node-view.ts";
+import type { Editor } from "./use-editor.ts";
 
 const { node, view, editor } = defineProps<{ node: DrawnNode; view: NodeView; editor: Editor }>();
-const emit = defineEmits<{ /** With the keyboard, where there is no pointer to draw with. */ choosePort: [port: PortView] }>();
 
 provideTemplateInside(NodeTemplate, NodeContent);
 provideNodeFrame({
@@ -27,7 +26,7 @@ provideNodeFrame({
   get view() {
     return view;
   },
-  choosePort: (port) => emit("choosePort", port),
+  choosePort: (port) => void editor.area.choosePort({ node: node.id, port: port.address }),
 });
 
 const problem = computed(() => editor.problemOf(node));
@@ -38,12 +37,6 @@ const warning = computed(() => {
   return mistake !== undefined ? `Mistake in the code, which does not stop the flow. ${mistake}` : editor.lookProblemOf(node);
 });
 const isSelected = computed(() => editor.selection.value.has(node.id));
-/** While a link is drawn, a node that it cannot go to steps back as a whole. */
-const isAside = computed(() => {
-  const reasons = editor.linkingReasons.value;
-  return reasons !== undefined && [...view.inputs, ...view.outputs].every(({ address }) => reasons.get(keyOf({ node: node.id, port: address })) !== undefined && (editor.linking.value!.end.node !== node.id || editor.linking.value!.end.port !== address));
-});
-
 const moreStyle = computed(() => ({ top: `${view.moreTop}px`, height: `${moreHeight}px` }));
 
 const look = computed(() => editor.lookOf(node));
@@ -74,59 +67,22 @@ const sources = computed(() => {
 </script>
 
 <template>
-  <div
-    class="node"
-    :class="{ selected: isSelected, wrong: problem !== undefined, aside: isAside, marked: (problem ?? warning) !== undefined }"
-    :style="{ left: `${view.x}px`, top: `${view.y}px`, width: `${view.width}px`, height: `${view.height}px` }"
-    :data-node="node.id"
-    role="group"
-    :aria-label="view.title"
-  >
-    <!-- Before the ports, whose marks are at the same edge and must be above them. -->
-    <template v-if="editor.canEdit.value">
-      <span class="edge right" data-resize="width"></span>
-      <span class="edge bottom" data-resize="height"></span>
-    </template>
+  <div class="inside" :class="{ marked: (problem ?? warning) !== undefined }">
     <!-- The canvas lets the buttons in here be pressed. A look can keep the ID of its object, so another object gets a new one. -->
     <div v-if="look" class="look" data-look><component :is="look.component" :key="`${look.key} ${info.objectId}`" :node="info" @failed="(reason: string) => editor.lookFailed(node, look!, reason)" /></div>
     <NodeContent v-else />
     <span v-if="problem" class="problem" role="img" :aria-label="`Problem: ${problem}`" :title="problem">!</span>
     <span v-else-if="warning" class="mistake" role="img" :aria-label="warning" :title="warning">!</span>
-    <button v-if="view.hidden > 0 && !editor.isNarrow.value" type="button" class="quiet more" :style="moreStyle" @click="editor.open.add(node.id)">{{ view.hidden }} more</button>
+    <button v-if="view.hidden > 0 && !editor.isNarrow.value" type="button" class="quiet more" data-more :style="moreStyle" @click="editor.open.add(node.id)">{{ view.hidden }} more</button>
     <span v-else-if="view.hidden > 0" class="more" :style="moreStyle">{{ view.hidden }} more</span>
     <button v-else-if="editor.open.has(node.id) && !view.marksOnly && !editor.isNarrow.value" type="button" class="quiet more" :style="moreStyle" aria-label="Show fewer ports" title="Show fewer ports" @click="editor.open.delete(node.id)">−</button>
-    <template v-if="editor.canEdit.value">
-      <span class="edge corner" data-resize="both" title="Drag to change the size. A double click gives the node its own size" @dblclick="editor.resize(node.id, undefined)"></span>
-    </template>
   </div>
 </template>
 
 <style scoped>
+.inside,
 .look {
   display: contents;
-}
-
-.node {
-  background: var(--f1-card);
-  border-radius: 0.5rem;
-  /* Not a border, which would move what is inside away from where the links end. */
-  box-shadow: 0 0 0 1px var(--f1-border), var(--f1-shadow-node);
-  cursor: default;
-  position: absolute;
-  transition: opacity 0.12s;
-  user-select: none;
-}
-
-.selected {
-  box-shadow: 0 0 0 2px var(--f1-accent), var(--f1-shadow-node);
-}
-
-.wrong:not(.selected) {
-  box-shadow: 0 0 0 1.5px var(--f1-bad), var(--f1-shadow-node);
-}
-
-.aside {
-  opacity: 0.35;
 }
 
 .problem,
@@ -167,51 +123,5 @@ const sources = computed(() => {
   right: 0;
   text-align: center;
   width: fit-content;
-}
-
-.edge {
-  position: absolute;
-}
-
-.right {
-  bottom: 10px;
-  cursor: ew-resize;
-  right: -4px;
-  top: 0;
-  width: 8px;
-}
-
-.bottom {
-  bottom: -4px;
-  cursor: ns-resize;
-  height: 8px;
-  left: 0;
-  right: 10px;
-}
-
-.corner {
-  bottom: -4px;
-  cursor: nwse-resize;
-  height: 16px;
-  right: -4px;
-  width: 16px;
-}
-
-/* Two lines in the corner, only when they are needed. */
-.corner::after {
-  border: solid var(--f1-quiet);
-  border-width: 0 2px 2px 0;
-  bottom: 7px;
-  content: "";
-  height: 6px;
-  opacity: 0;
-  position: absolute;
-  right: 7px;
-  width: 6px;
-}
-
-.node:hover > .corner::after,
-.selected > .corner::after {
-  opacity: 1;
 }
 </style>

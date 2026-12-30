@@ -270,9 +270,9 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
     return now.size < agentsAtOnce || (member !== undefined && now.has(member)) || (asker !== undefined && now.has(asker));
   }
 
-  /** A free member of a place, and the same as last time if possible. */
-  function freeAt(team: Team, place: string, task?: Task): string | undefined {
-    const free = team.at(place).filter((member) => !jobOf(member) && !tools.isAsked(member) && members.stateOf(member)?.status === "free");
+  /** A free member in one of the places, and the same as last time if possible. */
+  function freeAt(team: Team, places: readonly string[], task?: Task): string | undefined {
+    const free = team.at(places).filter((member) => !jobOf(member) && !tools.isAsked(member) && members.stateOf(member)?.status === "free");
     const last = task?.kept.notes.findLast((note) => note.member !== undefined && free.includes(note.member))?.member;
     return last ?? free[0];
   }
@@ -289,7 +289,7 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
         const mustWait = kept.folder === undefined && !team.works.ownFolders && isFolderInUse(task);
         if (column.type === "work") {
           if (mustWait) continue;
-          const member = hasRoomFor() ? freeAt(team, column.place!, task) : undefined;
+          const member = hasRoomFor() ? freeAt(team, column.places!, task) : undefined;
           if (member !== undefined) begin(task, member);
           continue;
         }
@@ -297,7 +297,7 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
         const next = columns[index + 1]!;
         if (next.type === "work") {
           if (mustWait) continue;
-          const member = hasRoomFor() ? freeAt(team, next.place!, task) : undefined;
+          const member = hasRoomFor() ? freeAt(team, next.places!, task) : undefined;
           if (member === undefined) continue;
           task.change({ column: next.key });
           begin(task, member);
@@ -309,14 +309,14 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
     }
     for (const request of jobs.requests.values()) {
       if (request.kept.team !== team.id || request.kept.state !== "waiting" || request.kept.hold !== undefined || busy.has(request.id)) continue;
-      if (firstWork(team).place === lead) {
+      if (firstWork(team).places!.includes(lead)) {
         // Nobody refines it, so it is a single task.
         const { title, description } = request.kept;
         request.change({ state: "working" });
         makeReady(team, { title, description, request: request.id, madeBy: person, waitsFor: [] });
         continue;
       }
-      const member = hasRoomFor() ? freeAt(team, lead) : undefined;
+      const member = hasRoomFor() ? freeAt(team, [lead]) : undefined;
       if (member === undefined) continue;
       request.change({ state: "refining" });
       begin(request, member);
@@ -468,6 +468,14 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
     },
   };
 
+  /** All jobs of the team, when none of them is left to do. */
+  function withoutOpen(team: Team): Job[] {
+    const its = allJobs().filter(({ kept }) => kept.team === team.id);
+    const open = its.filter((job) => (job.type === "task" ? !isDone(job) : job.kept.state !== "finished"));
+    if (open.length > 0) throw new F1Error("conflict", `It still has work to do: ${open.map(({ label }) => label).join(", ")}. Finish or remove that first`);
+    return its;
+  }
+
   const teamCalls: TeamCalls = {
     request(team, text) {
       const description = text.trim();
@@ -499,10 +507,14 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
       review();
     },
     beforeRemove(team) {
-      const its = allJobs().filter(({ kept }) => kept.team === team.id);
-      const open = its.filter((job) => (job.type === "task" ? !isDone(job) : job.kept.state !== "finished"));
-      if (open.length > 0) throw new F1Error("conflict", `It still has work to do: ${open.map(({ label }) => label).join(", ")}. Finish or remove that first`);
-      for (const job of its) job.remove();
+      for (const job of withoutOpen(team)) job.remove();
+      review();
+    },
+    changePlan(team, change) {
+      const its = withoutOpen(team);
+      change();
+      // All of them are done, in a column that can have got another key.
+      for (const job of its) if (job.type === "task") job.change({ column: team.plan.columns.at(-1)!.key });
       review();
     },
   };

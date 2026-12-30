@@ -37,5 +37,6 @@ The owner sees, 2026-12-30, that the computer is completely frozen for some time
 - [x] The files of tests are in `Framework1.tests` next to the repo, and each command removes its own. Those that were left in the old folder are deleted
 - [x] `bun run test` leaves room too
 - [x] A probe runs beside the tests, and writes what took 200 ms or longer to `slow-moments.txt` in `Framework1.tests`
+- [ ] The window in front answered 0.3 to 0.4 seconds late ten times, 2026-12-30, when a single browser part or pictures ran and the owner used the graphics card. The mouse and the screen were not late. The probe says from now on which program it was
 - [ ] It has caught a freeze, and says what was slow
 - [ ] The owner no longer sees it

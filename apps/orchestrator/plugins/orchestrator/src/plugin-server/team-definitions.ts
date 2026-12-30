@@ -1,5 +1,6 @@
 import { defineType, F1Error, nameFrom, type Client, type LiveObject } from "@f1/sdk";
-import { person, teamDefinitionTypeName, type Column, type TeamPlan } from "../types/own-types.ts";
+import { person, teamDefinitionTypeName, type DrawnAt, type TeamPlan } from "../types/own-types.ts";
+import { columnTypes, presentPlan, problemsIn } from "../types/team-plan.ts";
 import type { Definitions } from "./definitions.ts";
 import { usualDefinitions, usualPlans } from "./usual-team.ts";
 
@@ -12,7 +13,7 @@ const teamDefinitionType = defineType({
   description: "Which agents a team has, who may give work to whom, and the columns of its board",
   outputs: { plan: { portType: "state", ...plan } },
   calls: {
-    save: { name: "Save", description: "The plan can only be changed while no team uses it", forAdministrators: true, arguments: { name, plan } },
+    save: { name: "Save", description: "Teams that were made from it keep the plan that they have", forAdministrators: true, arguments: { name, plan } },
     remove: { name: "Remove", description: "Only when no team uses it", forAdministrators: true },
   },
 });
@@ -60,10 +61,6 @@ export function startTeamDefinitions(f1: Client, { saved, definitions, usersOf }
 
   function start(id: string, first: NamedPlan) {
     all.set(id, first);
-    const requireUnused = () => {
-      const users = usersOf(id);
-      if (users.length > 0) throw new F1Error("conflict", `It is used by ${users.join(", ")}`);
-    };
     const object = f1.announce(id.slice(f1.name.length + 1), {
       type: [teamDefinitionType],
       persist: true,
@@ -71,12 +68,12 @@ export function startTeamDefinitions(f1: Client, { saved, definitions, usersOf }
       onCall: {
         save(given) {
           const now = { name: nameFrom(given.name, "A team definition"), plan: readPlan(given.plan, definitions) };
-          if (!Bun.deepEquals(now.plan, all.get(id)!.plan)) requireUnused();
           all.set(id, now);
           object.patch(described(now));
         },
         remove() {
-          requireUnused();
+          const users = usersOf(id);
+          if (users.length > 0) throw new F1Error("conflict", `It is used by ${users.join(", ")}`);
           all.delete(id);
           object.remove();
         },
@@ -104,43 +101,40 @@ export function startTeamDefinitions(f1: Client, { saved, definitions, usersOf }
       },
     },
   });
-  for (const [id, { type, name, outputs }] of saved) if (type.includes(teamDefinitionTypeName)) start(id, { name: name ?? id, plan: outputs.plan!.value as TeamPlan });
+  for (const [id, { type, name, outputs }] of saved) if (type.includes(teamDefinitionTypeName)) start(id, { name: name ?? id, plan: presentPlan(outputs.plan!.value).plan });
   return {
     get: (id) => all.get(id),
     namesWith: (definition) => [...all.values()].filter(({ plan }) => plan.places.some((place) => place.definition === definition)).map(({ name }) => name),
   };
 }
 
-const columnTypes = ["describe", "queue", "work", "approve", "done"];
 const isKey = (key: unknown): key is string => typeof key === "string" && /^[a-z0-9][a-z0-9-]*$/.test(key);
+const mostAgents = 30;
 
 /** Checks a plan from outside, so that a team can always go on with its tasks. */
 export function readPlan(given: unknown, definitions: Definitions): TeamPlan {
-  const { places, lines, columns } = (given ?? {}) as TeamPlan;
+  const { places, lines, columns, personAt } = (given ?? {}) as TeamPlan;
   const wrong = (what: string) => new F1Error("invalid", what);
   if (![places, lines, columns].every(Array.isArray)) throw wrong("A plan has places, lines and columns");
+  if (places.length > mostAgents) throw wrong(`A team can have at most ${mostAgents} agents`);
   const keys = places.map(({ key }) => key);
-  for (const { key, definition, count } of places) {
-    if (!isKey(key) || key === person || keys.filter((each) => each === key).length > 1) throw wrong(`The key of a place has only small letters, digits and -, and is used once: ${key}`);
-    if (!definitions.get(definition)) throw wrong(`The place ${key} has no agent definition that exists`);
-    if (!Number.isInteger(count) || count < 1 || count > 10) throw wrong(`The place ${key} must have between 1 and 10 agents`);
-  }
+  for (const key of keys) if (!isKey(key) || key === person || keys.filter((each) => each === key).length > 1) throw wrong(`The key of a place has only small letters, digits and -, and is used once: ${key}`);
   for (const { from, to } of lines) if (from === to || ![from, to].every((end) => end === person || keys.includes(end))) throw wrong(`A line goes between two different places: ${from}, ${to}`);
-  if (lines.filter(({ from }) => from === person).length !== 1) throw wrong("One line begins at the person, and leads to those who get user requests");
-  for (const { key, name, type, place } of columns) {
+  if (lines.filter(({ from }) => from === person).length > 1) throw wrong("Only one line begins at the person");
+  for (const { key, name, type, places } of columns) {
     if (!isKey(key) || columns.filter((each) => each.key === key).length > 1) throw wrong(`The key of a column has only small letters, digits and -, and is used once: ${key}`);
-    if (typeof name !== "string" || !name.trim() || !columnTypes.includes(type)) throw wrong(`The column ${key} has no name, or a type that does not exist`);
-    if (type === "work" && !keys.includes(place ?? "")) throw wrong(`Nobody works in the column ${name}`);
+    if (typeof name !== "string" || !columnTypes.includes(type)) throw wrong(`The column ${key} has no name, or a type that does not exist`);
+    if (places !== undefined && !(Array.isArray(places) && places.every((place) => keys.includes(place)))) throw wrong(`The column ${name} has an agent that is not in the team`);
   }
-  const types = columns.map(({ type }: Column) => type);
-  if (!types.includes("work") || types.at(-1) !== "done" || types.filter((type) => type === "done").length !== 1) throw wrong("A board has a column that somebody works in, and ends with the only one for what is done");
-  if (types.lastIndexOf("describe") > 0 || types.lastIndexOf("approve") > types.length - 2 || types.indexOf("approve") >= 0 && types.indexOf("approve") < types.lastIndexOf("work")) throw wrong("Describing comes first, and approving after all work");
-  const lead = lines.find(({ from }) => from === person)!.to;
-  const first = columns.find(({ type }) => type === "work")!;
-  if (first.place !== lead && !lines.some(({ from, to }) => from === lead && to === first.place)) throw wrong(`${lead} gets user requests, and may not give work to those in the column ${first.name}, where tasks begin`);
+  const [problem] = problemsIn({ places, lines, columns }, (id) => (definitions.get(id) ? (definitions.get(id)!.name ?? id) : undefined));
+  if (problem !== undefined) throw wrong(problem);
   return {
-    places: places.map(({ key, definition, count }) => ({ key, definition, count })),
+    places: places.map(({ key, definition, at }) => ({ key, definition, ...placeAt("at", at) })),
     lines: lines.map(({ from, to }) => ({ from, to })),
-    columns: columns.map(({ key, name, type, place }) => ({ key, name: name.trim(), type, ...(type === "work" && { place }) })),
+    columns: columns.map(({ key, name, type, places }) => ({ key, name: name.trim(), type, ...(type === "work" && { places: [...new Set(places)] }) })),
+    ...placeAt("personAt", personAt),
   };
 }
+
+/** Where something is drawn, if it says so in a way that can be used. */
+const placeAt = <Name extends string>(name: Name, at: DrawnAt | undefined) => (Number.isFinite(at?.x) && Number.isFinite(at?.y) ? { [name]: { x: at!.x, y: at!.y } } as { [Key in Name]: DrawnAt } : {});

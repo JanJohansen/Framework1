@@ -8,6 +8,7 @@ import { createApp, type App } from "vue";
 import ConfigurationEditor from "./controls/ConfigurationEditor.vue";
 import { ChoiceControl, ColorControl, SliderControl, SwitchControl } from "./controls/of-app.ts";
 import TabsControl from "./controls/TabsControl.vue";
+import DrawingArea from "./controls/DrawingArea.vue";
 import TreeControl from "./controls/TreeControl.vue";
 import ValueControl from "./controls/ValueControl.vue";
 import ApprovalPlace from "./loader/ApprovalPlace.vue";
@@ -48,6 +49,7 @@ function showPlugins(f1: Client) {
   sdk.provideTemplate(app, sdk.ColorControl, ColorControl);
   sdk.provideTemplate(app, sdk.TabsControl, TabsControl);
   sdk.provideTemplate(app, sdk.TreeControl, TreeControl);
+  sdk.provideTemplate(app, sdk.DrawingArea, DrawingArea);
   sdk.provideTemplate(app, sdk.ValueControl, ValueControl);
   sdk.provideTemplate(app, sdk.ConfigurationEditor, ConfigurationEditor);
   show(app);

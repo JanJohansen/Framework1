@@ -13,7 +13,7 @@ import TeamTimeLine from "./TeamTimeLine.vue";
 import { useAction } from "./use-action.ts";
 import { keyOf, useAgents } from "./use-agents.ts";
 import { useProjects } from "./use-projects.ts";
-import { useTeams, waitingIn, type ShownTeam } from "./use-teams.ts";
+import { isOpen, useTeams, waitingIn, type ShownTeam } from "./use-teams.ts";
 
 /** `place` is what the address has. */
 const { team, place } = defineProps<{ team: ShownTeam; place: TeamPlace }>();
@@ -29,6 +29,8 @@ const job = computed(() => tasks.value.find(({ key }) => key === place.selected)
 const members = computed(() => agents.value.filter(({ id }) => team.members.some((member) => member.id === id)));
 const agent = computed(() => members.value.find(({ key }) => key === place.selected));
 const isPerson = computed(() => place.selected === person);
+/** Whether something is left to do. */
+const hasOpen = computed(() => tasks.value.some((task) => isOpen(task, team)) || requests.value.some(({ state }) => state !== "finished"));
 const waiting = computed(() => waitingIn(team, [...tasks.value, ...requests.value], questions.value));
 const waitingAgents = computed(() => new Set([
   ...members.value.filter(({ id, status }) => status === "waiting" || questions.value.some(({ member }) => member === id)).map(({ id }) => id),
@@ -71,7 +73,7 @@ const remove = () => run(async () => {
     <section class="card work" :aria-label="team.name">
       <h2 class="card-heading">
         <button type="button" class="quiet" aria-label="All teams" @click="changePath('teams')">‹</button>
-        <span class="name">{{ team.name }}</span><small>{{ project?.name }}</small>
+        <span class="name">{{ team.name }}</span><small>{{ project?.name }}<button type="button" class="quiet definition" title="Who is in it, and the columns of its board" @click="changePath(`configuration/${keyOf(team.definition)}`)">Definition</button></small>
         <span class="switch" role="group" aria-label="What is shown">
           <button type="button" class="quiet" :aria-pressed="place.view === 'board'" @click="show('board')">Board</button>
           <button type="button" class="quiet" :aria-pressed="place.view === 'graph'" @click="show('graph')">Graph</button>
@@ -81,6 +83,7 @@ const remove = () => run(async () => {
         <button type="button" class="quiet" :aria-pressed="isRemoving" title="Its agents end, and what has been done stays in the log" @click="isRemoving = !isRemoving">Remove</button>
       </h2>
       <p v-if="team.paused" class="notice">The team is stopped. Nobody works until you let it go on.</p>
+      <p v-if="team.isBehind" class="notice">Its definition has been changed. <button type="button" :disabled="isBusy || hasOpen" :title="hasOpen ? 'When nothing is left to do' : 'New agents are made, and those that are not in it any more end'" @click="run(() => call('update'))">Update the team</button> <small v-if="hasOpen">Possible when it has nothing left to do.</small></p>
       <p v-if="isRemoving" class="notice">Its agents end. What they have done stays in the log. <button type="button" class="danger" @click="remove">Remove {{ team.name }}</button> <button type="button" class="quiet" @click="isRemoving = false">Cancel</button></p>
       <form v-if="!isAdding" class="ask" @submit.prevent="ask">
         <textarea v-model="wanted" rows="2" required aria-label="What do you want?" placeholder="What do you want?" @keydown.enter.exact.prevent="wanted.trim() && ask()" />
@@ -94,10 +97,8 @@ const remove = () => run(async () => {
         <div><button class="primary" :disabled="isBusy">Add the task</button> <button type="button" class="quiet" @click="isAdding = false">Cancel</button></div>
       </form>
       <p v-if="problem" role="alert">{{ problem }}</p>
-      <template v-if="team.plan">
-        <BoardView v-if="place.view === 'board'" :columns="team.plan.columns" :tasks="tasks" :requests="requests" :agents="agents" :questions="questions" :selected="nearJob?.key" @select="select" />
-        <GraphView v-else :plan="team.plan" :members="team.members" :agents="members" :tasks="tasks" :requests="requests" :waiting="waiting.length" :waiting-agents="waitingAgents" :selected="isPerson ? person : nearAgent?.key" @select="select" />
-      </template>
+      <BoardView v-if="place.view === 'board'" :columns="team.plan.columns" :tasks="tasks" :requests="requests" :agents="agents" :questions="questions" :selected="nearJob?.key" @select="select" />
+      <GraphView v-else :plan="team.plan" :members="team.members" :agents="members" :tasks="tasks" :requests="requests" :waiting="waiting.length" :waiting-agents="waitingAgents" :selected="isPerson ? person : nearAgent?.key" @select="select" />
     </section>
     <TeamTimeLine v-if="members.length" class="time" :agents="members" :selected="place.entry" :selected-agent="nearAgent?.id" @select="(id, entry) => select(keyOf(id), entry)" />
     <JobView v-if="job" :key="job.id" :job="job" :team="team" :tasks="tasks" :agents="agents" :questions="questions" class="right" @close="select()" @select="select" />
@@ -123,6 +124,7 @@ const remove = () => run(async () => {
 .work h2 { flex-wrap: wrap; }
 .name { overflow: hidden; text-overflow: ellipsis; }
 h2 small { color: var(--f1-quiet); flex: 1; font-weight: 400; }
+.definition { margin-left: 0.6rem; }
 .notice { background: var(--f1-raised); margin: 0; padding: 0.6rem 1rem; }
 [role="alert"] { color: var(--f1-bad); margin: 0 1rem; }
 .ask { align-items: end; display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.7rem 0.8rem; }

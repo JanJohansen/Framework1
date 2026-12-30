@@ -25,7 +25,6 @@ import { useEditor, type Editor } from "./use-editor.ts";
 import { useFlows } from "./use-flows.ts";
 import { useRights } from "./use-rights.ts";
 import { useScriptTypes } from "./use-script-types.ts";
-import ViewButtons from "./ViewButtons.vue";
 
 const { path } = defineProps<{ path?: string }>();
 const changePath = useViewPath();
@@ -82,8 +81,8 @@ onScopeDispose(() => opened?.stop());
 /** The address of what is seen now, once the flow is shown. A tab says nothing while there is no node that it is a part of. */
 const seenPath = computed(() => {
   const shown = editor.value;
-  if (!shown?.isShown.value) return undefined;
-  return pathOf({ flow: shortIdOf(shown.flowId), selected: [...shown.selection.value], ...(shown.selectedNode.value && { tab: nodeTab.value }), isLarge: isLarge.value, seen: shown.seen.value });
+  if (!shown?.area.isShown.value) return undefined;
+  return pathOf({ flow: shortIdOf(shown.flowId), selected: [...shown.selection.value], ...(shown.selectedNode.value && { tab: nodeTab.value }), isLarge: isLarge.value, seen: shown.area.seen.value });
 });
 /** In milliseconds. While the drawing is moved, the address waits until it stands still, since a browser allows only so many changes. */
 const addressPause = 200;
@@ -195,7 +194,6 @@ const title = computed(() => (exists.value ? editor.value!.name.value : "Flows")
     <p v-else-if="!exists" class="message">There is no flow at this address. It may have been removed.</p>
     <div v-else class="middle">
       <FlowCanvas :key="editor.flowId" :editor="editor" />
-      <ViewButtons :editor="editor" />
       <div class="notices">
         <p v-if="editor.notice.value" class="notice" role="alert">{{ editor.notice.value }} <button type="button" class="quiet" aria-label="Close the message" @click="editor.notice.value = ''">✕</button></p>
         <!-- Also on a phone, where nothing can be drawn, since something that goes wrong must be possible to take back from anywhere. -->

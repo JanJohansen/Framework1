@@ -1,20 +1,24 @@
 <script setup lang="ts">
-/** The projects and the agent definitions, and a form for the one that is selected. */
+/** The projects, the agent definitions and the team definitions, and a form for the one that is selected. */
 import { computed } from "vue";
 import { useViewPath } from "@f1/sdk/vue";
 import DefinitionForm from "./DefinitionForm.vue";
 import ProjectForm from "./ProjectForm.vue";
+import TeamDefinitionForm from "./TeamDefinitionForm.vue";
 import { useAgents } from "./use-agents.ts";
 import { useProjects } from "./use-projects.ts";
+import { useTeams } from "./use-teams.ts";
 
 /** `selected` is what the address has after the part, such as `definition-2`, `project-1`, or `new` and `new-project` for a new one. */
 const { selected } = defineProps<{ selected?: string }>();
 const changePath = useViewPath();
 const { definitions } = useAgents();
 const projects = useProjects();
+const { plans } = useTeams();
+const teamDefinition = computed(() => plans.value.find(({ key }) => key === selected));
 const definition = computed(() => definitions.value.find(({ key }) => key === selected));
 const project = computed(() => projects.value.find(({ key }) => key === selected));
-const isOpen = computed(() => definition.value !== undefined || project.value !== undefined || selected === "new" || selected === "new-project");
+const isOpen = computed(() => definition.value !== undefined || project.value !== undefined || teamDefinition.value !== undefined || selected === "new" || selected === "new-project");
 </script>
 
 <template>
@@ -34,11 +38,18 @@ const isOpen = computed(() => definition.value !== undefined || project.value !=
           <span class="name">{{ each.name }}</span><span class="about">{{ each.role }}</span>
         </button>
       </section>
+      <section v-if="plans.length" class="card list" aria-label="Team definitions">
+        <h2 class="card-heading"><span>Team definitions</span></h2>
+        <button v-for="each in plans" :key="each.id" type="button" class="quiet entry" :class="{ selected: each.key === selected }" @click="changePath(`configuration/${each.key}`)"><span class="name">{{ each.name }}</span></button>
+      </section>
       <p class="quiet-text">The address and the key of the program with the models are in <a href="#/admin/configuration">Admin</a>.</p>
     </div>
     <ProjectForm v-if="project || selected === 'new-project'" :key="selected" :project="project">
       <template #before><button type="button" class="quiet back" aria-label="All of the configuration" @click="changePath('configuration')">‹</button></template>
     </ProjectForm>
+    <TeamDefinitionForm v-else-if="teamDefinition" :key="teamDefinition.id" :definition="teamDefinition" :definitions="definitions">
+      <template #before><button type="button" class="quiet back" aria-label="All of the configuration" @click="changePath('configuration')">‹</button></template>
+    </TeamDefinitionForm>
     <DefinitionForm v-else-if="definition || selected === 'new'" :key="selected" :definition="definition">
       <template #before><button type="button" class="quiet back" aria-label="All of the configuration" @click="changePath('configuration')">‹</button></template>
     </DefinitionForm>

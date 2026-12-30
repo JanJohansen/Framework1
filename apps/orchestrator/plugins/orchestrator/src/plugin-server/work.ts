@@ -1,6 +1,6 @@
 import { F1Error } from "@f1/sdk";
-import type { AgentTool } from "@orchestrator/sdk";
 import { person, type Column, type TaskNote } from "../types/own-types.ts";
+import type { AgentTools } from "./agent-tools.ts";
 import { newSession, type Members, type MemberState, type Touch } from "./members.ts";
 import type { QuestionGiven, Questions } from "./questions.ts";
 import type { Assignment, Job, JobCalls, Jobs, Task, TaskKept } from "./tasks.ts";
@@ -10,6 +10,8 @@ import type { Usage } from "./usage.ts";
 
 /** How often agents can send a task back before a person looks at it. */
 const mostReturns = 3;
+/** How many tasks one user request can become, so that an agent that repeats itself does not go on for ever. */
+const mostTasks = 20;
 /** How often an agent that stops without a report is told to go on. */
 const mostNudges = 2;
 
@@ -38,8 +40,10 @@ export interface Work {
   touched(member: string, touch: Touch): void;
   /** A member says that it is finished, or why it is not. Returns what it is told. Fails with a text for it when that is not possible. */
   report(member: string, outcome: Outcome, result: string): Promise<string>;
-  /** Makes a task that is ready to be worked on by a place. */
-  giveTask(team: Team, given: Pick<TaskKept, "title" | "description" | "request" | "madeBy" | "waitsFor">, place: string): Task;
+  /** A member makes a task that belongs to the same user request as what it works on. `after` has the numbers of tasks. Fails with a text for the member when that is not possible. */
+  giveTask(member: string, given: { readonly title: string; readonly description: string; readonly after: readonly number[] }): Task;
+  /** Counts tokens that somebody else has used for what a member works on. */
+  spend(member: string, tokens: number): void;
 }
 
 export interface WorkOptions {
@@ -49,16 +53,15 @@ export interface WorkOptions {
   readonly questions: Questions;
   readonly usage: Usage;
   limits(): Limits;
-  /** The tools of F1 that a member gets for a job. */
-  toolsFor(member: string, job: Job): readonly AgentTool[];
-  /** What a member must know about those that it can reach. */
-  colleaguesText(member: string): string;
+  readonly tools: AgentTools;
 }
 
-export function startWork({ jobs, teams, members, questions, usage, limits, toolsFor, colleaguesText }: WorkOptions): Work {
+export function startWork({ jobs, teams, members, questions, usage, limits, tools }: WorkOptions): Work {
   /** The jobs that something is being done with, which are left alone meanwhile. */
   const busy = new Set<string>();
   const nudges = new Map<string, number>();
+  /** The user requests whose agent has been told that it has made no task. */
+  const warned = new Set<string>();
   /** The task of each session, also of those that are over, since the last entries come late. */
   const sessions = new Map<string, string>();
   for (const { id, kept } of jobs.tasks.values()) if (kept.session !== undefined) sessions.set(kept.session, id);
@@ -77,6 +80,7 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
     isDue = true;
     queueMicrotask(() => {
       isDue = false;
+      tools.review();
       for (const job of allJobs()) if (job.kept.member !== undefined) follow(job, job.kept.member);
       for (const team of teams.all()) if (!team.paused) handOut(team);
       finishRequests();
@@ -130,10 +134,16 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
   }
 
   function count(job: Job, { session, tokensUsed }: MemberState) {
-    const { tokensCounted, tokensAllowed } = job.kept;
+    const { tokensCounted } = job.kept;
     if (session !== job.kept.session || tokensUsed === undefined || tokensUsed <= tokensCounted) return;
-    job.change({ tokensUsed: job.kept.tokensUsed + tokensUsed - tokensCounted, tokensCounted: tokensUsed });
-    usage.add(tokensUsed - tokensCounted);
+    job.change({ tokensCounted: tokensUsed });
+    spend(job, tokensUsed - tokensCounted);
+  }
+
+  function spend(job: Job, tokens: number) {
+    const { tokensAllowed } = job.kept;
+    job.change({ tokensUsed: job.kept.tokensUsed + tokens });
+    usage.add(tokens);
     if (job.kept.tokensUsed >= tokensAllowed) hold(job, `It has used ${inWords(job.kept.tokensUsed)} tokens, and may use ${inWords(tokensAllowed)}`);
     if (usage.today() >= limits().tokensPerDay) for (const team of teams.all()) if (!team.paused) stopTeam(team);
   }
@@ -152,8 +162,8 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
         if (!isThere(job) || job.kept.session !== session) return;
         job.change({ folder, branch: place.branch });
       }
-      const [text, about] = job.type === "task" ? [taskText(job, team), taskInstructions(team, columnOf(job))] : [requestText(job), requestInstructions];
-      await members.begin(member, { session, text, folder, allowedCommands: team.works.allowedCommands, instructions: [about, colleaguesText(member)].filter(Boolean).join("\n\n"), tools: toolsFor(member, job) });
+      const [text, about] = job.type === "task" ? [taskText(job, team), taskInstructions(team, columnOf(job))] : [requestText(job, tasksOf(job)), requestInstructions];
+      await members.begin(member, { session, text, folder, allowedCommands: team.works.allowedCommands, instructions: [about, tools.colleaguesText(member, job)].filter(Boolean).join("\n\n"), tools: tools.toolsFor(member, job) });
     });
   }
 
@@ -164,7 +174,7 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
 
   /** A free member of a place, and the same as last time if possible. */
   function freeAt(team: Team, place: string, task?: Task): string | undefined {
-    const free = team.at(place).filter((member) => !jobOf(member) && members.stateOf(member)?.status === "free");
+    const free = team.at(place).filter((member) => !jobOf(member) && !tools.isAsked(member) && members.stateOf(member)?.status === "free");
     const last = task?.kept.notes.findLast((note) => note.member !== undefined && free.includes(note.member))?.member;
     return last ?? free[0];
   }
@@ -174,11 +184,11 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
     const lead = lines.find(({ from }) => from === person)!.to;
     for (const request of jobs.requests.values()) {
       if (request.kept.team !== team.id || request.kept.state !== "waiting" || request.kept.hold !== undefined || busy.has(request.id)) continue;
-      if (columns.some(({ type, place }) => type === "work" && place === lead)) {
+      if (firstWork(team).place === lead) {
         // Nobody refines it, so it is a single task.
         const { title, description } = request.kept;
         request.change({ state: "working" });
-        giveTask(team, { title, description, request: request.id, madeBy: person, waitsFor: [] }, lead);
+        makeReady(team, { title, description, request: request.id, madeBy: person, waitsFor: [] });
         continue;
       }
       const member = mayBegin() ? freeAt(team, lead) : undefined;
@@ -210,6 +220,7 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
     }
   }
 
+  const tasksOf = (request: Job) => byAge(jobs.tasks.values()).filter(({ kept }) => kept.request === request.id);
   const isDone = (task: Task) => columnOf(task).type === "done";
   /** Whether another task in the same shared folder has been begun and is not done. */
   const isFolderInUse = (task: Task) => {
@@ -220,7 +231,7 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
   function finishRequests() {
     for (const request of jobs.requests.values()) {
       if (request.kept.state !== "working") continue;
-      if ([...jobs.tasks.values()].every((task) => task.kept.request !== request.id || isDone(task))) request.change({ state: "finished", finished: Date.now() });
+      if (tasksOf(request).every(isDone)) request.change({ state: "finished", finished: Date.now() });
     }
   }
 
@@ -269,11 +280,9 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
   const firstWork = (team: Team) => team.plan.columns.find(({ type }) => type === "work")!;
   const noted = (task: Task, note: Omit<TaskNote, "at">): TaskNote[] => [...task.kept.notes, { ...note, at: Date.now() }];
 
-  function giveTask(team: Team, given: Pick<TaskKept, "title" | "description" | "request" | "madeBy" | "waitsFor">, place: string): Task {
-    const { columns } = team.plan;
-    const work = columns.findIndex((column) => column.type === "work" && column.place === place);
-    if (work < 0) throw new F1Error("invalid", "Nobody there works on tasks");
-    const column = columns[work - 1]?.type === "queue" ? columns[work - 1]! : columns[work]!;
+  /** Makes a task whose description is finished. */
+  function makeReady(team: Team, given: Pick<TaskKept, "title" | "description" | "request" | "madeBy" | "waitsFor">): Task {
+    const column = team.plan.columns.find(({ type }) => type !== "describe")!;
     const task = jobs.makeTask({ ...given, team: team.id, column: column.key, tokensAllowed: limits().tokensPerTask });
     review();
     return task;
@@ -338,7 +347,7 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
     },
     async remove(job) {
       interrupt(job.kept.member);
-      if (job.type === "request") for (const task of [...jobs.tasks.values()]) if (task.kept.request === job.id) await jobCalls.remove(task);
+      if (job.type === "request") for (const task of tasksOf(job)) await jobCalls.remove(task);
       job.remove();
       for (const { kept, change } of jobs.tasks.values()) if (kept.waitsFor.includes(job.id)) change({ waitsFor: kept.waitsFor.filter((id) => id !== job.id) });
       review();
@@ -357,7 +366,7 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
     addTask(team, { title, description, ready }) {
       const { columns } = team.plan;
       const given = { title, description, madeBy: person, waitsFor: [] };
-      if (ready || columns[0]!.type !== "describe") return giveTask(team, given, firstWork(team).place!).id;
+      if (ready || columns[0]!.type !== "describe") return makeReady(team, given).id;
       return jobs.makeTask({ ...given, team: team.id, column: columns[0]!.key, tokensAllowed: limits().tokensPerTask }).id;
     },
     stop: stopTeam,
@@ -386,7 +395,26 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
     teamCalls,
     review,
     jobOf,
-    giveTask,
+    giveTask(member, { title, description, after }) {
+      const job = jobOf(member);
+      if (!job) throw new F1Error("not-found", "You have no user request, so there is nothing to make tasks for");
+      const request = job.type === "request" ? job.id : job.kept.request;
+      const team = teamOf(job);
+      const others = byAge(jobs.tasks.values()).filter(({ kept }) => kept.team === team.id && kept.request === request);
+      const same = others.find(({ kept }) => kept.title.toLowerCase() === title.toLowerCase());
+      if (same) throw new F1Error("conflict", `${same.label} has this title already`);
+      if (others.length >= mostTasks) throw new F1Error("conflict", `There are ${mostTasks} tasks for it already, and no more can be made. Report what you have`);
+      const waitsFor = after.map((number) => {
+        const found = [...jobs.tasks.values()].find(({ label, kept }) => label === `Task ${number}` && kept.team === team.id);
+        if (!found) throw new F1Error("not-found", `There is no task ${number} that it can come after. There are ${others.map(({ label }) => label).join(", ") || "none"}`);
+        return found.id;
+      });
+      return makeReady(team, { title, description, madeBy: member, waitsFor, ...(request !== undefined && { request }) });
+    },
+    spend(member, tokens) {
+      const job = jobOf(member);
+      if (job && tokens > 0) spend(job, tokens);
+    },
     taskOf: (session) => sessions.get(session),
     touched(member, touch) {
       const job = jobOf(member);
@@ -414,6 +442,10 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
       }
       if (job.type === "request") {
         if (outcome === "back") throw new F1Error("invalid", "A user request cannot be sent back. Ask the person instead");
+        if (tasksOf(job).length === 0 && !warned.has(job.id)) {
+          warned.add(job.id);
+          throw new F1Error("conflict", "You have made no task, so nobody would do anything. Make the tasks with give_task. If nothing is to be done, report again");
+        }
         job.change({ ...nobody, state: "working", result });
         review();
         return over;
@@ -424,8 +456,9 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
         const before = workBefore(team, column);
         if (!before) throw new F1Error("invalid", "There is nobody before you to send it back to. If you cannot go on, use the outcome stuck");
         const returns = job.kept.returns + 1;
-        await doing(job, () => enter(job, before, { returns, notes: noted(job, { from: name, member, text: result, isBack: true }), result }, name));
-        if (returns >= mostReturns) hold(job, `It has been sent back ${returns} times, the last time by ${name}: ${result}`);
+        // Together with the move, or it would be handed out in between.
+        const why = returns >= mostReturns ? { hold: `It has been sent back ${returns} times, the last time by ${name}: ${result}` } : {};
+        await doing(job, () => enter(job, before, { returns, notes: noted(job, { from: name, member, text: result, isBack: true }), result, ...why }, name));
         return `It has been sent back. ${over}`;
       }
       const next = team.plan.columns[team.plan.columns.indexOf(column) + 1]!;

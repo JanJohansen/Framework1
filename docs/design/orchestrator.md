@@ -25,7 +25,7 @@ The two prototypes are pages of their own and use nothing of F1. The app begins 
 | **Harness instance** | One that runs, with one agent instance in it |
 | **Agent definition** | What an agent is to be: its role, instructions, skills, models and permission mode. It can be used in many teams, and with any harness type |
 | **Agent instance** | A member of a team. "Agent" alone means this one |
-| **Team definition** | The graph: which agent definitions, how many of each, who may give work to whom, the columns of the board and the limits |
+| **Team definition** | The graph: which agent definitions, how many of each, who may give work to whom, and the columns of the board |
 | **Team instance** | A team that works on a project |
 | **Project** | What a team works on: a folder with a Git repo |
 | **User request** | What a person asks a team for, in their own words. It is refined into tasks, and is finished when all of them are |
@@ -70,10 +70,19 @@ The two prototypes are pages of their own and use nothing of F1. The app begins 
 | Tool | Does |
 | --- | --- |
 | `list_colleagues` | Those that it may reach, what they can do and whether they are free |
-| `give_task` | Makes a task for another, which waits if nobody is free |
-| `ask` | Asks another a question without making a task |
+| `give_task` | Makes a task, which waits if nobody is free. It can say which tasks must be done first |
+| `ask` | Asks a colleague a question without making a task, and waits for the answer |
 | `report` | Says that its own task is done, with the result, or that it is stuck |
 | `ask_person` | Makes a question for a person |
+
+How they work:
+
+- **An agent only gets the tools that it may use,** and F1 checks each use again.
+- **A new task goes to whoever is free first** of those who work in the first column of work. An agent may therefore give tasks when a line goes from it to them. What comes later on the board, such as testing, is handed on with `report`.
+- **A question goes both ways along a line.** It is put into the conversation that the colleague has already, so that it remembers what it did. One that is busy is asked when it is finished, before it gets something new. What it says last is the answer, and the tokens belong to the task that it was asked about.
+- **Two agents never wait for each other.** The second question is refused, with the advice to decide or to ask a person.
+- **A user request becomes at most 20 tasks,** so that a model that repeats itself does not go on for ever.
+- **No tool has anything to do with a permission mode.** Only a person sets the mode of an agent, so none can give another a freer one.
 
 **The first team is for software:** project manager, developer and tester. Others that have been mentioned are a spec writer, a reviewer and CI/CD, and teams for something else than programming.
 
@@ -203,7 +212,7 @@ Read a file, write a file, find in files, and run a command. They are in the SDK
 
 ## Safety
 
-**At most 4 agents work at once,** each task and each day has an amount of tokens, and a button stops all. The amounts are settings, and begin at 1 million tokens for a task and 20 million for a day, in and out together. A task that reaches its amount stops and asks a person.
+**At most 4 agents work at once** in all teams together, each task and each day has an amount of tokens, and a button stops all. The amounts are settings, and begin at 1 million tokens for a task and 20 million for a day, in and out together. A task that reaches its amount stops and asks a person.
 
 **The permission mode** says what an agent does without asking. The modes have the names that Claude Code uses, as the owner has decided, so that nobody has to learn new ones:
 

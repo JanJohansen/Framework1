@@ -1,8 +1,11 @@
 import { defineType, F1Error, type Client } from "@f1/sdk";
 import type { AgentTool, ToolAnswer } from "@orchestrator/sdk";
+import { startColleagues } from "./colleagues.ts";
 import type { Members } from "./members.ts";
 import type { Questions } from "./questions.ts";
 import type { Job } from "./tasks.ts";
+import type { Teams } from "./teams.ts";
+import { workBefore } from "./texts.ts";
 import type { Outcome, Work } from "./work.ts";
 
 const toolsType = defineType({
@@ -38,21 +41,70 @@ const askPersonTool: AgentTool = {
   parameters: { type: "object", properties: { question: text("The question, with all that is needed to answer it. The person has not seen your conversation") }, required: ["question"] },
 };
 
-/** The tools that F1 carries out for agents. Get them with `startAgentTools`. */
+const listTool: AgentTool = { name: "list_colleagues", description: "Tells which colleagues you can ask, what they can do, and whether they are free.", parameters: { type: "object", properties: {} } };
+const askTool = (names: readonly string[]): AgentTool => ({
+  name: "ask",
+  description: "Asks a colleague something and waits for the answer. If the colleague is busy, that can take long, so ask only what you cannot find out yourself.",
+  parameters: { type: "object", properties: { colleague: { type: "string", enum: [...names], description: "The name of the colleague" }, question: text("The question, with all that is needed to answer it. The colleague has not seen your conversation") }, required: ["colleague", "question"] },
+});
+const giveTaskTool: AgentTool = {
+  name: "give_task",
+  description: "Makes a task. Whoever is free first begins with it, and you do not wait for it.",
+  parameters: {
+    type: "object",
+    properties: {
+      title: text("What is to be done, in a few words"),
+      description: text("What is to change, where, and what must be fulfilled. Whoever gets it sees only this"),
+      after: { type: "array", items: { type: "number" }, description: "The numbers of the tasks that must be done first, such as [3]. Leave it out when it can be done at once" },
+    },
+    required: ["title", "description"],
+  },
+};
+
+/** The tools that F1 carries out for agents. Get them with `startAgentTools`. An agent gets only those that it may use, and each use is checked again. */
 export interface AgentTools {
-  toolsFor(member: string, job: Job, isBackPossible: boolean): readonly AgentTool[];
-  /** Takes back the questions of agents that do not wait any more. Called whenever an agent has changed. */
+  /** Without a job, it is only asked something. */
+  toolsFor(member: string, job?: Job): readonly AgentTool[];
+  /** What a member must know about its colleagues when it begins with a job. */
+  colleaguesText(member: string, job: Job): string;
+  /** Whether a colleague is asking it, so that it must not get other work before that. */
+  isAsked(member: string): boolean;
+  /** Goes on with the questions of agents. Called whenever an agent or a job has changed. */
   review(): void;
 }
 
 export interface AgentToolsOptions {
   readonly members: Members;
   readonly questions: Questions;
+  readonly teams: Teams;
   /** Asked for only when a tool is used, since it needs the tools itself. */
   work(): Work;
 }
 
-export function startAgentTools(f1: Client, { members, questions, work }: AgentToolsOptions): AgentTools {
+export function startAgentTools(f1: Client, { members, questions, teams, work }: AgentToolsOptions): AgentTools {
+  const colleagues = startColleagues({ teams, members, work, toolsFor: (member) => toolsFor(member) });
+
+  function toolsFor(member: string, job?: Job): readonly AgentTool[] {
+    const team = teams.of(member)!;
+    const column = job?.type === "task" ? team.plan.columns.find(({ key }) => key === job.kept.column) : undefined;
+    const names = colleagues.of(member).map((id) => members.stateOf(id)!.name);
+    return [
+      ...(job ? [reportTool(column !== undefined && workBefore(team, column) !== undefined)] : []),
+      askPersonTool,
+      ...(names.length > 0 ? [listTool, askTool(names)] : []),
+      ...(job && colleagues.mayGiveTasks(member) ? [giveTaskTool] : []),
+    ];
+  }
+
+  function giveTask(member: string, given: Record<string, unknown>): string {
+    if (!colleagues.mayGiveTasks(member)) throw new F1Error("not-allowed", "You may not give work to others");
+    const [title, description] = [required(given, "title"), required(given, "description")];
+    const after = given.after === undefined || given.after === null ? [] : Array.isArray(given.after) ? given.after : [given.after];
+    // Models also write "Task 3".
+    const task = work().giveTask(member, { title, description, after: after.map((each) => Number(/\d+/.exec(String(each))?.[0])) });
+    return `${task.label} has been made.${task.kept.waitsFor.length > 0 ? " It waits until the others are done." : ""}`;
+  }
+
   /** The members that wait for a person, with the session in which they asked. */
   const waiting = new Map<string, { key: string; session: string | undefined; answer(answer: ToolAnswer): void }>();
   let asked = 0;
@@ -89,6 +141,9 @@ export function startAgentTools(f1: Client, { members, questions, work }: AgentT
 
   async function use(member: string, tool: string, given: Record<string, unknown>): Promise<ToolAnswer> {
     if (tool === "ask_person") return askPerson(member, required(given, "question"));
+    if (tool === "list_colleagues") return { text: colleagues.list(member) };
+    if (tool === "ask") return colleagues.ask(member, required(given, "colleague"), required(given, "question"));
+    if (tool === "give_task") return { text: giveTask(member, given) };
     if (tool === "report") {
       const outcome = required(given, "outcome") as Outcome;
       if (!["done", "back", "stuck"].includes(outcome)) throw new F1Error("invalid", "The outcome must be done, back or stuck");
@@ -116,8 +171,11 @@ export function startAgentTools(f1: Client, { members, questions, work }: AgentT
   });
 
   return {
-    toolsFor: (_member, _job, isBackPossible) => [reportTool(isBackPossible), askPersonTool],
+    toolsFor,
+    colleaguesText: colleagues.textFor,
+    isAsked: colleagues.isAsked,
     review() {
+      colleagues.review();
       for (const [member, { session }] of waiting) {
         const state = members.stateOf(member);
         if (state?.status !== "working" || state.session !== session) stopWaiting(member, { text: "Nobody waits for the answer any more.", failed: true });

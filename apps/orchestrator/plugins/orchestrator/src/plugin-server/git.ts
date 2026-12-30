@@ -35,19 +35,21 @@ export async function branchOf(folder: string): Promise<string> {
   return branch;
 }
 
+export const hasBranch = async (repo: string, branch: string): Promise<boolean> => (await run(repo, "rev-parse", "--verify", `refs/heads/${branch}`)).code === 0;
+
 /** Makes a folder with a new branch that begins where `from` is. If both are there already, they are used as they are. */
 export async function addWorktree(repo: string, path: string, branch: string, from: string): Promise<void> {
   if (existsSync(join(path, ".git"))) return;
   // One whose folder somebody has removed.
   await git(repo, "worktree", "prune");
-  const isThere = (await run(repo, "rev-parse", "--verify", `refs/heads/${branch}`)).code === 0;
+  const isThere = await hasBranch(repo, branch);
   await git(repo, "worktree", "add", ...(isThere ? [path, branch] : ["-b", branch, path, from]));
 }
 
 /** Removes the folder and the branch of a task that has been merged. Fails when something in the folder is not committed, or not merged. */
 export async function removeWorktree(repo: string, path: string, branch: string): Promise<void> {
   if (existsSync(path)) await git(repo, "worktree", "remove", path);
-  if ((await run(repo, "rev-parse", "--verify", `refs/heads/${branch}`)).code === 0) await git(repo, "branch", "-d", branch);
+  if (await hasBranch(repo, branch)) await git(repo, "branch", "-d", branch);
 }
 
 const isMerging = async (folder: string) => (await run(folder, "rev-parse", "--verify", "MERGE_HEAD")).code === 0;

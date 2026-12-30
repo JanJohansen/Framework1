@@ -136,8 +136,8 @@ export function readPlan(given: unknown, definitions: Definitions): TeamPlan {
   if (!types.includes("work") || types.at(-1) !== "done" || types.filter((type) => type === "done").length !== 1) throw wrong("A board has a column that somebody works in, and ends with the only one for what is done");
   if (types.lastIndexOf("describe") > 0 || types.lastIndexOf("approve") > types.length - 2 || types.indexOf("approve") >= 0 && types.indexOf("approve") < types.lastIndexOf("work")) throw wrong("Describing comes first, and approving after all work");
   const lead = lines.find(({ from }) => from === person)!.to;
-  const works = (key: string) => columns.some(({ type, place }) => type === "work" && place === key);
-  if (!works(lead) && !lines.some(({ from, to }) => from === lead && works(to))) throw wrong(`${lead} gets user requests, and can give work to nobody who works on tasks`);
+  const first = columns.find(({ type }) => type === "work")!;
+  if (first.place !== lead && !lines.some(({ from, to }) => from === lead && to === first.place)) throw wrong(`${lead} gets user requests, and may not give work to those in the column ${first.name}, where tasks begin`);
   return {
     places: places.map(({ key, definition, count }) => ({ key, definition, count })),
     lines: lines.map(({ from, to }) => ({ from, to })),

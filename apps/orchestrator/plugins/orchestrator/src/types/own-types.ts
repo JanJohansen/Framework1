@@ -35,7 +35,7 @@ export interface Place {
   readonly definition: string;
   readonly count: number;
 }
-/** Those in `from` may give work to those in `to`, and both may ask each other. They are keys of places, or `person`. */
+/** Those in `from` may give work to those in `to`, and both may ask each other. New tasks go to those who work in the first column of work. They are keys of places, or `person`. */
 export interface Line {
   readonly from: string;
   readonly to: string;

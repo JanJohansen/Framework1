@@ -25,5 +25,5 @@ test("a plan with which a team could not go on is refused, with the reason", () 
   expect(read({ columns: [pending, ready, development, testing, approval] })).toThrow("ends with the only one");
   expect(read({ columns: [pending, ready, development, approval, testing, done] })).toThrow("approving after all work");
   // Its user requests would never become tasks.
-  expect(read({ lines: [plan.lines[0], plan.lines[2]] })).toThrow("nobody who works on tasks");
+  expect(read({ lines: [plan.lines[0], plan.lines[2]] })).toThrow("may not give work to those in the column In development");
 });

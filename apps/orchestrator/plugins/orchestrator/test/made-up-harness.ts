@@ -11,6 +11,8 @@ export interface MadeUpHarness {
   set(key: string, outputs: Record<string, unknown>): void;
   /** The agent tells about something that has happened in its session. */
   tell(key: string, entry: Entry, session: string): void;
+  /** The agent says something and is finished. */
+  says(key: string, text: string): void;
   /** The agent uses a tool of F1. */
   use(key: string, tool: string, given?: object): Promise<ToolAnswer>;
   ask(key: string, question: Partial<Question> & { id: string }): void;
@@ -21,6 +23,7 @@ export function startMadeUpHarness(f1: Client): MadeUpHarness {
   const asked: MadeUpHarness["asked"] = [];
   const agents = new Map<string, { patch(outputs: Record<string, unknown>): void; emit(entry: object): void }>();
   let told = 0;
+  const kept = new Map<string, { entry: Entry; session: string; number: number }[]>();
 
   function create(key: string, name: string, mode: Mode) {
     const note = (call: string, given: object = {}) => void asked.push({ call, given: { key, ...given } });
@@ -56,7 +59,7 @@ export function startMadeUpHarness(f1: Client): MadeUpHarness {
         setModels: (given) => note("setModels", given),
         setAllowedCommands: (given) => (note("setAllowedCommands", given), patch({ allowedCommands: [...given.commands] })),
         answer: (given) => (note("answer", given), patch({ question: null, status: "working" })),
-        entriesAfter: () => ({ entries: [] }),
+        entriesAfter: ({ number: after }) => ({ entries: (kept.get(key) ?? []).filter(({ number }) => number > after).map(({ entry, ...more }) => ({ ...entry, ...more })) }),
       },
     });
     agents.set(key, { patch, emit: (entry) => object.emit("entry", entry) });
@@ -80,7 +83,16 @@ export function startMadeUpHarness(f1: Client): MadeUpHarness {
     asked,
     given: (call) => asked.filter((each) => each.call === call).map(({ given }) => given),
     set: (key, outputs) => agents.get(key)!.patch(outputs),
-    tell: (key, entry, session) => agents.get(key)!.emit({ ...entry, session, number: ++told }),
+    tell(key, entry, session) {
+      const number = ++told;
+      kept.set(key, [...(kept.get(key) ?? []), { entry, session, number }]);
+      agents.get(key)!.emit({ ...entry, session, number });
+    },
+    says(key, text) {
+      const at = Date.now();
+      this.tell(key, { id: `said-${told + 1}`, type: "message", from: "agent", title: text, text, start: at, end: at }, this.given("startSession").findLast((given) => given.key === key)!.session);
+      this.set(key, { status: "free" });
+    },
     use: (key, tool, given = {}) => f1.call(`${toolsObject}:calls.use`, { agent: `${f1.name}/agent/${key}`, tool, given }) as Promise<ToolAnswer>,
     ask: (key, question) => agents.get(key)!.patch({ status: "waiting", question: { text: "It wants to run a command.", detail: "bun run build", command: "bun run build", choices: ["yes", "always", "no"], ...question } }),
     keys: () => [...agents.keys()],

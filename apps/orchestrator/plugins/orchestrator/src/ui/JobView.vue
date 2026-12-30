@@ -20,6 +20,8 @@ const task = computed(() => ("column" in job ? job : undefined));
 const column = computed(() => team.plan?.columns.find(({ key }) => key === task.value?.column));
 const label = computed(() => `${task.value ? "Task" : "User request"} ${numberOf(job.key)}`);
 const agent = computed(() => agents.find(({ id }) => id === job.member));
+/** The agent that made the task, if it was one. */
+const maker = computed(() => agents.find(({ id }) => id === task.value?.madeBy));
 const parts = computed(() => (task.value ? [] : tasks.filter(({ request }) => request === job.id)));
 /** A user request has used what its tasks have, besides what it took to refine it. */
 const tokens = computed(() => parts.value.reduce((sum, { tokensUsed }) => sum + tokensUsed, job.tokensUsed));
@@ -96,7 +98,7 @@ const isRemoving = ref(false);
         <template v-if="task?.request"><dt>Part of</dt><dd><button type="button" class="link" @click="emit('select', keyOf(task.request))">User request {{ numberOf(task.request) }}</button></dd></template>
         <template v-if="task?.waitsFor.length"><dt>After</dt><dd>Task {{ task.waitsFor.map(numberOf).join(", ") }}</dd></template>
         <dt>Tokens</dt><dd>{{ inShort(tokens) }}</dd>
-        <dt>Made</dt><dd>{{ momentText(job.created) }}</dd>
+        <dt>Made</dt><dd>{{ momentText(job.created) }}{{ maker ? ` by ${maker.name}` : "" }}</dd>
         <template v-if="job.finished"><dt>Finished</dt><dd>{{ momentText(job.finished) }}</dd></template>
         <template v-if="task?.folder && column?.type !== 'done'"><dt>Folder</dt><dd><code>{{ task.folder }}</code></dd></template>
       </dl>

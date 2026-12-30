@@ -27,7 +27,7 @@ What the orchestrator saves of an agent, so that it is the same one after a rest
 _Avoid_: User, participant
 
 **Team definition**:
-The graph of a team: which agent definitions, how many of each, who may give work to whom, the columns of its board and the limits.
+The graph of a team: which agent definitions, how many of each, who may give work to whom, and the columns of its board.
 
 **Team instance**:
 A team that works on a project. "Team" alone means this one.

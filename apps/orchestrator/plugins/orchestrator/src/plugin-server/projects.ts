@@ -1,9 +1,10 @@
+import { existsSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { defineType, F1Error, nameFrom, type Client, type LiveObject } from "@f1/sdk";
 import { projectTypeName } from "../types/own-types.ts";
 import { existingFolder } from "./folder.ts";
-import { addWorktree, branchOf, changesIn, changesOf, commitAll, mergeTask, removeWorktree } from "./git.ts";
+import { addWorktree, branchOf, changesIn, changesOf, commitAll, hasBranch, mergeTask, removeWorktree } from "./git.ts";
 
 const name = { type: "string@1", maxLength: 80 } as const;
 const texts = { type: "list@1", items: "string@1" } as const;
@@ -139,10 +140,13 @@ export function startProjects(f1: Client, { saved, usersOf, onAllowedCommands }:
         await addWorktree(kept.folder, place.folder, place.branch, kept.branch);
         return place;
       }),
-      commit: async ({ folder, branch }, message, author) => branch !== undefined && oneAtATime(kept.folder, () => commitAll(folder, message, author)),
+      // Without its folder there is nothing to commit, such as when F1 stopped right after merging it.
+      commit: async ({ folder, branch }, message, author) => branch !== undefined && existsSync(folder) && oneAtATime(kept.folder, () => commitAll(folder, message, author)),
       changes: ({ folder, branch }) => (branch === undefined ? changesIn(folder) : changesOf(kept.folder, branch, kept.branch)),
       finish: ({ folder, branch }, message) => oneAtATime(kept.folder, async () => {
         if (branch === undefined) return { conflicts: [] };
+        // Its branch is only removed when it has been merged.
+        if (!existsSync(folder) && !(await hasBranch(kept.folder, branch))) return { conflicts: [] };
         const result = await mergeTask(kept.folder, { path: folder, branch, into: kept.branch, message, author: merger });
         if (result.conflicts.length === 0) await removeWorktree(kept.folder, folder, branch).catch((error: Error) => console.error(`${folder} stays, although its task is merged: ${error.message}`));
         return result;

@@ -1,5 +1,5 @@
 import { defineType, F1Error, nameFrom, type Client, type LiveObject } from "@f1/sdk";
-import { agent, harnessType, modes, type AgentStatus, type AgentTool, type Mode, type Question } from "@orchestrator/sdk";
+import { agent, harnessType, modes, type AgentStatus, type AgentTool, type Entry, type Mode, type Question } from "@orchestrator/sdk";
 import { memberTypeName, permissionChoices } from "../types/own-types.ts";
 import type { Definitions, NamedDefinition } from "./definitions.ts";
 import { existingFolder } from "./folder.ts";
@@ -98,6 +98,8 @@ export interface Members {
   /** Tells it something in its present session. */
   tell(member: string, text: string, from?: string): Promise<void>;
   interrupt(member: string): Promise<void>;
+  /** What it has told in its present session after an entry, from its harness, since the log can be a little behind. */
+  entriesAfter(member: string, number: number): Promise<readonly (Entry & { readonly number: number })[]>;
   /** Starts its harness again. */
   restart(member: string): Promise<void>;
   /** Changes what it runs without asking, without calling `onAllowed`. */
@@ -379,6 +381,7 @@ export async function startMembers(f1: Client, { saved, definitions, questions, 
     },
     tell: async (id, text, from) => void (await f1.call(`${runningAgent(existing(id))}:calls.send`, { text, ...(from !== undefined && { from }) })),
     interrupt: async (id) => void (await f1.call(`${runningAgent(existing(id))}:calls.interrupt`)),
+    entriesAfter: async (id, number) => ((await f1.call(`${runningAgent(existing(id))}:calls.entriesAfter`, { number })) as { entries: (Entry & { number: number })[] }).entries,
     restart: async (id) => restart(existing(id)),
     allow(id, commands) {
       const member = existing(id);

@@ -1,5 +1,5 @@
 import { defineType, F1Error, pluginConfiguration, type Client, type LiveObject } from "@f1/sdk";
-import { startAgentTools, type AgentTools } from "./agent-tools.ts";
+import { startAgentTools } from "./agent-tools.ts";
 import { startDefinitions } from "./definitions.ts";
 import { followAgents } from "./follow-agents.ts";
 import { openLog } from "./log.ts";
@@ -9,7 +9,6 @@ import { startQuestions } from "./questions.ts";
 import { startJobs } from "./tasks.ts";
 import { startTeamDefinitions } from "./team-definitions.ts";
 import { startTeams, type Team, type Teams } from "./teams.ts";
-import { workBefore } from "./texts.ts";
 import { startUsage } from "./usage.ts";
 import { startWork, type Limits, type Work } from "./work.ts";
 import type { EntriesWanted } from "../types/own-types.ts";
@@ -84,7 +83,6 @@ export async function startOrchestrator(f1: Client, { filesFolder }: Orchestrato
   let members: Members | undefined;
   let teams: Teams | undefined;
   let work: Work | undefined;
-  let tools: AgentTools | undefined;
   let keepLogDays: number | undefined;
   let limits: Limits = { agentsAtOnce: 4, tokensPerTask: 1_000_000, tokensPerDay: 20_000_000 };
   /** Not before the setting is known, since it could be longer than usual. */
@@ -124,21 +122,15 @@ export async function startOrchestrator(f1: Client, { filesFolder }: Orchestrato
   const questions = startQuestions(f1);
   members = await startMembers(f1, {
     saved, definitions, questions,
-    onChange() {
-      tools?.review();
-      work?.review();
-    },
+    onChange: () => work?.review(),
     onAllowed: (member, commands) => teams?.of(member)?.works.setAllowedCommands(commands),
     onTouch: (member, touch) => work?.touched(member, touch),
   });
   const jobs = startJobs(f1, saved, () => work!.jobCalls);
   teams = startTeams(f1, { saved, definitions, teamDefinitions, projects, members, calls: () => work!.teamCalls });
-  tools = startAgentTools(f1, { members, questions, work: () => work! });
-  const { toolsFor } = tools;
   work = startWork({
     jobs, teams, members, questions, usage: startUsage(f1, saved), limits: () => limits,
-    toolsFor: (member, job) => toolsFor(member, job, job.type === "task" && workBefore(teams.get(job.kept.team)!, teams.get(job.kept.team)!.plan.columns.find(({ key }) => key === job.kept.column)!) !== undefined),
-    colleaguesText: () => "",
+    tools: startAgentTools(f1, { members, questions, teams, work: () => work! }),
   });
   const { taskOf } = work;
   const { memberOf } = members;

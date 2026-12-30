@@ -35,7 +35,7 @@ export interface Fact {
 }
 
 /**
- * What is known of an object without its ports: each tag, its types and its owner. `rows` are the objects that exist, by ID, so that only
+ * What is known of an object without its ports: each tag, its types, the plugin that a type belongs to, and its owner. `rows` are the objects that exist, by ID, so that only
  * links to objects that exist are made. A type is `type/<name>`, and an owner is the object of the owner, which is `plugin/<name>` for a
  * plugin or `client/<name>` for a client. A tag leads to each of its values that is an ID, and shows the name of that object. Of the tags of
  * users there are only those that lead to an object, since all of them are shown where they can be changed.
@@ -48,8 +48,13 @@ export function factsOf(object: ObjectRow, rows: ReadonlyMap<string, Pick<Object
   const facts = shownTags.map(([name, values]) => factOf(inWords(name), values));
   for (const [name, values] of Object.entries(object.userTags)) if (values.some(exists)) facts.push(factOf(titleOfUserTag(name), values));
   facts.push({ title: "Type", values: object.types.map((name, index) => ({ text: object.typeTitles[index]!, hint: name, ...(exists(typePrefix + name) && { id: typePrefix + name }) })) });
-  const owner = [...ownerPrefixes.map((prefix) => prefix + object.ownerId), object.ownerId].find(exists);
-  facts.push({ title: "Owner", values: [owner === undefined ? { text: object.owner } : { text: object.owner, id: owner }] });
+  const factOfOwner = (title: string, name: string, text: string): Fact => {
+    const id = [...ownerPrefixes.map((prefix) => prefix + name), name].find(exists);
+    return { title, values: [id === undefined ? { text } : { text, id }] };
+  };
+  if (object.belongsTo === "shared") facts.push({ title: "Belongs to", values: [{ text: "Shared", hint: "It belongs to no plugin, and any of them can use it" }] });
+  else if (object.belongsTo) facts.push(factOfOwner("Belongs to", object.belongsTo.id, object.belongsTo.title));
+  facts.push(factOfOwner("Owner", object.ownerId, object.owner));
   return facts.filter(({ values }) => values.length > 0);
 }
 
@@ -65,7 +70,7 @@ export function endsOf({ from, to }: { from?: string; to?: string }, rows: Reado
 }
 
 /**
- * The objects that lead to the object: for a type, the objects of that type, and for any object, those that it owns and those that
+ * The objects that lead to the object: for a type, the objects of that type, and for any object, those that it owns, the types that belong to it, and those that
  * have its ID in a tag, also one that a user has given. Links that begin or end at it are a group of their own. Given in the order of the rows, which is by name.
  */
 export function linksTo(object: ObjectRow, rows: readonly ObjectRow[]): LinkGroup[] {
@@ -77,6 +82,8 @@ export function linksTo(object: ObjectRow, rows: readonly ObjectRow[]): LinkGrou
   const ownerName = ownerNameOf(object.id);
   const owned = others((row) => row.ownerId === ownerName);
   if (owned.length > 0) groups.push({ title: "Objects it owns", ids: owned });
+  const itsTypes = others(({ belongsTo }) => typeof belongsTo === "object" && belongsTo.id === ownerName);
+  if (itsTypes.length > 0) groups.push({ title: "Types that belong to it", ids: itsTypes });
   const isLinked = (row: ObjectRow) => row.types.includes(linkType) && (row.tags.links?.includes(object.id) ?? false);
   const tagged = others((row) => !isLinked(row) && [...Object.values(row.tags), ...Object.values(row.userTags)].some((values) => values.includes(object.id)));
   if (tagged.length > 0) groups.push({ title: "Objects with it in a tag", ids: tagged });

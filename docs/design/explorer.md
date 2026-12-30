@@ -17,6 +17,7 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
 - **A tag whose values are other objects is a link and no filter,** such as `part-of` and `connected-via`. It is at the top of the object, and in "Links to it" at the other end. The same goes for a tag that a user has given.
 - **One list in the left panel,** with the name of each object, whether it is online, and its value of [the tag that the app groups by](framework-sdk.md#tags), such as the room, or its type when it has none. It lists everything, also types, clients and plugins. It was a wide table until 2026-12-24, when the owner wanted the selected object to have the room.
 - **The search looks in name, ID, types, tags and owner.** Every word must be found somewhere, so "kitchen light" finds the lights in the kitchen, and matches in the name come first. Words in "double quotes" are found only as whole words next to each other. It does not look in values or descriptions, because the page does not have them for every object. The icon in the top bar and the field above the list search in the same way.
+- **A type of a plugin is under that plugin in the filter for owner,** as the owner decided 2026-12-30, although [F1 owns every type](core-db.md#types). A shared type, such as `siren@1`, is under F1.
 - **What is chosen in a filter is always shown,** also when no object has it any more. The user could otherwise not see what hides the others.
 - **The filters start empty each time the view is opened.** A forgotten filter would make it look as if objects were missing. The web address holds the selected object and its open tab, such as `hue/lamp-3:tab:links`, and whether the architecture view is open.
 - **The list shows no values**, only what an object is and whether it is online. The page would otherwise subscribe to values from every object in the home.
@@ -34,7 +35,7 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
   | Control | The ports, with their values and controls |
   | Configuration | The configuration |
   | Links | The links to it, and "Subscribers" |
-  | About | Its types, tags, owner and ID, and the tags that users have given it. What is an object itself is a link |
+  | About | Its types, tags, owner and ID, and the tags that users have given it. A type also has the plugin that it belongs to, or that it is shared. What is an object itself is a link |
   | Debug | The [debug ports](../architecture.md#debug-ports), when it has any |
 
 - **The ports are one table,** with the headings Property, Inputs, Outputs, Last day and Measured. Inputs are to the left of outputs, as on a [node in a flow](../architecture.md#flows). Calls are among the inputs, and events among the outputs. Until 2026-12-26 each port type had a card of its own.
@@ -52,7 +53,7 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
 - **Events and on-demand values are followed while the object is open,** and end when something else is selected. Until 2026-12-24 each had a "Follow" button. An event shows the latest one, and those before it can be opened. Those from before the object was opened are in its [history](#the-history-of-an-output). Debug ports are followed only while their tab is open.
 - **A colour is chosen without its brightness,** which is an input of its own. A lamp that has a colour and no brightness cannot be made darker.
 - **An object that goes offline** keeps its last values, dimmed and marked as possibly outdated. When it disappears, the panel says that it does not exist right now, and is filled in again by itself if the object returns. A link to an object that is missing works the same way.
-- **Everything that leads to an object is a link:** a type, an owner, or the value of a tag that is the ID of an object. It works backwards too: a type lists its objects, a client what it owns, and a device its child devices. The Explorer knows nothing about Home Assistant for this.
+- **Everything that leads to an object is a link:** a type, an owner, or the value of a tag that is the ID of an object. It works backwards too: a type lists its objects, a client what it owns and a plugin also its types, and a device its child devices. The Explorer knows nothing about Home Assistant for this.
 
 ### In other plugins
 

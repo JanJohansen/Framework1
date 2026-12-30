@@ -55,3 +55,16 @@ test("the list says where an object belongs by the tag that the app names, and w
   expect(placeOf({ ...lamp, tags: { room: ["Hall"] } }, undefined)).toBe("Lamp");
   expect(placeOf({ ...lamp, typeTitles: [] }, "room")).toBe("");
 });
+
+test("a type belongs to the plugin that its name begins with, and one without a plugin is shared", () => {
+  const type = (id: string): [string, ListedObject] => [id, { id, type: ["type@1"], owner: "f1", online: true }];
+  const rows = listOf(Object.fromEntries([type("type/hue.bridge@1"), type("value-type/hue.mood@1"), type("type/gone.bell@1"), type("type/lamp@1"), ["plugin/hue", { id: "plugin/hue", type: ["plugin@1"], owner: "f1", online: true, name: "Philips Hue" }]]), typeNamesIn(() => undefined));
+  const belongsTo = Object.fromEntries(rows.map((row) => [row.id, row.belongsTo]));
+  expect(belongsTo).toEqual({
+    "type/hue.bridge@1": { id: "hue", title: "Philips Hue" },
+    "value-type/hue.mood@1": { id: "hue", title: "Philips Hue" },
+    "type/gone.bell@1": { id: "gone", title: "gone" },
+    "type/lamp@1": "shared",
+    "plugin/hue": undefined,
+  });
+});

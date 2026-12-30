@@ -79,3 +79,20 @@ test("a link between two objects shows its two ends, and is found from both", ()
   const desk = rows.find(({ id }) => id === "hub/desk")!;
   expect(linksTo(desk, [...rows, link])).toEqual([{ title: "Objects with it in a tag", ids: ["hub/lamp-1"] }, { title: "Links", ids: ["flow/night/l1"] }]);
 });
+
+test("a type says which plugin it belongs to, or that it is shared, and the plugin lists its types", () => {
+  const view = row("type/explorer.view@1", { types: ["type@1"], owner: "Framework1", ownerId: "f1", belongsTo: { id: "explorer", title: "Explorer" } });
+  const gone = row("type/gone.bell@1", { types: ["type@1"], ownerId: "f1", belongsTo: { id: "gone", title: "gone" } });
+  const shared = row("type/lamp@1", { types: ["type@1"], ownerId: "f1", belongsTo: "shared" });
+  const belongsTo = (object: ObjectRow) => factsOf(object, byId).find(({ title }) => title === "Belongs to")?.values;
+  expect(belongsTo(view)).toEqual([{ text: "Explorer", id: "plugin/explorer" }]);
+  expect(belongsTo(gone)).toEqual([{ text: "gone" }]);
+  expect(belongsTo(shared)).toEqual([{ text: "Shared", hint: "It belongs to no plugin, and any of them can use it" }]);
+  expect(belongsTo(rows.find(({ id }) => id === "hub/desk")!)).toBeUndefined();
+  // F1 is still the owner.
+  expect(factsOf(view, byId).at(-1)).toEqual({ title: "Owner", values: [{ text: "Framework1" }] });
+  expect(linksTo(rows.find(({ id }) => id === "plugin/explorer")!, [...rows, view, gone, shared])).toEqual([
+    { title: "Objects it owns", ids: ["explorer/view"] },
+    { title: "Types that belong to it", ids: ["type/explorer.view@1"] },
+  ]);
+});

@@ -194,3 +194,10 @@ test("what is chosen is still there when no object has it any more, so that it c
   expect(groups.find(({ key }) => key === "owner")?.values).toContainEqual({ value: "browser-1", label: "browser-1", count: 0, isChosen: true });
   expect(groups.find(({ key }) => key === "tag:floor")).toEqual({ key: "tag:floor", title: "Floor", values: [{ value: "2", label: "2", count: 0, isChosen: true }] });
 });
+
+test("the filter for owner has a type of a plugin under that plugin, and a shared one under F1", () => {
+  const rows = rowsOf(object("hue/lamp"), ...["type/hue.bridge@1", "type/gone.bell@1", "type/lamp@1"].map((id) => object(id, { type: ["type@1"], owner: "f1" })));
+  // F1 has the plugin itself and the shared type.
+  expect(valuesOf(rows, none, "Owner")).toEqual([["f1", 2], ["gone", 1], ["Hue", 2]]);
+  expect(filterRows(rows, { selection: { owner: ["hue"] }, search: "" }).map(({ id }) => id)).toEqual(["hue/lamp", "type/hue.bridge@1"]);
+});

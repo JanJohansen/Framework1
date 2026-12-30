@@ -142,6 +142,11 @@ function fits(valuesOf: Map<string, string[]>, selection: Query["selection"], sk
   return true;
 }
 
+/** The plugin that a type belongs to. F1 owns every type, but whoever looks for what a plugin has expects its types too. */
+function pluginOf({ belongsTo }: ObjectRow): { id: string; title: string } | undefined {
+  return typeof belongsTo === "object" ? belongsTo : undefined;
+}
+
 /** The index of a list of rows, made once for each list, which is a new array each time the rows change. */
 function indexOf(rows: readonly ObjectRow[]): Index {
   const known = indexes.get(rows);
@@ -156,7 +161,7 @@ function indexOf(rows: readonly ObjectRow[]): Index {
   ]);
   const valuesOf = rows.map((row) => {
     const values = new Map<string, string[]>([
-      [ownerKey, [row.ownerId]],
+      [ownerKey, [pluginOf(row)?.id ?? row.ownerId]],
       [typeKey, row.types],
     ]);
     for (const name of groupedTags) if (row.tags[name]) values.set(tagPrefix + name, row.tags[name]);
@@ -168,8 +173,8 @@ function indexOf(rows: readonly ObjectRow[]): Index {
     titles,
     valuesOf,
     typeTitles: typeTitlesOf(rows),
-    ownerTitles: new Map(rows.map(({ ownerId, owner }) => [ownerId, owner])),
-    searchable: rows.map((row) => [row.name, row.id, row.owner, row.ownerId, ...row.types, ...row.typeTitles, ...Object.values(row.tags).flat(), ...Object.values(row.userTags).flat()].join("\n").toLowerCase()),
+    ownerTitles: new Map(rows.map((row) => [pluginOf(row)?.id ?? row.ownerId, pluginOf(row)?.title ?? row.owner])),
+    searchable: rows.map((row) => [row.name, row.id, row.owner, row.ownerId, pluginOf(row)?.title ?? "", ...row.types, ...row.typeTitles, ...Object.values(row.tags).flat(), ...Object.values(row.userTags).flat()].join("\n").toLowerCase()),
     names: rows.map(({ name }) => name.toLowerCase()),
   };
   indexes.set(rows, index);

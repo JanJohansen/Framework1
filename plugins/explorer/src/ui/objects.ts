@@ -20,6 +20,8 @@ export interface ObjectRow {
   owner: string;
   /** The name of the owner, which is what the filter for owners chooses by. */
   ownerId: string;
+  /** For a type or a value type: the plugin that it belongs to, although F1 owns it, or `shared` when it belongs to none. */
+  belongsTo?: { id: string; title: string } | "shared";
   online: boolean;
   tags: Record<string, string[]>;
   /** The tags that an administrator gives. They are shown and searched apart from the owner's tags. */
@@ -34,9 +36,20 @@ const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "
  */
 export function listOf(objects: Record<string, ListedObject>, typeNames: TypeNames): ObjectRow[] {
   const ownerTitle = (owner: string) => objects[`plugin/${owner}`]?.name ?? owner;
+  const belongsTo = (id: string): ObjectRow["belongsTo"] => {
+    if (!/^(value-)?type\//.test(id)) return undefined;
+    const plugin = pluginInTypeId(id);
+    return plugin === undefined ? "shared" : { id: plugin, title: ownerTitle(plugin) };
+  };
   return Object.values(objects)
-    .map(({ id, name, description, type, owner, online, tags, userTags }): ObjectRow => ({ id, name: name ?? id, description: description ?? "", types: type, typeTitles: type.map(typeNames.one), owner: ownerTitle(owner), ownerId: owner, online, tags: tags ?? {}, userTags: userTags ?? {} }))
+    .map(({ id, name, description, type, owner, online, tags, userTags }): ObjectRow => ({ id, name: name ?? id, description: description ?? "", types: type, typeTitles: type.map(typeNames.one), owner: ownerTitle(owner), ownerId: owner, belongsTo: belongsTo(id), online, tags: tags ?? {}, userTags: userTags ?? {} }))
     .sort((first, second) => compare(first.name, second.name) || compare(first.id, second.id));
+}
+
+/** The name that a type begins with, such as `hue` in `type/hue.bridge@1`. A shared type, such as `type/lamp@1`, has none. */
+function pluginInTypeId(id: string): string | undefined {
+  const name = id.slice(id.indexOf("/") + 1);
+  return name.includes(".") ? name.slice(0, name.indexOf(".")) : undefined;
 }
 
 /** What the list shows below the name of an object: the values of the tag that the app groups by, such as its room, or its first type when there are none. */

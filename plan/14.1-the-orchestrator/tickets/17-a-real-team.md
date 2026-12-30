@@ -6,8 +6,9 @@
 
 - [x] A new practice repo is used, and only the commands that the owner has agreed to are allowed
 - [x] What it did well and badly is written here, with time and tokens
-- [ ] What is wrong in F1 is corrected, and what is wrong with the instructions of the agents too. What the first run showed is corrected, but no run has shown yet that the corrections are enough
-- [ ] The team finishes the whole user request. The first run did not
+- [x] What is wrong in F1 is corrected, and what is wrong with the instructions of the agents too.
+- [x] The team finishes the whole user request with the simple harness
+- [ ] The team finishes it with Pi
 - [ ] The part is checked against its spec and our rules, with the skill `standards-and-spec-review`. So far only the guard, the commands, Git and the handing out of work have been read through
 - [ ] The owner has tried it
 
@@ -15,7 +16,7 @@
 
 2026-12-30, with the simple harness and Qwen4, and the usual team for software. The user request was to correct how words are counted and to add `--longest`. It is run with `bun apps/orchestrator/practice/a-team.ts`.
 
-**The user request was not finished.** The program of the model stopped answering while Task 2 was being tested, and it has not answered since. Why it stopped is not known.
+**The user request was not finished.** The program of the model [stopped](#unsloth-stops) while Task 2 was being tested.
 
 | Part | Result | Time | Tokens |
 | --- | --- | --- | --- |
@@ -41,6 +42,29 @@ Not corrected, since it is as intended: the agents put several commands into one
 
 Found by reading the code, and corrected: a task that waited for a person could go on although its team had stopped, so the amount of tokens for a day did not hold for it.
 
+## The later runs
+
+All on 2026-12-30 with Qwen4.
+
+| Run | Result | Time | Tokens |
+| --- | --- | --- | --- |
+| Second, simple harness | Nothing was done. No model was loaded, and Unsloth loads one only for a request with a key. The user request stopped and said so | 2 seconds | 0 |
+| Third, simple harness, with a key | **Finished.** Both tasks were developed, tested, approved and merged, and none was sent back. All checks of the result hold | 105 seconds | 71,051 |
+| Fourth, Pi | Nothing was done, since Unsloth had stopped right before. It says nothing about Pi | 10 seconds | 0 |
+
+In the third run the agents ran the tests themselves, which they could not in the first. They were refused only commands that are not on the list.
+
+## Unsloth stops
+
+Unsloth has stopped twice, in the first run and at the end of the third, and its logs show the same both times:
+
+1. `Accept failed on a socket` with `WinError 64`. On Windows, Python says so when a connection is cut before it has been accepted, and it then accepts no new connections. Those that are open go on.
+2. Unsloth cannot reach itself three times, ends its own server, and does not start it again. That is about 50 seconds after the first error.
+
+- **It is a weakness of Python on Windows,** and was made to happen with a small server that has nothing to do with Unsloth, by cutting connections on purpose.
+- **What cuts the connection is not known.** Both times it was in the second when the tester sent its first request while the developer had one open, so F1 is probably involved. About 850 requests from several programs at once to such a small server, with `localhost` and with `127.0.0.1`, did not make it happen.
+
 ## What is left
 
-Run it again when the program of the model answers, with the simple harness and with Pi, and write here whether the team finishes.
+- Run it with Pi when Unsloth has been started again.
+- Find out what cuts the connection, if it goes on.

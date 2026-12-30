@@ -29,7 +29,7 @@ The mode Auto, sending anything to GitHub, a fence held by the operating system,
 | Ticket | Status |
 | --- | --- |
 | [01 A prototype of what is seen](tickets/01-a-prototype-of-what-is-seen.md) | Done |
-| [02 A prototype of the simple harness](tickets/02-a-prototype-of-the-simple-harness.md) | To be tried. Comparing with Muse-Glimmer waits for an API key of Unsloth |
+| [02 A prototype of the simple harness](tickets/02-a-prototype-of-the-simple-harness.md) | To be tried. Comparing with Muse-Glimmer can begin, since there is an API key of Unsloth now |
 | [03 A user request is not a task](tickets/03-a-user-request-is-not-a-task.md) | Done |
 | [04 A layout as a studio](tickets/04-a-layout-as-a-studio.md) | Decided, and is built with the real views |
 | [05 The app starts](tickets/05-the-app-starts.md) | Done |
@@ -44,7 +44,8 @@ The mode Auto, sending anything to GitHub, a fence held by the operating system,
 | [14 User requests and tasks](tickets/14-user-requests-and-tasks.md) | Done |
 | [15 A team](tickets/15-a-team.md) | Done |
 | [16 The graph and the overview](tickets/16-the-graph-and-the-overview.md) | Done |
-| [17 A real team](tickets/17-a-real-team.md) | Begun. The first run did not finish, and what it showed is corrected. A second run waits for the program of the model to answer |
+| [17 A real team](tickets/17-a-real-team.md) | Begun. The team finishes with the simple harness. Pi and the review are left, and Unsloth [stops](tickets/17-a-real-team.md#unsloth-stops) now and then |
 | [18 The graph as an editor](tickets/18-the-graph-as-an-editor.md) | Not started, and needs a design or an answer first |
 | [19 Speech](tickets/19-speech.md) | Not started, and needs a design or an answer first |
 | [20 Claude Code and Copilot](tickets/20-claude-code-and-copilot.md) | Not started, and needs a design or an answer first |
+| [21 A project from nothing](tickets/21-a-project-from-nothing.md) | To be tried |

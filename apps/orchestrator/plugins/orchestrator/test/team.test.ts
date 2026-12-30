@@ -335,8 +335,10 @@ test("one whose conversation was in a folder that is gone begins a new one", asy
 test("an agent that no model answers waits for a person, who is told why", async () => {
   await addTask("One");
   await tried.session(developer1);
-  tried.harness.set(developer1, { status: "free", problem: "No model answers." });
-  await tried.untilOutput(task(1), "hold", "Developer 1 has stopped: No model answers");
+  tried.harness.set(developer1, { status: "free", problem: "No model answers. Is it running?" });
+  await tried.untilOutput(task(1), "hold", "Developer 1 has stopped: No model answers. Is it running?");
+  await until(async () => (await tried.questions()).includes("task-1-stopped"));
+  expect((await tried.outputs("orchestrator/question-task-1-stopped")).text).toBe("Developer 1 has stopped: No model answers. Is it running? Shall “One” go on?");
   await tried.settle();
   expect(sent(developer1)).toEqual([]);
   await tried.answer("task-1-stopped", "go-on");

@@ -246,7 +246,7 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
       const common = { leadsTo: `#/orchestrator/teams/${lastPart(team)}/${job.key}`, ...(job.type === "task" && { task: job.id }) };
       if (why !== undefined) {
         wanted.push({
-          ...common, key: `${job.key}-stopped`, name: `${job.label} has stopped`, text: `${why}. Shall “${title}” go on?`, ...(member !== undefined && { member }),
+          ...common, key: `${job.key}-stopped`, name: `${job.label} has stopped`, text: `${/[.?!]$/.test(why) ? why : `${why}.`} Shall “${title}” go on?`, ...(member !== undefined && { member }),
           choices: [{ value: "go-on", name: "Go on", hasComment: true, commentLabel: "What the agent is to know, if you want to say something" }],
           onAnswer: (_, comment) => jobCalls.goOn(job, comment),
         });

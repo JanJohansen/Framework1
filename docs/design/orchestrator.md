@@ -210,7 +210,7 @@ Read a file, write a file, find in files, and run a command. They are in the SDK
 
 ## Safety
 
-**At most 4 agents work at once** in all teams together, each task and each day has an amount of tokens, and a button stops all. The amounts are settings, and begin at 1 million tokens for a task and 20 million for a day, in and out together. A task that reaches its amount stops and asks a person. When the amount of the day is used, all teams stop. A task of a team that has stopped does not go on before the team does.
+**At most 4 agents work at once** in all teams together. One more may work when a person lets a task go on that had stopped, as the owner decided 2026-12-30. Also, each task and each day has an amount of tokens, and a button stops all. The amounts are settings, and begin at 1 million tokens for a task and 20 million for a day, in and out together. A task that reaches its amount stops and asks a person. When the amount of the day is used, all teams stop. A task of a team that has stopped does not go on before the team does.
 
 **The permission mode** says what an agent does without asking. The modes have the names that Claude Code uses, as the owner has decided, so that nobody has to learn new ones:
 
@@ -239,6 +239,7 @@ Read a file, write a file, find in files, and run a command. They are in the SDK
 ## Projects and Git
 
 - **A project has a repo,** usually on GitHub, which is cloned to a folder for the agents. That is a complete local copy, apart from the one that the owner works in. A project can also have only a local repo.
+- **A project can begin with nothing.** F1 makes a folder that is not there, and gives an empty one a repo with an empty first commit. A folder with files that are not in Git is refused, since F1 cannot know whether all of them belong there.
 - **A task has a branch and a git worktree of its own,** which is a folder with that branch, or tasks share a folder. The project says which. Only one task at a time changes files in a shared folder.
 - **A task has a worktree unless the project says otherwise,** since two developers would otherwise disturb each other.
 - **When the owner approves a task, F1 merges its branch into the main branch of the local copy,** and removes the worktree. If it cannot be merged, the task goes back to the developer. Nothing is sent to GitHub by that.

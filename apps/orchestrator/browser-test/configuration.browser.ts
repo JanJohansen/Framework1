@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
+import { rm } from "node:fs/promises";
 import { waitForEntries, type Page } from "@f1/browser-test";
 import { makePracticeRepo, type PracticeRepo } from "../plugins/orchestrator/test/practice-repo.ts";
 import { startTestAgents, type TestAgents } from "./agents.ts";
@@ -18,16 +19,25 @@ afterAll(async () => {
   await repo?.remove();
 });
 
-test("a project is made from a folder with a repo, and one without is refused with the reason", async () => {
+test("a project is made from a folder with a repo, one with files that are not in Git is refused with the reason, and a new one begins empty", async () => {
+  await Bun.write(`${app.folder}/secret.txt`, "Not for Git");
   await page.click("main button", "New project");
   await page.type("main form input[placeholder^='C:']", app.folder);
   await page.click("main form button", "Make the project");
-  await page.waitFor("main form [role='alert']", "Git repo");
+  await page.waitFor("main form [role='alert']", "not in Git");
   await page.type("main form input[placeholder^='C:']", repo.folder);
   await page.click("main form button", "Make the project");
   await page.waitFor("main form code", repo.folder);
   expect(await page.evaluate("location.hash")).toBe("#/orchestrator/configuration/project-1");
   await page.waitFor("main .entry.selected", "project");
+  await rm(`${app.folder}/secret.txt`);
+  await page.goTo(`${app.address}/#/orchestrator/configuration`);
+  await page.click("main button", "New project");
+  await page.type("main form input[placeholder^='C:']", app.folder);
+  await page.click("main form button", "Make the project");
+  await page.waitFor("main .entry.selected", "word-counter");
+  await page.goTo(`${app.address}/#/orchestrator/configuration/project-1`);
+  await page.waitFor("main form code", repo.folder);
 });
 
 test("its commands are saved, and a definition is one click away", async () => {

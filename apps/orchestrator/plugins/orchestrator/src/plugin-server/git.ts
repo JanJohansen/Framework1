@@ -1,5 +1,6 @@
-import { existsSync, readFileSync, realpathSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { mkdir } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
 import { F1Error } from "@f1/sdk";
 
 /*
@@ -24,12 +25,32 @@ async function git(folder: string, ...words: string[]): Promise<string> {
   return out;
 }
 
-/** The branch that a repo has checked out. Fails if the folder is not the top of a repo with at least one commit. */
+/** The top folder of the repo that a folder belongs to, or `undefined` when it belongs to none. Fails when there is one that Git cannot use. */
+async function repoOf(folder: string): Promise<string | undefined> {
+  const { code, out, wrong } = await run(folder, "rev-parse", "--show-toplevel");
+  if (code === 0) return realpathSync.native(resolve(out));
+  if (wrong.includes("not a git repository") && !existsSync(join(folder, ".git"))) return undefined;
+  throw new F1Error("conflict", `Git could not do it: ${wrong.slice(0, 1000)}`);
+}
+
+/**
+ * Makes sure that a folder has a repo with a commit, which worktrees and merging need. A folder that is not there, or is empty, gets a new repo, and one without a commit gets
+ * an empty one. Fails without changing anything when files are not in Git yet, since nobody has said that all of them are to be there, or when the folder is inside another repo.
+ */
+export async function prepareRepo(folder: string, author: string): Promise<void> {
+  const isThere = existsSync(folder);
+  const top = await repoOf(isThere ? folder : dirname(folder));
+  if (top !== undefined && (!isThere || top !== realpathSync.native(folder))) throw new F1Error("invalid", `The folder is inside a repo. Give the folder of the repo itself, ${top}`);
+  if (top !== undefined && (await run(folder, "rev-parse", "--verify", "HEAD")).code === 0) return;
+  const hasFiles = isThere && (top === undefined ? readdirSync(folder).length > 0 : (await git(folder, "status", "--porcelain")) !== "");
+  if (hasFiles) throw new F1Error("conflict", `The folder has files that are not in Git. ${top === undefined ? "Make a repo there and commit" : "Commit"} those that agents are to have, or choose an empty folder`);
+  if (!isThere) await mkdir(folder);
+  if (top === undefined) await git(folder, "init", "--quiet", "--initial-branch=main");
+  await git(folder, "-c", `user.name=${author}`, "-c", "user.email=agents@localhost", "commit", "--quiet", "--allow-empty", "-m", "The project begins");
+}
+
+/** The branch that a repo has checked out. */
 export async function branchOf(folder: string): Promise<string> {
-  const { code, out } = await run(folder, "rev-parse", "--show-toplevel");
-  if (code !== 0) throw new F1Error("invalid", "The folder has no Git repo");
-  if (realpathSync.native(resolve(out)) !== realpathSync.native(folder)) throw new F1Error("invalid", `The folder is inside a repo. Give the folder of the repo itself, ${resolve(out)}`);
-  if ((await run(folder, "rev-parse", "--verify", "HEAD")).code !== 0) throw new F1Error("invalid", "The repo has no commit yet");
   const branch = (await run(folder, "symbolic-ref", "--short", "HEAD")).out;
   if (!branch) throw new F1Error("invalid", "The repo has no branch checked out");
   return branch;

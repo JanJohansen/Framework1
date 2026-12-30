@@ -26,7 +26,7 @@ const isOpen = computed(() => definition.value !== undefined || project.value !=
     <div class="lists">
       <section class="card list" aria-label="Projects">
         <h2 class="card-heading"><span>Projects</span><button type="button" class="quiet" @click="changePath('configuration/new-project')">New project</button></h2>
-        <p v-if="!projects.length" class="quiet-text">There are none yet. A project is a folder with a Git repo that a team works on.</p>
+        <p v-if="!projects.length" class="quiet-text">There are none yet. A project is a folder that a team works on. It can begin empty.</p>
         <button v-for="each in projects" :key="each.id" type="button" class="quiet entry" :class="{ selected: each.key === selected }" @click="changePath(`configuration/${each.key}`)">
           <span class="name">{{ each.name }}</span><span class="about">{{ each.folder }}</span>
         </button>

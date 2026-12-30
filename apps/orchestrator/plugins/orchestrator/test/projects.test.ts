@@ -38,14 +38,37 @@ test("a project is a folder with a repo, and has the name of the folder and its 
 
 test("a folder that cannot be a project is refused with the reason", async () => {
   await mkdir(join(repo.folder, "inside"));
-  await mkdir(join(repo.folder, "..", "without"));
+  await repo.write("secret.txt", "Not for Git", join(repo.folder, "..", "without"));
+  await repo.git(["init", "--quiet", "../begun"]);
+  await repo.write("secret.txt", "Not for Git", join(repo.folder, "..", "begun"));
   await expect(create(join(repo.folder, "inside"))).rejects.toThrow("inside a repo");
-  await expect(create(join(repo.folder, "..", "without"))).rejects.toThrow("no Git repo");
-  await expect(create(join(repo.folder, "..", "missing"))).rejects.toThrow("There is no folder");
+  await expect(create(join(repo.folder, "..", "without"))).rejects.toThrow("files that are not in Git");
+  expect(existsSync(join(repo.folder, "..", "without", ".git"))).toBe(false);
+  await expect(create(join(repo.folder, "..", "begun"))).rejects.toThrow("files that are not in Git");
+  await expect(create(join(repo.folder, "..", "missing", "deeper"))).rejects.toThrow("There is no folder");
+  await expect(create(join(repo.folder, "new"))).rejects.toThrow("inside a repo");
+  expect(existsSync(join(repo.folder, "new"))).toBe(false);
   await expect(create("project")).rejects.toThrow("whole path");
   await expect(create(repo.folder)).rejects.toThrow("has this folder already");
-  await repo.git(["init", "--quiet", "../empty"]);
-  await expect(create(join(repo.folder, "..", "empty"))).rejects.toThrow("no commit");
+  // Git cannot read it, which does not mean that there is no repo.
+  await repo.write(".git", "gitdir: nowhere", join(repo.folder, "..", "broken"));
+  await expect(create(join(repo.folder, "..", "broken"))).rejects.toThrow("Git could not do it");
+});
+
+test("a project can begin with a folder that is not there, an empty one, or a repo without a commit", async () => {
+  const beside = (name: string) => join(repo.folder, "..", name);
+  await mkdir(beside("empty"));
+  await repo.git(["init", "--quiet", "-b", "trunk", "../begun"]);
+  for (const [name, branch] of [["missing", "main"], ["empty", "main"], ["begun", "trunk"]] as const) {
+    const made = projects.get((await create(beside(name))) as string)!;
+    expect(made).toMatchObject({ name, folder: beside(name), branch });
+    // The first task works as in any other project.
+    const place = await made.placeFor("task-1");
+    await repo.write("first.txt", "The first file", place.folder);
+    expect(await made.commit(place, "Begin", "Developer 1")).toBe(true);
+    expect(await made.finish(place, "Task 1")).toEqual({ conflicts: [] });
+    expect(await repo.read("first.txt", beside(name))).toBe("The first file");
+  }
 });
 
 test("only an administrator makes and changes projects, and one that is used stays", async () => {

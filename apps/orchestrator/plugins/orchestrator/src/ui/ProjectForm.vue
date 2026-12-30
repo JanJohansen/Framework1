@@ -43,7 +43,7 @@ const remove = () => run(async () => {
   <section class="card form" :aria-label="project?.name ?? 'New project'">
     <h2 class="card-heading"><slot name="before" />{{ project?.name ?? "New project" }}</h2>
     <form @submit.prevent="save">
-      <label v-if="!project">Folder<input v-model="given.folder" required spellcheck="false" placeholder="C:\Projects\word-counter" /><small>On the computer of F1, with a Git repo. Use a copy of its own, and not the one that you work in.</small></label>
+      <label v-if="!project">Folder<input v-model="given.folder" required spellcheck="false" placeholder="C:\Projects\word-counter" /><small>On the computer of F1. For a new project, give a folder that is empty or not there yet, and it gets a Git repo. For one that you have, use a copy of its own, and not the one that you work in.</small></label>
       <label>Name<input v-model="given.name" :required="project !== undefined" maxlength="80" :placeholder="project ? '' : 'That of the folder'" /></label>
       <template v-if="project">
         <p>It is in <code>{{ project.folder }}</code>, and approved tasks are merged into the branch <code>{{ project.branch }}</code>. Nothing is sent anywhere.</p>

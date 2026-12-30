@@ -86,7 +86,7 @@ How they work:
 
 ## The editor of a team
 
-The owner decided the main lines 2026-12-30. The rest is **(proposed)**, and how it is drawn is in the design of the [drawing area](drawing-area.md).
+The owner decided the main lines 2026-12-30, and agreed the same day that the rest is built and tried. How it is drawn is in the design of the [drawing area](drawing-area.md).
 
 Decided:
 
@@ -95,10 +95,10 @@ Decided:
 - **Each team keeps the plan that it was made with** when its definition is changed. A button on the team updates it, when it has no open tasks.
 - **The columns of the board are changed below the graph.** A new agent is offered a column of its own, since one without a column can only be asked.
 
-Proposed, as what follows from it:
+To be tried, as what follows from it:
 
 - **A place in the plan is one agent,** so its number goes away, and a column says which places work in it, one or several. A plan that has been saved with a number becomes one with as many places, and the agents of a team stay the same ones.
-- **Each agent has lines of its own.** Developer 1 can then have another tester to ask than Developer 2. A task still goes to whoever is free first in the column.
+- **Each agent has lines of its own,** as the owner has decided. Developer 1 can then have another tester to ask than Developer 2. A task still goes to whoever is free first in the column.
 - **A second developer is made by copying the first,** with Ctrl+C and Ctrl+V or a button. The copy gets the same lines and columns. Agents of the same definition are numbered, such as Developer 1 and Developer 2.
 - **A line is drawn** from the right side of a node to the left side of another. One that would make the plan impossible is refused while it is drawn, with the reason. What only is missing, such as somebody who gets user requests, is listed, and must be corrected before Save.
 - **Agent definitions are dragged in from a list** at the left. At the right is what is selected: for an agent its definition, with a link to it, and its columns. The person is always there, and cannot be removed.

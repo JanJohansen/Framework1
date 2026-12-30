@@ -643,7 +643,7 @@ Folders are created when they get content, not up front.
 - **A common part belongs to whoever owns the concept.** See [When one plugin builds on another](#when-one-plugin-builds-on-another).
 - **The core never depends on a plugin.** Each plugin describes itself in `f1-plugin.json`, only the app says which ones it runs, in `src/app.ts`, and the programs in `framework/server` get the path of that file. `tools/test/borders.test.ts` checks what each package uses. The page finds them with a query.
 - **The UI of a plugin is in `src/ui`** and is the entry point `./ui` of its package. `bun run check` checks these folders with the project `plugins/tsconfig.json`, which knows Vue components and the browser.
-- **What only a browser can show is tested in a real one**, with `bun run test:browser`. It starts all of F1 with a made-up Home Assistant and empty saved data, and uses the Edge that is installed on the computer. It is not a part of `bun test`, because it needs a browser.
+- **What only a browser can show is tested in a real one**, with `bun run test:browser`. It starts all of F1 with a made-up Home Assistant and empty saved data, and uses the Edge that is installed on the computer, on a desktop of Windows that nobody sees. It is not a part of `bun test`, because it needs a browser.
 - **Tests use the real hub and Core DB**, started in memory by the package `@f1/test-hub`, so a plugin can be tested without the rest of the system. A plugin has it only as a [development dependency](design/framework-sdk.md#test-hub).
 
 ### Workspaces

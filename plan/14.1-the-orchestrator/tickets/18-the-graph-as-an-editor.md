@@ -6,7 +6,7 @@
 
 The [editor](../../../docs/design/orchestrator.md#the-editor-of-a-team) and the [drawing area](../../../docs/design/drawing-area.md) have the design.
 
-- [ ] The design is agreed with the owner. The main lines are, 2026-12-30
+- [x] The design is agreed with the owner, 2026-12-30. What is not a decision of the owner is built to be tried
 - [ ] The drawing area is in the SDK, and the flow editor uses it and works as before
 - [ ] Each agent is a node, and a plan from before is read as such
 - [ ] Agents and lines can be added, moved and removed

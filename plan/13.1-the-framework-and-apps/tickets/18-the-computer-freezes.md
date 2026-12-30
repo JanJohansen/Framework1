@@ -4,7 +4,7 @@ The owner sees, 2026-12-30, that the computer is completely frozen for some time
 
 **What to build:** the cause is found, and the tests no longer do it.
 
-**Blocked by:** The owner chooses what is tried first
+**Blocked by:** A freeze that the probe has caught, or that the owner sees no more
 
 ## What is known
 
@@ -21,19 +21,21 @@ The owner sees, 2026-12-30, that the computer is completely frozen for some time
 
 - **All of `verify`:** no delay above 60 ms in the first 53 seconds of the part without a browser, tried twice. In 45 seconds of the browser part, the worst was 128 ms, before the mouse was measured.
 - **Not the cause as far as seen:** too little processor, memory or disk. About 40 % of the processor and 32 GB of memory were free.
-- **GPU acceleration in the test browser** makes no difference to the delays, and the tests took 21 seconds instead of 19.
+- **It also happens when no model is loaded** on the graphics card, as the owner has seen.
+- **GPU acceleration in the test browser** makes no difference to the delays, and the tests took 21 seconds instead of 19. It stays off, since the tests would then also use the driver that draws the screen.
 
 ## What is suspected
 
-- **The hidden windows of Edge.** `--headless=new` makes real windows on the desktop of the owner, up to 18 at once with two browsers. Windows tells Explorer and others about each. They can be put on a desktop of their own, which Windows has for this.
-- **The files of the tests** are in the folder for temporary files, which Windows Search indexes and the virus scanner reads. Both used the processor while the tests ran, and are outside of `leaveRoom`. Many folders of tests are left there.
-- **The graphics card,** whose memory is nearly full while a local model is loaded.
+- **The hidden windows of Edge.** `--headless=new` makes real windows on the desktop of the owner, which are hidden, up to 18 at once with two browsers. Windows tells Explorer and others about each.
+- **The files of the tests** are in the folder for temporary files, which Windows Search indexes and the virus scanner reads. Both used the processor while the tests ran, and are outside of `leaveRoom`. Windows has a rule that leaves the folder out, and still at least 121,000 things in it were indexed, 4,300 of them in folders of F1. Nothing on `D:` was. 206 folders with 5.6 GB were left there by tests and prototypes.
+- **The graphics card,** whose memory is nearly full while a local model is loaded. Less likely, since it also happens without one.
 - **`bun run test` and the type check have no `leaveRoom`,** when they are run outside of `verify`.
 
 ## To do
 
-- [ ] The probe runs in the background until a freeze has been caught, and says what was slow
-- [ ] The test browser is on a desktop of its own
-- [ ] The files of tests are in a folder that is not indexed, and those that are left behind are removed
-- [ ] `bun run test` leaves room too
+- [x] The test browser is on a desktop of its own. In one part of the browser tests it had 9 windows on the desktop of the owner before, and none after
+- [x] The files of tests are in `Framework1.tests` next to the repo, and each command removes its own. Those that were left in the old folder are deleted
+- [x] `bun run test` leaves room too
+- [x] A probe runs beside the tests, and writes what took 200 ms or longer to `slow-moments.txt` in `Framework1.tests`
+- [ ] It has caught a freeze, and says what was slow
 - [ ] The owner no longer sees it

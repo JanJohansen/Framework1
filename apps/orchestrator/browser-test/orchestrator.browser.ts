@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { waitForEntries, type Page } from "@f1/browser-test";
+import { resolve } from "node:path";
 import { startTestAgents, type TestAgents } from "./agents.ts";
 
 let app: TestAgents;
@@ -38,7 +39,8 @@ test("the other generic plugins can be added in Admin, and nothing is about home
     await page.waitFor("header h1", entry);
     await page.standStill();
     const text: string = await page.evaluate("document.title + '\\n' + document.body.innerText");
-    expect(text.replace(/framework1-[\w-]+\.sqlite/g, "").split("\n").filter((line) => words.test(line) && !isFolder.test(line))).toEqual([]);
+    // Where the saved data is depends on the computer.
+    expect(text.replaceAll(resolve(app.dataFolder), "").replace(/framework1-[\w-]+\.sqlite/g, "").split("\n").filter((line) => words.test(line) && !isFolder.test(line))).toEqual([]);
   }
   await page.goTo(`${app.address}/#/admin/plugins`);
   await page.waitFor("main", "Dashboards");

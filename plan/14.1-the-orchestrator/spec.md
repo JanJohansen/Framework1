@@ -45,7 +45,7 @@ The mode Auto, sending anything to GitHub, a fence held by the operating system,
 | [15 A team](tickets/15-a-team.md) | Done |
 | [16 The graph and the overview](tickets/16-the-graph-and-the-overview.md) | Done |
 | [17 A real team](tickets/17-a-real-team.md) | Done |
-| [18 The graph as an editor](tickets/18-the-graph-as-an-editor.md) | The main lines are agreed. The rest of the design waits for the owner |
+| [18 The graph as an editor](tickets/18-the-graph-as-an-editor.md) | To be built. The design is agreed |
 | [19 Speech](tickets/19-speech.md) | Not started, and needs a design or an answer first |
 | [20 Claude Code and Copilot](tickets/20-claude-code-and-copilot.md) | Not started, and needs a design or an answer first |
 | [21 A project from nothing](tickets/21-a-project-from-nothing.md) | Done |

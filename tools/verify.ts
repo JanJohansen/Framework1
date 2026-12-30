@@ -6,20 +6,23 @@
  * `bun run verify flow-tree history` runs only those parts of them.
  */
 import { mkdir } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { browserTests } from "./apps.ts";
 import { leaveRoom } from "./leave-room.ts";
+import { noteSlowMoments } from "./slow-moments.ts";
+import { testFiles, useTestFolder } from "./test-folder.ts";
 
 const root = `${import.meta.dir}/..`;
 /** Everything that each part printed, for when the short report is not enough. */
-const outputFolder = `${tmpdir()}/f1-verify`;
+const outputFolder = `${testFiles}/verify`;
 const startedAt = performance.now();
+noteSlowMoments();
 /** How many threads of the processor the tests may use. */
 const threads = leaveRoom();
+useTestFolder();
 const failed: string[] = [];
 
-/** With the long time limit that is in `package.json`, which only ends a test that hangs. */
+/** With the long time limit of `test.ts`, which only ends a test that hangs. */
 const testCommand = ["bun", "run", "test"];
 
 /** The browser tests that take longest. They begin first, so that none of them is left alone at the end. */
@@ -53,7 +56,7 @@ process.exit(failed.length === 0 ? 0 : 1);
 
 /** Runs a command, saves what it prints, and reports it in a few lines. */
 async function run(name: string, command: string[], isQuiet = false): Promise<void> {
-  const running = Bun.spawn(command, { cwd: root, stdout: "pipe", stderr: "pipe" });
+  const running = Bun.spawn(command, { cwd: root, env: process.env, stdout: "pipe", stderr: "pipe" });
   const [output, errors, exitCode] = await Promise.all([running.stdout.text(), running.stderr.text(), running.exited]);
   const lines = `${output}${errors}`.split(/\r?\n/);
   await Bun.write(`${outputFolder}/${name}.txt`, lines.join("\n"));

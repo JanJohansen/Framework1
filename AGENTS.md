@@ -80,6 +80,7 @@ Before implementing a new package, protocol or public interface, agree on the de
   - Do not demand that something is done within a time. Test what makes it fast, such as how often something is read. The only limits are those that end a test that hangs, and they are long. `bun run test` sets that of a test, while `bun test` by itself has one of 5 seconds, which Bun lets nobody change in a file.
   - A short sleep is allowed only to see that nothing more happens, since a slow computer cannot make that fail.
   - `F1_THREADS=2 bun run verify` runs everything as on a slow computer. Use it after a change to how tests wait.
+- The files of tests are in `Framework1.tests` next to the repo, also the output of `verify` and the pictures. `slow-moments.txt` there says when the computer was slow while tests ran. Look in it when the owner says that it froze.
 - Tests are in a `test` folder next to the package's `src` folder. The protocol, the hub, the Core DB and the SDK are tested together, in `framework/test-hub/test`.
 - A shared type that has been released is never changed in what it means, since homes have saved it. It gets a new version, which is added to `released-shared-types.json`: in `framework/test-hub/test` for those of `@f1/sdk`, and in `apps/home/sdk/test` for those of `@home/sdk`. Tests begin without saved data, so they do not notice it otherwise.
 - Work is done when the tests and the type check pass. If you could not run them, say so.

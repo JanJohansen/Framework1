@@ -12,25 +12,6 @@ What is not decided yet, and what must be investigated first. A question is remo
 | Can two clients exchange stream data directly? | Nothing | Decide when the server becomes a bottleneck |
 | Which other [shared types](../docs/architecture.md#shared-types) should exist? | Nothing | Decide when there are concrete examples |
 
-### The graph as an editor
-
-Before [ticket 18](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md) of Agents 1. Asked 2026-12-30, after the owner had answered the first ones.
-
-| Question | Suggested answer |
-| --- | --- |
-| Two developers are two nodes. Do they each have lines of their own, so that they can differ, such as Developer 1 with another tester to ask? | Yes. A second developer is made by copying the first, with the same lines and columns, so that nothing has to be drawn twice |
-| Is the rest of the [editor of a team](../docs/design/orchestrator.md#the-editor-of-a-team) right, and the [drawing area](../docs/design/drawing-area.md) that both editors use? | Yes |
-
-### The new UI
-
-What is number 31 in [Later](README.md#later). Asked 2026-12-30.
-
-| Question | Suggested answer |
-| --- | --- |
-| Does it come before or after the graph as an editor? | After. The drawing area does not depend on it, and the editor uses the controls that F1 provides, which are then changed in one place |
-| What is a theme? Today, one can choose dark or light, and each app has a look of its own | A set of colours, corners, spacing and font that each person chooses for their browser, in dark and in light. An app says which one it begins with |
-| How is the library chosen? The owner chose none 2026-12-24, after a [comparison with Reka UI](5.5-the-look-of-the-ui/spec.md#what-the-prototypes-showed) in which the difference was too small. The wish is another now | New research, and then the same real pages of F1 with two or three libraries, to choose from by looking |
-
 ## To investigate
 
 | Question | Before | How |

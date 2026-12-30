@@ -1,6 +1,6 @@
 # Drawing area design
 
-**(proposed)** What the [flow editor](flows.md#the-flow-editor) and the [editor of a team](orchestrator.md#the-editor-of-a-team) have in common. The owner decided 2026-12-30 that it is reused, and that both editors use one interface. No library is used for it.
+What the [flow editor](flows.md#the-flow-editor) and the [editor of a team](orchestrator.md#the-editor-of-a-team) have in common. The owner decided 2026-12-30 that it is reused, and that both editors use one interface. No library is used for it. The owner agreed the same day that the rest is built and tried.
 
 ## Where it is
 

@@ -6,9 +6,10 @@
  * test: nothing is too slow, and it fails only when one of the tests in it does.
  */
 import { appendFile, mkdir } from "node:fs/promises";
-import { cpus, tmpdir } from "node:os";
+import { cpus } from "node:os";
 import { finishAllApps } from "./apps.ts";
 import { leaveRoom } from "./leave-room.ts";
+import { testFiles } from "./test-folder.ts";
 
 const ways = { usual: { atOnce: 4 }, gentle: { atOnce: 1 } } as const;
 type Way = keyof typeof ways;
@@ -39,7 +40,7 @@ interface Measurement {
 }
 
 const root = `${import.meta.dir}/..`;
-const folder = `${tmpdir()}/f1-verify`;
+const folder = `${testFiles}/verify`;
 const savedFile = `${folder}/load.jsonl`;
 
 const [given, way] = process.argv.slice(2);

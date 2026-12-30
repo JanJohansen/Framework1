@@ -1,4 +1,5 @@
 import { rm } from "node:fs/promises";
+import { startOnOwnDesktop } from "./own-desktop.ts";
 
 /** Where Edge is installed. `F1_TEST_BROWSER` can lead to another browser that is made from Chromium. */
 const usualPlaces = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Microsoft/Edge/Application/msedge.exe"];
@@ -129,7 +130,7 @@ export interface Browser {
 export async function startBrowser(folder: string): Promise<Browser> {
   const profile = profileIn(folder);
   const program = await findBrowser();
-  Bun.spawn([program, ...browserOptions, `--user-data-dir=${profile}`, "about:blank"], { stdout: "ignore", stderr: "ignore" });
+  startOnOwnDesktop([program, ...browserOptions, `--user-data-dir=${profile}`, "about:blank"]);
   const connection = await connectTo(await until("the browser to start", () => addressOf(profile), browserLimit));
 
   return {

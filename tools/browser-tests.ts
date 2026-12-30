@@ -8,6 +8,8 @@ import { tmpdir } from "node:os";
 import { closeBrowserIn } from "../framework/browser-test/src/index.ts";
 import { browserTests, finishAllApps, type BrowserTest } from "./apps.ts";
 import { leaveRoom } from "./leave-room.ts";
+import { noteSlowMoments } from "./slow-moments.ts";
+import { useTestFolder } from "./test-folder.ts";
 
 /** In milliseconds. How long a part can take before it is stopped. It only ends one that would never finish. */
 const partLimit = 1_800_000;
@@ -21,7 +23,9 @@ const parts = browserTests()
   .sort((first, second) => wanted.indexOf(first.part) - wanted.indexOf(second.part));
 if (parts.length === 0) throw new Error(`There is no part called ${wanted.join(" or ")}`);
 
+noteSlowMoments();
 leaveRoom();
+useTestFolder();
 const startedAt = performance.now();
 // Once, and not by all parts at the same time.
 await finishAllApps();

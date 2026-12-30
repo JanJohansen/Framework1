@@ -4,12 +4,13 @@
  * and prints where the pictures are. A path to a file with steps works too, for steps that are not kept.
  */
 import { mkdir } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import type { Page, TestApp } from "../framework/browser-test/src/index.ts";
 import { startTestHome, type TestHome } from "../apps/home/browser-test/home.ts";
 import { leaveRoom } from "./leave-room.ts";
 import { fillHome, type Owner } from "./made-up-home.ts";
+import { noteSlowMoments } from "./slow-moments.ts";
+import { testFiles, useTestFolder } from "./test-folder.ts";
 
 /** What the steps get. They are the default export of their file. A file with steps for another app than Home 1 also exports `startApp`, and gets that app without made-up objects. */
 export interface PictureTools {
@@ -33,13 +34,15 @@ const findTooWide = `(() => {
   return (page > 0 ? ["the page by " + page, ...found] : found).join(", ");
 })()`;
 
+noteSlowMoments();
 leaveRoom();
+useTestFolder();
 const wanted = process.argv[2];
 if (!wanted) throw new Error("Say which steps to follow, such as `bun run pictures dashboards`");
 const file = wanted.endsWith(".ts") ? resolve(wanted) : `${import.meta.dir}/pictures/${wanted}.ts`;
 const { default: followSteps, startApp } = (await import(file)) as { default(tools: PictureTools): Promise<void>; startApp?(): Promise<TestApp> };
 
-const folder = `${tmpdir()}/f1-pictures`;
+const folder = `${testFiles}/pictures`;
 await mkdir(folder, { recursive: true });
 const home: TestHome | TestApp = startApp ? await startApp() : await startTestHome();
 let exitCode = 0;

@@ -5,12 +5,14 @@
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { startBrowser } from "../framework/browser-test/src/index.ts";
+import { useTestFolder } from "./test-folder.ts";
 
 const folder = process.argv[2];
 if (folder === undefined) throw new Error("Say which folder has the icon, such as apps/home/icons");
 const drawing = await Bun.file(`${folder}/icon.svg`).text();
 const toCut = drawing.replace(' rx="112"', "").replace("translate(0 32)", "translate(256 256) scale(0.9) translate(-256 -224)");
 
+useTestFolder();
 const browser = await startBrowser(await mkdtemp(`${tmpdir()}/f1-icons-`));
 try {
   const page = await browser.openPage("about:blank");

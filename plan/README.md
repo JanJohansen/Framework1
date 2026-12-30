@@ -105,6 +105,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 26 | Removing `apps/server`, which leads an F1 from before 2026-12-29 to where the program is now when it gets a new version | No home runs such an old version |
 | 28 | How the [prototype of the orchestrator](14.1-the-orchestrator/tickets/01-a-prototype-of-what-is-seen.md) looks. The owner finds so far that it works well, and lets another agent look at the visual side, 2026-12-30 | The owner brings what that agent finds |
 | 29 | A notification does not cover what the user is working with, such as the button Send in the view of an agent. It stays at the bottom right for as long as an agent waits. Seen in Agents 1, 2026-12-30 | It is seen whether it is a nuisance |
+| 30 | A command that F1 runs in each new folder of a task, such as `bun install`. `node_modules` is not in Git, so the tests of most projects cannot be run in a new worktree | A team works on a project with packages |
 | 27 | [A fence](../docs/research/fencing-agents.md) held by the operating system around the commands of agents. The design is prepared for it, as the owner decided 2026-12-29 | Agents are to run commands without asking |
 
 Small things that can be done at any time:

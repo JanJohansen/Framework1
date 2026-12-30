@@ -225,6 +225,11 @@ Read a file, write a file, find in files, and run a command. They are in the SDK
 - **A task has a branch and a git worktree of its own,** which is a folder with that branch, or tasks share a folder. The project says which. Only one task at a time changes files in a shared folder.
 - **A task has a worktree unless the project says otherwise,** since two developers would otherwise disturb each other.
 - **When the owner approves a task, F1 merges its branch into the main branch of the local copy,** and removes the worktree. If it cannot be merged, the task goes back to the developer. Nothing is sent to GitHub by that.
+- **The folder of a task is beside the project,** such as `word-counter-tasks/task-3` with the branch `agents/task-3`, and not in it, where the tools of the project would look into it.
+- **F1 commits what an agent has done,** in the name of the agent, when it reports. Agents need no command of Git for it.
+- **When both have changed the same,** nothing is merged. F1 then puts both versions into the folder of the task with the marks of Git, and the developer solves it there. It is not taken as solved while a mark is left.
+- **Nothing is merged into a folder that is not ready,** such as one with another branch checked out, or with changes of the owner in the same files. The task then stays for approval, and the reason is said.
+- **F1 runs no program that a repo brings along,** such as a hook, since an agent can have written it. Git may not fetch or send either.
 - **Agents send only branches to GitHub,** never `main`, and only for projects that are chosen. Nothing is sent during the prototype.
 - **The first agents work on a small repo that is made for it.**
 

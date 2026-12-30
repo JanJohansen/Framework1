@@ -4,6 +4,7 @@ import type { Choice, Entry, EntryType, Mode } from "@orchestrator/sdk";
 
 export const definitionTypeName = "orchestrator.agent-definition@1";
 export const memberTypeName = "orchestrator.member@1";
+export const projectTypeName = "orchestrator.project@1";
 export const questionTypeName = "orchestrator.question@1";
 
 /** What an agent is to be. It can be used for many agents. */

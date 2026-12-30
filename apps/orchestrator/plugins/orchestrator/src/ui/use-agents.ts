@@ -57,7 +57,9 @@ export interface Agents {
 }
 
 type Outputs = Record<string, { value?: any } | undefined>;
-const byNumber = (first: { key: string }, second: { key: string }) => first.key.localeCompare(second.key, "en", { numeric: true });
+/** The outputs that have a value, without what is around it. */
+export const valuesOf = (outputs: unknown) => Object.fromEntries(Object.entries(outputs as Outputs).flatMap(([name, output]) => (output && "value" in output ? [[name, output.value]] : []))) as Record<string, any>;
+export const byNumber = (first: { key: string }, second: { key: string }) => first.key.localeCompare(second.key, "en", { numeric: true });
 
 export function useAgents(): Agents {
   const f1 = useF1();
@@ -65,7 +67,6 @@ export function useAgents(): Agents {
   const running = f1.subscribe({ type: "agent@1", online: true }, ["outputs.status.value", "outputs.doing.value", "outputs.model.value", "outputs.contextUsed.value", "outputs.contextSize.value", "outputs.tokensUsed.value"]);
   const definitions = f1.subscribe({ type: definitionTypeName }, ["outputs"]);
   const questions = f1.subscribe({ type: questionTypeName, online: true }, ["outputs"]);
-  const valuesOf = (outputs: unknown) => Object.fromEntries(Object.entries(outputs as Outputs).flatMap(([name, output]) => (output && "value" in output ? [[name, output.value]] : []))) as Record<string, any>;
   return {
     agents: computed(() =>
       Object.entries(members.data)

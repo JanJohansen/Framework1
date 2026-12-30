@@ -1,9 +1,8 @@
-import { statSync } from "node:fs";
-import { isAbsolute, parse, resolve } from "node:path";
 import { defineType, F1Error, nameFrom, type Client, type LiveObject } from "@f1/sdk";
 import { agent, harnessType, modes, type AgentTool, type Mode, type Question } from "@orchestrator/sdk";
 import { memberTypeName, permissionChoices } from "../types/own-types.ts";
 import type { Definitions, NamedDefinition } from "./definitions.ts";
+import { existingFolder } from "./folder.ts";
 import type { Questions } from "./questions.ts";
 
 const text = { type: "string@1", maxLength: 100_000 } as const;
@@ -316,13 +315,4 @@ export async function startMembers(f1: Client, { saved, definitions, questions }
 
 function instructionsOf(name: string, { role, instructions }: NamedDefinition): string {
   return `You are ${name}${role ? `, ${role}` : ""}. You work on the project in your folder, together with people and perhaps other agents.\n\n${instructions}`.trim();
-}
-
-/** The whole disk would let an agent read everything on it. */
-function existingFolder(given: string): string {
-  const folder = resolve(given.trim());
-  if (!isAbsolute(given.trim())) throw new F1Error("invalid", "Give the whole path of the folder");
-  if (folder === parse(folder).root) throw new F1Error("invalid", "An agent cannot have a whole disk");
-  if (!statSync(folder, { throwIfNoEntry: false })?.isDirectory()) throw new F1Error("not-found", `There is no folder ${folder}`);
-  return folder;
 }

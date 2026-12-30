@@ -1,4 +1,5 @@
 import { writeFile } from "node:fs/promises";
+import { makePracticeRepo } from "../../apps/orchestrator/plugins/orchestrator/test/practice-repo.ts";
 import { makeAgent, startTestAgents, type TestAgents } from "../../apps/orchestrator/browser-test/agents.ts";
 import type { PictureTools } from "../pictures.ts";
 
@@ -44,6 +45,13 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   await page.click("header button", "Configuration");
   await page.click("main .entry", "Developer");
   await takePicture("agents-configuration");
+  const repo = await makePracticeRepo();
+  const project = (await owner.call("orchestrator/projects:calls.create", { name: "Word counter", folder: repo.folder })) as string;
+  await owner.call(`${project}:calls.save`, { name: "Word counter", allowedCommands: ["bun test", "bun run test"], ownFolders: true });
+  await page.click("main .entry", "Word counter");
+  await page.waitFor("main form code");
+  await takePicture("agents-project");
+  await repo.remove();
   await page.click(".colours button");
   await page.click("label", "Light");
   await page.press("Escape");

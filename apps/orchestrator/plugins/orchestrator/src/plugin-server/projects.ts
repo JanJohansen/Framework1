@@ -1,0 +1,185 @@
+import { mkdir } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
+import { defineType, F1Error, nameFrom, type Client, type LiveObject } from "@f1/sdk";
+import { projectTypeName } from "../types/own-types.ts";
+import { existingFolder } from "./folder.ts";
+import { addWorktree, branchOf, changesIn, changesOf, commitAll, mergeTask, removeWorktree } from "./git.ts";
+
+const name = { type: "string@1", maxLength: 80 } as const;
+const texts = { type: "list@1", items: "string@1" } as const;
+const allowedCommands = { valueType: texts, name: "Allowed commands", description: "Those that agents run without asking in this project. Such a command runs what an agent has just written" } as const;
+const ownFolders = { valueType: "boolean@1", name: "A folder for each task", description: "Each task has a Git worktree of its own. Otherwise all share the folder of the project, and only one task at a time is worked on" } as const;
+
+const projectType = defineType({
+  name: projectTypeName,
+  names: { one: "Project", several: "Projects" },
+  description: "A folder with a Git repo that teams work on",
+  outputs: {
+    folder: { portType: "state", valueType: "string@1", name: "Folder", description: "Where the repo is" },
+    branch: { portType: "state", valueType: "string@1", name: "Main branch", description: "What approved tasks are merged into" },
+    allowedCommands: { portType: "state", ...allowedCommands },
+    ownFolders: { portType: "state", ...ownFolders },
+  },
+  calls: {
+    save: { name: "Save", forAdministrators: true, arguments: { name: { valueType: name }, allowedCommands, ownFolders } },
+    remove: { name: "Remove", description: "Only when no team uses it. The folder stays as it is", forAdministrators: true },
+  },
+});
+
+const makerType = defineType({
+  name: "orchestrator.projects@1",
+  names: { one: "Maker of projects" },
+  description: "Makes a folder with a Git repo into a project",
+  outputs: { made: { portType: "state", valueType: "number@1", name: "Made", description: "How many have ever been made. The number of one that is removed is not used again" } },
+  calls: {
+    create: {
+      name: "Make a project",
+      description: "Returns its ID",
+      forAdministrators: true,
+      arguments: { name: { valueType: name, description: "That of the folder when it is empty" }, folder: { valueType: "string@1", description: "The whole path of a folder on the computer of F1, with a Git repo that has the main branch checked out" } },
+      result: "string@1",
+    },
+  },
+});
+
+/** What is saved of a project. */
+interface Kept {
+  readonly name: string;
+  readonly folder: string;
+  readonly branch: string;
+  readonly allowedCommands: readonly string[];
+  readonly ownFolders: boolean;
+}
+
+/** Where a task is worked on. `branch` is missing when the task shares the folder of the project. */
+export interface TaskPlace {
+  readonly folder: string;
+  readonly branch?: string;
+}
+
+export interface Project extends Kept {
+  readonly id: string;
+  /** For "Always allow this". */
+  setAllowedCommands(commands: readonly string[]): void;
+  /** The folder of a task, which is made if it is not there. `task` is the last part of its ID, such as `task-3`. */
+  placeFor(task: string): Promise<TaskPlace>;
+  /** Saves what an agent has done in the place as a commit in the branch of the task, and says whether there was anything. In a shared folder nothing is committed. */
+  commit(place: TaskPlace, message: string, author: string): Promise<boolean>;
+  /** What the task changes, as Git shows it. */
+  changes(place: TaskPlace): Promise<string>;
+  /**
+   * Merges the task into the main branch of the folder, and removes the place of the task. With `conflicts`, nothing is merged, and these files in the place have both versions
+   * with the marks of Git. In a shared folder there is nothing to merge.
+   */
+  finish(place: TaskPlace, message: string): Promise<{ conflicts: readonly string[] }>;
+}
+
+/** The projects. Get them with `startProjects`, which announces those from the last time. */
+export interface Projects {
+  get(id: string): Project | undefined;
+}
+
+export interface ProjectsOptions {
+  /** The objects from the last time, by their IDs. */
+  readonly saved: ReadonlyMap<string, LiveObject>;
+  /** The names of the teams that use it, which keep it from being removed. */
+  usersOf(id: string): readonly string[];
+  onAllowedCommands(project: Project): void;
+}
+
+/** Who a merge is by, in Git. */
+const merger = "Agents 1";
+
+export function startProjects(f1: Client, { saved, usersOf, onAllowedCommands }: ProjectsOptions): Projects {
+  const projects = new Map<string, Project>();
+  /** Git allows one change of a repo at a time. */
+  const working = new Map<string, Promise<unknown>>();
+  function oneAtATime<Result>(folder: string, act: () => Promise<Result>): Promise<Result> {
+    const next = (working.get(folder) ?? Promise.resolve()).then(act, act);
+    working.set(folder, next.catch(() => {}));
+    return next;
+  }
+
+  function start(id: string, first: Kept) {
+    let kept = first;
+    const change = (changes: Partial<Kept>) => {
+      const before = kept.allowedCommands;
+      kept = { ...kept, ...changes };
+      object.patch(described(kept));
+      if (!Bun.deepEquals(before, kept.allowedCommands)) onAllowedCommands(project);
+    };
+    const object = f1.announce(id.slice(f1.name.length + 1), {
+      type: [projectType],
+      persist: true,
+      ...described(kept),
+      onCall: {
+        save: ({ name, allowedCommands, ownFolders }) => change({ name: nameFrom(name, "A project"), allowedCommands: commandsIn(allowedCommands), ownFolders }),
+        remove() {
+          const users = usersOf(id);
+          if (users.length > 0) throw new F1Error("conflict", `It is used by ${users.join(", ")}`);
+          projects.delete(id);
+          object.remove();
+        },
+      },
+    });
+    const project: Project = {
+      id,
+      get name() { return kept.name; },
+      get folder() { return kept.folder; },
+      get branch() { return kept.branch; },
+      get allowedCommands() { return kept.allowedCommands; },
+      get ownFolders() { return kept.ownFolders; },
+      setAllowedCommands: (commands) => change({ allowedCommands: commandsIn(commands) }),
+      placeFor: (task) => oneAtATime(kept.folder, async () => {
+        if (!kept.ownFolders) return { folder: kept.folder };
+        // Beside the project and not in it, where the tools of the project would look into it.
+        const all = join(dirname(kept.folder), `${basename(kept.folder)}-tasks`);
+        await mkdir(all, { recursive: true });
+        const place = { folder: join(all, task), branch: `agents/${task}` };
+        await addWorktree(kept.folder, place.folder, place.branch, kept.branch);
+        return place;
+      }),
+      commit: async ({ folder, branch }, message, author) => branch !== undefined && oneAtATime(kept.folder, () => commitAll(folder, message, author)),
+      changes: ({ folder, branch }) => (branch === undefined ? changesIn(folder) : changesOf(kept.folder, branch, kept.branch)),
+      finish: ({ folder, branch }, message) => oneAtATime(kept.folder, async () => {
+        if (branch === undefined) return { conflicts: [] };
+        const result = await mergeTask(kept.folder, { path: folder, branch, into: kept.branch, message, author: merger });
+        if (result.conflicts.length === 0) await removeWorktree(kept.folder, folder, branch).catch((error: Error) => console.error(`${folder} stays, although its task is merged: ${error.message}`));
+        return result;
+      }),
+    };
+    projects.set(id, project);
+  }
+
+  let made = (saved.get(`${f1.name}/projects`)?.outputs.made?.value as number | undefined) ?? 0;
+  const maker = f1.announce("projects", {
+    type: [makerType],
+    name: "Projects",
+    persist: true,
+    outputs: { made: { value: made } },
+    onCall: {
+      async create({ name, folder: given }) {
+        const folder = existingFolder(given);
+        const other = [...projects.values()].find((project) => project.folder === folder);
+        if (other) throw new F1Error("conflict", `${other.name} has this folder already`);
+        const branch = await branchOf(folder);
+        const id = `${f1.name}/project-${++made}`;
+        maker.patch({ outputs: { made: { value: made } } });
+        start(id, { name: nameFrom(name.trim() || basename(folder), "A project"), folder, branch, allowedCommands: [], ownFolders: true });
+        return id;
+      },
+    },
+  });
+  for (const [id, { type, name, outputs }] of saved) {
+    if (!type.includes(projectTypeName)) continue;
+    const value = <Value>(output: string) => outputs[output]?.value as Value;
+    start(id, { name: name ?? id, folder: value("folder"), branch: value("branch"), allowedCommands: value("allowedCommands"), ownFolders: value("ownFolders") });
+  }
+  return { get: (id) => projects.get(id) };
+}
+
+const described = ({ name, folder, branch, allowedCommands, ownFolders }: Kept) => ({
+  name, outputs: { folder: { value: folder }, branch: { value: branch }, allowedCommands: { value: [...allowedCommands] }, ownFolders: { value: ownFolders } },
+});
+
+const commandsIn = (given: readonly string[]) => [...new Set(given.map((command) => command.trim()).filter(Boolean))];

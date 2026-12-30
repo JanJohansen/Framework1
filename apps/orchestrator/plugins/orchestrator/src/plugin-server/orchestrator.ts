@@ -3,6 +3,7 @@ import { startDefinitions } from "./definitions.ts";
 import { followAgents } from "./follow-agents.ts";
 import { openLog } from "./log.ts";
 import { startMembers, type Members } from "./members.ts";
+import { startProjects } from "./projects.ts";
 import { startQuestions } from "./questions.ts";
 import type { EntriesWanted } from "../types/own-types.ts";
 
@@ -66,7 +67,7 @@ export interface OrchestratorOptions {
   readonly filesFolder: string;
 }
 
-/** Starts the plugin server, which owns the agent definitions, the members, the questions and the log. Finished when it follows the agents. The returned function closes its file. */
+/** Starts the plugin server, which owns the agent definitions, the projects, the members, the questions and the log. Finished when it follows the agents. The returned function closes its file. */
 export async function startOrchestrator(f1: Client, { filesFolder }: OrchestratorOptions): Promise<() => void> {
   const log = openLog(`${filesFolder}/log.sqlite`);
   let keepLogDays: number | undefined;
@@ -94,6 +95,7 @@ export async function startOrchestrator(f1: Client, { filesFolder }: Orchestrato
   const saved = await savedObjects(f1);
   let members: Members | undefined;
   const definitions = startDefinitions(f1, { saved, usersOf: (id) => members?.namesWith(id) ?? [], onChanged: (...change) => members?.definitionChanged(...change) });
+  startProjects(f1, { saved, usersOf: () => [], onAllowedCommands() {} });
   members = await startMembers(f1, { saved, definitions, questions: startQuestions(f1) });
   const { memberOf } = members;
   await followAgents(f1, { log, belongsTo: (agent, session) => ({ agent: memberOf(agent) ?? agent, session }), onSaved: (entry) => logObject.emit("entry", entry) });

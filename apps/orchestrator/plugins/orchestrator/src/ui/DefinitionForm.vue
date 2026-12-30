@@ -1,0 +1,74 @@
+<script setup lang="ts">
+/** The form of an agent definition, or of a new one. */
+import { computed, ref, watch } from "vue";
+import { tellEditing, useF1, useViewPath } from "@f1/sdk/vue";
+import { modes, type Mode } from "@orchestrator/sdk";
+import ModelsField from "./ModelsField.vue";
+import { useAction } from "./use-action.ts";
+import { keyOf, useAgents, type ShownDefinition } from "./use-agents.ts";
+
+/** `definition` is missing for a new one. */
+const { definition } = defineProps<{ definition?: ShownDefinition }>();
+const f1 = useF1();
+const changePath = useViewPath();
+const { agents } = useAgents();
+const harnesses = f1.subscribe({ type: "harness-type@1", online: true });
+const { isBusy, problem, run } = useAction();
+
+const empty = () => ({ name: "", role: "", canDo: "", instructions: "", harness: Object.keys(harnesses.data)[0]?.split("/")[0] ?? "simple-harness", models: [] as readonly string[], mode: "Accept edits" as Mode });
+const savedNow = () => {
+  if (!definition) return empty();
+  const { name, role, canDo, instructions, harness, models, mode } = definition;
+  return { name, role, canDo, instructions, harness, models, mode };
+};
+const given = ref(savedNow());
+/** What the form had when it was opened or last saved. */
+const before = ref(JSON.stringify(given.value));
+const isChanged = computed(() => JSON.stringify(given.value) !== before.value);
+function begin() {
+  given.value = savedNow();
+  before.value = JSON.stringify(given.value);
+}
+// When somebody else saves it. What is being written here is not thrown away.
+watch(() => definition, () => {
+  if (!isChanged.value) begin();
+});
+tellEditing(() => isChanged.value);
+
+const users = computed(() => agents.value.filter((agent) => agent.definition === definition?.id).map(({ name }) => name));
+async function save() {
+  const wanted = { ...given.value, models: [...given.value.models] };
+  await run(async () => {
+    if (definition) await f1.call(`${definition.id}:calls.save`, wanted);
+    else changePath(`configuration/${keyOf((await f1.call("orchestrator/definitions:calls.create", wanted)) as string)}`);
+    before.value = JSON.stringify(given.value);
+  });
+}
+const remove = () => run(async () => {
+  await f1.call(`${definition!.id}:calls.remove`);
+  changePath("configuration");
+});
+</script>
+
+<template>
+  <section class="card form" :aria-label="definition?.name ?? 'New definition'">
+    <h2 class="card-heading"><slot name="before" />{{ definition?.name ?? "New definition" }}</h2>
+    <form @submit.prevent="save">
+      <label>Name<input v-model="given.name" required maxlength="200" placeholder="Developer" /></label>
+      <label>Role<input v-model="given.role" maxlength="200" placeholder="a careful software developer" /><small>It is told “You are Developer 1, …”</small></label>
+      <label>What it can do<textarea v-model="given.canDo" rows="2" maxlength="1000" placeholder="Writes and changes TypeScript. Give me one task at a time, with what it must fulfil." /><small>Its colleagues are told this</small></label>
+      <label>Instructions<textarea v-model="given.instructions" rows="8" maxlength="20000" /><small>It is always told this, before its task</small></label>
+      <label>Harness<select v-model="given.harness"><option v-for="(each, id) in harnesses.data" :key="id" :value="String(id).split('/')[0]">{{ each.name }}</option></select></label>
+      <ModelsField :models="given.models" :harness="given.harness" @change="(models) => (given.models = models)" />
+      <label>Permission mode<select v-model="given.mode"><option v-for="{ value } in modes" :key="value">{{ value }}</option></select><small>{{ modes.find(({ value }) => value === given.mode)?.description }}</small></label>
+      <p v-if="users.length" class="note">Used by {{ users.join(", ") }}. New instructions hold from their next session.</p>
+      <p v-if="problem" role="alert">{{ problem }}</p>
+      <div class="buttons">
+        <button class="primary" :disabled="isBusy || !isChanged">{{ definition ? "Save" : "Make the definition" }}</button>
+        <button v-if="definition" type="button" class="danger" :disabled="isBusy || users.length > 0" :title="users.length ? 'Remove the agents that use it first' : ''" @click="remove">Remove</button>
+      </div>
+    </form>
+  </section>
+</template>
+
+<style scoped src="./form.css"></style>

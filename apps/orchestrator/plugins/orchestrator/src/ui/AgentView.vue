@@ -9,7 +9,13 @@ import { useAction } from "./use-action.ts";
 import { statusNames, type ShownAgent, type ShownQuestion } from "./use-agents.ts";
 import { useEntries } from "./use-entries.ts";
 
-const { agent, questions } = defineProps<{ agent: ShownAgent; questions: readonly ShownQuestion[] }>();
+const { agent, questions, selected } = defineProps<{
+  agent: ShownAgent;
+  questions: readonly ShownQuestion[];
+  /** The position of the entry that is selected. */
+  selected?: number;
+}>();
+const emit = defineEmits<{ showInDebugger: [position: number] }>();
 const f1 = useF1();
 const { isBusy, problem, run } = useAction();
 const { entries, hasEarlier, isLoaded, problem: readingProblem, readEarlier } = useEntries(() => ({ agent: agent.id, limit: 100 }));
@@ -57,6 +63,14 @@ watch([shown, present, () => questions.length], () => nextTick(stayAtEnd));
 const resizing = new ResizeObserver(stayAtEnd);
 onMounted(() => resizing.observe(list.value!));
 onBeforeUnmount(() => resizing.disconnect());
+/** The one that is selected can be far back. */
+watch([() => selected, isLoaded], async () => {
+  if (selected === undefined || !isLoaded.value) return;
+  isAtEnd = false;
+  while (hasEarlier.value && selected < (entries.value[0]?.position ?? 0) && !readingProblem.value) await readEarlier();
+  await nextTick();
+  list.value?.querySelector(".selected")?.scrollIntoView({ block: "center" });
+}, { immediate: true });
 async function showEarlier() {
   const height = list.value!.scrollHeight;
   await readEarlier();
@@ -85,7 +99,7 @@ async function showEarlier() {
       <p v-if="isLoaded && !shown.length && !questions.length" class="quiet-text">It has not been given anything yet. Write below what it is to do.</p>
       <template v-for="(entry, index) in shown" :key="entry.position">
         <div v-if="index > 0 && entry.session !== shown[index - 1]!.session" class="new-session">New session</div>
-        <ConversationEntry :entry="entry" />
+        <ConversationEntry :entry="entry" :class="{ selected: entry.position === selected }" @show-in-debugger="emit('showInDebugger', entry.position)" />
       </template>
       <div v-if="present?.says" class="writing">{{ present.says }}</div>
       <p v-else-if="agent.status === 'working'" class="quiet-text">{{ present?.thoughts ? "The model is thinking …" : "Working …" }}</p>
@@ -116,6 +130,7 @@ async function showEarlier() {
 meter { vertical-align: middle; width: 5rem; }
 .list { border-top: 1px solid var(--f1-line); display: flex; flex: 1; flex-direction: column; gap: 0.55rem; margin-top: 0.5rem; min-height: 8rem; overflow: auto; overflow-wrap: anywhere; padding: 0.7rem 0.9rem; }
 .list > * { flex: none; margin: 0; }
+.list > .selected { outline: 2px solid var(--f1-accent); outline-offset: 3px; }
 .quiet-text { color: var(--f1-quiet); }
 .new-session { align-items: center; color: var(--f1-quiet); display: flex; font-size: 0.78rem; gap: 0.6rem; }
 .new-session::before, .new-session::after { background: var(--f1-line); content: ""; flex: 1; height: 1px; }

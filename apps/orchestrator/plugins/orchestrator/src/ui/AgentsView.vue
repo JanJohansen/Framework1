@@ -5,6 +5,7 @@ import { useViewPath, ViewTemplate } from "@f1/sdk/vue";
 import { parts, placeIn } from "./address.ts";
 import AgentsPart from "./AgentsPart.vue";
 import ConfigurationPart from "./ConfigurationPart.vue";
+import DebuggerPart from "./DebuggerPart.vue";
 import OverviewPart from "./OverviewPart.vue";
 import { useIsAdministrator } from "./use-agents.ts";
 
@@ -26,6 +27,7 @@ const open = computed(() => parts.find((part) => part.path === place.value.part)
       <p v-if="isAdministrator === false" class="notice">This browser is not an administrator, so it cannot see what agents have done, nor control them. An administrator can make it one in Admin.</p>
       <OverviewPart v-if="open.path === 'overview'" />
       <AgentsPart v-else-if="open.path === 'agents'" :selected="place.rest" />
+      <DebuggerPart v-else-if="open.path === 'debugger'" :selected="place.rest" />
       <ConfigurationPart v-else-if="open.path === 'configuration'" :selected="place.rest" />
       <section v-else class="card" :aria-label="open.name">
         <h2 class="card-heading">{{ open.name }}</h2>

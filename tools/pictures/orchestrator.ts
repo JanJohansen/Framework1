@@ -34,6 +34,13 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   await page.click("header button", "Overview");
   await page.waitFor("main .question");
   await takePicture("agents-overview");
+  await page.click("header button", "Debugger");
+  await page.waitFor("main .entry.type-tool");
+  await page.click('main button[aria-label="Show a shorter time"]');
+  await page.click('main button[aria-label="Show a shorter time"]');
+  await page.evaluate(`document.querySelector("main .entry.type-request").click()`);
+  await page.waitFor("main .inspector td");
+  await takePicture("agents-debugger");
   await page.click("header button", "Configuration");
   await page.click("main .entry", "Developer");
   await takePicture("agents-configuration");
@@ -48,4 +55,7 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   await page.goTo(`${app.address}/#/orchestrator/agents`);
   await page.waitFor("main .entry");
   await takePicture("agents-phone-list");
+  await page.goTo(`${app.address}/#/orchestrator/debugger`);
+  await page.waitFor("main .inspector");
+  await takePicture("agents-phone-debugger");
 }

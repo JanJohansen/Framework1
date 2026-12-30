@@ -3,15 +3,18 @@
 import { computed, ref } from "vue";
 import { useF1, useViewPath } from "@f1/sdk/vue";
 import AgentView from "./AgentView.vue";
+import { agentPath, agentPlaceIn, debuggerPath, entryTypes } from "./address.ts";
 import { useAction } from "./use-action.ts";
 import { keyOf, statusNames, useAgents } from "./use-agents.ts";
 
-/** `selected` is what the address has after the part, such as `member-3` or `new`. */
+/** `selected` is what the address has after the part, such as `member-3`, `member-3/12` with the position of an entry, or `new`. */
 const { selected } = defineProps<{ selected?: string }>();
 const f1 = useF1();
 const changePath = useViewPath();
 const { agents, definitions, questions } = useAgents();
-const agent = computed(() => agents.value.find(({ key }) => key === selected));
+const place = computed(() => agentPlaceIn(selected));
+const showInDebugger = (entry: number) => changePath(debuggerPath({ entry, types: entryTypes.map(({ type }) => type) }));
+const agent = computed(() => agents.value.find(({ key }) => key === place.value.key));
 const questionsOf = (id: string) => questions.value.filter(({ member }) => member === id);
 
 const { isBusy, problem, run } = useAction();
@@ -30,13 +33,13 @@ async function make() {
     <section class="card list" aria-label="All agents">
       <h2 class="card-heading"><span>Agents</span><button type="button" class="quiet" @click="changePath('agents/new')">New agent</button></h2>
       <p v-if="!agents.length" class="quiet-text">There are no agents yet.</p>
-      <button v-for="each in agents" :key="each.id" type="button" class="quiet entry" :class="{ selected: each.key === selected }" @click="changePath(`agents/${each.key}`)">
+      <button v-for="each in agents" :key="each.id" type="button" class="quiet entry" :class="{ selected: each.key === place.key }" @click="changePath(agentPath(each.key))">
         <span class="name">{{ each.name }}</span>
         <span class="status" :class="each.status">{{ statusNames[each.status] }}</span>
         <span class="doing">{{ each.problem ?? each.doing ?? "It has not done anything yet" }}</span>
       </button>
     </section>
-    <AgentView v-if="agent" :key="agent.id" :agent="agent" :questions="questionsOf(agent.id)">
+    <AgentView v-if="agent" :key="agent.id" :agent="agent" :questions="questionsOf(agent.id)" :selected="place.entry" @show-in-debugger="showInDebugger">
       <template #before><button type="button" class="quiet back" aria-label="All agents" @click="changePath('agents')">‹</button></template>
     </AgentView>
     <section v-else-if="selected === 'new'" class="card new" aria-label="New agent">

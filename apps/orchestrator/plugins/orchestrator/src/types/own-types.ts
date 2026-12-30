@@ -1,4 +1,4 @@
-import type { Choice, Entry, Mode } from "@orchestrator/sdk";
+import type { Choice, Entry, EntryType, Mode } from "@orchestrator/sdk";
 
 /* What the plugin server and the page both know about the objects of the orchestrator. */
 
@@ -47,12 +47,40 @@ export interface LoggedEntry extends Entry {
   readonly number: number;
 }
 
+/** An entry without its long texts, for a time line. */
+export interface BriefEntry extends Pick<LoggedEntry, "position" | "agent" | "session" | "task" | "number" | "id" | "type" | "start" | "end" | "title" | "from"> {
+  /** Whether a tool or a request to the model did not succeed. */
+  readonly failed?: boolean;
+}
+
+export const briefOf = ({ position, agent, session, task, number, id, type, start, end, title, from, tool, request }: LoggedEntry): BriefEntry => ({
+  position, agent, session, number, id, type, start, title,
+  ...(task !== undefined && { task }), ...(end !== undefined && { end }), ...(from && { from }), ...((tool?.failed || request?.error) && { failed: true }),
+});
+
+/** Entries of a period, for a time line. */
+export interface PeriodFound {
+  /** The oldest first. */
+  readonly entries: readonly BriefEntry[];
+  /** The period has more, which are earlier than these. */
+  readonly hasEarlier: boolean;
+}
+
+/** One entry with all about it, and the positions of the ones before and after it of the same agent. */
+export interface EntryFound {
+  readonly entry: LoggedEntry;
+  readonly before?: number;
+  readonly after?: number;
+}
+
 export interface EntriesWanted {
   readonly agent?: string;
   readonly session?: string;
   readonly task?: string;
   /** Only entries with a lower position, for whoever goes back in time. */
   readonly before?: number;
+  /** Only entries of these types. */
+  readonly types?: readonly EntryType[];
   /** Only entries that had not ended at this moment, in milliseconds. */
   readonly from?: number;
   /** Only entries that began before this moment. */

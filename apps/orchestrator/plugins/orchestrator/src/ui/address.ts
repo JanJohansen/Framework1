@@ -16,3 +16,41 @@ export function placeIn(path: string | undefined): { readonly part: PartPath; re
   const rest = others.join("/");
   return rest ? { part, rest } : { part };
 }
+
+/** The types of entries that the debugger can show, in the order of its filters. */
+export const entryTypes = [
+  { type: "message", name: "Messages" },
+  { type: "request", name: "Requests to a model" },
+  { type: "tool", name: "Tools and commands" },
+  { type: "question", name: "Questions" },
+] as const;
+export type ShownType = (typeof entryTypes)[number]["type"];
+
+/** What is seen in the debugger. */
+export interface DebuggerPlace {
+  /** The position of the entry that is selected. Without one, it is the latest. */
+  readonly entry?: number;
+  /** Which types are shown. */
+  readonly types: readonly ShownType[];
+}
+
+/** Such as `debugger/12:show=message-tool`. Without `show`, all types are shown. */
+export function debuggerPath({ entry, types }: DebuggerPlace): string {
+  const isAll = types.length === entryTypes.length;
+  return `debugger${entry !== undefined ? `/${entry}` : isAll ? "" : "/"}${isAll ? "" : `:show=${types.join("-")}`}`;
+}
+
+/** Reads what the address has after `debugger/`. */
+export function debuggerPlaceIn(rest: string | undefined): DebuggerPlace {
+  const [entry = "", settings = ""] = (rest ?? "").split(":");
+  const shown = /^show=(.*)$/.exec(settings)?.[1]?.split("-");
+  const all = entryTypes.map(({ type }) => type);
+  return { ...(/^\d+$/.test(entry) && { entry: Number(entry) }), types: shown ? all.filter((type) => shown.includes(type)) : all };
+}
+
+/** What is seen of an agent, such as `agents/member-3/12` with the position of the entry that is selected. */
+export const agentPath = (key: string, entry?: number) => `agents/${key}${entry !== undefined ? `/${entry}` : ""}`;
+export function agentPlaceIn(rest: string | undefined): { readonly key?: string; readonly entry?: number } {
+  const [key, entry] = (rest ?? "").split("/");
+  return { ...(key && { key }), ...(entry && /^\d+$/.test(entry) && { entry: Number(entry) }) };
+}

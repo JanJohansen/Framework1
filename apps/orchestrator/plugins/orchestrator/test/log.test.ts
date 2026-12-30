@@ -63,3 +63,25 @@ test("old entries are removed, and no position is used again", () => {
   expect(log.removeBefore(5000)).toBe(2);
   expect(log.save(entry("c", 3, 6000, 6000), developer).position).toBe(3);
 });
+
+test("a time line gets the entries of a period without their long texts", () => {
+  log.save({ ...entry("a", 1, 1000, 1500), text: "Long", tool: { name: "run_command", arguments: {}, result: "Long", failed: true } }, tester);
+  log.save({ ...entry("b", 2, 2000, 2500), type: "message", from: "agent", text: "Long" }, tester);
+  const { entries } = log.readBrief({ from: 0, to: 3000 });
+  expect(entries).toEqual([
+    { position: 1, number: 1, id: "a", type: "tool", title: "Tool a", start: 1000, end: 1500, failed: true, ...tester },
+    { position: 2, number: 2, id: "b", type: "message", title: "Tool b", from: "agent", start: 2000, end: 2500, ...tester },
+  ]);
+  expect(log.readBrief({ types: ["message"] }).entries.map(({ id }) => id)).toEqual(["b"]);
+  expect(log.readBrief({ types: [] }).entries).toEqual([]);
+});
+
+test("one entry has all about it, and leads to the ones beside it of the same agent", () => {
+  log.save({ ...entry("a", 1), text: "Long" }, developer);
+  log.save(entry("b", 1), tester);
+  log.save(entry("c", 2), developer);
+  expect(log.get(1)).toMatchObject({ entry: { text: "Long" }, after: 3 });
+  expect(log.get(1)).not.toHaveProperty("before");
+  expect(log.get(3)).toMatchObject({ entry: { id: "c" }, before: 1 });
+  expect(log.get(99)).toBeUndefined();
+});

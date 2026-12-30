@@ -3,6 +3,7 @@ import type { Client } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { startMadeUpModel, tryHarness, until, type MadeUpModel, type TriedHarness } from "@orchestrator/sdk/testing";
 import type { ServedHarness } from "@orchestrator/sdk/harness";
+import { oneAddress } from "@orchestrator/sdk/models";
 import { startSimpleHarness } from "../src/plugin-server/simple-harness.ts";
 
 let hub: TestHub;
@@ -92,4 +93,10 @@ test("a refused key is told without the key", async () => {
   expect(JSON.stringify(tried.told)).toContain("refused the key");
   expect(JSON.stringify(tried.told)).not.toContain("very-secret");
   await tried.untilOutput("status", "free");
+});
+
+test("localhost becomes one address, since Bun would otherwise try two, and cut the one that it does not need", () => {
+  expect(oneAddress("http://localhost:8888/v1")).toBe("http://127.0.0.1:8888/v1");
+  expect(oneAddress("https://LOCALHOST/v1/")).toBe("https://127.0.0.1/v1");
+  for (const other of ["http://127.0.0.1:1234/v1", "http://[::1]:1234/v1", "http://localhost.example.com/v1", "http://models.example.com/localhost/v1", "", "not an address"]) expect(oneAddress(other)).toBe(other);
 });

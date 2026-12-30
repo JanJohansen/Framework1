@@ -58,17 +58,26 @@ In the third run the agents ran the tests themselves, which they could not in th
 
 The run with Pi showed one more fault, which is corrected with a test: the folders of merged tasks stayed, since Pi ran in them and Windows then lets nobody remove them. Pi now runs in a folder of its own.
 
+Then the cause of the crashes was found, and corrected in [ticket 24](24-unsloth-keeps-running.md). All runs after that, with the simple harness:
+
+| Model | Agents at once | Result | Time | Tokens |
+| --- | --- | --- | --- | --- |
+| Qwen4, before the correction | 1 | Finished, but an agent had written over `notes.txt`, and Unsloth stopped | 60 seconds | 106,616 |
+| Qwen4 | 1 | Finished, all checks hold | 54 seconds | 95,205 |
+| Qwen4 | 1 | Finished, all checks hold | 62 seconds | 109,070 |
+| Qwen4 | 1 | Finished, all checks hold | 68 seconds | 102,064 |
+| Qwen4 | 4 | Finished, all checks hold | 73 seconds | 129,291 |
+| Muse-Glimmer | 4 | Not finished in 7 minutes. All checks hold, and three of its four tasks were done. The fourth was only more tests | 420 seconds | 233,923 |
+| Qwen4, which had to be loaded first | 4 | Finished, all checks hold | 115 seconds | 110,827 |
+
+- **Qwen4 fits better than Muse-Glimmer here,** going by one run. Muse-Glimmer is thorough, but thinks for long, up to 38 seconds for one request, and made a task for tests although its instructions say not to.
+- **More agents at once did not help,** since the second task waits for the first, so there was nothing for Developer 2. A user request with changes that do not depend on each other has not been tried with a real model.
+
 ## Unsloth stops
 
-Unsloth has stopped three times, in the first run, at the end of the third and at the beginning of the sixth, and its logs show the same each time:
-
-1. `Accept failed on a socket` with `WinError 64`. On Windows, Python says so when a connection is cut before it has been accepted, and it then accepts no new connections. Those that are open go on.
-2. Unsloth cannot reach itself three times, ends its own server, and does not start it again. That is about 45 seconds after the first error.
-
-- **It is a weakness of Python on Windows,** and was made to happen with a small server that has nothing to do with Unsloth, by cutting connections on purpose.
-- **What cuts the connection is not known.** Each time it was in the second when the program of an agent sent the first request of a session, so F1 may be involved. It is not proven: the real team was then run 13 times against a small server that accepts connections in the same way, and none of its 73 connections was cut. Others connect to Unsloth too, such as its own window.
+Unsloth stopped four times, with `Accept failed on a socket` and `WinError 64` in its log each time. F1 was the cause, as [ticket 24](24-unsloth-keeps-running.md#what-was-wrong) says. After the correction there were six runs without it, about 13 minutes of work.
 
 ## What is left
 
-- Compare with Muse-Glimmer, when the program with the models does not stop.
-- Find out what cuts the connection, or use another program with the models, such as LM Studio.
+- The check against the spec and our rules.
+- A user request with several independent changes, if the owner wants it.

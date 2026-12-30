@@ -2,7 +2,7 @@
  * Gives the practice request to the whole team for software, with a real local model, in a new repo that is kept. Only the commands in `practiceCommands` are run. Every other
  * command is answered with no, a question is answered with "Decide it yourself", and what is finished is approved, so nobody needs to be there.
  * Use: bun apps/orchestrator/practice/a-team.ts [simple-harness or pi] [minutes at most] [model, or the loaded one]
- * The address of the models is in `MODEL_ADDRESS`, and their key in `MODEL_KEY`. What happened is written into `story.txt` beside the repo.
+ * The address of the models is in `MODEL_ADDRESS`, and their key in `MODEL_KEY`. `AGENTS_AT_ONCE` is how many work at the same time. What happened is written into `story.txt` beside the repo.
  */
 import { mkdtemp, realpath, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -25,7 +25,8 @@ const folder = join(place, "word-counter");
 makeWordCounter(folder);
 
 const hub = await startTestHub({ plugins: [name, "orchestrator"] });
-await hub.configure(`${name}/models`, { address: process.env.MODEL_ADDRESS ?? "http://localhost:8888/v1", ...(process.env.MODEL_KEY && { key: process.env.MODEL_KEY }) });
+await hub.configure(`${name}/models`, { address: process.env.MODEL_ADDRESS ?? "http://127.0.0.1:8888/v1", ...(process.env.MODEL_KEY && { key: process.env.MODEL_KEY }) });
+if (process.env.AGENTS_AT_ONCE) await hub.configure("orchestrator/settings", { agentsAtOnce: Number(process.env.AGENTS_AT_ONCE) });
 const served = harnesses[name](await hub.connect(name));
 const orchestrator = await hub.connect("orchestrator");
 const end = await startOrchestrator(orchestrator, { filesFolder: place });

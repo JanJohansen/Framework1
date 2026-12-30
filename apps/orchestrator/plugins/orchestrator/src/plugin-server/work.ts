@@ -171,7 +171,10 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
 
   function mayBegin(): boolean {
     const { agentsAtOnce, tokensPerDay } = limits();
-    return allJobs().filter(({ kept }) => kept.member !== undefined && kept.hold === undefined).length < agentsAtOnce && usage.today() < tokensPerDay;
+    const atWork = new Set(allJobs().flatMap(({ kept }) => (kept.member !== undefined && kept.hold === undefined ? [kept.member] : [])));
+    // One that has just handed over its task still says its last words, and one that is asked something has no task.
+    for (const { id } of teams.all().flatMap((team) => team.members)) if (isActive(members.stateOf(id))) atWork.add(id);
+    return atWork.size < agentsAtOnce && usage.today() < tokensPerDay;
   }
 
   /** A free member of a place, and the same as last time if possible. */

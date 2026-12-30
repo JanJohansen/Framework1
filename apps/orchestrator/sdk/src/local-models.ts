@@ -20,7 +20,7 @@ export function announceModelSettings(f1: Client, onChange: (settings: ModelSett
         names: { one: "Program with models" },
         description: "Where the program that runs the models is",
         config: {
-          address: { valueType: "string@1", default: "http://localhost:8888/v1", name: "Address", description: "That of a program with the interface of OpenAI, such as Unsloth or LM Studio. It ends with /v1" },
+          address: { valueType: "string@1", default: "http://127.0.0.1:8888/v1", name: "Address", description: "That of a program with the interface of OpenAI, such as Unsloth or LM Studio. It ends with /v1" },
           key: { valueType: "string@1", secret: true, name: "Key", description: "An API key, if the program wants one. Unsloth needs it to load another model than the one that is loaded" },
         },
       }),
@@ -29,10 +29,16 @@ export function announceModelSettings(f1: Client, onChange: (settings: ModelSett
     name: "Program with models",
     async onConfig(config) {
       const key = config.key?.trim();
-      await onChange({ address: config.address.trim().replace(/\/$/, ""), ...(key && { key }) });
+      await onChange({ address: oneAddress(config.address), ...(key && { key }) });
     },
   });
 }
+
+/**
+ * The address that is used for the one that is set. `localhost` stands for two, `127.0.0.1` and `::1`. Bun connects to both and cuts the one that it does not need. On Windows, a
+ * Python server such as that of Unsloth then accepts nothing more, and ends itself. A program that only has `::1` needs that as its address.
+ */
+export const oneAddress = (given: string): string => given.trim().replace(/\/$/, "").replace(/^(https?:\/\/)localhost(?=[:/]|$)/i, "$1127.0.0.1");
 
 export interface KnownModel {
   readonly id: string;

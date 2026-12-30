@@ -218,6 +218,18 @@ test("only as many agents work at once as the setting says, and what was begun i
   await until(() => sessionsOf(developer1) + sessionsOf(developer2) === 2);
 });
 
+test("an agent that has handed over its task still counts until it is finished", async () => {
+  await begin({ agentsAtOnce: 1 });
+  await addTask("One");
+  await tried.session(developer1);
+  await tried.harness.use(developer1, "report", { outcome: "done", result: "It works" });
+  await tried.untilOutput(task(1), "column", "testing");
+  await tried.settle();
+  expect(sessionsOf(tester)).toBe(0);
+  tried.harness.set(developer1, { status: "free" });
+  await tried.session(tester);
+});
+
 test("a task that has used its tokens stops and asks, and gets as many again", async () => {
   await begin({ tokensPerTask: 1000 });
   await addTask("One");

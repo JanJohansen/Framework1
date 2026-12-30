@@ -29,13 +29,13 @@ The mode Auto, sending anything to GitHub, a fence held by the operating system,
 | Ticket | Status |
 | --- | --- |
 | [01 A prototype of what is seen](tickets/01-a-prototype-of-what-is-seen.md) | Done |
-| [02 A prototype of the simple harness](tickets/02-a-prototype-of-the-simple-harness.md) | To be tried. Comparing with Muse-Glimmer can begin, since there is an API key of Unsloth now |
+| [02 A prototype of the simple harness](tickets/02-a-prototype-of-the-simple-harness.md) | To be tried. Muse-Glimmer has been [compared](tickets/17-a-real-team.md#the-later-runs) with Qwen4 in Agents 1 |
 | [03 A user request is not a task](tickets/03-a-user-request-is-not-a-task.md) | Done |
 | [04 A layout as a studio](tickets/04-a-layout-as-a-studio.md) | Decided, and is built with the real views |
 | [05 The app starts](tickets/05-the-app-starts.md) | Done |
 | [06 A harness with a made-up model](tickets/06-a-harness-with-a-made-up-model.md) | Done |
 | [07 The guard and the questions](tickets/07-the-guard-and-the-questions.md) | Done |
-| [08 A real model](tickets/08-a-real-model.md) | Done. Another model with an API key of Unsloth is to be tried when there is one |
+| [08 A real model](tickets/08-a-real-model.md) | Done |
 | [09 The log](tickets/09-the-log.md) | Done |
 | [10 The view of an agent](tickets/10-the-view-of-an-agent.md) | Done |
 | [11 The debugger](tickets/11-the-debugger.md) | Done |
@@ -44,10 +44,11 @@ The mode Auto, sending anything to GitHub, a fence held by the operating system,
 | [14 User requests and tasks](tickets/14-user-requests-and-tasks.md) | Done |
 | [15 A team](tickets/15-a-team.md) | Done |
 | [16 The graph and the overview](tickets/16-the-graph-and-the-overview.md) | Done |
-| [17 A real team](tickets/17-a-real-team.md) | Begun. The team finishes with the simple harness and with Pi. The review is left, and Unsloth [stops](tickets/17-a-real-team.md#unsloth-stops) now and then |
+| [17 A real team](tickets/17-a-real-team.md) | Begun. The team finishes with the simple harness and with Pi. The review is left |
 | [18 The graph as an editor](tickets/18-the-graph-as-an-editor.md) | Not started, and needs a design or an answer first |
 | [19 Speech](tickets/19-speech.md) | Not started, and needs a design or an answer first |
 | [20 Claude Code and Copilot](tickets/20-claude-code-and-copilot.md) | Not started, and needs a design or an answer first |
 | [21 A project from nothing](tickets/21-a-project-from-nothing.md) | To be tried |
 | [22 Whole numbers in the settings](tickets/22-whole-numbers-in-the-settings.md) | To be tried |
 | [23 Files that are not in Git yet](tickets/23-files-that-are-not-in-git-yet.md) | To be tried |
+| [24 Unsloth keeps running](tickets/24-unsloth-keeps-running.md) | To be tried |

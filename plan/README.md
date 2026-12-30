@@ -18,7 +18,7 @@ The owner has tried the [notifications](12.1-notifications/spec.md), as confirme
 
 The owner has tried the most of it, 2026-12-29, and found that it works well. The points that the owner had are built, in the tickets 14 and 15, and the owner has confirmed Admin and MCP after a restart, the same day.
 
-**Next is to try the [orchestrator of agents](14.1-the-orchestrator/spec.md),** part 14.1, which is called Agents 1. The tickets 05 to 16 are built, and are to be tried: `bun run agents`, and then `http://localhost:4300`. [Ticket 17](14.1-the-orchestrator/tickets/17-a-real-team.md), a real team, has begun: the team finishes with the simple harness and with Pi, and the review is left. The corrections in the tickets 21 to 23 are to be tried too. The tickets 18 to 20 begin when the owner has tried it. Comparing with a second model can begin, since there is an API key of Unsloth now, when the owner does not use the model.
+**Next is to try the [orchestrator of agents](14.1-the-orchestrator/spec.md),** part 14.1, which is called Agents 1. The tickets 05 to 16 are built, and are to be tried: `bun run agents`, and then `http://localhost:4300`. [Ticket 17](14.1-the-orchestrator/tickets/17-a-real-team.md), a real team, has begun: the team finishes with the simple harness and with Pi, and the review is left. The corrections in the tickets 21 to 24 are to be tried too. The tickets 18 to 20 begin when the owner has tried it. Muse-Glimmer has been compared with Qwen4, which fits better so far.
 
 **To be tried:** the Explorer says which [plugin a type belongs to](5.2-explorer/tickets/16-the-plugin-of-a-type.md), built 2026-12-30.
 

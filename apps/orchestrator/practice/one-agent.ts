@@ -16,7 +16,7 @@ import { judgeWordCounter, makeWordCounter, practiceCommands, practiceRequest } 
 const harnesses = { "simple-harness": startSimpleHarness, pi: startPiHarness };
 const name = (process.argv[2] ?? "simple-harness") as keyof typeof harnesses;
 if (!(name in harnesses)) throw new Error(`There is no harness ${name}`);
-const address = process.env.MODEL_ADDRESS ?? "http://localhost:8888/v1";
+const address = process.env.MODEL_ADDRESS ?? "http://127.0.0.1:8888/v1";
 const folder = join(await realpath(await mkdtemp(join(tmpdir(), "f1-practice-"))), "word-counter");
 makeWordCounter(folder);
 const hub = await startTestHub({ plugins: [name, "orchestrator"] });

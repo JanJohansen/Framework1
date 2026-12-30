@@ -28,7 +28,7 @@ The owner has tried the most of it, 2026-12-29, and found that it works well. Th
 
 **To be tried:** the [administrator code in the terminal](13.1-the-framework-and-apps/tickets/16-the-code-is-in-the-terminal.md), built 2026-12-29. It is only seen when no approved browser is an administrator, such as the first time an app is started.
 
-The [browser tests are gentler](13.1-the-framework-and-apps/tickets/17-gentler-browser-tests.md) since 2026-12-29. The computer still [freezes](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) at times. The tests are now further away from what the owner uses, and a probe beside them catches the next freeze.
+The [browser tests are gentler](13.1-the-framework-and-apps/tickets/17-gentler-browser-tests.md) since 2026-12-29. The computer [froze](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) at times while tests ran. The tests are now further away from what the owner uses, and the owner has not seen it since. A probe beside them catches the next freeze, if there is one.
 
 Two things about [Docker](8.3-docker/spec.md#tickets) are seen by themselves: that F1 starts when the server is restarted, and that the certificate is renewed.
 

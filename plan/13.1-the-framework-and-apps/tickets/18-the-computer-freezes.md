@@ -39,4 +39,4 @@ The owner sees, 2026-12-30, that the computer is completely frozen for some time
 - [x] A probe runs beside the tests, and writes what took 200 ms or longer to `slow-moments.txt` in `Framework1.tests`
 - [x] The probe only watches. At first it sent mouse movements of zero pixels and asked the window in front, which a game can take for cheating. It found that window 0.3 to 0.4 seconds late ten times, 2026-12-30, while a game was running
 - [ ] It has caught a freeze, and says what was slow
-- [ ] The owner no longer sees it
+- [ ] The owner no longer sees it. So far so good: the owner has seen no lag or sluggishness since these changes, as said on 2026-12-30. That is less than a day, but `verify` ran several times in it, once while a game was running

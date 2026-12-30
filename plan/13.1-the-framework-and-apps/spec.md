@@ -41,4 +41,4 @@ In this order. The home works after each of them, with everything that it has sa
 | [15 The plugin is called MCP](tickets/15-the-plugin-is-called-mcp.md) | Done |
 | [16 The administrator code is in the terminal](tickets/16-the-code-is-in-the-terminal.md) | Done |
 | [17 Gentler browser tests](tickets/17-gentler-browser-tests.md) | Done |
-| [18 The computer freezes while tests run](tickets/18-the-computer-freezes.md) | Three things are changed. Whether it helps shows with time |
+| [18 The computer freezes while tests run](tickets/18-the-computer-freezes.md) | Three things are changed, and the owner has not seen it since. To be closed when it stays away |

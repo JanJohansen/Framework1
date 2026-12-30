@@ -1,0 +1,67 @@
+/* PROTOTYPE, version 4. The frame of F1 as it is today, with one scale for text, spacing and corners, and plain elements that get their look from here. */
+:root {
+  --bg: #0e1015; --frame: #14171e; --card: #191d26; --raised: #242a36; --line: #272d39; --edge: #3a4353;
+  --text: #edf0f6; --quiet: #9aa5b8; --accent: #7aa5ff; --on-accent: #0b1220; --good: #5fd0a5; --bad: #ff8a80;
+  --small: 0.75rem; --normal: 0.875rem; --large: 1.0625rem; --title: 1.5rem; --number: 1.75rem;
+  --step: 0.25rem; --radius: 0.5rem; --card-radius: 0.75rem; --control: 2rem;
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --graph: var(--accent); --graph-quiet: var(--quiet);
+  color-scheme: dark;
+}
+[data-theme="ember"] {
+  --bg: #15110f; --frame: #1c1714; --card: #241d19; --raised: #33291f; --line: #352b25; --edge: #524238;
+  --text: #f7efe8; --quiet: #b8a698; --accent: #ff9f5a; --on-accent: #241003; --good: #a9cf72; --bad: #ff8f86;
+  --step: 0.29rem; --radius: 1.25rem; --card-radius: 1.4rem; --control: 2.25rem; --font: Bahnschrift, "Segoe UI", sans-serif;
+}
+@media (max-width: 700px) { :root, [data-theme="ember"] { --control: 2.75rem; } }
+* { box-sizing: border-box; scrollbar-color: var(--edge) transparent; scrollbar-width: thin; }
+html, body, #app { height: 100%; }
+body { background: var(--frame); color: var(--text); font: var(--normal) / 1.45 var(--font); margin: 0; }
+h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
+h1 { font-size: var(--title); font-weight: 600; line-height: 1.2; }
+h2 { font-size: var(--large); font-weight: 600; }
+h3 { font-size: var(--normal); font-weight: 600; }
+small, .quiet { color: var(--quiet); }
+small { font-size: var(--small); }
+.icon { display: block; flex: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button, input:not([type]), select { border: 1px solid transparent; border-radius: var(--radius); color: inherit; font: inherit; min-height: var(--control); padding: 0 calc(var(--step) * 3); }
+button { align-items: center; background: var(--raised); cursor: pointer; display: inline-flex; gap: calc(var(--step) * 1.5); justify-content: center; }
+button:hover { background: color-mix(in srgb, var(--raised), var(--text) 10%); }
+button.main { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.main:hover { background: color-mix(in srgb, var(--accent), white 18%); }
+button.danger { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
+button.only-icon { background: none; color: var(--quiet); min-width: var(--control); padding: 0; }
+button.only-icon:hover { background: var(--raised); color: var(--text); }
+input:not([type]), select { background: var(--bg); border-color: var(--edge); }
+input::placeholder { color: var(--quiet); }
+select, ::picker(select) { appearance: base-select; }
+select { align-items: center; cursor: pointer; display: inline-flex; justify-content: space-between; }
+select::picker-icon { color: var(--quiet); content: "⌄"; translate: 0 -0.2em; }
+::picker(select), .menu, dialog { background: var(--raised); border: 1px solid var(--edge); box-shadow: 0 1rem 2.5rem #0008; color: var(--text); }
+::picker(select) { border-radius: var(--radius); margin-block: 4px; padding: 4px; scrollbar-width: thin; }
+option { border-radius: calc(var(--radius) - 2px); min-height: 2rem; padding: 0 calc(var(--step) * 2); }
+option:checked { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+option:hover, option:focus { background: color-mix(in srgb, var(--text) 12%, transparent); }
+input[type="checkbox"] { appearance: none; background: var(--edge); border-radius: 1rem; cursor: pointer; flex: none; height: 1.375rem; margin: 0; padding: 0.1875rem; transition: background 0.15s; width: 2.5rem; }
+input[type="checkbox"]::before { background: #fff; border-radius: 50%; content: ""; display: block; height: 1rem; transition: translate 0.15s; width: 1rem; }
+input[type="checkbox"]:checked { background: var(--accent); }
+input[type="checkbox"]:checked::before { background: var(--on-accent); translate: 1.125rem; }
+input[type="checkbox"]:disabled { cursor: default; opacity: 0.45; }
+input[type="range"] { --part: 50%; appearance: none; background: none; cursor: pointer; height: 1.5rem; margin: 0; min-width: 0; width: 100%; }
+input[type="range"]::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--fill, var(--accent)) var(--part), var(--edge) var(--part)); border-radius: 1rem; height: 0.3125rem; }
+input[type="range"]::-webkit-slider-thumb { appearance: none; background: #fff; border-radius: 50%; box-shadow: 0 1px 4px #000a; height: 1rem; margin-top: -0.34375rem; width: 1rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--card-radius); }
+[role="tablist"] { border-bottom: 1px solid var(--line); display: flex; gap: calc(var(--step) * 5); }
+[role="tab"] { background: none !important; border-radius: 0; color: var(--quiet); padding: 0; }
+[role="tab"]:hover { color: var(--text); }
+[role="tab"][aria-selected="true"] { border-bottom: 2px solid var(--accent); color: var(--text); font-weight: 600; }
+.menu { border-radius: var(--radius); inset: auto; margin: 4px 0; padding: 4px; position-area: bottom span-left; position-try-fallbacks: flip-block; }
+.menu button { background: none; border-radius: calc(var(--radius) - 2px); display: flex; justify-content: start; min-width: 10rem; width: 100%; }
+.menu button:hover { background: color-mix(in srgb, var(--text) 12%, transparent); }
+dialog { background: var(--card); border-radius: var(--card-radius); max-width: min(26rem, 90vw); padding: calc(var(--step) * 6); }
+dialog::backdrop { background: #000a; }
+dialog p { color: var(--quiet); margin: calc(var(--step) * 2) 0 calc(var(--step) * 6); }
+dialog form { display: flex; gap: calc(var(--step) * 2); justify-content: end; }
+[data-tip] { position: relative; }
+[data-tip]:is(:hover, :focus-visible)::after { background: var(--text); border-radius: 0.375rem; bottom: calc(100% + 6px); color: var(--bg); content: attr(data-tip); font-size: var(--small); padding: 0.125rem 0.5rem; pointer-events: none; position: absolute; right: 0; white-space: nowrap; z-index: 9; }

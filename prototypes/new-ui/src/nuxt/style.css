@@ -1,0 +1,8 @@
+/* PROTOTYPE, version 2. Nuxt UI as it comes, with the two themes in its own variables. */
+@import "tailwindcss";
+@import "@nuxt/ui";
+@theme { --font-sans: var(--theme-font); }
+:root { --graph: var(--ui-primary); --graph-quiet: var(--ui-text-muted); --theme-font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color-scheme: dark; }
+.dark { --ui-primary: #7aa5ff; --ui-radius: 0.375rem; --ui-bg: #0e1015; --ui-bg-muted: #141820; --ui-bg-elevated: #1c212b; --ui-bg-accented: #2b3240; --ui-border: #252b36; --ui-border-muted: #252b36; --ui-border-accented: #394252; }
+.dark[data-theme="ember"] { --ui-primary: #ff9f5a; --ui-radius: 0.7rem; --ui-bg: #15110f; --ui-bg-muted: #1e1815; --ui-bg-elevated: #2a221d; --ui-bg-accented: #41342b; --ui-border: #352b25; --ui-border-muted: #352b25; --ui-border-accented: #524238; --ui-text-muted: #b8a698; --ui-text-dimmed: #97877b; --theme-font: Bahnschrift, "Segoe UI", sans-serif; --spacing: 0.27rem; }
+* { scrollbar-color: var(--ui-border-accented) transparent; scrollbar-width: thin; }

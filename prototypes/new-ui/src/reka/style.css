@@ -1,0 +1,47 @@
+/* PROTOTYPE, version 1. A new design. The behaviour of choices, menus, dialogs and tooltips is that of Reka UI, and the look is here. */
+:root {
+  --bg: #0b0d12; --side: #0b0d12; --panel: #12151c; --tile: #1b1f29; --over: #262c39; --line: #ffffff14; --edge: #ffffff29;
+  --text: #f2f4f8; --quiet: #98a2b3; --accent: #8b9dff; --on-accent: #0d1028; --good: #4fd6a0; --bad: #ff8d8d;
+  --small: 0.75rem; --normal: 0.875rem; --large: 1.125rem; --title: 1.75rem; --number: 2.25rem;
+  --step: 0.25rem; --radius: 0.625rem; --tile-radius: 1rem; --control: 2.25rem; --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --graph: var(--accent); --graph-quiet: var(--quiet); color-scheme: dark;
+}
+[data-theme="ember"] {
+  --bg: #1a1512; --side: #1a1512; --panel: #221b17; --tile: #2e2520; --over: #41342c; --line: #ffe9d614; --edge: #ffe9d62e;
+  --text: #fbf3ec; --quiet: #bba899; --accent: #ffae70; --on-accent: #2a1303; --good: #b4d67c; --bad: #ff9a8c;
+  --step: 0.285rem; --radius: 1.5rem; --tile-radius: 1.75rem; --control: 2.5rem; --font: Bahnschrift, "Segoe UI", sans-serif; --display: Bahnschrift, "Segoe UI", sans-serif;
+}
+@media (max-width: 700px) { :root, [data-theme="ember"] { --control: 2.75rem; } }
+* { box-sizing: border-box; scrollbar-color: var(--edge) transparent; scrollbar-width: thin; }
+html, body, #app { height: 100%; }
+body { background: var(--bg); color: var(--text); font: var(--normal) / 1.45 var(--font); margin: 0; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+h1 { font: 600 var(--title) / 1.15 var(--display); letter-spacing: -0.015em; }
+h2 { font: 600 var(--large) / 1.3 var(--display); }
+h3 { font-size: var(--normal); font-weight: 600; }
+small, .quiet { color: var(--quiet); }
+small { font-size: var(--small); }
+.icon { display: block; flex: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button, input:not([type]) { border: 0; border-radius: var(--radius); color: inherit; font: inherit; min-height: var(--control); padding: 0 calc(var(--step) * 3.5); }
+button { align-items: center; background: var(--tile); cursor: pointer; display: inline-flex; gap: calc(var(--step) * 2); justify-content: center; transition: background 0.12s; }
+button:hover { background: var(--over); }
+button.main { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.danger { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }
+button.only-icon { background: none; color: var(--quiet); padding: 0; width: var(--control); }
+button.only-icon:hover { background: var(--over); color: var(--text); }
+input:not([type]) { background: var(--tile); }
+input::placeholder { color: var(--quiet); }
+.above { animation: appear 0.12s ease-out; background: var(--over); border: 1px solid var(--edge); border-radius: var(--radius); box-shadow: 0 1rem 3rem #0009; min-width: max(10rem, var(--reka-select-trigger-width, 0px)); overflow: auto; padding: 4px; z-index: 20; }
+.above [role="option"], .above [role="menuitem"] { align-items: center; border-radius: calc(var(--radius) - 4px); cursor: pointer; display: flex; gap: calc(var(--step) * 2); min-height: 2.125rem; outline: 0; padding: 0 calc(var(--step) * 2.5); }
+.above [data-highlighted] { background: color-mix(in srgb, var(--text) 13%, transparent); }
+.above [data-state="checked"] { color: var(--accent); }
+.above .danger { color: var(--bad); }
+.tip { animation: appear 0.1s ease-out; background: var(--text); border-radius: 0.5rem; color: var(--bg); font-size: var(--small); padding: 0.1875rem 0.625rem; z-index: 30; }
+.shade { animation: appear 0.15s; background: #000a; inset: 0; position: fixed; z-index: 10; }
+.dialog { animation: appear 0.15s; background: var(--panel); border: 1px solid var(--edge); border-radius: var(--tile-radius); box-shadow: 0 2rem 5rem #000c; inset: 0; height: fit-content; margin: auto; max-width: min(27rem, 90vw); padding: calc(var(--step) * 6); position: fixed; z-index: 11; }
+.dialog p { color: var(--quiet); margin: calc(var(--step) * 2) 0 calc(var(--step) * 6); }
+.dialog div { display: flex; gap: calc(var(--step) * 2); justify-content: end; }
+@keyframes appear { from { opacity: 0; scale: 0.98; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

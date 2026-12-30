@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import type { Mode } from "@orchestrator/sdk";
-import { runCommand } from "@orchestrator/sdk/guard";
+import type { Mode } from "../src/entries.ts";
+import { runCommand } from "../src/run-command.ts";
 import { mkdir, mkdtemp, realpath, rm, symlink, unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { difference, wishOf } from "../src/plugin-server/own-tools.ts";
+import { difference, wishOf } from "../src/project-tools.ts";
 
 // The guard with real folders and links, as a model that wants to get out would try it.
 let base: string;

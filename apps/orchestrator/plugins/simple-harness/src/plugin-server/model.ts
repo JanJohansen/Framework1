@@ -1,6 +1,6 @@
-import type { ModelSettings } from "./simple-harness.ts";
+import { headersOf, noAnswer, whyRefused, type ModelSettings } from "@orchestrator/sdk/models";
 
-/* The way to a program that runs models and has the interface of OpenAI, such as Unsloth. */
+/* The conversation with a model, through the interface of OpenAI. */
 
 export interface ToolCall {
   id: string;
@@ -26,35 +26,13 @@ export interface Answer {
   reason?: string;
 }
 
-export interface KnownModel {
-  readonly id: string;
-  /** How many tokens there is room for, if the program says so. */
-  readonly contextSize?: number;
-}
-
-const headersOf = ({ key }: ModelSettings) => ({ "content-type": "application/json", ...(key && { authorization: `Bearer ${key}` }) });
-
-/** Those that can use tools, the loaded one first. */
-export async function listModels(settings: ModelSettings): Promise<KnownModel[]> {
-  const response = await fetch(`${settings.address}/models`, { headers: headersOf(settings), signal: AbortSignal.timeout(10_000) }).catch(() => {
-    throw new Error("The program with the models does not answer. Is it running, and is the address right?");
-  });
-  if (!response.ok) throw new Error(`The program with the models gave ${response.status} when it was asked for its list`);
-  const { data } = (await response.json()) as { data: { id: string; loaded?: boolean; context_length?: number; max_context_length?: number; capabilities?: { tools?: boolean } }[] };
-  return data
-    .filter(({ capabilities }) => capabilities?.tools !== false)
-    .sort((first, second) => Number(second.loaded ?? false) - Number(first.loaded ?? false))
-    .map(({ id, context_length, max_context_length }) => ({ id, contextSize: context_length ?? max_context_length }));
-}
-
 /** Sends the conversation, and calls `onMore` with what has come so far each time that more comes. */
 export async function askModel(settings: ModelSettings, model: string, messages: readonly Message[], tools: readonly unknown[], signal: AbortSignal, onMore: (answer: Answer) => void): Promise<Answer> {
   const body = { model, messages, ...(tools.length > 0 && { tools }), stream: true, stream_options: { include_usage: true }, max_tokens: 16_000 };
   const response = await fetch(`${settings.address}/chat/completions`, { method: "POST", headers: headersOf(settings), signal, body: JSON.stringify(body) }).catch((error: Error) => {
-    if (signal.aborted) throw error;
-    throw new Error("The program with the models does not answer. Is it running, and is the address right?");
+    throw signal.aborted ? error : new Error(noAnswer);
   });
-  if (!response.ok) throw new Error(whyRefused(response.status, messageIn(await response.text()), settings));
+  if (!response.ok) throw new Error(whyRefused(response.status, await response.text(), settings));
   const answer: Answer = { says: "", thoughts: "", calls: [] };
   const decoder = new TextDecoder();
   let rest = "";
@@ -91,21 +69,4 @@ function takeIn(answer: Answer, part: any): boolean {
     known.function.arguments += call.function?.arguments ?? "";
   }
   return true;
-}
-
-/** Unsloth keeps to the loaded model for whoever has no key, and says so in its own words. */
-function whyRefused(status: number, text: string, { key }: ModelSettings): string {
-  if (status === 401 || status === 403) return `The program with the models refused the key (${status}). Set it in Admin, under Configuration`;
-  if (status === 404 && !key && /not loaded/i.test(text)) return "The model is not loaded, and the program only loads another one for a request with a key. Set it in Admin, under Configuration, or load the model yourself";
-  return `The model gave ${status}: ${text}`;
-}
-
-/** Such an answer is often JSON with a message for people. */
-function messageIn(text: string): string {
-  try {
-    const { error } = JSON.parse(text) as { error?: { message?: string } | string };
-    return ((typeof error === "string" ? error : error?.message) ?? text).slice(0, 500);
-  } catch {
-    return text.slice(0, 500);
-  }
 }

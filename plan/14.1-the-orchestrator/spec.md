@@ -39,7 +39,7 @@ The mode Auto, sending anything to GitHub, a fence held by the operating system,
 | [09 The log](tickets/09-the-log.md) | Done |
 | [10 The view of an agent](tickets/10-the-view-of-an-agent.md) | Done |
 | [11 The debugger](tickets/11-the-debugger.md) | Done |
-| [12 Pi](tickets/12-pi.md) | Not started |
+| [12 Pi](tickets/12-pi.md) | Done |
 | [13 Projects and worktrees](tickets/13-projects-and-worktrees.md) | Not started |
 | [14 User requests and tasks](tickets/14-user-requests-and-tasks.md) | Not started |
 | [15 A team](tickets/15-a-team.md) | Not started |

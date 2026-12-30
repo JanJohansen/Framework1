@@ -1,7 +1,7 @@
 import type { Entry, ToolAnswer } from "./entries.ts";
 import { linesIn, type Facts, type FromProgram, type ToProgram } from "./program-messages.ts";
 
-export type { Facts, FromProgram, ToProgram } from "./program-messages.ts";
+export { linesIn, type Facts, type FromProgram, type ToProgram } from "./program-messages.ts";
 
 /** What the program of a harness instance tells F1 with. */
 export interface ToldBy {

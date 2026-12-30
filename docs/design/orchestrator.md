@@ -123,7 +123,7 @@ Agents that may do so make tasks. Another agent checks the result, and the owner
 
 ## Harnesses
 
-Harnesses are Pi, Claude Code and GitHub Copilot, and the owner's own: made with the SDK of Claude or Copilot, or a simple one that is written for F1. All have the same shared type, which is generic enough for later ones too. It is agreed when the simple harness and Pi have both been looked at.
+Harnesses are Pi, Claude Code and GitHub Copilot, and the owner's own: made with the SDK of Claude or Copilot, or a simple one that is written for F1. All have the same shared type, which is generic enough for later ones too.
 
 ### What every harness does
 
@@ -132,20 +132,20 @@ Harnesses are Pi, Claude Code and GitHub Copilot, and the owner's own: made with
 | Agent | Make one from a definition | |
 | Session | Start with a task, tools, a model and a folder. Send, interrupt and stop | Go on after a restart, get a message while it works |
 | What happens | Texts, tools that begin and end, finished, failed | Texts as they are written, thoughts, tokens and cost |
-| Tools | Gives its agent those of F1 | Tools of its own, such as those for files |
-| Permission | Has the [guard](#safety), and asks F1 before each tool that needs it | |
+| Tools | Gives its agent the [four for a project](#the-four-tools-for-a-project) and those of F1, and no others | |
+| Permission | Has the [guard](#safety), which decides about each use of a tool or asks a person | |
 
 The page shows "not known" for what a harness does not tell.
 
 ### The shared type
 
-Agreed 2026-12-30, and corrected when Pi has been built. A harness plugin is a [factory](framework-and-apps.md#an-orchestrator-that-needs-a-new-agent). It has one object for the harness type, and makes two for each agent: the harness instance and the agent instance. The orchestrator owns teams, user requests, tasks and questions.
+Agreed 2026-12-30, and corrected the same day with what Pi showed. A harness plugin is a [factory](framework-and-apps.md#an-orchestrator-that-needs-a-new-agent). It has one object for the harness type, and makes two for each agent: the harness instance and the agent instance. The orchestrator owns teams, user requests, tasks and questions.
 
 | Object | Outputs | Calls |
 | --- | --- | --- |
-| Harness type | Whether it can be used and otherwise why not, its models, what it can do | `create`, with a name, instructions, models in order, a permission mode, a folder and the commands that are allowed |
+| Harness type | Whether it can be used and otherwise why not, its models, what it can do | `create`, with a name, models in order and a permission mode, and `look`, which finds out again what can be used |
 | Harness instance | Whether its program runs, and its last error | `restart`, `end` |
-| Agent instance | Free, working or waiting, its mode, model and session, how full the context is, tokens used, and the question that it waits for | `startSession`, `send`, `interrupt`, `stop`, `setMode`, `setModel`, `setAllowedCommands`, `answer` |
+| Agent instance | Free, working or waiting, its mode, model and session, how full the context is, tokens used, and the question that it waits for | `startSession`, with the folder, the instructions, the first message, the allowed commands and the tools of F1, and `send`, `interrupt`, `stop`, `setMode`, `setModels`, `setAllowedCommands`, `answer`, `entriesAfter` |
 
 - **Only the orchestrator may make these calls,** since whoever controls an agent can let commands run on the computer. A person asks the orchestrator, and only an administrator can.
 - **What happens is the event `entry`** of the agent instance: a message, a request to a model, a tool or a question, with a number that grows by one. It is sent when it begins and when it ends. While a text is written, what has come so far is sent at most ten times a second, and only when somebody subscribes. Streams are therefore not needed at first.
@@ -163,7 +163,21 @@ Agreed 2026-12-30. The orchestrator saves the entries in a SQLite file of its ow
 
 ### Which come first
 
-**The simple harness comes first,** since each step in it can be seen, and tests can use a made-up model with fixed answers. It is a loop: it sends the conversation to a model, runs the tools that the model asks for, and sends the results, until the model is done. It has four tools besides those of F1: read a file, write a file, find in files, and run a command. Pi comes right after.
+**The simple harness comes first,** since each step in it can be seen, and tests can use a made-up model with fixed answers. It is a loop: it sends the conversation to a model, runs the tools that the model asks for, and sends the results, until the model is done. Pi comes right after.
+
+### The four tools for a project
+
+Read a file, write a file, find in files, and run a command. They are in the SDK of the orchestrator together with the guard, as `createGuardedTools`, so every harness has the same ones and the same guard. What a tool does and what the guard has decided about can then never be two different things.
+
+### Pi
+
+- **Pi is the program that the owner has installed.** F1 looks where npm and Bun put it, and says how it is installed when it is not there.
+- **Each session has a Pi of its own,** in the folder of the session. Pi gets an empty folder for its settings, so that the owner's logins, settings and extensions are not used and not changed.
+- **Pi gets no tools of its own,** and only those of F1. An extension inside Pi asks our program for each use, and the program carries it out after the guard has decided. Pi itself does nothing on the computer.
+- **Nothing is run without the extension.** It tells which tools Pi has. If it says nothing, or if there is any other tool, Pi is ended before it gets something to do.
+- **The instructions are those of the session,** and not what Pi says by itself. The extension puts them into each request, so that a change of the permission mode is known at once.
+- **Pi sums up a conversation that has become too long,** which the simple harness does not do. It is told about as a message.
+- **Some of Pi is not used:** its own editing of files, skills, templates and settings for a project. A tool that changes a part of a file comes to all harnesses if it turns out to be needed.
 
 ## Models
 

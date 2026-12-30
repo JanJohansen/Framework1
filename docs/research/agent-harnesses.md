@@ -1,6 +1,6 @@
 # Agent harnesses
 
-How another program can start, follow and control the programs that run AI agents, for the [orchestrator](../design/orchestrator.md). Read 2026-12-29. Pi is from the documentation of version 0.80.2, which is installed on the computer of the owner, and the others from the web. Nothing has been tried yet.
+How another program can start, follow and control the programs that run AI agents, for the [orchestrator](../design/orchestrator.md). Read 2026-12-29. Pi is from the documentation of version 0.80.2, which is installed on the computer of the owner, and the others from the web. Pi has been tried since then, 2026-12-30, and [what we saw](#what-we-saw-in-pi) is below.
 
 ## How each is controlled
 
@@ -32,3 +32,16 @@ Sources: [Pi RPC](https://unpkg.com/@earendil-works/pi-coding-agent@0.83.0/docs/
 | May Claude Code be used through the SDK with a personal subscription? | The [documentation](https://code.claude.com/docs/en/agent-sdk/overview) says that others may not offer a login with claude.ai in their products, and to use an API key. It does not say what holds for one's own use |
 | Is the Copilot SDK finished, or a preview? | A search result says preview, and the pages that we read do not say |
 | Does a local model lead other agents well enough? | It must be tried |
+
+## What we saw in Pi
+
+Tried 2026-12-30 with version 0.80.2, in RPC mode, for the [harness](../design/orchestrator.md#pi) that uses it.
+
+- **It runs with Bun** as well as with Node, and is ready in less than a second.
+- **An extension can register tools and a program with models** when it is loaded. It cannot ask the program that started Pi anything before `session_start` is over, since Pi reads its input only after that.
+- **A dialog of an extension is a way to ask** the program that started Pi, and to wait for the answer as long as it takes.
+- **A user message that comes while Pi works** is read before the next request. One that comes just when a run ends, or when it is interrupted, stays until Pi is told something more. `get_state` says how many wait.
+- **`agent_end` comes a moment before Pi can begin again,** and Pi can go on by itself after it, to sum up the conversation.
+- **It refuses arguments that do not fit the schema** without asking the extension, and tells it only as the end of a tool.
+- **It always sends a key** to a program with models, and Unsloth refuses a wrong key although it needs none.
+- **It ends at once** when an extension that was asked for cannot be loaded.

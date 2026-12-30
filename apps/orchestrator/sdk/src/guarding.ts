@@ -1,4 +1,5 @@
-/** What a harness needs to keep an agent in its folder: the guard, the questions, and the only place that starts commands. */
-export { allowedText, isInside, mayRead, mayRun, mayWrite, realPlace, type Decision } from "./guard.ts";
-export { createAsking, type Asking } from "./asking.ts";
-export { endCommands, runCommand } from "./run-command.ts";
+/** After so many requests to a model for one message, a person must say that the agent may go on. */
+export const mostRequests = 40;
+
+/** What the program of a harness needs so that its agent does only what it may. */
+export { createGuardedTools, type GuardedTools } from "./guarded-tools.ts";

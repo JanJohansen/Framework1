@@ -18,7 +18,7 @@
 
 ## What was seen, 2026-12-30
 
-`bun apps/orchestrator/practice/one-agent.ts` gives the practice task to one agent in a new folder, and judges the result. It allows only the tests and the practice program, and answers every question with no. Qwen4 did it once:
+`bun apps/orchestrator/practice/one-agent.ts simple-harness` gives the practice task to one agent in a new folder, and judges the result. It allows only the tests and the practice program, and answers every question with no. Qwen4 did it once:
 
 | | |
 | --- | --- |

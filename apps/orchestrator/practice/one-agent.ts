@@ -1,6 +1,7 @@
 /**
  * Gives the practice task to one agent in a harness, with a real local model, in a new folder that is kept. Only the commands in `practiceCommands` are run, and
- * every question is answered with no. Use: bun apps/orchestrator/practice/one-agent.ts [address of the models]
+ * every question is answered with no. Use: bun apps/orchestrator/practice/one-agent.ts [simple-harness or pi] [models in order]
+ * The address of the models is in `MODEL_ADDRESS`, and their key in `MODEL_KEY`.
  */
 import { mkdtemp, realpath } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -8,19 +9,23 @@ import { join } from "node:path";
 import { startTestHub } from "@f1/test-hub";
 import type { Entry } from "@orchestrator/sdk";
 import { until } from "@orchestrator/sdk/testing";
+import { startPiHarness } from "../plugins/pi/src/plugin-server/pi-harness.ts";
 import { startSimpleHarness } from "../plugins/simple-harness/src/plugin-server/simple-harness.ts";
 import { judgeWordCounter, makeWordCounter, practiceCommands, practiceRequest } from "./word-counter.ts";
 
-const address = process.argv[2] ?? process.env.MODEL_ADDRESS ?? "http://localhost:8888/v1";
+const harnesses = { "simple-harness": startSimpleHarness, pi: startPiHarness };
+const name = (process.argv[2] ?? "simple-harness") as keyof typeof harnesses;
+if (!(name in harnesses)) throw new Error(`There is no harness ${name}`);
+const address = process.env.MODEL_ADDRESS ?? "http://localhost:8888/v1";
 const folder = join(await realpath(await mkdtemp(join(tmpdir(), "f1-practice-"))), "word-counter");
 makeWordCounter(folder);
-const hub = await startTestHub({ plugins: ["simple-harness", "orchestrator"] });
-await hub.configure("simple-harness/models", { address, ...(process.env.MODEL_KEY && { key: process.env.MODEL_KEY }) });
-const served = startSimpleHarness(await hub.connect("simple-harness"));
+const hub = await startTestHub({ plugins: [name, "orchestrator"] });
+await hub.configure(`${name}/models`, { address, ...(process.env.MODEL_KEY && { key: process.env.MODEL_KEY }) });
+const served = harnesses[name](await hub.connect(name));
 const orchestrator = await hub.connect("orchestrator");
-const type = orchestrator.subscribe("simple-harness/type:outputs");
+const type = orchestrator.subscribe(`${name}/type:outputs`);
 await until(() => JSON.stringify(type.data ?? "").match(/"usable":\{"value":true|"problem"/) !== null);
-const agent = (await orchestrator.call("simple-harness/type:calls.create", { key: "developer-1", name: "Developer 1", models: process.argv.slice(3), mode: "Accept edits" })) as string;
+const agent = (await orchestrator.call(`${name}/type:calls.create`, { key: "developer-1", name: "Developer 1", models: process.argv.slice(3), mode: "Accept edits" })) as string;
 const entries = new Map<string, Entry>();
 const told = orchestrator.subscribe(`${agent}:outputs.entry`) as unknown as { onEvent(listener: (event: { data: unknown }) => void): void };
 told.onEvent(({ data }) => {
@@ -38,6 +43,7 @@ const all = [...entries.values()];
 // What is not known has no value, such as the model when none answered.
 const { outputs } = (await orchestrator.get(agent)) as { outputs: Record<string, { value?: unknown }> };
 console.log({
+  harness: name,
   finished: isDone(),
   seconds: (Date.now() - began) / 1000,
   model: outputs.model?.value,

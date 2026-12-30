@@ -1,0 +1,10 @@
+{
+  "name": "pi",
+  "title": "Pi",
+  "description": "Runs AI agents in Pi, which must be installed on the computer, with a local model",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "f1": 1,
+  "apps": ["orchestrator"],
+  "server": "src/plugin-server/main.ts"
+}

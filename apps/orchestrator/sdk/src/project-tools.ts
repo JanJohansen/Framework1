@@ -1,9 +1,10 @@
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import type { AgentTool, Mode } from "@orchestrator/sdk";
-import { mayRead, mayRun, mayWrite, realPlace, runCommand, type Decision } from "@orchestrator/sdk/guard";
+import type { AgentTool, Mode } from "./entries.ts";
+import { mayRead, mayRun, mayWrite, realPlace, type Decision } from "./guard.ts";
+import { runCommand } from "./run-command.ts";
 
-/* The four tools of the simple harness. Each says what it wants to do, so that the guard is asked first, and does it only then. */
+/* The four tools for working on a project, which are the same in every harness that lets F1 carry them out. Each says what it wants to do, so that the guard is asked first, and does it only then. */
 
 /** What decides what a tool may do, as it is at the moment. */
 export interface Setting {
@@ -28,7 +29,7 @@ const describe = (name: string, description: string, given: Record<string, strin
   parameters: { type: "object", properties: Object.fromEntries(Object.entries(given).map(([key, text]) => [key, { type: "string", description: text }])), required },
 });
 const shell = process.platform === "win32" ? "Windows PowerShell 5.1, where && does not exist" : "sh";
-export const ownTools: readonly AgentTool[] = [
+export const projectTools: readonly AgentTool[] = [
   describe("read_file", "Reads a text file, or lists what is in a folder.", { path: "Path in the project, such as src/main.ts, or . for the project itself" }, ["path"]),
   describe("write_file", "Writes a whole text file. An existing file is replaced, so read it first and give all of its new content.", { path: "Path in the project", content: "The complete new content" }, ["path", "content"]),
   describe("find_in_files", "Finds lines with a text in the files of the project. Upper and lower case are the same.", { text: "The exact text, not a pattern", path: "A folder or file to look in. The whole project if left out" }, ["text"]),

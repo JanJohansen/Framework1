@@ -114,6 +114,17 @@
         "vue": "^3.5.0",
       },
     },
+    "apps/orchestrator/plugins/pi": {
+      "name": "@orchestrator/pi",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/sdk": "workspace:*",
+        "@orchestrator/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "@f1/test-hub": "workspace:*",
+      },
+    },
     "apps/orchestrator/plugins/simple-harness": {
       "name": "@orchestrator/simple-harness",
       "version": "0.0.0",
@@ -511,6 +522,8 @@
     "@orchestrator/app": ["@orchestrator/app@workspace:apps/orchestrator"],
 
     "@orchestrator/orchestrator": ["@orchestrator/orchestrator@workspace:apps/orchestrator/plugins/orchestrator"],
+
+    "@orchestrator/pi": ["@orchestrator/pi@workspace:apps/orchestrator/plugins/pi"],
 
     "@orchestrator/sdk": ["@orchestrator/sdk@workspace:apps/orchestrator/sdk"],
 

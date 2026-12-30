@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./guard": "./src/guarding.ts",
     "./harness": "./src/harness.ts",
+    "./models": "./src/local-models.ts",
     "./program": "./src/program.ts",
     "./testing": "./src/testing.ts"
   },

@@ -1,6 +1,8 @@
-import type { AgentTool, Entry, SessionStart } from "@orchestrator/sdk";
+import type { AgentTool, Entry, Mode, SessionStart } from "@orchestrator/sdk";
+import { allowedText, createAsking, endCommands } from "@orchestrator/sdk/guard";
 import type { Told, ToldBy } from "@orchestrator/sdk/program";
 import { askModel, listModels, type KnownModel, type Message, type ToolCall } from "./model.ts";
+import { ownTools, wishOf } from "./own-tools.ts";
 import type { ModelSettings } from "./simple-harness.ts";
 
 /** After so many requests for one message, a person must say that it may go on. */
@@ -20,6 +22,9 @@ export function createLoop(tell: ToldBy): Told {
   let running: AbortController | undefined;
   let tokensUsed = 0;
   let known: KnownModel[] = [];
+  let mode: Mode = "Manual";
+  let allowed: readonly string[] = [];
+  const asking = createAsking(tell);
 
   /** Works until there is nothing more to do. A session that has been left goes on for nobody, and must not touch the new one. */
   async function work() {
@@ -62,11 +67,13 @@ export function createLoop(tell: ToldBy): Told {
   async function ask({ instructions, tools }: SessionStart, messages: Message[], signal: AbortSignal): Promise<ToolCall[]> {
     const model = models[0] ?? known[0]?.id;
     if (!model) throw new Error("No model has been chosen, and the program with the models has none");
-    const request: NonNullable<Entry["request"]> = { model, messages: messages.length + 1, instructions };
+    // The mode and the list can have changed since the last request.
+    const system = `${instructions}\n\nThe permission mode is ${mode}. ${allowedText(allowed)}`;
+    const request: NonNullable<Entry["request"]> = { model, messages: messages.length + 1, instructions: system };
     const entry = tell.begin({ type: "request", title: model.split("/").at(-1)!, request });
     tell.facts({ model });
     try {
-      const answer = await askModel(settings, model, [{ role: "system", content: instructions }, ...messages], tools.map(describe), signal, ({ says, thoughts }) => tell.writing(entry.id, says, thoughts));
+      const answer = await askModel(settings, model, [{ role: "system", content: system }, ...messages], [...ownTools, ...tools].map(describe), signal, ({ says, thoughts }) => tell.writing(entry.id, says, thoughts));
       Object.assign(request, { says: answer.says, ...(answer.thoughts && { thoughts: answer.thoughts }), tokensIn: answer.tokensIn, tokensOut: answer.tokensOut });
       tokensUsed += (answer.tokensIn ?? 0) + (answer.tokensOut ?? 0);
       tell.facts({ tokensUsed, contextUsed: (answer.tokensIn ?? 0) + (answer.tokensOut ?? 0), contextSize: known.find(({ id }) => id === model)?.contextSize ?? null });
@@ -82,15 +89,21 @@ export function createLoop(tell: ToldBy): Told {
     }
   }
 
-  async function use({ tools }: SessionStart, call: ToolCall, signal: AbortSignal): Promise<string> {
+  async function use({ folder, tools }: SessionStart, call: ToolCall, signal: AbortSignal): Promise<string> {
     signal.throwIfAborted();
     const { name } = call.function;
     const given = argumentsOf(call);
-    const tool: NonNullable<Entry["tool"]> = { name, arguments: given ?? {} };
+    const isOwn = ownTools.some((each) => each.name === name);
+    // It can wait for a person, so it comes before the tool itself begins.
+    const permission = given && isOwn ? await permissionFor(name, given, folder, signal) : undefined;
+    const tool: NonNullable<Entry["tool"]> = { name, arguments: given ?? {}, ...(permission?.may && { allowedBy: permission.because }) };
     const entry = tell.begin({ type: "tool", title: `${name} ${Object.values(given ?? {})[0] ?? ""}`.trim().slice(0, 200), tool });
     try {
       if (!given) Object.assign(tool, { result: "The arguments must be a JSON object.", failed: true });
-      else if (!tools.some((each) => each.name === name)) Object.assign(tool, { result: `There is no tool ${name}.`, failed: true });
+      else if (permission) {
+        const { output, failed } = permission.may ? await permission.run(signal) : { output: permission.because, failed: true };
+        Object.assign(tool, { result: output, ...(failed && { failed }) });
+      } else if (!tools.some((each) => each.name === name)) Object.assign(tool, { result: `There is no tool ${name}.`, failed: true });
       else {
         const answer = await orInterrupted(tell.use(name, given), signal);
         Object.assign(tool, { result: answer.text, ...(answer.failed && { failed: true }) });
@@ -102,6 +115,19 @@ export function createLoop(tell: ToldBy): Told {
     }
     signal.throwIfAborted();
     return tool.result!;
+  }
+
+  /** Asks the guard, and the person when the guard cannot decide. */
+  async function permissionFor(name: string, given: Record<string, unknown>, folder: string, signal: AbortSignal) {
+    const { decision, text, detail, command, run } = wishOf(name, given, { folder, mode, allowed });
+    if (decision.may !== "ask") return { may: decision.may === "yes", because: decision.because, run };
+    const { choice, comment } = await asking.ask({ text: `${text} ${decision.because}`, detail, ...(command !== undefined && { command }), choices: command !== undefined ? ["yes", "always", "no"] : ["yes", "no"] }, signal);
+    if (choice === "no") return { may: false, because: `The person said no.${comment ? ` They wrote: ${comment}` : ""} ${allowedText(allowed)}`, run };
+    if (choice === "always" && command !== undefined && !allowed.includes(command)) {
+      allowed = [...allowed, command];
+      tell.facts({ allowedCommands: allowed });
+    }
+    return { may: true, because: `The person said ${choice === "always" ? "always" : "yes"}`, run };
   }
 
   function send(text: string, from?: string) {
@@ -124,11 +150,12 @@ export function createLoop(tell: ToldBy): Told {
       if (settings.address) listModels(settings).then((found) => (known = found), () => {});
     },
     models: (message) => void (models = message.models),
-    mode() {},
-    allowed() {},
+    mode: (message) => void (mode = message.mode),
+    allowed: (message) => void (allowed = message.commands),
     start(message) {
       leave();
       start = message.start;
+      allowed = start.allowedCommands;
       send(start.text);
     },
     send: ({ text, from }) => (start ? send(text, from) : void note("It has not been given a task yet, so it cannot be told anything.")),
@@ -138,8 +165,11 @@ export function createLoop(tell: ToldBy): Told {
       start = undefined;
       tell.facts({ status: "free" });
     },
-    answer() {},
-    ended: () => leave(),
+    answer: ({ question, choice, comment }) => asking.answer(question, choice, comment),
+    async ended() {
+      leave();
+      await endCommands();
+    },
   };
 }
 

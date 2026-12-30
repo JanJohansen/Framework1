@@ -34,7 +34,7 @@ The mode Auto, sending anything to GitHub, a fence held by the operating system,
 | [04 A layout as a studio](tickets/04-a-layout-as-a-studio.md) | Decided, and is built with the real views |
 | [05 The app starts](tickets/05-the-app-starts.md) | Done |
 | [06 A harness with a made-up model](tickets/06-a-harness-with-a-made-up-model.md) | Done |
-| [07 The guard and the questions](tickets/07-the-guard-and-the-questions.md) | Not started |
+| [07 The guard and the questions](tickets/07-the-guard-and-the-questions.md) | Done |
 | [08 A real model](tickets/08-a-real-model.md) | Not started |
 | [09 The log](tickets/09-the-log.md) | Not started |
 | [10 The view of an agent](tickets/10-the-view-of-an-agent.md) | Not started |

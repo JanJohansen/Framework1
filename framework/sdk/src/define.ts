@@ -286,13 +286,18 @@ type GivenArguments<Call> = (Call extends { readonly arguments: infer Described 
 /** What the function of a call returns. Nothing comes of it when the description has no result. */
 type ResultOf<Call> = Call extends { readonly result: infer Type } ? ValueOf<Type> | Promise<ValueOf<Type>> : unknown;
 
+/** Which client has made a call. F1 has checked its name, so an owner can refuse some. For a call that a link has made, it is the owner of the link. */
+export interface AskedBy {
+  readonly from: string;
+}
+
 /**
  * The functions that can be given to `announce`, one for each call that the object has. When nobody knows the
  * arguments of a call, the author has to say what to expect: `({ times }: { times: number }) => ...`.
  */
 export type CallListeners<Types extends readonly TypeReference[], Own> = {
-  [Name in keyof KnownCalls<Types, Own>]?: (given: GivenArguments<KnownCalls<Types, Own>[Name]>) => ResultOf<KnownCalls<Types, Own>[Name]>;
-} & IfOpen<Types, { [name: string]: (given: never) => unknown }, unknown>;
+  [Name in keyof KnownCalls<Types, Own>]?: (given: GivenArguments<KnownCalls<Types, Own>[Name]>, asked: AskedBy) => ResultOf<KnownCalls<Types, Own>[Name]>;
+} & IfOpen<Types, { [name: string]: (given: never, asked: AskedBy) => unknown }, unknown>;
 
 type ConfigValues<Fields> = {
   -readonly [Name in keyof Fields as Fields[Name] extends { readonly default: {} } ? Name : never]: Port<Fields, Name>;

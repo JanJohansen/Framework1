@@ -145,6 +145,7 @@ Agreed 2026-12-30, and corrected when Pi has been built. A harness plugin is a [
 | Harness instance | Whether its program runs, and its last error | `restart`, `end` |
 | Agent instance | Free, working or waiting, its mode, model and session, how full the context is, tokens used, and the question that it waits for | `startSession`, `send`, `interrupt`, `stop`, `setMode`, `setModel`, `setAllowedCommands`, `answer` |
 
+- **Only the orchestrator may make these calls,** since whoever controls an agent can let commands run on the computer. A person asks the orchestrator, and only an administrator can.
 - **What happens is the event `entry`** of the agent instance: a message, a request to a model, a tool or a question, with a number that grows by one. It is sent when it begins and when it ends. While a text is written, what has come so far is sent at most ten times a second, and only when somebody subscribes. Streams are therefore not needed at first.
 - **`entriesAfter(number)`** gives the entries of the session again, so that nothing is missing in the log when the orchestrator has been away.
 - **The tools of F1 are given with the session.** When the agent uses one, the harness calls the orchestrator, which checks it and answers.

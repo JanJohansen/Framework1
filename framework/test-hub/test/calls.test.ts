@@ -36,6 +36,21 @@ test("a client calls an object, and gets what the function of the owner returns"
   expect(await browser.call("hue/lamp-3:calls.blink", { times: 3 })).toBe("blinked 3 times");
 });
 
+test("the owner is told which client makes the call, so that it can refuse some of them", async () => {
+  plugin.announce("safe", {
+    type: ["safe@1"],
+    onCall: {
+      open(_given: unknown, { from }) {
+        if (from !== browser.name) throw new Error("Only the browser can open it");
+        return `opened for ${from}`;
+      },
+    },
+  });
+  await settle(plugin);
+  expect(await browser.call("hue/safe:calls.open")).toBe(`opened for ${browser.name}`);
+  await expect(plugin.call("hue/safe:calls.open")).rejects.toThrow("Only the browser");
+});
+
 test("a call without arguments and without a result gives null", async () => {
   const given: unknown[] = [];
   announceLamp((received) => void given.push(received));

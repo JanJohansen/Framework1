@@ -110,6 +110,27 @@
         "vue": "^3.5.0",
       },
     },
+    "apps/orchestrator/plugins/simple-harness": {
+      "name": "@orchestrator/simple-harness",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/sdk": "workspace:*",
+        "@orchestrator/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "@f1/test-hub": "workspace:*",
+      },
+    },
+    "apps/orchestrator/sdk": {
+      "name": "@orchestrator/sdk",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "@f1/test-hub": "workspace:*",
+      },
+    },
     "apps/print-shop": {
       "name": "@print-shop/app",
       "version": "0.0.0",
@@ -486,6 +507,10 @@
     "@orchestrator/app": ["@orchestrator/app@workspace:apps/orchestrator"],
 
     "@orchestrator/orchestrator": ["@orchestrator/orchestrator@workspace:apps/orchestrator/plugins/orchestrator"],
+
+    "@orchestrator/sdk": ["@orchestrator/sdk@workspace:apps/orchestrator/sdk"],
+
+    "@orchestrator/simple-harness": ["@orchestrator/simple-harness@workspace:apps/orchestrator/plugins/simple-harness"],
 
     "@oxc-project/types": ["@oxc-project/types@0.163.0", "", {}, "sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w=="],
 

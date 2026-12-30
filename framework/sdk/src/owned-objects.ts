@@ -1,5 +1,5 @@
 import { addressOfOutput, applyPatch, callIn, describedConfig, F1Error, isOlder, isRecord, outputIn, parseAddress, problemWithArguments, problemWithValue, readPath, type ClientMessage, type Definition, type EarlierHistory, type HistoryPeriod, type PlainRecord } from "@f1/protocol";
-import type { InputListener, ObjectDefinition, TypeReference } from "./define.ts";
+import type { AskedBy, InputListener, ObjectDefinition, TypeReference } from "./define.ts";
 import { createOwnedInputs, type InputFunctions, type OwnedInputs } from "./owned-inputs.ts";
 import { isSameData } from "./same-data.ts";
 import { createUnsent } from "./unsent.ts";
@@ -8,7 +8,7 @@ import { createUnsent } from "./unsent.ts";
 export type WhileNeeded = () => (() => void) | void;
 
 /** A function for each call. What it accepts has been checked in the editor. */
-export type CallFunctions = Record<string, ((given: never) => unknown) | undefined>;
+export type CallFunctions = Record<string, ((given: never, asked: AskedBy) => unknown) | undefined>;
 
 /** Tells what the author knows of an output from before F1 recorded it. */
 export type HistoryFunction = (output: string, period: HistoryPeriod) => EarlierHistory | Promise<EarlierHistory>;
@@ -60,7 +60,8 @@ export interface OwnedObjects {
   configure(id: string, config: PlainRecord): void;
   configOf(id: string): PlainRecord;
   /** Runs the function of the call that the address leads to. Calls do not wait for each other. Fails with what the caller is to be told. */
-  call(address: string, given: PlainRecord): Promise<unknown>;
+  /** `from` is the client that makes the call. */
+  call(address: string, given: PlainRecord, from: string): Promise<unknown>;
   /** Asks the author about the history of an output from before. Fails with what F1 is to be told. */
   history(address: string, period: HistoryPeriod): Promise<EarlierHistory>;
   /** What the hub already needs from an object with this ID is still needed when it is announced again. */
@@ -250,7 +251,7 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
       if (owned.hasOnConfig) owned.configuring.carryOut(configurationInErrors, structuredClone(config));
     },
     configOf: (id) => objects.get(id)?.config ?? {},
-    async call(address, given) {
+    async call(address, given, from) {
       const { id, path } = parseAddress(address);
       const owned = objects.get(id);
       const name = callIn(path);
@@ -261,7 +262,7 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
       const problem = description && problemWithArguments(description, given);
       if (problem !== undefined) throw new F1Error("invalid", problem);
       try {
-        const result = await (owned!.onCall[name] as (given: PlainRecord) => unknown)(given);
+        const result = await (owned!.onCall[name] as (given: PlainRecord, asked: AskedBy) => unknown)(given, { from });
         // A function can return something by accident, such as `() => list.push(1)`.
         return description && description.result === undefined ? null : result;
       } catch (error) {

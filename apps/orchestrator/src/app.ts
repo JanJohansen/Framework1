@@ -12,7 +12,7 @@ export default defineApp({
   dataFolder: `${import.meta.dir}/../data`,
   folder: `${import.meta.dir}/..`,
   pluginFolders: [`${import.meta.dir}/../plugins`, `${import.meta.dir}/../../../plugins`],
-  approvedPlugins: ["orchestrator", "admin", "history", "notifications", "explorer"],
+  approvedPlugins: ["orchestrator", "simple-harness", "admin", "history", "notifications", "explorer"],
   administratorCodeCommand: "bun run administrator-code apps/orchestrator/src/app.ts",
   required: { admin: "to approve new browsers", orchestrator: "since the app is made of it" },
 });

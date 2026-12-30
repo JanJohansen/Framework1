@@ -66,7 +66,7 @@ export interface ConnectionEvents {
   /** Another client asks for something from an object that this client owns. */
   onRequest(id: string, data: unknown): void;
   /** Another client calls an object that this client owns. Returns the result, or fails with what the caller is told. */
-  onCall(address: string, given: PlainRecord): Promise<unknown>;
+  onCall(address: string, given: PlainRecord, from: string): Promise<unknown>;
   /** F1 asks what is known of an output that this client owns, from a time in which F1 did not record it. */
   onHistory(address: string, period: HistoryPeriod): Promise<EarlierHistory>;
   onEmit(address: string, event: OutputEvent): void;
@@ -288,7 +288,7 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
         if (message.from !== undefined) return events.onRequest(message.address, message.data);
         return events.onPatch(message.address, message.data);
       case "call":
-        return void answerLater(message.request, () => events.onCall(message.address, message.data));
+        return void answerLater(message.request, () => events.onCall(message.address, message.data, message.from));
       case "history":
         return void answerLater(message.request, () => events.onHistory(message.address, { from: message.from, to: message.to }));
       case "emit":

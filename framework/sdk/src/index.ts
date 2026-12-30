@@ -8,6 +8,7 @@ export {
   defineType,
   defineValueType,
   type ArgumentDefinition,
+  type AskedBy,
   type CallDefinition,
   type Choice,
   type ConfigFieldDefinition,

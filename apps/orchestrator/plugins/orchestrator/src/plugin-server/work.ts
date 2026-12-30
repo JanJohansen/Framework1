@@ -327,6 +327,8 @@ export function startWork({ jobs, teams, members, questions, usage, limits, tool
     async goOn(job, comment) {
       const { member, session, hold: why } = job.kept;
       if (why === undefined) throw new F1Error("conflict", "It has not stopped");
+      // Otherwise it would work on although the tokens of the day are used, since only a team that is not stopped is stopped by that.
+      if (teamOf(job).paused) throw new F1Error("conflict", "The team is stopped. Let the team go on first");
       nudges.delete(job.id);
       const changes = goOnChanges(job);
       if (job.type === "task" && comment !== undefined) job.change({ notes: noted(job, { from: "The person", text: comment }) });

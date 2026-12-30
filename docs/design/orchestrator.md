@@ -1,14 +1,12 @@
 # Orchestrator design
 
-**The main lines are agreed, 2026-12-29. Nothing is implemented, and each step begins when the owner says so.** An app on the framework in which AI agents work together in teams, and are seen and controlled. It is for personal use.
+**The main lines are agreed, 2026-12-29, and the app with its first team is built.** How far each part is stands in the [spec](../../plan/14.1-the-orchestrator/spec.md#tickets). An app on the framework in which AI agents work together in teams, and are seen and controlled. It is for personal use.
 
 The page describes one design as it is now. What the owner has not agreed to yet is marked **(proposed)**, and what must be decided is in the [questions](../../plan/questions.md#to-decide). The facts are in the research on [harnesses](../research/agent-harnesses.md), on [keeping agents in their folder](../research/fencing-agents.md) and on [speech](../research/speech-models.md).
 
 ## An app of its own
 
 The orchestrator is a separate app, as Home 1 and the [print shop](framework-and-apps.md#the-print-shop) are, and not a part of Home 1. It is in `apps/orchestrator`, with its own name, look, plugins, port, data folder and process, so that either can be stopped or updated without the other. What they share is the framework and the generic plugins, such as Admin and the Explorer. They are in the same repo until it is [divided](framework-and-apps.md#several-repos-later).
-
-The two prototypes are pages of their own and use nothing of F1. The app begins with [ticket 05](../../plan/14.1-the-orchestrator/tickets/05-the-app-starts.md).
 
 ## The structure
 
@@ -79,7 +77,7 @@ How they work:
 
 - **An agent only gets the tools that it may use,** and F1 checks each use again.
 - **A new task goes to whoever is free first** of those who work in the first column of work. An agent may therefore give tasks when a line goes from it to them. What comes later on the board, such as testing, is handed on with `report`.
-- **A question goes both ways along a line.** It is put into the conversation that the colleague has already, so that it remembers what it did. One that is busy is asked when it is finished, before it gets something new. What it says last is the answer, and the tokens belong to the task that it was asked about.
+- **A question goes both ways along a line.** It is put into the conversation that the colleague has already, so that it remembers what it did. If it has none, or if the folder of that conversation is gone, it gets a new one in the folder of whoever asks. One that is busy is asked when it is finished, before it gets something new. What it says last is the answer, and the tokens belong to the task that it was asked about.
 - **Two agents never wait for each other.** The second question is refused, with the advice to decide or to ask a person.
 - **A user request becomes at most 20 tasks,** so that a model that repeats itself does not go on for ever.
 - **No tool has anything to do with a permission mode.** Only a person sets the mode of an agent, so none can give another a freer one.
@@ -111,7 +109,7 @@ Agents that may do so make tasks. Another agent checks the result, and the owner
 
 - **What is furthest on the board is taken first,** so that what has been begun is finished. A task that comes back goes to the agent that had it before, if that one is free.
 - **Only a report moves a task on.** An agent that stops without one is told so twice, and then a person is asked. Its result, and why it was sent back, are written on the task, since the next agent sees nothing else.
-- **A task stops and asks a person** when its agent cannot go on, when its program has stopped, when a person has interrupted it, and when its tokens are used. It goes on with the answer, in the same conversation if there still is one.
+- **A task stops and asks a person** when its agent cannot go on, when no model answers, when its program has stopped, when a person has interrupted it, and when its tokens are used. It goes on with the answer, in the same conversation if there still is one.
 - **A person can move a task to any column but Done,** which takes it from its agent. Only approving makes it done, since that merges it.
 - **Everything that is needed to go on is saved with the task.** After a restart, an agent gets a new session for it, in the folder with what had been done.
 
@@ -164,7 +162,7 @@ Agreed 2026-12-30, and corrected the same day with what Pi showed. A harness plu
 | --- | --- | --- |
 | Harness type | Whether it can be used and otherwise why not, its models, what it can do | `create`, with a name, models in order and a permission mode, and `look`, which finds out again what can be used |
 | Harness instance | Whether its program runs, and its last error | `restart`, `end` |
-| Agent instance | Free, working or waiting, its mode, model and session, how full the context is, tokens used, and the question that it waits for | `startSession`, with the folder, the instructions, the first message, the allowed commands and the tools of F1, and `send`, `interrupt`, `stop`, `setMode`, `setModels`, `setAllowedCommands`, `answer`, `entriesAfter` |
+| Agent instance | Free, working or waiting, its mode, model and session, how full the context is, tokens used, the question that it waits for, and why it stopped if something was wrong | `startSession`, with the folder, the instructions, the first message, the allowed commands and the tools of F1, and `send`, `interrupt`, `stop`, `setMode`, `setModels`, `setAllowedCommands`, `answer`, `entriesAfter` |
 
 - **Only the orchestrator may make these calls,** since whoever controls an agent can let commands run on the computer. A person asks the orchestrator, and only an administrator can.
 - **What happens is the event `entry`** of the agent instance: a message, a request to a model, a tool or a question, with a number that grows by one. It is sent when it begins and when it ends. While a text is written, what has come so far is sent at most ten times a second, and only when somebody subscribes. Streams are therefore not needed at first.
@@ -212,7 +210,7 @@ Read a file, write a file, find in files, and run a command. They are in the SDK
 
 ## Safety
 
-**At most 4 agents work at once** in all teams together, each task and each day has an amount of tokens, and a button stops all. The amounts are settings, and begin at 1 million tokens for a task and 20 million for a day, in and out together. A task that reaches its amount stops and asks a person.
+**At most 4 agents work at once** in all teams together, each task and each day has an amount of tokens, and a button stops all. The amounts are settings, and begin at 1 million tokens for a task and 20 million for a day, in and out together. A task that reaches its amount stops and asks a person. When the amount of the day is used, all teams stop. A task of a team that has stopped does not go on before the team does.
 
 **The permission mode** says what an agent does without asking. The modes have the names that Claude Code uses, as the owner has decided, so that nobody has to learn new ones:
 
@@ -267,7 +265,6 @@ Each is a plugin with a shared type for each direction, so that another model ca
 ## Where the framework may lack something
 
 - **A conversation** grows while it is written, and an output is a whole value. Sending only what is new may need [streams](../architecture.md), which are designed and not built. Sound needs them too, or is sent in pieces over HTTP.
-- **The log** is a new type of saved data, with many entries that are read by agent, task and time. Whether the history of F1 can hold it must be looked into.
 - **The graph** should look and work like the flow editor. That one belongs to a plugin, so what both need would move to the SDK.
 
 ## In which order

@@ -18,7 +18,7 @@ The owner has tried the [notifications](12.1-notifications/spec.md), as confirme
 
 The owner has tried the most of it, 2026-12-29, and found that it works well. The points that the owner had are built, in the tickets 14 and 15, and the owner has confirmed Admin and MCP after a restart, the same day.
 
-**Next is the [orchestrator of agents](14.1-the-orchestrator/spec.md),** part 14.1. The main lines of its [design](../docs/design/orchestrator.md) are agreed, 2026-12-29. [Ticket 01](14.1-the-orchestrator/tickets/01-a-prototype-of-what-is-seen.md), a prototype of what is seen with made-up agents, has been tried, and the owner finds that it looks good, 2026-12-30. It is now on the branch `prototype/orchestrator-views`. What comes next is [ticket 02](14.1-the-orchestrator/tickets/02-a-prototype-of-the-simple-harness.md), one real agent with a local model. It is built and is to be tried: `bun run harness-prototype` in the folder `Framework1-simple-harness` beside this repo, and then `http://localhost:4310`. Comparing it with a second model waits for an API key of Unsloth, which only the owner can make, as the ticket says. The [remaining tickets](14.1-the-orchestrator/spec.md#tickets) are agreed, and 05 to 17 are being built one after the other. The [layout as a studio](14.1-the-orchestrator/tickets/04-a-layout-as-a-studio.md) is decided, 2026-12-30.
+**Next is to try the [orchestrator of agents](14.1-the-orchestrator/spec.md),** part 14.1, which is called Agents 1. The tickets 05 to 16 are built, and are to be tried: `bun run agents`, and then `http://localhost:4300`. [Ticket 17](14.1-the-orchestrator/tickets/17-a-real-team.md), a real team, has begun: the first run did not finish, since the program of the model stopped answering, and it is to be run again when that answers. The tickets 18 to 20 begin when the owner has tried it. Comparing with a second model waits for an API key of Unsloth, which only the owner can make.
 
 **To be tried:** the Explorer says which [plugin a type belongs to](5.2-explorer/tickets/16-the-plugin-of-a-type.md), built 2026-12-30.
 
@@ -34,7 +34,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
-| **14. An orchestrator of agents** | [14.1 The orchestrator](14.1-the-orchestrator/spec.md): an app that shows and controls AI agents, alone or in teams. Two prototypes come before the design is finished | Being designed |
+| **14. An orchestrator of agents** | [14.1 The orchestrator](14.1-the-orchestrator/spec.md): an app that shows and controls AI agents, alone or in teams | To be tried |
 | **13. A framework for any app** | [13.1 The framework and apps](13.1-the-framework-and-apps/spec.md): the framework knows nothing about homes, the home automation app Home 1 is built on top of it, and plugins are found and then added by an administrator. The design is agreed | Done |
 | **12. Notifications** | [12.1 Notifications](12.1-notifications/spec.md): F1 tells people that something has happened, flows send notifications, and scripts find objects by themselves | Done |
 | **11. Agents** | [11.2 Agents that run and control](11.2-agents-that-run-and-control/spec.md): an agent deploys flows, and controls devices | Done |

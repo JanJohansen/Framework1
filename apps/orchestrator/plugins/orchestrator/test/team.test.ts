@@ -244,6 +244,18 @@ test("all teams stop when the tokens of the day are used, and go on when there a
   await until(() => sent(developer1).length === 1);
 });
 
+test("a task that has stopped does not go on while its team is stopped", async () => {
+  await addTask("One");
+  await tried.session(developer1);
+  await tried.report(developer1, "stuck", "I do not know what a word is");
+  await tried.call(`${tried.team}:calls.stop`);
+  await expect(tried.answer("task-1-stopped", "go-on", "It is between spaces")).rejects.toThrow("The team is stopped");
+  expect(sent(developer1)).toEqual([]);
+  await tried.call(`${tried.team}:calls.goOn`);
+  await tried.answer("task-1-stopped", "go-on", "It is between spaces");
+  await until(() => sent(developer1).length === 1);
+});
+
 test("one button stops all, and everybody goes on afterwards", async () => {
   await addTask("One");
   await addTask("Two");

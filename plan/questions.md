@@ -10,6 +10,7 @@ What is not decided yet, and what must be investigated first. A question is remo
 | Who may set which inputs? Is a protected object marked with a tag? | Other people than the owner use F1 | A design discussion of its own |
 | Can calls and streams be recorded too? | Nothing | Decide after states and events work |
 | Can two clients exchange stream data directly? | Nothing | Decide when the server becomes a bottleneck |
+| May a fifth agent work when a person lets a task go on that had stopped? The [limit](../docs/design/orchestrator.md#safety) is 4 at once, and F1 keeps it when it hands out work, but a task that has stopped gives its place to another and then goes on beside it | The owner has tried Agents 1 | Yes, since a person has asked for it, and the tokens are limited anyway |
 | Which other [shared types](../docs/architecture.md#shared-types) should exist? | Nothing | Decide when there are concrete examples |
 
 ## To investigate

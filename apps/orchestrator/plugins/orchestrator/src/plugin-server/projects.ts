@@ -4,7 +4,7 @@ import { basename, dirname, join } from "node:path";
 import { defineType, F1Error, nameFrom, type Client, type LiveObject } from "@f1/sdk";
 import { projectTypeName } from "../types/own-types.ts";
 import { possibleFolder } from "./folder.ts";
-import { addWorktree, branchOf, changesIn, changesOf, commitAll, hasBranch, mergeTask, prepareRepo, removeWorktree } from "./git.ts";
+import { addWorktree, beginningOf, branchOf, changesIn, changesOf, commitAll, hasBranch, mergeTask, prepareRepo, removeWorktree } from "./git.ts";
 
 const name = { type: "string@1", maxLength: 80 } as const;
 const texts = { type: "list@1", items: "string@1" } as const;
@@ -30,14 +30,21 @@ const projectType = defineType({
 const makerType = defineType({
   name: "orchestrator.projects@1",
   names: { one: "Maker of projects" },
-  description: "Makes a folder into a project, and gives it a Git repo if it is empty",
+  description: "Makes a folder into a project, and gives it a Git repo if it has none",
   outputs: { made: { portType: "state", valueType: "number@1", name: "Made", description: "How many have ever been made. The number of one that is removed is not used again" } },
   calls: {
+    look: {
+      name: "Look at a folder",
+      description: "Tells which files would be put in Git if the folder became a project: at most 500 of them as `files`, how many there are as `count`, and `agreed`, which goes to create",
+      forAdministrators: true,
+      arguments: { folder: { valueType: "string@1", description: "The whole path of a folder on the computer of F1" } },
+      result: "json@1",
+    },
     create: {
       name: "Make a project",
       description: "Returns its ID",
       forAdministrators: true,
-      arguments: { name: { valueType: name, description: "That of the folder when it is empty" }, folder: { valueType: "string@1", description: "The whole path of a folder on the computer of F1. Either a Git repo that has the main branch checked out, or one that is empty or not there yet" } },
+      arguments: { name: { valueType: name, description: "That of the folder when it is empty" }, folder: { valueType: "string@1", description: "The whole path of a folder on the computer of F1. Either a Git repo that has the main branch checked out, or any other, also one that is not there yet" }, files: { valueType: "string@1", optional: true, description: "What look gave as `agreed`, when the files that are not in Git yet are to be put there" } },
       result: "string@1",
     },
   },
@@ -88,6 +95,8 @@ export interface ProjectsOptions {
   onAllowedCommands(project: Project): void;
 }
 
+/** How many files are named when a folder is looked at. */
+const mostShown = 500;
 /** Who a merge and the first commit of an empty project are by, in Git. */
 const merger = "Agents 1";
 
@@ -162,11 +171,15 @@ export function startProjects(f1: Client, { saved, usersOf, onAllowedCommands }:
     persist: true,
     outputs: { made: { value: made } },
     onCall: {
-      async create({ name, folder: given }) {
+      async look({ folder }) {
+        const { files = [], agreed = "" } = (await beginningOf(possibleFolder(folder))) ?? {};
+        return { files: files.slice(0, mostShown), count: files.length, agreed };
+      },
+      async create({ name, folder: given, files }) {
         const folder = possibleFolder(given);
         const other = [...projects.values()].find((project) => project.folder === folder);
         if (other) throw new F1Error("conflict", `${other.name} has this folder already`);
-        await prepareRepo(folder, merger);
+        await prepareRepo(folder, merger, files);
         const branch = await branchOf(folder);
         const id = `${f1.name}/project-${++made}`;
         maker.patch({ outputs: { made: { value: made } } });

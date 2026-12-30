@@ -1,5 +1,6 @@
-import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { F1Error } from "@f1/sdk";
 
@@ -12,8 +13,11 @@ import { F1Error } from "@f1/sdk";
 const mostShown = 200_000;
 const always = ["-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "-c", "commit.gpgsign=false", "-c", "core.quotePath=false", "-c", "protocol.allow=never"];
 
-async function run(folder: string, ...words: string[]): Promise<{ code: number; out: string; wrong: string }> {
-  const child = Bun.spawn(["git", ...always, ...words], { cwd: folder, stdin: "ignore", stdout: "pipe", stderr: "pipe", windowsHide: true, env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_EDITOR: "true", LC_ALL: "C" } });
+const run = (folder: string, ...words: string[]) => runWith("", folder, ...words);
+
+/** The same, with something for Git to read. */
+async function runWith(input: string, folder: string, ...words: string[]): Promise<{ code: number; out: string; wrong: string }> {
+  const child = Bun.spawn(["git", ...always, ...words], { cwd: folder, stdin: Buffer.from(input), stdout: "pipe", stderr: "pipe", windowsHide: true, env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_EDITOR: "true", LC_ALL: "C" } });
   const [out, wrong, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   return { code, out: out.trimEnd(), wrong: wrong.trimEnd() };
 }
@@ -33,19 +37,60 @@ async function repoOf(folder: string): Promise<string | undefined> {
   throw new F1Error("conflict", `Git could not do it: ${wrong.slice(0, 1000)}`);
 }
 
-/**
- * Makes sure that a folder has a repo with a commit, which worktrees and merging need. A folder that is not there, or is empty, gets a new repo, and one without a commit gets
- * an empty one. Fails without changing anything when files are not in Git yet, since nobody has said that all of them are to be there, or when the folder is inside another repo.
- */
-export async function prepareRepo(folder: string, author: string): Promise<void> {
+/** What must be done before a folder has a repo with a commit. */
+interface Beginning {
+  readonly isThere: boolean;
+  readonly hasRepo: boolean;
+  /** Those that would be in the first commit, without those that Git ignores. */
+  readonly files: readonly string[];
+  /** Says which files these are, for whoever has seen them and agrees. */
+  readonly agreed: string;
+}
+
+/** Finds out what must be done, without changing anything. `undefined` when there is a commit already. Fails when the folder cannot be used. */
+export async function beginningOf(folder: string): Promise<Beginning | undefined> {
   const isThere = existsSync(folder);
   const top = await repoOf(isThere ? folder : dirname(folder));
   if (top !== undefined && (!isThere || top !== realpathSync.native(folder))) throw new F1Error("invalid", `The folder is inside a repo. Give the folder of the repo itself, ${top}`);
   if (top !== undefined && (await run(folder, "rev-parse", "--verify", "HEAD")).code === 0) return;
-  const hasFiles = isThere && (top === undefined ? readdirSync(folder).length > 0 : (await git(folder, "status", "--porcelain")) !== "");
-  if (hasFiles) throw new F1Error("conflict", `The folder has files that are not in Git. ${top === undefined ? "Make a repo there and commit" : "Commit"} those that agents are to have, or choose an empty folder`);
+  const files = isThere ? await filesOf(folder, top !== undefined) : [];
+  const inner = files.find((file) => file.endsWith("/"));
+  // Git would only note that it is there, and not have its files.
+  if (inner !== undefined) throw new F1Error("invalid", `${inner.slice(0, -1)} has a repo of its own. Give that folder, or move it out of this one`);
+  return { isThere, hasRepo: top !== undefined, files, agreed: Bun.hash(files.join("\0")).toString(36) };
+}
+
+/** All files that Git would take in. A folder with a repo of its own is there once, with a slash at the end. */
+async function filesOf(folder: string, hasRepo: boolean): Promise<string[]> {
+  const list = ["ls-files", "--cached", "--others", "--exclude-standard", "-z"];
+  if (hasRepo) return namesIn(await git(folder, ...list));
+  // Git only knows what is ignored when there is a repo, and nobody has agreed to one in the folder yet.
+  const elsewhere = await mkdtemp(join(tmpdir(), "f1-look-"));
+  try {
+    await git(elsewhere, "init", "--quiet");
+    return namesIn(await git(folder, `--git-dir=${join(elsewhere, ".git")}`, `--work-tree=${folder}`, ...list));
+  } finally {
+    await rm(elsewhere, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+  }
+}
+const namesIn = (listed: string) => [...new Set(listed.split("\0").filter(Boolean))].sort();
+
+/**
+ * Makes sure that a folder has a repo with a commit, which worktrees and merging need. A folder that is not there, or has no repo, gets one. The first commit has the files that
+ * are there, and is otherwise empty. Fails without changing anything when there are files and `agreed` is not what `beginningOf` says about just these.
+ */
+export async function prepareRepo(folder: string, author: string, agreed?: string): Promise<void> {
+  const beginning = await beginningOf(folder);
+  if (!beginning) return;
+  const { isThere, hasRepo, files } = beginning;
+  if (files.length > 0 && agreed !== beginning.agreed) throw new F1Error("conflict", agreed === undefined ? "The folder has files that are not in Git" : "There are other files in the folder now than those that you have seen. Look at them again");
   if (!isThere) await mkdir(folder);
-  if (top === undefined) await git(folder, "init", "--quiet", "--initial-branch=main");
+  if (!hasRepo) await git(folder, "init", "--quiet", "--initial-branch=main");
+  if (files.length > 0) {
+    // Only these, even if there is one more by now.
+    const { code, wrong } = await runWith(files.join("\0"), folder, "--literal-pathspecs", "add", "--pathspec-from-file=-", "--pathspec-file-nul");
+    if (code !== 0) throw new F1Error("conflict", `Git could not do it: ${wrong.slice(0, 1000)}`);
+  }
   await git(folder, "-c", `user.name=${author}`, "-c", "user.email=agents@localhost", "commit", "--quiet", "--allow-empty", "-m", "The project begins");
 }
 

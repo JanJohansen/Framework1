@@ -21,7 +21,7 @@ describe("Pi is not used", () => {
   async function startInstead(code: string, more: Partial<Setup> = {}) {
     const program = join(folder, "instead-of-pi.ts");
     await Bun.write(program, code);
-    return startPi({ program, folder, setup: { ...setup, ...more }, onAsk: async () => ({}), onEvent() {}, onLost() {} });
+    return startPi({ program, setup: { ...setup, ...more }, onAsk: async () => ({}), onEvent() {}, onLost() {} });
   }
   const tellsTools = (tools: string[]) => `console.log(JSON.stringify({ type: "extension_ui_request", id: "1", method: "setStatus", statusKey: "f1", statusText: ${JSON.stringify(JSON.stringify(tools))} })); await Bun.sleep(1e9);`;
 
@@ -39,7 +39,7 @@ describe("Pi is not used", () => {
 
   test.skipIf(!findPi())("when the extension cannot be loaded", async () => {
     // The extension fails on a setup without tools.
-    await expect(startPi({ program: findPi()!, folder, setup: { ...setup, tools: undefined as never }, onAsk: async () => ({}), onEvent() {}, onLost() {} })).rejects.toThrow("Failed to load extension");
+    await expect(startPi({ program: findPi()!, setup: { ...setup, tools: undefined as never }, onAsk: async () => ({}), onEvent() {}, onLost() {} })).rejects.toThrow("Failed to load extension");
   });
 });
 

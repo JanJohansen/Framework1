@@ -44,8 +44,10 @@ The mode Auto, sending anything to GitHub, a fence held by the operating system,
 | [14 User requests and tasks](tickets/14-user-requests-and-tasks.md) | Done |
 | [15 A team](tickets/15-a-team.md) | Done |
 | [16 The graph and the overview](tickets/16-the-graph-and-the-overview.md) | Done |
-| [17 A real team](tickets/17-a-real-team.md) | Begun. The team finishes with the simple harness. Pi and the review are left, and Unsloth [stops](tickets/17-a-real-team.md#unsloth-stops) now and then |
+| [17 A real team](tickets/17-a-real-team.md) | Begun. The team finishes with the simple harness and with Pi. The review is left, and Unsloth [stops](tickets/17-a-real-team.md#unsloth-stops) now and then |
 | [18 The graph as an editor](tickets/18-the-graph-as-an-editor.md) | Not started, and needs a design or an answer first |
 | [19 Speech](tickets/19-speech.md) | Not started, and needs a design or an answer first |
 | [20 Claude Code and Copilot](tickets/20-claude-code-and-copilot.md) | Not started, and needs a design or an answer first |
 | [21 A project from nothing](tickets/21-a-project-from-nothing.md) | To be tried |
+| [22 Whole numbers in the settings](tickets/22-whole-numbers-in-the-settings.md) | To be tried |
+| [23 Files that are not in Git yet](tickets/23-files-that-are-not-in-git-yet.md) | To be tried |

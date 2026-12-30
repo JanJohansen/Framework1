@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import type { Client } from "@f1/sdk";
+import { defineType, type Client } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { agent, type Entry } from "@orchestrator/sdk";
 import { until } from "@orchestrator/sdk/testing";
@@ -143,4 +143,15 @@ test("entries older than the setting are removed", async () => {
   await hub.configure("orchestrator/settings", { keepLogDays: 10 });
   await until(() => saved().length === 1);
   expect(saved()[0]!.id).toBe("new");
+});
+
+test("the settings are whole numbers, also for an F1 that has saved them without a step", async () => {
+  const before = await hub.connect("orchestrator");
+  const config = { agentsAtOnce: { valueType: { type: "number@1", min: 1, max: 20 }, default: 4, name: "Agents at once" } } as const;
+  before.announce("settings", { type: [defineType({ name: "orchestrator.settings@1", config })], name: "Teams" });
+  await until(async () => (await page.get("type/orchestrator.settings@1:definition.config").catch(() => undefined)) !== undefined);
+  before.close();
+  await start();
+  const steps = async () => Object.values((await page.get("type/orchestrator.settings@1:definition.config")) as Record<string, { valueType: { step?: number } }>).map(({ valueType }) => valueType.step);
+  await until(async () => Bun.deepEquals(await steps(), [1, 1, 1, 1]));
 });

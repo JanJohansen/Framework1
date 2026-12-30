@@ -189,7 +189,7 @@ Read a file, write a file, find in files, and run a command. They are in the SDK
 ### Pi
 
 - **Pi is the program that the owner has installed.** F1 looks where npm and Bun put it, and says how it is installed when it is not there.
-- **Each session has a Pi of its own,** in the folder of the session. Pi gets an empty folder for its settings, so that the owner's logins, settings and extensions are not used and not changed.
+- **Each session has a Pi of its own.** It gets an empty folder for its settings, so that the owner's logins, settings and extensions are not used and not changed.
 - **Pi gets no tools of its own,** and only those of F1. An extension inside Pi asks our program for each use, and the program carries it out after the guard has decided. Pi itself does nothing on the computer.
 - **Nothing is run without the extension.** It tells which tools Pi has. If it says nothing, or if there is any other tool, Pi is ended before it gets something to do.
 - **The instructions are those of the session,** and not what Pi says by itself. The extension puts them into each request, so that a change of the permission mode is known at once.
@@ -239,7 +239,7 @@ Read a file, write a file, find in files, and run a command. They are in the SDK
 ## Projects and Git
 
 - **A project has a repo,** usually on GitHub, which is cloned to a folder for the agents. That is a complete local copy, apart from the one that the owner works in. A project can also have only a local repo.
-- **A project can begin with nothing.** F1 makes a folder that is not there, and gives an empty one a repo with an empty first commit. A folder with files that are not in Git is refused, since F1 cannot know whether all of them belong there.
+- **A project can begin with nothing.** F1 makes a folder that is not there, and gives one without a repo a new one, with a first commit. When there are files already, F1 shows which ones Git would take in, and asks first, since it cannot know whether all of them belong there. A folder with another repo in it is refused.
 - **A task has a branch and a git worktree of its own,** which is a folder with that branch, or tasks share a folder. The project says which. Only one task at a time changes files in a shared folder.
 - **A task has a worktree unless the project says otherwise,** since two developers would otherwise disturb each other.
 - **When the owner approves a task, F1 merges its branch into the main branch of the local copy,** and removes the worktree. If it cannot be merged, the task goes back to the developer. Nothing is sent to GitHub by that.

@@ -20,10 +20,10 @@ const settingsType = defineType({
   names: { one: "Settings of the agents" },
   description: "What holds for all teams",
   config: {
-    keepLogDays: { valueType: { type: "number@1", unit: "days", min: 1 }, default: 30, name: "Keep the log for", description: "Older entries of what agents have done are removed" },
-    agentsAtOnce: { valueType: { type: "number@1", min: 1, max: 20 }, default: 4, name: "Agents at once", description: "How many work at the same time, in all teams together" },
-    tokensPerTask: { valueType: { type: "number@1", min: 1000 }, default: 1_000_000, name: "Tokens for a task", description: "In and out together. A task that has used so many stops and asks" },
-    tokensPerDay: { valueType: { type: "number@1", min: 1000 }, default: 20_000_000, name: "Tokens for a day", description: "In and out together, for all teams. When they are used, all teams stop" },
+    keepLogDays: { valueType: { type: "number@1", unit: "days", min: 1, step: 1 }, default: 30, name: "Keep the log for", description: "Older entries of what agents have done are removed" },
+    agentsAtOnce: { valueType: { type: "number@1", min: 1, max: 20, step: 1 }, default: 4, name: "Agents at once", description: "How many work at the same time, in all teams together" },
+    tokensPerTask: { valueType: { type: "number@1", min: 1000, step: 1 }, default: 1_000_000, name: "Tokens for a task", description: "In and out together. A task that has used so many stops and asks" },
+    tokensPerDay: { valueType: { type: "number@1", min: 1000, step: 1 }, default: 20_000_000, name: "Tokens for a day", description: "In and out together, for all teams. When they are used, all teams stop" },
   },
 });
 

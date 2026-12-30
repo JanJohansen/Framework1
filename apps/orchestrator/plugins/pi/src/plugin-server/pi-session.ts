@@ -33,7 +33,7 @@ const usualContextSize = 32_000;
 /** Pi can only go on when it is told something. */
 const goOn = { type: "prompt", message: "Go on.", streamingBehavior: "steer" };
 
-/** Starts Pi in the folder of the session, tells F1 about all that Pi tells, and lets F1 carry out the tools. */
+/** Starts Pi for the session, tells F1 about all that Pi tells, and lets F1 carry out the tools. */
 export function startSession({ tell, guarded, start, settings, models, known, onLost }: SessionOptions): PiSession {
   let candidates = models;
   /** Which of them is used. */
@@ -79,7 +79,7 @@ export function startSession({ tell, guarded, start, settings, models, known, on
       if (isOver) return;
       const all = [...new Set([...candidates, ...sizes.keys()])];
       const started = await startPi({
-        program, folder: start.folder, key: settings.key, onAsk, onEvent, onLost: lost,
+        program, key: settings.key, onAsk, onEvent, onLost: lost,
         setup: { address: settings.address, models: all.map((id) => ({ id, contextSize: sizes.get(id) ?? usualContextSize })), tools: guarded.offered(start) },
       });
       if (isOver) return void (await started.end());

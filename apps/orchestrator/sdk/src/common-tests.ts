@@ -1,7 +1,7 @@
 import type { Client, OutputEvent } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdtemp, realpath, rm } from "node:fs/promises";
+import { mkdtemp, realpath, rename, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import type { AgentTool, Entry, Mode, ToolAnswer } from "./entries.ts";
 import type { ServedHarness } from "./harness.ts";
@@ -185,6 +185,14 @@ export function testHarness(harness: HarnessToTest): void {
     expect(new Set(all.map(({ id }) => id))).toEqual(new Set(tried.told.map(({ id }) => id)));
     const last = Math.max(...all.map(({ number }) => number));
     expect(((await tried.call("entriesAfter", { number: last })) as { entries: Entry[] }).entries).toEqual([]);
+  });
+
+  test(`${name}: an agent that is free does not hold on to its folder, which is removed when its task is merged`, async () => {
+    await tried.start("Hello");
+    await tried.untilOutput("status", "free");
+    // Windows refuses it while a program has the folder as its own place.
+    await rename(tried.folder, `${tried.folder}-moved`);
+    await rename(`${tried.folder}-moved`, tried.folder);
   });
 
   test(`${name}: only the orchestrator controls an agent`, async () => {

@@ -8,7 +8,7 @@
 - [x] What it did well and badly is written here, with time and tokens
 - [x] What is wrong in F1 is corrected, and what is wrong with the instructions of the agents too.
 - [x] The team finishes the whole user request with the simple harness
-- [ ] The team finishes it with Pi
+- [x] The team finishes it with Pi
 - [ ] The part is checked against its spec and our rules, with the skill `standards-and-spec-review`. So far only the guard, the commands, Git and the handing out of work have been read through
 - [ ] The owner has tried it
 
@@ -51,20 +51,24 @@ All on 2026-12-30 with Qwen4.
 | Second, simple harness | Nothing was done. No model was loaded, and Unsloth loads one only for a request with a key. The user request stopped and said so | 2 seconds | 0 |
 | Third, simple harness, with a key | **Finished.** Both tasks were developed, tested, approved and merged, and none was sent back. All checks of the result hold | 105 seconds | 71,051 |
 | Fourth, Pi | Nothing was done, since Unsloth had stopped right before. It says nothing about Pi | 10 seconds | 0 |
+| Fifth, Pi | **Finished,** and none was sent back | 100 seconds | 70,206 |
+| Sixth, simple harness with Muse-Glimmer | Not finished. Unsloth had failed as the run began, and ended itself while the project manager still looked at the project | 53 seconds | 10,328 |
 
 In the third run the agents ran the tests themselves, which they could not in the first. They were refused only commands that are not on the list.
 
+The run with Pi showed one more fault, which is corrected with a test: the folders of merged tasks stayed, since Pi ran in them and Windows then lets nobody remove them. Pi now runs in a folder of its own.
+
 ## Unsloth stops
 
-Unsloth has stopped twice, in the first run and at the end of the third, and its logs show the same both times:
+Unsloth has stopped three times, in the first run, at the end of the third and at the beginning of the sixth, and its logs show the same each time:
 
 1. `Accept failed on a socket` with `WinError 64`. On Windows, Python says so when a connection is cut before it has been accepted, and it then accepts no new connections. Those that are open go on.
-2. Unsloth cannot reach itself three times, ends its own server, and does not start it again. That is about 50 seconds after the first error.
+2. Unsloth cannot reach itself three times, ends its own server, and does not start it again. That is about 45 seconds after the first error.
 
 - **It is a weakness of Python on Windows,** and was made to happen with a small server that has nothing to do with Unsloth, by cutting connections on purpose.
-- **What cuts the connection is not known.** Both times it was in the second when the tester sent its first request while the developer had one open, so F1 is probably involved. About 850 requests from several programs at once to such a small server, with `localhost` and with `127.0.0.1`, did not make it happen.
+- **What cuts the connection is not known.** Each time it was in the second when the program of an agent sent the first request of a session, so F1 may be involved. It is not proven: the real team was then run 13 times against a small server that accepts connections in the same way, and none of its 73 connections was cut. Others connect to Unsloth too, such as its own window.
 
 ## What is left
 
-- Run it with Pi when Unsloth has been started again.
-- Find out what cuts the connection, if it goes on.
+- Compare with Muse-Glimmer, when the program with the models does not stop.
+- Find out what cuts the connection, or use another program with the models, such as LM Studio.

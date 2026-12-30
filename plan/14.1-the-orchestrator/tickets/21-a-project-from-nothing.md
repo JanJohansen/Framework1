@@ -14,5 +14,5 @@ What F1 does:
 
 - A folder that is not there is made, when the folder around it is there.
 - An empty folder gets a repo with the branch `main` and an empty first commit. A repo without a commit gets that commit too, and keeps the name of its branch.
-- A folder with files that are not in Git is refused with the reason, and nothing is changed in it. F1 cannot know whether all of them are to be in Git, such as one with a password.
+- A folder with files that are not in Git shows them first, as [ticket 23](23-files-that-are-not-in-git-yet.md) says.
 - A folder inside another repo is refused as before.

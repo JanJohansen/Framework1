@@ -25,11 +25,31 @@ watch(() => JSON.stringify(savedNow()), (now) => {
 });
 tellEditing(() => isChanged.value);
 
+/** What is in the folder and not in Git, which a person must have seen before F1 puts it there. */
+interface NotInGit {
+  readonly files: readonly string[];
+  readonly count: number;
+  readonly agreed: string;
+}
+const notInGit = ref<NotInGit>();
+watch(() => given.value.folder, () => (notInGit.value = undefined));
+
+async function make(name: string, folder: string) {
+  const seen = notInGit.value;
+  const now = (await f1.call("orchestrator/projects:calls.look", { folder })) as NotInGit;
+  if (now.count > 0 && now.agreed !== seen?.agreed) {
+    notInGit.value = now;
+    return false;
+  }
+  changePath(`configuration/${keyOf((await f1.call("orchestrator/projects:calls.create", { name, folder, ...(now.count > 0 && { files: now.agreed }) })) as string)}`);
+  return true;
+}
+
 async function save() {
   const { name, folder, commands, ownFolders } = given.value;
   await run(async () => {
     if (project) await f1.call(`${project.id}:calls.save`, { name, allowedCommands: commands.split("\n"), ownFolders });
-    else changePath(`configuration/${keyOf((await f1.call("orchestrator/projects:calls.create", { name, folder })) as string)}`);
+    else if (!(await make(name, folder))) return;
     before.value = JSON.stringify(given.value);
   });
 }
@@ -43,16 +63,20 @@ const remove = () => run(async () => {
   <section class="card form" :aria-label="project?.name ?? 'New project'">
     <h2 class="card-heading"><slot name="before" />{{ project?.name ?? "New project" }}</h2>
     <form @submit.prevent="save">
-      <label v-if="!project">Folder<input v-model="given.folder" required spellcheck="false" placeholder="C:\Projects\word-counter" /><small>On the computer of F1. For a new project, give a folder that is empty or not there yet, and it gets a Git repo. For one that you have, use a copy of its own, and not the one that you work in.</small></label>
+      <label v-if="!project">Folder<input v-model="given.folder" required spellcheck="false" placeholder="C:\Projects\word-counter" /><small>On the computer of F1. A folder that is not there yet is made, and one without a Git repo gets one. For one that you have, use a copy of its own, and not the one that you work in.</small></label>
       <label>Name<input v-model="given.name" :required="project !== undefined" maxlength="80" :placeholder="project ? '' : 'That of the folder'" /></label>
       <template v-if="project">
         <p>It is in <code>{{ project.folder }}</code>, and approved tasks are merged into the branch <code>{{ project.branch }}</code>. Nothing is sent anywhere.</p>
         <label>Commands that agents run without asking, one on each line<textarea v-model="given.commands" class="commands" rows="4" spellcheck="false" placeholder="bun run test" /><small>Such a command runs what an agent has just written, before anybody has seen it.</small></label>
         <label class="check"><input v-model="given.ownFolders" type="checkbox" />Each task has a folder of its own<small>A Git worktree beside the project. Without it, all tasks share the folder of the project, and only one is worked on at a time.</small></label>
       </template>
+      <div v-if="notInGit" class="not-in-git">
+        <p>{{ notInGit.count === 1 ? "This file is" : `These ${notInGit.count} files are` }} not in Git yet. Agents only get what is in Git. Look for what must not be there, such as passwords, or folders with packages. Name those in a file <code>.gitignore</code>, or remove them.</p>
+        <ul class="files"><li v-for="file of notInGit.files" :key="file"><code>{{ file }}</code></li><li v-if="notInGit.count > notInGit.files.length">and {{ notInGit.count - notInGit.files.length }} more</li></ul>
+      </div>
       <p v-if="problem" role="alert">{{ problem }}</p>
       <div class="buttons">
-        <button class="primary" :disabled="isBusy || !isChanged">{{ project ? "Save" : "Make the project" }}</button>
+        <button class="primary" :disabled="isBusy || !isChanged">{{ project ? "Save" : notInGit ? "Put them in Git, and make the project" : "Make the project" }}</button>
         <button v-if="project" type="button" class="danger" title="The folder stays as it is" :disabled="isBusy" @click="remove">Remove</button>
       </div>
     </form>
@@ -60,3 +84,10 @@ const remove = () => run(async () => {
 </template>
 
 <style scoped src="./form.css"></style>
+<style scoped>
+.files {
+  max-height: 16rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+</style>

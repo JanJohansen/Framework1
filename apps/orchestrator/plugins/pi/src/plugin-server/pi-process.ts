@@ -23,7 +23,7 @@ export type PiEvent =
   | { type: "tool_execution_end"; toolCallId: string; toolName: string; result?: { content?: { type: string; text?: string }[] }; isError: boolean }
   | { type: "extension_error"; event: string; error: string };
 
-/** Pi, running in a folder. Get it with `startPi`. */
+/** Pi, while it runs. Get it with `startPi`. */
 export interface PiProcess {
   /** Sends a command of the RPC mode of Pi, and gives the data of its answer. Fails with what Pi says when it refuses. */
   request(command: { type: string } & Record<string, unknown>): Promise<unknown>;
@@ -34,7 +34,6 @@ export interface PiProcess {
 export interface PiOptions {
   /** The path of the program of Pi. */
   readonly program: string;
-  readonly folder: string;
   readonly key?: string;
   readonly setup: Setup;
   /** What the extension asks. When it fails, the extension is told that it was interrupted. */
@@ -50,7 +49,7 @@ type FromPi = PiEvent | { type: "response"; id?: string; success: boolean; data?
  * Starts Pi, and is finished when it is ready. Pi gets an empty folder as its own, so that neither the settings, the logins nor the extensions of the user are used. It
  * fails if our extension does not say that it is there, or if Pi has any other tool than those in the setup, since Pi would otherwise do things without the guard.
  */
-export async function startPi({ program, folder, key, setup, onAsk, onEvent, onLost }: PiOptions): Promise<PiProcess> {
+export async function startPi({ program, key, setup, onAsk, onEvent, onLost }: PiOptions): Promise<PiProcess> {
   const own = await mkdtemp(join(tmpdir(), "f1-pi-"));
   await writeFile(join(own, setupFile), JSON.stringify(setup));
   const process = Bun.spawn(
@@ -59,7 +58,8 @@ export async function startPi({ program, folder, key, setup, onAsk, onEvent, onL
       "--no-skills", "--no-prompt-templates", "--no-themes", "--no-context-files", "--no-approve", "--system-prompt", placeOfInstructions,
     ],
     {
-      cwd: folder, stdin: "pipe", stdout: "pipe", stderr: "pipe", windowsHide: true,
+      // Not the folder of the task, which Windows would then not let anybody remove. Pi does nothing there itself.
+      cwd: own, stdin: "pipe", stdout: "pipe", stderr: "pipe", windowsHide: true,
       env: { ...globalThis.process.env, PI_CODING_AGENT_DIR: own, PI_OFFLINE: "1", PI_SKIP_VERSION_CHECK: "1", [keyVariable]: key ?? noKey },
     },
   );

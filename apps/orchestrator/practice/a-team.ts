@@ -1,7 +1,7 @@
 /**
  * Gives the practice request to the whole team for software, with a real local model, in a new repo that is kept. Only the commands in `practiceCommands` are run. Every other
  * command is answered with no, a question is answered with "Decide it yourself", and what is finished is approved, so nobody needs to be there.
- * Use: bun apps/orchestrator/practice/a-team.ts [simple-harness or pi] [minutes at most]
+ * Use: bun apps/orchestrator/practice/a-team.ts [simple-harness or pi] [minutes at most] [model, or the loaded one]
  * The address of the models is in `MODEL_ADDRESS`, and their key in `MODEL_KEY`. What happened is written into `story.txt` beside the repo.
  */
 import { mkdtemp, realpath, writeFile } from "node:fs/promises";
@@ -41,7 +41,7 @@ await until(async () => {
 
 const project = (await person.call("orchestrator/projects:calls.create", { name: "Word counter", folder })) as string;
 await person.call(`${project}:calls.save`, { name: "Word counter", allowedCommands: practiceCommands, ownFolders: true });
-const [definition] = (await person.call("orchestrator/team-definitions:calls.makeUsual", { harness: name, models: [] })) as [string];
+const [definition] = (await person.call("orchestrator/team-definitions:calls.makeUsual", { harness: name, models: process.argv.slice(4, 5) })) as [string];
 const team = (await person.call("orchestrator/teams:calls.create", { name: "Practice team", definition, project })) as string;
 const began = Date.now();
 const request = (await person.call(`${team}:calls.request`, { text: practiceRequest })) as string;

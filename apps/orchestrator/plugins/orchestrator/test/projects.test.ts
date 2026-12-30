@@ -71,9 +71,43 @@ test("a project can begin with a folder that is not there, an empty one, or a re
   }
 });
 
+test("files that are not in Git are shown first, and then put in the first commit, without those that Git ignores", async () => {
+  const beside = (name: string) => join(repo.folder, "..", name);
+  const look = (name: string) => administrator.call("orchestrator/projects:calls.look", { folder: beside(name) }) as Promise<{ files: string[]; count: number; agreed: string }>;
+  await repo.git(["init", "--quiet", "-b", "trunk", "../begun"]);
+  for (const [name, branch] of [["files", "main"], ["begun", "trunk"]] as const) {
+    await repo.write(".gitignore", ".env\n", beside(name));
+    await repo.write(".env", "A password", beside(name));
+    await repo.write("src/ø [1].txt", "Some text", beside(name));
+    const seen = await look(name);
+    expect(seen).toMatchObject({ files: [".gitignore", "src/ø [1].txt"], count: 2 });
+    expect(existsSync(join(beside(name), ".git"))).toBe(name === "begun");
+    // One more that nobody has seen.
+    await repo.write("later.txt", "Later", beside(name));
+    const makeIt = (agreed: string) => administrator.call("orchestrator/projects:calls.create", { name: "", folder: beside(name), files: agreed });
+    await expect(makeIt(seen.agreed)).rejects.toThrow("other files");
+    expect(existsSync(join(beside(name), ".git"))).toBe(name === "begun");
+    const made = projects.get((await makeIt((await look(name)).agreed)) as string)!;
+    expect(made.branch).toBe(branch);
+    expect(await repo.git(["-c", "core.quotePath=false", "ls-tree", "-r", "--name-only", "HEAD"], beside(name))).toBe(".gitignore\nlater.txt\nsrc/ø [1].txt");
+    expect(await repo.git(["status", "--porcelain"], beside(name))).toBe("");
+  }
+  expect(await look("project")).toMatchObject({ count: 0 });
+  expect(await look("missing")).toMatchObject({ count: 0 });
+});
+
+test("a folder with another repo in it is refused, since Git would leave out what is in that one", async () => {
+  const outer = join(repo.folder, "..", "outer");
+  await mkdir(outer);
+  await repo.write("a.txt", "Beside it", outer);
+  await repo.git(["clone", "--quiet", repo.folder, join(outer, "inner")]);
+  await expect(administrator.call("orchestrator/projects:calls.look", { folder: outer })).rejects.toThrow("inner has a repo of its own");
+});
+
 test("only an administrator makes and changes projects, and one that is used stays", async () => {
   const browser = await hub.connect("browser-1");
   await expect(browser.call("orchestrator/projects:calls.create", { name: "", folder: repo.folder })).rejects.toThrow("administrator");
+  await expect(browser.call("orchestrator/projects:calls.look", { folder: repo.folder })).rejects.toThrow("administrator");
   await expect(browser.call(`${id}:calls.save`, { name: "x", allowedCommands: ["format c:"], ownFolders: true })).rejects.toThrow("administrator");
   await save({ allowedCommands: [" bun test ", "bun test", ""] });
   expect(project.allowedCommands).toEqual(["bun test"]);

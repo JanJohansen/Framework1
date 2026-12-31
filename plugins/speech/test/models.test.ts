@@ -104,6 +104,26 @@ test("the program of an environment is told all of its models, and removing one 
   }
 });
 
+test("Danish is heard by the model that is made for it, and English never is", async () => {
+  speech = await startTestSpeech({ installed: ["parakeet-v3", "edda"] });
+  const used = async (language?: string) => {
+    const recording = await speech.call("speech/studio:calls.listen");
+    await speech.send(recording, soundOf("Hej"));
+    await speech.call("speech/studio:calls.hear", { recording, ...(language && { language }) });
+    const ready = [];
+    for (const model of ["parakeet-v3", "edda"]) {
+      if ((await speech.value(`speech/${model}`, "state")) !== "ready") continue;
+      ready.push(model);
+      await speech.call(`speech/${model}:calls.unload`);
+    }
+    return ready;
+  };
+  expect(await used("da")).toEqual(["edda"]);
+  expect(await used("en")).toEqual(["parakeet-v3"]);
+  expect(await used("de")).toEqual(["parakeet-v3"]);
+  expect(await used()).toEqual(["parakeet-v3"]);
+});
+
 test("what the page has heard is written and then forgotten", async () => {
   speech = await startTestSpeech();
   const recording = await speech.call("speech/studio:calls.listen");

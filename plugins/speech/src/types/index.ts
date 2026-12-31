@@ -150,7 +150,7 @@ export const studio = defineType({
   calls: {
     record: { name: "Record", description: "Gives the ID for a recording that is to be sent", result: text, forAdministrators: true },
     prepare: {
-      name: "Prepare a recording", description: "Removes the noise from a recording, and writes what is said in it", arguments: { recording: { valueType: text }, model: { valueType: hearingModel, optional: true } }, result: "json@1", forAdministrators: true,
+      name: "Prepare a recording", description: "Removes the noise from a recording, and writes what is said in it", arguments: { recording: { valueType: text }, model: { valueType: hearingModel, optional: true }, language: { valueType: language, optional: true, description: "Decides which model is used when none is given" } }, result: "json@1", forAdministrators: true,
     },
     play: { name: "Play a recording", arguments: { recording: { valueType: text, optional: true }, voice: { valueType: text, optional: true }, cleaned: { valueType: "boolean@1" }, normalized: { valueType: "boolean@1", optional: true } }, result: "json@1", forAdministrators: true },
     speak: {
@@ -161,7 +161,7 @@ export const studio = defineType({
       },
       result: "json@1",
     },
-    hear: { name: "Hear", description: "Writes what is said in a sound that is sent with the ID", arguments: { recording: { valueType: text }, model: { valueType: hearingModel, optional: true } }, result: text },
+    hear: { name: "Hear", description: "Writes what is said in a sound that is sent with the ID", arguments: { recording: { valueType: text }, model: { valueType: hearingModel, optional: true }, language: { valueType: language, optional: true, description: "Decides which model is used when none is given" } }, result: text },
     listen: { name: "Listen", description: "Gives the ID for a sound that is to be heard and then forgotten", result: text },
     saveVoice: { name: "Save a voice", arguments: { recording: { valueType: text }, name: nameArgument, text: { valueType: text }, language: { valueType: language }, usesCleaned: { valueType: "boolean@1" }, isNormalized: { valueType: "boolean@1", optional: true } }, result: text, forAdministrators: true },
     makeSnippet: {

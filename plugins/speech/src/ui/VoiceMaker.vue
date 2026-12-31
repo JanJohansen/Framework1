@@ -94,7 +94,7 @@ async function prepare(sound: RecordedSound) {
   step.value = "prepare";
   try {
     recording.value = await studio.addRecording(sound);
-    prepared.value = await studio.prepare(recording.value);
+    prepared.value = await studio.prepare(recording.value, facts.value.language);
     facts.value = { ...facts.value, text: prepared.value.text, usesCleaned: prepared.value.isCleaned };
     step.value = "correct";
   } catch (error) {

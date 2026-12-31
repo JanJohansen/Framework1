@@ -9,7 +9,7 @@ import sherpa_onnx
 import soundfile
 
 from files import folder_of
-from sound import from_bytes, to_bytes
+from sound import from_bytes, parts_of, to_bytes
 
 threads = max(1, min(4, (os.cpu_count() or 2) // 2))
 # A recording that is longer is heard in parts, since the memory that Parakeet needs grows with the length.
@@ -81,7 +81,7 @@ class Models:
         self.load(model)
         samples = from_bytes(data)
         texts = []
-        for start, end in parts_of(samples, rate):
+        for start, end in parts_of(samples, rate, longest_part):
             stream = self.loaded[model].create_stream()
             stream.accept_waveform(rate, samples[start:end])
             self.loaded[model].decode_stream(stream)
@@ -121,15 +121,3 @@ def in_pieces(speaker, text: str, config):
     finally:
         is_wanted = False
         thread.join()
-
-
-def parts_of(samples: np.ndarray, rate: int):
-    """Divides what is long where it is most quiet, so that no word is cut in two."""
-    start, longest, window = 0, longest_part * rate, rate // 5
-    while len(samples) - start > longest:
-        near = samples[start + longest // 2 : start + longest]
-        loudness = np.add.reduceat(near**2, np.arange(0, len(near) - window, window))
-        end = start + longest // 2 + int(np.argmin(loudness)) * window + window // 2
-        yield start, end
-        start = end
-    yield start, len(samples)

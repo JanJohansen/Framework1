@@ -39,6 +39,10 @@ export const catalog = [
     languages: "English", onlyLanguages: ["en"], licence: "CC BY 4.0", licenceLink: "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2",
   },
   {
+    id: "edda", title: "Edda v0.2", task: "hear", description: "Turns Danish speech into text, with far fewer mistakes than Parakeet. It is used when the language is Danish, and downloads 1.6 GB when OmniVoice is installed", needsGraphicsCard: true, downloads: 5,
+    languages: "Danish", onlyLanguages: ["da"], licence: "Apache 2.0", licenceLink: "https://huggingface.co/danish-foundation-models/edda-v0.2",
+  },
+  {
     id: "voxcpm", title: "VoxCPM2", task: "speak", description: "Speaks with much expression, in the way that it is told to", needsGraphicsCard: true, downloads: 8,
     languages: "30 languages, with English and Danish", licence: "Apache 2.0", licenceLink: "https://huggingface.co/openbmb/VoxCPM2", takesStyle: true,
   },

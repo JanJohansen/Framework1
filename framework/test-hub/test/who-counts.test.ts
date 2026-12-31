@@ -73,6 +73,8 @@ test("messages and bytes are counted in each direction, as they are written", as
   browser.subscribe("hue/lamp-1");
   await settle(browser);
   const { values } = await followTraffic("browser-1");
+  // The clock stands still from here, so that a slow computer does not make the rates lower.
+  await pass(1);
 
   for (let count = 0; count < 20; count++) lamp.patch({ outputs: { on: { value: count % 2 === 0 } } });
   await settle(owner, browser);

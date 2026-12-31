@@ -59,8 +59,12 @@ export async function startSpeech({ f1, folder, runtime, clock, retryTimes }: Sp
       return models.hear(model, sound);
     },
   };
-  /** The first that can be used, or else the first of all. */
-  const usualModel = (given: readonly ModelDescription[]) => (given.find(({ id }) => other?.canUse(id) || models.canUse(id)) ?? given[0]!).id;
+  /** The first that can be used and knows the language, or else the first of all. One that is made for another language than English is better at it than those that know many. */
+  function usualModel(given: readonly ModelDescription[], language = "en"): string {
+    const usable = given.filter(({ id, onlyLanguages }) => (other?.canUse(id) || models.canUse(id)) && (onlyLanguages?.includes(language) ?? true));
+    const own = language === "en" ? undefined : usable.find(({ onlyLanguages }) => onlyLanguages);
+    return (own ?? usable[0] ?? given[0]!).id;
+  }
   const showProblem = (text: string | undefined) => f1.plugin.patch({ outputs: { error: { value: text === undefined ? [] : [text] } } });
 
   const nodes = await startNodes(f1, engine, clock, usualModel);

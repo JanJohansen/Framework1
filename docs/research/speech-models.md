@@ -69,6 +69,22 @@ OmniVoice gives all of the sound at once, so how long the text is matters:
 - **OmniVoice does not start on Windows** unless `USE_HUB_KERNELS=NO` is set. `transformers` otherwise downloads code that needs Triton.
 - **Recognise the original and not the cleaned sound.** After the cleaning, "portrait" was heard as "portal".
 
+### Edda and Danish
+
+Tried 2026-12-31 on the PC of the owner, with 44 recordings of Danes that read aloud, 511 s in all, from the test part of [FLEURS](https://huggingface.co/datasets/google/fleurs). The last recording was cut off, which counts against both.
+
+| Model | Words wrong | Time for all | Runs on |
+| --- | --- | --- | --- |
+| Edda v0.2 | 84 of 984, 8.5 % | 29 s | Graphics card, at most 1.8 GB |
+| Parakeet v3 | 184 of 984, 18.7 % | 44 s | Processor |
+
+- **Edda runs with the packages of OmniVoice,** so it only downloads its model of 1.6 GB when that is installed.
+- **It is only for Danish.** It wrote "I the hjertet af an antient forest" for an English sentence.
+- **A long recording must be divided at pauses of 1.6 s or more.** After a long pause, Edda can leave out whole sentences. Of 43 of the recordings joined to one, 957 words, 126 were wrong when it was divided only at every 29 s, and 74 when it was also divided at such pauses. Heard one by one, 76 were wrong. Pauses of 0.7 and 1.0 s made no clear difference, with 83 and 84. More were wrong with timestamps, and when silence was removed.
+- **It can still leave out a sentence** after a shorter pause: 8 other recordings joined to one had 35 wrong of 177, against 21 one by one. For Danish, short recordings are therefore the safest.
+- **It hears words that nobody said in a short noise that stands alone,** such as "Tester en to tre fire". What is shorter than half a second therefore stays with the speech beside it.
+- **Not explained:** the program with the model ended by itself once, while another program used the graphics card. It has not happened again in the runs after that.
+
 ## What to try next
 
 Read on the web 2026-12-31. Nothing here has been tried on the computer of the owner.
@@ -94,7 +110,7 @@ Edda v0.2 is nearly as good as the larger two. Parakeet is far faster on the sam
 
 ### Speaking
 
-- **[Plapre 3](https://huggingface.co/syvai/plapre-3)** is made for Danish, by syv.ai. It has 335 million parameters, clones a voice, and is CC BY 4.0. Its makers say that a clone gets the broad character of a voice and not its finer identity, so VoxCPM2 can be nearer. [Another program](https://github.com/0xShug0/audio.cpp/pull/965) measured 2.6 GB on a graphics card and 0.04 s for a second of speech, on an RTX 5090.
+- **[Plapre 3](https://huggingface.co/syvai/plapre-3)** needs vLLM 0.15 and a package that is only on GitHub, and its makers do not say that it runs on Windows. They warn that newer versions repeat phrases. It has not been tried. It is made for Danish, by syv.ai. It has 335 million parameters, clones a voice, and is CC BY 4.0. Its makers say that a clone gets the broad character of a voice and not its finer identity, so VoxCPM2 can be nearer. [Another program](https://github.com/0xShug0/audio.cpp/pull/965) measured 2.6 GB on a graphics card and 0.04 s for a second of speech, on an RTX 5090.
 - **[One test of 11 models that clone](https://terryl.in/en/blog/open-source-tts-voice-cloning)** put VoxCPM2 first in likeness, together with IndexTTS-2.5, and OmniVoice right after. It does not say whether Danish was among its 15 languages. It is one person's test, with each line made once.
 - **[MOSS-TTS v1.5](https://github.com/OpenMOSS/MOSS-TTS)** knows Danish among 31 languages, streams, and is Apache 2.0, but has 4 or 8 billion parameters. Its small version, Nano, runs on the processor, and does not say on that page whether it knows Danish.
 - **[Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS)** has ten languages without Danish. It is Apache 2.0, streams, and made few errors in the test above, so it is worth trying for English.

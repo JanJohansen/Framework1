@@ -33,12 +33,12 @@ export function useStudio() {
       await send(recording, sound);
       return recording;
     },
-    prepare: (recording: string) => ask("prepare", { recording }) as Promise<PreparedRecording>,
+    prepare: (recording: string, language: string) => ask("prepare", { recording, language }) as Promise<PreparedRecording>,
     /** Writes what is said. The sound is not kept. */
-    async hear(sound: RecordedSound): Promise<string> {
+    async hear(sound: RecordedSound, language = "en"): Promise<string> {
       const recording = (await ask("listen")) as string;
       await send(recording, sound);
-      return (await ask("hear", { recording })) as string;
+      return (await ask("hear", { recording, language })) as string;
     },
     soundOf: (source: RecordingSource, choice: { cleaned: boolean; normalized: boolean }) => ask("play", { ...source, ...choice }) as Promise<PreparedSound>,
     speak: (given: Manner & { text: string; recording?: string; recordingText?: string; cleaned?: boolean; normalized?: boolean }) => ask("speak", withoutEmpty(given)) as Promise<PreparedSound>,

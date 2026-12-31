@@ -21,6 +21,7 @@ How F1 hears and speaks: the plugin `speech`, its models, its voices and its nod
 | --- | --- | --- | --- | --- |
 | Parakeet v3 | Speech to text | Processor | 25, with English and Danish | CC-BY 4.0 |
 | Parakeet v2 | Speech to text | Processor | English | CC-BY 4.0 |
+| Edda v0.2 | Speech to text | Graphics card | Danish | Apache 2.0 |
 | VoxCPM2 | Text to speech, with a description of how it is said | Graphics card | 30, with English and Danish | Apache 2.0 |
 | OmniVoice | Text to speech, with marks such as `[laughter]` | Graphics card | More than 600, with English and Danish | CC-BY-NC, not for commercial use |
 | Pocket TTS | Text to speech | Processor | English | CC-BY 4.0 |
@@ -28,11 +29,12 @@ How F1 hears and speaks: the plugin `speech`, its models, its voices and its nod
 
 - **Each model is an object,** such as `speech/voxcpm`, of the type `speech.model@1`. It says whether it is installed, loading, ready or has failed, and has the calls `install`, `load` and `unload`.
 - **Nothing is installed by itself.** An administrator presses Install, and sees the size and the licence first.
+- **The language decides which model hears,** when none is chosen: Edda for Danish, if it is installed, and otherwise Parakeet. English is by far the most important, so a model for another language never hears it by itself. The button for talking uses the language that answers are read aloud in, and a new voice uses its own.
 - **A model is loaded when it is first used,** and is unloaded when nobody has used it for a while, since the graphics card also has the models of the agents. How long is a setting. VoxCPM2 takes 7 GB of the card and OmniVoice 4 GB, so they do not fit beside a model of 20 GB for agents. When there is too little room, the plugin says so, and Pocket TTS on the processor can be used instead.
 
 ## The Python servers
 
-- **The plugin starts one for each environment,** and not one for each model: `processor` has Parakeet, Pocket TTS and DPDFNet, and `voxcpm` and `omnivoice` have one each, since they need different versions of PyTorch.
+- **The plugin starts one for each environment,** and not one for each model: `processor` has Parakeet, Pocket TTS and DPDFNet, `voxcpm` has VoxCPM2, and `omnivoice` has OmniVoice and Edda. The last two need different versions of PyTorch.
 - **They are talked to through their standard input and output,** and open no port. A server ends when the plugin does, since its input then ends.
 - **`uv` installs Python and the packages,** in the folder of the plugin. The versions are fixed in the plugin, and each model that is downloaded has a checksum or a commit. `uv` must be on the computer already, and is not in the Docker image, so Home 1 on the home server uses the models of another computer.
 - **Each version of a model is a model of its own,** which is installed, compared and chosen by itself, as the owner wanted 2026-12-31.

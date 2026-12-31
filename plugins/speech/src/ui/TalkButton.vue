@@ -1,8 +1,9 @@
 <script setup lang="ts">
-/** What `TalkButton` of the SDK shows to other plugins: it is held while one speaks, and what was heard comes as text when it is let go of. */
+/** What `TalkButton` of the SDK shows to other plugins: it is held while one speaks, and what was heard comes as text when it is let go of. It is heard in the language that answers are read aloud in. */
 import { onBeforeUnmount, ref } from "vue";
 import { ProgressText } from "@f1/sdk/vue";
 import HoldButton from "./HoldButton.vue";
+import { readingAloud } from "./reading-aloud.ts";
 import { joinedPieces, loudnessOf, openMicrophone, recordedRate, type Microphone } from "./sound-in.ts";
 import { useLoading } from "./use-loading.ts";
 import { problemOf, useStudio } from "./use-studio.ts";
@@ -48,7 +49,7 @@ async function end() {
     const data = joinedPieces(mine);
     if (data.length / 2 / recordedRate < shortest) problem.value = "Hold the button while you speak, and let go when you have finished";
     else {
-      const text = (await studio.hear({ data, sampleRate: recordedRate })).trim();
+      const text = (await studio.hear({ data, sampleRate: recordedRate }, readingAloud.value.language)).trim();
       if (text) emit("heard", text);
       else problem.value = "Nothing was understood";
     }

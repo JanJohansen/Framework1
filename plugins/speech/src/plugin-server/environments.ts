@@ -24,8 +24,9 @@ const environments = {
     packages: ["torch==2.11.0+cu128", "torchaudio==2.11.0+cu128", "voxcpm==2.0.3", "transformers==5.27.1", ...(process.platform === "win32" ? ["triton-windows==3.6.0.post26"] : [])],
     index: cuda,
   },
+  // Named after the first model that it had. Edda uses the same packages.
   omnivoice: {
-    file: "with_omnivoice.py",
+    file: "with_transformers.py",
     packages: ["torch==2.8.0+cu128", "torchaudio==2.8.0+cu128", "omnivoice==0.2.1", "transformers==5.27.1"],
     index: cuda,
     // It otherwise downloads code that needs Triton, and does not start without it.
@@ -66,6 +67,7 @@ const installations: Record<ModelId, Installation> = {
     source: { url: `${releases}/speech-enhancement-models/dpdfnet2_48khz_hr.onnx`, checksum: "0b399f8a58dc4d70d8cd97541f5c39869406145193b957d00a03b66070944928" },
   },
   voxcpm: { environment: "voxcpm", engine: "voxcpm", isCompiledFirst: true, source: { repo: "openbmb/VoxCPM2", commit: "7936080b41163874f38610f46f438e2c0757f9fd" } },
+  edda: { environment: "omnivoice", engine: "whisper", source: { repo: "danish-foundation-models/edda-v0.2", commit: "698f8d04b5970f963d31c4079c05a76fa7f4f5bb" } },
   omnivoice: { environment: "omnivoice", engine: "omnivoice", source: { repo: "k2-fsa/OmniVoice", commit: "3fc979d1cd72492cd679c5ac2611e0d7ac047ba1" } },
 };
 const modelIds = Object.keys(installations) as ModelId[];

@@ -35,7 +35,7 @@ export interface StudioOptions {
   readonly nodes: Nodes;
   /** Fails when this computer keeps no voices of its own. */
   requireOwnVoices(): void;
-  readonly usualModel: (models: readonly ModelDescription[]) => string;
+  readonly usualModel: (models: readonly ModelDescription[], language?: string) => string;
 }
 
 /**
@@ -183,10 +183,10 @@ export async function startStudio({ f1, folder, engine, models, voices, nodes, r
         return newRecording();
       },
       listen: () => newRecording(),
-      async prepare({ recording, model = usualModel(modelsFor("hear")) }) {
+      async prepare({ recording, language, model = usualModel(modelsFor("hear"), language) }) {
         return prepare(recording, model);
       },
-      async hear({ recording, model = usualModel(modelsFor("hear")) }) {
+      async hear({ recording, language, model = usualModel(modelsFor("hear"), language) }) {
         const sound = await requiredRecording(recording).arrived.promise;
         await forget(recording);
         return engine.hear(model, sound);

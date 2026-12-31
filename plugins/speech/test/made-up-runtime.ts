@@ -9,7 +9,7 @@ export function createMadeUpRuntime(installed: readonly ModelId[]): MadeUpRuntim
   const runtime: MadeUpRuntime = {
     installed: new Set(installed),
     fails: false,
-    environmentOf: (model) => (["voxcpm", "omnivoice"].includes(model) ? model : "processor"),
+    environmentOf: (model) => (model === "edda" ? "omnivoice" : ["voxcpm", "omnivoice"].includes(model) ? model : "processor"),
     serverOf: () => ({ command: [process.execPath, join(import.meta.dir, "made-up-server.ts")] }),
     isInstalled: async (model) => runtime.installed.has(model),
     async install(model, tell) {

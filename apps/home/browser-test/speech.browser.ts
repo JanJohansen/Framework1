@@ -58,15 +58,19 @@ test("a voice is made from a file, corrected, tried and saved", async () => {
   expect(await page.evaluate(`document.querySelector("textarea.said").value`)).toStartWith("Hello from Anna. Hello");
   await page.type("textarea.said", "Hello from Anna");
   await page.type("input.name", "Anna");
+  expect(await page.evaluate(`document.querySelector("input.normalized").checked`)).toBe(true);
   await button("Hear it");
   await untilHeard("<Hello from Anna>Hello. This is how I sound");
   await button("Save voice");
   await page.waitFor("h2", "Anna");
   expect(await page.evaluate("location.hash")).toBe("#/speech/voices:open=voice/anna");
   expect(await value("speech/voice/anna", "text")).toBe("Hello from Anna");
+  expect(await value("speech/voice/anna", "isNormalized")).toBe(true);
 });
 
 test("a saved voice can be heard, changed and found again by its address", async () => {
+  // The made-up sound can only be read with the volume that it was recorded with.
+  await page.click("input.normalized");
   await button("Play the original");
   await untilHeard("Hello from Anna. Hello");
   await page.type("input.name", "Anna, calm");

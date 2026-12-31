@@ -10,6 +10,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 - **Models** on the page Speech: all six are installed on the owner's PC.
 - **A voice:** record 10 to 20 seconds, compare the two recordings, and hear it with VoxCPM2, OmniVoice and Pocket TTS, in Danish too. Then a snippet with a style, such as cheerful.
+- **The volume of a voice:** [Normalize the volume](16.2-speech/tickets/10-the-volume-of-a-voice.md) is turned on for a new voice, and can be turned on for one that is there already.
 - **Talking to an agent:** hold the button below the conversation, correct the text and send it, with Read aloud turned on. The voice is chosen under "This browser".
 - **Home 1** can use the models of the PC, with the same key on both computers and the address of the PC in Home 1. Windows then asks whether the port 4310 may be reached. This has only been tried on one computer.
 - **In flows** of Home 1: a browser that is turned on as a microphone and a speaker. It needs HTTPS.

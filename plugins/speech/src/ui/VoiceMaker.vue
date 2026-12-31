@@ -25,7 +25,7 @@ const examples: Record<string, string> = {
   da: "I morges gik jeg en tur langs havnen med en kop kaffe og så fiskerbådene komme hjem. Blæsten var skarp, men solen varmede allerede. Sikke en dejlig måde at begynde dagen på!",
 };
 
-const facts = ref<VoiceText>({ name: "", text: "", language: "en", usesCleaned: true });
+const facts = ref<VoiceText>({ name: "", text: "", language: "en", usesCleaned: true, isNormalized: true });
 const microphone = shallowRef<Microphone>();
 const isOpening = ref(false);
 const seconds = ref(0);
@@ -153,7 +153,7 @@ async function save() {
         <button type="button" @click="again">Record again</button>
       </div>
     </section>
-    <TryVoice v-if="step === 'correct'" :models="models" :language="facts.language" :given="{ recording: recording!, recordingText: facts.text, cleaned: facts.usesCleaned }" />
+    <TryVoice v-if="step === 'correct'" :models="models" :language="facts.language" :given="{ recording: recording!, recordingText: facts.text, cleaned: facts.usesCleaned, normalized: facts.isNormalized }" />
   </div>
 </template>
 

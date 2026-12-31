@@ -11,6 +11,7 @@ export interface VoiceText {
   text: string;
   language: string;
   usesCleaned: boolean;
+  isNormalized: boolean;
 }
 const facts = defineModel<VoiceText>({ required: true });
 const { hasCleaned, source } = defineProps<{ source: RecordingSource; hasCleaned: boolean; /** Whether an administrator looks at a voice that belongs here. */ canChange: boolean }>();
@@ -39,11 +40,14 @@ const valueOf = (event: Event) => (event.target as HTMLInputElement).value;
       <legend>Which recording is used</legend>
       <div v-if="hasCleaned" class="choice">
         <label><input type="radio" :checked="facts.usesCleaned" :disabled="!canChange" @change="change({ usesCleaned: true })" /> Without noise</label>
-        <PlayButton v-if="canChange" label="Play without noise" :make="() => studio.soundOf(source, true)" @problem="(now) => (problem = now)" />
+        <PlayButton v-if="canChange" label="Play without noise" :make="() => studio.soundOf(source, { cleaned: true, normalized: facts.isNormalized })" @problem="(now) => (problem = now)" />
       </div>
       <div class="choice">
         <label><input type="radio" :checked="!facts.usesCleaned" :disabled="!canChange" @change="change({ usesCleaned: false })" /> As it was recorded</label>
-        <PlayButton v-if="canChange" label="Play the original" :make="() => studio.soundOf(source, false)" @problem="(now) => (problem = now)" />
+        <PlayButton v-if="canChange" label="Play the original" :make="() => studio.soundOf(source, { cleaned: false, normalized: facts.isNormalized })" @problem="(now) => (problem = now)" />
+      </div>
+      <div class="choice">
+        <label title="So that the voice is neither too quiet nor too loud. You hear it when you play a recording above"><input type="checkbox" class="normalized" :checked="facts.isNormalized" :disabled="!canChange" @change="change({ isNormalized: ($event.target as HTMLInputElement).checked })" /> Normalize the volume</label>
       </div>
     </fieldset>
     <p v-if="problem" role="alert">{{ problem }}</p>
@@ -65,7 +69,7 @@ const valueOf = (event: Event) => (event.target as HTMLInputElement).value;
   grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
 }
 
-input:not([type="radio"]),
+input:not([type="radio"], [type="checkbox"]),
 select,
 textarea {
   width: 100%;

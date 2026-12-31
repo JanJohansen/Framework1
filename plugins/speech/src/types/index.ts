@@ -53,6 +53,7 @@ export const speechVoice = defineType({
     language: { portType: "state", valueType: language, name: "Language", description: "The language of the recording" },
     usesCleaned: { portType: "state", valueType: "boolean@1", name: "Without noise", description: "Whether the recording without noise is used, and not the original" },
     hasCleaned: { portType: "state", valueType: "boolean@1", name: "Has one without noise", description: "Whether there is a recording without noise" },
+    isNormalized: { portType: "state", valueType: "boolean@1", name: "Normalized volume", description: "Whether the volume of the recording is normalized, so that it is neither too quiet nor too loud" },
     seconds: { portType: "state", valueType: { type: "number@1", unit: "s" }, name: "Length", description: "How long the recording is" },
     isElsewhere: { portType: "state", valueType: "boolean@1", name: "On another computer", description: "Whether it belongs to the computer that runs the models, and is changed there" },
   },
@@ -60,7 +61,7 @@ export const speechVoice = defineType({
     change: {
       name: "Change",
       description: "Changes what is given",
-      arguments: { name: { ...nameArgument, optional: true }, text: { valueType: text, optional: true }, language: { valueType: language, optional: true }, usesCleaned: { valueType: "boolean@1", optional: true } },
+      arguments: { name: { ...nameArgument, optional: true }, text: { valueType: text, optional: true }, language: { valueType: language, optional: true }, usesCleaned: { valueType: "boolean@1", optional: true }, isNormalized: { valueType: "boolean@1", optional: true } },
       forAdministrators: true,
     },
     remove: { name: "Remove", description: "Removes the voice and its recordings", forAdministrators: true },
@@ -151,18 +152,18 @@ export const studio = defineType({
     prepare: {
       name: "Prepare a recording", description: "Removes the noise from a recording, and writes what is said in it", arguments: { recording: { valueType: text }, model: { valueType: hearingModel, optional: true } }, result: "json@1", forAdministrators: true,
     },
-    play: { name: "Play a recording", arguments: { recording: { valueType: text, optional: true }, voice: { valueType: text, optional: true }, cleaned: { valueType: "boolean@1" } }, result: "json@1", forAdministrators: true },
+    play: { name: "Play a recording", arguments: { recording: { valueType: text, optional: true }, voice: { valueType: text, optional: true }, cleaned: { valueType: "boolean@1" }, normalized: { valueType: "boolean@1", optional: true } }, result: "json@1", forAdministrators: true },
     speak: {
       name: "Speak", description: "Says something to the one who asks, with a voice that is saved, or with a recording that is not saved yet",
       arguments: {
         text: { valueType: text }, model: { valueType: speakingModel }, voice: { valueType: text, optional: true }, style: { valueType: text, optional: true }, language: { valueType: language, optional: true },
-        recording: { valueType: text, optional: true }, recordingText: { valueType: text, optional: true }, cleaned: { valueType: "boolean@1", optional: true },
+        recording: { valueType: text, optional: true }, recordingText: { valueType: text, optional: true }, cleaned: { valueType: "boolean@1", optional: true }, normalized: { valueType: "boolean@1", optional: true },
       },
       result: "json@1",
     },
     hear: { name: "Hear", description: "Writes what is said in a sound that is sent with the ID", arguments: { recording: { valueType: text }, model: { valueType: hearingModel, optional: true } }, result: text },
     listen: { name: "Listen", description: "Gives the ID for a sound that is to be heard and then forgotten", result: text },
-    saveVoice: { name: "Save a voice", arguments: { recording: { valueType: text }, name: nameArgument, text: { valueType: text }, language: { valueType: language }, usesCleaned: { valueType: "boolean@1" } }, result: text, forAdministrators: true },
+    saveVoice: { name: "Save a voice", arguments: { recording: { valueType: text }, name: nameArgument, text: { valueType: text }, language: { valueType: language }, usesCleaned: { valueType: "boolean@1" }, isNormalized: { valueType: "boolean@1", optional: true } }, result: text, forAdministrators: true },
     makeSnippet: {
       name: "Make a snippet", arguments: { name: nameArgument, text: { valueType: text }, model: { valueType: speakingModel }, voice: { valueType: text, optional: true }, style: { valueType: text, optional: true }, language: { valueType: language, optional: true } }, result: text, forAdministrators: true,
     },

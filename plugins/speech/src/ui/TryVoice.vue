@@ -13,7 +13,7 @@ const { models, language, given } = defineProps<{
   /** That of the recording, which is what one begins with. */
   language: string;
   /** Which voice it is: one that is saved, or a recording with its text. */
-  given: { voice: string } | { recording: string; recordingText: string; cleaned: boolean };
+  given: { voice: string } | { recording: string; recordingText: string; cleaned: boolean; normalized: boolean };
 }>();
 const studio = useStudio();
 const texts: Record<string, string> = { en: "Hello. This is how I sound when I say something new.", da: "Hej. Sådan lyder jeg, når jeg siger noget nyt." };

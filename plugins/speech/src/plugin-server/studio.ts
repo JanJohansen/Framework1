@@ -1,4 +1,4 @@
-import { mkdir, rm } from "node:fs/promises";
+import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { F1Error, type Client, type IncomingStream, type OutgoingStream } from "@f1/sdk";
 import { modelsFor, type ModelDescription } from "../types/catalog.ts";
@@ -6,7 +6,8 @@ import { studio, type PreparedRecording, type PreparedSound } from "../types/ind
 import type { Engine, VoiceRecording } from "./engine.ts";
 import { messageOf, type Models } from "./models.ts";
 import type { Nodes } from "./nodes.ts";
-import { joined, secondsOf, withOneChannel, writeWav, type Sound } from "./sound.ts";
+import { recordingFile, writeRecordings } from "./recording-files.ts";
+import { joined, normalized as normalizedSound, secondsOf, withOneChannel, type Sound } from "./sound.ts";
 import type { Voices } from "./voices.ts";
 
 /** In milliseconds. How long a recording that is not saved is kept, and a sound that nobody has begun to receive. */
@@ -157,14 +158,12 @@ export async function startStudio({ f1, folder, engine, models, voices, nodes, r
     const problems: string[] = [];
     const seconds = secondsOf(original);
     if (seconds < shortestVoice || seconds > longestVoice) problems.push(`The recording is ${Math.round(seconds)} seconds long. A voice needs from ${shortestVoice} to ${longestVoice} seconds`);
-    await mkdir(recording.folder, { recursive: true });
-    await Bun.write(join(recording.folder, "original.wav"), writeWav(original));
     try {
       recording.cleaned = await models.clean(original);
-      await Bun.write(join(recording.folder, "cleaned.wav"), writeWav(recording.cleaned));
     } catch (error) {
       problems.push(`The noise is not removed. ${messageOf(error)}`);
     }
+    await writeRecordings(recording.folder, original, recording.cleaned);
     // From the original, since a word can be changed when the noise is removed.
     const text = await engine.hear(model, original).catch((error: unknown) => {
       problems.push(`Write the text yourself. ${messageOf(error)}`);
@@ -192,26 +191,27 @@ export async function startStudio({ f1, folder, engine, models, voices, nodes, r
         await forget(recording);
         return engine.hear(model, sound);
       },
-      async play({ recording, voice, cleaned }) {
-        if (voice !== undefined) return offer(only(await voices.soundOf(voice, cleaned)));
+      async play({ recording, voice, cleaned, normalized = false }) {
+        if (voice !== undefined) return offer(only(await voices.soundOf(voice, { cleaned, normalized })));
         const { arrived, cleaned: withoutNoise } = requiredRecording(recording ?? "");
-        return offer(only(cleaned && withoutNoise ? withoutNoise : await arrived.promise));
+        const sound = cleaned && withoutNoise ? withoutNoise : await arrived.promise;
+        return offer(only(normalized ? normalizedSound(sound) : sound));
       },
-      async speak({ recording: id, recordingText = "", cleaned, ...utterance }) {
+      async speak({ recording: id, recordingText = "", cleaned = false, normalized = false, ...utterance }) {
         let given: VoiceRecording | undefined;
         if (id !== undefined) {
           const recording = requiredRecording(id);
-          given = { recording: join(recording.folder, cleaned && recording.cleaned ? "cleaned.wav" : "original.wav"), recordingText };
+          given = { recording: recordingFile(recording.folder, { cleaned: cleaned && recording.cleaned !== undefined, normalized }), recordingText };
         }
         const control = new AbortController();
         return offer(engine.speak(utterance, control.signal, given), control);
       },
-      async saveVoice({ recording: id, ...facts }) {
+      async saveVoice({ recording: id, isNormalized = false, ...facts }) {
         const recording = requiredRecording(id);
         const original = await recording.arrived.promise;
         const seconds = secondsOf(original);
         if (seconds < shortestVoice || seconds > longestVoice) throw new F1Error("invalid", `A voice needs a recording of ${shortestVoice} to ${longestVoice} seconds, and this one is ${Math.round(seconds)}`);
-        const voice = await voices.add(facts, original, recording.cleaned);
+        const voice = await voices.add({ ...facts, isNormalized }, original, recording.cleaned);
         await forget(id);
         return voice;
       },

@@ -53,7 +53,7 @@ export function shareSpeech({ port, key, models, voices }: ShareOptions): { port
       }
       return Response.json(state());
     }
-    if (pathname === "/recording") return new Response(writeWav(await voices.soundOf(searchParams.get("voice") ?? "", voices.recordingOf(searchParams.get("voice") ?? "").recording.endsWith("cleaned.wav"))));
+    if (pathname === "/recording") return new Response(await Bun.file(voices.recordingOf(searchParams.get("voice") ?? "").recording).bytes());
     if (request.method !== "POST") return new Response("Not found", { status: 404 });
     if (pathname === "/hear") return Response.json({ text: await models.hear(searchParams.get("model") ?? "", readWav(await request.bytes())) });
     if (pathname === "/speak") return speak((await request.json()) as Utterance, request.signal);

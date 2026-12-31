@@ -34,12 +34,12 @@ export function useStudio() {
       await send(recording, sound);
       return (await ask("hear", { recording })) as string;
     },
-    soundOf: (source: RecordingSource, cleaned: boolean) => ask("play", { ...source, cleaned }) as Promise<PreparedSound>,
-    speak: (given: Manner & { text: string; recording?: string; recordingText?: string; cleaned?: boolean }) => ask("speak", withoutEmpty(given)) as Promise<PreparedSound>,
+    soundOf: (source: RecordingSource, choice: { cleaned: boolean; normalized: boolean }) => ask("play", { ...source, ...choice }) as Promise<PreparedSound>,
+    speak: (given: Manner & { text: string; recording?: string; recordingText?: string; cleaned?: boolean; normalized?: boolean }) => ask("speak", withoutEmpty(given)) as Promise<PreparedSound>,
     async play({ sound, sampleRate }: PreparedSound): Promise<Playing> {
       return playStream(await f1.receiveStream("speech/studio:outputs.sound", [{ audio: "pcm-s16", sampleRate, channels: 1, complete: true, sound }]), sampleRate);
     },
-    saveVoice: (given: { recording: string; name: string; text: string; language: string; usesCleaned: boolean }) => ask("saveVoice", given) as Promise<string>,
+    saveVoice: (given: { recording: string; name: string; text: string; language: string; usesCleaned: boolean; isNormalized: boolean }) => ask("saveVoice", given) as Promise<string>,
     makeSnippet: (given: Manner & { name: string; text: string }) => ask("makeSnippet", withoutEmpty(given)) as Promise<string>,
     makeSpeaker: (name: string) => ask("makeSpeaker", { name }) as Promise<string>,
     makeListener: (name: string) => ask("makeListener", { name }) as Promise<string>,

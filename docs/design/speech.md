@@ -46,6 +46,7 @@ A voice is an object, such as `speech/voice/anna`, of the type `speech.voice@1`,
 - **It consists of** a cleaned recording of 3 to 30 seconds, the exact text that is said in it, the language, and a name.
 - **It is made on the page Speech:** the user records or chooses a file, the noise is removed, Parakeet writes the text, and the user corrects it, listens and saves.
 - **Both recordings are kept,** the original and the cleaned one, so that the cleaning can be undone.
+- **The volume can be normalized,** whichever of the two is used, as the owner asked for 2026-12-31. All of the recording gets the same gain, so that speech is at -20 dB of full scale without its pauses, and no sample is above -1 dB. It is a setting of the voice, which is on for a new one, and can be turned on and off later.
 - **Speech is recognised from the original,** since the noise removal can change a word. This was seen in the trial.
 - **Snippets are saved texts** with the model, the voice and the style that suit them, such as "The washing machine is done", said cheerfully. One is played with a click, and a flow can say it.
 - **A recording has an ID before it is sent.** The page asks `speech/studio` for one, and sends the sound on a stream with the ID in its format. What is to be heard goes the other way in the same manner. A recording that is not saved is forgotten after an hour.

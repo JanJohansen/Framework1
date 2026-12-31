@@ -32,3 +32,4 @@ Listening without a button, speakers and cameras in Home Assistant, training of 
 | [07 A browser as microphone and speaker](tickets/07-a-browser-as-microphone-and-speaker.md) | To be tried |
 | [08 One speech server for several apps](tickets/08-one-speech-server-for-several-apps.md) | To be tried |
 | [09 Talking to an agent](tickets/09-talking-to-an-agent.md) | To be tried |
+| [10 The volume of a voice](tickets/10-the-volume-of-a-voice.md) | To be tried |

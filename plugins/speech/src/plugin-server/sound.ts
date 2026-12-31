@@ -65,6 +65,42 @@ export function createResampler(from: number, to: number): (piece: Uint8Array) =
   };
 }
 
+/** The largest number of a sample, and so the loudest there is. */
+const fullScale = 32767;
+const fromDecibels = (decibels: number) => 10 ** (decibels / 20);
+/** How loud speech is after `normalized`, and the highest that a single sample may be, both compared with the loudest there is. */
+const normalLoudness = fullScale * fromDecibels(-20);
+const highestSample = fullScale * fromDecibels(-1);
+/** What is more quiet than this is silence. */
+const silence = fullScale * fromDecibels(-60);
+
+/**
+ * Makes speech as loud as it should be, whether it was quiet or loud. All of it is changed equally much, so that it sounds as before. It becomes less loud than
+ * that when its highest sample would otherwise be distorted. Silence is left as it is.
+ */
+export function normalized({ data, sampleRate }: Sound): Sound {
+  const samples = samplesOf(data);
+  const loudness = loudnessOfSpeech(samples, Math.max(1, Math.round(sampleRate / 20)));
+  if (loudness === 0) return { data, sampleRate };
+  const highest = samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
+  const gain = Math.min(normalLoudness / loudness, highestSample / highest);
+  return { data: bytesOf(samples.map((sample) => Math.round(sample * gain))), sampleRate };
+}
+
+/** The effective value of the parts where somebody speaks. Pauses are left out, since a recording with many of them would otherwise seem quiet. It is 0 when all is silent. */
+function loudnessOfSpeech(samples: Int16Array, partLength: number): number {
+  const powers: number[] = [];
+  for (let start = 0; start < samples.length; start += partLength) {
+    const part = samples.subarray(start, start + partLength);
+    powers.push(part.reduce((sum, sample) => sum + sample * sample, 0) / part.length);
+  }
+  const average = (list: readonly number[]) => (list.length === 0 ? 0 : list.reduce((sum, power) => sum + power, 0) / list.length);
+  const heard = powers.filter((power) => power > silence ** 2);
+  // A pause is 10 dB below the average, as in the standard for loudness, ITU-R BS.1770. That is a tenth of the power.
+  const pause = average(heard) / 10;
+  return Math.sqrt(average(heard.filter((power) => power > pause)));
+}
+
 /** A WAV file, which the models read. */
 export function writeWav({ data, sampleRate }: Sound): Uint8Array<ArrayBuffer> {
   const file = new Uint8Array(44 + data.length);

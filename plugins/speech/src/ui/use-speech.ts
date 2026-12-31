@@ -16,6 +16,7 @@ export interface ShownVoice {
   readonly language: string;
   readonly usesCleaned: boolean;
   readonly hasCleaned: boolean;
+  readonly isNormalized: boolean;
   readonly seconds: number;
   /** Whether it belongs to the computer with the models, where it is changed. */
   readonly isElsewhere: boolean;
@@ -49,7 +50,7 @@ export function useSpeech() {
   };
   const manner = ["model", "voice", "style", "language"];
   const models = listed(speechModel, "state", "progress");
-  const voices = listed(speechVoice, "text", "language", "usesCleaned", "hasCleaned", "seconds", "isElsewhere");
+  const voices = listed(speechVoice, "text", "language", "usesCleaned", "hasCleaned", "isNormalized", "seconds", "isElsewhere");
   const snippets = listed(snippet, "text", "isSpeaking", ...manner);
   const speakers = listed(speaker, "isSpeaking", ...manner);
   const listeners = listed(listener, "isListening", "model");
@@ -76,7 +77,7 @@ export function useSpeech() {
       }),
     ),
     voices: computed<ShownVoice[]>(() =>
-      voices.objects.value.map(({ id, name, value }) => ({ id, name, text: value("text") ?? "", language: value("language") ?? "en", usesCleaned: value("usesCleaned") === true, hasCleaned: value("hasCleaned") === true, seconds: value("seconds") ?? 0, isElsewhere: value("isElsewhere") === true })),
+      voices.objects.value.map(({ id, name, value }) => ({ id, name, text: value("text") ?? "", language: value("language") ?? "en", usesCleaned: value("usesCleaned") === true, hasCleaned: value("hasCleaned") === true, isNormalized: value("isNormalized") === true, seconds: value("seconds") ?? 0, isElsewhere: value("isElsewhere") === true })),
     ),
     snippets: computed<ShownSnippet[]>(() => snippets.objects.value.map((each) => ({ ...nodeOf(each, "isSpeaking"), text: each.value("text") ?? "" }))),
     speakers: computed<ShownNode[]>(() => speakers.objects.value.map((each) => nodeOf(each, "isSpeaking"))),

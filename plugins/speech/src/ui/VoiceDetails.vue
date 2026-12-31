@@ -13,9 +13,9 @@ const emit = defineEmits<{ removed: [] }>();
 const f1 = useF1();
 const mayChange = computed(() => canChange && !voice.isElsewhere);
 
-const saved = computed<VoiceText>(() => ({ name: voice.name, text: voice.text, language: voice.language, usesCleaned: voice.usesCleaned }));
+const saved = computed<VoiceText>(() => ({ name: voice.name, text: voice.text, language: voice.language, usesCleaned: voice.usesCleaned, isNormalized: voice.isNormalized }));
 const facts = ref<VoiceText>(saved.value);
-const textOf = (given: VoiceText) => JSON.stringify([given.name, given.text, given.language, given.usesCleaned]);
+const textOf = (given: VoiceText) => JSON.stringify([given.name, given.text, given.language, given.usesCleaned, given.isNormalized]);
 const isChanged = computed(() => textOf(facts.value) !== textOf(saved.value));
 // Somebody else can change it, which is shown unless something is being written here.
 watch(saved, (now, before) => textOf(facts.value) === textOf(before) && (facts.value = now));

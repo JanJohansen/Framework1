@@ -1,10 +1,11 @@
-import { mkdir, rm } from "node:fs/promises";
+import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { F1Error, nameFrom, type Client, type OwnedObject } from "@f1/sdk";
 import { speechVoice } from "../types/index.ts";
 import type { VoiceRecording } from "./engine.ts";
 import { idFrom, savedObjects } from "./ids.ts";
-import { readWav, secondsOf, writeWav, type Sound } from "./sound.ts";
+import { recordingFile, writeNormalized, writeRecordings, type RecordingChoice } from "./recording-files.ts";
+import { normalized as normalizedSound, readWav, secondsOf, type Sound } from "./sound.ts";
 
 type Language = "en" | "da" | "de" | "es" | "fr" | "it" | "nl" | "no" | "pl" | "pt" | "sv";
 
@@ -14,10 +15,11 @@ export interface VoiceFacts {
   readonly text: string;
   readonly language: string;
   readonly usesCleaned: boolean;
+  readonly isNormalized: boolean;
 }
 
 /** A voice as another computer gets it, with a mark that changes when it has to be read again. */
-export interface SharedVoice extends Omit<VoiceFacts, "usesCleaned"> {
+export interface SharedVoice extends Omit<VoiceFacts, "usesCleaned" | "isNormalized"> {
   readonly id: string;
   readonly mark: string;
 }
@@ -43,7 +45,7 @@ export interface Voices {
   /** What the models need of it. Fails when there is no such voice. */
   recordingOf(id: string): VoiceRecording;
   /** One of its recordings. */
-  soundOf(id: string, cleaned: boolean): Promise<Sound>;
+  soundOf(id: string, choice: RecordingChoice): Promise<Sound>;
   /** Those that belong to this computer. */
   shared(): SharedVoice[];
   /** Shows the voices of another computer, and gets the recordings that are new. `read` gets one. */
@@ -57,7 +59,6 @@ export async function startVoices(f1: Client, folder: string): Promise<Voices> {
   const voices = new Map<string, Voice>();
   const listeners: (() => void)[] = [];
   const changed = () => listeners.forEach((listener) => listener());
-  const fileOf = (voice: Pick<Voice, "folder">, cleaned: boolean) => join(voice.folder, cleaned ? "cleaned.wav" : "original.wav");
   const requiredVoice = (id: string) => {
     const voice = voices.get(id.startsWith(`${f1.name}/`) ? id.slice(f1.name.length + 1) : id);
     if (!voice) throw new F1Error("not-found", `There is no voice "${id}"`);
@@ -68,6 +69,7 @@ export async function startVoices(f1: Client, folder: string): Promise<Voices> {
     language: { value: facts.language as Language },
     usesCleaned: { value: facts.usesCleaned },
     hasCleaned: { value: hasCleaned },
+    isNormalized: { value: facts.isNormalized },
     seconds: { value: Math.round(seconds * 10) / 10 },
     isElsewhere: { value: mark !== undefined },
   });
@@ -82,13 +84,16 @@ export async function startVoices(f1: Client, folder: string): Promise<Voices> {
       outputs: outputsOf(voice),
       ...(voice.mark === undefined && {
         onCall: {
-          change({ name, text, language, usesCleaned }) {
+          async change({ name, text, language, usesCleaned, isNormalized }) {
             if (usesCleaned && !voice.hasCleaned) throw new F1Error("invalid", "There is no recording without noise");
+            // First, so that the models never look for a file that is not there yet.
+            if (isNormalized && !voice.facts.isNormalized) await writeNormalized(voice.folder);
             voice.facts = {
               name: name === undefined ? voice.facts.name : nameFrom(name, "A voice"),
               text: text === undefined ? voice.facts.text : requiredText(text),
               language: language ?? voice.facts.language,
               usesCleaned: usesCleaned ?? voice.facts.usesCleaned,
+              isNormalized: isNormalized ?? voice.facts.isNormalized,
             };
             voice.object.patch({ name: voice.facts.name, outputs: outputsOf(voice) });
             changed();
@@ -113,17 +118,15 @@ export async function startVoices(f1: Client, folder: string): Promise<Voices> {
     const value = (output: string) => outputs[output]?.value;
     const place = placeOf(id);
     const mark = await markIn(place);
-    const facts = { name: name ?? id, text: String(value("text") ?? ""), language: String(value("language") ?? "en"), usesCleaned: value("usesCleaned") === true };
-    start(id, { facts, folder: place, hasCleaned: await Bun.file(join(place, "cleaned.wav")).exists(), seconds: Number(value("seconds") ?? 0), ...(mark !== undefined && { mark }) });
+    const facts = { name: name ?? id, text: String(value("text") ?? ""), language: String(value("language") ?? "en"), usesCleaned: value("usesCleaned") === true, isNormalized: value("isNormalized") === true };
+    start(id, { facts, folder: place, hasCleaned: await Bun.file(recordingFile(place, { cleaned: true, normalized: false })).exists(), seconds: Number(value("seconds") ?? 0), ...(mark !== undefined && { mark }) });
     // Such as when F1 was brought back from a backup, in which the recordings are not.
-    if (!(await Bun.file(join(place, "original.wav")).exists())) voices.get(id)!.object.patch({ outputs: { error: { value: ["Its recording is missing, so it cannot be used"] } } });
+    if (!(await Bun.file(recordingFile(place, { cleaned: false, normalized: false })).exists())) voices.get(id)!.object.patch({ outputs: { error: { value: ["Its recording is missing, so it cannot be used"] } } });
   }
 
   async function save(id: string, original: Sound, cleaned?: Sound, mark?: string) {
     const place = placeOf(id);
-    await mkdir(place, { recursive: true });
-    await Bun.write(join(place, "original.wav"), writeWav(original));
-    if (cleaned) await Bun.write(join(place, "cleaned.wav"), writeWav(cleaned));
+    await writeRecordings(place, original, cleaned);
     if (mark !== undefined) await Bun.write(join(place, "mark.txt"), mark);
     return place;
   }
@@ -138,21 +141,23 @@ export async function startVoices(f1: Client, folder: string): Promise<Voices> {
     },
     recordingOf(id) {
       const voice = requiredVoice(id);
-      return { recording: fileOf(voice, voice.facts.usesCleaned), recordingText: voice.facts.text };
+      return { recording: recordingFile(voice.folder, { cleaned: voice.facts.usesCleaned, normalized: voice.facts.isNormalized }), recordingText: voice.facts.text };
     },
-    async soundOf(id, cleaned) {
+    async soundOf(id, { cleaned, normalized }) {
       const voice = requiredVoice(id);
-      return readWav(await Bun.file(fileOf(voice, cleaned && voice.hasCleaned)).bytes());
+      // It is normalized here and not read, since a voice from before F1 could do that has no such file.
+      const sound = readWav(await Bun.file(recordingFile(voice.folder, { cleaned: cleaned && voice.hasCleaned, normalized: false })).bytes());
+      return normalized ? normalizedSound(sound) : sound;
     },
     shared: () =>
-      [...voices].filter(([, { mark }]) => mark === undefined).map(([id, { facts: { name, text, language, usesCleaned }, seconds }]) => ({ id, name, text, language, mark: Bun.hash(JSON.stringify([name, text, language, usesCleaned, seconds])).toString(36) })),
+      [...voices].filter(([, { mark }]) => mark === undefined).map(([id, { facts: { name, text, language, usesCleaned, isNormalized }, seconds }]) => ({ id, name, text, language, mark: Bun.hash(JSON.stringify([name, text, language, usesCleaned, isNormalized, seconds])).toString(36) })),
     async mirror(given, read) {
       const wanted = new Map(given.map((voice) => [`elsewhere/${voice.id}`, voice]));
       for (const [id, { mark }] of [...voices]) if (mark !== undefined && wanted.get(id)?.mark !== mark) await remove(id);
       for (const [id, { id: theirs, name, text, language, mark }] of wanted) {
         if (voices.has(id)) continue;
         const sound = await read(theirs);
-        start(id, { facts: { name, text, language, usesCleaned: false }, folder: await save(id, sound, undefined, mark), hasCleaned: false, seconds: secondsOf(sound), mark });
+        start(id, { facts: { name, text, language, usesCleaned: false, isNormalized: false }, folder: await save(id, sound, undefined, mark), hasCleaned: false, seconds: secondsOf(sound), mark });
       }
     },
     async forgetOthers() {

@@ -54,6 +54,25 @@ test("another computer uses the models and the voices, and follows what changes"
   expect(await failure(home.call("speech/studio:calls.record"))).toContain("belong to the computer with the models");
 });
 
+test("another computer gets the normalized recording of a voice, also when that is turned on later", async () => {
+  const [pc, home] = [await startComputer(), await startComputer({ installed: [] })];
+  const port = freePort();
+  const voice = await makeVoice(pc, "Anna");
+  await share(pc, port);
+  await use(home, port);
+  const highest = async (speech: RunningSpeech, given: object) => {
+    const sound = await speech.receive(await speech.call("speech/studio:calls.play", { cleaned: false, ...given }));
+    return new Int16Array(sound.slice().buffer).reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
+  };
+  const copied = () => highest(home, { voice: "speech/elsewhere/voice/anna" }).catch(() => 0);
+  const original = await highest(pc, { voice });
+  await until(async () => (await copied()) === original);
+  const louder = await highest(pc, { voice, normalized: true });
+  expect(louder).toBeGreaterThan(original);
+  await pc.call(`${voice}:calls.change`, { isNormalized: true });
+  await until(async () => (await copied()) === louder);
+});
+
 test("when the other computer is off, what is installed here is used with its voices, and it is told", async () => {
   const [pc, home] = [await startComputer(), await startComputer({ installed: ["pocket-tts"] })];
   const port = freePort();

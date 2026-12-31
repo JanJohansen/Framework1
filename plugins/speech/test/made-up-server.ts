@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+
 /**
  * Talks as `python/server.py` does, with models that are made up. What is said is the text itself, with each letter as some samples, so that what hears it can
  * give the text back. A voice and a style are said too. Some texts do something special: "fail" fails, "crash" ends the program, and "wait" makes a sound and then
@@ -35,6 +37,7 @@ function carryOut(message: Record<string, any>, data: Uint8Array) {
   if (what === "clean") return answer(request, { sampleRate: sampleRate / 2, last: true }, data.subarray(0, data.length / 2));
   if (what === "speak") {
     if (!loaded.has(model)) return answer(request, { error: "It is not loaded" });
+    if (message.recording && !existsSync(message.recording)) return answer(request, { error: `There is no file ${message.recording}` });
     if (text === "fail") return answer(request, { error: "There is no room on the graphics card" });
     if (text === "crash") {
       console.error("Something is very wrong");
@@ -61,4 +64,3 @@ for await (const piece of process.stdin as AsyncIterable<Buffer>) {
     left = left.subarray(end + 1 + message.bytes);
   }
 }
-export {};

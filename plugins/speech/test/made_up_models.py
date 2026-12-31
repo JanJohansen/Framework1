@@ -4,8 +4,9 @@ import os
 
 
 class Models:
-    def __init__(self, folder):
+    def __init__(self, folder, known):
         self.folder = folder
+        self.known = known
         # As a library does that does not know that somebody reads the output.
         print("Loading a library")
 
@@ -15,7 +16,7 @@ class Models:
             os.lseek(0, 0, os.SEEK_CUR)
         except OSError:
             pass
-        print("Loading", model)
+        print("Loading", model, self.known[model]["engine"])
 
     def unload(self, model):
         raise RuntimeError(f"{model} does not let go")

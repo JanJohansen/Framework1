@@ -8,8 +8,8 @@ sample_rate = 24000
 
 
 class Models:
-    def __init__(self, folder: str):
-        self.folder = folder
+    def __init__(self, folder: str, known: dict):
+        self.folder, self.known = folder, known
         self.model = None
         # Of the voice that was used last.
         self.prompt = (None, None)
@@ -21,7 +21,7 @@ class Models:
         import torch
         from omnivoice import OmniVoice
 
-        self.model = OmniVoice.from_pretrained(folder_of(self.folder, "omnivoice"), device_map="cuda:0", dtype=torch.float16)
+        self.model = OmniVoice.from_pretrained(folder_of(self.folder, "omnivoice", self.known["omnivoice"]), device_map="cuda:0", dtype=torch.float16)
 
     def unload(self, _: str) -> None:
         self.model, self.prompt = None, (None, None)

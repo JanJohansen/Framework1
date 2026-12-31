@@ -13,6 +13,10 @@ import type { Sound } from "./sound.ts";
 export interface Models extends Omit<Engine, "speak"> {
   speak(...given: Parameters<Engine["speak"]>): AsyncGenerator<Sound>;
   clean(sound: Sound): Promise<Sound>;
+  /** Makes a file of a sound, in the program that has this model. */
+  encode(model: string, sound: Sound, format: "mp3" | "flac"): Promise<Uint8Array<ArrayBuffer>>;
+  /** Reads a sound from a file, such as MP3 or FLAC, in the program that has this model. Fails when it is not a file with sound. */
+  decode(model: string, file: Uint8Array): Promise<Sound>;
   stateOf(model: string): ModelState;
   /** Whether it can be used here, although it may have to be loaded first. */
   canUse(model: string): boolean;
@@ -109,7 +113,7 @@ export async function startModels(f1: Client, runtime: Runtime, usualTime: numbe
   }
 
   /** Takes a model that is loaded into use. What it returns lets go of it again. */
-  async function take(id: string, task: string): Promise<{ model: Model; letGo: () => void }> {
+  async function take(id: string, task?: string): Promise<{ model: Model; letGo: () => void }> {
     const model = required(id, task);
     model.users++;
     clearTimeout(model.timer);
@@ -208,6 +212,25 @@ export async function startModels(f1: Client, runtime: Runtime, usualTime: numbe
       try {
         const cleaned = (await askOnce(model, { do: "clean", sampleRate }, data))!;
         return { data: cleaned.data, sampleRate: cleaned.sampleRate as number };
+      } finally {
+        letGo();
+      }
+    },
+
+    async encode(id, { data, sampleRate }, format) {
+      const { model, letGo } = await take(id);
+      try {
+        return new Uint8Array((await askOnce(model, { do: "encode", sampleRate, format }, data))!.data);
+      } finally {
+        letGo();
+      }
+    },
+
+    async decode(id, file) {
+      const { model, letGo } = await take(id);
+      try {
+        const decoded = (await askOnce(model, { do: "decode" }, file))!;
+        return { data: decoded.data, sampleRate: decoded.sampleRate as number };
       } finally {
         letGo();
       }

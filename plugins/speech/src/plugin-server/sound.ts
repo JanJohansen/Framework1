@@ -36,11 +36,13 @@ export function withOneChannel(data: Uint8Array, channels: number): Uint8Array {
 }
 
 /**
- * Changes the sample rate of a sound that comes in pieces, with a straight line between the samples. That is good enough for a rate that goes up, which is what the
- * models need. Make a new one for each sound, since it remembers the end of the last piece.
+ * Changes the sample rate of a sound that comes in pieces, with a straight line between the samples. When the rate becomes a whole number of times lower, each new
+ * sample is the average of those that it replaces, since high tones would otherwise become noise. Make a new one for each sound, since it remembers the end of the
+ * last piece.
  */
 export function createResampler(from: number, to: number): (piece: Uint8Array) => Uint8Array {
   if (from === to) return (piece) => piece;
+  if (from % to === 0) return createAverager(from / to);
   const step = from / to;
   let last = 0;
   let hasLast = false;
@@ -62,6 +64,17 @@ export function createResampler(from: number, to: number): (piece: Uint8Array) =
     place -= samples.length;
     last = samples.at(-1)!;
     return bytesOf(Int16Array.from(made));
+  };
+}
+
+/** Makes one sample of so many. What is left of a piece is used with the next one. */
+function createAverager(count: number): (piece: Uint8Array) => Uint8Array {
+  let left: Uint8Array = new Uint8Array();
+  return (piece) => {
+    const all = joined([left, piece]);
+    const used = all.length - (all.length % (count * bytesPerSample));
+    left = all.slice(used);
+    return withOneChannel(all.subarray(0, used), count);
   };
 }
 
@@ -101,13 +114,18 @@ function loudnessOfSpeech(samples: Int16Array, partLength: number): number {
   return Math.sqrt(average(heard.filter((power) => power > pause)));
 }
 
-/** A WAV file, which the models read. */
-export function writeWav({ data, sampleRate }: Sound): Uint8Array<ArrayBuffer> {
-  const file = new Uint8Array(44 + data.length);
+/** In bytes, of a WAV file from `writeWav`. */
+export const headerLength = 44;
+/** The largest number that a WAV file can say, which programs take for a length that is not known. */
+const unknownLength = 0xffffffff;
+
+/** The start of a WAV file. Without the length of the sound in bytes, more can come for as long as it takes. */
+export function wavHeader(sampleRate: number, length?: number): Uint8Array<ArrayBuffer> {
+  const file = new Uint8Array(headerLength);
   const view = new DataView(file.buffer);
   const text = (place: number, letters: string) => file.set(new TextEncoder().encode(letters), place);
   text(0, "RIFF");
-  view.setUint32(4, 36 + data.length, true);
+  view.setUint32(4, length === undefined ? unknownLength : headerLength - 8 + length, true);
   text(8, "WAVEfmt ");
   view.setUint32(16, 16, true);
   view.setUint16(20, 1, true);
@@ -117,13 +135,24 @@ export function writeWav({ data, sampleRate }: Sound): Uint8Array<ArrayBuffer> {
   view.setUint16(32, bytesPerSample, true);
   view.setUint16(34, 16, true);
   text(36, "data");
-  view.setUint32(40, data.length, true);
-  file.set(data, 44);
+  view.setUint32(40, length ?? unknownLength, true);
   return file;
 }
 
-/** Reads a file that `writeWav` has written. */
+/** A WAV file, which the models read. */
+export const writeWav = ({ data, sampleRate }: Sound): Uint8Array<ArrayBuffer> => joined([wavHeader(sampleRate, data.length), data]);
+
+/** Whether a file is as `writeWav` writes it, with one channel of 16-bit samples and nothing between its header and the sound. */
+export function isPlainWav(file: Uint8Array): boolean {
+  if (file.length < headerLength) return false;
+  const expected = wavHeader(0, 0);
+  // The lengths and the sample rate can be anything.
+  const isFree = (place: number) => (place >= 4 && place < 8) || (place >= 24 && place < 32) || place >= 40;
+  return expected.every((byte, place) => isFree(place) || file[place] === byte);
+}
+
+/** Reads a file for which `isPlainWav` is true. */
 export function readWav(file: Uint8Array): Sound {
   const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
-  return { data: file.subarray(44), sampleRate: view.getUint32(24, true) };
+  return { data: file.subarray(headerLength), sampleRate: view.getUint32(24, true) };
 }

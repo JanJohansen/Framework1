@@ -14,46 +14,65 @@ threads = max(1, min(4, (os.cpu_count() or 2) // 2))
 longest_part = 60
 
 
+def load_parakeet(file):
+    return sherpa_onnx.OfflineRecognizer.from_transducer(
+        encoder=file("encoder"), decoder=file("decoder"), joiner=file("joiner"), tokens=file("tokens"), num_threads=threads, model_type="nemo_transducer"
+    )
+
+
+def load_pocket(file):
+    pocket = sherpa_onnx.OfflineTtsPocketModelConfig(
+        lm_flow=file("lm_flow"), lm_main=file("lm_main"), encoder=file("encoder"), decoder=file("decoder"),
+        text_conditioner=file("text_conditioner"), vocab_json=file("vocab"), token_scores_json=file("token_scores"),
+    )
+    return sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(pocket=pocket, num_threads=threads)))
+
+
+def load_dpdfnet(file):
+    config = sherpa_onnx.OfflineSpeechDenoiserConfig()
+    config.model.dpdfnet.model = file("dpdfnet")
+    config.model.num_threads = threads
+    return sherpa_onnx.OfflineSpeechDenoiser(config)
+
+
+# By the engine that `environments.ts` gives a model. Each gets what finds a file.
+engines = {"parakeet": load_parakeet, "pocket": load_pocket, "dpdfnet": load_dpdfnet}
+
+
 class Models:
-    def __init__(self, folder: str):
-        self.folder = folder
+    def __init__(self, folder: str, known: dict):
+        self.folder, self.known = folder, known
         self.loaded = {}
+
+    def folder_of(self, model: str) -> str:
+        return folder_of(self.folder, model, self.known[model])
 
     def load(self, model: str) -> None:
         if model in self.loaded:
             return
-        folder = folder_of(self.folder, model)
-        file = lambda name: os.path.join(folder, name)
-        if model.startswith("parakeet"):
-            self.loaded[model] = sherpa_onnx.OfflineRecognizer.from_transducer(
-                encoder=file("encoder.int8.onnx"), decoder=file("decoder.int8.onnx"), joiner=file("joiner.int8.onnx"), tokens=file("tokens.txt"), num_threads=threads, model_type="nemo_transducer"
-            )
-        elif model == "pocket-tts":
-            pocket = sherpa_onnx.OfflineTtsPocketModelConfig(
-                lm_flow=file("lm_flow.onnx"), lm_main=file("lm_main.onnx"), encoder=file("encoder.onnx"), decoder=file("decoder.onnx"),
-                text_conditioner=file("text_conditioner.onnx"), vocab_json=file("vocab.json"), token_scores_json=file("token_scores.json"),
-            )
-            self.loaded[model] = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(pocket=pocket, num_threads=threads)))
-        else:
-            config = sherpa_onnx.OfflineSpeechDenoiserConfig()
-            [name] = [each for each in os.listdir(folder) if each.endswith(".onnx")]
-            config.model.dpdfnet.model = file(name)
-            config.model.num_threads = threads
-            self.loaded[model] = sherpa_onnx.OfflineSpeechDenoiser(config)
+        folder = self.folder_of(model)
+
+        def file(start: str) -> str:
+            """The only file whose name begins so. What follows says how many bits the parameters have, such as `decoder.int8.onnx`."""
+            [name] = [each for each in os.listdir(folder) if each.startswith(start) and each.endswith((".onnx", ".txt", ".json"))]
+            return os.path.join(folder, name)
+
+        self.loaded[model] = engines[self.known[model]["engine"]](file)
 
     def unload(self, model: str) -> None:
         self.loaded.pop(model, None)
 
     def speak(self, message: dict):
-        self.load("pocket-tts")
+        model = message["model"]
+        self.load(model)
         # It cannot speak without a voice, so it has one of its own.
-        recording = message.get("recording") or os.path.join(folder_of(self.folder, "pocket-tts"), "test_wavs", "bria.wav")
+        recording = message.get("recording") or os.path.join(self.folder_of(model), "test_wavs", "bria.wav")
         samples, rate = soundfile.read(recording, dtype="float32", always_2d=True)
         config = sherpa_onnx.GenerationConfig()
         config.reference_audio = samples[:, 0]
         config.reference_sample_rate = rate
         config.reference_text = message.get("recordingText") or ""
-        made = self.loaded["pocket-tts"].generate(message["text"], config)
+        made = self.loaded[model].generate(message["text"], config)
         yield to_bytes(made.samples), made.sample_rate
 
     def hear(self, message: dict, data: bytes) -> str:
@@ -69,8 +88,9 @@ class Models:
         return " ".join(text for text in texts if text)
 
     def clean(self, message: dict, data: bytes):
-        self.load("dpdfnet")
-        cleaned = self.loaded["dpdfnet"](from_bytes(data), message["sampleRate"])
+        model = message["model"]
+        self.load(model)
+        cleaned = self.loaded[model](from_bytes(data), message["sampleRate"])
         return to_bytes(cleaned.samples), cleaned.sample_rate
 
 

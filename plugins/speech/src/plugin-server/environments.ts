@@ -35,11 +35,49 @@ const environments = {
 
 export type EnvironmentName = keyof typeof environments;
 
-const environmentOf: Record<ModelId, EnvironmentName> = { "parakeet-v3": "processor", "parakeet-v2": "processor", "pocket-tts": "processor", dpdfnet: "processor", voxcpm: "voxcpm", omnivoice: "omnivoice" };
-/** Which files a model has, when they have been replaced by others since it was first in F1. It then has to be installed again. */
-const filesOf: Partial<Record<ModelId, readonly string[]>> = { "pocket-tts": ["with 32 bits"] };
-/** Those that are loaded once when they are installed, since the first time takes minutes, while they are compiled. */
-export const isCompiledFirst = (model: ModelId) => model === "voxcpm";
+/** Where the files of a model come from, always of a fixed version: a file with its SHA-256, which is unpacked if it is an archive, or a repo at Hugging Face with its commit. */
+type Source = { readonly url: string; readonly checksum: string } | { readonly repo: string; readonly commit: string };
+
+interface Installation {
+  readonly environment: EnvironmentName;
+  /** What the program of the environment runs it with. Models of the same family have the same. */
+  readonly engine: string;
+  readonly source: Source;
+  /** Whether it is loaded once when it is installed, since the first time takes minutes, while it is compiled. */
+  readonly isCompiledFirst?: boolean;
+  /** Says that the files have been replaced by others since the model was first in F1. It then has to be installed again. */
+  readonly files?: string;
+}
+
+const releases = "https://github.com/k2-fsa/sherpa-onnx/releases/download";
+const installations: Record<ModelId, Installation> = {
+  "parakeet-v3": {
+    environment: "processor", engine: "parakeet",
+    source: { url: `${releases}/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2`, checksum: "45894326b0394a80b928be7f80dad937e94275acd0ebbd8de356c95f4d539f9d" },
+  },
+  "parakeet-v2": {
+    environment: "processor", engine: "parakeet",
+    source: { url: `${releases}/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2`, checksum: "32138e576b4f074155bb3c51f3a7c242c741948b5fce2c6e670cfbf43ccd4775" },
+  },
+  "pocket-tts": {
+    environment: "processor", engine: "pocket", files: "with 32 bits",
+    source: { url: `${releases}/tts-models/sherpa-onnx-pocket-tts-2026-01-26.tar.bz2`, checksum: "cb2eab02aa70db813129d6d601cd5134ab0fcf55b557d0ee12460f2332200321" },
+  },
+  "pocket-tts-int8": {
+    environment: "processor", engine: "pocket",
+    source: { url: `${releases}/tts-models/sherpa-onnx-pocket-tts-int8-2026-01-26.tar.bz2`, checksum: "f4da7c7bd465f7b91e89191487fe90504396a51d6f0bcf94d0787633e2657293" },
+  },
+  dpdfnet: {
+    environment: "processor", engine: "dpdfnet",
+    source: { url: `${releases}/speech-enhancement-models/dpdfnet2_48khz_hr.onnx`, checksum: "0b399f8a58dc4d70d8cd97541f5c39869406145193b957d00a03b66070944928" },
+  },
+  voxcpm: { environment: "voxcpm", engine: "voxcpm", isCompiledFirst: true, source: { repo: "openbmb/VoxCPM2", commit: "7936080b41163874f38610f46f438e2c0757f9fd" } },
+  omnivoice: { environment: "omnivoice", engine: "omnivoice", source: { repo: "k2-fsa/OmniVoice", commit: "3fc979d1cd72492cd679c5ac2611e0d7ac047ba1" } },
+};
+const modelIds = Object.keys(installations) as ModelId[];
+/** What the programs are told of the models of an environment, as JSON. */
+const toldAbout = (environment: string) => JSON.stringify(Object.fromEntries(modelIds.filter((id) => installations[id].environment === environment).map((id) => [id, { engine: installations[id].engine, ...installations[id].source }])));
+export const isCompiledFirst = (model: ModelId) => installations[model].isCompiledFirst === true;
 
 /** How the models are installed and run. The tests have a made-up one, which installs nothing. */
 export interface Runtime {
@@ -61,7 +99,7 @@ export function createRuntime(folder: string): Runtime {
   const pythonIn = (name: string) => join(place(name), ...(process.platform === "win32" ? ["Scripts", "python.exe"] : ["bin", "python"]));
   /** What says that a model is installed, and which version. */
   const mark = (model: ModelId) => Bun.file(join(folder, "installed", `${model}.json`));
-  const versionOf = (model: ModelId) => JSON.stringify([...environments[environmentOf[model]].packages, ...(filesOf[model] ?? [])]);
+  const versionOf = (model: ModelId) => JSON.stringify([...environments[installations[model].environment].packages, ...(installations[model].files ? [installations[model].files] : [])]);
   const variables = (name: EnvironmentName) => ({
     HF_HOME: join(models, "huggingface"),
     HF_HUB_DISABLE_TELEMETRY: "1",
@@ -96,14 +134,14 @@ export function createRuntime(folder: string): Runtime {
   }
 
   return {
-    environmentOf: (model) => environmentOf[model],
+    environmentOf: (model) => installations[model].environment,
     serverOf(name) {
       const { file } = environments[name as EnvironmentName];
-      return { command: [pythonIn(name), "-I", join(programs, "server.py"), join(programs, file), models], environment: { ...variables(name as EnvironmentName), HF_HUB_OFFLINE: "1" } };
+      return { command: [pythonIn(name), "-I", join(programs, "server.py"), join(programs, file), models, toldAbout(name)], environment: { ...variables(name as EnvironmentName), HF_HUB_OFFLINE: "1" } };
     },
     isInstalled: async (model) => (await mark(model).exists()) && (await mark(model).text()) === versionOf(model),
     async install(model, tell) {
-      const name = environmentOf[model];
+      const name = installations[model].environment;
       const { packages, index } = environments[name] as Environment;
       if (!(await Bun.file(pythonIn(name)).exists())) {
         tell("Getting Python");
@@ -114,16 +152,18 @@ export function createRuntime(folder: string): Runtime {
       await run(["uv", "pip", "install", "--python", pythonIn(name), ...(index ? ["--extra-index-url", index] : []), ...packages], { UV_LINK_MODE: "copy" }, tell);
       tell("Downloading the model");
       await mkdir(models, { recursive: true });
-      await run([pythonIn(name), "-u", join(programs, "files.py"), models, model], variables(name), tell);
+      await run([pythonIn(name), "-u", join(programs, "files.py"), models, model, toldAbout(name)], variables(name), tell);
       await Bun.write(mark(model), versionOf(model));
     },
     async uninstall(model) {
       await rm(mark(model).name!, { force: true });
-      const name = environmentOf[model];
-      if (name === "processor") return rm(join(models, model), { recursive: true, force: true });
-      await rm(place(name), { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
-      const repo = { voxcpm: "models--openbmb--VoxCPM2", omnivoice: "models--k2-fsa--OmniVoice" }[name];
-      await rm(join(models, "huggingface", "hub", repo), { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+      const { environment, source } = installations[model];
+      const remove = (path: string) => rm(path, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+      await remove("repo" in source ? join(models, "huggingface", "hub", `models--${source.repo.replace("/", "--")}`) : join(models, model));
+      if (environment === "processor") return;
+      // The packages for the graphics card are several GB, so they go with the last model that needs them.
+      const others = await Promise.all(modelIds.filter((id) => id !== model && installations[id].environment === environment).map((id) => mark(id).exists()));
+      if (!others.includes(true)) await remove(place(environment));
     },
   };
 }

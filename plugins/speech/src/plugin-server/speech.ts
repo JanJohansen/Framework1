@@ -18,7 +18,7 @@ export const settingsType = defineType({
   config: {
     unloadAfter: { valueType: { type: "number@1", min: 1, max: 1440, unit: "min" }, default: 10, name: "Unload after", description: "How long a model that nobody uses stays in the memory" },
     otherAddress: { valueType: "string@1", name: "Address of the other computer", description: "Where the models run, such as 192.168.1.20:4310, when it is not here. Leave it empty to run them on this computer" },
-    sharePort: { valueType: { type: "number@1", min: 1, max: 65535 }, default: usualPort, name: "Port for others", description: "Where other computers use the models of this one. It is only open when a key is set and no other computer is used" },
+    sharePort: { valueType: { type: "number@1", min: 1, max: 65535 }, default: usualPort, name: "Port for others", description: "Where other computers use the models of this one. Other programs do so at the address of this computer with this port and /v1, as they do with OpenAI. It is only open when a key is set and no other computer is used" },
     key: { valueType: "string@1", secret: true, name: "Key", description: "Any text, the same on both computers. Whoever has it can use the models and the voices" },
   },
 });

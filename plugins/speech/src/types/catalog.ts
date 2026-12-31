@@ -1,4 +1,7 @@
-/** The models that the plugin knows, for the plugin server and the page. What is needed to install and run one is in `environments.ts` of the plugin server. */
+/**
+ * The models that the plugin knows, for the plugin server and the page. Each version of a model that somebody may want to choose is one of its own. What is needed
+ * to install and run one is in `environments.ts` of the plugin server. How another one is added is in `docs/design/speech.md`.
+ */
 
 export type ModelTask = "speak" | "hear" | "clean";
 
@@ -40,7 +43,11 @@ export const catalog = [
     languages: "More than 600 languages, with English and Danish", licence: "CC BY-NC 4.0: not for commercial use", licenceLink: "https://huggingface.co/k2-fsa/OmniVoice", hint: "[laughter] and [sigh] can be written in the text",
   },
   {
-    id: "pocket-tts", title: "Pocket TTS", task: "speak", description: "Speaks fast without a graphics card, in English, with 100 million parameters", needsGraphicsCard: false, downloads: 0.17,
+    id: "pocket-tts", title: "Pocket TTS, 32 bits", task: "speak", description: "Speaks without a graphics card, in English, with 100 million parameters as they were trained", needsGraphicsCard: false, downloads: 0.17,
+    languages: "English", onlyLanguages: ["en"], licence: "CC BY 4.0", licenceLink: "https://huggingface.co/kyutai/pocket-tts",
+  },
+  {
+    id: "pocket-tts-int8", title: "Pocket TTS, 8 bits", task: "speak", description: "The same model with its parameters rounded to 8 bits, which is faster and sounds less good", needsGraphicsCard: false, downloads: 0.1,
     languages: "English", onlyLanguages: ["en"], licence: "CC BY 4.0", licenceLink: "https://huggingface.co/kyutai/pocket-tts",
   },
   {

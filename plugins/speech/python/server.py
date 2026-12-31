@@ -5,7 +5,7 @@ more answers with the same number, of which the last one has "last" or "error". 
 
 It ends when its input does, so that nothing is left behind when the plugin ends.
 
-    python -I server.py <the file with the class Models, such as on_processor.py> <the folder with the models>
+    python -I server.py <the file with the class Models, such as on_processor.py> <the folder with the models> <the models of the environment, as JSON>
 """
 
 import importlib.util
@@ -69,17 +69,26 @@ def carry_out(models, message: dict, data: bytes) -> None:
     elif what == "clean":
         sound, rate = models.clean(message, data)
         return answer(request, sound, sampleRate=rate, last=True)
+    elif what == "encode":
+        from sound import encode
+
+        return answer(request, encode(data, message["sampleRate"], message["format"]), last=True)
+    elif what == "decode":
+        from sound import decode
+
+        sound, rate = decode(data)
+        return answer(request, sound, sampleRate=rate, last=True)
     else:
         raise ValueError(f'Nobody knows how to "{what}"')
     answer(request, last=True)
 
 
 def main() -> None:
-    file, folder = sys.argv[1:3]
+    file, folder, known = sys.argv[1:4]
     description = importlib.util.spec_from_file_location("models", file)
     module = importlib.util.module_from_spec(description)
     description.loader.exec_module(module)
-    models = module.Models(folder)
+    models = module.Models(folder, json.loads(known))
     threading.Thread(target=read_requests, daemon=True).start()
     answer(0, ready=True)
     while True:

@@ -1,6 +1,10 @@
-"""Where the files of the models are, and how they get there. Everything is of a fixed version: a file with its checksum, or a repo at Hugging Face with its commit."""
+"""Where the files of the models are, and how they get there. Everything is of a fixed version: a file with its checksum, or a repo at Hugging Face with its commit.
+
+    python -u files.py <the folder with the models> <the model> <all models of the environment, as JSON>
+"""
 
 import hashlib
+import json
 import os
 import shutil
 import ssl
@@ -8,37 +12,23 @@ import sys
 import tarfile
 import urllib.request
 
-releases = "https://github.com/k2-fsa/sherpa-onnx/releases/download"
-archives = {
-    "parakeet-v3": (f"{releases}/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2", "45894326b0394a80b928be7f80dad937e94275acd0ebbd8de356c95f4d539f9d"),
-    "parakeet-v2": (f"{releases}/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2", "32138e576b4f074155bb3c51f3a7c242c741948b5fce2c6e670cfbf43ccd4775"),
-    "pocket-tts": (f"{releases}/tts-models/sherpa-onnx-pocket-tts-2026-01-26.tar.bz2", "cb2eab02aa70db813129d6d601cd5134ab0fcf55b557d0ee12460f2332200321"),
-    "dpdfnet": (f"{releases}/speech-enhancement-models/dpdfnet2_48khz_hr.onnx", "0b399f8a58dc4d70d8cd97541f5c39869406145193b957d00a03b66070944928"),
-}
-repos = {
-    "voxcpm": ("openbmb/VoxCPM2", "7936080b41163874f38610f46f438e2c0757f9fd"),
-    "omnivoice": ("k2-fsa/OmniVoice", "3fc979d1cd72492cd679c5ac2611e0d7ac047ba1"),
-}
 
-
-def folder_of(models: str, model: str) -> str:
-    """The files of a model that is installed."""
-    if model in archives:
+def folder_of(models: str, model: str, source: dict) -> str:
+    """The files of a model that is installed. `source` is where they came from, as `environments.ts` says it."""
+    if "repo" not in source:
         return os.path.join(models, model)
     from huggingface_hub import snapshot_download
 
-    repo, commit = repos[model]
-    return snapshot_download(repo, revision=commit, local_files_only=True)
+    return snapshot_download(source["repo"], revision=source["commit"], local_files_only=True)
 
 
-def install(models: str, model: str) -> None:
-    if model in repos:
+def install(models: str, model: str, source: dict) -> None:
+    if "repo" in source:
         from huggingface_hub import snapshot_download
 
-        repo, commit = repos[model]
-        snapshot_download(repo, revision=commit)
+        snapshot_download(source["repo"], revision=source["commit"])
         return
-    url, checksum = archives[model]
+    url, checksum = source["url"], source["checksum"]
     place = os.path.join(models, model)
     partial = place + ".partial"
     # What is left of an attempt that was interrupted.
@@ -80,4 +70,4 @@ def download(url: str, file: str, checksum: str) -> None:
 
 
 if __name__ == "__main__":
-    install(sys.argv[1], sys.argv[2])
+    install(sys.argv[1], sys.argv[2], json.loads(sys.argv[3])[sys.argv[2]])

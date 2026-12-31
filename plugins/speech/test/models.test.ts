@@ -1,10 +1,15 @@
 import { afterEach, expect, test } from "bun:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { holdTimers } from "@f1/test-hub";
+import { createRuntime } from "../src/plugin-server/environments.ts";
+import { catalog } from "../src/types/catalog.ts";
 import { soundOf, startTestSpeech, textIn, until, type RunningSpeech } from "./running-speech.ts";
 
 // The models are objects that say how they are, and are loaded when they are used.
 let speech: RunningSpeech;
-afterEach(() => speech.stop());
+afterEach(() => speech?.stop());
 const speak = (given: object) => speech.call("speech/studio:calls.speak", { model: "voxcpm", ...given });
 const failure = (promise: Promise<unknown>) => promise.then(() => "nothing", (error: Error) => error.message);
 const minutes = (count: number) => count * 60_000;
@@ -68,7 +73,35 @@ test("a style is only for a model that follows it, and a language only for one t
   speech = await startTestSpeech({ installed: ["voxcpm", "omnivoice", "pocket-tts"] });
   expect(textIn(await speech.receive(await speak({ text: "Hi", style: "cheerful" })))).toBe("(cheerful)Hi");
   expect(textIn(await speech.receive(await speak({ text: "Hi", style: "cheerful", model: "omnivoice" })))).toBe("Hi");
-  expect(await failure(speak({ text: "Hej", language: "da", model: "pocket-tts" }))).toContain("Pocket TTS speaks only English");
+  expect(await failure(speak({ text: "Hej", language: "da", model: "pocket-tts" }))).toContain("Pocket TTS, 32 bits speaks only English");
+});
+
+test("two versions of a model are installed and used beside each other", async () => {
+  speech = await startTestSpeech({ installed: ["pocket-tts"] });
+  expect(await failure(speak({ text: "Hi", model: "pocket-tts-int8" }))).toBe("Pocket TTS, 8 bits is not installed. An administrator installs it on the page Speech");
+  await speech.call("speech/pocket-tts-int8:calls.install");
+  await speech.untilIs("speech/pocket-tts-int8", "state", "installed");
+  for (const model of ["pocket-tts", "pocket-tts-int8"]) expect(textIn(await speech.receive(await speak({ text: "Hi", model })))).toBe("Hi");
+  await speech.call("speech/pocket-tts-int8:calls.uninstall");
+  expect(await speech.value("speech/pocket-tts", "state")).not.toBe("not-installed");
+});
+
+test("the program of an environment is told all of its models, and removing one leaves the others", async () => {
+  const folder = await mkdtemp(join(tmpdir(), "f1-runtime-"));
+  try {
+    const runtime = createRuntime(folder);
+    for (const { id } of catalog) {
+      const given = JSON.parse(runtime.serverOf(runtime.environmentOf(id)).command.at(-1)!);
+      expect(given[id]).toMatchObject({ engine: expect.any(String) });
+    }
+    expect(runtime.environmentOf("pocket-tts-int8")).toBe(runtime.environmentOf("pocket-tts"));
+    await Promise.all(["pocket-tts", "pocket-tts-int8"].map((id) => Bun.write(join(folder, "models", id, "decoder.onnx"), "x")));
+    await runtime.uninstall("pocket-tts-int8");
+    expect(await Bun.file(join(folder, "models", "pocket-tts", "decoder.onnx")).exists()).toBe(true);
+    expect(await Bun.file(join(folder, "models", "pocket-tts-int8", "decoder.onnx")).exists()).toBe(false);
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
 });
 
 test("what the page has heard is written and then forgotten", async () => {

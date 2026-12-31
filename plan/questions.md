@@ -6,8 +6,9 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
-| Shall speech be served and used through the [interface of OpenAI](../docs/design/speech-interface.md), as suggested there? | [Ticket 12](16.2-speech/tickets/12-the-interface-of-openai.md) of speech | Yes. F1 keeps requests of its own only for what the interface lacks: the copies of the voices, and that something has changed |
-| Are the [guidelines for words in the UI](../docs/design/ui-texts.md) right? | [Ticket 20](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which goes through all pages | Yes |
+| Is a [model provider](../docs/design/model-providers.md#what-it-is) set up in a plugin of its own, which Home 1 and Agents 1 both have? | [Ticket 28](14.1-the-orchestrator/tickets/28-model-providers.md) of Agents 1 | Yes, since speech and later flows in Home 1 can use the same providers. The other choice is a part of Agents, only for Agents 1 |
+| May a harness [get the key](../docs/design/model-providers.md#who-gets-the-key) of a provider, or does everything go through the plugin with the keys? | The same ticket | The harness gets it, as it has it today |
+| Which speech models are to be tried next? | More of [ticket 13](16.2-speech/tickets/13-more-models-to-choose-between.md) of speech | The owner names them. Those that sherpa-onnx can run need no new packages |
 | Who may see and change which dashboards? Until then, everybody sees them and administrators change them | After the first dashboards | Together with the next question |
 | Who may set which inputs? Is a protected object marked with a tag? | Other people than the owner use F1 | A design discussion of its own |
 | Can calls and streams be recorded too? | Nothing | Decide after states and events work |

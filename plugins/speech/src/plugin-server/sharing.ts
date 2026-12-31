@@ -1,8 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 import { catalog } from "../types/catalog.ts";
-import type { Engine, Utterance } from "./engine.ts";
+import type { Engine } from "./engine.ts";
 import { messageOf, type Models } from "./models.ts";
-import { readWav, writeWav, type Sound } from "./sound.ts";
+import { answerAsOpenAi, errorResponse, voiceName } from "./openai-interface.ts";
+import { headerLength, joined, readWav, writeWav, type Sound } from "./sound.ts";
 import type { SharedVoice, Voices } from "./voices.ts";
 
 /** What the computer with the models tells the others: the models that can be used there, and its voices. */
@@ -39,7 +40,10 @@ export function serverAddress(given: string): string {
 /** A key can be any text, and a header of HTTP cannot, so it is written as in a link. */
 const written = (key: string) => `Bearer ${encodeURIComponent(key)}`;
 
-/** Lets other computers that have the key use the models and the voices of this one, on a port of its own. Returns what ends it. */
+/**
+ * Lets other computers and programs that have the key use the models and the voices of this one, on a port of its own. Returns what ends it. Speaking and hearing are
+ * asked for through the interface of OpenAI. What that does not have, and only another F1 asks for, is `/state` and `/recording`.
+ */
 export function shareSpeech({ port, key, models, voices }: ShareOptions): { port: number; change(): void; stop(): Promise<void> } {
   const run = crypto.randomUUID();
   let version = 1;
@@ -59,6 +63,7 @@ export function shareSpeech({ port, key, models, voices }: ShareOptions): { port
 
   async function answer(request: Request): Promise<Response> {
     const { pathname, searchParams } = new URL(request.url);
+    if (pathname.startsWith("/v1/")) return answerAsOpenAi(request, { models, voices });
     if (pathname === "/state") {
       if (searchParams.get("run") === run && searchParams.get("since") === String(version)) {
         const { promise, resolve } = Promise.withResolvers<void>();
@@ -71,29 +76,7 @@ export function shareSpeech({ port, key, models, voices }: ShareOptions): { port
       return Response.json(state());
     }
     if (pathname === "/recording") return new Response(await Bun.file(voices.recordingOf(searchParams.get("voice") ?? "").recording).bytes());
-    if (request.method !== "POST") return new Response("Not found", { status: 404 });
-    if (pathname === "/hear") return Response.json({ text: await models.hear(searchParams.get("model") ?? "", readWav(await request.bytes())) });
-    if (pathname === "/speak") return speak((await request.json()) as Utterance, request.signal);
     return new Response("Not found", { status: 404 });
-  }
-
-  /** The sample rate is in the header, so the answer begins with the first sound. */
-  async function speak({ text, model, voice, style, language }: Utterance, signal: AbortSignal): Promise<Response> {
-    const control = new AbortController();
-    signal.addEventListener("abort", () => control.abort(new Error("Nobody listens")), { once: true });
-    const pieces = models.speak({ text, model, ...(style && { style }), ...(language && { language }) }, control.signal, voice ? voices.recordingOf(voice) : undefined);
-    const first = await pieces.next();
-    if (first.done) throw new Error("The model made no sound");
-    const body = new ReadableStream<Uint8Array>({
-      start: (out) => out.enqueue(first.value.data),
-      async pull(out) {
-        const next = await pieces.next().catch((error: unknown) => void out.error(error));
-        if (next?.done) out.close();
-        else if (next) out.enqueue(next.value.data);
-      },
-      cancel: () => control.abort(new Error("Nobody listens")),
-    });
-    return new Response(body, { headers: { "x-sample-rate": String(first.value.sampleRate) } });
   }
 
   const server = Bun.serve({
@@ -102,11 +85,11 @@ export function shareSpeech({ port, key, models, voices }: ShareOptions): { port
     idleTimeout: 0,
     maxRequestBodySize: mostBytes,
     async fetch(request) {
-      if (!isAllowed(request)) return new Response("The key is wrong", { status: 401 });
+      if (!isAllowed(request)) return errorResponse(401, "The key is wrong");
       try {
         return await answer(request);
       } catch (error) {
-        return new Response(messageOf(error), { status: 500 });
+        return errorResponse(500, messageOf(error));
       }
     },
   });
@@ -147,10 +130,10 @@ export function useOtherComputer({ address, key, retryTimes, onModels, onVoices,
   const control = new AbortController();
   let models: ReadonlySet<string> = new Set();
 
-  async function ask(path: string, options: { method?: string; body?: string | Uint8Array<ArrayBuffer>; signal?: AbortSignal } = {}): Promise<Response> {
+  async function ask(path: string, options: { method?: string; body?: string | FormData; signal?: AbortSignal } = {}): Promise<Response> {
     const response = await fetch(`http://${address}${path}`, { ...options, signal: AbortSignal.any([control.signal, ...(options.signal ? [options.signal] : [])]), headers: { authorization: written(key) } });
     if (response.status === 401) throw new WrongKey("The other computer says that the key is wrong. Set the same key on both");
-    if (!response.ok) throw new Error(await response.text());
+    if (!response.ok) throw new Error(await errorIn(response));
     return response;
   }
   const readRecording = async (voice: string) => readWav(await (await ask(`/recording?voice=${encodeURIComponent(voice)}`)).bytes());
@@ -190,23 +173,28 @@ export function useOtherComputer({ address, key, retryTimes, onModels, onVoices,
 
   return {
     canUse: (model) => models.has(model),
-    async *speak(utterance, signal) {
-      const response = await ask("/speak", { method: "POST", body: JSON.stringify(utterance), signal });
-      const sampleRate = Number(response.headers.get("x-sample-rate"));
-      let odd: Uint8Array = new Uint8Array();
+    async *speak({ text, model, voice, style, language }, signal) {
+      const body = { model, input: text, voice: voice ? voiceName(voice) : "default", response_format: "wav", ...(style && { instructions: style }), ...(language && { language }) };
+      const response = await ask("/v1/audio/speech", { method: "POST", body: JSON.stringify(body), signal });
+      let sampleRate: number | undefined;
+      let left: Uint8Array = new Uint8Array();
       for await (const piece of response.body!) {
-        // The network divides it where it likes, also in the middle of a sample.
-        const all = new Uint8Array(odd.length + piece.length);
-        all.set(odd);
-        all.set(piece, odd.length);
-        const whole = all.length - (all.length % 2);
-        odd = all.subarray(whole);
-        if (whole > 0) yield { data: all.subarray(0, whole), sampleRate };
+        // The network divides it where it likes, also in the middle of the header or of a sample.
+        left = joined([left, piece]);
+        if (sampleRate === undefined) {
+          if (left.length < headerLength) continue;
+          ({ sampleRate, data: left } = readWav(left));
+        }
+        const whole = left.length - (left.length % 2);
+        if (whole > 0) yield { data: left.subarray(0, whole), sampleRate };
+        left = left.subarray(whole);
       }
     },
     async hear(model, sound) {
-      const response = await ask(`/hear?model=${encodeURIComponent(model)}`, { method: "POST", body: writeWav(sound) });
-      return ((await response.json()) as { text: string }).text;
+      const body = new FormData();
+      body.set("model", model);
+      body.set("file", new Blob([writeWav(sound)], { type: "audio/wav" }), "sound.wav");
+      return ((await (await ask("/v1/audio/transcriptions", { method: "POST", body })).json()) as { text: string }).text;
     },
     stop() {
       control.abort();
@@ -221,6 +209,17 @@ function whyNot(error: unknown): string {
   if (name === "TimeoutError") return "It does not answer at all. A firewall on that computer can be the cause, or the network of the container when F1 runs in Docker";
   if (code === "ConnectionRefused" || code === "ECONNREFUSED") return "Nothing answers on that port. F1 must run there with a key set, and with this port under Port for others";
   return `It says: ${message ?? String(error)}`;
+}
+
+/** Why the other computer refused something. */
+async function errorIn(response: Response): Promise<string> {
+  const text = await response.text();
+  try {
+    return (JSON.parse(text) as { error: { message: string } }).error.message;
+  } catch {
+    // Only an F1 from before it had the interface of OpenAI answers so.
+    return response.status === 404 ? "The computer with the models has an older version of F1. Update it" : text;
+  }
 }
 
 class WrongKey extends Error {}

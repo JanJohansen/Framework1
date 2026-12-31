@@ -6,8 +6,8 @@ from sound import to_bytes
 
 
 class Models:
-    def __init__(self, folder: str):
-        self.folder = folder
+    def __init__(self, folder: str, known: dict):
+        self.folder, self.known = folder, known
         self.model = None
 
     def load(self, _: str) -> None:
@@ -16,7 +16,7 @@ class Models:
         require_room("VoxCPM2", 7.5)
         from voxcpm import VoxCPM
 
-        self.model = VoxCPM.from_pretrained(folder_of(self.folder, "voxcpm"), load_denoiser=False)
+        self.model = VoxCPM.from_pretrained(folder_of(self.folder, "voxcpm", self.known["voxcpm"]), load_denoiser=False)
 
     def unload(self, _: str) -> None:
         self.model = None

@@ -1,6 +1,6 @@
 # Words in the UI
 
-**This is a suggestion, and is to be agreed with the owner.** The owner asked for it 2026-12-31, after "Making it …" was seen where every other program says "Generating".
+**Agreed 2026-12-31.** The owner asked for it 2026-12-31, after "Making it …" was seen where every other program says "Generating".
 
 How F1 writes what people read on its pages: buttons, labels, states, errors and help. The [glossary](../../GLOSSARY.md) says what things are called, and [AGENTS.md](../../AGENTS.md) what holds for code and documents too.
 

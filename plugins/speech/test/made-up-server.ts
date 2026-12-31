@@ -26,6 +26,7 @@ function hear(data: Uint8Array, sampleRate: number): string {
   return Array.from({ length: Math.round(samples.length / length) }, (_, place) => String.fromCharCode(Math.round(samples[Math.round((place + 0.5) * length)]! / 16))).join("");
 }
 
+const joined = (...pieces: Uint8Array[]) => new Uint8Array(Buffer.concat(pieces));
 const loaded = new Set<string>();
 function carryOut(message: Record<string, any>, data: Uint8Array) {
   const { request, do: what, model, text, style, recordingText, sampleRate } = message;
@@ -35,6 +36,12 @@ function carryOut(message: Record<string, any>, data: Uint8Array) {
   if (what === "hear") return answer(request, { text: hear(data, sampleRate), last: true });
   // Without noise is with every other sample gone, so that it is seen which one is used.
   if (what === "clean") return answer(request, { sampleRate: sampleRate / 2, last: true }, data.subarray(0, data.length / 2));
+  // A file is the name of its format and the sample rate, and one that is read says its own text.
+  if (what === "encode") return answer(request, { last: true }, joined(encoder.encode(`${message.format.toUpperCase()} ${sampleRate} `), data));
+  if (what === "decode") {
+    const [, said] = new TextDecoder().decode(data).split("a file that says: ");
+    return answer(request, said === undefined ? { error: "Format not recognised" } : { sampleRate: rate, last: true }, said === undefined ? undefined : say(said));
+  }
   if (what === "speak") {
     if (!loaded.has(model)) return answer(request, { error: "It is not loaded" });
     if (message.recording && !existsSync(message.recording)) return answer(request, { error: `There is no file ${message.recording}` });

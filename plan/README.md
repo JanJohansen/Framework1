@@ -6,11 +6,18 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
-**What the owner found when speech was tried** is built 2026-12-31, in the tickets [11](16.2-speech/tickets/11-what-the-owner-found.md) of speech and [19](15.1-the-new-ui/tickets/19-progress-tabs-and-words.md) of the UI, and is to be tried after a restart. The generation of speech is good. Next are the [interface of OpenAI](16.2-speech/tickets/12-the-interface-of-openai.md) and [progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), when the owner has answered the two [questions](questions.md) about them.
+**Speech for other programs, and more models,** built 2026-12-31, are to be tried after a restart of Agents 1. Home 1 must have the same version:
+
+- **[Versions of a model](16.2-speech/tickets/13-more-models-to-choose-between.md):** Pocket TTS with 8 bits can be installed beside the one with 32, and compared under Voices.
+- **[The interface of OpenAI](16.2-speech/tickets/12-the-interface-of-openai.md):** another program uses the voices of F1 at `http://<the PC>:4310/v1`, with the key from the page Speech.
+
+**Next** are [model providers](14.1-the-orchestrator/tickets/28-model-providers.md), when the owner has answered the [questions](questions.md) about their design, and [progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed. More speech models are added when the owner has said which.
+
+**What the owner found when speech was tried first** is built 2026-12-31, in the tickets [11](16.2-speech/tickets/11-what-the-owner-found.md) of speech and [19](15.1-the-new-ui/tickets/19-progress-tabs-and-words.md) of the UI. The generation of speech is good, and the PC serves both the language model and the voices.
 
 **[Speech](16.2-speech/spec.md) is built** 2026-12-31, for Agents 1 and Home 1, and is to be tried. It has been tested with made-up models, and the real ones have spoken, cloned and heard through the plugin, but nobody has listened to them or used a real microphone. Restart Agents 1 first:
 
-- **Models** on the page Speech: all six are installed on the owner's PC.
+- **Models** on the page Speech: the first six are installed on the owner's PC.
 - **A voice:** record 10 to 20 seconds, compare the two recordings, and hear it with VoxCPM2, OmniVoice and Pocket TTS, in Danish too. Then a snippet with a style, such as cheerful.
 - **The volume of a voice:** [Normalize the volume](16.2-speech/tickets/10-the-volume-of-a-voice.md) is turned on for a new voice, and can be turned on for one that is there already.
 - **Talking to an agent:** hold the button below the conversation, correct the text and send it, with Read aloud turned on. The voice is chosen under "This browser".

@@ -5,9 +5,9 @@
 **Blocked by:** None
 
 - [x] The key for sharing speech has no limitation, such as a shortest length
-- [ ] F1 on the Docker server reaches the computer with the models by its IP address, or it is known and told what prevents it
+- [x] F1 on the Docker server reaches the computer with the models by its IP address, or it is known and told what prevents it
 - [x] The button Hold to talk glows with the volume of the microphone while it is held, so that one sees that it works
-- [ ] A text that was spoken and is sent to an agent gets an answer, and does not stall
+- [x] A text that was spoken and is sent to an agent gets an answer, and does not stall
 - [x] While a model is loaded or an agent is waited for, it is seen that something is being done. When nothing can be done, it says why
 - [x] It is known which size of Pocket TTS is used. The owner wants the one with 100 million parameters, and finds that it sounds like the one with 18 million
 
@@ -17,3 +17,4 @@
 - **The memory of the graphics card** can be the next thing: VoxCPM2 and OmniVoice had 16 of its 24 GB at the same time, and a model of 20 GB for agents does not fit beside them. They are unloaded after 10 minutes without use.
 - **The Docker server:** the PC listens on all addresses, its firewall lets Bun in, and it answers on its own address in the home network. No connection from the server was seen in 50 seconds. F1 said the same about every cause, and now says which it is. An address without a port led to port 80, and now gets 4310.
 - **Pocket TTS** had 100 million parameters already, but in 8 bits. It is now the version with 32 bits, and has to be installed again on the page.
+- **Both the language model and the voices of the PC work** from the other computer, as the owner confirmed 2026-12-31. The owner does not know what changed. The likely cause for the voices is the address without a port, which was corrected the same day.

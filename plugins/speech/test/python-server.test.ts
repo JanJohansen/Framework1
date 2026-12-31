@@ -71,7 +71,7 @@ test("a program that is not there is told", async () => {
 // The real program, with models that need no packages. It is left out where there is no Python.
 const python = Bun.which("python") ?? Bun.which("python3");
 test.skipIf(!python)("the real program answers, keeps its output for the answers, and can be interrupted", async () => {
-  const server = start([python!, "-I", join(import.meta.dir, "..", "python", "server.py"), join(import.meta.dir, "made_up_models.py"), "a folder"]);
+  const server = start([python!, "-I", join(import.meta.dir, "..", "python", "server.py"), join(import.meta.dir, "made_up_models.py"), "a folder", JSON.stringify({ x: { engine: "made-up" } })]);
   await all(server.ask({ do: "load", model: "x" }));
   const [heard] = await all(server.ask({ do: "hear" }, new Uint8Array(1234)));
   expect(heard!.text).toBe("1234 bytes in a folder");

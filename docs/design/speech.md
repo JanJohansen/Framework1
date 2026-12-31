@@ -23,7 +23,7 @@ How F1 hears and speaks: the plugin `speech`, its models, its voices and its nod
 | Parakeet v2 | Speech to text | Processor | English | CC-BY 4.0 |
 | VoxCPM2 | Text to speech, with a description of how it is said | Graphics card | 30, with English and Danish | Apache 2.0 |
 | OmniVoice | Text to speech, with marks such as `[laughter]` | Graphics card | More than 600, with English and Danish | CC-BY-NC, not for commercial use |
-| Pocket TTS | Text to speech | Processor | English | CC-BY 4.0 |
+| Pocket TTS, with 32 bits or with 8 | Text to speech | Processor | English | CC-BY 4.0 |
 | DPDFNet | Removes noise | Processor | Any | Apache 2.0 |
 
 - **Each model is an object,** such as `speech/voxcpm`, of the type `speech.model@1`. It says whether it is installed, loading, ready or has failed, and has the calls `install`, `load` and `unload`.
@@ -35,10 +35,20 @@ How F1 hears and speaks: the plugin `speech`, its models, its voices and its nod
 - **The plugin starts one for each environment,** and not one for each model: `processor` has Parakeet, Pocket TTS and DPDFNet, and `voxcpm` and `omnivoice` have one each, since they need different versions of PyTorch.
 - **They are talked to through their standard input and output,** and open no port. A server ends when the plugin does, since its input then ends.
 - **`uv` installs Python and the packages,** in the folder of the plugin. The versions are fixed in the plugin, and each model that is downloaded has a checksum or a commit. `uv` must be on the computer already, and is not in the Docker image, so Home 1 on the home server uses the models of another computer.
-- **Pocket TTS has its parameters in 32 bits,** as the owner wanted 2026-12-31. It has 100 million of them, and the owner found that the version with 8 bits sounded like a smaller model. It needs 0.9 s for a second of speech on the PC of the owner, where the other needed 0.5 s.
+- **Each version of a model is a model of its own,** which is installed, compared and chosen by itself, as the owner wanted 2026-12-31. Pocket TTS has 100 million parameters, in 32 bits or in 8. The owner found that the one with 8 bits sounded like a smaller model. The one with 32 bits needs 0.9 s for a second of speech on the PC of the owner, where the other needed 0.5 s.
 - **Models are installed one at a time,** since several share their packages. All six take about 23 GB on the disk.
 - **VoxCPM2 is loaded once as a part of its installation,** since it is compiled the first time, which takes over 3 minutes. It is kept, and takes half a minute from then on.
 - **What is sent is a line of JSON,** followed by as many bytes as it says in `bytes`. Requests have a number, and an answer can come in several pieces, such as sound while it is made.
+
+### Adding a model
+
+The owner is going to try many more, for speaking and for hearing, so this is little work:
+
+1. **What people see** goes in `src/types/catalog.ts`: title, task, languages, size and licence. The model is then an object, on the page, and among the choices everywhere.
+2. **How it is installed** goes in `environments.ts` of the plugin server: which environment it runs in, its engine, and where its files come from, with a checksum or a commit.
+3. **How it is run** is Python, and is only needed for an engine that is not there yet. One that sherpa-onnx has is a function in `on_processor.py`. Another gets a file with the class `Models`, and an environment with its packages.
+
+Then it is tried on the real computer, and what was measured goes in the [research](../research/speech-models.md).
 
 ## Voices
 
@@ -81,7 +91,7 @@ What is used in a flow is an object that is made on the page Speech, so that a f
 
 ## Sharing
 
-It is suggested to use the [interface of OpenAI](speech-interface.md) for this.
+F1 serves and uses the [interface of OpenAI](speech-interface.md) for this.
 
 - **The settings are configuration** of `speech/settings`, and are on the tab Models too: after how long a model is unloaded, the address of the other computer, the port for others, which is 4310, and the key. With an address, this one uses the other.
 - **The plugin that runs the models listens on a port of its own,** only when a key has been set. The key can be any text, as the owner decided 2026-12-31, and is secret. A short one can be guessed by somebody in the home network.

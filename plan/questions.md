@@ -8,10 +8,14 @@ What is not decided yet, and what must be investigated first. A question is remo
 | --- | --- | --- |
 | How do the words get [from a harness to a provider](../docs/design/model-providers.md#who-has-the-key): through an address that the object of the provider gives, or all through F1? | [Ticket 28](14.1-the-orchestrator/tickets/28-model-providers.md) of Agents 1 | The address, since Pi and all such programs know that interface already. The object is still in F1 |
 | Is Plapre 3, which speaks Danish, put off? It needs vLLM, and its makers do not say that it runs on Windows | [Ticket 15](16.2-speech/tickets/15-edda-and-plapre.md) of speech | Yes, since Danish is only nice to have, and VoxCPM2 and OmniVoice speak it |
-| Are the three [roles](../docs/design/roles.md#to-decide) right: guest, developer and administrator? Do they come before people who log in, do guests have History, and are protected objects a part of it? | Roles are built | Yes to all four |
-| Is the [talk button](../docs/design/talking.md#to-decide) an object that works on every tablet, and is it only held at first? | It is built | Yes |
-| Is a flow that talks to an agent [in Home 1](../docs/design/talking.md#an-agent-in-a-flow), with a connection to Agents 1? | An agent in a flow is built | Yes, since the tablets are there |
-| Is the [overview of the sound](../docs/design/sound-overview.md#to-decide) a tab on the page Speech, which only shows? | It is built | Yes |
+| Is there one [shared microphone](../docs/design/talking.md#a-microphone-from-anywhere-and-a-speaker-to-anywhere) for each purpose, and one shared speaker to all browsers? | Talking from a dashboard is built | Yes. With one microphone for everything, a flow cannot tell a question from a broadcast |
+| Does how answers are read aloud become [ports of the browser's object](../docs/design/talking.md#what-is-not-an-object-today)? | The same | Yes |
+| Do the plugins of the agents [move to `plugins`](../docs/design/talking.md#the-agents-in-home-1), or does Home 1 also look in the folder of Agents 1? | The agents are in Home 1 | They move, with their SDK, since they then belong to two apps |
+| May flows talk to an agent only when an administrator has turned it on for that agent? | [An agent in a flow](../docs/design/talking.md#an-agent-in-a-flow) is built | Yes |
+| Does an agent in Home 1 get tools to control the home? | The same | Not at first. The flow acts on the answer |
+| Do guests see only the [saved views of History that are on a dashboard](../docs/design/roles.md#history-for-guests), or also a list of all? | Roles are built | Only those on a dashboard |
+| Is video in the [overview of the sound](../docs/design/sound-overview.md#to-decide) too? | It is built | No |
+| In which order are the shared microphone and speaker, the overview, the roles and the agents in Home 1 built? | They are built, when the designs are agreed | In that order |
 | Who may see and change which dashboards? Until then, everybody sees them and administrators change them | After the roles | Developers change them. Whether some are only for some is asked when somebody needs it |
 | Can calls and streams be recorded too? | Nothing | Decide after states and events work |
 | Can two clients exchange stream data directly? | Nothing | Decide when the server becomes a bottleneck |

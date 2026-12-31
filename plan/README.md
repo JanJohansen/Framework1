@@ -25,7 +25,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 - **The node Video** in flows, in Display: link the video of a camera to it. It can be a card on a dashboard, and so can the camera itself.
 - **The cameras of Home Assistant:** the video of a Reolink camera works in a flow, as the owner confirmed 2026-12-31. It no longer has to be turned on.
 
-**Three designs wait for the owner,** proposed 2026-12-31, with their [questions](questions.md#to-decide): [talking from a dashboard](../docs/design/talking.md), also with an agent, [roles](../docs/design/roles.md) and [an overview of the sound](../docs/design/sound-overview.md).
+**Three designs are being agreed with the owner** before any of them is built: [talking from a dashboard](../docs/design/talking.md), also with an agent, [roles](../docs/design/roles.md) and [an overview of the sound](../docs/design/sound-overview.md). The owner answered the first questions 2026-12-31, the designs now name their object types and objects, and the [rest](questions.md#to-decide) is to be answered.
 
 **Next** are [model providers](14.1-the-orchestrator/tickets/28-model-providers.md), when the owner has answered the [question](questions.md) about them. English is by far the most important language for speech, and Danish is nice to have, as the owner said 2026-12-31. Then comes [progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed.
 
@@ -168,6 +168,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 34 | Listening without a button. The owner wants only hold to talk at first, 2026-12-31 | [Speech](16.2-speech/spec.md) works |
 | 35 | Models for images, such as those of Unsloth, through a [model provider](../docs/design/model-providers.md). The owner, 2026-12-31 | Model providers |
 | 36 | A page that is left for another one in the same tab stays connected for a while, since the browser keeps it for the button Back. F1 then says that the browser is online, and what a flow says there is not heard. Found 2026-12-31 | Somebody notices it |
+| 37 | Communication between F1 apps, such as Home 1 and Agents 1, through a gateway that defines what is exposed to and from the local app. The owner, 2026-12-31 | The owner wants to use the objects of one app in another |
 | 27 | [A fence](../docs/research/fencing-agents.md) held by the operating system around the commands of agents. The design is prepared for it, as the owner decided 2026-12-29 | Agents are to run commands without asking |
 
 Small things that can be done at any time:

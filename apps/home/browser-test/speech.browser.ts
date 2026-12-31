@@ -147,7 +147,7 @@ test("only one tab of a browser has the sound, and turning it off removes the ob
   await page.waitFor(`button[aria-label="Talk to flows"]`);
   // Another copy of the page is the same client, as another tab is.
   await page.evaluate(`{ const other = document.createElement("iframe"); other.src = "/?other#/speech/browser"; other.style.width = "900px"; document.body.append(other); }`);
-  await page.waitUntil("the other copy to say where the sound is", `document.querySelector("iframe").contentDocument.body.innerText.includes("Another tab of this browser has the sound")`);
+  await page.waitUntil("the other copy to say where the sound is", `document.querySelector("iframe").contentDocument?.body?.innerText.includes("Another tab of this browser has the sound")`);
   await page.waitFor("button.hold", "Hold to talk");
   await page.evaluate(`document.querySelector("iframe").remove()`);
   await page.click(`[aria-label="Use this browser as a microphone and a speaker"]`);

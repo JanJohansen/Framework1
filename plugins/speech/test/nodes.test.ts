@@ -63,7 +63,8 @@ test("what is said goes out no faster than it is heard, and stops at once", asyn
   const said = follow(await receive(speaker));
   // Each letter is a thousandth of a second.
   await browser.call(`${speaker}:calls.say`, { text: "x".repeat(3000) });
-  await until(() => finished.length === 1);
+  // The sound and the event go separate ways, so either can come first.
+  await until(() => said.length === 1 && finished.length === 1);
   expect(speech.waits.reduce((sum, wait) => sum + wait, 0)).toBeCloseTo(3000, -1);
   expect(said[0]).toHaveLength(3000);
   await browser.call(`${speaker}:calls.say`, { text: "wait" });
@@ -71,6 +72,7 @@ test("what is said goes out no faster than it is heard, and stops at once", asyn
   await speech.untilIs(speaker, "isSpeaking", true);
   await browser.call(`${speaker}:calls.stop`);
   await speech.untilIs(speaker, "isSpeaking", false);
+  await until(() => said.length >= 2);
   expect(said).toHaveLength(2);
   expect(finished).toHaveLength(1);
   expect(await speech.value(speaker, "error")).toEqual([]);

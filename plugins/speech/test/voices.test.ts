@@ -68,7 +68,7 @@ function toneOf(amplitude: number) {
   return new Uint8Array(Int16Array.from({ length: rate * 7 }, (_, place) => (place < rate || place > rate * 6 ? 0 : amplitude * Math.sin((place * 2 * Math.PI * 200) / rate))).buffer);
 }
 const highest = (sound: Uint8Array) => new Int16Array(sound.slice().buffer).reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
-const play = async (given: object) => speech.receive(await studio("play", given));
+const play = async (given: Record<string, unknown>) => speech.receive(await studio("play", given));
 
 test("the volume is normalized to the same loudness, whether the recording is quiet or loud, and pauses do not count", async () => {
   for (const amplitude of [300, 25000]) {

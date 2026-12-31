@@ -69,6 +69,8 @@ The owner has tried the most of it, 2026-12-29, and found that it works well. Th
 
 The [browser tests are gentler](13.1-the-framework-and-apps/tickets/17-gentler-browser-tests.md) since 2026-12-29. The computer [froze](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) at times while tests ran. The tests are now further away from what the owner uses, and the owner has not seen it since. A probe beside them catches the next freeze, if there is one.
 
+**Found on the server** 2026-12-31, when its disk was full, and not built: [a full disk](8.3-docker/tickets/08-a-full-disk.md) is to be said plainly, and [F1 stops in time](8.3-docker/tickets/09-f1-stops-in-time.md). When they are built is not decided.
+
 Two things about [Docker](8.3-docker/spec.md#tickets) are seen by themselves: that F1 starts when the server is restarted, and that the certificate is renewed.
 
 ## Steps and parts

@@ -105,8 +105,10 @@ export function playParts(stream: IncomingStream, video: HTMLVideoElement, { sho
 
   /** Keeps what is shown near the end of what has come, and forgets what is old. */
   function follow() {
+    // The browser can have told about a part just before the video was stopped, and what is buffered cannot be read any more.
+    if (isStopped) return;
     const { buffered } = buffer!;
-    if (isStopped || buffered.length === 0) return;
+    if (buffered.length === 0) return;
     const latest = buffered.end(buffered.length - 1);
     const first = buffered.start(buffered.length - 1);
     if (end > 0 && latest > end) longestPiece = Math.max(latest - end, longestPiece * 0.95);

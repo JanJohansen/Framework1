@@ -47,7 +47,7 @@ if (wantedBrowserParts.length > 0) {
 } else {
   const parts = browserTests().map(({ part }) => part);
   const slowestFirst = [...slowBrowserParts.filter((part) => parts.includes(part)), ...parts.filter((part) => !slowBrowserParts.includes(part))];
-  // One command, which runs two at a time. With more browsers at once, the computer becomes sluggish for whoever uses it meanwhile.
+  // One command, which decides how many run at the same time.
   await run("browser", ["bun", "run", "test:browser", ...slowestFirst]);
 }
 

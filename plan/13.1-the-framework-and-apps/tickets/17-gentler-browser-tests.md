@@ -25,3 +25,5 @@ The owner found, 2026-12-29, that the browser tests make the computer sluggish. 
 All of `verify` takes 233 seconds instead of 200.
 
 A timer in another program was hardly late in any of them, so the numbers do not show the sluggishness itself. Whether it is gone is seen by the owner. If not, the graphics card is the next suspect, since the priority of a process does not decide what it uses there.
+
+**Four at once again** since 2026-12-31. The owner believes that the sluggishness came from indexing and virus protection of the files of the tests, which are now [elsewhere](18-the-computer-freezes.md). The same 20 parts took 56 s with two at once, 42 s with four and 42 s with six, and the probe noted no slow moment. Half of the processor and the low priority stay. If the computer becomes sluggish again, this is the first thing to undo.

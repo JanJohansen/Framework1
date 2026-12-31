@@ -13,8 +13,8 @@ import { useTestFolder } from "./test-folder.ts";
 
 /** In milliseconds. How long a part can take before it is stopped. It only ends one that would never finish. */
 const partLimit = 1_800_000;
-/** How many run at the same time, also in `bun run verify`. Each has a whole browser, and with more of them the computer becomes sluggish for whoever uses it meanwhile. */
-const atOnce = 2;
+/** How many run at the same time, also in `bun run verify`. Six are no faster on the computer of the owner, since `leaveRoom` keeps half of the processor free. */
+const atOnce = 4;
 
 const wanted = process.argv.slice(2);
 /** In the order in which they were given. */

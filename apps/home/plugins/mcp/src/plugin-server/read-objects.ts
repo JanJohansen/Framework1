@@ -5,7 +5,7 @@ import type { Tool } from "./tool.ts";
 const mostObjects = 20;
 const mostLinks = 40;
 
-type Port = { portType?: string; valueType?: unknown; name?: string; description?: string };
+type Port = { portType?: string; valueType?: unknown; name?: string; description?: string; severalSenders?: boolean };
 
 const isStream = (port: unknown) => (port as Port | undefined)?.portType === "stream";
 
@@ -49,7 +49,7 @@ async function readObject(f1: Client, id: string): Promise<string> {
     ...section("Tags", tagLines),
     ...section("Errors", errors),
     ...section("Outputs", outputNames.map((output) => outputLine(output, described.outputs[output], outputs[output]))),
-    ...section("Inputs that take a stream, through a link", Object.keys(described.inputs).filter((input) => isStream(described.inputs[input])).map((input) => lineOf(input, described.inputs[input], valueTypeText((described.inputs[input] as Port).valueType)))),
+    ...section("Inputs that take a stream, through a link", Object.keys(described.inputs).filter((input) => isStream(described.inputs[input])).map((input) => streamInputLine(input, described.inputs[input] as Port))),
     ...section("Inputs, which can be set", Object.keys(inputs).filter((input) => !isStream(described.inputs[input])).map((input) => lineOf(input, described.inputs[input], valueTypeText((described.inputs[input] as Port | undefined)?.valueType)))),
     ...section("Calls", Object.keys(calls).map((call) => callLine(call, described.calls[call]))),
     ...section("Links", await linksOf(f1, id)),
@@ -66,6 +66,10 @@ function section(title: string, lines: readonly string[]): string[] {
 function lineOf(start: string, port: Port | undefined, type: string): string {
   const meaning = [port?.name, port?.description].filter(Boolean).join(": ");
   return [start, type, meaning].filter(Boolean).join(" | ");
+}
+
+function streamInputLine(name: string, port: Port): string {
+  return lineOf(name, port, `${valueTypeText(port.valueType)}${port.severalSenders ? ", accepts several senders" : ""}`);
 }
 
 function outputLine(name: string, given: unknown, output: LiveObject["outputs"][string] | undefined): string {

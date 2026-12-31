@@ -13,7 +13,7 @@ A read-only page that draws all audio objects in F1 with their links and where t
 
 By the owner, 2026-12-31: it is read-only and has no video. Instances and types are never mixed up.
 
-Whether the tab is on the page Speech, as first agreed, or on a page Audio, is a [question](../questions.md#to-decide), since the plugin `audio` came later.
+The tab is on a new page Audio, together with speaker groups and audio files, and not on the page Speech as first agreed.
 
 ## Out of scope
 

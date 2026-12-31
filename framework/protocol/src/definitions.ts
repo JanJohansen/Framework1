@@ -34,6 +34,8 @@ export interface InputDefinition {
   readonly description?: string;
   /** `setting` for a port that is a setting, such as a brightness after a power cut, and `connection` for how well the object is reached, such as the strength of its signal. Such ports are listed under headings of their own. Left out for what the object is for. */
   readonly group?: PortGroup;
+  /** Only for a stream input: whether several can send to it at the same time. The owner gets each as a stream of its own. Otherwise, a second sender gets `busy`. */
+  readonly severalSenders?: boolean;
 }
 
 /** One of the named arguments of a call. */

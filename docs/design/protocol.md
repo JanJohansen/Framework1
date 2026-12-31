@@ -377,7 +377,7 @@ A link is an object, and the hub carries the data across every link, also betwee
 | --- | --- |
 | State | One from a state, or any number from events. The latest value applies |
 | Call | Any number, from events and, when they are built, call-outs |
-| Stream | One |
+| Stream | One, or any number when the input [accepts several senders](#a-stream-input-with-several-senders) |
 
 A call-out has exactly one link. A second one is refused with `conflict`. Of two links from states to the same input, the first counts, and the other has an `error`.
 
@@ -406,7 +406,21 @@ Every open stream has a WebSocket connection of its own, so that a slow video ca
 - **Sound and picture that belong together are one stream**, and its format describes both. A camera that also offers the sound alone has a second output for it.
 - **If the source disappears**, the connection is closed, and the receiver opens the stream again when the object is back online.
 
-**Sending to an object** works the same way. A client opens `speaker/kitchen:inputs.audio` with the formats it can deliver, and gets an address to send to. The object is the receiver here, so it is the input that can leave out what makes no difference, and it gets the format of the sender. A stream input has one sender at a time, and others get `busy`. Mixing sound is a job for a node or a plugin. On a link between two streams, the hub chooses the first format that the receiver accepts and the source offers. The hub opens the stream itself when both ends are there, and again a second after it has ended. Nothing is kept as the value of a stream input, so one that is set to a value refuses it with `invalid`.
+**Sending to an object** works the same way. A client opens `speaker/kitchen:inputs.audio` with the formats it can deliver, and gets an address to send to. The object is the receiver here, so it is the input that can leave out what makes no difference, and it gets the format of the sender. A stream input has one sender at a time, and others get `busy`, unless it [accepts several](#a-stream-input-with-several-senders). Mixing sound is a job for a node or a plugin. On a link between two streams, the hub chooses the first format that the receiver accepts and the source offers. The hub opens the stream itself when both ends are there, and again a second after it has ended. Nothing is kept as the value of a stream input, so one that is set to a value refuses it with `invalid`.
+
+### A stream input with several senders
+
+The definition of a stream input can have `severalSenders: true`, such as that of a speaker that mixes what it gets:
+
+```json
+{ "inputs": { "announcement": { "portType": "stream", "valueType": "audio@1", "severalSenders": true } } }
+```
+
+- **Any number of clients and links can send to it at the same time,** and none gets `busy`.
+- **Each sender is a stream of its own.** The hub sends one `open` to the owner for each, with its own address in `stream` and its own format. It neither mixes nor orders them.
+- **The owner is told when each is closed,** since each has its own connection. The others go on.
+- **Only a stream input can have it.** On any other port, the definition is refused with `invalid`.
+- **It is part of what the port is,** so an object whose types differ in it is refused with `conflict`, and a type that has been released gets a new version.
 
 ### Pieces of a stream
 

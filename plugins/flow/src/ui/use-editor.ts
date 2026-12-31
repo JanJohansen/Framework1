@@ -8,7 +8,7 @@ import { emptyDrawing, isBlock, isSameData, type DrawnEnd, type DrawnLink, type 
 import { contentOf, isScript } from "../types/script-types.ts";
 import { addLink, addNode, changeNode, changeSetting, changeValue, copyParts, hideAllUnlinked, moveNodes, pasteParts, removeParts, resizeNode, type NewNode } from "./edit-drawing.ts";
 import { newNodes } from "./new-nodes.ts";
-import { isFollowed, placeOfPort, portOf, viewOf, type NodeLayout, type NodeView, type PortView } from "./node-view.ts";
+import { isFollowed, placeOfPort, portOf, takesOnlyOne, viewOf, type NodeLayout, type NodeView, type PortView } from "./node-view.ts";
 import { definitionAt, fittingPorts, replaceObject, type Ports, type Replacement } from "./replace-object.ts";
 import { createScriptMistakes, type Mistake } from "./script-mistakes.ts";
 import { useKnownObjects } from "./use-known-objects.ts";
@@ -228,7 +228,7 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
   function link(first: DrawnEnd, second: DrawnEnd) {
     if (whyNot(first, second) !== undefined) return;
     const [from, to] = portOf(views.value.get(first.node), first.port)?.side === "output" ? [first, second] : [second, first];
-    change(addLink(drawing.value, from, to, isFollowed(portOf(views.value.get(from.node), from.port)?.portType), (link) => isFollowed(portTypeOf(link))));
+    change(addLink(drawing.value, from, to, takesOnlyOne(portOf(views.value.get(from.node), from.port)?.portType, portOf(views.value.get(to.node), to.port)?.definition), (link) => isFollowed(portTypeOf(link))));
   }
   /** The node or link that is to be brought into view, a link with both of its nodes. */
   const wanted = shallowRef<string>();

@@ -126,10 +126,10 @@ test("a time that is written wrongly, and an argument that does not exist, say w
 
 test("an agent sees which ports are streams, and what is in them", async () => {
   const sound = { portType: "stream", valueType: { type: "audio@1", formats: [{ audio: "pcm-s16", sampleRate: 16000, channels: 1 }] } } as const;
-  home.announce("phone", { type: ["acme.phone@1"], name: "Phone", definition: { inputs: { speaker: sound }, outputs: { microphone: sound } }, onStreamInput: { speaker() {} }, onStreamOutput: { microphone() {} } } as never);
+  home.announce("phone", { type: ["acme.phone@1"], name: "Phone", definition: { inputs: { speaker: sound, mixer: { ...sound, severalSenders: true } }, outputs: { microphone: sound } }, onStreamInput: { speaker() {}, mixer() {} }, onStreamOutput: { microphone() {} } } as never);
   await settled();
   const text = await use("read_objects", { ids: ["acme/phone"] });
   expect(text).toContain("microphone | stream of audio as pcm-s16, 16 kHz, mono");
-  expect(text).toContain("Inputs that take a stream, through a link:\n- speaker | audio as pcm-s16, 16 kHz, mono");
+  expect(text).toContain("Inputs that take a stream, through a link:\n- speaker | audio as pcm-s16, 16 kHz, mono\n- mixer | audio as pcm-s16, 16 kHz, mono, accepts several senders");
   expect(text).not.toContain("which can be set");
 });

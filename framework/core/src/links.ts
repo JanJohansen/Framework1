@@ -43,7 +43,7 @@ export interface LinksOptions {
   /** Makes a call. `failed` gets the text when the owner has answered that it could not be done. */
   call(from: string, id: string, call: string, given: PlainRecord, failed: (text: string) => void): void;
   /** Carries a stream from an output to an input. Finished when both owners are ready, with what ends it. `closed` is told when it has ended, whoever did it. */
-  connectStream(from: string, to: string, format: StreamFormat, closed: () => void): Promise<() => void>;
+  connectStream(from: string, to: string, route: StreamRoute, closed: () => void): Promise<() => void>;
   /** Changes the outputs of the link itself. */
   show(linkId: string, outputs: PlainRecord): Promise<void>;
   /** What is needed from the owner of this object has changed. */
@@ -101,15 +101,21 @@ interface Link {
   counting: { since: number; times: number };
 }
 
-interface OpenStream {
+/** How a stream is carried: in which format, and whether the input accepts several senders. */
+export interface StreamRoute {
   readonly format: StreamFormat;
+  readonly severalSenders: boolean;
+}
+
+interface OpenStream {
+  readonly route: StreamRoute;
   /** Set when the link does not want it any more, also while it is being opened. */
   isUnwanted: boolean;
   end?: () => void;
 }
 
 /** What the ports at the two ends are, for a link that can carry. */
-type Route = { isEvent: boolean; streamFormat?: StreamFormat } & ({ input: InputDefinition | undefined } | { call: CallDefinition | undefined });
+type Route = { isEvent: boolean; stream?: StreamRoute } & ({ input: InputDefinition | undefined } | { call: CallDefinition | undefined });
 
 const typeObject = {
   type: ["type@1"],
@@ -187,10 +193,10 @@ export function createLinks(options: LinksOptions): Links {
   }
 
   /** Opens the stream of a link that can carry one, unless it is open. The messages do not wait for the owners. */
-  function carryStream(link: Link, format: StreamFormat) {
-    if (link.stream && Bun.deepEquals(link.stream.format, format)) return;
+  function carryStream(link: Link, route: StreamRoute) {
+    if (link.stream && Bun.deepEquals(link.stream.route, route)) return;
     endStream(link);
-    const stream: OpenStream = { format, isUnwanted: false };
+    const stream: OpenStream = { route, isUnwanted: false };
     link.stream = stream;
     const { from, to } = link.ends;
     let hasEnded = false;
@@ -211,7 +217,7 @@ export function createLinks(options: LinksOptions): Links {
       }, reopenAfter);
       reopening.add(timer);
     };
-    const opening = async () => connectStream(`${from.id}:outputs.${from.output}`, `${to.id}:inputs.${to.name}`, format, () => ended());
+    const opening = async () => connectStream(`${from.id}:outputs.${from.output}`, `${to.id}:inputs.${to.name}`, route, () => ended());
     opening().then(
       (end) => {
         if (stream.isUnwanted) return end();
@@ -253,11 +259,12 @@ export function createLinks(options: LinksOptions): Links {
     const reason = output && port && whyNotLinked(output, port);
     if (reason !== undefined) return { problem: reason };
     const streamFormat = output?.portType === "stream" && port ? formatOfLink(output, port as InputDefinition) : undefined;
-    if (!isEvent) {
+    const severalSenders = streamFormat !== undefined && (port as InputDefinition).severalSenders === true;
+    if (!isEvent && !severalSenders) {
       const other = [...(toObject.get(to.id) ?? [])].find((each) => each.id !== id && each.ends.to.name === to.name && each.ends.to.part === "inputs" && each.route && "isEvent" in each.route && !each.route.isEvent);
       if (other) return { problem: `The input already follows "${other.ends.from.id}:outputs.${other.ends.from.output}", and can follow only one ${streamFormat ? "stream" : "state"}` };
     }
-    return to.part === "inputs" ? { isEvent, ...(streamFormat && { streamFormat }), input: port as InputDefinition | undefined } : { isEvent, call: port as CallDefinition | undefined };
+    return to.part === "inputs" ? { isEvent, ...(streamFormat && { stream: { format: streamFormat, severalSenders } }), input: port as InputDefinition | undefined } : { isEvent, call: port as CallDefinition | undefined };
   }
 
   /** The route of a link that can carry now. Says why when it cannot. */
@@ -369,7 +376,7 @@ export function createLinks(options: LinksOptions): Links {
 
     async announced(id) {
       for (const each of toObject.get(id) ?? []) waiting.add(each);
-      for (const each of fromObject.get(id) ?? []) if (each.route && "streamFormat" in each.route) waiting.add(each);
+      for (const each of fromObject.get(id) ?? []) if (each.route && "stream" in each.route) waiting.add(each);
       const link = links.get(id);
       if (!link?.isStopped) return;
       link.isStopped = false;
@@ -394,10 +401,10 @@ export function createLinks(options: LinksOptions): Links {
         waiting.delete(link);
         const route = await usableRoute(link);
         const { from } = link.ends;
-        if (!route?.streamFormat) endStream(link);
+        if (!route?.stream) endStream(link);
         if (!route) continue;
-        if (route.streamFormat) {
-          if (isReachable(from.id)) carryStream(link, route.streamFormat);
+        if (route.stream) {
+          if (isReachable(from.id)) carryStream(link, route.stream);
           else await say(link, `"${ownerOf(from.id)}" is not connected`);
           continue;
         }

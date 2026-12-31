@@ -1,8 +1,8 @@
 # 01: The drawing
 
-**What to build:** a tab Overview shows every instance of the audio and speech types, and the links between them.
+**What to build:** a tab Overview on the page Audio shows every instance of the audio and speech types, and the links between them.
 
-**Blocked by:** [17.1](../../17.1-audio/spec.md) 01 to 06, and the question about where the tab is
+**Blocked by:** [17.1](../../17.1-audio/spec.md) 01 to 06
 
 - [ ] The layout is that of the [design](../../../docs/design/sound-overview.md#instances): browsers at the left and at the right, the F1 server in the middle with a boundary for each plugin
 - [ ] Each box has the name and the type, and its tooltip the ID

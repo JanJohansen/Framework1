@@ -85,6 +85,7 @@ async function problemsWithLinks(f1: Client, drawing: Drawing, known: ReadonlyMa
     const refusal = isBlock(block) && output.valueType !== undefined ? find(block.type)?.refuses?.(standardTypeOf(output.valueType).type) : undefined;
     if (refusal !== undefined) say(refusal);
     if (part !== "inputs" || output.portType === "event") continue;
+    if ("severalSenders" in port && port.severalSenders) continue;
     const address = `${link.to.node}.${link.to.port}`;
     if (followed.has(address)) say(output.portType === "stream" ? "an input can take only one stream, and it has one already" : "an input can follow only one state, and it has one already. Put something between them, such as flow.or@1");
     followed.add(address);

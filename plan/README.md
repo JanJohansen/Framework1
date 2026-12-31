@@ -6,7 +6,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
-**To be implemented now is step 17,** which the owner agreed to 2026-12-31, in this order: [17.1 Audio](17.1-audio/spec.md), [17.2 the audio overview](17.2-audio-overview/spec.md), [17.3 roles](17.3-roles/spec.md) and [17.4 agents in flows](17.4-agents-in-flows/spec.md). It begins with [a stream input with several senders](17.1-audio/tickets/01-a-stream-input-with-several-senders.md). Two [questions](questions.md#to-decide) are open, about the decoder and about where the overview is, and neither blocks the first seven tickets.
+**To be implemented now is step 17,** which the owner agreed to 2026-12-31, in this order: [17.1 Audio](17.1-audio/spec.md), [17.2 the audio overview](17.2-audio-overview/spec.md), [17.3 roles](17.3-roles/spec.md) and [17.4 agents in flows](17.4-agents-in-flows/spec.md). [A stream input with several senders](17.1-audio/tickets/01-a-stream-input-with-several-senders.md) is built, and [the browser is an audio device](17.1-audio/tickets/02-the-browser-is-an-audio-device.md) is next. No question is open about 17.1 and 17.2.
 
 **What the owner asked for after having tried flows** is built 2026-12-31 and is to be tried after an update:
 
@@ -88,7 +88,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
-| **17. Audio, roles and agents in flows** | [17.1 Audio](17.1-audio/spec.md): devices, speaker groups, priorities, push to talk and playback | Not started |
+| **17. Audio, roles and agents in flows** | [17.1 Audio](17.1-audio/spec.md): devices, speaker groups, priorities, push to talk and playback | In progress |
 | | [17.2 Audio overview](17.2-audio-overview/spec.md): a drawing of all audio objects and where they run | Not started |
 | | [17.3 Roles](17.3-roles/spec.md): guest, developer and administrator, and protected objects | Not started |
 | | [17.4 Agents in flows](17.4-agents-in-flows/spec.md): agents in Home 1, linked in flows, with configured tools | Not started |

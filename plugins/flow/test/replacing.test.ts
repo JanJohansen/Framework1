@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { typeNamesIn } from "@f1/sdk";
 import type { Drawing, DrawnNode } from "../src/types/drawing.ts";
-import { viewOf } from "../src/ui/node-view.ts";
+import { takesOnlyOne, viewOf } from "../src/ui/node-view.ts";
 import { fittingPorts, replaceInFlows, replaceObject, type Ports } from "../src/ui/replace-object.ts";
 import { sortedCandidates, suggestedObject } from "../src/ui/candidates.ts";
 import { fileNameFrom } from "../src/ui/texts.ts";
@@ -120,4 +120,16 @@ test("a stream moves only to an input that takes streams and that nothing is lin
   const addresses = (taken: string[]) => fittingPorts(speaker, "input", stream("pcm-s16"), undefined, (address) => taken.includes(address)).map(({ address }) => address);
   expect(addresses([])).toEqual(["inputs.left", "inputs.right"]);
   expect(addresses(["inputs.left"])).toEqual(["inputs.right"]);
+});
+
+test("an input that accepts several senders takes a stream also when others are linked to it", () => {
+  const stream = (more: object = {}) => ({ portType: "stream", valueType: "audio@1", ...more }) as const;
+  const speaker: Ports = { inputs: { sound: stream({ severalSenders: true }), single: stream() } };
+  expect(fittingPorts(speaker, "input", stream(), undefined, () => true).map(({ address }) => address)).toEqual(["inputs.sound"]);
+  expect([takesOnlyOne("stream", speaker.inputs!.sound), takesOnlyOne("stream", speaker.inputs!.single), takesOnlyOne("state", state()), takesOnlyOne("event", state())]).toEqual([false, true, true, false]);
+  // Two streams that go to one input still do so when its object is replaced.
+  const sources: DrawnNode[] = ["a", "b"].map((id) => ({ id, x: 0, y: 0, object: `home/${id}` }));
+  const { left, drawing } = replaceObject({ nodes: [...sources, old()], links: linked("a.outputs.sound > o.inputs.sound", "b.outputs.sound > o.inputs.sound") }, new Set(["o"]), { object: "home/new", definition: { inputs: { announcement: stream({ severalSenders: true }) } } }, (node) => (node.id === "o" ? speaker : { outputs: { sound: stream() } }));
+  expect(left).toEqual([]);
+  expect(written(drawing)).toEqual(["a.outputs.sound > o.inputs.announcement", "b.outputs.sound > o.inputs.announcement"]);
 });

@@ -23,6 +23,16 @@ const draftOf = async (flow: string) => (await flows.object(flow)).outputs.draft
 const nodes = [{ id: "switch", object: "home/switch" }, { id: "wait", type: "flow.delay@1", name: "Five minutes", settings: { offAfter: 300_000 } }, { id: "lamp", object: "home/lamp" }];
 const links = ["switch.outputs.on > wait.inputs.on", "wait.outputs.on > lamp.inputs.on"];
 
+test("several streams go to one input only when it accepts several senders", async () => {
+  const sound = { portType: "stream", valueType: "audio@1" } as const;
+  const ignore = () => {};
+  for (const name of ["left", "right"]) flows.home.client.announce(name, { type: ["acme.microphone@1"], definition: { outputs: { sound } }, onStreamOutput: { sound: ignore } } as never);
+  flows.home.client.announce("speaker", { type: ["acme.speaker@1"], definition: { inputs: { mixed: { ...sound, severalSenders: true }, single: sound } }, onStreamInput: { mixed: ignore, single: ignore } } as never);
+  const check = async (input: string) => (await use("check_flow", { nodes: ["left", "right", "speaker"].map((id) => ({ id, object: `home/${id}` })), links: [`left.outputs.sound > speaker.inputs.${input}`, `right.outputs.sound > speaker.inputs.${input}`] })).text;
+  expect(await check("single")).toContain("only one stream");
+  expect(await check("mixed")).not.toContain("only one stream");
+});
+
 test("the guide has every block with its settings and ports, also those that users have made", async () => {
   await use("save_script_type", { name: "Average", description: "Finds the middle", category: "Values", inputs: [{ name: "first", valueType: "number@1" }], outputs: [{ name: "middle", valueType: "number@1" }], code: "function setup() {}" });
   const { text } = await use("read_flow_guide");

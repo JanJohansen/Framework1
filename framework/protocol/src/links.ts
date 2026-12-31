@@ -33,7 +33,7 @@ export interface LinkableOutput {
 }
 
 /** An input or a call, as it is described. */
-export type LinkableTarget = Pick<InputDefinition, "portType" | "valueType"> | Pick<CallDefinition, "arguments" | "forAdministrators">;
+export type LinkableTarget = Pick<InputDefinition, "portType" | "valueType" | "severalSenders"> | Pick<CallDefinition, "arguments" | "forAdministrators">;
 
 /** Gives what a value type of a plugin is based on, or `undefined` for a name that is not known. */
 export type FindValueType = (name: string) => unknown;

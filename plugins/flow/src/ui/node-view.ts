@@ -9,8 +9,11 @@ import { grid, type Box, type Place } from "@f1/sdk/vue";
 
 export type PortType = "state" | "event" | "call" | "stream";
 
-/** Whether an input can have only one link from an output of this type, while it can have any number from events. */
+/** Whether an input follows an output of this type, and can then usually have only one such link, while it can have any number from events. */
 export const isFollowed = (portType: string | undefined) => portType === "state" || portType === "stream";
+
+/** Whether `input` can have only one link from an output of this type. An input that accepts several senders can have any number of streams. */
+export const takesOnlyOne = (portType: string | undefined, input: LinkableOutput | LinkableTarget | undefined) => isFollowed(portType) && !(input && "severalSenders" in input && input.severalSenders);
 
 /** One port as it is drawn on a node. */
 export interface PortView {

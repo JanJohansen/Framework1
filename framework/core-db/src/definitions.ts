@@ -72,13 +72,14 @@ function readPort(part: keyof typeof portTypes, name: string, port: unknown, ref
   if (!isRecord(port) || !portTypes[part].includes(port.portType as string)) {
     throw refuse(`${what} must have the port type ${portTypes[part].join(" or ")}`);
   }
-  const { portType, valueType, name: shownName, description, group, recording } = port;
+  const { portType, valueType, name: shownName, description, group, recording, severalSenders } = port;
   requireName(what, shownName, refuse);
   requireDescription(what, description, refuse);
   requireGroup(what, group, refuse);
   const problem = valueType === undefined ? portType !== "event" && "it needs a value type" : problemWith(valueType);
   if (problem) throw refuse(`${what}: ${problem}`);
   if (recording !== undefined && (part !== "outputs" || typeof recording !== "boolean")) throw refuse(`"recording" of ${what} must be true or false, and only outputs can have it. Which policy applies follows from the value type`);
+  if (severalSenders !== undefined && (part !== "inputs" || portType !== "stream" || typeof severalSenders !== "boolean")) throw refuse(`"severalSenders" of ${what} must be true or false, and only an input that takes a stream can have it`);
   return {
     portType,
     ...(valueType !== undefined && { valueType }),
@@ -86,6 +87,8 @@ function readPort(part: keyof typeof portTypes, name: string, port: unknown, ref
     ...(description !== undefined && { description }),
     ...(group !== undefined && { group }),
     ...(recording !== undefined && { recording }),
+    // Left out when it is false, which means the same.
+    ...(severalSenders && { severalSenders }),
   };
 }
 

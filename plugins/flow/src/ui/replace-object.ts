@@ -2,7 +2,7 @@ import { whyNotLinked, type LinkableOutput, type LinkableTarget } from "@f1/sdk"
 import { isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing } from "../types/drawing.ts";
 import type { Ports } from "../types/object-description.ts";
 import { withChosenPorts } from "./edit-drawing.ts";
-import { isFollowed, labelOf, portsOf, type PortView } from "./node-view.ts";
+import { isFollowed, labelOf, portsOf, takesOnlyOne, type PortView } from "./node-view.ts";
 
 export type { Ports };
 
@@ -26,13 +26,13 @@ const isFollowing = (definition: Definition | undefined) => definition !== undef
 
 /**
  * The ports on this side of an object that can be linked to `other`, which is the port at the other end. An input that follows a state or a stream already, as `isTaken`
- * says, cannot follow another one.
+ * says, cannot follow another one, unless it accepts several senders.
  */
 export function fittingPorts(ports: Ports, side: PortView["side"], other: Definition, findValueType?: FindValueType, isTaken: (address: string) => boolean = () => false): PortView[] {
   return portsOf(ports).filter(({ side: own, definition, address, portType }) => {
     if (own !== side) return false;
     const [output, target] = side === "output" ? [definition, other] : [other, definition];
-    if (side === "input" && isFollowed(portType) && isFollowing(other) && isTaken(address)) return false;
+    if (side === "input" && takesOnlyOne(portType, definition) && isFollowing(other) && isTaken(address)) return false;
     return whyNotLinked(output as LinkableOutput, target as LinkableTarget, findValueType) === undefined;
   });
 }
@@ -68,7 +68,7 @@ export function replaceObject(drawing: Drawing, ids: ReadonlySet<string>, { obje
     const isTaken = (address: string) => taken.has(`${end.node} ${address}`);
     if (end.other) return fittingPorts(definition, end.side, end.other, findValueType, isTaken);
     const comparedPartsOf = (each: Definition | undefined) => each && ["portType", "valueType", "arguments"].map((part) => (each as Record<string, unknown>)[part]);
-    return ports.filter((port) => port.side === end.side && !(isFollowed(port.portType) && isTaken(port.address)) && (end.before ? isSameData(comparedPartsOf(port.definition as Definition), comparedPartsOf(end.before)) : port.address === end.address));
+    return ports.filter((port) => port.side === end.side && !(takesOnlyOne(port.portType, port.definition) && isTaken(port.address)) && (end.before ? isSameData(comparedPartsOf(port.definition as Definition), comparedPartsOf(end.before)) : port.address === end.address));
   }
   // One way after the other for all links, so that a link never takes the port that has the name of another one.
   const ways: ((end: MovingEnd, fitting: readonly PortView[]) => readonly PortView[])[] = [

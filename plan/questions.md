@@ -8,8 +8,6 @@ What is not decided yet, and what must be investigated first. A question is remo
 | --- | --- | --- |
 | How do the words get [from a harness to a provider](../docs/design/model-providers.md#who-has-the-key): through an address that the object of the provider gives, or all through F1? | [Ticket 28](14.1-the-orchestrator/tickets/28-model-providers.md) of Agents 1 | The address, since Pi and all such programs know that interface already. The object is still in F1 |
 | Is Plapre 3, which speaks Danish, put off? It needs vLLM, and its makers do not say that it runs on Windows | [Ticket 15](16.2-speech/tickets/15-edda-and-plapre.md) of speech | Yes, since Danish is only nice to have, and VoxCPM2 and OmniVoice speak it |
-| Which decoder does the [player](17.1-audio/tickets/08-mp3-and-internet-radio.md) use for MP3 and internet radio? It is a new dependency | Ticket 08 of 17.1. The rest of 17.1 does not need it | ffmpeg, as a program that F1 starts. It reads all formats and URLs, and is easy to add to the Docker image |
-| Is the tab [Overview](../docs/design/sound-overview.md#the-page) on the page Speech, as agreed, or on a new page Audio, now that there is a plugin `audio`? Groups and audio files need a page too | 17.2 | On a new page Audio, together with groups and files |
 | Who may see and change which dashboards? Until then, everybody sees them and administrators change them | After the roles | Developers change them. Whether some are only for some is asked when somebody needs it |
 | Can calls and streams be recorded too? | Nothing | Decide after states and events work |
 | Can two clients exchange stream data directly? | Nothing | Decide when the server becomes a bottleneck |

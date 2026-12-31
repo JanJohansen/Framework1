@@ -117,7 +117,7 @@ Not in the diagrams: `speech.voice@1` and `speech.model@1`, which are referenced
 
 ## The page
 
-A tab "Overview" on the page Speech, read-only. It draws the **instances** that exist, laid out as in the second diagram: browsers as sources at the left, the F1 server with a boundary for each plugin in the middle, and browsers as destinations at the right. The owner of each instance, which F1 knows, decides its boundary.
+A tab "Overview" on the page Audio of the plugin `audio`, read-only. Speaker groups and audio files are on the same page. It draws the **instances** that exist, laid out as in the second diagram: browsers as sources at the left, the F1 server with a boundary for each plugin in the middle, and browsers as destinations at the right. The owner of each instance, which F1 knows, decides its boundary.
 
 - **Each box** has the name of the instance and its type. The tooltip has the ID.
 - **Links across all flows** are shown together, which no single flow does.
@@ -143,4 +143,4 @@ It is not part of the Explorer, which is generic and knows neither models nor vo
 
 ## Decided
 
-The owner, 2026-12-31: a tab on the page Speech, read-only, without video. Diagrams show runtime boundaries, and say whether they show types or instances.
+The owner, 2026-12-31: a tab, read-only, without video. It is on a new page Audio, and not on the page Speech as first agreed, since the plugin `audio` came later. Diagrams show runtime boundaries, and say whether they show types or instances.

@@ -56,6 +56,11 @@ interface Channel<Client> {
   isClosed: boolean;
 }
 
+/** What the definition of an input says about who can send to it. */
+export interface InputOptions {
+  readonly severalSenders?: boolean | undefined;
+}
+
 /**
  * Carries streams between connections that have nothing else in them, so that a video cannot delay a light switch. Nothing in here
  * waits for the ordinary messages, and they do not wait for it. Get one with `createStreams`.
@@ -65,10 +70,10 @@ interface Channel<Client> {
 export interface Streams<Client> {
   /** Somebody receives from an output. Finished when the source is ready, with the address to connect to. */
   receive(client: Client, owner: Client, address: string, format: StreamFormat): Promise<string>;
-  /** Somebody sends to an input. Finished when the owner is ready. Fails with `busy` when another one sends to it. */
-  send(client: Client, owner: Client, address: string, format: StreamFormat): Promise<string>;
+  /** Somebody sends to an input. Finished when the owner is ready. Fails with `busy` when another one sends to it, unless it accepts several. */
+  send(client: Client, owner: Client, address: string, format: StreamFormat, options?: InputOptions): Promise<string>;
   /** Carries from an output to an input. Finished when both owners are ready, with what ends it. `closed` is told when it has ended by itself. */
-  connect(from: { owner: Client; address: string }, to: { owner: Client; address: string }, format: StreamFormat, closed: () => void): Promise<() => void>;
+  connect(from: { owner: Client; address: string }, to: { owner: Client; address: string } & InputOptions, format: StreamFormat, closed: () => void): Promise<() => void>;
   /** Ends all streams of a client that has gone. */
   clientGone(client: Client): void;
   /** A WebSocket has connected to an address that begins with `streamPath`. Returns `false` if it leads nowhere. */
@@ -85,7 +90,7 @@ export function createStreams<Client>({ askOwner }: StreamsOptions<Client>): Str
   const shared = new Map<string, Channel<Client>>();
   const sources = new Map<string, Channel<Client>>();
   const receivers = new Map<string, { channel: Channel<Client>; receiver: Receiver<Client> }>();
-  /** The inputs that somebody sends to. */
+  /** The inputs that somebody sends to, and that accept only one sender. */
   const taken = new Set<string>();
 
   const createKey = () => crypto.getRandomValues(new Uint8Array(32)).toHex();
@@ -167,7 +172,9 @@ export function createStreams<Client>({ askOwner }: StreamsOptions<Client>): Str
     return createChannel(owner, address, format, { sharedAs, ready: (key) => ask(owner, address, format, key) });
   }
 
-  function take(address: string): () => void {
+  /** Keeps other senders away from an input, until what it returns is called. One that accepts several is never taken. */
+  function take(address: string, { severalSenders }: InputOptions): () => void {
+    if (severalSenders) return () => {};
     if (taken.has(address)) throw new F1Error("busy", `Somebody else is already sending to "${address}"`);
     taken.add(address);
     return () => void taken.delete(address);
@@ -234,8 +241,8 @@ export function createStreams<Client>({ askOwner }: StreamsOptions<Client>): Str
       return streamPath + receiver.key;
     },
 
-    async send(client, owner, address, format) {
-      const release = take(address);
+    async send(client, owner, address, format, options = {}) {
+      const release = take(address, options);
       const channel = createChannel(client, address, format, {});
       const receiver = addReceiver(channel, owner, release);
       try {
@@ -250,7 +257,7 @@ export function createStreams<Client>({ askOwner }: StreamsOptions<Client>): Str
     },
 
     async connect(from, to, format, closed) {
-      const release = take(to.address);
+      const release = take(to.address, to);
       const channel = sharedChannel(from.owner, from.address, format);
       const receiver = addReceiver(channel, to.owner, () => {
         release();

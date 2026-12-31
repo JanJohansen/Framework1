@@ -154,7 +154,7 @@ Such as a reply and an announcement in all browsers, at the same time in one bro
 - **A waiting stream is buffered** for up to 60 seconds, so a short message is played from its beginning, also when its source has finished meanwhile.
 - **One that is longer and still active** is not buffered further, and is played live from the moment that it is its turn. One that is longer and has ended is played with its last 60 seconds.
 - **Active** means from the first piece until the piece with the mark *end*, or until the stream is closed. A link keeps a stream open also while nothing is played.
-- **The inputs accept several senders.** A stream input accepts one today, and refuses the others with `busy`. That is changed in the protocol, for inputs that declare it.
+- **The inputs accept several senders,** with [`severalSenders: true`](protocol.md#a-stream-input-with-several-senders) in their definition. Any other stream input accepts one, and refuses the others with `busy`.
 
 ### More about output
 
@@ -239,4 +239,7 @@ The owner, 2026-12-31:
 - There is a separate plugin `audio`, and the two speech types get the names above.
 - An agent refers to a text-to-speech instance for Read aloud, with a default in `speech/settings`.
 - Streams with the same priority: the latest `audio` replaces the one before it, announcements wait for each other, and so do alarms.
+- `audio.player@1` also plays internet radio. The assistant had added it as an example, and the owner agreed to it.
+- ffmpeg decodes for `audio.player@1`, as a program that the plugin `audio` starts. It is a new dependency, and is in the Docker image.
+- The [overview](sound-overview.md) is on a new page Audio, together with speaker groups and audio files.
 - The order of implementation: the plugin `audio` with the migration, the router, groups and priorities, then the [overview page](sound-overview.md), then [roles](roles.md), then agents in flows and in Home 1.

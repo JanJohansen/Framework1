@@ -149,11 +149,17 @@ export interface StreamDefinition {
   readonly group?: PortGroup;
 }
 
+/** A stream that an object takes. */
+export interface StreamInputDefinition extends StreamDefinition {
+  /** `true` when several can send to it at the same time, such as to a speaker that mixes. Its function in `onStreamInput` gets each of them as a stream of its own. Otherwise, a second sender gets `busy`. */
+  readonly severalSenders?: boolean;
+}
+
 /** Every object already has the output `error`, so a type cannot define it. */
 export type OutputDefinitions = { readonly [name: string]: StateDefinition | EventDefinition | StreamDefinition } & { readonly error?: never };
 
 /** What others can ask an object for, or send to it. The value of a state is what was last asked for, and the output says how it is now. */
-export type InputDefinitions = { readonly [name: string]: StateDefinition | StreamDefinition };
+export type InputDefinitions = { readonly [name: string]: StateDefinition | StreamInputDefinition };
 
 /** One of the named arguments of a call. */
 export interface ArgumentDefinition {

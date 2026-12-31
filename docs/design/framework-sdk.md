@@ -92,6 +92,7 @@ heard.onPiece(({ data, isEnd }) => { ... });
 
 - **`onStreamOutput` and `onStreamInput` of `announce`** have a function for each stream port. It runs when somebody receives from the output or sends to the input, and gets the stream, with its `format`. One stream serves everybody that receives the same format.
 - **`f1.receiveStream(address, formats)` and `f1.sendStream(address, formats)`** open a stream of another object. They fail with `no-format` when the two have nothing in common, and `sendStream` with `busy` when somebody else sends to it.
+- **`severalSenders: true` in the definition of a stream input** lets [several send to it at once](protocol.md#a-stream-input-with-several-senders). Its function in `onStreamInput` then runs once for each sender, with a stream of its own, and `onClosed` of that stream tells when that sender has ended.
 - **`send(data, { ts, canStart, isStartData, isEnd })`** sends a piece. Without the marks, it was recorded now, and a receiver can begin with it.
 - **`onPiece`** gets each piece, also those that came before it was called. **`onClosed`** tells that the stream has ended, whoever ended it, and `close` ends it.
 - **A stream belongs to its scope,** so one that a component has opened ends with the component. It is not opened again by itself when its object has been away, except on a link.

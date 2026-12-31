@@ -21,6 +21,7 @@ import {
   type HistoryPeriod,
   type HistoryRequest,
   type HubMessage,
+  type InputDefinition,
   type LiveObject,
   type ObjectChange,
   type PlainRecord,
@@ -287,10 +288,10 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
       if (!owner) throw new F1Error("offline", `"${ownerOf(id)}" is not connected`);
       passOnCall(owner, { from, address: `${id}:calls.${name}`, data: given, caller: undefined, answer: (reply) => "error" in reply && failed(reply.error.message) });
     },
-    connectStream(from, to, format, closed) {
+    connectStream(from, to, { format, severalSenders }, closed) {
       const [source, target] = [from, to].map((address) => ownerRequests.ownerOf(parseAddress(address).id));
       if (!source || !target) throw new F1Error("offline", `"${ownerOf(source ? to : from)}" is not connected`);
-      return streams.connect({ owner: source, address: from }, { owner: target, address: to }, format, closed);
+      return streams.connect({ owner: source, address: from }, { owner: target, address: to, severalSenders }, format, closed);
     },
     show: async (id, outputs) => applied(id, await coreDb.patch({ id, data: { outputs }, from: frameworkName })),
     reviewNeeds: reviewOwnerRequests,
@@ -563,7 +564,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
     const format = part === "outputs" ? chooseFormat(formats, offered) : chooseFormat(offered, formats);
     if (!format) throw new F1Error("no-format", `"${address}" has none of the formats. It has ${JSON.stringify(offered)}`);
     requestLog.note(client, address);
-    const opening = part === "outputs" ? streams.receive(socket, owner, address, format) : streams.send(socket, owner, address, format);
+    const opening = part === "outputs" ? streams.receive(socket, owner, address, format) : streams.send(socket, owner, address, format, port as InputDefinition);
     opening.then(
       (stream) => send(socket, { op: "reply", request, data: { format, stream } }),
       (error: unknown) => send(socket, { op: "reply", request, error: errorData(error) }),

@@ -19,6 +19,7 @@ By the owner, 2026-12-31:
 - The types and their names are those of the [design](../../docs/design/talking.md#object-types).
 - The priorities are `audio`, `announcement` and `alarm`, and the browser mixes.
 - Announcements wait for each other, and so do alarms. The latest `audio` replaces the one before it.
+- MP3 and internet radio are decoded by ffmpeg.
 
 Chosen by the assistant, to be reviewed when it is tried:
 
@@ -29,7 +30,7 @@ Chosen by the assistant, to be reviewed when it is tried:
 ## What was found in the code
 
 - **A stream link is open all the time,** also when nothing is played, and the hub opens it again a second after it has ended. An open stream therefore does not mean that something is played. What is played goes from the first piece to the piece with the mark *end*.
-- **A stream input accepts one sender, and one link.** Without ticket 01, a group that is linked to a browser would block every other sender for good.
+- **A stream input accepted one sender, and one link.** Without ticket 01, a group that is linked to a browser would block every other sender for good.
 - **F1 has no general mechanism for migrations.** A plugin reads what it has saved when it starts, and announces it again. The IDs of the instances and `<client>/sound` stay as they are, so only type names and one port name change.
 - **Recording and playback are inside the UI of `speech`,** and plugins cannot import each other. What both need goes in `@f1/audio-sdk`.
 - **Both apps list their approved plugins,** and need `audio` there. `speech` does not work fully without it, and must say so when it is disabled.
@@ -44,7 +45,7 @@ Groups by tag, speakers in Home Assistant, voice activation, recording to a file
 
 | Ticket | Status |
 | --- | --- |
-| [01 A stream input with several senders](tickets/01-a-stream-input-with-several-senders.md) | Not started |
+| [01 A stream input with several senders](tickets/01-a-stream-input-with-several-senders.md) | Done |
 | [02 The browser is an audio device](tickets/02-the-browser-is-an-audio-device.md) | Not started |
 | [03 The names of the speech types](tickets/03-the-names-of-the-speech-types.md) | Not started |
 | [04 Priorities](tickets/04-priorities.md) | Not started |

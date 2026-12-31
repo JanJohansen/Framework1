@@ -17,6 +17,10 @@ const speaker = defineType({
   name: "acme.speaker@1",
   inputs: { sound: { portType: "stream", valueType: { type: "audio@1", formats: [high, low] } }, volume: { portType: "state", valueType: "number@1" } },
 });
+const mixer = defineType({
+  name: "acme.mixer@1",
+  inputs: { sound: { portType: "stream", valueType: { type: "audio@1", formats: [high, low] }, severalSenders: true } },
+});
 
 let hub: TestHub;
 let source: Client;
@@ -280,6 +284,73 @@ test("an input follows one stream at a time, and the second link takes over", as
   await until(async () => (((await other.get("other/second")) as LiveObject).outputs.error?.value as string[] | undefined)?.length === 1);
   first.remove();
   await until(async () => ((await other.get("other/second")) as LiveObject).outputs.value?.value === true);
+});
+
+/** An object whose input accepts several senders, with what it gets from each of them, in the order in which they came. */
+function announceMixer() {
+  const senders: { heard: string[]; isClosed: boolean; format: unknown }[] = [];
+  target.announce("mixer", {
+    type: [mixer],
+    onStreamInput: {
+      sound(stream) {
+        const sender = { heard: [] as string[], isClosed: false, format: stream.format as unknown };
+        senders.push(sender);
+        stream.onPiece(({ data }) => sender.heard.push(text(data)));
+        stream.onClosed(() => (sender.isClosed = true));
+      },
+    },
+  });
+  return senders;
+}
+
+test("an input that accepts several senders gets each as a stream of its own, and is told when each has ended", async () => {
+  const senders = announceMixer();
+  await settle(target);
+  const first = await source.sendStream("target/mixer:inputs.sound", [low]);
+  const second = await other.sendStream("target/mixer:inputs.sound", [high]);
+  // Also two from the same client.
+  const third = await other.sendStream("target/mixer:inputs.sound", [low]);
+  expect(senders.map(({ format }) => format)).toEqual([low, high, low]);
+  first.send(bytes("one"));
+  second.send(bytes("two"));
+  third.send(bytes("three"));
+  await until(() => senders.every(({ heard }) => heard.length === 1));
+  expect(senders.map(({ heard }) => heard)).toEqual([["one"], ["two"], ["three"]]);
+  second.close();
+  await until(() => senders[1]!.isClosed);
+  first.send(bytes("still here"));
+  await until(() => senders[0]!.heard.length === 2);
+  expect(senders.map(({ isClosed }) => isClosed)).toEqual([false, true, false]);
+});
+
+test("several links lead to an input that accepts several senders, also while a client sends to it", async () => {
+  const senders = announceMixer();
+  announceMicrophone();
+  announceMicrophone(other);
+  await settle(source, target, other);
+  await other.sendStream("target/mixer:inputs.sound", [low]);
+  const to = "target/mixer:inputs.sound";
+  const first = link({ to });
+  other.announce("second", { type: ["link@1"], from: "other/microphone:outputs.sound", to });
+  const isOpen = async (id: string) => ((await other.get(id)) as LiveObject).outputs.value?.value === true;
+  await until(async () => (await isOpen("other/link")) && (await isOpen("other/second")));
+  expect(senders.map(({ isClosed }) => isClosed)).toEqual([false, false, false]);
+  first.remove();
+  await until(() => senders.some(({ isClosed }) => isClosed));
+  expect(senders.filter(({ isClosed }) => isClosed)).toHaveLength(1);
+  expect(await isOpen("other/second")).toBe(true);
+});
+
+test("only an input that takes a stream can accept several senders", async () => {
+  const errors: string[] = [];
+  const client = await hub.connect("wrong");
+  client.onError(({ message }) => errors.push(message));
+  const sound = { portType: "stream", valueType: "audio@1" } as const;
+  client.announce("a", { type: ["acme.a@1"], definition: { inputs: { on: { portType: "state", valueType: "boolean@1", severalSenders: true } } }, onInput: { on: () => {} } } as never);
+  client.announce("b", { type: ["acme.b@1"], definition: { outputs: { sound: { ...sound, severalSenders: true } } }, onStreamOutput: { sound: () => {} } } as never);
+  client.announce("c", { type: ["acme.c@1"], definition: { inputs: { sound: { ...sound, severalSenders: "yes" } } }, onStreamInput: { sound: () => {} } } as never);
+  await until(() => errors.length === 3);
+  for (const error of errors) expect(error).toContain('"severalSenders"');
 });
 
 test("a value cannot be given to an input that takes a stream", async () => {

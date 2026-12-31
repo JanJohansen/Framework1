@@ -33,3 +33,5 @@ Listening without a button, speakers and cameras in Home Assistant, training of 
 | [08 One speech server for several apps](tickets/08-one-speech-server-for-several-apps.md) | To be tried |
 | [09 Talking to an agent](tickets/09-talking-to-an-agent.md) | To be tried |
 | [10 The volume of a voice](tickets/10-the-volume-of-a-voice.md) | To be tried |
+| [11 What the owner found](tickets/11-what-the-owner-found.md) | Built. The Docker server and the agent wait for the owner |
+| [12 The interface of OpenAI](tickets/12-the-interface-of-openai.md) | The design is to be agreed |

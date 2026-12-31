@@ -2,7 +2,7 @@
 /** Makes a voice: a recording from the microphone or a file, then what the models found out about it, which can be corrected, tried and saved. */
 import { computed, onBeforeUnmount, ref, shallowRef } from "vue";
 import { sizeText } from "@f1/sdk";
-import { Icon, tellEditing } from "@f1/sdk/vue";
+import { Icon, ProgressText, tellEditing } from "@f1/sdk/vue";
 import { languages } from "../types/catalog.ts";
 import type { PreparedRecording } from "../types/index.ts";
 import { microphonePath } from "./drawings.ts";
@@ -138,11 +138,11 @@ async function save() {
           <meter :value="loudness" min="0" max="1" aria-label="How loud it is" />
         </div>
         <div v-else class="buttons">
-          <button type="button" class="primary with-icon" :disabled="isOpening" @click="begin"><Icon :path="microphonePath" />{{ isOpening ? "Wait …" : "Record" }}</button>
+          <button type="button" class="primary with-icon" :disabled="isOpening" @click="begin"><Icon :path="microphonePath" />{{ isOpening ? "Opening …" : "Record" }}</button>
           <label class="file"><input type="file" accept="audio/*,video/*" @change="chooseFile" /><span>Choose a file …</span></label>
         </div>
       </template>
-      <p v-else-if="step === 'prepare'" role="status">The noise is being removed, and what is said is being written …</p>
+      <p v-else-if="step === 'prepare'"><ProgressText text="Removing noise and transcribing" /></p>
       <template v-else>
         <p v-for="each in prepared!.problems" :key="each" role="alert">{{ each }}</p>
         <VoiceFields v-model="facts" :source="{ recording: recording! }" :has-cleaned="prepared!.isCleaned" can-change />

@@ -30,7 +30,7 @@ class Models:
             )
         elif model == "pocket-tts":
             pocket = sherpa_onnx.OfflineTtsPocketModelConfig(
-                lm_flow=file("lm_flow.int8.onnx"), lm_main=file("lm_main.int8.onnx"), encoder=file("encoder.onnx"), decoder=file("decoder.int8.onnx"),
+                lm_flow=file("lm_flow.onnx"), lm_main=file("lm_main.onnx"), encoder=file("encoder.onnx"), decoder=file("decoder.onnx"),
                 text_conditioner=file("text_conditioner.onnx"), vocab_json=file("vocab.json"), token_scores_json=file("token_scores.json"),
             )
             self.loaded[model] = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(pocket=pocket, num_threads=threads)))

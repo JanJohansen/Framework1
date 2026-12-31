@@ -6,6 +6,8 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
+| Shall speech be served and used through the [interface of OpenAI](../docs/design/speech-interface.md), as suggested there? | [Ticket 12](16.2-speech/tickets/12-the-interface-of-openai.md) of speech | Yes. F1 keeps requests of its own only for what the interface lacks: the copies of the voices, and that something has changed |
+| Are the [guidelines for words in the UI](../docs/design/ui-texts.md) right? | [Ticket 20](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which goes through all pages | Yes |
 | Who may see and change which dashboards? Until then, everybody sees them and administrators change them | After the first dashboards | Together with the next question |
 | Who may set which inputs? Is a protected object marked with a tag? | Other people than the owner use F1 | A design discussion of its own |
 | Can calls and streams be recorded too? | Nothing | Decide after states and events work |

@@ -85,6 +85,16 @@ test("an answer that breaks off is told about, and the agent can go on", async (
   await until(() => tried!.told.some(({ text }) => text === "Now it works"));
 });
 
+test("a program that has loaded no model and wants a key to do it is told about in plain words", async () => {
+  tried = await tryHarness({ name: "simple-harness", serve: (f1, { address }, on) => serve(f1, address, on) });
+  // What Unsloth Studio answers.
+  tried.model.answerWith(() => ({ refusal: 400, says: "No model is loaded, and keyless API access cannot load 'made-up/model' by request. Load it in Unsloth Studio, or send an Unsloth API key." }));
+  await tried.start("Hello");
+  await until(async () => String(await tried!.output("problem")).includes("The model is not loaded"));
+  expect(await tried.output("problem")).toContain("Set it in Admin, under Configuration, or load the model yourself");
+  await tried.untilOutput("status", "free");
+});
+
 test("a refused key is told without the key", async () => {
   tried = await tryHarness({ name: "simple-harness", serve: (f1, { address }, on) => serve(f1, address, on, { key: "very-secret" }) });
   tried.model.answerWith(() => ({ refusal: 401, says: "Bad key" }));

@@ -2,7 +2,7 @@
 /** The models: how each of them is, its licence and its size, and what an administrator does with it. Below them are the settings of the plugin. */
 import { ref } from "vue";
 import { sizeText } from "@f1/sdk";
-import { ConfigurationEditor, useF1 } from "@f1/sdk/vue";
+import { ConfigurationEditor, ProgressText, useF1 } from "@f1/sdk/vue";
 import AskFirst from "./AskFirst.vue";
 import type { ShownModel } from "./use-speech.ts";
 import { problemOf } from "./use-studio.ts";
@@ -12,7 +12,7 @@ const f1 = useF1();
 const problem = ref<{ id: string; text: string }>();
 const asked = ref<{ model: ShownModel; what: "install" | "uninstall" }>();
 const tasks = { speak: "Text to speech", hear: "Speech to text", clean: "Removes noise" };
-const states = { "not-installed": "Not installed", installing: "Installing", installed: "Ready to load", loading: "Loading", ready: "In the memory", elsewhere: "On the other computer" };
+const states = { "not-installed": "Not installed", installing: "Installing", installed: "Not loaded", loading: "Loading", ready: "Loaded", elsewhere: "On the other computer" };
 const sizeOf = ({ downloads }: ShownModel) => sizeText(downloads * 1e9);
 
 async function call({ id }: ShownModel, what: string) {
@@ -41,7 +41,8 @@ async function call({ id }: ShownModel, what: string) {
           <p v-if="problem?.id === model.id || model.problem" role="alert">{{ problem?.id === model.id ? problem.text : model.problem }}</p>
         </div>
         <div class="state">
-          <span :class="model.state" role="status">{{ model.state === "installing" && model.progress ? model.progress : states[model.state] }}</span>
+          <ProgressText v-if="model.state === 'installing' || model.state === 'loading'" :text="(model.state === 'installing' && model.progress) || states[model.state]" />
+          <span v-else :class="model.state" role="status">{{ states[model.state] }}</span>
           <button v-if="canChange && model.state === 'not-installed'" type="button" :aria-label="`Install ${model.title}`" @click="asked = { model, what: 'install' }">Install …</button>
           <button v-if="model.state === 'installed'" type="button" title="The first use is then fast. It is unloaded again when nobody uses it" :aria-label="`Load ${model.title}`" @click="call(model, 'load')">Load</button>
           <button v-if="model.state === 'ready'" type="button" title="Gives its memory back to other programs" :aria-label="`Unload ${model.title}`" @click="call(model, 'unload')">Unload</button>

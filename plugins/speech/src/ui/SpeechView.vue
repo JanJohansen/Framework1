@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** The view of the plugin, with its parts: the voices, the snippets, what flows use, the sound of this browser, and the models. What is open is in the web address. */
 import { computed, ref, watch } from "vue";
-import { TabsControl, useViewPath, ViewTemplate } from "@f1/sdk/vue";
+import { ProgressText, TabsControl, useViewPath, ViewTemplate } from "@f1/sdk/vue";
 import { parts, pathOf, placeIn, type Part, type SpeechPlace } from "./address.ts";
 import BrowserPart from "./BrowserPart.vue";
 import FlowsPart from "./FlowsPart.vue";
@@ -41,7 +41,7 @@ watch(place, ({ open, isNew }) => isNarrow && (isListOpen.value = !open && !isNe
       <NameList v-if="place.part === 'voices'" key="voices" label="Voices" :entries="voices" :opened="place.open" :new-text="mayMakeVoices ? 'New voice' : undefined" empty-text="There are no voices yet." @open="(id) => go({ part: 'voices', open: id })" @new="go({ part: 'voices', isNew: true })" />
       <NameList v-else key="snippets" label="Snippets" :entries="snippets" :opened="place.open" :new-text="canChange ? 'New snippet' : undefined" empty-text="There are no snippets yet." @open="(id) => go({ part: 'snippets', open: id })" @new="go({ part: 'snippets', isNew: true })" />
     </template>
-    <p v-if="!isLoaded">Loading …</p>
+    <p v-if="!isLoaded"><ProgressText text="Loading" /></p>
     <div v-else class="part">
       <p v-if="nothingSpeaks && place.part !== 'models'" class="notice">No model that speaks is installed yet. <button type="button" @click="go({ part: 'models' })">Show the models</button></p>
       <template v-if="place.part === 'voices'">

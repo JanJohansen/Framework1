@@ -36,6 +36,8 @@ const environments = {
 export type EnvironmentName = keyof typeof environments;
 
 const environmentOf: Record<ModelId, EnvironmentName> = { "parakeet-v3": "processor", "parakeet-v2": "processor", "pocket-tts": "processor", dpdfnet: "processor", voxcpm: "voxcpm", omnivoice: "omnivoice" };
+/** Which files a model has, when they have been replaced by others since it was first in F1. It then has to be installed again. */
+const filesOf: Partial<Record<ModelId, readonly string[]>> = { "pocket-tts": ["with 32 bits"] };
 /** Those that are loaded once when they are installed, since the first time takes minutes, while they are compiled. */
 export const isCompiledFirst = (model: ModelId) => model === "voxcpm";
 
@@ -59,7 +61,7 @@ export function createRuntime(folder: string): Runtime {
   const pythonIn = (name: string) => join(place(name), ...(process.platform === "win32" ? ["Scripts", "python.exe"] : ["bin", "python"]));
   /** What says that a model is installed, and which version. */
   const mark = (model: ModelId) => Bun.file(join(folder, "installed", `${model}.json`));
-  const versionOf = (model: ModelId) => JSON.stringify(environments[environmentOf[model]].packages);
+  const versionOf = (model: ModelId) => JSON.stringify([...environments[environmentOf[model]].packages, ...(filesOf[model] ?? [])]);
   const variables = (name: EnvironmentName) => ({
     HF_HOME: join(models, "huggingface"),
     HF_HUB_DISABLE_TELEMETRY: "1",

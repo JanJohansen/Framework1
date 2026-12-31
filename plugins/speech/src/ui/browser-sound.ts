@@ -3,7 +3,7 @@ import type { IncomingStream, LiveObject, OutgoingStream, Subscription } from "@
 import { useF1 } from "@f1/sdk/vue";
 import { speechBrowser } from "../types/index.ts";
 import { rememberedInBrowser } from "./remembered.ts";
-import { openMicrophone, recordedRate, type Microphone } from "./sound-in.ts";
+import { loudnessOf, openMicrophone, recordedRate, type Microphone } from "./sound-in.ts";
 import { playStream, type Playing } from "./sound-out.ts";
 import { problemOf } from "./use-studio.ts";
 
@@ -17,7 +17,7 @@ export const browserChoice = rememberedInBrowser("browser", { isOn: false });
 export type BrowserState = "off" | "here" | "other-tab" | "impossible";
 
 /** How it is with the sound in this tab, for whatever shows it. `keepBrowserSound` is what changes it. */
-export const browserSound = reactive<{ isHere: boolean; isOpening: boolean; isTalking: boolean; isPlaying: boolean; problem?: string }>({ isHere: false, isOpening: false, isTalking: false, isPlaying: false });
+export const browserSound = reactive<{ isHere: boolean; isOpening: boolean; isTalking: boolean; isPlaying: boolean; loudness: number; problem?: string }>({ isHere: false, isOpening: false, isTalking: false, isPlaying: false, loudness: 0 });
 export const browserState = computed<BrowserState>(() => (!canHaveSound ? "impossible" : !browserChoice.value.isOn ? "off" : browserSound.isHere ? "here" : "other-tab"));
 const canHaveSound = globalThis.isSecureContext && "locks" in navigator && navigator.mediaDevices !== undefined;
 
@@ -30,7 +30,10 @@ export async function beginTalking(): Promise<void> {
   if (microphone || browserState.value !== "here") return;
   browserSound.problem = undefined;
   browserSound.isOpening = true;
-  const opening = openMicrophone({ onSound: (data) => receivers.forEach((stream) => stream.send(data)) });
+  const opening = openMicrophone({ onSound(data) {
+    browserSound.loudness = loudnessOf(data);
+    receivers.forEach((stream) => stream.send(data));
+  } });
   microphone = opening;
   try {
     await opening;

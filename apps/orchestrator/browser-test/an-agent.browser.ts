@@ -94,3 +94,25 @@ test("an agent that works can be interrupted", async () => {
   await page.waitFor("main .agent .status", "Free");
   never.resolve({ says: "" });
 });
+
+test("why an agent has stopped by itself is seen above its conversation, until it works again", async () => {
+  app.model.answerWith(() => ({ refusal: 500, says: "There is no room on the graphics card" }));
+  await page.type("main .agent form textarea", "Are you there?");
+  await page.click("main .agent form button", "Send");
+  await page.waitFor("main .agent > [role=alert]", "There is no room on the graphics card");
+  app.model.answerWith(() => ({ says: "Here I am" }));
+  await page.type("main .agent form textarea", "And now?");
+  await page.click("main .agent form button", "Send");
+  await page.waitFor("main .message.agent", "Here I am");
+  await page.waitUntilGone("main .agent > [role=alert]");
+});
+
+test("while the model has not answered yet, it is seen that it is waited for", async () => {
+  const never = Promise.withResolvers<{ says: string }>();
+  app.model.answerWith(() => never.promise);
+  await page.type("main .agent form textarea", "Think about it");
+  await page.click("main .agent form button", "Send");
+  await page.waitFor("main .agent [role=status]", "Waiting for the model");
+  never.resolve({ says: "Finished" });
+  await page.waitFor("main .message.agent", "Finished");
+});

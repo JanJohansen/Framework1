@@ -1,8 +1,10 @@
 <script setup lang="ts">
 /** What `TalkButton` of the SDK shows to other plugins: it is held while one speaks, and what was heard comes as text when it is let go of. */
 import { onBeforeUnmount, ref } from "vue";
+import { ProgressText } from "@f1/sdk/vue";
 import HoldButton from "./HoldButton.vue";
-import { joinedPieces, openMicrophone, recordedRate, type Microphone } from "./sound-in.ts";
+import { joinedPieces, loudnessOf, openMicrophone, recordedRate, type Microphone } from "./sound-in.ts";
+import { useLoading } from "./use-loading.ts";
 import { problemOf, useStudio } from "./use-studio.ts";
 
 defineProps<{ isDisabled?: boolean }>();
@@ -10,6 +12,8 @@ const emit = defineEmits<{ heard: [text: string] }>();
 const studio = useStudio();
 const state = ref<"ready" | "opening" | "listening" | "writing">("ready");
 const problem = ref<string>();
+const loudness = ref(0);
+const loading = useLoading();
 /** In seconds. What is shorter is a click and not speech. */
 const shortest = 0.3;
 let microphone: Promise<Microphone> | undefined;
@@ -19,7 +23,10 @@ async function begin() {
   problem.value = undefined;
   const mine: Uint8Array[] = (pieces = []);
   state.value = "opening";
-  const opening = (microphone = openMicrophone({ onSound: (data) => mine.push(data) }));
+  const opening = (microphone = openMicrophone({ onSound: (data) => {
+    mine.push(data);
+    loudness.value = loudnessOf(data);
+  } }));
   try {
     await opening;
     if (microphone === opening) state.value = "listening";
@@ -55,8 +62,8 @@ onBeforeUnmount(() => void microphone?.then((opened) => opened.stop(), () => {})
 
 <template>
   <span class="talk">
-    <span v-if="state === 'writing'" role="status">Writing what you said …</span>
-    <HoldButton v-else :is-opening="state === 'opening'" :is-listening="state === 'listening'" :disabled="isDisabled" title="What you say is written, and you can read it before it is sent" @begin="begin" @end="end" />
+    <ProgressText v-if="state === 'writing'" :text="loading({ task: 'hear' }, 'Transcribing')" />
+    <HoldButton v-else :is-opening="state === 'opening'" :is-listening="state === 'listening'" :loudness="loudness" :disabled="isDisabled" title="What you say is written, and you can read it before it is sent" @begin="begin" @end="end" />
     <small v-if="problem" role="alert">{{ problem }}</small>
   </span>
 </template>

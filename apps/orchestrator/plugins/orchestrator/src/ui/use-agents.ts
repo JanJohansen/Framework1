@@ -15,6 +15,7 @@ export interface ShownAgent {
   /** The ID of its team. */
   readonly team?: string;
   readonly session?: string;
+  /** Why no harness runs it, or why it stopped by itself. */
   readonly problem?: string;
   readonly mode: Mode;
   readonly models: readonly string[];
@@ -68,7 +69,7 @@ export const byNumber = (first: { key: string }, second: { key: string }) => fir
 export function useAgents(): Agents {
   const f1 = useF1();
   const members = f1.subscribe({ type: memberTypeName }, ["outputs"]);
-  const running = f1.subscribe({ type: "agent@1", online: true }, ["outputs.status.value", "outputs.doing.value", "outputs.model.value", "outputs.contextUsed.value", "outputs.contextSize.value", "outputs.tokensUsed.value"]);
+  const running = f1.subscribe({ type: "agent@1", online: true }, ["outputs.status.value", "outputs.problem.value", "outputs.doing.value", "outputs.model.value", "outputs.contextUsed.value", "outputs.contextSize.value", "outputs.tokensUsed.value"]);
   const definitions = f1.subscribe({ type: definitionTypeName }, ["outputs"]);
   const questions = f1.subscribe({ type: questionTypeName, online: true }, ["outputs"]);
   return {

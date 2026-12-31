@@ -66,7 +66,7 @@ export async function listModels(settings: ModelSettings): Promise<KnownModel[]>
 export function whyRefused(status: number, answer: string, { key }: ModelSettings): string {
   const text = messageIn(answer);
   if (status === 401 || status === 403) return `The program with the models refused the key (${status}). Set it in Admin, under Configuration`;
-  if (status === 404 && !key && /not loaded/i.test(text)) return "The model is not loaded, and the program only loads another one for a request with a key. Set it in Admin, under Configuration, or load the model yourself";
+  if ([400, 404].includes(status) && !key && /not loaded|no model is loaded/i.test(text)) return "The model is not loaded, and the program only loads another one for a request with a key. Set it in Admin, under Configuration, or load the model yourself";
   return `The model gave ${status}: ${text}`;
 }
 

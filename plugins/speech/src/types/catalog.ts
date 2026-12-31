@@ -40,7 +40,7 @@ export const catalog = [
     languages: "More than 600 languages, with English and Danish", licence: "CC BY-NC 4.0: not for commercial use", licenceLink: "https://huggingface.co/k2-fsa/OmniVoice", hint: "[laughter] and [sigh] can be written in the text",
   },
   {
-    id: "pocket-tts", title: "Pocket TTS", task: "speak", description: "Speaks fast without a graphics card, in English", needsGraphicsCard: false, downloads: 0.1,
+    id: "pocket-tts", title: "Pocket TTS", task: "speak", description: "Speaks fast without a graphics card, in English, with 100 million parameters", needsGraphicsCard: false, downloads: 0.17,
     languages: "English", onlyLanguages: ["en"], licence: "CC BY 4.0", licenceLink: "https://huggingface.co/kyutai/pocket-tts",
   },
   {

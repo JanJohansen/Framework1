@@ -8,7 +8,7 @@ import HoldButton from "./HoldButton.vue";
   <div class="talk">
     <p v-if="browserState === 'other-tab'">Another tab of this browser has the sound. It comes here when that one is closed.</p>
     <template v-else>
-      <HoldButton :is-opening="browserSound.isOpening" :is-listening="browserSound.isTalking" :disabled="browserState !== 'here'" @begin="beginTalking" @end="endTalking" />
+      <HoldButton :is-opening="browserSound.isOpening" :is-listening="browserSound.isTalking" :loudness="browserSound.loudness" :disabled="browserState !== 'here'" @begin="beginTalking" @end="endTalking" />
       <span v-if="browserSound.isPlaying">A flow is linked to the speaker here</span>
     </template>
     <p v-if="browserSound.problem" role="alert">{{ browserSound.problem }}</p>

@@ -168,8 +168,9 @@ Every object has a page in the Explorer, a node in a flow and a card on a dashbo
 - **Something that is drawn as nodes with lines,** such as a flow or a team, uses `DrawingArea` and `useDrawingView` from `@f1/sdk/vue`. See the [drawing area](design/drawing-area.md).
 - **Use the [common look](design/main-frame.md#common-look):** the controls of `@f1/sdk/vue`, and the variables, never a fixed colour or size, so that every [theme](design/look.md#themes) fits. The styles are `scoped`.
   - **Sizes are from [the scales](design/look.md#the-scales):** `font-size: var(--f1-text-small)`, `gap: calc(var(--f1-step) * 2)`, `border-radius: var(--f1-radius)`. `tools/test/look.test.ts` finds others in this repo.
-  - **Use [the components](design/look.md#components)** `Icon`, `IconButton`, `LevelSign`, `ProblemText` and `FittingText` instead of your own drawings. Your scoped styles do not reach inside them, so put one in a `<span>` of your own and set its `color` and `font-size` there.
+  - **Use [the components](design/look.md#components)** `Icon`, `IconButton`, `LevelSign`, `ProblemText`, `ProgressText` and `FittingText` instead of your own drawings. Your scoped styles do not reach inside them, so put one in a `<span>` of your own and set its `color` and `font-size` there.
   - **What fails is seen at once:** `ProblemText`, or a `<p role="alert">` for one line. Of an object that is offline, say that it does not answer.
+  - **What can take longer than 1 second has a progress indicator:** [`ProgressText`](design/look.md#progress), from when it begins until it has a result or has failed.
   - **The parts of a view are a `TabsControl`** in the slot `toolbar`. One of several that is chosen is a button with `aria-pressed`.
   - **Making a theme** for an app is described in [the look](design/look.md#making-a-theme).
 - **What is seen is in the [address](design/main-frame.md#the-address-shows-the-same-view),** so that it can be copied and followed later.

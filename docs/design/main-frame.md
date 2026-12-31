@@ -170,6 +170,7 @@ The code of the page loader is in `framework/main-frame/src/loader`, and that of
 | Has several parts, or divides something into tabs | Uses `TabsControl` from `@f1/sdk/vue`, with `label`, `tabs` and `v-model`. The parts of a view are in the slot `toolbar`, and are then beside the title. A tab can have a sign |
 | Has a list that can be filtered | Uses `FilterChips` from `@f1/sdk/vue`, with `filters` and `v-model:chosen`. See [filters](look.md#filters) |
 | Has an icon, a button with only an icon, a sign of how serious something is, or something that fails | Uses [the components](look.md#components) `Icon`, `IconButton`, `LevelSign` and `ProblemText` |
+| Does something that can take longer than 1 second | Shows [`ProgressText`](look.md#progress) meanwhile |
 | Has something that the user organises in folders | Uses `TreeControl` from `@f1/sdk/vue`. See [a tree of folders](framework-sdk.md#a-tree-of-folders) |
 | Has something that is drawn as nodes with lines between them | Uses `DrawingArea` from `@f1/sdk/vue`. See the [drawing area](drawing-area.md) |
 | Lets the user configure an object | Uses `ConfigurationEditor` from `@f1/sdk/vue`, with `object`, the ID. It has a control for each field, the checks, and the button that saves |

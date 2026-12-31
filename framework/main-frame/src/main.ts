@@ -13,6 +13,7 @@ import IconButton from "./controls/IconButton.vue";
 import LevelSign from "./controls/LevelSign.vue";
 import { ChoiceControl, ColorControl, SliderControl, SwitchControl } from "./controls/of-app.ts";
 import ProblemText from "./controls/ProblemText.vue";
+import ProgressText from "./controls/ProgressText.vue";
 import TabsControl from "./controls/TabsControl.vue";
 import DrawingArea from "./controls/DrawingArea.vue";
 import TreeControl from "./controls/TreeControl.vue";
@@ -63,6 +64,7 @@ function showPlugins(f1: Client) {
   sdk.provideTemplate(app, sdk.IconButton, IconButton);
   sdk.provideTemplate(app, sdk.LevelSign, LevelSign);
   sdk.provideTemplate(app, sdk.ProblemText, ProblemText);
+  sdk.provideTemplate(app, sdk.ProgressText, ProgressText);
   sdk.provideTemplate(app, sdk.FittingText, FittingText);
   show(app);
 }

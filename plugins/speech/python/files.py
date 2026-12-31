@@ -12,7 +12,7 @@ releases = "https://github.com/k2-fsa/sherpa-onnx/releases/download"
 archives = {
     "parakeet-v3": (f"{releases}/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2", "45894326b0394a80b928be7f80dad937e94275acd0ebbd8de356c95f4d539f9d"),
     "parakeet-v2": (f"{releases}/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2", "32138e576b4f074155bb3c51f3a7c242c741948b5fce2c6e670cfbf43ccd4775"),
-    "pocket-tts": (f"{releases}/tts-models/sherpa-onnx-pocket-tts-int8-2026-01-26.tar.bz2", "f4da7c7bd465f7b91e89191487fe90504396a51d6f0bcf94d0787633e2657293"),
+    "pocket-tts": (f"{releases}/tts-models/sherpa-onnx-pocket-tts-2026-01-26.tar.bz2", "cb2eab02aa70db813129d6d601cd5134ab0fcf55b557d0ee12460f2332200321"),
     "dpdfnet": (f"{releases}/speech-enhancement-models/dpdfnet2_48khz_hr.onnx", "0b399f8a58dc4d70d8cd97541f5c39869406145193b957d00a03b66070944928"),
 }
 repos = {

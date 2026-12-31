@@ -39,6 +39,12 @@ export const LevelSign = defineTemplate<{ level: NotificationLevelName | (string
 export const ProblemText = defineTemplate<{ title?: string; /** Several are written below each other. */ text?: string | readonly string[] }, { default: {} }>("f1.problem-text@1");
 
 /**
+ * That something is being done, for everything that can take longer than a second: a sign that turns, what is done, such as "Generating", and how long it has taken when it takes a while. With
+ * `done` and `all` it has a bar instead, for what can be measured. Show it for as long as it lasts, and say it with one or two words.
+ */
+export const ProgressText = defineTemplate<{ text: string; done?: number; all?: number }>("f1.progress-text@1");
+
+/**
  * A value and its unit, as large as the place that it is in allows. The place must have a height of its own, such as one that grows in a column. It measures the text, since a style cannot do that
  * for "false" and "21.5" alike.
  */

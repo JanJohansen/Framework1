@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { serverAddress } from "../src/plugin-server/sharing.ts";
 import { soundOf, startTestSpeech, textIn, until, type RunningSpeech } from "./running-speech.ts";
 
 // One computer has the models and the voices, and another one uses them.
@@ -92,16 +93,40 @@ test("when the other computer is off, what is installed here is used with its vo
   await until(async () => (await problem()) === "");
 });
 
-test("a wrong key is refused and told, and nothing is open without a good key", async () => {
+test("a wrong key is refused and told, and nothing is open without a key", async () => {
   const [pc, home] = [await startComputer(), await startComputer({ installed: [] })];
   const port = freePort();
-  expect(pc.sharedPort()).toBeUndefined();
-  await pc.hub.configure("speech/settings", { key: "short", sharePort: port });
-  await until(async () => JSON.stringify(await pc.value("speech/settings", "error"))?.includes("at least 16 characters"));
   expect(pc.sharedPort()).toBeUndefined();
   await share(pc, port);
   for (const path of ["/state", "/recording?voice=x", "/speak"]) expect((await fetch(`http://127.0.0.1:${port}${path}`, { headers: { authorization: "Bearer wrong" } })).status).toBe(401);
   await use(home, port, "another key that is long enough");
   await until(async () => JSON.stringify(await home.value("plugin/speech", "error"))?.includes("the key is wrong"));
   expect(await home.value("speech/voxcpm", "state")).toBe("not-installed");
+});
+
+test("any key works, also a short one and one with letters that HTTP does not know", async () => {
+  const [pc, home] = [await startComputer(), await startComputer({ installed: [] })];
+  for (const given of ["1", "blåbærgrød 100 % 🫐"]) {
+    const port = freePort();
+    await pc.hub.configure("speech/settings", { key: given, sharePort: port });
+    await until(() => pc.sharedPort() === port);
+    await use(home, port, given);
+    await home.untilIs("speech/voxcpm", "state", "elsewhere");
+  }
+});
+
+test("why the other computer cannot be reached is told", async () => {
+  const home = await startComputer({ installed: [] });
+  const port = freePort();
+  await use(home, port);
+  const problem = async () => String(await home.value("plugin/speech", "error"));
+  await until(async () => (await problem()).includes("cannot be reached"));
+  expect(await problem()).toContain(`127.0.0.1:${port}`);
+  expect(await problem()).toContain("Nothing answers on that port");
+});
+
+test("the address of the other computer can be written without its port, and as a link", () => {
+  expect(serverAddress("192.168.1.20")).toBe("192.168.1.20:4310");
+  expect(serverAddress(" http://192.168.1.20:5000/ ")).toBe("192.168.1.20:5000");
+  expect(serverAddress("office.local")).toBe("office.local:4310");
 });

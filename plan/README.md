@@ -6,6 +6,8 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
+**What the owner found when speech was tried** is built 2026-12-31, in the tickets [11](16.2-speech/tickets/11-what-the-owner-found.md) of speech and [19](15.1-the-new-ui/tickets/19-progress-tabs-and-words.md) of the UI, and is to be tried after a restart. The generation of speech is good. Next are the [interface of OpenAI](16.2-speech/tickets/12-the-interface-of-openai.md) and [progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), when the owner has answered the two [questions](questions.md) about them.
+
 **[Speech](16.2-speech/spec.md) is built** 2026-12-31, for Agents 1 and Home 1, and is to be tried. It has been tested with made-up models, and the real ones have spoken, cloned and heard through the plugin, but nobody has listened to them or used a real microphone. Restart Agents 1 first:
 
 - **Models** on the page Speech: all six are installed on the owner's PC.

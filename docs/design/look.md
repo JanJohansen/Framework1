@@ -79,15 +79,25 @@ Plain elements get the look by themselves, as [today](main-frame.md#common-look)
 | `Icon` | One of the icons of F1 by its name, so that a plugin does not draw its own pencil. A plugin can still give a drawing |
 | `LevelSign` | How serious something is: the red triangle or the yellow exclamation mark, alone or on the corner of an icon |
 | `ProblemText` | What fails, with the large triangle and the red background |
+| `ProgressText` | [What takes time](#progress), such as "Generating" |
 | `FittingText` | A value and its unit, as large as its place allows. It measures the text, since a style cannot do that for "false" and "21.5" alike |
 
 - **The signs come from the list of [notification levels](notifications.md#levels),** which has a colour and an icon for each. The icon of a warning becomes the exclamation mark, and that of an alarm the triangle, so that a popup, the bell and the navigation all say it alike. The shapes are different, for those who do not see the colours.
 - **The sign in the navigation** is given by the plugin with the slot `badge`, as today. Admin shows the triangle when a plugin fails, and the exclamation mark when a client waits or there is a new version.
 - **The lists to choose from** have the look of F1 in Edge and Chrome. A browser that cannot do it shows its own list, and everything works there too.
 - **A line of text that says what fails** needs no component: a `<p role="alert">` gets a small triangle and the red background by itself.
-- **The chosen one of several,** such as Day among Hour, Day and Week, is a button with `aria-pressed`. What leads to another part of a page is a tab, and looks like text with a line below it.
+- **The chosen one of several,** such as Day among Hour, Day and Week, is a button with `aria-pressed`. What leads to another part of a page is a tab. Its text is as bright as other text, and the open one has a background and a line in the accent colour, since the owner found that tabs were overlooked, 2026-12-31.
 - **`--f1-control-fill`** is the colour of a switch that is on and of the filled part of a slider. A card sets it to the colour of its light.
 - **Firefox must be version 146 or newer,** from December 2025, and Safari 26, since the styles of F1 use `@scope`. In an older one, F1 works but has nearly no look. It was seen 2026-12-30 in Firefox 143, which was the one at hand.
+
+## Progress
+
+**Everything that can take longer than 1 second shows that it is being done,** as the owner decided 2026-12-31, for all of F1. It is shown from the start, since nobody knows beforehand how long it takes.
+
+- **`ProgressText` from `@f1/sdk/vue`** has a sign that turns and a word such as "Generating". After 3 seconds it also says how long it has taken. With `done` and `all` it is a bar, for what can be measured.
+- **It says what is being done now.** When something is loaded first, it says "Loading VoxCPM2" and then "Generating".
+- **What is waited for can be stopped** when that is possible, with a button beside it.
+- **It ends with a result or with why there is none.** Nothing just stops.
 
 ## Filters
 

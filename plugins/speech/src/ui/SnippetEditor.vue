@@ -70,7 +70,7 @@ async function remove() {
     <MannerFields :manner="content" :models="models" :voices="voices" :disabled="!canChange" @change="change" />
     <p v-if="problem" role="alert">{{ problem }}</p>
     <div class="buttons">
-      <PlayButton label="Hear it" :disabled="!content.text.trim()" :make="() => studio.speak({ text: content.text, model: content.model, voice: content.voice, style: content.style, language: content.language })" @problem="(now) => (problem = now)" />
+      <PlayButton label="Hear it" :model="content.model" :disabled="!content.text.trim()" :make="() => studio.speak({ text: content.text, model: content.model, voice: content.voice, style: content.style, language: content.language })" @problem="(now) => (problem = now)" />
       <button v-if="canChange" type="button" class="primary" :disabled="!canSave" @click="save">{{ snippet ? "Save changes" : "Save snippet" }}</button>
       <button v-if="snippet && canChange" type="button" class="danger" @click="isRemoving = true">Remove …</button>
     </div>

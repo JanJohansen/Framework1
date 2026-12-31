@@ -34,6 +34,7 @@ test("what is said while the button is held is written in the field, and is not 
   await page.waitFor("button.hold", "Hold to talk");
   await page.holdMouse("button.hold");
   await page.waitFor("button.hold", "Listening");
+  await page.waitUntil("the button to glow", `Number(document.querySelector("button.hold").style.getPropertyValue("--loudness")) > 0.2`);
   await page.waitUntil("half a second to be said", "window.microphoneClock.currentTime > 0.5");
   await page.letGoOfMouse();
   await page.waitUntil("the text", `document.querySelector(${JSON.stringify(field)}).value.includes("aaaa")`);

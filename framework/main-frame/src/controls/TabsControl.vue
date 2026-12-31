@@ -34,31 +34,38 @@ async function step(event: KeyboardEvent) {
     border-bottom: 1px solid var(--f1-line);
     display: flex;
     flex-wrap: wrap;
-    gap: 0 calc(var(--f1-step) * 5);
+    gap: 0 var(--f1-step);
   }
 
   button {
-    border-radius: 0;
-    color: var(--f1-quiet);
+    border-radius: var(--f1-radius) var(--f1-radius) 0 0;
+    color: var(--f1-text);
+    font-weight: 600;
     min-width: var(--f1-control);
-    padding: 0;
+    padding: 0 calc(var(--f1-step) * 3);
   }
 
   button.quiet:hover:enabled {
-    background: none;
+    background: var(--f1-raised);
     color: var(--f1-text);
   }
 
-  [aria-selected="true"] {
-    box-shadow: inset 0 -2px var(--f1-accent);
+  /* The background says which one is open also to those who overlook a line. */
+  [aria-selected="true"],
+  [aria-selected="true"].quiet:hover:enabled {
+    background: color-mix(in oklab, var(--f1-accent) 20%, transparent);
+    box-shadow: inset 0 -3px var(--f1-accent);
     color: var(--f1-text);
-    font-weight: 600;
   }
 
   /* Five of them have room beside each other on a phone. */
   @media (max-width: 700px) {
     .tabs {
-      column-gap: calc(var(--f1-step) * 3);
+      column-gap: 0;
+    }
+
+    button {
+      padding: 0 calc(var(--f1-step) * 2);
     }
   }
 

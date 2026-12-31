@@ -27,6 +27,18 @@ export interface ShareOptions {
   readonly voices: Voices;
 }
 
+/** The port that is used when an address does not say another. It is the usual value of the setting too. */
+export const usualPort = 4310;
+
+/** The address with its port, from what somebody writes, which can also be a link. */
+export function serverAddress(given: string): string {
+  const address = given.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  return /:\d+$/.test(address) ? address : `${address}:${usualPort}`;
+}
+
+/** A key can be any text, and a header of HTTP cannot, so it is written as in a link. */
+const written = (key: string) => `Bearer ${encodeURIComponent(key)}`;
+
 /** Lets other computers that have the key use the models and the voices of this one, on a port of its own. Returns what ends it. */
 export function shareSpeech({ port, key, models, voices }: ShareOptions): { port: number; change(): void; stop(): Promise<void> } {
   const run = crypto.randomUUID();
@@ -37,8 +49,13 @@ export function shareSpeech({ port, key, models, voices }: ShareOptions): { port
     for (const answer of questions.splice(0)) answer();
   }
   const state = (): SharedState => ({ version, run, models: catalog.filter(({ id }) => models.canUse(id)).map(({ id }) => id), voices: voices.shared() });
-  const expected = new Bun.CryptoHasher("sha256").update(`Bearer ${key}`).digest();
-  const isAllowed = (request: Request) => timingSafeEqual(new Bun.CryptoHasher("sha256").update(request.headers.get("authorization") ?? "").digest(), expected);
+  const digest = (text: string) => new Bun.CryptoHasher("sha256").update(text).digest();
+  // Also as it is, for other programs, which do not know how F1 writes it.
+  const expected = [written(key), `Bearer ${key}`].map(digest);
+  const isAllowed = (request: Request) => {
+    const given = digest(request.headers.get("authorization") ?? "");
+    return expected.some((each) => timingSafeEqual(given, each));
+  };
 
   async function answer(request: Request): Promise<Response> {
     const { pathname, searchParams } = new URL(request.url);
@@ -131,7 +148,7 @@ export function useOtherComputer({ address, key, retryTimes, onModels, onVoices,
   let models: ReadonlySet<string> = new Set();
 
   async function ask(path: string, options: { method?: string; body?: string | Uint8Array<ArrayBuffer>; signal?: AbortSignal } = {}): Promise<Response> {
-    const response = await fetch(`http://${address}${path}`, { ...options, signal: AbortSignal.any([control.signal, ...(options.signal ? [options.signal] : [])]), headers: { authorization: `Bearer ${key}` } });
+    const response = await fetch(`http://${address}${path}`, { ...options, signal: AbortSignal.any([control.signal, ...(options.signal ? [options.signal] : [])]), headers: { authorization: written(key) } });
     if (response.status === 401) throw new WrongKey("The other computer says that the key is wrong. Set the same key on both");
     if (!response.ok) throw new Error(await response.text());
     return response;
@@ -160,7 +177,7 @@ export function useOtherComputer({ address, key, retryTimes, onModels, onVoices,
         if (control.signal.aborted) return;
         known = undefined;
         setModels([]);
-        onProblem(error instanceof WrongKey ? error.message : `The computer with the models at ${address} cannot be reached. What is installed here is used until then`);
+        onProblem(error instanceof WrongKey ? error.message : `The computer with the models at ${address} cannot be reached. ${whyNot(error)}. What is installed here is used until then`);
         const { promise, resolve } = Promise.withResolvers<void>();
         const timer = setTimeout(resolve, retryTimes[Math.min(attempts++, retryTimes.length - 1)]);
         control.signal.addEventListener("abort", () => resolve(), { once: true });
@@ -196,6 +213,14 @@ export function useOtherComputer({ address, key, retryTimes, onModels, onVoices,
       if (models.size > 0) setModels([]);
     },
   };
+}
+
+/** What an administrator can look at, since "cannot be reached" has several causes. */
+function whyNot(error: unknown): string {
+  const { name, code, message } = error as { name?: string; code?: string; message?: string };
+  if (name === "TimeoutError") return "It does not answer at all. A firewall on that computer can be the cause, or the network of the container when F1 runs in Docker";
+  if (code === "ConnectionRefused" || code === "ECONNREFUSED") return "Nothing answers on that port. F1 must run there with a key set, and with this port under Port for others";
+  return `It says: ${message ?? String(error)}`;
 }
 
 class WrongKey extends Error {}

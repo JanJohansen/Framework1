@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** One agent: its conversation, what it asks, a field to write in, and its settings. Give it a `key`, since it is made for one agent. */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { tellEditing, useF1, useIsOffered } from "@f1/sdk/vue";
+import { ProgressText, tellEditing, useF1, useIsOffered } from "@f1/sdk/vue";
 import { ReadAloud, TalkButton } from "@f1/speech-sdk";
 import AgentSettings from "./AgentSettings.vue";
 import ConversationEntry from "./ConversationEntry.vue";
@@ -41,6 +41,13 @@ watch(() => agent.agent, (id) => {
 const present = computed(() => {
   const request = entries.value.find(({ id }) => id === writing.value?.id);
   return agent.status === "working" && writing.value && request?.end === undefined ? writing.value : undefined;
+});
+
+/** What takes time right now. A model that is not in the memory is loaded first, which can take a minute, and nobody tells F1 about that. */
+const doing = computed(() => {
+  if (present.value?.thoughts) return "Thinking";
+  const latest = entries.value.at(-1);
+  return latest?.type === "request" && latest.end === undefined ? "Waiting for the model, which may have to be loaded first" : "Working";
 });
 
 const canSend = computed(() => f1.connection === "connected" && agent.status !== "stopped");
@@ -114,7 +121,7 @@ async function showEarlier() {
         <ConversationEntry :entry="entry" :class="{ selected: entry.position === selected }" @show-in-debugger="emit('showInDebugger', entry.position)" />
       </template>
       <div v-if="present?.says" class="writing">{{ present.says }}</div>
-      <p v-else-if="agent.status === 'working'" class="quiet-text">{{ present?.thoughts ? "The model is thinking …" : "Working …" }}</p>
+      <p v-else-if="agent.status === 'working'"><ProgressText :key="doing" :text="doing" /></p>
       <QuestionCard v-for="question in questions" :key="question.id" :question="question" />
     </div>
     <form @submit.prevent="send">
@@ -126,6 +133,7 @@ async function showEarlier() {
         <ReadAloud v-if="canReadAloud && isLoaded" :said="said" />
         <button type="button" :disabled="!isWorking" title="It stops what it does, and keeps the conversation" @click="call('interrupt')">Interrupt</button>
         <button type="button" class="danger" :disabled="!agent.session" title="It stops, and its session is over" @click="call('stop')">Stop</button>
+        <ProgressText v-if="isBusy" text="Sending" />
         <button class="primary" :disabled="!text.trim() || isBusy || !canSend">Send</button>
       </div>
     </form>

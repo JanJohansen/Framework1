@@ -36,6 +36,10 @@ The owner decided it for everything in F1, whatever the language of the browser 
 - A moment is written as year, month and day, and then the time in the 24-hour system: `2026-12-26 14:05:09`. Pages use the functions of the SDK, such as `momentText`, and never `toLocaleString`.
 - Units are metric, such as °C, m, kg and km/h.
 
+## Progress
+
+Everything that can take longer than 1 second shows a progress indicator, as the owner has decided, 2026-12-31. Use `ProgressText`, and say why when it fails. See [the look](docs/design/look.md#progress).
+
 ## Module borders
 
 - Packages and plugins import each other only through their public entry point, never through internal files.

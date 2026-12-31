@@ -59,8 +59,11 @@ test("a voice is made from a file, corrected, tried and saved", async () => {
   await page.type("textarea.said", "Hello from Anna");
   await page.type("input.name", "Anna");
   expect(await page.evaluate(`document.querySelector("input.normalized").checked`)).toBe(true);
+  // It can be over quickly, so everything that is shown meanwhile is kept.
+  await page.evaluate(`{ window.shown = ""; new MutationObserver(() => (window.shown += document.querySelector("main").innerText)).observe(document.querySelector("main"), { childList: true, subtree: true, characterData: true }); }`);
   await button("Hear it");
   await untilHeard("<Hello from Anna>Hello. This is how I sound");
+  expect(await page.evaluate("window.shown")).toMatch(/Loading VoxCPM2|Generating/);
   await button("Save voice");
   await page.waitFor("h2", "Anna");
   expect(await page.evaluate("location.hash")).toBe("#/speech/voices:open=voice/anna");

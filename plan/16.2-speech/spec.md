@@ -36,4 +36,5 @@ Listening without a button, speakers and cameras in Home Assistant, training of 
 | [11 What the owner found](tickets/11-what-the-owner-found.md) | Done |
 | [12 The interface of OpenAI](tickets/12-the-interface-of-openai.md) | To be tried. Using the models of other programs waits for model providers |
 | [13 More models to choose between](tickets/13-more-models-to-choose-between.md) | Done |
-| [14 Speech begins sooner](tickets/14-speech-begins-sooner.md) | Suggested, and is to be agreed |
+| [14 Speech begins sooner](tickets/14-speech-begins-sooner.md) | To be tried |
+| [15 Edda and Plapre](tickets/15-edda-and-plapre.md) | Not started |

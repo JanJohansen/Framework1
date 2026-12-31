@@ -37,17 +37,27 @@ On Windows 11 with an RTX 4090, 2026-12-31. "Real time" is how long it takes to 
 
 ### The first sound
 
-Measured 2026-12-31 on the same computer, with a text of four sentences, when the model was loaded already. Times are in seconds.
+Measured 2026-12-31 on the same computer, when the model was loaded already.
 
-| | The whole text, first sound | The whole text, all of it | The first sentence alone |
-| --- | --- | --- | --- |
-| Pocket TTS, as F1 uses it now | 6.5 | 6.5 for 13 of sound | 1.3 |
-| Pocket TTS, when it tells what it has made so far | **1.1** | | |
-| OmniVoice | 2.1 | 2.1 for 17 of sound | 2.0 |
-| VoxCPM2, which gives the sound in pieces | 0.2 to 0.9, from the trial | | |
+| | Before | Now |
+| --- | --- | --- |
+| Pocket TTS, 4 sentences | 6.5 s | 1.0 to 1.5 s |
+| OmniVoice with a cloned voice, 20 sentences | 12.1 s | 2.0 s |
+| VoxCPM2 | 0.2 to 0.9 s, from the trial | The same |
 
-- **sherpa-onnx divides a text into sentences itself,** and can call a function with each piece of sound, so Pocket TTS needs no division of the text for this.
-- **OmniVoice makes a whole text at once,** and takes about 2 s for one sentence and for four. Dividing the text only helps when it is not all there yet, such as an answer that a model still writes.
+OmniVoice gives all of the sound at once, so how long the text is matters:
+
+| Sentences | Made in | Lasts |
+| --- | --- | --- |
+| 1 | 2.0 s | 3 s |
+| 4 | 2.0 s | 16 s |
+| 8 | 6.2 s | 32 s |
+| 20 | 12.3 s | 79 s |
+| 40 | 25.6 s | 158 s |
+
+- **The first sentence lasts 3 s,** so the next part must be made within that. About 4 sentences are, and 8 are not. With parts that grow from there, there was no pause in 79 s of sound.
+- **sherpa-onnx divides a text into sentences itself,** and tells about each piece, so Pocket TTS needs no division for this.
+- **The text of a recording must be right.** With a wrong one, OmniVoice made 72 s of sound of a sentence that lasts 3 s, and took 15 GB of the graphics card.
 
 ### Through the plugin
 
@@ -62,6 +72,8 @@ Measured 2026-12-31 on the same computer, with a text of four sentences, when th
 ## What to try next
 
 Read on the web 2026-12-31. Nothing here has been tried on the computer of the owner.
+
+**English is by far the most important language,** as the owner said the same day, and Danish is nice to have. Parakeet and VoxCPM2 are good at English already, so what is below is mostly about Danish.
 
 **Recommended:** first Edda v0.2 for hearing Danish, and then Plapre 3 for speaking it. VoxCPM2 is still among the best that speak, so nothing has to replace it.
 

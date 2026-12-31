@@ -49,6 +49,18 @@ test("a text is spoken as wav and as pcm, with a voice and a style", async () =>
   expect(textIn(await (await speak({ response_format: "pcm", voice: { id: "anna" } })).bytes())).toBe("<I am Anna>Hi");
 });
 
+test("a model that gives all of the sound at once gets a long text in parts, when it has a voice to keep to", async () => {
+  await share({ installed: ["omnivoice", "parakeet-v3"] });
+  const recording = await speech.call("speech/studio:calls.record");
+  await speech.send(recording, soundOf("I speak like this. ", 4));
+  await speech.call("speech/studio:calls.saveVoice", { recording, name: "Anna", text: "I", language: "en", usesCleaned: false });
+  const [first, rest] = ["This is the first sentence, and it comes soon. ", "This is the second one, and it comes together with the third. That is this one."];
+  const say = async (given: object) => textIn(await (await speak({ model: "omnivoice", input: first + rest, response_format: "pcm", ...given })).bytes());
+  // The made-up model says the text of the voice before each part.
+  expect(await say({ voice: "anna" })).toBe(`<I>${first}<I>${rest}`);
+  expect(await say({})).toBe(first + rest);
+});
+
 test("a lower sample rate is made from averages, wherever the sound is divided", () => {
   const bytes = (samples: number[]) => new Uint8Array(Int16Array.from(samples).buffer);
   const sound = bytes([10, 20, -100, 100, 7, 9]);

@@ -13,6 +13,8 @@ export interface MadeUpAnswer {
   readonly uses?: readonly { tool: string; given: Record<string, unknown> }[];
   /** An HTTP status instead of an answer, with `says` as the text. */
   readonly refusal?: number;
+  /** Comes after `says`, when it is ready, so that a test sees what happens while the answer is still written. */
+  readonly saysLater?: Promise<string>;
   /** Ends in the middle, as when the model runs out of memory. */
   readonly breaksOff?: boolean;
 }
@@ -48,19 +50,25 @@ export function startMadeUpModel(answer: (asked: Asked) => MadeUpAnswer | Promis
       const last = body.messages.at(-1)!.content;
       const one: Asked = { model: body.model, messages: body.messages, tools: (body.tools ?? []).map((tool) => tool.function.name), last: textIn(last) };
       asked.push(one);
-      const { says = "", thoughts, uses = [], refusal, breaksOff } = await decide(one);
+      const { says = "", thoughts, uses = [], refusal, breaksOff, saysLater } = await decide(one);
       if (refusal) return Response.json({ error: { message: says } }, { status: refusal });
       const piece = (delta: object, finish: string | null = null) => `data: ${JSON.stringify({ id: "x", object: "chat.completion.chunk", created: 0, model: body.model, choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
       const parts = [piece({ role: "assistant", content: "" })];
       if (thoughts) parts.push(piece({ reasoning_content: thoughts }));
       for (const word of says.match(/\S+\s*/g) ?? []) parts.push(piece({ content: word }));
+      const before = parts.splice(0);
       uses.forEach(({ tool, given }, index) => parts.push(piece({ tool_calls: [{ index, id: `use-${asked.length}-${index}`, type: "function", function: { name: tool, arguments: JSON.stringify(given) } }] })));
       if (!breaksOff) {
         parts.push(piece({}, uses.length > 0 ? "tool_calls" : "stop"));
         const [tokensIn, tokensOut] = [Math.ceil(JSON.stringify(body.messages).length / 4), Math.ceil((says.length + JSON.stringify(uses).length) / 4)];
         parts.push(`data: ${JSON.stringify({ id: "x", object: "chat.completion.chunk", created: 0, model: body.model, choices: [], usage: { prompt_tokens: tokensIn, completion_tokens: tokensOut, total_tokens: tokensIn + tokensOut } })}\n\ndata: [DONE]\n\n`);
       }
-      return new Response(parts.join(""), { headers: { "content-type": "text/event-stream" } });
+      async function* all() {
+        yield before.join("");
+        if (saysLater) yield piece({ content: await saysLater });
+        yield parts.join("");
+      }
+      return new Response(all(), { headers: { "content-type": "text/event-stream" } });
     },
   });
   return { address: `http://127.0.0.1:${server.port}/v1`, asked, keys, answerWith: (next) => void (decide = next), holdListUntil: (ready) => void (listReady = ready), stop: () => server.stop(true) };

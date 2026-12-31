@@ -28,6 +28,9 @@ export async function runProgram(make: (tell: ToldBy) => Told): Promise<never> {
   const send = (message: FromProgram) => void process.stdout.write(`${JSON.stringify(message)}\n`);
   const uses = new Map<string, (answer: ToolAnswer) => void>();
   let writtenAt = 0;
+  /** Tells what has been written since it was last told. It is done a little later, since the model can pause just then. */
+  let untold: ReturnType<typeof setTimeout> | undefined;
+  const forgetUntold = () => clearTimeout(untold);
   const tell: ToldBy = {
     facts: (facts) => send({ op: "facts", facts }),
     begin(given) {
@@ -36,6 +39,8 @@ export async function runProgram(make: (tell: ToldBy) => Told): Promise<never> {
       return entry;
     },
     end(entry) {
+      // All of it is in what ends.
+      forgetUntold();
       entry.end = Date.now();
       send({ op: "entry", entry });
     },
@@ -46,9 +51,15 @@ export async function runProgram(make: (tell: ToldBy) => Told): Promise<never> {
       return entry;
     },
     writing(id, says, thoughts) {
-      if (Date.now() - writtenAt < 100) return;
-      writtenAt = Date.now();
-      send({ op: "writing", writing: { id, says, ...(thoughts && { thoughts }) } });
+      forgetUntold();
+      const message: FromProgram = { op: "writing", writing: { id, says, ...(thoughts && { thoughts }) } };
+      const tellNow = () => {
+        writtenAt = Date.now();
+        send(message);
+      };
+      const early = writtenAt + 100 - Date.now();
+      if (early > 0) untold = setTimeout(tellNow, early);
+      else tellNow();
     },
     use(tool, given) {
       const { promise, resolve } = Promise.withResolvers<ToolAnswer>();

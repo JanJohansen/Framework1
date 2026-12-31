@@ -57,3 +57,22 @@ test("answers are read aloud when it is turned on, without those from before, an
   await page.waitFor("main .agent .status", "Free");
   expect(await page.evaluate("window.readHeard()")).toBe("");
 });
+
+test("an answer is read aloud while it is still written, and each part once", async () => {
+  // A model that always has the same voice, so that the answer can be divided.
+  await page.evaluate(`localStorage.setItem("f1.speech.reading-aloud", JSON.stringify({ isOn: true, model: "pocket-tts-int8", language: "en" }))`);
+  await page.reload();
+  await page.waitFor("main .message.agent", "I heard: after");
+  await page.waitFor("button[aria-pressed=true]", "Read aloud");
+  const first = "This is the first sentence, which is heard at once. ";
+  const later = Promise.withResolvers<string>();
+  app.model.answerWith(() => ({ says: `${first}And`, saysLater: later.promise }));
+  await page.type(field, "tell me");
+  await page.click("main .agent form button", "Send");
+  await untilPlayed(page, first.trim());
+  await page.waitFor("main .agent .status", "Working");
+  later.resolve(" this is the rest of it, which came afterwards.");
+  await untilPlayed(page, "And this is the rest of it, which came afterwards.");
+  await page.waitFor("main .agent .status", "Free");
+  expect(await page.evaluate("window.readHeard()")).toBe("");
+});

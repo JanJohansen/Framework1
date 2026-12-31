@@ -22,10 +22,22 @@ Today the plugins `simple-harness` and `pi` each have an address and a key of th
 
 **Only the provider,** as the owner decided 2026-12-31. Whatever wants to use a model does it through the provider, which adds the key and sends the request on.
 
-- **How it is done is a suggestion:** the plugin has an address on the computer itself, `127.0.0.1`, with a path for each provider and the same interface of OpenAI. Pi and the simple harness are given that address instead of the real one, so little of them changes.
-- **Nobody else can use it.** Each harness gets a key from F1 that is only for this, is new each time that F1 starts, and is worth nothing anywhere else.
+- **How the words get from the harness to the provider** is to be decided. In both ways below, the provider is an object in F1, with its settings, its models and whether it can be reached.
+
+| | A. The object gives an address | B. Everything goes through F1 |
+| --- | --- | --- |
+| What happens | The harness asks the object for a connection. It gets an address on the computer itself with the interface of OpenAI, and a key that is only for this and is worth nothing elsewhere. The plugin adds the real key and sends the request on | The harness calls the object, and the answer comes back on a stream of F1 |
+| Pi | Works as it is, since it knows this interface | Needs a small translator beside it, since it knows nothing about F1 |
+| Other programs | Can use it, if we want that | Must know F1 |
+| Harness on another computer | The address must be opened to the network, with what follows for safety | Works by itself, as everything in F1 |
+| Who may use it | The plugin must check it | F1 knows who asks |
+| Seen in the Explorer | The provider and its state, and not each request | Each call too |
+| Work | Little. The harnesses have this interface today | More: a new shared type for a conversation with tools, which then has to be kept up with what models can do |
+
+**A is suggested.** Everything that is decided or seen is in F1, and only the text itself takes the short way, in the form that all such programs know. B can be added to the same object later, such as for flows that ask a model something.
+
 - **The answer is sent on piece by piece** as it comes, so a model is not slower.
-- **When the plugin stops, all agents wait** for it, and F1 starts it again. A request that was being answered then fails, and the agent says so.
+- **When the plugin stops, all agents wait** for it, and F1 starts it again. A request that was being answered then fails, and the agent says so. This is the same for both.
 - **It is then the one place** that knows what is sent to which provider, so that tokens can be counted there, and a provider in the cloud can be turned off for all at once.
 
 ## Choosing a model

@@ -21,6 +21,10 @@ export interface ModelDescription {
   readonly licenceLink: string;
   /** Whether it follows a description of how something is said, such as "cheerful". */
   readonly takesStyle?: boolean;
+  /** Whether it gives the sound only when all of it is made. A long text is then given to it in parts. */
+  readonly givesAllAtOnce?: boolean;
+  /** Whether it always has the same voice when none is chosen. Others choose one each time, so a text is not divided for them unless there is a voice. */
+  readonly hasOwnVoice?: boolean;
   /** What can be written in the text. */
   readonly hint?: string;
 }
@@ -40,10 +44,10 @@ export const catalog = [
   },
   {
     id: "omnivoice", title: "OmniVoice", task: "speak", description: "Speaks more than 600 languages", needsGraphicsCard: true, downloads: 6,
-    languages: "More than 600 languages, with English and Danish", licence: "CC BY-NC 4.0: not for commercial use", licenceLink: "https://huggingface.co/k2-fsa/OmniVoice", hint: "[laughter] and [sigh] can be written in the text",
+    languages: "More than 600 languages, with English and Danish", licence: "CC BY-NC 4.0: not for commercial use", licenceLink: "https://huggingface.co/k2-fsa/OmniVoice", givesAllAtOnce: true, hint: "[laughter] and [sigh] can be written in the text",
   },
   {
-    id: "pocket-tts-int8", title: "Pocket TTS", task: "speak", description: "Speaks fast without a graphics card, in English, with 100 million parameters", needsGraphicsCard: false, downloads: 0.1,
+    id: "pocket-tts-int8", title: "Pocket TTS", task: "speak", description: "Speaks fast without a graphics card, in English, with 100 million parameters", needsGraphicsCard: false, downloads: 0.1, hasOwnVoice: true,
     languages: "English", onlyLanguages: ["en"], licence: "CC BY 4.0", licenceLink: "https://huggingface.co/kyutai/pocket-tts",
   },
   {
@@ -60,6 +64,9 @@ export const currentModel = (id: string): string => (Object.hasOwn(replacedModel
 
 export const describedModel = (id: string): ModelDescription | undefined => catalog.find((model) => model.id === id);
 export const modelsFor = (task: ModelTask): ModelDescription[] => catalog.filter((model) => model.task === task);
+
+/** Whether a text can be said in several parts, one after the other, and still sound like one. */
+export const canDivide = ({ model, voice }: { readonly model: string; readonly voice?: string }): boolean => Boolean(voice) || describedModel(model)?.hasOwnVoice === true;
 
 /** The languages that can be chosen. The models know more. */
 export const languages = [

@@ -62,12 +62,22 @@ async function send() {
 const canTalk = useIsOffered(TalkButton);
 const canReadAloud = useIsOffered(ReadAloud);
 const addHeard = (heard: string) => (text.value = [text.value.trim(), heard].filter(Boolean).join(" "));
-/** The latest that the agent has finished saying. */
+/** The latest that the agent has said, also while it is still written. It has the ID of the request to the model that it is the answer to, so that it is the same when it is complete. */
 const said = computed(() => {
-  const latest = shown.value.findLast(({ type, from, end, text: words }) => type === "message" && from === "agent" && end !== undefined && words);
-  return latest && { id: String(latest.position), text: latest.text! };
+  if (present.value?.says) return { id: present.value.id, text: present.value.says.trimStart(), isComplete: false };
+  const place = entries.value.findLastIndex(({ type, from, end, text: words }) => type === "message" && from === "agent" && end !== undefined && words);
+  if (place < 0) return undefined;
+  const latest = entries.value[place]!;
+  const request = entries.value.slice(0, place).findLast(({ type }) => type === "request");
+  return { id: request?.id ?? String(latest.position), text: latest.text! };
 });
 const call = (name: string) => run(() => f1.call(`${agent.id}:calls.${name}`));
+/** Another each time that somebody interrupts, since what is read aloud then stops too. */
+const interruptions = ref(0);
+function interrupt(name: "interrupt" | "stop") {
+  interruptions.value++;
+  void call(name);
+}
 
 /** It stays at the end, unless somebody has gone up to read. */
 const list = ref<HTMLElement>();
@@ -130,9 +140,9 @@ async function showEarlier() {
       <div class="buttons">
         <TalkButton v-if="canTalk" :is-disabled="!canSend" @heard="addHeard" />
         <!-- What was said before it was opened is not read. -->
-        <ReadAloud v-if="canReadAloud && isLoaded" :said="said" />
-        <button type="button" :disabled="!isWorking" title="It stops what it does, and keeps the conversation" @click="call('interrupt')">Interrupt</button>
-        <button type="button" class="danger" :disabled="!agent.session" title="It stops, and its session is over" @click="call('stop')">Stop</button>
+        <ReadAloud v-if="canReadAloud && isLoaded" :key="interruptions" :said="said" />
+        <button type="button" :disabled="!isWorking" title="It stops what it does, and keeps the conversation" @click="interrupt('interrupt')">Interrupt</button>
+        <button type="button" class="danger" :disabled="!agent.session" title="It stops, and its session is over" @click="interrupt('stop')">Stop</button>
         <ProgressText v-if="isBusy" text="Sending" />
         <button class="primary" :disabled="!text.trim() || isBusy || !canSend">Send</button>
       </div>

@@ -13,12 +13,15 @@ export const TalkButton = defineTemplate<{ isDisabled?: boolean; onHeard?: (text
 /** Something that was said in writing, such as the answer of an agent. The ID is another for each. */
 export interface Said {
   readonly id: string;
+  /** All of it until now. */
   readonly text: string;
+  /** False while it is still written. It is then given again with the same ID each time that there is more, and is read aloud meanwhile. */
+  readonly isComplete?: boolean;
 }
 
 /**
  * A button that turns on and off that what is said is also read aloud in this browser, with the voice that its user has chosen on the page Speech. Only what is new
- * after it was shown is read:
+ * after it was shown is read. It becomes quiet when it is removed, or gets another `key`:
  *
  *     <ReadAloud v-if="canRead" :said="latest" />
  */

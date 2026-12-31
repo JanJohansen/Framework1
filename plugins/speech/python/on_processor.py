@@ -1,6 +1,8 @@
 """Parakeet, Pocket TTS and DPDFNet, which run on the processor with sherpa-onnx."""
 
 import os
+import queue
+import threading
 
 import numpy as np
 import sherpa_onnx
@@ -72,8 +74,7 @@ class Models:
         config.reference_audio = samples[:, 0]
         config.reference_sample_rate = rate
         config.reference_text = message.get("recordingText") or ""
-        made = self.loaded[model].generate(message["text"], config)
-        yield to_bytes(made.samples), made.sample_rate
+        yield from in_pieces(self.loaded[model], message["text"], config)
 
     def hear(self, message: dict, data: bytes) -> str:
         model, rate = message["model"], message["sampleRate"]
@@ -92,6 +93,34 @@ class Models:
         self.load(model)
         cleaned = self.loaded[model](from_bytes(data), message["sampleRate"])
         return to_bytes(cleaned.samples), cleaned.sample_rate
+
+
+def in_pieces(speaker, text: str, config):
+    """Gives the sound while it is made. The library tells about each piece by calling a function, so it runs in a thread of its own. It stops when nobody wants more."""
+    pieces = queue.Queue()
+    is_wanted = True
+
+    def made(samples, _progress) -> int:
+        pieces.put(to_bytes(samples))
+        return 1 if is_wanted else 0
+
+    def generate() -> None:
+        try:
+            speaker.generate(text, config, made)
+            pieces.put(None)
+        except Exception as error:
+            pieces.put(error)
+
+    thread = threading.Thread(target=generate)
+    thread.start()
+    try:
+        while (piece := pieces.get()) is not None:
+            if isinstance(piece, Exception):
+                raise piece
+            yield piece, speaker.sample_rate
+    finally:
+        is_wanted = False
+        thread.join()
 
 
 def parts_of(samples: np.ndarray, rate: int):

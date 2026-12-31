@@ -8,7 +8,9 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 **[The interface of OpenAI](16.2-speech/tickets/12-the-interface-of-openai.md)** for speech, built 2026-12-31, is to be tried: another program uses the voices of F1 at `http://<the PC>:4310/v1`, with the key from the page Speech. That the server uses the graphics card of the PC works, as the owner confirmed the same day.
 
-**Next** are [model providers](14.1-the-orchestrator/tickets/28-model-providers.md), [speech that begins sooner](16.2-speech/tickets/14-speech-begins-sooner.md) and more speech models, when the owner has answered the [questions](questions.md) about them, and [progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed.
+**[Speech that begins sooner](16.2-speech/tickets/14-speech-begins-sooner.md)** is built 2026-12-31 and is to be tried after a restart, with Read aloud at an agent and a long answer. A voice must be chosen, unless the model is Pocket TTS.
+
+**Next** are [Edda and Plapre](16.2-speech/tickets/15-edda-and-plapre.md), which the owner has agreed to, and [model providers](14.1-the-orchestrator/tickets/28-model-providers.md), when the owner has answered the [question](questions.md) about them. English is by far the most important language for speech, and Danish is nice to have, as the owner said 2026-12-31. Then comes [progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed.
 
 **What the owner found when speech was tried first** is built 2026-12-31, in the tickets [11](16.2-speech/tickets/11-what-the-owner-found.md) of speech and [19](15.1-the-new-ui/tickets/19-progress-tabs-and-words.md) of the UI. The generation of speech is good, and the PC serves both the language model and the voices.
 

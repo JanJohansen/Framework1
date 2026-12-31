@@ -65,6 +65,16 @@ A voice is an object, such as `speech/voice/anna`, of the type `speech.voice@1`,
 - **Only administrators** make, change and remove voices and snippets. The page says that a voice of somebody else needs their permission.
 - **The recordings are files in the folder of the plugin,** which are not in the [backup](backup.md). They are never in the repo.
 
+## The first sound
+
+It is to come as soon as possible, as the owner decided 2026-12-31.
+
+- **The sound is sent while it is made** when the model can do that, as VoxCPM2 and Pocket TTS can.
+- **A text is divided for OmniVoice,** which gives all of the sound at once: the first sentence, then up to 300 characters, then 900, and then 2,000 at a time. A part has only whole sentences, and one that is shorter than 40 characters is said together with what is next to it.
+- **An answer that is read aloud** is divided in the same way for all models, since it is read while it is written.
+- **The next part is made while the one before it is heard.**
+- **A text is only divided when the voice stays the same:** when one has been chosen, or the model has its own.
+
 ## In flows
 
 What is used in a flow is an object that is made on the page Speech, so that a flow only refers to it, as it does to a lamp.

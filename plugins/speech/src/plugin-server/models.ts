@@ -1,9 +1,11 @@
 import { F1Error, type Client, type OwnedObject } from "@f1/sdk";
 import { catalog, describedModel, type ModelId } from "../types/catalog.ts";
+import { partsOf } from "../types/text-parts.ts";
 import { speechModel, type ModelState } from "../types/index.ts";
 import type { Engine, VoiceRecording } from "./engine.ts";
 import { isCompiledFirst, type Runtime } from "./environments.ts";
 import { createPythonServer, type Answer, type PythonRequest, type PythonServer } from "./python-server.ts";
+import { readAhead } from "./read-ahead.ts";
 import type { Sound } from "./sound.ts";
 
 /**
@@ -187,12 +189,20 @@ export async function startModels(f1: Client, runtime: Runtime, usualTime: numbe
 
   return {
     async *speak({ text, model: id, style, language }, signal, voice?: VoiceRecording) {
-      const { title, onlyLanguages, takesStyle } = describedModel(id) ?? {};
+      const { title, onlyLanguages, takesStyle, givesAllAtOnce, hasOwnVoice } = describedModel(id) ?? {};
       if (language !== undefined && onlyLanguages && !onlyLanguages.includes(language)) throw new F1Error("invalid", `${title} speaks only English`);
       const { model, letGo } = await take(id, "speak");
       try {
-        const request = { do: "speak", model: id, text, ...(style && takesStyle && { style }), ...(language && { language }), ...voice };
-        for await (const { data, sampleRate } of serverOf(runtime.environmentOf(model.id)).ask(request, undefined, signal)) if (data.length > 0) yield { data, sampleRate: sampleRate as number };
+        const request = { do: "speak", model: id, ...(style && takesStyle && { style }), ...(language && { language }), ...voice };
+        const parts = givesAllAtOnce && (voice || hasOwnVoice) ? partsOf(text) : [text];
+        const server = serverOf(runtime.environmentOf(model.id));
+        async function* sayAll(stopped: AbortSignal) {
+          for (const part of parts) {
+            for await (const { data, sampleRate } of server.ask({ ...request, text: part }, undefined, stopped)) if (data.length > 0) yield { data, sampleRate: sampleRate as number };
+          }
+        }
+        // The next part is made while the one before it is heard, although whoever sends the sound takes it no faster than that.
+        yield* readAhead(sayAll, signal);
       } finally {
         letGo();
       }

@@ -1,53 +1,73 @@
 <script setup lang="ts">
-/** What `ReadAloud` of the SDK shows to other plugins: a button that turns on that what is said is read aloud, one after the other. */
+/**
+ * What `ReadAloud` of the SDK shows to other plugins: a button that turns on that what is said is read aloud. It is read in parts, also while it is still written, and the next part is
+ * made while the one before it is heard.
+ */
 import { onBeforeUnmount, ref, watch } from "vue";
 import { Icon, ProgressText } from "@f1/sdk/vue";
+import type { Said } from "@f1/speech-sdk";
+import { canDivide } from "../types/catalog.ts";
 import { loudspeakerPath } from "./drawings.ts";
 import { readingAloud } from "./reading-aloud.ts";
+import { createReading } from "./reading.ts";
 import type { Playing } from "./sound-out.ts";
-import { spokenText } from "./spoken-text.ts";
 import { useLoading } from "./use-loading.ts";
 import { problemOf, useStudio } from "./use-studio.ts";
 
-const { said } = defineProps<{ said?: { readonly id: string; readonly text: string } }>();
+const { said } = defineProps<{ said?: Said }>();
 const studio = useStudio();
 const problem = ref<string>();
 const loading = useLoading();
+/** Whether the first part is made. The others are made while something is heard. */
 const isGenerating = ref(false);
-let waiting: string[] = [];
+const reading = createReading({ canDivide: () => canDivide(readingAloud.value) });
+if (said) reading.skip(said);
 let playing: Playing | undefined;
 let isReading = false;
+/** Another each time that it becomes quiet, so that what was asked for before is not played. */
+let round = 0;
 
 async function read() {
   if (isReading) return;
   isReading = true;
-  while (waiting.length > 0) {
-    const text = waiting.shift()!;
-    try {
+  const mine = round;
+  try {
+    for (let text = reading.next(); text !== undefined; text = reading.next()) {
       const { isOn: _isOn, ...manner } = readingAloud.value;
-      isGenerating.value = true;
-      const sound = await studio.speak({ ...manner, text }).finally(() => (isGenerating.value = false));
-      if (!readingAloud.value.isOn) break;
-      playing = await studio.play(sound);
-      if (!readingAloud.value.isOn) playing.stop();
-      await playing.ended;
+      isGenerating.value = playing === undefined;
+      const sound = await studio.receive(await studio.speak({ ...manner, text }));
+      await playing?.ended;
+      if (mine !== round) {
+        sound.close();
+        break;
+      }
+      isGenerating.value = false;
       problem.value = undefined;
-    } catch (error) {
-      problem.value = problemOf(error);
+      const begun = (playing = sound.play());
+      void begun.ended.then(() => {
+        if (playing === begun) playing = undefined;
+      });
     }
+  } catch (error) {
+    if (mine === round) problem.value = problemOf(error);
   }
-  playing = undefined;
+  isGenerating.value = false;
   isReading = false;
+  // What came after it became quiet, and after something went wrong.
+  if (mine !== round) void read();
 }
 function beQuiet() {
-  waiting = [];
+  round++;
+  reading.clear();
   playing?.stop();
+  playing = undefined;
 }
-watch(() => said?.id, () => {
-  if (!readingAloud.value.isOn || !said) return;
-  const text = spokenText(said.text);
-  if (text) waiting.push(text);
-  void read();
+watch(() => said, (now) => {
+  if (!now) return;
+  if (readingAloud.value.isOn) {
+    reading.tell(now);
+    void read();
+  } else if (now.isComplete ?? true) reading.skip(now);
 });
 watch(() => readingAloud.value.isOn, (isOn) => {
   problem.value = undefined;

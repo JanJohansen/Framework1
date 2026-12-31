@@ -6,9 +6,7 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
-| Do agents reach a model [through an address on the computer itself](../docs/design/model-providers.md#who-has-the-key) that the plugin with the providers has? | [Ticket 28](14.1-the-orchestrator/tickets/28-model-providers.md) of Agents 1 | Yes, since only the provider is to have the key |
-| Shall [speech begin sooner](16.2-speech/tickets/14-speech-begins-sooner.md) in the way that is suggested there? | That ticket | Yes, with Pocket TTS in pieces first, and then answers that are read while they are written |
-| Which [speech models](../docs/research/speech-models.md#what-to-try-next) are tried next? | A new ticket of speech | Those that are recommended there |
+| How do the words get [from a harness to a provider](../docs/design/model-providers.md#who-has-the-key): through an address that the object of the provider gives, or all through F1? | [Ticket 28](14.1-the-orchestrator/tickets/28-model-providers.md) of Agents 1 | The address, since Pi and all such programs know that interface already. The object is still in F1 |
 | Who may see and change which dashboards? Until then, everybody sees them and administrators change them | After the first dashboards | Together with the next question |
 | Who may set which inputs? Is a protected object marked with a tag? | Other people than the owner use F1 | A design discussion of its own |
 | Can calls and streams be recorded too? | Nothing | Decide after states and events work |

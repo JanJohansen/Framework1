@@ -60,10 +60,13 @@ def carry_out(models, message: dict, data: bytes) -> None:
     elif what == "unload":
         models.unload(message["model"])
     elif what == "speak":
-        for sound, rate in models.speak(message):
+        pieces = models.speak(message)
+        for sound, rate in pieces:
             if request in cancelled:
                 break
             answer(request, sound, sampleRate=rate)
+        # What is still being made is stopped before the next request.
+        pieces.close()
     elif what == "hear":
         return answer(request, text=models.hear(message, data), last=True)
     elif what == "clean":

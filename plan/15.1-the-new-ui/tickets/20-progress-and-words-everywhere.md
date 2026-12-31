@@ -7,3 +7,5 @@
 - [ ] Each place that waits for something is gone through, and has a progress indicator when it can take longer than 1 second
 - [ ] The texts "Loading …" are the component that all use
 - [ ] The words of all pages follow the guidelines
+- [ ] The texts on all pages use the [technical terms](../../../AGENTS.md#language), also names and descriptions of types, ports and calls. The owner, 2026-12-31: the language is confusing, and everything is to be treated as technical documentation
+- [ ] The `_Avoid_` lines of the glossary are reviewed with the owner, since some forbid the established term, such as "Push to talk" for "Hold to talk", and "TTS" and "STT"

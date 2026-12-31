@@ -1,152 +1,176 @@
-# Talking from a dashboard design
+# Audio routing and agents in flows
 
-**Proposed 2026-12-31, and nothing of it is built.** The owner wants a button on a dashboard that is pressed to talk to a flow, or to an agent through a flow. It builds on [speech](speech.md). Everything in it is F1 objects, as the owner wants, so that each part can be used in any flow, card, script or plugin. What the owner has answered, and what is still to be decided, is at the [end](#decided).
+**Proposed 2026-12-31. Nothing is implemented.** Covers audio input from any browser, audio output to any set of speakers, and agents as nodes in flows. It extends [speech](speech.md). [Decisions](#decided) and [open questions](#to-decide) are at the end.
 
-## Types and objects
+The principle, from the owner: everything is a live object, an instance of one or more object types. An app such as Agents 1 is one composition of those objects, and a flow is another, more dynamic one. No type here is therefore made for one use case, such as a broadcast.
 
-An **object type** says what something is and which ports it has. An **object** is one of them that exists, with an ID and a name, and is what one links in a flow: an instance of its type. Every table and drawing here says which of the two it means. "Instance" by itself is a copy of a plugin in the [glossary](../../GLOSSARY.md), so it is not used here.
+## Object types
 
-### Object types
-
-| Object type | People call it | Inputs and calls | Outputs | Exists |
+| Object type | Role | Inputs and calls | Outputs | Status |
 | --- | --- | --- | --- | --- |
-| `speech.browser@1` | Browser with sound | `speaker`, a stream | `microphone`, a stream, and `isTalking` | Yes |
-| `speech.listener@1` | Speech to text | `audio`, a stream, and `model` | `heard`, an event with the text, `isListening` and `model` | Yes |
-| `speech.speaker@1` | Text to speech | `say`, `stop`, and `model`, `voice`, `style`, `language` | `audio`, a stream, `isSpeaking`, `finished`, and the same four | Yes |
-| `speech.snippet@1` | Snippet | `say`, `stop` | `audio`, a stream, `isSpeaking`, `finished` | Yes |
-| `speech.shared-microphone@1` | Shared microphone | `hold`, `letGo`, and `answer`, a stream | `microphone`, a stream, `isTalking`, and `browser`, who talks or talked last | **New** |
-| `speech.shared-speaker@1` | Shared speaker | `speaker`, a stream | `isPlaying` | **New** |
-| `orchestrator.member@1` | Agent | `send` and others, all only for administrators | `definition`, `folder`, `mode` and others | Yes, and gets [new ports](#an-agent-in-a-flow) |
+| `speech.browser@1` | Audio device: the microphone and speaker of one browser | `speaker`: stream | `microphone`: stream, `isTalking`: state | Exists. [Rename proposed](#a-separate-audio-plugin) |
+| `speech.listener@1` | Speech to text | `audio`: stream, `model`: state | `heard`: event, `isListening`: state | Exists |
+| `speech.speaker@1` | Text to speech | `say`, `stop`: calls. `model`, `voice`, `style`, `language`: states | `audio`: stream, `isSpeaking`: state, `finished`: event | Exists |
+| `speech.snippet@1` | Predefined text to speech | `say`, `stop`: calls | `audio`: stream, `isSpeaking`: state, `finished`: event | Exists |
+| `audio.push-to-talk@1` | Multiplexer: many browser microphones to one stream, and the reply back to the same browser | `reply`: stream. `start`, `stop`: calls | `microphone`: stream, `isActive`: state, `device`: state, the ID of the active browser | **New** |
+| `audio.speaker-group@1` | Fan-out: one stream to several speakers | `music`, `announcement`, `alarm`: streams | `isPlaying`: state | **New** |
+| `audio.player@1` | Source: plays an audio file or a URL, such as internet radio | `play`, `stop`: calls | `audio`: stream, `isPlaying`: state, `finished`: event | **New** |
+| `orchestrator.member@1` | Agent | `send`, `interrupt`, `stop` and more: calls | `definition`, `mode` and more: states | Exists. [Changes](#agents-in-flows) |
 
-### Objects
+## Instances
 
-| Object type | Objects of it | Who makes them |
+| Object type | Instances | Created by |
 | --- | --- | --- |
-| `speech.browser@1` | One for each browser that is open, `<client>/sound`, such as that of the tablet in the kitchen and that of a phone | They are there by themselves |
-| `speech.listener@1`, `speech.speaker@1`, `speech.snippet@1` | As many as one wants, such as "Kitchen hears" and "Anna, cheerful" | Somebody, in a flow or on the page Speech |
-| `speech.shared-microphone@1` | One for each purpose, such as "Ask the house" and "Call everybody" | Somebody, in a flow or on the page Speech |
-| `speech.shared-speaker@1` | One, `speech/all-browsers`, "All browsers" | It is there by itself |
-| `orchestrator.member@1` | One for each agent, such as `orchestrator/member-3` | Somebody, on the page Agents |
+| `speech.browser@1` | One for each connected browser: `<client>/sound` | The page, automatically |
+| `speech.listener@1`, `speech.speaker@1`, `speech.snippet@1`, `audio.player@1` | Any number | A user, in the flow editor or on the plugin's page |
+| `audio.push-to-talk@1` | One for each destination, such as "Ask the house" | A user. Placed on any number of dashboards |
+| `audio.speaker-group@1` | "All browsers", whose members are all instances of `speech.browser@1`, and any number of groups with configured members, such as "Upstairs" | "All browsers" by the plugin, the others by a user |
+| `orchestrator.member@1` | One for each agent: `orchestrator/member-3` | A user, on the page Agents |
 
-## A microphone from anywhere, and a speaker to anywhere
+## Audio input: device or push-to-talk
 
-Each browser has a microphone and a speaker of its own already, as one object. The two new types lie above those, and use them.
+**`speech.browser@1` is a device.** An instance is one specific browser, and a link from its `microphone` carries only what is said in that browser.
 
-- **A shared microphone** is whichever browser somebody talks in. On a dashboard it is a large button that is held. Pressing it calls `hold` with the browser's own object, and the shared microphone then passes on the `microphone` of that one. What comes to `answer` is sent to the `speaker` of the same browser, so the answer is heard where the question was asked and nowhere else.
-- **The shared speaker** sends what it gets to the `speaker` of every browser that is open. That is a broadcast.
+**`audio.push-to-talk@1` is a router.** It captures nothing itself. When its button is held on a dashboard, the page calls `start` with the ID of its own `speech.browser@1` instance. The router then subscribes to the `microphone` of that instance, and sends its `reply` to the `speaker` of the same instance.
 
-This is a flow with **objects**, with the type of each below its name:
+Both use a button, so the difference is only what a flow links to:
+
+| | Link to a device | Link to a push-to-talk instance |
+| --- | --- | --- |
+| Which browsers can talk to the flow | One | All that show the dashboard |
+| Five tablets need | Five speech-to-text instances and five sets of links, since a stream input accepts one link | One of each |
+| The reply is played | Where the link goes, always the same browser | In the browser that asked |
+
+If a flow is only ever used from one browser, the device is enough and the router adds nothing. Voice activation, without a button, is number 34 in the [plan](../../plan/README.md#later). It would be another trigger for the same `start` and `stop`.
+
+Instances in a flow:
 
 ```mermaid
 flowchart LR
-  subgraph each["Objects that each browser has"]
-    K["Tablet in the kitchen<br>speech.browser@1"]
-    H["Phone<br>speech.browser@1"]
-  end
-  M["Ask the house<br>speech.shared-microphone@1"]
-  L["Kitchen hears<br>speech.listener@1"]
-  F["The rest of the flow, or an agent"]
-  S["Anna, cheerful<br>speech.speaker@1"]
-  K -. "microphone, while it is held there" .-> M
-  H -. "microphone, while it is held there" .-> M
+  K["Kitchen tablet<br>speech.browser@1"]
+  H["Phone<br>speech.browser@1"]
+  M["Ask the house<br>audio.push-to-talk@1"]
+  L["Speech to text<br>speech.listener@1"]
+  G["House agent<br>orchestrator.member@1"]
+  S["Anna<br>speech.speaker@1"]
+  K -. microphone .-> M
+  H -. microphone .-> M
   M -- "microphone → audio" --> L
-  L -- heard --> F
-  F -- say --> S
-  S -- "audio → answer" --> M
-  M -. "speaker, of the one that asked" .-> K
+  L -- "heard → send" --> G
+  G -- "answered → say" --> S
+  S -- "audio → reply" --> M
+  M -. "speaker of the active device" .-> K
 ```
 
-The whole lines are links that somebody makes. The dotted ones are made by the shared microphone itself.
+Solid lines are links in the flow. Dotted lines are subscriptions that the router makes at runtime.
 
-A broadcast needs one link and no model, since the voice itself is passed on:
+## Audio output: devices and groups
+
+F1 itself is the source of a broadcast: music, notifications and alarms, triggered by any event in a flow. No button is involved. Someone's voice from a microphone is just one more source, and can be linked in the same way.
 
 ```mermaid
 flowchart LR
-  C["Call everybody<br>speech.shared-microphone@1"] -- "microphone → speaker" --> A["All browsers<br>speech.shared-speaker@1"]
-  A -. speaker .-> K["Tablet in the kitchen<br>speech.browser@1"]
-  A -. speaker .-> H["Phone<br>speech.browser@1"]
+  R["Radio<br>audio.player@1"]
+  N["Notifications<br>flow.notifications@1"]
+  T["Announcements<br>speech.speaker@1"]
+  P["Siren sound<br>audio.player@1"]
+  A["All browsers<br>audio.speaker-group@1"]
+  R -- "audio → music" --> A
+  N -- "warningArrived → say" --> T
+  T -- "audio → announcement" --> A
+  N -- "alarmArrived → play" --> P
+  P -- "audio → alarm" --> A
 ```
 
-- **There are several shared microphones, and not one for everything.** What is linked to one hears all that is said in it. With only one, a flow could not tell a question to an agent from a message to everybody.
-- **One at a time.** Whoever holds the button while somebody else does is told who has it.
-- **On the card** the button glows with the volume while one talks, and shows when an answer is being made and heard.
-- **Everybody can use it,** guests too. Only the flow decides what it does. Without any agent, it can compare what was heard with "good night" and turn the lamps off.
-- **Any program can use them.** A script can say something in all browsers, and a physical button can later call `hold` with a microphone of its own type.
+**Which speakers can be targeted:**
 
-What limits it:
-
-- A browser that has not been clicked in since the page was opened stays silent, which browsers demand. A tablet on the wall must be touched once.
-- A browser with a page that has neither HTTPS nor `localhost` has no object today, since it gives no microphone. It could play, so it should get an object that has only the speaker, or broadcasts will not reach it.
-- A stream input has [one sender at a time](protocol.md#streams). A browser that is playing something from another flow is passed over by a broadcast.
-- The microphone is opened when the button is pressed, so the first word must not be lost on the way. That is tried first when it is built.
-
-## What is not an object today
-
-| What | What it is now | Should it be an object? |
+| Target | How | Status |
 | --- | --- | --- |
-| The button for talking at an agent's conversation, `TalkButton` | A template of the UI, which sends the sound to `speech/studio` and gets the text back | No. The text belongs in the field of the one who talks, to be corrected, and nobody else should get it. The template can be used by any plugin already |
-| How answers are read aloud: model, voice, style and language | Saved in each browser, and seen by nothing else | **Yes,** as inputs and outputs of `speech.browser@1`, the same four as text to speech has. A flow can then use the voice of the browser, and an administrator can set that of a tablet from elsewhere |
-| `ReadAloud`, the button that turns reading aloud on | A template of the UI | No, but whether it is on could be one more port of the browser |
-| What an agent answers | Entries in its session, on `agent@1`, as JSON for its page | **Yes,** as an event of the agent. See below |
-| The programs that run the models, and the other computer | Inside the plugin. Each model is an object, `speech.model@1`, which says whether it is ready or elsewhere | Not now. The model says what a flow needs to know |
-| A recording that is not saved as a voice | Inside the plugin, and soon forgotten | No |
+| One browser | Link to its `speech.browser@1` instance | Exists |
+| The browser that asked | `reply` of push-to-talk | Proposed |
+| All browsers | The instance "All browsers" | Proposed |
+| A configured set, such as "Upstairs" | Another instance of `audio.speaker-group@1` | Proposed |
+| By tag, such as every speaker with the room "Kitchen" | A group whose members are a live query | Possible later. Browsers have no room tag from the start |
+| Speakers in Home Assistant, such as Sonos | As members of a group | Later, number 33 |
 
-## An agent in a flow
+**Priority.** A stream input accepts one sender at a time, so an alarm would today be refused with `busy` while music plays. The group therefore has one input for each priority: `announcement` lowers the volume of `music` while it plays, and `alarm` interrupts both. `speech.browser@1` gets the same three inputs, so that a single device behaves like a group.
 
-An agent is an object already, of the type `orchestrator.member@1`. It gets what a flow needs, instead of a block that stands for it:
+**Several flows with announcements** use the same text-to-speech instance, whose `say` accepts any number of links and which queues the texts.
 
-| New port of `orchestrator.member@1` | What it is |
+**Constraints:**
+
+- Browsers block audio until the user has interacted with the page. A wall tablet must be touched once after each reload.
+- `speech.browser@1` exists only on pages with HTTPS or on `localhost`, since the microphone needs it. Playback does not, so such pages should have an instance with only the speaker.
+- The `speaker` input is mono today. Music needs stereo.
+- Browsers are not synchronized with each other. Music in adjacent rooms will be slightly out of phase.
+
+## A separate Audio plugin
+
+Devices, routing, groups and the player have nothing to do with speech. The proposal is a generic plugin `audio` in `plugins/` that owns them, with `speech` reduced to models, voices, speech to text and text to speech. `speech.browser@1` becomes `audio.browser@1`.
+
+`speech.speaker@1` and `speech.listener@1` are misleading names next to real speakers. `speech.text-to-speech@1` and `speech.speech-to-text@1` say what they are. Those instances are persistent, so renaming needs a migration in both homes.
+
+## Text to speech is independent of browsers
+
+The owner decided that a text-to-speech model is not linked to a browser. Today "Read aloud" at an agent violates that: the model, voice, style and language are stored in each browser.
+
+- **The configuration moves to a text-to-speech instance.** An agent refers to one, and without that a default from `speech/settings` is used.
+- **The browser stores only whether playback is on.**
+
+`TalkButton` and `ReadAloud` stay UI templates and do not become objects. Any plugin can use them already, and their result belongs only to the page that they are on.
+
+## Agents in flows
+
+Agents are generic objects, and are exposed to flows like any other. Linking to one is the authorization, in the same way as writing a script is.
+
+| Change to `orchestrator.member@1` | Reason |
 | --- | --- |
-| `ask`, call | Gives the agent a text. It is refused unless `canBeAsked` is on |
-| `answered`, event | Its whole answer, as text |
-| `isWorking`, state | Whether it is thinking |
-| `canBeAsked`, state | Whether flows may talk to it. It is off, and only an administrator turns it on |
+| `send` can be linked in a flow | It is declared `forAdministrators`, and the hub refuses every link to such a call. The check moves to who creates the link: allowed when that is an administrator or developer, which includes deploying a flow. A direct call from a guest is still refused |
+| `answered`: event, the complete reply as text | Today a reply is only JSON entries of the `agent@1` instance, made for the page |
+| `status`: state, free, working, waiting or stopped | It exists on the `agent@1` instance, whose ID changes with the harness |
 
-With **objects**:
+The change to the hub is general, and holds for all calls that are declared `forAdministrators`.
 
-```mermaid
-flowchart LR
-  M["Ask the house<br>speech.shared-microphone@1"] -- "microphone → audio" --> L["Kitchen hears<br>speech.listener@1"]
-  L -- "heard → ask" --> G["House agent<br>orchestrator.member@1"]
-  G -- "answered → say" --> S["Anna, cheerful<br>speech.speaker@1"]
-  S -- "audio → answer" --> M
-```
+**Runtime input.** The text comes from whoever uses the button, also a guest. What the agent can do with it is limited by its permission mode and its tools, which are configuration by a developer or administrator.
 
-- **Everybody who can press the button can then tell the agent something.** It keeps its permission mode, and asks for permission on the page Agents as it does now. An agent for this should have few permissions.
-- **Two who ask at once share one conversation,** since it is one agent.
+**One conversation.** Two users who send at the same time share the session of that agent instance.
 
-### The agents in Home 1
+### Tools
 
-The owner wants the objects of the agents in the flows of Home 1, by enabling the plugins there. `"apps"` in `f1-plugin.json` only says which apps a plugin is compatible with, as the owner explained 2026-12-31, so `"home"` is added to it. That is nearly all:
+The agent has exactly the tools that are configured for it, and none for the home by default, as the owner decided.
+
+- Plugins already publish tools as instances of `mcp-tools@1`, such as `flow/mcp-tools` and `dashboard/mcp-tools`. Today only external agents use them, through the MCP server.
+- The agent definition, `orchestrator.agent-definition@1`, gets a list of the tools that are enabled.
+- The common tools, such as `set_input` and `call`, are in the MCP plugin of Home 1 and must become available in the same way. The rules for [protected objects](mcp.md#what-is-protected) apply to these agents too.
+
+### The agent plugins in Home 1
 
 | What | Change |
 | --- | --- |
-| `orchestrator`, `pi` and `simple-harness` | `"apps": ["orchestrator", "home"]` |
-| Where Home 1 looks for plugins | It looks in `apps/home/plugins` and `plugins`, and these three are in `apps/orchestrator/plugins`. Either they move to `plugins`, or Home 1 looks there too |
-| Whether they are used | They are not approved from the start in Home 1. An administrator adds them in Admin |
-| The computer that Home 1 runs on | A model that it can reach. `simple-harness` needs no more, while Pi must be installed there |
+| `orchestrator`, `pi`, `simple-harness` | They move with their SDK from `apps/orchestrator` to `plugins`, since they are generic. `apps` gets `"home"`, which declares compatibility |
+| Activation | An administrator adds them in Admin. They are not approved by default in Home 1 |
+| Runtime requirements | A reachable model. Pi must also be installed in the container |
 
-- **The types are the same in both apps, and the objects are not.** Home 1 gets agents of its own, which run on its computer and know nothing of those in Agents 1.
-- **The commands of an agent run on the computer of Home 1,** in the container on the server. That is a reason for few permissions there.
-- **The agent does not control the home by itself.** The flow decides what is done with its answer. Giving it the tools of the home is a question of its own, since it changes what F1 may do in the home.
-- **Agents that are shared between apps** are for later, with a gateway that defines what is exposed to and from the local app. It is number 37 in the [plan](../../plan/README.md#later).
+Home 1 then has its own instances of the same types, in its own process. Commands of those agents run in the container of Home 1. Access to instances in another F1 app needs the gateway, number 37 in the [plan](../../plan/README.md#later).
 
 ## Decided
 
 The owner, 2026-12-31:
 
-- The button is an object that works on every tablet, and is held at first.
-- Each browser has a microphone and a speaker, and there is also a microphone from anywhere and a speaker to anywhere, for broadcasts.
-- The agents come to Home 1 by enabling their plugins there. Communication between F1 apps is for later, through a gateway.
-- The design is agreed before anything is built.
+- Broadcasts come from F1 (music, notifications, alarms) and are composed from generic objects. There is no push-to-talk object made for broadcasting.
+- Individual browsers remain targets of their own.
+- A text-to-speech model is not linked to a browser.
+- The agent plugins become generic and are enabled in Home 1. Communication between F1 apps comes later, through a gateway.
+- Agents are exposed to flows without a separate opt-in for each agent.
+- An agent has the tools that a developer or administrator configures.
+- The design is settled before implementation.
 
 ## To decide
 
-| Question | Suggested answer |
+| Question | Recommendation |
 | --- | --- |
-| One shared microphone for everything, or one for each purpose? | One for each purpose, of the same type |
-| Is one shared speaker, to all browsers, enough at first? | Yes. One for some browsers, such as those upstairs, can be an object of the same type later |
-| Does how answers are read aloud become ports of the browser's object? | Yes |
-| Do the three agent plugins move to `plugins`, or does Home 1 also look in the folder of Agents 1? | They move, with their SDK. `apps` is for [what belongs to one app](framework-and-apps.md), and these then belong to two |
-| May flows talk to an agent only when an administrator has turned it on for that agent? | Yes |
-| Does an agent in Home 1 get tools to control the home? | Not at first. The flow acts on the answer |
+| Is `audio.push-to-talk@1` worth having, or are links to individual browsers enough? | Have it. Otherwise each tablet needs its own speech-to-text instance and links |
+| Which targets besides individual browsers: "All browsers", configured groups, or groups by tag? | The first two, with one type |
+| Three priorities, `music`, `announcement` and `alarm`, as separate stream inputs? | Yes |
+| A separate `audio` plugin, and clearer names for the two speech types? | Yes, before there are more instances to migrate |
+| Does an agent refer to a text-to-speech instance for Read aloud, with a default in `speech/settings`? | Yes |

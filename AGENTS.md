@@ -10,13 +10,20 @@ It is built one ticket at a time. [README.md](README.md) is the guide to all doc
 
 Use English everywhere: chat replies, code, comments, docs and commit messages.
 
+The owner is a software developer. Treat everything as technical documentation of a technical tool, as the owner has decided, 2026-12-28 and again 2026-12-31. It holds for **chat replies, documents, tickets, commit messages, code and the UI** alike.
+
+- **Use the established technical term,** and not a plain-language paraphrase of it: "instance", "subscribe" and not "follow", "stream", "router", "fan-out", "default", "read-only", "current notifications" and not "what there is to tell", "notification log" and not "earlier".
+- **An object is an instance of an object type.** A plugin instance is an instance of a plugin, and not a copy of it. Say which of the two is meant, type or instance, in every overview, table and diagram, and give the type name, such as `speech.browser@1`.
+- **Say "type", and not "kind".** Look in the `_Avoid_` lines of the [glossary](GLOSSARY.md) before you name something. When one of them forbids the established term, tell the owner instead of paraphrasing.
+- **Write short, direct sentences** that say what a thing is or does: ports, calls, state, constraints. Leave out metaphors and stories.
+- The UI also follows [the guide for UI texts](docs/design/ui-texts.md).
+
 ## Code style
 
 - No formatter or linter has been chosen yet. Match the surrounding code, and leave the choice of tool to the user.
 - Vue components use the Composition API with `<script setup lang="ts">`. Do not use the Options API.
 - Use clear, unabbreviated names.
-- Use the established technical term, in code and on the page: "subscribe" and not "follow", "current notifications" and not "what there is to tell", "notification log" and not "earlier". The owner has decided it, 2026-12-28.
-- Say "type", and not "kind", in code, on the page and in documents, as the owner has decided. Look in the `_Avoid_` lines of the [glossary](GLOSSARY.md) before you name something.
+- Names follow the rules for [language](#language).
 - Start every class with a short introduction: what it does and how it is used. Do the same for what plays the role of a class here, such as an interface together with the `create...` function that makes it.
 - Comment functions too, and complex parts inside them, when it helps the reader. Explain purpose, use and reasons, and do not repeat what the code already says.
 - Do not leave commented-out code.

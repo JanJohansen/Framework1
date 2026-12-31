@@ -1,6 +1,6 @@
 # Roles design
 
-**Proposed 2026-12-31, and nothing of it is built.** The owner asked for it: there are only administrators and everybody else today, so flows are either for all or for nobody but administrators. What the owner has answered, and what is still to be decided, is at the [end](#decided).
+**Proposed 2026-12-31, and nothing of it is built.** The owner asked for it: there are only administrators and everybody else today, so flows are either for all or for nobody but administrators. All questions are [answered](#decided).
 
 ## Three roles
 
@@ -28,22 +28,22 @@ Each role may do all that the one before it may. A client has one role, and is a
 
 The owner decided 2026-12-31 that guests do not get the history browser, since everything can be seen there, and that they do not make views.
 
-- **A guest sees saved views that somebody has put on a dashboard,** each an object of the type `history.view@1`, such as `history/view-3`. Whoever makes the dashboard thereby decides what is seen.
+- **A guest sees saved views that somebody has put on a dashboard,** each an instance of `history.view@1`, such as `history/view-3`. Whoever makes the dashboard thereby decides what is seen.
 - **Nothing leads a guest to Browse:** the page History is not in the menu, its address says that it is not for guests, and neither a card with a value nor the name of a saved view is a link.
 - **It is the page that leaves it out.** As with the objects below, a program of a guest could still ask F1 for history.
 
-## The object types
+## Object types and instances
 
-Roles are about what may be done with objects of these types. No new type is needed.
+Roles control access to instances of these types. No new type is needed.
 
-| Object type | Objects of it | What a role changes |
+| Object type | Instances | What a role changes |
 | --- | --- | --- |
 | `client@1` | One for each browser, program and device | Has the role, in the output `role` |
 | `flow.flow@1` | One for each flow, such as `flow/evening-lights` | Developers change them. Guests do not see them |
 | `dashboard.board@1` | One for each dashboard | Developers change them. Guests use what is on them |
 | `history.view@1` | One for each saved view | Developers make and change them. Guests see those on a dashboard |
 | `plugin@1` | One for each plugin | Administrators add them and set them up |
-| Any type, such as `switchable@1` | One that is marked, such as the plug of the freezer | Is [protected](#protected-objects), whatever its type is. The mark is on the object and not on the type |
+| Any type, such as `switchable@1` | One that is marked, such as the plug of the freezer | Is [protected](#protected-objects), whatever its type is. The mark is on the instance and not on the type |
 
 ## Protected objects
 
@@ -56,6 +56,7 @@ An administrator or a developer marks an object as protected in About. The hub t
 | The output `administrator` of a client | `role`, with `guest`, `developer` or `administrator` |
 | The call `setAdministrator`, and `administrator` in `approve` | `setRole`, and `role` |
 | `forAdministrators: true` on a call | `role: "developer"` or `role: "administrator"`. What says `forAdministrators` still means administrators, so an older plugin is not opened by mistake |
+| The hub refuses every link to a call that is `forAdministrators` | It allows the link when whoever creates it has the role of the call. An [agent in a flow](talking.md#agents-in-flows) needs it |
 | `isForAdministrators` in the UI of a plugin | `role`, in the same way |
 | `role:administrator` and `role:everybody` for notifications | `role:developer` too, which administrators also get |
 
@@ -69,10 +70,4 @@ The owner, 2026-12-31:
 
 - The three roles are guest, developer and administrator, and they come before people who log in.
 - Protected objects are a part of the first version.
-- Guests have neither the history browser nor the making of views.
-
-## To decide
-
-| Question | Suggested answer |
-| --- | --- |
-| Do guests see only the saved views that are on a dashboard, or also a list of all saved views? | Only those on a dashboard. A list would show every view to everybody |
+- Guests have neither the history browser nor the making of views. They see only the saved views that are on a dashboard.

@@ -4,9 +4,13 @@
 
 How F1 writes what people read on its pages: buttons, labels, states, errors and help. The [glossary](../../GLOSSARY.md) says what things are called, and [AGENTS.md](../../AGENTS.md) what holds for code and documents too.
 
+## Technical terms
+
+F1 is a technical tool, and its users are developers and administrators first. The UI uses the established technical terms, such as instance, type, stream, subscribe and default, as the owner decided 2026-12-31. The rule for everything that is written is in [AGENTS.md](../../AGENTS.md#language).
+
 ## The usual word
 
-- **Use the word that other programs use for the same thing,** also when a plainer one could be found. People have learned it already, and can search for it.
+- **Use the word that other programs use for the same thing,** and never a plainer paraphrase. People have learned it already, and can search for it.
 - **Look at a well-known program** when in doubt, such as Home Assistant, VS Code or OpenAI's own pages for what has to do with models.
 - **One word for one thing** everywhere.
 

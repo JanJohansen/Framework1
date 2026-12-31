@@ -31,7 +31,7 @@ The orchestrator is a separate app, as Home 1 and the [print shop](framework-and
 | **Session** | One conversation of an agent, about one task |
 | **Question** | What an agent waits for a person to answer: a permission, or a choice. It is not called an approval, which in F1 is what [lets in a client](protocol.md#who-may-connect) |
 
-"Instance" is never used alone, since it also means a [running copy of a plugin](../../GLOSSARY.md#clients-and-plugins).
+An [instance](../../GLOSSARY.md#objects) can be of any type, so say of what: a harness instance, an agent instance or a plugin instance.
 
 **Several tasks at the same time** need several agents. A team with Developer 1 and Developer 2 works on two such tasks at once, and a third waits in the column Ready. The team definition says how many there are of each. With a local model, all of them share one graphics card, so more agents do not always finish sooner.
 

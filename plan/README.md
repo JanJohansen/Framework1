@@ -25,7 +25,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 - **The node Video** in flows, in Display: link the video of a camera to it. It can be a card on a dashboard, and so can the camera itself.
 - **The cameras of Home Assistant:** the video of a Reolink camera works in a flow, as the owner confirmed 2026-12-31. It no longer has to be turned on.
 
-**Three designs are being agreed with the owner** before any of them is built: [talking from a dashboard](../docs/design/talking.md), also with an agent, [roles](../docs/design/roles.md) and [an overview of the sound](../docs/design/sound-overview.md). The owner answered the first questions 2026-12-31, the designs now name their object types and objects, and the [rest](questions.md#to-decide) is to be answered.
+**Three designs are being settled with the owner** before any implementation: [audio routing and agents in flows](../docs/design/talking.md), with [open questions](questions.md#to-decide), [roles](../docs/design/roles.md) and the [audio overview page](../docs/design/sound-overview.md), whose own questions are answered.
 
 **Next** are [model providers](14.1-the-orchestrator/tickets/28-model-providers.md), when the owner has answered the [question](questions.md) about them. English is by far the most important language for speech, and Danish is nice to have, as the owner said 2026-12-31. Then comes [progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed.
 

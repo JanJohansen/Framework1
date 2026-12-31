@@ -7,12 +7,16 @@ The words here are used in the code, on the page and in the documents alike. An 
 ## Objects
 
 **Live object**:
-Anything in the system that others can find and connect to, such as a lamp or a script. It is often represented by an object in TypeScript, but the two are not the same: the live object exists once in the system, while many programs can each have a TypeScript object that represents it. Shortened to "object" when the meaning is clear.
+An instance of one or more object types, which others can find and connect to, such as a lamp or a script. It can represent anything in the system, and apps and flows are composed of them. It is often represented by an object in TypeScript, but the two are not the same: the live object exists once in the system, while many programs can each have a TypeScript object that represents it. Shortened to "object" when the meaning is clear.
 _Avoid_: Entity, thing, item
 
 **Object type**:
 A named description of what a live object is, such as `device@1` or `lamp@1`. An object can have several at once. Shortened to "type" when the meaning is clear. It can say what people call one and several, such as "Lamp" and "Lamps".
 _Avoid_: Class, category, kind
+
+**Instance**:
+One concrete object of a type, with an ID and a state of its own. `speech/voice/anna` is an instance of `speech.voice@1`. A [plugin instance](#clients-and-plugins), a harness instance and an agent instance are instances in the same sense. Say what it is an instance of when that is not clear.
+_Avoid_: Copy
 
 **Type name**:
 The name and version of an object type or a value type, written `name@version`. A type that belongs to a plugin starts with the plugin's name and a dot, as in `hue.lamp@1`. Types without a prefix are shared by everyone.
@@ -373,8 +377,8 @@ _Avoid_: Manifest, plugin manifest
 A plugin that F1 has found and does not use. None of its code has run. It is used from when an administrator adds it, or because the app has approved it, until it is removed.
 _Avoid_: Uninstalled plugin
 
-**Instance**:
-One running copy of a plugin, with a name, objects and a configuration of its own. The first one has the name of the plugin, and most plugins have no other. All have the types and the UI of the plugin.
+**Plugin instance**:
+An instance of a plugin, with a process, a name, objects and a configuration of its own. The first one has the name of the plugin, and most plugins have no other. All have the types and the UI of the plugin.
 _Avoid_: Copy, connection
 
 **Missing plugin**:

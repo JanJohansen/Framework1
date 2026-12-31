@@ -46,6 +46,9 @@ process.on("disconnect", () => stop(0));
 async function stop(exitCode: number) {
   if (isStopping) return;
   isStopping = true;
+  // When it takes long, the log then shows it.
+  console.log(`${app.title} is stopping`);
   await server.stop();
+  console.log(`${app.title} has stopped, and everything is saved`);
   process.exit(exitCode);
 }

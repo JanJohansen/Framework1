@@ -28,7 +28,7 @@ Listening without a button, speakers and cameras in Home Assistant, training of 
 | [03 The models on the graphics card](tickets/03-the-models-on-the-graphics-card.md) | To be tried |
 | [04 Voices](tickets/04-voices.md) | To be tried |
 | [05 Snippets](tickets/05-snippets.md) | To be tried |
-| [06 Speech in flows](tickets/06-speech-in-flows.md) | To be tried |
+| [06 Speech in flows](tickets/06-speech-in-flows.md) | Done |
 | [07 A browser as microphone and speaker](tickets/07-a-browser-as-microphone-and-speaker.md) | To be tried |
 | [08 One speech server for several apps](tickets/08-one-speech-server-for-several-apps.md) | Done |
 | [09 Talking to an agent](tickets/09-talking-to-an-agent.md) | To be tried |
@@ -38,5 +38,6 @@ Listening without a button, speakers and cameras in Home Assistant, training of 
 | [13 More models to choose between](tickets/13-more-models-to-choose-between.md) | Done |
 | [14 Speech begins sooner](tickets/14-speech-begins-sooner.md) | To be tried |
 | [15 Edda and Plapre](tickets/15-edda-and-plapre.md) | Edda to be tried, Plapre waits for an answer |
-| [16 Speech blocks in the flow editor](tickets/16-speech-blocks-in-the-flow-editor.md) | To be tried |
+| [16 Speech blocks in the flow editor](tickets/16-speech-blocks-in-the-flow-editor.md) | Done |
 | [17 The sound of a browser, without asking](tickets/17-the-sound-of-a-browser-by-itself.md) | To be tried |
+| [18 The voice is chosen from a list](tickets/18-the-voice-is-chosen-from-a-list.md) | To be tried |

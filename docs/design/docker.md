@@ -39,7 +39,7 @@ caddy/
 - **It knows which commit it was made from.** The history of Git is not in it.
 - **No secrets and no data are in it.** Only what F1 runs from is let in when it is made, so anything else is left out without being named.
 - **F1 does not run as root,** and the data folder belongs to the user that it runs as.
-- **It has time to save when it is stopped,** a minute instead of the 10 seconds that Docker gives.
+- **It has time to save when it is stopped,** a minute instead of the 10 seconds that Docker gives. A plugin that has not ended after 10 seconds is ended by force, and the log says which one. The log also says when F1 begins to stop and when it has stopped.
 
 ## A new version
 

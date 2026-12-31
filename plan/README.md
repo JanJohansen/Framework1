@@ -8,7 +8,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 **What the owner asked for after having tried flows** is built 2026-12-31 and is to be tried after an update:
 
-- **[Speech in the flow editor](16.2-speech/tickets/16-speech-blocks-in-the-flow-editor.md):** Blocks, Audio, "Text to speech", "Speech to text" and "This browser". Link an event to "Say" and its sound to the browser.
+- **[Speech in the flow editor](16.2-speech/tickets/16-speech-blocks-in-the-flow-editor.md)** works in both directions, as the owner confirmed 2026-12-31. Then [the voice became a list](16.2-speech/tickets/18-the-voice-is-chosen-from-a-list.md) everywhere, which is to be tried.
 - **[The sound of a browser](16.2-speech/tickets/17-the-sound-of-a-browser-by-itself.md)** is there without turning anything on. The browser asks for the microphone the first time that the button is held.
 - **[Video without a setting](16.3-video/tickets/05-video-without-a-setting.md),** and **[the Explorer only for administrators](5.2-explorer/tickets/17-only-for-administrators.md).**
 - **[Popups lie over the page](12.1-notifications/tickets/15-popups-lie-over-the-page.md)** and take no room from it.
@@ -24,6 +24,8 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 - **A browser as a camera:** the page Video, on the computer that F1 runs on or with HTTPS.
 - **The node Video** in flows, in Display: link the video of a camera to it. It can be a card on a dashboard, and so can the camera itself.
 - **The cameras of Home Assistant:** the video of a Reolink camera works in a flow, as the owner confirmed 2026-12-31. It no longer has to be turned on.
+
+**Three designs wait for the owner,** proposed 2026-12-31, with their [questions](questions.md#to-decide): [talking from a dashboard](../docs/design/talking.md), also with an agent, [roles](../docs/design/roles.md) and [an overview of the sound](../docs/design/sound-overview.md).
 
 **Next** are [model providers](14.1-the-orchestrator/tickets/28-model-providers.md), when the owner has answered the [question](questions.md) about them. English is by far the most important language for speech, and Danish is nice to have, as the owner said 2026-12-31. Then comes [progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed.
 
@@ -76,7 +78,7 @@ The owner has tried the most of it, 2026-12-29, and found that it works well. Th
 
 The [browser tests are gentler](13.1-the-framework-and-apps/tickets/17-gentler-browser-tests.md) since 2026-12-29. The computer [froze](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) at times while tests ran. The tests are now further away from what the owner uses, and the owner has not seen it since. A probe beside them catches the next freeze, if there is one.
 
-**Found on the server** 2026-12-31, when its disk was full, and not built: [a full disk](8.3-docker/tickets/08-a-full-disk.md) is to be said plainly, and [F1 stops in time](8.3-docker/tickets/09-f1-stops-in-time.md). When they are built is not decided.
+**Found on the server** 2026-12-31, when its disk was full: [a full disk](8.3-docker/tickets/08-a-full-disk.md) is to be said plainly, which is not built. [F1 stops in time](8.3-docker/tickets/09-f1-stops-in-time.md) is built.
 
 Two things about [Docker](8.3-docker/spec.md#tickets) are seen by themselves: that F1 starts when the server is restarted, and that the certificate is renewed.
 
@@ -136,7 +138,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | Other people than the owner use F1. Until then the owner accepts the risk, 2026-12-25 |
+| 1 | Who may do what, for which there is a [proposal with roles](../docs/design/roles.md). Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | Other people than the owner use F1. Until then the owner accepts the risk, 2026-12-25 |
 | 2 | A faulty node: what a thread for each flow does not solve. See the [questions](questions.md#to-investigate) | An investigation |
 | 3 | A first small device, such as an ESP32 | A design discussion |
 | 4 | Access rules for dashboards: who may see and change which. The owner wants them, but not at first, 2026-12-26 | Dashboards, and together with 1 |

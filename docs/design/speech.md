@@ -81,7 +81,7 @@ It is to come as soon as possible, as the owner decided 2026-12-31.
 
 What is used in a flow is an object, and a flow only refers to it, as it does to a lamp. It is made in the flow editor, where "Text to speech", "Speech to text" and "This browser" are under Blocks, in Audio, as the owner wanted it, 2026-12-31. The plugin adds them with [`NewNodeTemplate`](node-ui.md#blocks-from-other-plugins). They can be made on the page Speech too.
 
-- **The model and the voice are chosen from lists beside the flow,** and in the Explorer, with a look of the plugin.
+- **The model and the voice are chosen from lists beside the flow,** and in the Explorer, with a look of the plugin. Everywhere else, the voice is a list with names too, since its ID has a [value type with a control of its own](framework-and-apps.md#controls-for-value-types), `speech.voice-id@1`.
 - **An object stays when its node is removed,** since another flow can use it. It is removed on the page Speech.
 
 | Object | Inputs and calls | Outputs |

@@ -12,9 +12,11 @@ export interface PluginTimes {
   steadyAfter: number;
   /** How long a plugin can be stopped before administrators are notified. One that is back at once is not worth it. */
   notifyAfter: number;
+  /** How long a plugin gets to end by itself when F1 stops. Docker gives all of F1 a minute, and what is saved must still be closed after that. */
+  stopWithin: number;
 }
 
-const usualTimes: PluginTimes = { connectWithin: 30_000, steadyAfter: 60_000, notifyAfter: 5_000 };
+const usualTimes: PluginTimes = { connectWithin: 30_000, steadyAfter: 60_000, notifyAfter: 5_000, stopWithin: 10_000 };
 const longestPause = 60_000;
 
 /** What is needed to run a plugin. `plugin` is the name of the plugin that it is an instance of, which is its own name for the first one. */
@@ -35,6 +37,7 @@ export interface PluginProcesses {
   remove(name: string): Promise<void>;
   /** Removes the files of a plugin that does not run any more. */
   forgetFiles(name: string): Promise<void>;
+  /** Finished when all have ended. One that takes too long is ended by force, so that F1 can always save and stop. */
   stopAll(): Promise<void>;
 }
 
@@ -88,7 +91,7 @@ interface WatchedPlugin {
 }
 
 /** The name of the plugin is reserved for it at once, so that no other client can ask for it. */
-function watchPlugin(hub: Hub, { name, title, plugin, serverFile, uiProblem, filesFolder }: StartedPlugin & { serverFile: string; filesFolder: string }, { connectWithin, steadyAfter, notifyAfter }: PluginTimes, notify: (reason: string | undefined) => void): WatchedPlugin {
+function watchPlugin(hub: Hub, { name, title, plugin, serverFile, uiProblem, filesFolder }: StartedPlugin & { serverFile: string; filesFolder: string }, { connectWithin, steadyAfter, notifyAfter, stopWithin }: PluginTimes, notify: (reason: string | undefined) => void): WatchedPlugin {
   const secret = createSecret();
   let running: Bun.Subprocess | undefined;
   /** Finished when `running` has ended and the object of the plugin has been told. */
@@ -209,7 +212,12 @@ function watchPlugin(hub: Hub, { name, title, plugin, serverFile, uiProblem, fil
       }
       const { promise } = ending;
       last.kill(signal);
+      const forcing = setTimeout(() => {
+        console.error(`${title}: The plugin did not stop within ${Math.round(stopWithin / 1000)} seconds, and has been ended by force`);
+        last.kill("SIGKILL");
+      }, stopWithin);
       await promise;
+      clearTimeout(forcing);
     },
   };
 }

@@ -77,6 +77,30 @@ function isRunning(processId: number): boolean {
   }
 }
 
+test("a plugin that does not end when F1 stops is ended by force, and F1 says which one", async () => {
+  const stopWithin = 10_007;
+  const timers = hold(stopWithin);
+  const spawn = Bun.spawn;
+  // Windows ends any process at once, so this one does not hear the signal. On Linux, a program can ignore it.
+  const spawning = spyOn(Bun, "spawn").mockImplementation(((...given: Parameters<typeof Bun.spawn>) => {
+    const process = spawn(...given);
+    const kill = process.kill.bind(process);
+    Object.defineProperty(process, "kill", { value: (signal?: NodeJS.Signals) => signal === "SIGKILL" && kill(signal) });
+    return process;
+  }) as typeof Bun.spawn);
+  endings.push(() => spawning.mockRestore());
+  const plugins = [{ name: "test", title: "Test plugin", serverFile: `${import.meta.dir}/faulty-plugin.ts` }];
+  const server = await startServer({ port: 0, plugins, dataFolder, times: { stopWithin } });
+  const stopped = server.stop();
+  await until(() => timers.waiting === 1);
+  expect(written).not.toHaveBeenCalled();
+  timers.pass();
+  await stopped;
+  expect(written).toHaveBeenCalledWith("Test plugin: The plugin did not stop within 10 seconds, and has been ended by force");
+  // Everything is saved and closed, so F1 can be started again with it.
+  await (await startServer({ port: 0, plugins: [], dataFolder })).stop();
+});
+
 test("a plugin that crashes is restarted at once, and its object says what happened until it works", async () => {
   const { order, errors, currentProcess } = await startObedient();
   const first = currentProcess();

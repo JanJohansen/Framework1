@@ -1,5 +1,5 @@
 /** The types of the objects of the plugin. The plugin server announces them, a page announces its browser, and the UI reads them. */
-import { defineType } from "@f1/sdk";
+import { defineType, defineValueType } from "@f1/sdk";
 import { languages, modelsFor } from "./catalog.ts";
 
 /** What all sound that the plugin makes is sent as, whatever the model gives, so that a link always fits. */
@@ -10,6 +10,8 @@ export const heardFormat = { audio: "pcm-s16" } as const;
 const spoken = { type: "audio@1", formats: [spokenFormat] } as const;
 const heard = { type: "audio@1", formats: [heardFormat] } as const;
 const text = "string@1";
+/** The ID of a voice, or an empty text for that of the model. The page shows it as a list with the names. It is a text, so that a flow can link one to it. */
+export const voiceId = defineValueType({ name: "speech.voice-id@1", valueType: "string@1" });
 const speakingModel = { type: "enum@1", choices: modelsFor("speak").map(({ id, title }) => ({ value: id, name: title })) } as const;
 const hearingModel = { type: "enum@1", choices: modelsFor("hear").map(({ id, title }) => ({ value: id, name: title })) } as const;
 const language = { type: "enum@1", choices: languages } as const;
@@ -71,7 +73,7 @@ export const speechVoice = defineType({
 /** How something is said, which a speaker and a snippet have in common. */
 const manner = {
   model: { portType: "state", valueType: speakingModel, name: "Model", description: "Which model speaks" },
-  voice: { portType: "state", valueType: text, name: "Voice", description: "The ID of a voice, such as speech/voice/anna. Without one, the model uses a voice of its own" },
+  voice: { portType: "state", valueType: voiceId, name: "Voice", description: "The ID of a voice, such as speech/voice/anna. Without one, the model uses a voice of its own" },
   style: { portType: "state", valueType: text, name: "Style", description: "How it is said, such as cheerful. Only VoxCPM2 follows it" },
   language: { portType: "state", valueType: language, name: "Language", description: "The language of the text" },
 } as const;
@@ -106,7 +108,7 @@ export const snippet = defineType({
     change: {
       name: "Change",
       description: "Replaces the text and how it is said",
-      arguments: { name: nameArgument, text: { valueType: text }, model: { valueType: speakingModel }, voice: { valueType: text, optional: true }, style: { valueType: text, optional: true }, language: { valueType: language, optional: true } },
+      arguments: { name: nameArgument, text: { valueType: text }, model: { valueType: speakingModel }, voice: { valueType: voiceId, optional: true }, style: { valueType: text, optional: true }, language: { valueType: language, optional: true } },
       forAdministrators: true,
     },
     remove: { name: "Remove", forAdministrators: true },
@@ -152,11 +154,11 @@ export const studio = defineType({
     prepare: {
       name: "Prepare a recording", description: "Removes the noise from a recording, and writes what is said in it", arguments: { recording: { valueType: text }, model: { valueType: hearingModel, optional: true }, language: { valueType: language, optional: true, description: "Decides which model is used when none is given" } }, result: "json@1", forAdministrators: true,
     },
-    play: { name: "Play a recording", arguments: { recording: { valueType: text, optional: true }, voice: { valueType: text, optional: true }, cleaned: { valueType: "boolean@1" }, normalized: { valueType: "boolean@1", optional: true } }, result: "json@1", forAdministrators: true },
+    play: { name: "Play a recording", arguments: { recording: { valueType: text, optional: true }, voice: { valueType: voiceId, optional: true }, cleaned: { valueType: "boolean@1" }, normalized: { valueType: "boolean@1", optional: true } }, result: "json@1", forAdministrators: true },
     speak: {
       name: "Speak", description: "Says something to the one who asks, with a voice that is saved, or with a recording that is not saved yet",
       arguments: {
-        text: { valueType: text }, model: { valueType: speakingModel }, voice: { valueType: text, optional: true }, style: { valueType: text, optional: true }, language: { valueType: language, optional: true },
+        text: { valueType: text }, model: { valueType: speakingModel }, voice: { valueType: voiceId, optional: true }, style: { valueType: text, optional: true }, language: { valueType: language, optional: true },
         recording: { valueType: text, optional: true }, recordingText: { valueType: text, optional: true }, cleaned: { valueType: "boolean@1", optional: true }, normalized: { valueType: "boolean@1", optional: true },
       },
       result: "json@1",
@@ -165,7 +167,7 @@ export const studio = defineType({
     listen: { name: "Listen", description: "Gives the ID for a sound that is to be heard and then forgotten", result: text },
     saveVoice: { name: "Save a voice", arguments: { recording: { valueType: text }, name: nameArgument, text: { valueType: text }, language: { valueType: language }, usesCleaned: { valueType: "boolean@1" }, isNormalized: { valueType: "boolean@1", optional: true } }, result: text, forAdministrators: true },
     makeSnippet: {
-      name: "Make a snippet", arguments: { name: nameArgument, text: { valueType: text }, model: { valueType: speakingModel }, voice: { valueType: text, optional: true }, style: { valueType: text, optional: true }, language: { valueType: language, optional: true } }, result: text, forAdministrators: true,
+      name: "Make a snippet", arguments: { name: nameArgument, text: { valueType: text }, model: { valueType: speakingModel }, voice: { valueType: voiceId, optional: true }, style: { valueType: text, optional: true }, language: { valueType: language, optional: true } }, result: text, forAdministrators: true,
     },
     makeSpeaker: { name: "Make text to speech", arguments: { name: nameArgument }, result: text, forAdministrators: true },
     makeListener: { name: "Make speech to text", arguments: { name: nameArgument }, result: text, forAdministrators: true },
